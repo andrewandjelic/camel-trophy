@@ -1,7 +1,7 @@
 /* What flies, falls and pulls: mud, smoke, spray, rain, the winch cable. And what you hear besides the engine. */
 import * as THREE from 'three';
-import { clamp, lerp, smooth, noise, ROUTE } from './world.js';
-import { canvas } from './defender.js';
+import { SPEC } from './vehicle.js'; import { clamp, lerp, smooth, noise, ROUTE } from './world.js';
+import { canvas } from './defender.js'; import { FLAPS } from './body.js';
 
 const PUFFS = 700, THROWS = 12288, HAND = 12, V = (x, y, z) => new THREE.Vector3(x, y, z);
 /** The light at a point in the air. L: the sky and a tenth of the sun. S: the sun, which only counts where the shadow map lets it through. */
@@ -106,16 +106,19 @@ export class Fx {
       const spin = Math.abs(W.spin || 0), soft = W.soft || 0, inW = W.wade > 0.05, v = Math.hypot(t.v[0], t.v[2]), c = [W.c[0], W.c[1] - 0.36, W.c[2]], tread = Math.abs(W.om) * 0.405;
       // rooster tails: soft ground sticks to the tread, and leaves it along the tangent of the tyre once the wheel turns fast enough
       const much = W.contact && !inW ? smooth(0.03, 0.12, soft) * smooth(2.2, 8, tread) * (0.3 + 0.7 * smooth(0.5, 4, spin)) * (0.6 + 0.4 * wet) : 0, s = Math.sign(W.om), open = i > 1 === s > 0;      // open: nothing of the truck behind this wheel but its flap
+      const F = FLAPS[i >> 1], hub = t.toBody([0, 1, 2].map((d) => W.c[d] - t.p[d])), low = 0.435 + F.h - F.t / 2 - SPEC.cg - hub[1] + 0.012 * tread, edge = F.y + F.w / 2 - Math.abs(hub[0]), fly = 18 * (1 - Math.exp(-tread / 18));      // the flap's lower and outer edge, seen from the hub, which moves with the springs. It is rubber: the harder the mud flies, the further it swings up, 12 cm at 10 m/s. fly: the faster the tread, the more of its speed the mud loses in tearing off
       const N = (this.acc[i] = much && this.acc[i] + (open ? 2600 : 1500) * much * dt) | 0; this.acc[i] -= N;
       const cs = Math.cos(W.steer || 0) * s, sn = Math.sin(W.steer || 0) * s, h = [0, 1, 2].map((d) => fwd[d] * cs + left[d] * sn);      // the way the tread rolls
       for (let j = 0; j < N; j++) {
-        // two strands fly past the outside of the flap, and three more pass under it where the way is open. Angle, sway and strength of each wander slowly, so the mud flies in ropes
+        // two strands squeeze out beside the tyre, and three more leave under the flap where the way is open. Angle, sway and strength of each wander slowly, so the mud flies in ropes
         const q = (j + Math.random()) / N * dt, T = now - q, k = Math.random() * (open ? 5 : 2) | 0, out = k < 2, z = i * 13.7 + k * 29.3;
         if (smooth(-1, 0.2, noise(T * 2.7, z + 7)) < Math.random()) continue;
-        const n = clamp(1.3 * noise(T * 1.5, z) + 0.5 * noise(T * 6, z + 3), -1, 1), y = noise(T * 1.1, z + 11), a = out ? 0.75 + 0.40 * n : s > 0 ? 0.44 + 0.18 * n : 0.52 + 0.24 * n; if (!out && s > 0 && a > 0.40 && Math.random() < 0.4) continue;      // ponytail: the flap stops some by chance, and the strands are aimed past the bodywork; test them against boxes if mud is ever seen coming through it
-        const e = Math.random(), sz = e < 0.90 ? 0.010 + 0.020 * e * Math.random() : e < 0.985 ? 0.03 + 0.03 * Math.random() : 0.06 + 0.06 * Math.random(), slop = Math.random() < 0.25, f = tread * (slop ? 0.25 + 0.5 * Math.random() : 0.90 + 0.14 * Math.random()) * (1 - 1.5 * sz), sa = Math.sin(a), ca = Math.cos(a);
-        const lat = (out ? W.side * (0.25 + 0.09 * y) : 0.10 * y) * tread, off = (out ? W.side * 0.10 : 0.07 * y) + 0.05 * R(), V = [0, 1, 2].map((d) => f * (sa * up[d] - ca * h[d]) + lat * left[d] + t.v[d]), P = V.map((_, d) => W.c[d] - t.v[d] * q - 0.405 * (sa * h[d] + ca * up[d]) + off * left[d]);
-        this.clod.add(P[0], Math.max(P[1], W.c[1] - 0.385 + W.sink), P[2], T, ...V, sz, 0, 0.7 + 0.6 * Math.random(), tread * (slop ? 0.16 : 0.05), Math.random());
+        const n = clamp(1.3 * noise(T * 1.5, z) + 0.5 * noise(T * 6, z + 3), -1, 1), y = noise(T * 1.1, z + 11), a = out ? 0.42 + 0.22 * n : 0.34 + 0.24 * n;
+        const e = Math.random(), sz = e < 0.90 ? 0.010 + 0.020 * e * Math.random() : e < 0.985 ? 0.03 + 0.03 * Math.random() : 0.06 + 0.06 * Math.random(), slop = Math.random() < 0.25, f = fly * (slop ? 0.25 + 0.5 * Math.random() : 0.90 + 0.14 * Math.random()) * (1 - 1.5 * sz), sa = Math.sin(a), ca = Math.cos(a);
+        const lat = (out ? W.side * (0.25 + 0.09 * y) : 0.10 * y) * fly, off = (out ? W.side * 0.10 : 0.07 * y) + 0.05 * R(), V = [0, 1, 2].map((d) => f * (sa * up[d] - ca * h[d]) + lat * left[d] + t.v[d]), P = V.map((_, d) => W.c[d] - t.v[d] * q - 0.405 * (sa * h[d] + ca * up[d]) + off * left[d]);
+        // where it gets to the flap: below it or past its edge it flies on. The rest smacks into it: most sticks, some drops off
+        const way = (F.a - 0.405 * sa) / ca; if (s > 0 && way * sa - 0.405 * ca > low && (off + lat * way / f) * W.side < edge) { if (Math.random() < 0.6) continue; for (let d = 0; d < 3; d++) { P[d] += (way - 0.03) * (sa * up[d] - ca * h[d]) + lat * way / f * left[d]; V[d] = t.v[d] + 0.05 * V[d] + 0.9 * R(); } }
+        this.clod.add(P[0], Math.max(P[1], W.c[1] - 0.385 + W.sink), P[2], T, ...V, sz, 0, 0.7 + 0.6 * Math.random(), fly * (slop ? 0.16 : 0.05), Math.random());
         if (Math.random() < 0.05) this.puff.add({ x: P[0], y: P[1] + 0.1, z: P[2], vx: V[0] * 0.4 + t.v[0] * 0.3, vy: V[1] * 0.4, vz: V[2] * 0.4 + t.v[2] * 0.3, sz: 0.2, gr: 0.8, life: 0.8 + 0.8 * Math.random(), r: 0.20, g: 0.11, b: 0.06, al: 0.17 });      // and a fine mist that hangs a moment
       }
       if (inW && v + spin > 0.5 && Math.random() < dt * 26 * Math.min(1.5, v * 0.5 + spin * 0.15)) { const y = this.w.waterY(c[0], c[2]); for (let k = 0; k < 2; k++) this.clod.add(c[0] + left[0] * W.side * 0.2 + R() * 0.4, y + 0.02, c[2] + left[2] * W.side * 0.2 + R() * 0.4, now, left[0] * W.side * (0.6 + Math.random()) + t.v[0] * 0.8, 0.8 + Math.random() * 1.7, left[2] * W.side * (0.6 + Math.random()) + t.v[2] * 0.8, 0.010 + Math.random() * 0.02, 1, 1, 1.5, Math.random()); this.puff.add({ x: c[0] + left[0] * W.side * 0.3, y: y + 0.08, z: c[2] + left[2] * W.side * 0.3, vx: left[0] * W.side * 0.6 + t.v[0] * 0.6, vy: 0.35, vz: left[2] * W.side * 0.6 + t.v[2] * 0.6, sz: 0.28, gr: 0.9, life: 0.8, r: 0.75, g: 0.64, b: 0.52, al: 0.28 }); }

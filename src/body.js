@@ -31,6 +31,8 @@ const LOOK = round([[-0.057, -0.089], [0.057, -0.089], [0.057, 0.089], [-0.057, 
 const dome = () => new THREE.ConeGeometry(0.0048, 0.0024, 6, 1, true);                                                                                                                                                     // a rivet's head
 const cap = (P, n = 20) => new THREE.LatheGeometry(P.map((p) => new THREE.Vector2(...p)), n), blunt = [[0.0365, 0], [0.0365, 0.011], [0.0345, 0.0155], [0.027, 0.0205], [0.014, 0.0235], [0, 0.0245]];                      // a side lamp's ribbed glass: a short straight edge, then a flat crown
 
+/** The mud flaps, front and rear: how far behind the axle, middle and width across, middle and height above the hubs. fx.js throws mud against them. */
+export const FLAPS = [{ a: 0.545, y: 0.70, w: 0.24, h: -0.045, t: 0.43 }, { a: 0.715, y: 0.7125, w: 0.295, h: -0.055, t: 0.42 }];
 export function bodyKit(tyre) {
   const k = new Kit(at), print = (m, u, du, v = 0, dv = 1) => { const A = k.g[m].at(-1).attributes.uv; for (let i = 0; i < A.count; i++) A.setXY(i, u + du * A.getX(i), v + dv * A.getY(i)); };                    // print: which part of the material's picture the last part shows
   /** A looking glass, P its outline: it lies flat on its head, turned by ry, but reflects as if it were set for the driver's eye and the direction t. */
@@ -82,7 +84,7 @@ export function bodyKit(tyre) {
     k.tube('black', [[0.762, 1.075, 0.735], [0.835, 1.085, 0.745], [0.893, 1.10, 0.725]], 0.0085, 6); k.cyl('chrome', 0.011, 0.026, 0.785, 1.078, 0.727, 'z', 8); k.cyl('black', 0.05, 0.05, 0.895, 1.115, 0.710, 'z', 20, 0.074); k.cyl('chrome', 0.0775, 0.014, 0.895, 1.115, 0.682, 'z', 24); k.add('spot', lamp(disc(0.075), 0.010, 0, 0.5), 0.895, 1.115, 0.672);
     // rear lamps, bumperettes, mud flaps
     for (const [h, m] of [[0.372, 'amber'], [0.686, 'red']]) k.add(m, cap([[0.0365, 0], [0.0365, 0.009], [0.034, 0.014], [0.0245, 0.031], [0.021, 0.0345], [0, 0.0365]]), 0.755, h, 3.7, -PI / 2); k.box('winch', 0.085, 0.048, 0.012, 0.76, 0.282, 3.705, 0.004);   // blunt cones, and a reflector below
-    k.box('flare', 0.295, 0.42, 0.012, 0.7125, -0.055, REAR + 0.715, 0.003); k.box('flare', 0.24, 0.43, 0.010, 0.70, -0.045, 0.545, 0.003);
+    FLAPS.forEach((f, i) => k.box('flare', f.w, f.t, 0.011, f.y, f.h, f.a + i * REAR, 0.003));
     // the windscreen hoop runs up beside the pillar; the rest of the cage is inside
     k.tube('black', [[0.768, 0.735, 0.655], [0.768, 0.90, 0.655], [0.738, 1.359, 0.862], [0.722, 1.460, 0.928], [0, 1.460, 0.928]], 0.0212, 12, 0.075); k.tube('black', [[0.706, 1.4446, 0.918], [0.678, 1.497, 1.10], [0.664, 1.497, 1.165], [0.655, 1.422, 1.215]], 0.0212, 10, 0.045); k.add('black', new THREE.CylinderGeometry(0.036, 0.036, 0.010, 14), 0.656, 1.429, 1.215, 0, 0, -0.55); k.cyl('black', 0.045, 0.012, 0.768, 0.735, 0.655, 'y', 16); k.box('black', 0.03, 0.05, 0.05, 0.752, 1.02, 0.725, 0.008);
     // the bull bar's ends and their mesh
