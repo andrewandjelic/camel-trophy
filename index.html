@@ -49,18 +49,21 @@
   .top { display: flex; justify-content: space-between; align-items: baseline; font-variant-numeric: tabular-nums; }
   #time { font: 700 1.5rem/1 var(--slab); }
   #task { font-weight: 600; }
-  #brief { position: absolute; left: clamp(.8rem, 2.4vw, 1.7rem); top: 4.6rem; width: min(25rem, 78vw); padding: 1rem 1.2rem 1.1rem; border-radius: 8px; background: rgb(16 14 9 / .72); opacity: 0; transform: translateX(-12px); transition: opacity .35s, transform .35s; }
-  #brief.on { opacity: 1; transform: none; }
-  #bTask { color: var(--sand); font-weight: 600; font-size: .92rem; }
-  #bName { font: 700 1.5rem/1.15 var(--slab); margin: .1rem 0 .4rem; }
-  #bText { font-size: .97rem; color: var(--dim); }
-  .mid { position: absolute; left: 50%; bottom: clamp(1.2rem, 5vh, 3rem); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: .8rem; width: min(46rem, 60vw); text-align: center; }
+  .card { position: absolute; left: clamp(.8rem, 2.4vw, 1.7rem); top: 4.6rem; width: min(25rem, 78vw); padding: 1rem 1.2rem 1.1rem; border-radius: 8px; background: rgb(16 14 9 / .72); opacity: 0; transform: translateX(-12px); transition: opacity .35s, transform .35s; }
+  .card.on { opacity: 1; transform: none; }
+  .card small { color: var(--sand); font-weight: 600; font-size: .92rem; }
+  .card h4 { font: 700 1.5rem/1.15 var(--slab); margin: .1rem 0 .4rem; }
+  .card p { font-size: .97rem; color: var(--dim); }
+  #lesson { background: rgb(16 14 9 / .84); } #lesson p { font-size: 1.12rem; line-height: 1.6; color: var(--paper); } #lesson kbd { margin: 0 .12em; }
+  #lesson kbd.hit { background: var(--sand); } #lesson footer { margin-top: .7rem; font-size: .88rem; color: var(--dim); }
+  #lesson.ok h4::after { content: " \2713"; color: var(--sand); }
+  .mid { position: absolute; left: 50%; bottom: clamp(1.2rem, 5vh, 3rem); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: .8rem; width: min(46rem, calc(100vw - 60rem)); text-align: center; }
   #say { font-size: 1.2rem; font-weight: 600; opacity: 0; transition: opacity .3s; text-wrap: balance; }
   #say.on { opacity: 1; }
   #prompt { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem 1.3rem; min-height: 1.8rem; font-weight: 600; }
   .track.hold { width: 9rem; background: none; }
   #dash { position: absolute; left: clamp(.8rem, 2.4vw, 1.7rem); bottom: clamp(.8rem, 2.4vw, 1.7rem); display: flex; align-items: flex-end; gap: 1.2rem; transition: opacity .3s; font-variant-numeric: tabular-nums; }
-  #dash.dim { opacity: .35; }
+  #dash.dim { opacity: 0; }
   #clino { position: relative; width: 6.4rem; height: 6.4rem; border-radius: 50%; background: radial-gradient(circle at 50% 42%, rgb(40 36 26 / .82), rgb(12 11 8 / .86)); box-shadow: 0 0 0 2px rgb(244 233 210 / .34); overflow: hidden; }
   #clino.warn { box-shadow: 0 0 0 3px var(--red); }
   #clino svg { position: absolute; inset: 0; }
@@ -68,21 +71,29 @@
   #tilt { position: absolute; left: 0; right: 0; bottom: .5rem; text-align: center; font-weight: 700; font-size: .92rem; }
   #speed { font: 700 2.7rem/.9 var(--slab); }
   .unit { color: var(--dim); font-size: .86rem; margin-left: .25rem; }
-  .gears { display: flex; gap: .55rem; margin-top: .4rem; font-weight: 700; }
-  .lamp { opacity: .34; }
-  .lamp.lit { opacity: 1; color: var(--sand); }
-  .revs { position: relative; width: 9.4rem; margin-top: .45rem; overflow: visible; }
+  #gear { margin-left: .9rem; font: 700 1.7rem/.9 var(--slab); color: var(--sand); }
+  .ctl { display: grid; grid-template-columns: max-content max-content; gap: .28rem 1.1rem; font-weight: 600; font-size: .95rem; }
+  #dash .ctl { margin-top: .6rem; }
+  .ctl kbd { margin-right: .3em; background: rgb(16 14 9 / .66); color: var(--paper); box-shadow: inset 0 0 0 1px rgb(244 233 210 / .45); text-shadow: none; }
+  .lamp span { opacity: .66; }
+  .lamp.lit span { opacity: 1; color: var(--sand); }
+  .lamp.lit kbd { background: var(--sand); color: #221d14; box-shadow: none; }
+  .lamp.now { outline: 2px solid var(--sand); outline-offset: 3px; border-radius: 4px; }
+  .help { position: absolute; right: clamp(.8rem, 2.4vw, 1.7rem); bottom: clamp(.8rem, 2.4vw, 1.7rem); }
+  .bare .ctl kbd, .bare .help { display: none; }
+  .revs { position: relative; width: 100%; margin-top: .45rem; overflow: visible; }
   #set { position: absolute; top: -4px; width: 3px; height: 12px; margin-left: -1px; border-radius: 1px; background: var(--paper); }
   .revs i { transition: none; }
-  #winch { position: absolute; right: clamp(.8rem, 2.4vw, 1.7rem); bottom: clamp(.8rem, 2.4vw, 1.7rem); width: 15rem; opacity: 0; transition: opacity .3s; font-weight: 600; font-variant-numeric: tabular-nums; }
+  #winch { position: absolute; right: clamp(.8rem, 2.4vw, 1.7rem); bottom: 11.6rem; width: 15rem; opacity: 0; transition: opacity .3s; font-weight: 600; font-variant-numeric: tabular-nums; }
   #winch.on { opacity: 1; }
   #winch .track { width: 100%; height: 8px; margin: .3rem 0; }
   #pull { transition: transform .12s linear; }
   #pull.hot { background: var(--red); }
   #fade { position: fixed; inset: 0; display: grid; place-items: center; padding: 2rem; text-align: center; background: #0d0b08; color: var(--paper); font: 600 1.3rem/1.4 var(--text); opacity: 0; pointer-events: none; transition: opacity .5s; }
   #fade.on { opacity: 1; }
-  @media (max-width: 760px) { #dash { transform: scale(.8); transform-origin: left bottom; } .mid { width: 92vw; bottom: 9rem; } #winch { bottom: 12rem; } }
-  @media (prefers-reduced-motion: reduce) { #brief, #say, #fade { transition: none; } }
+  @media (max-width: 1360px) { .mid { width: 92vw; bottom: 11.6rem; } #winch { bottom: 16rem; } }
+  @media (max-width: 860px) { #dash { transform: scale(.8); transform-origin: left bottom; } .help { display: none; } #winch { bottom: 20rem; } }
+  @media (prefers-reduced-motion: reduce) { .card, #say, #fade { transition: none; } }
 </style>
 <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/jsm/" } }</script>
 </head>
@@ -91,7 +102,8 @@
 
 <div id="hud" hidden>
   <div class="top"><span id="time"></span><span id="task"></span></div>
-  <div id="brief" role="status"><div id="bTask"></div><div id="bName"></div><p id="bText"></p></div>
+  <div id="brief" class="card" role="status"><small id="bTask"></small><h4 id="bName"></h4><p id="bText"></p></div>
+  <div id="lesson" class="card" role="status"><small id="lNo"></small><h4 id="lName"></h4><p id="lText"></p><footer><kbd>N</kbd> Skip this lesson &nbsp; <kbd>P</kbd> Pause or leave</footer></div>
   <div id="dash">
     <div id="clino" aria-label="Side tilt">
       <svg viewBox="0 0 100 100" fill="none" stroke-linecap="round">
@@ -103,12 +115,28 @@
       <div id="tilt"></div>
     </div>
     <div>
-      <div><span id="speed">0</span><span class="unit">km/h</span></div>
-      <div class="gears"><span id="gear">N</span><span id="range">Low</span><span class="lamp" id="lock">Diff lock</span><span class="lamp" id="hand">Brake</span><span class="lamp" id="manual">Manual</span><span class="lamp" id="crawl">Crawl</span></div>
+      <div><span id="speed">0</span><span class="unit">km/h</span><span id="gear">N</span></div>
       <div class="track revs"><i id="rpm"></i><b id="set" hidden></b></div>
+      <div class="ctl">
+        <div class="lamp"><kbd>L</kbd><span id="range">Low range</span></div><div class="lamp"><kbd>+</kbd><kbd>−</kbd><span id="crawl">Crawl</span></div>
+        <div class="lamp"><kbd>K</kbd><span id="lock">Diff lock</span></div><div class="lamp"><kbd>,</kbd><kbd>.</kbd><span>Gear down, up</span></div>
+        <div class="lamp"><kbd>Space</kbd><span id="hand">Handbrake</span></div><div class="lamp"><kbd>X</kbd><span id="manual">Manual</span></div>
+      </div>
     </div>
   </div>
   <div class="mid"><div id="say" aria-live="polite"></div><div id="prompt"></div><div class="track hold"><i id="recover"></i></div></div>
+  <div class="ctl help" id="helpD">
+    <div><kbd>W</kbd><kbd>S</kbd>Drive, brake</div><div><kbd>A</kbd><kbd>D</kbd>Steer</div>
+    <div><kbd>Q</kbd>Winch cable</div><div><kbd>B</kbd>Sand ladders</div>
+    <div><kbd>E</kbd>Get out</div><div><kbd>R</kbd>Hold for rescue</div>
+    <div><kbd>C</kbd>Camera</div><div><kbd>H</kbd>Lights</div>
+    <div><kbd>P</kbd>Pause</div><div><kbd>Tab</kbd>Hide keys</div>
+  </div>
+  <div class="ctl help" id="helpF" hidden>
+    <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>Walk</div><div><kbd>Shift</kbd>Run</div>
+    <div><kbd>E</kbd>Use, pick up, get in</div><div><kbd>F</kbd>Dig</div>
+    <div><kbd>P</kbd>Pause</div><div><kbd>Tab</kbd>Hide keys</div>
+  </div>
   <div id="winch">Winch<div class="track"><i id="pull"></i></div><span id="line"></span></div>
 </div>
 
@@ -117,15 +145,15 @@
 <section class="panel" id="menu" hidden>
   <h1>Sabah ’93</h1>
   <p class="lead">Team USA, one Defender, and one day to reach the foot of the Maliau escarpment.</p>
-  <div class="row"><button class="btn main" id="go">Start the day</button><span id="best"></span></div>
+  <div class="row"><button class="btn main" id="go">Start the day</button><button class="btn" id="learn">Learn to drive</button><span id="best"></span></div>
   <div class="row"><select id="pick" aria-label="Section to practise"></select><button class="btn" id="try">Practise this section</button></div>
   <details><summary>Controls</summary><div class="keys" id="keys">
     <h3>Drive</h3>
-    <b>W S A D</b><span>Drive, brake and steer. Hold S at a stop for reverse</span><b>+ −</b><span>Crawl: a throttle that stays where you set it. W still adds to it, S or Space lets it go</span><b>Shift</b><span>With W, half throttle</span><b>Space</b><span>Handbrake</span><b>L / K</b><span>Low range / centre diff lock</span><b>, . X</b><span>Change gear yourself / back to automatic</span>
+    <b>W S A D</b><span>Drive, brake and steer. Hold S at a stop for reverse</span><b>+ −</b><span>Crawl: a throttle that stays where you set it. W still adds to it, S or Space lets it go</span><b>Shift</b><span>With W, half throttle</span><b>Space</b><span>Handbrake</span><b>L / K</b><span>Low range / centre diff lock</span><b>, . X</b><span>Gear down, gear up / manual or automatic</span>
     <h3>Get unstuck</h3>
     <b>Q</b><span>Co-driver rigs or brings in the winch cable</span><b>T / G</b><span>Winch in / pay out</span><b>B</b><span>Co-driver lays or collects the sand ladders</span><b>E</b><span>Get out or in, and use what is in front of you</span><b>Hold R</b><span>Support crew puts you back on the track (costs points)</span>
     <h3>Look and listen</h3>
-    <b>C</b><span>Camera: behind, bonnet, cab, trackside</span><b>Mouse</b><span>Look around (click to capture)</span><b>H / M</b><span>Lights / sound</span><b>P</b><span>Pause</span>
+    <b>C</b><span>Camera: behind, bonnet, cab, trackside</span><b>Mouse</b><span>Look around (click to capture)</span><b>H / M</b><span>Lights / sound</span><b>P / Tab</b><span>Pause / show or hide the keys on screen</span>
   </div></details>
   <p>The ground is the real shape of the land at the foot of the escarpment. In 1993 the teams drove Discoverys here and the 110s carried the support crews; this story gives Team USA the 110.</p>
 </section>

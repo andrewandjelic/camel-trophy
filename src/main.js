@@ -93,10 +93,10 @@ const key = new Set(), hit = new Set(), I = { throttle: 0, brake: 0, steer: 0 },
 function reset(i) {                                                          // everything back as it was at dawn, with the truck at section i
   world.h.set(world.h0); world.soft.set(soft0); world.churn.set(churn0); world.tread.fill(0); world.items.length = 0; ground.refresh();
   world.trunks = world.trunks.filter((t) => !t.ned); fx.clearGear(); fx.lines.forEach((l) => { l.visible = false; });
-  Object.assign(S, { stage: i, far: 0, score: {}, task: null, ladders: 4, carry: null, job: null, poles: 6, held: 0, roll: 0, said: new Set(), clock: 0, penalty: 0, practice: i > 0, auto: true, lights: 0, saved: false, crank: 0, sayT: 0, lever: 0 });
+  Object.assign(S, { stage: i, far: 0, score: {}, task: null, ladders: 4, carry: null, job: null, poles: 6, held: 0, roll: 0, said: new Set(), clock: 0, penalty: 0, practice: i > 0, auto: true, lights: 0, lesson: null, saved: false, crank: 0, sayT: 0, briefT: 0, lever: 0 });
   const past = (id) => STAGES.findIndex((q) => q.id === id) < i; world.bridge.laid = past('bridge') ? 6 : 0; S.poles = past('bridge') ? 0 : 6; ground.setBridge(world.bridge.laid, S.poles);
   Object.assign(truck, { damage: 0, mud: 0.12 + 0.06 * i, stalled: false, rpm: 760, gear: 0, wantGear: 0, shiftT: 0, low: i > 0, lock: i > 0, lineSet: null, wetIn: 0, steer: 0 }); truck.winch.heat = truck.winch.tension = truck.winch.power = 0;
-  truck.place(STAGES[i].at, 0); settle(truck, 150); model.setLadders(4); fx.ladders();
+  truck.place(STAGES[i].at, 0); settle(truck, 150); world.locate(truck.p[0], truck.p[2], pos); model.setLadders(4); fx.ladders();
   for (const g of gates) { g.down = 0; g.m.rotation.set(0, 0, 0); }
   // the Dutch truck lies on its right side across the track until somebody pulls it over
   const R = ROUTE.rescue + 2, a = world.at(R, 0.2); ned.placeAt(a.x, a.z, a.yaw + Math.PI / 2, 0); ned.engineOn = false; ned.rpm = 0; ned.input.hand = 1; ned.mud = 0.75; ned.lineSet = null;
@@ -188,7 +188,7 @@ function ladders() {
 }
 function cut(fn, text = '') { const m = S.mode; S.mode = 'cut'; $('fade').textContent = text; $('fade').classList.add('on'); setTimeout(() => { fn(); setTimeout(() => { S.mode = m === 'cut' ? 'drive' : m; $('fade').classList.remove('on'); }, text ? 1700 : 300); }, 550); }
 function recover() {                                                          // the convoy's support truck puts you back on the track, for a price
-  cut(() => { if (truck.lineSet) unhook(); S.carry = null; if (S.task) S.task.pen += 30; else S.penalty += 10; let s = clamp(pos.s, 4, ROUTE.finish - 8); for (const [a, b] of [[ROUTE.bridge - 9, ROUTE.bridge + 9], [ROUTE.river - 20, ROUTE.river + 20], [ROUTE.bog[0], ROUTE.bog[1]]]) if (s > a && s < b) s = b + 3; if (pos.s < ROUTE.rescue && pos.s > ROUTE.rescue - 8 && !S.saved) s = ROUTE.rescue - 14; Object.assign(truck, { stalled: false, gear: 0, shiftT: 0, steer: 0 }); truck.rpm = 760; truck.place(s, 0); settle(truck, 150); S.mode = 'cut'; camYaw.v = heading(); }, 'The support crew sets you back on the track.'); setTimeout(() => { S.mode = 'drive'; }, 2400);
+  cut(() => { if (truck.lineSet) unhook(); S.carry = null; if (S.lesson) S.lesson.saved = true; if (S.task) S.task.pen += 30; else S.penalty += 10; let s = clamp(pos.s, 4, ROUTE.finish - 8); for (const [a, b] of [[ROUTE.bridge - 9, ROUTE.bridge + 9], [ROUTE.river - 20, ROUTE.river + 20], [ROUTE.bog[0], ROUTE.bog[1]]]) if (s > a && s < b) s = b + 3; if (pos.s < ROUTE.rescue && pos.s > ROUTE.rescue - 8 && !S.saved) s = ROUTE.rescue - 14; Object.assign(truck, { stalled: false, gear: 0, shiftT: 0, steer: 0 }); truck.rpm = 760; truck.place(s, 0); settle(truck, 150); S.mode = 'cut'; camYaw.v = heading(); }, 'The support crew sets you back on the track.'); setTimeout(() => { S.mode = 'drive'; }, 2400);
 }
 
 // ---------- driving ----------
@@ -222,9 +222,10 @@ function tap(code) {                                                          //
   if (d) {
     if (code === 'KeyE') getOut(); if (code === 'KeyQ' && !S.job) coDriver(); if (code === 'KeyB' && !S.job) ladders();
     if (code === 'KeyL') { if (Math.abs(T.speed) < 1.6) { T.low = !T.low; T.shift(0); } else say('Slow down to change range.', 2); }
-    if (code === 'KeyK') { T.lock = !T.lock; } if (code === 'Period') { S.auto = false; T.shift(Math.min(5, T.gear + 1)); } if (code === 'Comma') { S.auto = false; T.shift(Math.max(-1, T.gear - 1)); } if (code === 'KeyX') S.auto = true;
+    if (code === 'KeyK') { T.lock = !T.lock; } if (code === 'Period') { S.auto = false; T.shift(Math.min(5, T.gear + 1)); } if (code === 'Comma') { S.auto = false; T.shift(Math.max(-1, T.gear - 1)); } if (code === 'KeyX') S.auto = !S.auto;
   }
   if (code === 'KeyC' && d) { S.cam = (S.cam + 1) % 4; look.x = look.y = 0; } if (code === 'KeyH') S.lights = (S.lights + 1) % 3; if (code === 'KeyM') { S.mute = !S.mute; level(); }
+  if (code === 'Tab') { const off = $('hud').classList.toggle('bare'); store('ct-bare', off ? 1 : ''); } if (code === 'KeyN' && S.lesson) teach(S.lesson.i + 1);
   if (code === 'KeyP' || code === 'Escape') pause();
 }
 
@@ -261,6 +262,7 @@ function camera(dt) {
 
 // ---------- tasks and points ----------
 function progress(dt) {
+  if (S.lesson) return lesson(dt);
   const st = STAGES.findIndex((q) => pos.s < q.to), q = STAGES[st]; S.far = Math.max(S.far, pos.s); if (S.task) { S.task.t += dt; const T = S.task.stage, done = T.id === 'rescue' ? S.saved && pos.s > T.from + 34 : pos.s > T.to; if (done) finishTask(); }
   if (!S.task && q.par && pos.s > q.from && !(q.id in S.score)) { S.task = { stage: q, t: 0, pen: 0 }; }
   if (st !== S.stage) { S.stage = st; }
@@ -272,6 +274,8 @@ function progress(dt) {
   // the Dutch truck comes over
   if (!S.saved && Math.abs(pos.s - ROUTE.rescue) < 60) { if (ned.up > 0.86 && Math.hypot(...ned.om) < 0.6) { S.upT = (S.upT || 0) + dt; if (S.upT > 1.6) { S.upT = 0; cut(() => { unhook(); park(); say('They are running. The Dutch pull over and wave you through.'); }, 'Up on her wheels.'); } } else S.upT = 0; }
   if (pos.s > ROUTE.finish && S.mode === 'drive') end();
+}
+function trouble(dt) {
   S.roll = truck.up < 0.35 ? S.roll + dt : 0; if (S.roll > 1.5 && S.roll - dt <= 1.5) say('Over on her side. Hold R and the support crew will right you.', 7); if (truck.stalled && !S.saidStall) { S.saidStall = 1; say(truck.depth > 1.5 ? 'Water in the snorkel. Winch out, or hold R for the support crew.' : 'Stalled. Hold W to restart.', 5); } if (!truck.stalled) S.saidStall = 0;
 }
 function points(t) { return Math.round(clamp(100 - Math.max(0, t.t - t.stage.par) / t.stage.par * 50 - t.pen, 10, 100)); }
@@ -279,24 +283,63 @@ function finishTask() { const t = S.task, p = points(t); S.score[t.stage.id] = p
 const mmss = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 function brief(q) { $('bTask').textContent = q.n ? `Special task ${q.n} of 6` : q.spirit ? 'Team spirit' : 'Transit'; $('bName').textContent = q.name; $('bText').textContent = q.brief; $('brief').classList.add('on'); S.briefT = 9; }
 function end() {
-  if (S.task) finishTask(); S.mode = 'end'; document.exitPointerLock?.(); const rows = STAGES.filter((q) => q.par), v = Math.round(Math.max(0, 100 - truck.damage - S.penalty)); let sum = v; const tb = $('sheet'); tb.replaceChildren();
+  if (S.task) finishTask(); S.mode = 'end'; const rows = STAGES.filter((q) => q.par), v = Math.round(Math.max(0, 100 - truck.damage - S.penalty)); let sum = v; const tb = $('sheet'); tb.replaceChildren();
   const row = (a, b, c) => { const r = tb.insertRow(); for (const t of [a, b]) r.insertCell().textContent = t; if (c) r.className = c; }; for (const q of rows) { const p = S.score[q.id]; row(q.spirit ? 'Team spirit: righting the Dutch truck' : q.name, p ?? 'not driven'); sum += p || 0; } row('Condition of the vehicle', v); row('Total of 800', sum, 'sum'); row('Time on the track', mmss(S.clock));
   $('verdict').textContent = S.practice ? 'A practice run: it does not count towards your best.' : sum >= 700 ? 'Good enough to win. In 1993 Team USA did exactly that, here in Sabah: their only victory.' : sum >= 560 ? 'A strong run. The Trophy went to the crew that did everything well, not one thing fast.' : 'You brought her in. Most of the job is that.';
-  if (!S.practice && sum > S.best) { S.best = sum; try { localStorage.setItem('ct-best', sum); } catch { /* private window: the score just is not kept */ } } show('end');
+  if (!S.practice && sum > S.best) { S.best = sum; store('ct-best', sum); } show('end');
+}
+
+// ---------- the practice drive ----------
+/** A lesson is over once you have done what it says. [W] is a key and lights up when pressed. at: where on the route it happens, if not here. need: left out unless this holds. lamp: the light on the dash it is about. */
+const LESSONS = [
+  { name: 'Drive', at: ROUTE.start, text: 'Hold [W] to pull away. [A] and [D] steer, [S] brakes. Try all four on the way down the road.', done: (L) => L.gas && L.brake && L.left && L.right && L.way > 10 },
+  { name: 'Look around', text: 'Press [C] four times to see every camera. Click the picture, and the mouse looks around.', done: (L) => L.cams > 3 },
+  { name: 'Low range', lamp: 'range', text: 'Stop, then press [L]. Low range is slower, but pulls more than twice as hard. Use it for mud, ruts and hills.', done: () => truck.low },
+  { name: 'Diff lock', lamp: 'lock', text: 'Press [K]. It ties the front and rear axles together, so one spinning wheel cannot take all the drive. On in mud, off on a hard road.', done: () => truck.lock },
+  { name: 'Crawl', lamp: 'crawl', text: 'Tap [+] a few times and keep off the pedals. This throttle stays where you set it, so she walks along on her own.', done: (L) => L.crawl > 5 },
+  { name: 'Let it go', lamp: 'crawl', text: '[−] eases the crawl throttle back. [S] or [Space] lets it go at once. Bring her to a stop.', done: () => !S.lever && Math.abs(truck.speed) < 0.3 },
+  { name: 'Stuck', at: 374, there: 'Now the bog.', text: 'Hold [W] and watch. Once the wheels only spin, she is digging herself in. Let go.', done: (L) => (L.spin > 1.2 && !I.throttle) || L.way > 14 },
+  { name: 'The winch', text: 'Press [Q]. Your co-driver takes the cable to a tree and hooks on.', done: () => truck.lineSet },
+  { name: 'Wind in', need: () => truck.lineSet, text: 'Hold [T] to winch, and help with a little [W]. The load shows bottom right. When it turns red, the winch is at its limit.', done: (L) => L.way > 4 || !truck.lineSet || truck.lineLen() < 4 },
+  { name: 'Unhook', need: () => truck.lineSet, text: 'Hold [G] for a moment to take the weight off the cable. Then press [Q] to bring it in.', done: () => !truck.lineSet && !S.job },
+  { name: 'Sand ladders', text: 'Press [B]. The ladders go down in front of the wheels. Then climb on to them gently: [Shift] with [W] is half throttle.', done: (L) => L.on > 0.8 },
+  { name: 'Take them with you', need: () => world.items.length, text: 'Stop, and press [B] again. Your co-driver digs them out and hangs them back on the rack.', done: () => !world.items.length && !S.job },
+  { name: 'On foot', text: 'Some jobs are yours. [E] gets you out, [W] [A] [S] [D] walk, [Shift] runs. What you can do shows at the bottom. Then go back to a door and press [E].', done: (L) => L.out && S.mode === 'drive' },
+  { name: 'When all else fails', text: 'On her side, or stuck for good? Hold [R], and the support crew puts you back on the track. On the day that costs 30 points. Today it is free.', done: (L) => L.saved },
+];
+const CODES = { W: 'KeyW ArrowUp', S: 'KeyS ArrowDown', A: 'KeyA ArrowLeft', D: 'KeyD ArrowRight', '+': 'Equal NumpadAdd', '−': 'Minus NumpadSubtract', Space: 'Space', Shift: 'ShiftLeft ShiftRight' };
+const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { /* private window: it just is not kept */ } };
+function learn(i = 0) { while (!LESSONS[i].at) i--; begin(0); S.practice = true; teach(i); }
+/** On to lesson i, driving over to where it happens */
+function teach(i) {
+  while (LESSONS[i]?.need && !LESSONS[i].need()) i++; const l = LESSONS[i];
+  if (!l) { store('ct-learned', 1); menu(); $('best').textContent = 'Practice done. Now the real day.'; return; }
+  const go = () => {
+    S.lesson = { i, way: 0, crawl: 0, on: 0, spin: 0, cams: 0, cam: S.cam, ok: 0 }; $('lesson').classList.remove('ok');
+    $('lNo').textContent = `Lesson ${i + 1} of ${LESSONS.length}`; $('lName').textContent = l.name; $('lText').replaceChildren(...l.text.split(/\[(.+?)\]/).map((t, j) => { if (j % 2 === 0) return t; const b = cap(t); b.dataset.key = CODES[t] || 'Key' + t; return b; }));
+  };
+  if (l.at && Math.abs(pos.s - l.at) > 30) cut(() => { S.lever = 0; truck.low = truck.lock = true; truck.gear = truck.shiftT = 0; truck.place(l.at, 0); settle(truck, 150); camYaw.v = heading(); S.snap = 1; S.cam = 0; go(); }, l.there); else go();
+}
+function lesson(dt) {
+  const L = S.lesson, v = Math.abs(truck.speed) * dt; S.far = Math.max(S.far, pos.s); if (L.ok) { if ((L.ok -= dt) <= 0) teach(L.i + 1); return; }
+  L.way += v; if (S.lever && !I.throttle) L.crawl += v; if (world.items.length) L.on += v; if (truck.wheelSlip > 1 && v < 0.4 * dt) L.spin += dt; if (S.cam !== L.cam) { L.cam = S.cam; L.cams++; }
+  for (const [k, on] of [['gas', I.throttle > 0.1], ['brake', I.brake > 0.1], ['left', I.steer > 0.2], ['right', I.steer < -0.2], ['out', S.mode === 'foot']]) if (on) L[k] = true;
+  if (LESSONS[L.i].done(L)) { L.ok = 1.3; $('lesson').classList.add('ok'); }
 }
 
 // ---------- on screen ----------
 let hudT = 0;
+const cap = (k) => { const b = document.createElement('kbd'); b.textContent = k; return b; };
 function hud(dt) {
   if ((S.sayT -= dt) < 0) $('say').classList.remove('on'); if ((S.briefT -= dt) < 0) $('brief').classList.remove('on');
   $('horizon').style.transform = `rotate(${-truck.rollDeg.toFixed(1)}deg)`; $('needleP').style.transform = `rotate(${truck.pitchDeg.toFixed(1)}deg)`; $('rpm').style.transform = `scaleX(${clamp(truck.rpm / 4500, 0, 1).toFixed(3)})`;
   if ((hudT -= dt) > 0) return; hudT = 0.1; const T = truck, D = S.day, h = D.h, foots = S.mode === 'foot';
-  $('time').textContent = `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor(h % 1 * 60)).padStart(2, '0')}`; $('task').textContent = S.task ? `${S.task.stage.name}  ${mmss(S.task.t)}` : `${Math.max(0, Math.round(ROUTE.finish - pos.s))} m to camp`;
-  $('speed').textContent = Math.abs(T.speed * 3.6).toFixed(0); $('gear').textContent = T.stalled ? 'Stalled' : T.gear < 0 ? 'R' : T.gear || 'N'; $('range').textContent = T.low ? 'Low' : 'High'; $('lock').classList.toggle('lit', T.lock); $('hand').classList.toggle('lit', !!T.input.hand); $('manual').classList.toggle('lit', !S.auto); $('crawl').textContent = S.lever ? `Crawl ${Math.round(S.lever * 100)} %` : 'Crawl'; $('crawl').classList.toggle('lit', !!S.lever); $('set').hidden = !S.lever; $('set').style.left = `${leverRpm(S.lever) / 45}%`; $('tilt').textContent = `${Math.abs(T.rollDeg).toFixed(0)}°`; $('clino').classList.toggle('warn', Math.abs(T.rollDeg) > 24); $('dash').classList.toggle('dim', foots);
+  $('time').textContent = `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor(h % 1 * 60)).padStart(2, '0')}`; $('task').textContent = S.lesson ? 'Practice drive' : S.task ? `${S.task.stage.name}  ${mmss(S.task.t)}` : `${Math.max(0, Math.round(ROUTE.finish - pos.s))} m to camp`;
+  $('speed').textContent = Math.abs(T.speed * 3.6).toFixed(0); $('gear').textContent = T.stalled ? 'Stalled' : T.gear < 0 ? 'R' : T.gear || 'N'; $('range').textContent = T.low ? 'Low range' : 'High range'; $('crawl').textContent = S.lever ? `Crawl ${Math.round(S.lever * 100)} %` : 'Crawl'; for (const [id, on] of [['range', T.low], ['lock', T.lock], ['hand', T.input.hand], ['manual', !S.auto], ['crawl', S.lever]]) { const c = $(id).parentNode.classList; c.toggle('lit', !!on); c.toggle('now', !!S.lesson && LESSONS[S.lesson.i].lamp === id); } $('set').hidden = !S.lever; $('set').style.left = `${leverRpm(S.lever) / 45}%`; $('tilt').textContent = `${Math.abs(T.rollDeg).toFixed(0)}°`; $('clino').classList.toggle('warn', Math.abs(T.rollDeg) > 24); $('dash').classList.toggle('dim', foots); $('helpD').hidden = foots; $('helpF').hidden = !foots; $('lesson').classList.toggle('on', !!S.lesson);
   const L = T.lineSet; $('winch').classList.toggle('on', !!L); if (L) { $('pull').style.transform = `scaleX(${clamp(T.winch.tension / SPEC.winch.pull, 0, 1).toFixed(2)})`; $('pull').className = T.winch.tension > SPEC.winch.pull * 0.92 ? 'hot' : ''; $('line').textContent = `${(T.winch.tension * L.parts / 9810).toFixed(1)} t on ${L.parts > 1 ? 'a double' : 'a single'} line, ${T.lineLen().toFixed(0)} m out`; }
   // what can be done here
   let list = []; if (S.job) list = [['', `${S.job.text}…`]]; else if (foots) { list = actions().map((a) => [a[0], a[1]]); if (S.wade > 0.05) list.push(['', `${S.wade.toFixed(1)} m deep`]); if (truck.lineSet && near(T.p[0], T.p[2], 7)) list.push(['T', 'Winch in'], ['G', 'Pay out']); if (!list.length && S.carry) list = [['', { hook: 'Take the hook to a stout tree', ladder: 'Carrying a sand ladder', poles: 'Take the poles to the bridge' }[S.carry]]]; } else if (S.mode === 'drive') { const stuck = Math.abs(T.speed) < 0.3 && T.wheelSlip > 1; if (L) list = [['T', 'Winch in'], ['G', 'Pay out'], ['Q', 'Unhook']]; else if (stuck) list = [['Q', 'Winch from a tree'], ['B', world.items.length ? 'Collect sand ladders' : 'Sand ladders'], ['R', 'Hold for the support crew']]; else if (world.items.length && Math.abs(T.speed) < 0.4) list = [['B', 'Collect the sand ladders']]; else if (!S.saved && pos.s > ROUTE.rescue - 24 && pos.s < ROUTE.rescue && Math.abs(T.speed) < 0.4) list = [['Q', 'Send the cable across'], ['E', 'Get out']]; }
-  const txt = JSON.stringify(list); if (txt !== S.prompt) { S.prompt = txt; $('prompt').replaceChildren(...list.map(([k, t]) => { const s = document.createElement('span'); if (k) { const b = document.createElement('kbd'); b.textContent = k; s.append(b); } s.append(t); return s; })); }
+  const txt = JSON.stringify(list); if (txt !== S.prompt) { S.prompt = txt; $('prompt').replaceChildren(...list.map(([k, t]) => { const s = document.createElement('span'); if (k) s.append(cap(k)); s.append(t); return s; })); }
 }
 
 // ---------- sound ----------
@@ -321,7 +364,7 @@ function sim(dt) {
   world.locate(truck.p[0], truck.p[2], pos);
   if ((nearT -= dt) < 0) { nearT = 0.3; const x = S.mode === 'foot' ? foot.x : truck.p[0], z = S.mode === 'foot' ? foot.z : truck.p[2]; world.near2 = world.trunks.filter((t) => (Math.abs(t.x - x) < 26 && Math.abs(t.z - z) < 26) || (Math.abs(t.x - truck.p[0]) < 12 && Math.abs(t.z - truck.p[2]) < 12)); }
   if (S.mode === 'foot') walk(dt); if (S.job) { const j = S.job; j.t -= dt; if (Math.hypot(truck.p[0] - j.at[0], truck.p[2] - j.at[1]) > 2) { S.job = null; say('Hold still while the crew is working.', 3); } else if (j.t <= 0) { S.job = null; if (/^Your co/.test(j.text)) slam(-1); if (/ladders/.test(j.text)) noise('ladder', 0.9, truck.p); j.done(); } }
-  if (S.mode === 'drive' || S.mode === 'foot') { S.clock += dt; progress(dt); S.hold = key.has('KeyR') && !S.job ? (S.hold || 0) + dt : 0; $('recover').style.transform = `scaleX(${clamp(S.hold / 1.4, 0, 1)})`; if (S.hold > 1.4) { S.hold = 0; key.delete('KeyR'); if (S.mode === 'foot') getIn(); recover(); } }
+  if (S.mode === 'drive' || S.mode === 'foot') { S.clock += dt; progress(dt); trouble(dt); S.hold = key.has('KeyR') && !S.job ? (S.hold || 0) + dt : 0; $('recover').style.transform = `scaleX(${clamp(S.hold / 1.4, 0, 1)})`; if (S.hold > 1.4) { S.hold = 0; key.delete('KeyR'); if (S.mode === 'foot') getIn(); recover(); } }
 }
 function cables() {
   const T = truck, a = T.fairlead(), [l1, l2] = fx.lines; if (S.carry === 'hook') { fx.cable(l1, a, [foot.x + Math.sin(foot.yaw - 0.5) * 0.42, foot.y + 1.02, foot.z + Math.cos(foot.yaw - 0.5) * 0.42], 0.25, 60); l2.visible = false; } else if (T.lineSet) { const b = T.anchor(), n = T.lineSet.parts, over = Math.max(0, T.winch.out / n - T.lineLen()); fx.cable(l1, a, b, over, T.winch.tension); if (n > 1) fx.cable(l2, T.point([0.53, 0.62 - SPEC.cg, 2.09]), b, over, T.winch.tension); else l2.visible = false; } else l1.visible = l2.visible = false;
@@ -344,20 +387,20 @@ function loop(t) { requestAnimationFrame(loop); const dt = Math.min(0.1, (t - la
 
 // ---------- menus and input ----------
 { const k = $('keys').cloneNode(true); k.removeAttribute('id'); $('pause').append(k); }      // the same list of controls in the pause menu
-function show(id) { for (const n of ['menu', 'pause', 'end', 'load']) $(n).hidden = n !== id; $('hud').hidden = !!id; const b = id && $(id).querySelector('button'); b?.focus({ preventScroll: true }); }
-function pause() { if (S.mode === 'pause') return resume(); if (S.mode !== 'drive' && S.mode !== 'foot') return; S.back = S.mode; S.mode = 'pause'; document.exitPointerLock?.(); show('pause'); }
+function show(id) { if (id) document.exitPointerLock?.(); for (const n of ['menu', 'pause', 'end', 'load']) $(n).hidden = n !== id; $('hud').hidden = !!id; const b = id && $(id).querySelector('.main'); b?.focus({ preventScroll: true }); }
+function pause() { if (S.mode === 'pause') return resume(); if (S.mode !== 'drive' && S.mode !== 'foot') return; S.back = S.mode; S.mode = 'pause'; show('pause'); }
 function resume() { if (S.mode !== 'pause') return; S.mode = S.back; show(null); $('view').focus(); }
-function menu() { S.mode = 'menu'; S.practice = false; reset(0); $('best').textContent = S.best ? `Your best day: ${S.best} of 800` : ''; show('menu'); }
+function menu() { S.mode = 'menu'; S.practice = false; reset(0); $('best').textContent = S.best ? `Your best day: ${S.best} of 800` : ''; const done = S.best || store('ct-learned'); $('go').classList.toggle('main', !!done); $('learn').classList.toggle('main', !done); show('menu'); }      // new here: the practice drive first
 function begin(i) { show(null); $('view').focus(); reset(i); S.mode = 'drive'; S.snap = 1; if (!sound) startSound(); }
-const vol = $('vol'), level = () => sound?.level(S.mute ? 0 : vol.value ** 2); try { vol.value = localStorage.getItem('ct-vol') ?? 1; } catch { /* private window: full volume */ } vol.oninput = () => { S.mute = false; level(); try { localStorage.setItem('ct-vol', vol.value); } catch { /* not kept */ } };
+const vol = $('vol'), level = () => sound?.level(S.mute ? 0 : vol.value ** 2); vol.value = store('ct-vol') ?? 1; vol.oninput = () => { S.mute = false; level(); store('ct-vol', vol.value); }; $('hud').classList.toggle('bare', !!store('ct-bare'));
 async function startSound() { try { sound = new Sound(); await sound.start(await tapes.catch((e) => { console.warn(e.message, 'so the engine is silent'); return null; })); level(); } catch (e) { console.error(e); sound = null; say('The sound could not start. The game runs without it.', 5); } }
-addEventListener('keydown', (e) => { if (e.metaKey || e.ctrlKey || e.altKey) return; if (S.mode === 'drive' || S.mode === 'foot') { if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault(); const n = { Equal: 1, NumpadAdd: 1, Minus: -1, NumpadSubtract: -1 }[e.code]; if (n && S.mode === 'drive') { e.preventDefault(); nudge(n); } else if (!e.repeat) { key.add(e.code); tap(e.code); } } else if (S.mode === 'pause' && !e.repeat && (e.code === 'KeyP' || e.code === 'Escape')) resume(); });
+addEventListener('keydown', (e) => { if (e.metaKey || e.ctrlKey || e.altKey) return; if (S.mode === 'drive' || S.mode === 'foot') { if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault(); const n = { Equal: 1, NumpadAdd: 1, Minus: -1, NumpadSubtract: -1 }[e.code]; if (n && S.mode === 'drive') { e.preventDefault(); nudge(n); } else if (!e.repeat) { key.add(e.code); tap(e.code); } if (S.lesson) for (const b of $('lText').querySelectorAll('kbd')) if (b.dataset.key.split(' ').includes(e.code)) b.classList.add('hit'); } else if (S.mode === 'pause' && !e.repeat && (e.code === 'KeyP' || e.code === 'Escape')) resume(); });
 addEventListener('keyup', (e) => key.delete(e.code)); addEventListener('blur', () => { key.clear(); pause(); });
 const turn = (dx, dy) => { if (S.mode === 'foot') { foot.yaw -= dx * 0.0024; foot.pitch = clamp(foot.pitch - dy * 0.0024, -1.35, 1.2); } else if (S.mode === 'drive') { look.t = 0; if (S.cam === 0) { look.x -= dx * 0.004; look.y = clamp(look.y + dy * 0.003, -0.36, 1.06); } else { look.x = clamp(look.x - dx * 0.0026, -2.6, 2.6); look.y = clamp(look.y - dy * 0.0026, -0.9, 0.7); } } };
 $('view').addEventListener('pointerdown', () => { if (S.mode === 'drive' || S.mode === 'foot') $('view').requestPointerLock?.()?.catch?.(() => {}); });
 addEventListener('pointermove', (e) => { if (document.pointerLockElement || e.buttons & 1) turn(e.movementX, e.movementY); });
 const padWas = {}; setInterval(() => { const p = navigator.getGamepads?.()[0]; if (!p) return; const M = { 0: 'KeyE', 1: 'KeyF', 2: 'KeyB', 3: 'KeyC', 8: 'KeyQ', 9: 'KeyP', 12: 'KeyL', 13: 'KeyK', 14: 'KeyH' }; for (const b in M) { const d = p.buttons[b]?.pressed; if (d && !padWas[b] && (S.mode === 'drive' || S.mode === 'foot')) tap(M[b]); padWas[b] = d; } if (Math.abs(p.axes[2]) > 0.12 || Math.abs(p.axes[3]) > 0.12) turn(p.axes[2] * 9, p.axes[3] * 6); }, 16);
-$('go').onclick = () => begin(0); $('resume').onclick = resume; $('restart').onclick = () => begin(STAGES.findIndex((q) => q.id === STAGES[S.stage].id)); $('quit').onclick = menu; $('again').onclick = () => begin(0); $('home').onclick = menu;
+$('go').onclick = () => begin(0); $('learn').onclick = () => learn(); $('resume').onclick = resume; $('restart').onclick = () => S.lesson ? learn(S.lesson.i) : begin(STAGES.findIndex((q) => q.id === STAGES[S.stage].id)); $('quit').onclick = menu; $('again').onclick = () => begin(0); $('home').onclick = menu;
 for (const q of STAGES.slice(1)) { const o = document.createElement('option'); o.value = q.id; o.textContent = q.name; $('pick').append(o); } $('try').onclick = () => begin(STAGES.findIndex((q) => q.id === $('pick').value));
 
 // ---------- getting everything ready ----------
@@ -370,7 +413,7 @@ async function load() {
   await step('Loading the truck', 0.7); truck = new Truck(world, window.VESim); model = new Defender('USA'); ned = new Truck(world, window.VESim); nedModel = new Defender('NED'); scene.add(model.root, nedModel.root); fx = new Fx(scene, world, model.ladders[0]);
   for (const [team, s, d] of [['FRA', 47, 3.55], ['SUPPORT', 55.5, 3.5], ['SUPPORT', 1303, 3.5], ['FRA', 1311, -3.5]]) { const t = new Truck(world, window.VESim), m = new Defender(team); t.place(s, d); t.mud = s > 900 ? 0.8 : 0.3; settle(t, 200); m.update(t, 0.4); m.s = s; m.lights(s > 900 ? 2 : 0, 0); scene.add(m.root); convoy.push(m); const a = world.at(s, d); for (const e of [-1.4, 0, 1.4]) world.trunks.push({ x: a.x + a.tx * e, z: a.z + a.tz * e, r: 0.8, s, d, solid: 1 }); }
   for (const m of [model, nedModel, ...convoy]) for (const k in m.m) if (m.m[k].isMeshStandardMaterial) shiny.push(m.m[k]);
-  furniture(); pmrem = new THREE.PMREMGenerator(renderer); world.locate(world.at(ROUTE.start).x, world.at(ROUTE.start).z, pos); try { S.best = +localStorage.getItem('ct-best') || 0; } catch { S.best = 0; }
+  furniture(); pmrem = new THREE.PMREMGenerator(renderer); world.locate(world.at(ROUTE.start).x, world.at(ROUTE.start).z, pos); S.best = +store('ct-best') || 0;
   await step('Warming the glow plugs', 0.85); menu(); S.mode = 'load'; show('load'); camera(0.016); await renderer.compileAsync(scene, cam); S.mode = 'menu'; show('menu'); await step('', 1); window.ready = true;
 }
 function furniture() {                                                        // gate poles and the two banners

@@ -45,6 +45,9 @@ sand ladders laid (`B`), pull yourself on to them (`T`), then move the cable to 
 
 ## Controls
 
+New to it? **Learn to drive**, on the start screen, teaches every key in the mud in about three minutes.
+The keys also stay on screen while you drive; `Tab` hides them.
+
 | Key | |
 |---|---|
 | `W` `S` `A` `D` | Drive, brake and steer. Hold `S` at a stop for reverse |
@@ -52,7 +55,7 @@ sand ladders laid (`B`), pull yourself on to them (`T`), then move the cable to 
 | `Shift` with `W` | Half throttle |
 | `Space` | Handbrake |
 | `L` / `K` | Low range / centre diff lock |
-| `,` `.` / `X` | Change gear yourself / back to automatic |
+| `,` `.` / `X` | Gear down, gear up / manual or automatic |
 | `Q` | Co-driver rigs or brings in the winch cable |
 | `T` / `G` | Winch in / pay out |
 | `B` | Co-driver lays or collects the sand ladders |
@@ -60,6 +63,7 @@ sand ladders laid (`B`), pull yourself on to them (`T`), then move the cable to 
 | Hold `R` | The support crew puts you back on the track, for points |
 | `C`, mouse | Camera, look around |
 | `H` / `M` / `P` | Lights / sound / pause |
+| `Tab` | Show or hide the keys on screen |
 
 ## What is real
 
