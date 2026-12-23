@@ -28,6 +28,8 @@
   .btn { padding: .72rem 1.3rem; border: 0; border-radius: 6px; background: rgb(244 233 210 / .14); font-weight: 600; cursor: pointer; }
   .btn:hover { background: rgb(244 233 210 / .24); }
   .btn[aria-pressed=true] { background: rgb(244 233 210 / .18); box-shadow: inset 0 0 0 2px var(--sand); }
+  .btn.new { animation: found 1.6s ease-out; }
+  @keyframes found { from { background: var(--sand); color: #221a0c; transform: scale(1.12); } }
   .btn.main { background: var(--sand); color: #221a0c; text-shadow: none; }
   .btn.main:hover { background: #f0bd6a; }
   .btn:focus-visible, select:focus-visible, summary:focus-visible { outline: 3px solid var(--paper); outline-offset: 2px; }

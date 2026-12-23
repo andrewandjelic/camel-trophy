@@ -4,7 +4,7 @@
 import * as THREE from 'three'; import { Kit, lin, round, grow, spread } from './kit.js'; import { SPEC, KINDS } from './vehicle.js'; import { frame } from './under.js';
 const PI = Math.PI, LIFT = 0.435;
 /** The same point in the axes of the truck S (origin at the centre of gravity), for the rest of the game. */
-export const spots = (S) => (y, h, a) => [y, LIFT + h - S.cg, S.zF - a];
+export const spots = (S) => (y, h, a) => [y, S.hub + h - S.cg, S.zF - a];
 
 // half the body's width at each height: straight sides, the shoulder rolling in, then leaning in to the gutter
 const side = lin([[0.12, 0.813], [0.64, 0.813], [0.66, 0.811], [0.68, 0.808], [0.70, 0.799], [0.714, 0.788], [0.728, 0.7695], [0.76, 0.7685], [0.82, 0.768], [0.86, 0.762], [0.90, 0.758], [0.96, 0.751], [1.02, 0.744], [1.08, 0.737], [1.12, 0.733], [1.16, 0.728], [1.20, 0.724], [1.24, 0.720], [1.28, 0.716], [1.30, 0.714], [1.3465, 0.7105]]);
@@ -35,7 +35,7 @@ const cap = (P, n = 20) => new THREE.LatheGeometry(P.map((p) => new THREE.Vector
 
 /** The mud flaps, front and rear: how far behind the axle, middle and width across, middle and height above the hubs. fx.js throws mud against them. */
 const FLAP = [{ a: 0.545, y: 0.70, w: 0.24, h: -0.045, t: 0.43 }, { a: 0.715, y: 0.7125, w: 0.295, h: -0.055, t: 0.42 }];
-export const FLAPS = { 110: FLAP, 90: [FLAP[0], { ...FLAP[1], a: 0.604 }], disco: [{ ...FLAP[0], a: 0.475, y: 0.745, w: 0.26 }, { ...FLAP[1], a: 0.63, y: 0.745, w: 0.30 }] };
+export const FLAPS = { 110: FLAP, 90: [FLAP[0], { ...FLAP[1], a: 0.604 }], disco: [{ ...FLAP[0], a: 0.475, y: 0.745, w: 0.26 }, { ...FLAP[1], a: 0.63, y: 0.745, w: 0.30 }], wildcat: [{ a: 0.52, y: 0.79, w: 0.24, h: 0.40, t: 0.42 }, { a: 0.57, y: 0.782, w: 0.285, h: 0.010, t: 0.445 }] };      // the Wildcat has none in front: there it is the edge of the wing
 /** Parts that every truck can lose. mass: kg. hold: the pull that tears it off, in g; the lashings of the load are weaker than bolts. weak: the dent beside it that breaks it off (1: as deep as they get). stiff: how much of a dent it keeps out (Kit.finish, dents.js). light: how it floats, water's weight against its own. noise: what it sounds like when it lands. */
 export const MIRROR = { id: 'mirror', what: 'mirror', mass: 1.8, hold: 26, weak: 0.08, noise: 'glass' }, BARLAMP = { id: 'bar', what: 'driving lamp', mass: 1.2, hold: 24, weak: 0.16, noise: 'glass' }, SPARE = { what: 'spare wheel', mass: 32, hold: 20, weak: 0.7, light: 1.8, round: true, noise: 'tyre' }, HEAD = { id: 'head', what: 'the snorkel cap', mass: 0.6, hold: 30, weak: 0.30, light: 1.2, noise: 'crate' }, PLATE = { id: 'plate', what: 'the number plate', mass: 0.5, hold: 30, weak: 0.26, noise: 'can' };
 export { LIFT, SIDE, lamp, disc, dome, cap, blunt, LOOK, off, ring };
@@ -226,7 +226,7 @@ export function rackAndLoad(k, short = false, U = (a) => a, plates = [1.76, 2.56
   k.piece({ id: 'shovel', what: 'the shovel', mass: 2.4, hold: 10, weak: 0.7, stiff: 0.8, light: 0.6, noise: 'shovel' }, (k) => { k.tube('wood', [[-0.56, 1.63, 1.02], [-0.60, 1.63, 2.05]], 0.017); k.box('steel', 0.2, 0.02, 0.28, -0.55, 1.63, 1.12, 0.01); }); k.piece({ id: 'axe', what: 'axe', mass: 2, hold: 16, weak: 0.7, stiff: 0.8, light: 0.5, noise: 'shovel' }, (k) => { k.tube('wood', [[-0.30, 1.63, 1.0], [-0.33, 1.63, 1.75]], 0.018); k.box('steel', 0.16, 0.05, 0.03, -0.30, 1.63, 1.01, 0.008); });
 }
 /** Dashboard, seats, cage and the two people in front. */
-export function cabin(k, at, { bench = true, box = 3.05, deep = 0.85, end = 3.672 } = {}) {
+export function cabin(k, at, { bench = true, box = 3.05, deep = 0.85, end = 3.672, cage = true } = {}) {
   const { print, look } = pictures(k, at);
   // ---------- inside ----------
   // The dash follows photographs of a 1993 truck. That one is right-hand drive, so everything is turned over: a thin vinyl roll, set back under it a grey face with louvres, a switch panel in the middle, an open tray with a black lip, and the instruments in a box of their own.
@@ -242,7 +242,7 @@ export function cabin(k, at, { bench = true, box = 3.05, deep = 0.85, end = 3.67
   const col = (t, y = 0) => [0.40 + y, 0.898 - 0.4706 * t, 1.083 - 0.8823 * t]; k.box('dash', 0.078, 0.072, 0.17, ...col(0.150), 0.02, 0.49); k.tube('dash', [col(0.085, 0.03), col(0.080, 0.10), col(0.060, 0.150)], 0.0055, 6); k.tube('dash', [col(0.085, -0.03), col(0.080, -0.10), col(0.060, -0.145)], 0.0055, 6); k.tube('dash', [col(0.115, 0.03), col(0.110, 0.09), col(0.095, 0.125)], 0.005, 6);      // the column with its stalks
   k.box('dash', 0.26, 0.26, 0.60, 0, 0.50, 1.14, 0.05); k.add('dash', cap([[0.062, 0], [0.058, 0.014], [0.060, 0.022], [0.050, 0.034], [0.052, 0.042], [0.040, 0.060], [0.030, 0.105], [0.013, 0.130], [0, 0.132]], 14), 0.045, 0.625, 1.215); for (const [y, h, r] of [[0.045, 0.80, 0.0215], [-0.06, 0.70, 0.019]]) { k.tube('steel', [[y, 0.62, 1.20], [y + 0.005, h, 1.235]], 0.006, 6); k.add('dash', new THREE.SphereGeometry(r, 12, 8), y + 0.005, h, 1.235); }      // tunnel, gaiter and the two gear levers
   // under the header: visors folded up, the mirror on its stalk
-  for (const s of [1, -1]) { k.box('lining', 0.50, 0.018, 0.150, s * 0.36, 1.376, 1.056, 0.008, 0.33); print('lining', 0.5, 0.5); k.tube('dash', [[s * 0.085, 1.353, 0.988], [s * 0.635, 1.353, 0.988]], 0.005, 6); }
+  if (cage) for (const s of [1, -1]) { k.box('lining', 0.50, 0.018, 0.150, s * 0.36, 1.376, 1.056, 0.008, 0.33); print('lining', 0.5, 0.5); k.tube('dash', [[s * 0.085, 1.353, 0.988], [s * 0.635, 1.353, 0.988]], 0.005, 6); }
   k.tube('dash', [[0, 1.375, 0.985], [0, 1.345, 0.994], [0, 1.262, 0.970]], 0.0037, 6, 0.02); k.cyl('dash', 0.017, 0.007, 0, 1.369, 0.986, 'y', 12); k.box('dash', 0.175, 0.070, 0.022, 0, 1.235, 0.9635, 0.0105, 0, -0.33); look(round([[-0.0815, -0.029], [0.0815, -0.029], [0.0815, 0.029], [-0.0815, 0.029]], 0.011), [0.0037, 1.235, 0.9743], -0.33, [0, -0.045, -1], 0, 0.5);
   for (const s of [1, -1]) k.piece({ id: s > 0 ? 'mirror' : 'mirrorR' }, (q) => look(LOOK, [s * 0.9264, 0.98, 0.8072], s * -0.16, [s * 0.10, -0.02, -1], s > 0 ? 0.5 : 1, s * 0.5, q));
   // seats: loops of padding, each [along, width, thickness, hollow in the middle of the front], laid out by map(along, across, forward); belts from the pillar over the backrest to a buckle by the box between the seats
@@ -254,7 +254,7 @@ export function cabin(k, at, { bench = true, box = 3.05, deep = 0.85, end = 3.67
     strap([[0.705, 1.155, 1.612], [0.600, 1.075, 1.682], [0.545, 1.000, 1.672], [0.420, 0.850, 1.604], [0.260, 0.665, 1.525], [0.178, 0.590, 1.530]].map(([v, h, a]) => [s * v, h, a])); k.box('dash', 0.030, 0.060, 0.020, s * 0.700, 1.155, 1.612, 0.004); k.box('dash', 0.030, 0.050, 0.018, s * 0.172, 0.580, 1.532, 0.004);
   }
   k.box('dash', 0.27, 0.20, 0.42, 0, 0.655, 1.53, 0.012); k.box('seat', 0.285, 0.036, 0.44, 0, 0.772, 1.53, 0.012); print('seat', 0.75, 0); if (bench) { k.box('seat', 1.36, 0.5, 0.23, 0, 0.62, 2.184, 0.06); print('seat', 0.75, 0); }
-  k.box('pelican', 1.2, 0.285, deep, 0, 0.768, box, 0.04); for (const a of [1.86, 2.44]) k.tube('black', [[0.70, 0.40, a], [0.655, 1.44, a], [-0.655, 1.44, a], [-0.70, 0.40, a]], 0.0212, 10, 0.1); for (const y of [-0.62, 0.62]) { k.tube('black', [[y, 1.425, 1.86], [y, 1.425, end]], 0.0212, 8); k.cyl('black', 0.036, 0.008, y, 1.425, end - 0.001, 'z', 12); }
+  k.box('pelican', 1.2, 0.285, deep, 0, 0.768, box, 0.04); if (cage) for (const a of [1.86, 2.44]) k.tube('black', [[0.70, 0.40, a], [0.655, 1.44, a], [-0.655, 1.44, a], [-0.70, 0.40, a]], 0.0212, 10, 0.1); if (cage) for (const y of [-0.62, 0.62]) { k.tube('black', [[y, 1.425, 1.86], [y, 1.425, end]], 0.0212, 8); k.cyl('black', 0.036, 0.008, y, 1.425, end - 0.001, 'z', 12); }
 
   // ---------- the crew ----------
   for (const s of [1, -1]) {

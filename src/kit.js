@@ -98,6 +98,6 @@ export class Kit {
   }
   build(mats, shadow = true) {
     this.done ||= this.finish(); const o = new THREE.Group();
-    for (const k in this.done) { if (!mats[k]) throw new Error(`no material called ${k}`); const mm = new THREE.Mesh(this.done[k], mats[k]); mm.name = k; mm.castShadow = shadow && !['glass', 'dirt', 'screen', 'lens', 'mesh', 'crew', 'badge', 'names', 'flag', 'tdi', 'oval', 'strip', 'plate', 'plate2', 'defender', 'gauges', 'inner'].includes(k); mm.receiveShadow = k !== 'dirt'; o.add(mm); } return o;
+    for (const k in this.done) { if (!mats[k]) throw new Error(`no material called ${k}`); const mm = new THREE.Mesh(this.done[k], mats[k]); mm.name = k; mm.castShadow = shadow && !['glass', 'dirt', 'screen', 'lens', 'mesh', 'crew', 'badge', 'names', 'flag', 'tdi', 'oval', 'strip', 'plate', 'plate2', 'defender', 'number', 'banner', 'gauges', 'inner'].includes(k); mm.receiveShadow = k !== 'dirt'; o.add(mm); } return o;
   }
 }

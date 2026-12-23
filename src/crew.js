@@ -1,7 +1,7 @@
 /* The co-driver: his body, how he moves, and the work he does outside the truck.
  * Axes of a body: x to its left, y up, z the way it faces; metres. */
 import * as THREE from 'three';
-import { clamp, lerp, smooth, noise, rng } from './world.js'; import { SPEC } from './vehicle.js'; import { canvas, badge } from './defender.js';
+import { clamp, lerp, smooth, noise, rng } from './world.js'; import { SPEC } from './vehicle.js'; import { lin } from './kit.js'; import { canvas, badge } from './defender.js';
 const PI = Math.PI, V = (x, y, z) => new THREE.Vector3(x, y, z);
 const NOISE = `
   float mh(vec3 p){ return fract(sin(dot(p, vec3(127.1,311.7,74.7)))*43758.5453); }
@@ -322,9 +322,9 @@ export class Crew {
   board(model) { this.model = model; if (!model.gate) this.hinge(); this.gate = model.gate; this.fx.metal(model.ladders[0], this.planks); }
   /** His door, cut out of the body so that it can swing. */
   hinge() {
-    const { shell, S } = this.model, [out, y0, y1, w = 0, long = 0] = S.door, D = this.model.gate = new THREE.Group(), H = [-out, 0, 0.638 + S.fore], e = 0.004, z0 = S.fore - 0.2265 - long + w - 0.002 * !!w, z1 = S.fore + 0.6385 + w;
+    const { shell, S } = this.model, [out, y0, y1, w = 0, long = 0] = S.door, sill = S.sill && lin(S.sill.map(([a, h]) => [a, h + S.hub])), low = (z) => (sill ? sill(S.zF - z) : y0 - 0.004), D = this.model.gate = new THREE.Group(), H = [-out, 0, 0.638 + S.fore], e = 0.004, z0 = S.fore - 0.2265 - long + w - 0.002 * !!w, z1 = S.fore + 0.6385 + w;
     for (const m of [...shell.children]) {
-      if (!m.isMesh || !m.geometry.index) continue; const g = m.geometry, p = g.attributes.position, I = g.index.array, a = [], b = [], his = (i) => p.getX(i) < -0.65 && p.getZ(i) > z0 - e && p.getZ(i) < z1 + e && p.getY(i) > y0 - e && p.getY(i) < y1 + e;
+      if (!m.isMesh || !m.geometry.index) continue; const g = m.geometry, p = g.attributes.position, I = g.index.array, a = [], b = [], his = (i) => p.getX(i) < -0.65 && p.getZ(i) > z0 - e && p.getZ(i) < z1 + e && p.getY(i) > low(p.getZ(i)) && p.getY(i) < y1 + e;
       for (let i = 0; i < I.length; i += 3) (his(I[i]) && his(I[i + 1]) && his(I[i + 2]) ? b : a).push(I[i], I[i + 1], I[i + 2]); if (!b.length) continue;
       const cut = (q) => { const n = new THREE.BufferGeometry(); for (const k in g.attributes) n.setAttribute(k, g.attributes[k]); n.setIndex(q); return n; }, d = m.clone(); d.geometry = cut(b); d.position.set(-H[0], 0, -H[2]); m.geometry = cut(a); D.add(d);
     }
@@ -360,7 +360,7 @@ export class Crew {
     const box = (T, X, Y, Z, gap) => { const l = Math.hypot(T.R[2], T.R[8]), f = [T.R[2] / l, T.R[8] / l], a = [1e9, -1e9], b = [1e9, -1e9]; for (const x of X) for (const y of Y) for (const z of Z) { const w = T.toWorld([x, y, z]), u = w[0] * f[0] + w[2] * f[1], v = w[0] * f[1] - w[2] * f[0]; a[0] = Math.min(a[0], u); a[1] = Math.max(a[1], u); b[0] = Math.min(b[0], v); b[1] = Math.max(b[1], v); } O.push({ c: [T.p[0], T.p[2]], f, a, b, gap }); };
     box(truck, [-0.9, 0.9], [-0.95, 1.2], [-2.66, 2.2].map(truck.S.bend), 0.45); if (Math.hypot(ned.p[0] - truck.p[0], ned.p[2] - truck.p[2]) < 60 && seen(ned.p[0], ned.p[2])) box(ned, [-0.9, 0.9], [-0.95, 1.2], [-2.66, 2.2], 0.40);
     for (const t of world.trunks) if (seen(t.x, t.z)) { if (t === this.mine) continue; const f = this.finned(t); spot(t.x, t.z, f ? f.r * 3.1 - 0.15 : t.r); }
-    const q0 = truck.on(1.35, SPEC.cg, 0.1); spot(q0[0], q0[2], 0.16); if (S.mode === 'foot') spot(this.foot.x, this.foot.z, 0.16);                   // where the driver steps out, and where he is
+    const q0 = truck.on(1.35, truck.S.cg, 0.1); spot(q0[0], q0[2], 0.16); if (S.mode === 'foot') spot(this.foot.x, this.foot.z, 0.16);                   // where the driver steps out, and where he is
     if (truck.lineSet && !this.loose) { const a = truck.fairlead(), b = truck.anchor(), l = Math.hypot(b[0] - a[0], b[2] - a[2]); O.push({ c: [a[0], a[2]], f: [(b[0] - a[0]) / l, (b[2] - a[2]) / l], a: [0, l], b: [-0.02, 0.02], gap: 0.30, soft: 1 }); }
     const local = (o, p) => { const x = p[0] - o.c[0], z = p[1] - o.c[1]; return o.f ? [x * o.f[0] + z * o.f[1], x * o.f[1] - z * o.f[0]] : [x, z]; };
     const room = (o, p) => { const q = local(o, p); return o.f ? Math.max(o.a[0] - q[0], q[0] - o.a[1], o.b[0] - q[1], q[1] - o.b[1]) : Math.hypot(...q) - o.r; }, inside = (o, p, g) => room(o, p) < g;
@@ -486,7 +486,7 @@ export class Crew {
 
   // ---------- in and out of the truck ----------
   /** A standing place beside the truck, in its own axes; yaw 0 faces the way it does. */
-  spot(x, z, yaw, o) { const p = this.truck.on(x, SPEC.cg, z); return { x: p[0], z: p[2], yaw: this.m.yaw + wrap(this.head + yaw - this.m.yaw), ...o }; }
+  spot(x, z, yaw, o) { const p = this.truck.on(x, this.truck.S.cg, z); return { x: p[0], z: p[2], yaw: this.m.yaw + wrap(this.head + yaw - this.m.yaw), ...o }; }
   handle() { const a = 1.19 * ajar(this.seat), r = 0.678, s = Math.sin(a), c = Math.cos(a); return { p: this.on(-this.truck.S.door[0] - s * r - 0.05 * c, 1.05, 0.638 - c * r + 0.05 * s), b: [0, 1, 0], f: 0.9, w: 0, e: 0, k: 0.3 }; }
   /** Between standing at his door (0) and sitting in his seat (1): the one film, run either way. */
   ride(P, u) {
@@ -560,7 +560,7 @@ export class Crew {
     yield* this.wait(0.12); this.pull = 0; yield* this.wait(0.20);
   }
   /** Where ladder i lives on the roof rack. */
-  slot(i, lift = 0) { const s = i & 1 ? 1 : -1, o = i >> 1, X = [Math.sin(s * 0.07), Math.cos(0.07), 0], T = this.truck; return () => ({ E: add(this.on(s * (0.768 + o * 0.045), T.S.rack[0] + lift, 1.36 - T.S.rack[1] - o * 0.04), T.toWorld(X), 0.2), f: [...T.toWorld([0, 0, 1])], w: [...T.toWorld(mul(X, -1))] }); }
+  slot(i, lift = 0) { const s = i & 1 ? 1 : -1, o = i >> 1, T = this.truck, [h, a, out, lean, turn] = T.S.rack, c = Math.cos(turn), n = Math.sin(s * turn), l = Math.sin(s * lean), X = [l * c, Math.cos(lean), -l * n]; return () => ({ E: add(this.on(s * (out + o * 0.045), h + lift, 1.36 - a - o * 0.04), T.toWorld(X), 0.2), f: [...T.toWorld([n, 0, c])], w: [...T.toWorld(mul(X, -1))] }); }
   /** Held upright beside the truck, its top edge at height y. */
   aloft(s, y, x = 0.96) { const T = this.truck; return () => ({ E: this.on(s * x, y + (y > 2 ? T.S.rack[0] - 2.055 : 0), 1.35 - T.S.rack[1]), f: [...T.toWorld([0, 0, 1])], w: unit(T.toWorld([-s * 0.04, -1, 0])) }); }
   *rack(slots) {
@@ -724,7 +724,7 @@ export class Crew {
     fig.pose(P); const p = fig.mesh.position, U = fig.U; U.uFresh.value = this.dip; U.uWet.value = this.world.wet;
     this.planks.forEach((m, i) => { if (!m.visible) return; const a = PLANK + i * 10, E = [P[a], P[a + 1], P[a + 2]], f = unit([P[a + 3], P[a + 4], P[a + 5]]), w = unit(off([P[a + 6], P[a + 7], P[a + 8]], f)), X = mul(w, -1), Y = cross(f, X), c = add(E, w, 0.2); m.matrix.set(X[0], Y[0], f[0], c[0], X[1], Y[1], f[1], c[1], X[2], Y[2], f[2], c[2], 0, 0, 0, 1); });
     if (this.sash.visible) { this.sash.matrix.fromArray(fig.skel.boneMatrices, BONE.chest * 16); const k = this.sash.matrix.elements; k[12] += p.x; k[13] += p.y; k[14] += p.z; }
-    if (this.iron.visible) { const s = P[HELD], h = s ? add([p.x, p.y, p.z], fig.at['bar' + (s - 1)]) : [P[HOOK], P[HOOK + 1], P[HOOK + 2]], a = truck.fairlead(), two = P[HOOK + 3] > 1.5; this.rope(h, 0.25, 60); if (two) fx.cable(fx.lines[1], truck.point([0.53, 0.62 - SPEC.cg, 2.09]), h, 0.25, 60); this.iron.position.set(...h); this.iron.quaternion.setFromUnitVectors(V(0, 1, 0), e.set(a[0] - h[0], a[1] - h[1], a[2] - h[2]).normalize()); }
+    if (this.iron.visible) { const s = P[HELD], h = s ? add([p.x, p.y, p.z], fig.at['bar' + (s - 1)]) : [P[HOOK], P[HOOK + 1], P[HOOK + 2]], a = truck.fairlead(), two = P[HOOK + 3] > 1.5; this.rope(h, 0.25, 60); if (two) fx.cable(fx.lines[1], truck.on(0.53, 0.62, 2.09), h, 0.25, 60); this.iron.position.set(...h); this.iron.quaternion.setFromUnitVectors(V(0, 1, 0), e.set(a[0] - h[0], a[1] - h[1], a[2] - h[2]).normalize()); }
     const w = P[STROP], k = this.tie; if (w > 0 && !truck.lineSet && fx.gear.children.length) { const f = w % 10, all = f >= 7, a = all ? 0 : Math.floor(64 * k.first), b = all ? 64 : Math.floor(64 * k.part(f)); fx.gear.children.forEach((c, i) => { if (i) c.visible = all; else c.geometry.setDrawRange(a * 30, Math.max(0, b - a) * 30); }); if ((this.strand.visible = w < 7)) fx.cable(this.strand, k.at(Math.max(0.62, w - 0.1)), [P[ARM + 9], P[ARM + 10], P[ARM + 11]], 0, 1e5); }
   }
   /** How the chase view should turn so that the work can be seen: beside him while he is at the truck, else so far that the truck does not hide him. */

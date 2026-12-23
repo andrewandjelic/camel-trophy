@@ -47,8 +47,8 @@ export class Loose {
   touched(b, T) { return T.wheel.some((W) => Math.hypot(W.c[0] - b.p[0], W.c[2] - b.p[2]) < 0.9) || (b.free && b.pts.some((q) => this.solid(T, b.p.map((v, i) => v + q[i])))); }
   /** The truck as something to land on: bonnet and body, and the cab up to its roof. Which way out of it, and how far, for a place in the world. */
   solid(T, x) {
-    const m = T.toBody([x[0] - T.p[0], x[1] - T.p[1], x[2] - T.p[2]]), [, , , r0, f0] = T.S.boxes[0], [, , , r1, f1] = T.S.boxes[1], cg = T.S.cg, roof = 1.95 - cg, waist = 1.17 - cg; if (Math.abs(m[0]) > 0.86 || m[1] < 0.5 - cg || m[1] > roof) return null;
-    const cab = m[1] > waist, [w, top, a, b] = cab ? [0.74, roof, r1 + 0.06, f1 - 0.12] : [0.86, m[2] < f1 ? 9 : waist, r0 + 0.08, f0 - 0.32]; if (Math.abs(m[0]) > w || m[2] < a || m[2] > b) return null;
+    const m = T.toBody([x[0] - T.p[0], x[1] - T.p[1], x[2] - T.p[2]]), [, , , r0, f0] = T.S.boxes[0], [, , , r1, f1] = T.S.boxes[1], cg = T.S.cg, L = T.S.lid, roof = L[1] - cg, waist = L[0] - cg; if (Math.abs(m[0]) > L[2] || m[1] < 0.5 - cg || m[1] > roof) return null;
+    const cab = m[1] > waist, [w, top, a, b] = cab ? [L[3], roof, r1 + 0.06, f1 - 0.12] : [L[2], m[2] < f1 ? 9 : waist, r0 + 0.08, f0 - 0.32]; if (Math.abs(m[0]) > w || m[2] < a || m[2] > b) return null;
     const q = [w - m[0], w + m[0], top - m[1], m[2] - a, b - m[2]], i = q.indexOf(Math.min(...q)); return { m, e: q[i], n: T.toWorld([[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, 0, -1], [0, 0, 1]][i]) };
   }
   move(b, h, T) {
@@ -65,7 +65,7 @@ export class Loose {
       const t = b.near === false ? null : this.solid(T, a); if (t) { on = true; if (b.free) add(r, t.n, Math.min(t.e, 0.06), 0.28, T.velAt(t.m)); }
     }
     if (!on) b.free = true; b.near = Math.hypot(p[0] - T.p[0], p[2] - T.p[2]) < 3.8;
-    if (b.near) for (const W of T.wheel) { const d = [p[0] - W.c[0], p[1] - W.c[1] + 0.1, p[2] - W.c[2]], l = Math.hypot(...d) || 1, e = T.S.R + b.s * 0.7 - l; if (e > 0 && b.free) { const n = [d[0] / l, Math.max(0, d[1] / l), d[2] / l], k = 1 / (Math.hypot(...n) || 1); add(n.map((c) => -c * k * b.s), n.map((c) => c * k), Math.min(e, 0.08), 0.4, T.velAt([W.side * 0.74, T.S.R - T.S.cg, W.ax ? T.S.zR : T.S.zF])); } }
+    if (b.near) for (const W of T.wheel) { const d = [p[0] - W.c[0], p[1] - W.c[1] + 0.1, p[2] - W.c[2]], l = Math.hypot(...d) || 1, e = T.S.R + b.s * 0.7 - l; if (e > 0 && b.free) { const n = [d[0] / l, Math.max(0, d[1] / l), d[2] / l], k = 1 / (Math.hypot(...n) || 1); add(n.map((c) => -c * k * b.s), n.map((c) => c * k), Math.min(e, 0.08), 0.4, T.velAt([W.side * T.S.track / 2, T.S.R - T.S.cg, W.ax ? T.S.zR : T.S.zF])); } }
     for (const t of w.near2 || w.trunks) { if (t.solid) continue; const dx = p[0] - t.x, dz = p[2] - t.z, D = Math.hypot(dx, dz), e = t.r + b.s - D; if (e > 0 && D > 1e-3) { const n = [dx / D, 0, dz / D]; add(n.map((c) => -c * b.s), n, Math.min(e, 0.08), 0.4); } }
     let hit = 0; for (let it = 0; it < 5; it++) for (const c of C) {
       const { r, n } = c, vel = () => { const o = cross(om, r); return [0, 1, 2].map((i) => v[i] + o[i] - c.u[i]); }, push = (J) => { const o = inv(cross(r, J)); for (let i = 0; i < 3; i++) { v[i] += J[i] / b.m; om[i] += o[i]; } };

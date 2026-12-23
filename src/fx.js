@@ -113,7 +113,7 @@ export class Fx {
       const spin = Math.abs(W.spin || 0), soft = W.soft || 0, inW = W.wade > 0.05, v = Math.hypot(t.v[0], t.v[2]), c = [W.c[0], W.c[1] - 0.36, W.c[2]], tread = Math.abs(W.om) * 0.405;
       // rooster tails: soft ground sticks to the tread, and leaves it along the tangent of the tyre once the wheel turns fast enough
       const much = W.contact && !inW ? smooth(0.03, 0.12, soft) * smooth(2.2, 8, tread) * (0.3 + 0.7 * smooth(0.5, 4, spin)) * (0.6 + 0.4 * wet) : 0, s = Math.sign(W.om), open = i > 1 === s > 0;      // open: nothing of the truck behind this wheel but its flap
-      const F = FLAPS[t.S.kind][i >> 1], hub = t.toBody([0, 1, 2].map((d) => W.c[d] - t.p[d])), low = 0.435 + F.h - F.t / 2 - SPEC.cg - hub[1] + 0.012 * tread, edge = F.y + F.w / 2 - Math.abs(hub[0]), fly = 18 * (1 - Math.exp(-tread / 18));      // the flap's lower and outer edge, seen from the hub, which moves with the springs. It is rubber: the harder the mud flies, the further it swings up, 12 cm at 10 m/s. fly: the faster the tread, the more of its speed the mud loses in tearing off
+      const F = FLAPS[t.S.kind][i >> 1], hub = t.toBody([0, 1, 2].map((d) => W.c[d] - t.p[d])), low = t.S.hub + F.h - F.t / 2 - t.S.cg - hub[1] + 0.012 * tread, edge = F.y + F.w / 2 - Math.abs(hub[0]), fly = 18 * (1 - Math.exp(-tread / 18));      // the flap's lower and outer edge, seen from the hub, which moves with the springs. It is rubber: the harder the mud flies, the further it swings up, 12 cm at 10 m/s. fly: the faster the tread, the more of its speed the mud loses in tearing off
       const N = (this.acc[i] = much && this.acc[i] + (open ? 2600 : 1500) * much * dt) | 0; this.acc[i] -= N;
       const cs = Math.cos(W.steer || 0) * s, sn = Math.sin(W.steer || 0) * s, h = [0, 1, 2].map((d) => fwd[d] * cs + left[d] * sn);      // the way the tread rolls
       for (let j = 0; j < N; j++) {
@@ -132,7 +132,7 @@ export class Fx {
       if (wet < 0.3 && W.contact && !inW && v > 4 && soft < 0.06 && Math.random() < dt * v * 1.6) this.puff.add({ x: c[0], y: c[1] + 0.1, z: c[2], vx: t.v[0] * 0.25 + R(), vy: 0.35, vz: t.v[2] * 0.25 + R(), sz: 0.4, gr: 1.3, life: 1.8, r: 0.66, g: 0.44, b: 0.28, al: 0.16 });
     });
     // exhaust, under the left rear corner: near clear at idle, sooty when the pump over-fuels
-    this.acc[4] += dt * (t.engineOn && !t.stalled ? 9 + t.rpm * 0.006 : 0); const e = t.point([0.675, 0.545 - 0.95, -2.40]);
+    this.acc[4] += dt * (t.engineOn && !t.stalled ? 9 + t.rpm * 0.006 : 0); const e = t.on(...t.S.pipe);
     while (this.acc[4] > 1) { this.acc[4]--; const o = clamp(t.eng.opacity || 0, 0, 1), under = this.w.waterY(e[0], e[2]) > e[1]; this.puff.add({ x: e[0], y: Math.max(e[1], this.w.waterY(e[0], e[2])), z: e[2], vx: -left[0] * 0.7 - fwd[0] * 0.5 + t.v[0] * 0.4 + R() * 0.3, vy: 0.15 + Math.random() * 0.3, vz: -left[2] * 0.7 - fwd[2] * 0.5 + t.v[2] * 0.4 + R() * 0.3, sz: 0.10, gr: 0.55 + o * 0.7, life: 1.1 + o, r: under ? 0.8 : 0.26, g: under ? 0.75 : 0.25, b: under ? 0.7 : 0.24, al: 0.05 + 0.5 * o + (under ? 0.3 : 0) }); }
   }
   update(dt, cam, wet, rainK, fog) {
