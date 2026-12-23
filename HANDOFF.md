@@ -3,8 +3,8 @@
 State on 22 December 2026. So far the game was built on a Mac (Apple M2, 16 GB). This file is what a new session on
 another computer needs: how to start, what is where, what comes next and how to check it.
 
-**In short:** the game is playable from start to camp. `main` is what players have now. `next` is newer and better, passes
-every check below, and only waits to be released. Four pieces of work are unfinished and sit on branches of their own.
+**In short:** the game is playable from start to camp. `main` is what players have now. `next` is newer and better, and only
+waits to be released. Unfinished work sits on branches of its own.
 
 ## 1. Start on a Windows PC
 
@@ -44,9 +44,9 @@ The last one says which graphics card draws the game and how many milliseconds a
 
 | Branch | What is in it | State |
 |---|---|---|
-| `main` | What GitHub showed on 22 December, and what the public game page runs | Has the score bug fixed on `next` |
-| `next` | Measured truck body, mud that is dark when fresh and dries lighter, rooster tails, new ground and jungle, progress bar for every job, score fix, one-file download, these checks | All checks pass. Release it, then make it `main` |
-| `co-driver-at-work` | The co-driver gets out, carries the ladders, runs the cable, walks back and gets in | Works in all three jobs. Two flaws left, see 3.4 |
+| `main` | What GitHub showed on 22 December, and what the public game page runs | Old |
+| `next` | Measured truck body, mud that is dark when fresh and dries lighter, rooster tails, new ground and jungle, a winch that keeps running, a shorter last climb, trucks that are solid, lamps that get dirty, a progress bar for every job, points for the last climb, one-file download, these checks | Release it, then make it `main` |
+| `co-driver-at-work` | The co-driver gets out, carries the ladders, runs the cable, walks back and gets in | Works in all three jobs. Two flaws left, see 3.1 |
 | `mud-and-water-sound` | New water and mud sounds, and the bench they were measured on (`tools/sound/`) | Runs. Somebody has to listen and choose |
 | `truck-underside` | Measurements for everything below the floor | Numbers only, no code yet |
 | `better-graphics` | More picture quality at the same speed, light worked out once instead of every frame | Being built on the Mac |
@@ -55,53 +55,16 @@ The last one says which graphics card draws the game and how many milliseconds a
 Do not start the last two again: they arrive as branches when they are done.
 
 To work on several pieces at once, give each its own folder: `git worktree add ../ct-free-roam -b free-roam next`, and its own
-port for `serve.py`. These touch the same files, so merge one before starting the other: free roam with better graphics
-(`ground.js`, `jungle.js`), and the quick jobs 3.1 to 3.3 with the co-driver (`main.js`). The truck jobs 3.5 and 3.6 stay in
-`body.js`, `kit.js` and `defender.js` and can run beside anything.
+port for `serve.py`. Free roam and better graphics both change
+`ground.js` and `jungle.js`: merge one before starting the other. The co-driver and the notebook both change `main.js`, in different
+places. The underside stays in `body.js`, `kit.js` and `defender.js` and can run beside anything.
 
 ## 3. What comes next
 
-The first three are small. Release after them, because players still have the old version. All of it was asked for by the
-owner after playing. The numbers are decisions already thought through against the code, not yet tried.
+Release `next` first, because players still have the old version. All of this was asked for by the owner after playing. The
+numbers are decisions already thought through against the code, not yet tried.
 
-### 3.1 A winch that keeps running
-
-Asked for: double tap or long press switches it on, a short press stops it.
-
-- Holding `T` or `G` works as today. A second tap within 0.4 s, or holding for more than 1 s, keeps it running after you let go.
-  Say "Winch running. Tap T to stop." The next press of that key only stops it. The other key stops it too, then works while held.
-- It must also stop by itself: on `S` or `Space`, on `Q`, when the driver gets out or is more than 7 m away on foot, when the
-  winch is too hot, when less than about 1.5 m of cable is out, and at the end of the drum (38 m) when paying out.
-- `main.js`: `tap()` gets the two keys, `drive()` computes `pull` and `out` from it. `pull` also decides there about the
-  automatic hand brake (`idle`) and reverse. Gamepad buttons 5 and 4 do the same.
-- Tell the player: the list under the message in `hud()`, the `#winch` panel, the lessons "Wind in" and "Unhook", the spoken lines
-  that say "Hold T", the key lists in `index.html` (`#helpD`, `#keys`) and in the README.
-
-### 3.2 A shorter last climb
-
-Asked for: "a little bit shorter". It should stay as hard for every metre: same slope, same mud.
-
-- `world.js`: steep part `between(1144, 1174, 7, s)` instead of 1190, steps `[1124, 1156]` instead of three, `ROUTE.climb` to 1188.
-- `main.js`, `STAGES`: the climb ends at 1198 and the camp starts there (`at` 1208). "Three steps" in the text becomes two, and
-  the limit 1214 in `progress()` becomes 1198.
-- `par` is 420 s today. Measure it again with the robot: about 330.
-- README text, and the targets 1200 to 1218 in `tools/browser/play.mjs` and `day.mjs`. Then look at the top of the climb.
-
-### 3.3 Trucks that are solid
-
-The Dutch truck on its side can be driven through. Parked trucks are only three round posts each (`solid` in `world.trunks`).
-
-- Treat a truck as two boxes in its own axes (metres, y above the ground at rest): lower body x ±0.86, y 0.50 to 1.16, z −2.40 to
-  2.16; cab and roof x ±0.76, y 1.16 to 2.18, z −2.32 to 0.45. Push out through the nearest face, never through the face between
-  the two boxes.
-- `vehicle.js`: test the `HULL` points of each truck against the boxes of the other. 120 to 150 kN per metre with damping and
-  friction. The other truck gets the opposite force through `extra`, as the winch cable does. Parked trucks do not move.
-- The walking driver (`walk()`) should use the same boxes. Today a truck on its side is only a circle of 1.3 m for them.
-- The Dutch truck comes down on your bonnet if you pull from too close: it needs about 5.6 m between the two centres. Say so.
-- Keep the round posts for the camera, and ignore them when trucks collide.
-- Checks: `test_physics.mjs` case `rescue`, driving into her from both sides, and the whole day.
-
-### 3.4 The co-driver at work (`co-driver-at-work`)
+### 3.1 The co-driver at work (`co-driver-at-work`)
 
 - `node tools/browser/crew/check.mjs lay collectHere cableDouble` measures him frame by frame. Still wrong: for a moment a ladder in
   his hands goes 0.30 m into the truck when laying (at 9.3 s), 0.17 m when collecting (at 7 s), and 6 cm into his thigh. Run every case
@@ -110,25 +73,18 @@ The Dutch truck on its side can be driven through. Parked trucks are only three 
 - Ladder jobs now take 12 to 13 s instead of 5 to 6. Run `learn.mjs` again, and see if that is still fun.
 - Not done: the convoy crew lashing the poles at the bridge, and what the driver does on foot. Both only show the bar.
 
-### 3.5 Lamps that get dirty but still shine
+### 3.2 A detailed underside (`truck-underside`)
 
-- `mudify()` in `defender.js` changes colour, roughness, metal and normals, but not the light a material gives off. So lit lamps look
-  clean. After `#include <emissivemap_fragment>` add about
-  `totalEmissiveRadiance *= mix(vec3(1.), vec3(.50,.26,.11)*(1.-.75*thick), mudK);`
-- The beam (`beam.intensity` in `frame()`) gets weaker and warmer with `truck.mud`, to about 45 % at the worst, never dark. The river
-  washes the lamps, because it already lowers `truck.mud`.
-- Judge it by pictures: on and off, fresh mud and dry, day and rain.
+Asked for twice. On `main` one can look right through a truck that lies on its side. On `next` the floor, the bulkhead and the engine
+bay are closed, but what hangs below is still plain: boxes for gearbox, sump and tank, tubes for the rest.
 
-### 3.6 Nothing see-through from below, and a detailed underside (`truck-underside`)
-
-Asked for twice. A truck on its side or roof can be looked through: there is no closed floor, and faces show from one side only.
-
-- Close it first: floor, gearbox tunnel, bulkhead, the tub's floor, wheel boxes. This goes for every truck, not only ours.
-- Then the parts: chassis, axles with the differential off centre, radius arms, A-frame, springs and shock absorbers, steering,
+- Parts to build: chassis, axles with the differential off centre, radius arms, A-frame, springs and shock absorbers, steering,
   propshafts, gearbox, sump, exhaust, tank. `docs/UNDERSIDE.md` on that branch has the positions, sizes and how sure each one is.
+  They replace the section "underneath" in `body.js` and the axles in `defender.js`.
+- `tools/truck.html` shows the truck alone; `look(x, y, z, X, Y, Z)` in the console looks from one point to another.
 - Watch the cost: there are up to six trucks. Draw the small parts of the others only when they are near or tipped over.
 
-### 3.7 Free roam
+### 3.3 Free roam
 
 Asked for: a trial ground with normal dirt, deep mud, water crossings, axle twisters, bridges and maybe a jump. Later it is meant
 to open once the day is finished, and stay open. In this version it is on the start menu for everybody.
@@ -143,12 +99,12 @@ to open once the day is finished, and stay open. In this version it is on the st
 - No score, no tasks. The display says "Free roam". Winch, ladders, getting out and the rescue key work as on the trail. Fixed dry weather.
 - Tyre prints keep only two tracks for each row of the grid, so they go wrong when driving across it. Switch the prints off there.
 
-### 3.8 Sound (`mud-and-water-sound`)
+### 3.4 Sound (`mud-and-water-sound`)
 
 The levels are within 3 dB of today's sounds. Which ones are better is a question for ears: switch to the branch, drive the bog and the
 river, and choose. `tools/sound/CONTRACT.md` explains how a sound file is built and measured.
 
-### 3.9 Seen but not fixed
+### 3.5 Seen but not fixed
 
 - River: the pale foam beside the wheels ends in hard, straight edges.
 - A window of 844 x 390 (a phone): texts lie over each other. 1024 x 640 and larger are fine.
@@ -180,7 +136,7 @@ Each stops after 110 s unless `LIMIT` says otherwise. Run one or two at a time: 
 
 | Command (`B` = `tools/browser`) | What it looks at | Good is |
 |---|---|---|
-| `node tools/test_physics.mjs` | The truck in every section, without a browser | 13 times ok |
+| `node tools/test_physics.mjs` | The truck in every section, without a browser | 14 times ok |
 | `node tools/test_sound.mjs` | Random driving through the sound thread | 3 times ok |
 | `node B/cost.mjs 8093 pc 1,200 2,370 5,890 7,1120` | Time for a frame, graphics card included | No slower than before your change |
 | `node B/costs.mjs 8093 1,200,0` | What each part of a frame costs | |
@@ -191,6 +147,7 @@ Each stops after 110 s unless `LIMIT` says otherwise. Run one or two at a time: 
 | `node B/learn.mjs 8093 0 7`, then `7 14` | A beginner takes the practice drive with real keys | 14 times ok |
 | `node B/teachbreak.mjs 8093` | Leaving, skipping and pausing it at bad moments | "all good" |
 | `node B/crawlkeys.mjs 8093` | Crawl throttle and pause menu | 11 times ok |
+| `node B/winch.mjs 8093` | Every way to start the winch, keep it running and stop it | 17 times ok |
 | `node B/score.mjs 8093` | The climb counts even if the Dutch are left lying | ok |
 | `node B/pad.mjs 8093` | A simulated gamepad | Values in between, not only 0 and 1 |
 | `node B/hang.mjs 8093` | The bare logs of the bridge | She lies on the logs, not through them |

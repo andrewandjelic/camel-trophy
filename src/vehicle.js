@@ -47,7 +47,15 @@ const BEAMS = [
   [-0.86, 0.86, 0.64, 2.10, 0.06], [-0.80, 0.80, 0.615, 0.45, 0.05], [-0.80, 0.80, 0.615, -0.85, 0.05], [-0.81, 0.81, 0.61, -2.38, 0.05],   // bumper, cross-members and sills, rear cross-member
 ];
 const LEAD = [0.108, 0.67 - SPEC.cg, 2.21], SNORKEL = [0.75, 1.80 - SPEC.cg, 0.61];                                    // where the cable leaves the winch; the snorkel's mouth
+// the truck as something solid for another one, or for somebody on foot: [half width, lowest and highest above the ground at rest, rear, front]
+const BOXES = [[0.92, 0.50, 1.18, -2.45, 2.25], [0.80, 1.18, 2.20, -2.36, 0.48], [0.80, 0.24, 0.50, -1.62, 1.55], [0.42, 0.74, 1.56, -2.66, -2.36]].map(([x, a, b, c, d]) => [x, a - SPEC.cg, b - SPEC.cg, c, d]);     // body and bonnet, cab, axles, spare wheel
 const v3 = () => new Float64Array(3);
+/** How far a point (body axes) would have to go to be out of the truck: to the left, right, up, down, front, back. No way out leads from one box into the next. Null if it is outside. */
+export function inside(m, pad = 0) {
+  const i = BOXES.findIndex(([x, a, b, c, d]) => Math.abs(m[0]) < x + pad && m[1] > a - pad && m[1] < b + pad && m[2] > c - pad && m[2] < d + pad); if (i < 0) return null;
+  const [x, a, b, c, d] = BOXES[i], q = [x - m[0], x + m[0], b - m[1], m[1] - a, d - m[2], m[2] - c].map((e) => e + pad);
+  if (i === 1 || (i === 0 && m[2] > -1.62 && m[2] < 1.55)) q[3] = 9; if (i === 2 || (i === 0 && m[2] < 0.48)) q[2] = 9; if (i === 3) q[4] = 9; return q;
+}
 
 /** The engine speed the crawl lever holds, 0 to 1. */
 export const leverRpm = (k) => 733 + k * 3917;
@@ -255,6 +263,7 @@ export class Truck {
       }
       // trees and posts
       if (h.k === 2 || h.r[2] > 1.9) for (const t of w.near2 || w.trunks) {
+        if (t.solid) continue;                                              // stands for a parked truck: see meet()
         const dx = pw[0] - t.x, dz = pw[2] - t.z, D = Math.hypot(dx, dz), e = t.r + 0.06 - D;
         if (e > 0 && D > 1e-3) {
           const v = this.velAt(h.r), ax = dx / D, az = dz / D, vn = v[0] * ax + v[2] * az, n = clamp(90000 * e - 5000 * vn, 0, 70000), vs = v[0] * -az + v[2] * ax, fr = -0.35 * n * Math.tanh(vs / 0.2);
@@ -276,8 +285,9 @@ export class Truck {
       if (this.point(SNORKEL)[1] < yW) { if (!this.stalled) this.hurt(25); this.stalled = true; }        // the snorkel went under
     } else this.wetIn = Math.max(0, this.wetIn - dt * 0.03);
 
+    if (this.others) for (const o of this.others) if (Math.hypot(o.p[0] - this.p[0], o.p[2] - this.p[2]) < 5.6) this.meet(o, addW, dt);
     this.winchStep(dt, addW);
-    if (this.extra) for (const e of this.extra) { addW(e.f, e.r); } this.extra = null;       // pulls from another truck's cable
+    if (this.extra) for (const e of this.extra) { addW(e.f, e.r); } this.extra = null;       // what another truck does to it, by cable or by contact
 
     // ----- air -----
     const sp = Math.hypot(this.v[0], this.v[1], this.v[2]); for (let i = 0; i < 3; i++) F[i] -= 0.62 * 2.8 * 0.75 * sp * this.v[i];
@@ -306,6 +316,18 @@ export class Truck {
     this.q = n.map((c) => c * l); this.rot();
     this.wheelSlip = crawl; const inMud = this.wheel.reduce((s, W) => s + W.sink + (W.slip > 1 ? 0.03 : 0), 0); this.mud = clamp(this.mud + dt * 0.03 * inMud * Math.min(1, sp + crawl * 0.3), 0, 1);
     this.fresh = clamp(this.fresh + dt * (0.35 * Math.min(1, sp + crawl * 0.3) * Math.max(0, Math.min(1, inMud * 2.2 - 0.1) - this.fresh) - this.fresh / lerp(75, 400, smooth(0.45, 0.8, wet))), 0, 1);      // new mud is dark and wet; it dries, slowly in the rain
+  }
+  /** This truck and another one touching: the corners of each in the body of the other. Both are pushed apart; one that is parked (still) stays where it is. */
+  meet(o, addW, dt) {
+    for (const [a, b] of [[this, o], [o, this]]) for (const h of a.hull) {
+      const pw = a.point(h.r), m = b.toBody([pw[0] - b.p[0], pw[1] - b.p[1], pw[2] - b.p[2]]), q = inside(m); if (!q) { h.face = -1; continue; }
+      if (!(h.face >= 0) || q[h.face] === 9) h.face = q.indexOf(Math.min(...q));                    // out the way it came in, however deep it got
+      const f = h.face, s = f & 1 ? -1 : 1, i = f >> 1, n = [s * b.R[i], s * b.R[3 + i], s * b.R[6 + i]], v = a.velAt(h.r); if (!b.still) { const u = b.velAt(m); for (let k = 0; k < 3; k++) v[k] -= u[k]; }
+      const vn = v[0] * n[0] + v[1] * n[1] + v[2] * n[2], N = clamp(150000 * q[f] - 6000 * vn, 0, 120000), t = [0, 1, 2].map((k) => v[k] - vn * n[k]), vt = Math.hypot(...t) + 1e-6, fr = 0.35 * N * Math.tanh(vt / 0.12) / vt;
+      const F = [0, 1, 2].map((k) => (n[k] * N - t[k] * fr) * (a === this ? 1 : -1)), mine = a === this ? h.r : m; addW(F, mine); if (!o.still) (o.extra = o.extra || []).push({ f: F.map((x) => -x), r: a === this ? m : h.r });
+      this.scrape = Math.max(this.scrape, clamp(N * vt / 9000, 0, 1)); if (vn < -0.3 && !(this.metT > 0)) { this.bump('body', -vn / 3, mine); this.metT = 0.25; } if (vn < -0.8) { this.hurt((-vn - 0.8) * 60 * dt); this.knock = Math.max(this.knock, Math.min(1, -vn / 3)); }
+    }
+    this.metT -= dt;
   }
   /** Notes a knock for the sound: what hit, how hard 0..1, where on the truck. */
   bump(kind, a, r) { if (this.hits.length < 12) this.hits.push([kind, clamp(a, 0, 1), r[0], r[1], r[2]]); }

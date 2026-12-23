@@ -24,7 +24,7 @@ export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79
 // ---------- the route, stage by stage (metres along it) ----------
 export const ROUTE = {
   start: 34, finish: 1322,
-  ruts: [150, 292], bog: [352, 402], bridge: 596, side: [690, 790], river: 900, rescue: 1010, climb: [1096, 1204],
+  ruts: [150, 292], bog: [352, 402], bridge: 596, side: [690, 790], river: 900, rescue: 1010, climb: [1096, 1188],
 };
 export const RIVER = { half: 13, bed: 1.45, drop: 3.4, flow: 1.3 };       // half width, depth off the ford, bank height, current m/s
 export const GULLY = { half: 4.6, depth: 5.2 };
@@ -81,11 +81,11 @@ export class World {
     let climb = 0;
     for (let i = 0; i < n; i++) {
       const s = i * DS;
-      // the escarpment climb: about 13 degrees, then 23 for the last 45 m, with three clay steps to break the run-up
+      // the escarpment climb: about 13 degrees, then 23 for the last 30 m, with two clay steps to break the run-up
       const k = between(R.climb[0] + 12, R.climb[1] - 6, 14, s);
-      climb += Math.tan((k * 9 + 9.5 * between(1144, 1190, 7, s)) * Math.PI / 180) * DS;
+      climb += Math.tan((k * 9 + 9.5 * between(1144, 1174, 7, s)) * Math.PI / 180) * DS;
       let a = climb;
-      for (const q of [1124, 1156, 1176]) a += 0.36 * smooth(q - 1.6, q + 1.6, s) - 0.36 * smooth(q + 1.3, q + 11, s);
+      for (const q of [1124, 1156]) a += 0.36 * smooth(q - 1.6, q + 1.6, s) - 0.36 * smooth(q + 1.3, q + 11, s);
       a -= 2.6 * hump(s, 377, 62);                                         // the bog lies in a hollow
       a += 1.1 * Math.sin(s / 21) * between(60, 330, 25, s) * 0.55;
       py[i] = flat[i] + a;
