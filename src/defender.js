@@ -77,7 +77,7 @@ function mudify(m, U, wheel = false) {
           float line = mix(.35, 1.28, uMud), hf = mp.z-1.36, hr = mp.z+1.434, zw = mp.z > -.278 ? hf : hr, back = hr > .5 ? -hf : -hr, near = length(vec2(min(abs(hf), abs(hr)), h-.42)), some = min(1., uMud*2.2);      // zw: the splashes change from one wheel to the other in the gap behind the door post, where no seam shows
           float arch = smoothstep(.95,.5,near), tail = smoothstep(-2.1,-2.32,mp.z), top = smoothstep(.5,.95,vMN.y), rain = smoothstep(.5,.85,uWet)*smoothstep(.8,.5,ma.y);
           if (px < .02) C = mg(mR*mp.yzx*13., px*13.);
-          float fan = exp(-pow((h-.40-.42*back)/.34,2.))*smoothstep(.4,.7,back)*smoothstep(1.9,.8,back);                    // what the wheels throw climbs backwards
+          float fan = (h-.40-.42*back)/.34; fan = exp(-fan*fan)*smoothstep(.4,.7,back)*smoothstep(1.9,.8,back);                    // what the wheels throw climbs backwards
           if (rain > 0.) { vec4 W = mg(vec3(mp.x*3.3+A.g*.2, h*.3, mp.z*3.3), px*3.3); run = rain*(W.g-.45)*smoothstep(.3,.75,W.r); }      // it washes down in runs
           coat = (line-h)/.75 + some*(.95*arch*some + .65*fan + tail*(.10+.40*smoothstep(.2,.7,abs(mp.x)))) + .5*top*smoothstep(1.,.6,h) - (1.-some)*.5 + run*1.8;
           film = uMud*(.95*smoothstep(line+.9,line-.4,h) + .5*top + .3*tail + .4*fan)*(.6+.45*A.g+.3*B.r+run) + .8*smoothstep(line+.55,line+.05,h)*smoothstep(.14,.03,diffuseColor.r);      // rubber and black plastic never look clean
@@ -222,7 +222,7 @@ export function materials(team) {
     float dust(vec2 p) { vec2 i = floor(p), f = fract(p); f *= f*(3. - 2.*f); return mix(mix(speck(i), speck(i + vec2(1., 0.)), f.x), mix(speck(i + vec2(0., 1.)), speck(i + 1.), f.x), f.y); }`).replace('#include <opaque_fragment>', `{ vec3 N = inverseTransformDirection(normal, viewMatrix), E = inverseTransformDirection(geometryViewDir, viewMatrix), I = reflectedLight.indirectDiffuse + reflectedLight.indirectSpecular;
     float up = smoothstep(0., .8, reflect(-E, N).y), level = max(N.y, 0.)*(1. - smoothstep(1.5, 1.8, vIn.y)), deep = vIn.y < .5 ? 1. : mix(.30, 1., smoothstep(.82, 1.38, vIn.y));      // deep: darker down to the floor, 0.78 m up; the steering wheel counts from its own middle
     vec3 C = mix(diffuseColor.rgb, vec3(.26, .17, .11), smoothstep(.3, .9, N.y)*level*dust(vIn.xz*27.)*dust(vIn.xz*85.));
-    outgoingLight = reflectedLight.directDiffuse + reflectedLight.directSpecular + totalEmissiveRadiance + deep*(0.4*mix(vec3(dot(I, vec3(.2126,.7152,.0722))), I, .35) + (C*(.20 + .03*N.y + .20*level) + .16*(1. - roughnessFactor)*(.45 + .35*up + .8*up*pow(1. - abs(dot(N, E)), 3.))) / toneMappingExposure); }
+    outgoingLight = reflectedLight.directDiffuse + reflectedLight.directSpecular + totalEmissiveRadiance + deep*(0.4*mix(vec3(dot(I, vec3(.2126,.7152,.0722))), I, .35) + (C*(.20 + .03*N.y + .20*level) + .16*(1. - roughnessFactor)*(.45 + .35*up + .8*up*pow(max(0., 1. - abs(dot(N, E))), 3.))) / toneMappingExposure); }
     #include <opaque_fragment>`); }; m.customProgramCacheKey = () => 'cabin'; return m; };
   for (const k of ['trim', 'lining', 'inner', 'dash', 'seat', 'belt', 'gauges']) cabin(m[k]);
   // the needles are drawn in the dials themselves: x, y in the picture's pixels, angles from the truck's speed and engine

@@ -69,15 +69,17 @@ const finish = new FullScreenQuad(new THREE.ShaderMaterial({ depthTest: false, d
       gl_FragColor = vec4(max(k,0.), 1.);
       #include <colorspace_fragment>
     }` }));
-let scale = 1; const frames = { sum: 0, n: 0, hold: 0 };
+let scale = 1; const frames = { sum: 0, n: 0, hold: 0, from: 0, cap: 0 };
 function resize() {
   const w = innerWidth, h = innerHeight, r = Math.min(devicePixelRatio, 1200 / h) * scale; renderer.setPixelRatio(r); renderer.setSize(w, h, false);
-  rt.setSize(Math.round(w * r), Math.round(h * r)); finish.material.uniforms.px.value.set(1 / (w * r), 1 / (h * r)); cam.aspect = w / h; cam.updateProjectionMatrix();
+  const { width, height } = renderer.domElement; rt.setSize(width, height); finish.material.uniforms.px.value.set(1 / width, 1 / height); cam.aspect = w / h; cam.updateProjectionMatrix();
 }
 addEventListener('resize', () => { S.still = 0; resize(); });
 function adapt(dt) {                                                          // drop resolution before dropping frames
-  frames.sum += dt; if (++frames.n < 45) return; const f = frames.sum / frames.n; frames.sum = frames.n = 0; frames.hold--;
-  if (f > 0.0195 && scale > 0.55) { scale = Math.max(0.55, scale * 0.9); frames.hold = 130; resize(); } else if (f < 0.0172 && scale < 1 && frames.hold < 0) { scale = Math.min(1, scale * 1.08); frames.hold = 12; resize(); }
+  frames.sum += Math.min(dt, 0.05); if (++frames.n < 45) return; const f = frames.sum / frames.n; frames.sum = frames.n = 0; frames.hold--;      // one long stall is not a slow computer
+  if (f > 0.0195 && f > frames.cap * 1.12 && scale > 0.55) {
+    if (scale === 1) frames.from = f; frames.hold = 130; scale = Math.max(0.55, scale * 0.9); if (scale < 0.7 && f > frames.from * 0.93) { frames.cap = f; scale = 1; } resize();      // half the pixels and no faster: it is not the picture. Browsers draw 30 a second to save the battery, some monitors 50
+  } else if (f < 0.0172 && scale < 1 && frames.hold < 0) { scale = Math.min(1, scale * 1.08); frames.hold = 12; resize(); }
 }
 
 const sun = new THREE.DirectionalLight('#fff', 4), sky = new THREE.HemisphereLight('#dfe8f0', '#5b4028', 1.2), beam = new THREE.SpotLight('#ffe9c2', 0, 70, 0.62, 0.65, 1.6); scene.add(sun, sun.target, sky, beam, beam.target);
@@ -371,10 +373,10 @@ function listen(dt) {
 document.addEventListener('visibilitychange', () => { if (document.hidden) sound?.run(false); });
 
 // ---------- the loop ----------
-let acc = 0, last = 0, nearT = 0;
+let last = 0, nearT = 0;
 function sim(dt) {
-  drive(dt); acc = Math.min(acc + dt, 0.05); const rescue = !S.saved && Math.abs(pos.s - ROUTE.rescue) < 60;
-  while (acc >= H) { truck.step(H); if (rescue) { ned.step(H); } acc -= H; }
+  drive(dt); const rescue = !S.saved && Math.abs(pos.s - ROUTE.rescue) < 60, e = Math.min(dt, 0.05), n = Math.max(1, Math.ceil(e / H - 0.05));
+  for (let i = 0; i < n; i++) { truck.step(e / n); if (rescue) ned.step(e / n); }      // about 240 steps a second, and always whole ones: a remainder left for the next picture is seen as judder on fast monitors
   world.locate(truck.p[0], truck.p[2], pos);
   if ((nearT -= dt) < 0) { nearT = 0.3; const x = S.mode === 'foot' ? foot.x : truck.p[0], z = S.mode === 'foot' ? foot.z : truck.p[2]; world.near2 = world.trunks.filter((t) => (Math.abs(t.x - x) < 26 && Math.abs(t.z - z) < 26) || (Math.abs(t.x - truck.p[0]) < 12 && Math.abs(t.z - truck.p[2]) < 12)); }
   if (S.mode === 'foot') walk(dt); if (S.job) { const j = S.job; j.t -= dt; if (Math.hypot(truck.p[0] - j.at[0], truck.p[2] - j.at[1]) > 2) { S.job = null; say('Hold still while the crew is working.', 3); } else if (j.t <= 0) { S.job = null; j.done(); } } crew.update(dt);
@@ -410,6 +412,10 @@ const vol = $('vol'), level = () => sound?.level(S.mute ? 0 : vol.value ** 2); v
 async function startSound() { try { sound = new Sound(); await sound.start(await tapes.catch((e) => { console.warn(e.message, 'so the engine is silent'); return null; })); level(); } catch (e) { console.error(e); sound = null; say('The sound could not start. The game runs without it.', 5); } }
 addEventListener('keydown', (e) => { if (e.metaKey || e.ctrlKey || e.altKey) return; if (S.mode === 'cut' && !e.repeat) key.add(e.code);      // pressed while the screen is black: it counts when she can drive again
   if (S.mode === 'drive' || S.mode === 'foot') { if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault(); const n = { Equal: 1, NumpadAdd: 1, Minus: -1, NumpadSubtract: -1 }[e.code]; if (n && S.mode === 'drive') { e.preventDefault(); nudge(n); } else if (!e.repeat) { key.add(e.code); tap(e.code); } if (S.lesson) for (const b of $('lText').querySelectorAll('kbd')) if (b.dataset.key.split(' ').includes(e.code)) b.classList.add('hit'); } else if (S.mode === 'pause' && !e.repeat && (e.code === 'KeyP' || e.code === 'Escape')) resume(); });
+addEventListener('beforeunload', (e) => { if (!['load', 'menu', 'end'].includes(S.mode)) e.preventDefault(); });      // Shift+W is gentle throttle, and on Windows Ctrl+W closes the tab: ask before a day is lost
+// the graphics driver has started anew (an update, sleep): what was drawn once and kept has to be drawn again
+renderer.domElement.addEventListener('webglcontextlost', () => { if (S.mode !== 'pause') pause(); });
+renderer.domElement.addEventListener('webglcontextrestored', () => { if (!window.ready) return location.reload(); ground.refresh(); jungle.again(renderer); capture(); S.still = 0; });
 addEventListener('keyup', (e) => key.delete(e.code)); addEventListener('blur', () => { key.clear(); pause(); });
 const turn = (dx, dy) => { if (S.mode === 'foot') { foot.yaw -= dx * 0.0024; foot.pitch = clamp(foot.pitch - dy * 0.0024, -1.35, 1.2); } else if (S.mode === 'drive') { look.t = 0; if (S.cam === 0) { look.x -= dx * 0.004; look.y = clamp(look.y + dy * 0.003, -0.36, 1.06); } else { look.x = clamp(look.x - dx * 0.0026, -2.6, 2.6); look.y = clamp(look.y - dy * 0.0026, -0.9, 0.7); } } };
 $('view').addEventListener('pointerdown', () => { if (S.mode === 'drive' || S.mode === 'foot') $('view').requestPointerLock?.()?.catch?.(() => {}); });
@@ -429,7 +435,7 @@ async function load() {
   for (const [team, s, d] of [['FRA', 47, 3.55], ['SUPPORT', 55.5, 3.5], ['SUPPORT', 1303, 3.5], ['FRA', 1311, -3.5]]) { const t = new Truck(world, window.VESim), m = new Defender(team); t.place(s, d); t.mud = s > 900 ? 0.8 : 0.3; settle(t, 200); t.fresh = 0; t.still = true; truck.others.push(t); m.update(t, 0.4); m.s = s; m.lights(s > 900 ? 2 : 0, 0); scene.add(m.root); convoy.push(m); const a = world.at(s, d); for (const e of [-1.4, 0, 1.4]) world.trunks.push({ x: a.x + a.tx * e, z: a.z + a.tz * e, r: 0.8, s, d, solid: 1 }); }
   for (const m of [model, nedModel, ...convoy]) for (const k in m.m) if (m.m[k].isMeshStandardMaterial) shiny.push(m.m[k]);
   furniture(); pmrem = new THREE.PMREMGenerator(renderer); world.locate(world.at(ROUTE.start).x, world.at(ROUTE.start).z, pos); S.best = +store('ct-best') || 0;
-  await step('Warming the glow plugs', 0.85); menu(); S.mode = 'load'; show('load'); camera(0.016); await renderer.compileAsync(scene, cam); S.mode = 'menu'; show('menu'); await step('', 1); window.ready = true;
+  await step('Warming the glow plugs', 0.85); menu(); S.mode = 'load'; show('load'); camera(0.016); renderer.setRenderTarget(rt); const warm = renderer.compileAsync(scene, cam); renderer.setRenderTarget(null); await warm; S.mode = 'menu'; show('menu'); await step('', 1); window.ready = true;
 }
 function furniture() {                                                        // gate poles and the two banners
   const cane = new THREE.MeshStandardMaterial({ color: '#b59a55', roughness: 0.6 }), tape = new THREE.MeshStandardMaterial({ map: canvas(16, 128, (g, w, h) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#e9ab18' : '#17224a'; g.fillRect(0, i * h / 8, w, h / 8); } }), roughness: 0.7 }); shiny.push(cane, tape);
