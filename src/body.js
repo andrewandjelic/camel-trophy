@@ -38,7 +38,7 @@ const FLAP = [{ a: 0.545, y: 0.70, w: 0.24, h: -0.045, t: 0.43 }, { a: 0.715, y:
 export const FLAPS = { 110: FLAP, 90: [FLAP[0], { ...FLAP[1], a: 0.604 }], disco: [{ ...FLAP[0], a: 0.50, y: 0.745, w: 0.26 }, { ...FLAP[1], a: 0.63, y: 0.745, w: 0.30 }] };
 export { LIFT, SIDE, lamp, disc, dome, cap, blunt, LOOK, off, ring };
 /** Which part of the material's picture the last part of k shows; and a looking glass. */
-const pictures = (k, at) => {
+export const pictures = (k, at) => {
   const print = (m, u, du, v = 0, dv = 1) => { const A = k.g[m].at(-1).attributes.uv; for (let i = 0; i < A.count; i++) A.setXY(i, u + du * A.getX(i), v + dv * A.getY(i)); };                    // print: which part of the material's picture the last part shows
   /** A looking glass, P its outline: it lies flat on its head, turned by ry, but reflects as if it were set for the driver's eye and the direction t. */
   const look = (P, p, ry, t, u, du) => {
@@ -104,10 +104,6 @@ export function bodyKit(tyre, kind = '110') {
     k.tube('rope', [[0.80, 0.69, -0.65], [0.705, 1.62, 0.92]], 0.0032, 5);                                                                                                                                        // bush wire
     // rack: feet in the gutter, uprights, and the lamps' boxes
     for (const a of [1.089, 1.422, 1.747, 2.770, 3.138, 3.481]) { k.sheet('black', [[a - 0.052, 1.337], [a + 0.052, 1.337], [a + 0.012, 1.392], [a - 0.012, 1.392]], [], (u, h, d) => [0.742 - d, h, u], { d: 0.026, e: 0.002, back: 'black' }); k.box('black', 0.02, 0.022, 0.125, 0.726, 1.402, a, 0.004); for (const e of [-0.052, 0.052]) k.tube('black', [[0.726, 1.40, a + e], [0.714, 1.60, a + e]], 0.0085, 6); }
-    for (const a of [0.922, 1.365, 1.804, 2.261, 2.717, 3.197, 3.625, 3.69]) k.tube('black', [[0.714, 1.60, a], [0.714, 1.745, a]], 0.0105, 7); k.tube('black', [[0.714, 1.415, 3.50], [0.714, 1.60, 3.64]], 0.0095, 6); k.tube('black', [[0.714, 1.60, 3.33], [0.714, 1.745, 3.60]], 0.0085, 6);
-    for (const a of [1.76, 2.56]) { k.cyl('black', 0.007, 0.20, 0.79, 1.62, a, 'x', 8); k.cyl('black', 0.085, 0.010, 0.846, 1.62, a, 'x', 24); k.cyl('steel', 0.016, 0.022, 0.86, 1.62, a, 'x', 8); k.box('steel', 0.010, 0.012, 0.075, 0.868, 1.62, a, 0.003, 0.5); }   // round plates with wing nuts hold the ladders
-    k.sheet('black', [[0.297, 1.555], [0.718, 1.555], [0.718, 1.776], [0.297, 1.776]], [[[0.305, 1.563], [0.710, 1.563], [0.710, 1.768], [0.305, 1.768]]], (y, h, d) => [y, h, 0.80 + d], { e: 0, d: 0.10 });
-    for (const y of [0.41, 0.605]) { k.cyl('black', 0.055, 0.055, y, 1.665, 0.868, 'z', 24, 0.088); k.cyl('panel', 0.0925, 0.014, y, 1.665, 0.833, 'z', 28); k.add('spot', lamp(disc(0.091), 0.012, 0, 0.5), y, 1.665, 0.823); }
     k.skin('dark', [[0.775, 0.12], [0.775, 0.69], [0.735, 0.735], [0.728, 0.84]].map(([y, h]) => [0.70, e0].map((a) => [y, h, a])), [0, 0.4, 1.5]); k.skin('dark', [0.22, 0.72].map((h) => [e1 - 0.02, 3.66].map((a) => [0.775, h, a])), [0, 0.4, 3.4]); k.skin('under', [0.10, 0.72].map((h) => [-0.46, 0.66].map((a) => [0.40, h, a])), [0, 0.4, 0]); k.skin('under', [0.09, 0.63].map((h) => [e0, e1].map((a) => [0.45, h, a])), [0, 0.4, (e0 + e1) / 2]); for (const a of [e0 + 0.01, e1 - 0.01]) k.skin('dark', [0.12, 0.63].map((h) => [0.45, 0.775].map((y) => [y, h, a])), [0.6, 0.3, (e0 + e1) / 2], true);   // what shows through the gaps
   });
 
@@ -180,7 +176,7 @@ export function bodyKit(tyre, kind = '110') {
   for (const [h, a0, a1] of [[0.345, 0.70, e0 + 0.02], [0.62, e0 + 0.02, 3.66]]) for (const [m, c] of [['dark', -3], ['under', 3]]) k.skin(m, [-0.77, 0.77].map((y) => [a0, a1].map((a) => [y, h, a])), [0, c, 2]);          // the floor, seen from inside and from below
   for (const inside of [false, true]) k.skin('dark', [0.14, 0.64, 0.68, 0.71, 0.728, 0.85].map((h) => [-1, 1].map((s) => [s * (side(h) - 0.004), h, 0.71])), [0, 0.5, 2], inside);          // the bulkhead
 
-  cabin(k, at, Q, short, U);
+  cabin(k, at, short ? { bench: false, box: U(2.40), deep: 0.70 } : {});
 
   // ---------- what is painted on ----------
   const decal = (m, s, a0, a1, ...hs) => k.skin(m, spread(hs.map((h) => [s * (side(h) + 0.0035), h]), hs.length > 2 ? 11 : 2).map(([y, h]) => (s > 0 ? [a0, a1] : [a1, a0]).map((a) => [y, h, a])), [0, 0.5, 2]);
@@ -189,12 +185,12 @@ export function bodyKit(tyre, kind = '110') {
 }
 
 /** The bumper with its winch, the same on every truck of the event. */
-export function winchAndBumper(k) {
+export function winchAndBumper(k, plate = true) {
   // bumper: straight ends, the middle standing forward to carry the fairlead
   const beam = [[-0.825, 0.53, 0], [-0.825, 0.55, 0], [-0.820, 0.574, 0], [-0.806, 0.594, 0], [-0.786, 0.606, 0], [-0.765, 0.6095, 0], [-0.475, 0.628, 0], [-0.458, 0.640, 0], [-0.342, 0.779, 1], [-0.330, 0.786, 1]], lip = [...beam, ...beam.map(([y, X, m]) => [-y, X, m]).reverse()], bar = (X0, f) => lip.map(([y, X, m]) => [y, f ? 0.233 + 0.044 * m : 0.145, -Math.max(0.53, X - X0)]);
   k.skin('beam', [bar(0.10, 1), bar(0.004, 1)], [0, -1, -0.7]); k.skin('beam', [bar(0.004, 1), bar(0, 1).map(([y, h, a]) => [y, h - 0.004, a]), bar(0, 0).map(([y, h, a]) => [y, h + 0.004, a]), bar(0.004, 0)], [0, 0.2, 0]); k.skin('beam', [bar(0.004, 0), bar(0.10, 0)], [0, 1, -0.7]); k.box('beam', 0.64, 0.012, 0.24, 0, 0.205, -0.655, 0); k.box('beam', 1.0, 0.08, 0.10, 0, 0.185, -0.54, 0.01);
   for (const y of [-0.53, 0.53]) { k.box('steel', 0.13, 0.045, 0.008, y, 0.196, -0.624, 0.003); for (const e of [-0.047, 0.047]) k.cyl('alloy', 0.009, 0.01, y + e, 0.196, -0.630, 'z', 6); for (const h of [0.226, 0.160]) k.box('steel', 0.055, 0.008, 0.075, y, h, -0.655, 0.003); k.cyl('alloy', 0.0085, 0.13, y, 0.190, -0.672, 'y', 10); k.cyl('alloy', 0.021, 0.006, y, 0.247, -0.672, 'y', 12); k.tube('steel', [[y - 0.029, 0.202, -0.684], [y + 0.029, 0.202, -0.684], [y + 0.029, 0.088, -0.690], [y - 0.029, 0.088, -0.690]], 0.0075, 7, 0.029, true); }   // tow pins with their links
-  k.box('black', 0.53, 0.118, 0.006, -0.555, 0.304, -0.690, 0.002); k.quad('plate', [-0.815, 0.249, -0.694], [-0.295, 0.249, -0.694], [-0.295, 0.359, -0.694], [-0.815, 0.359, -0.694]);
+  if (plate) k.box('black', 0.53, 0.118, 0.006, -0.555, 0.304, -0.690, 0.002); if (plate) k.quad('plate', [-0.815, 0.249, -0.694], [-0.295, 0.249, -0.694], [-0.295, 0.359, -0.694], [-0.815, 0.359, -0.694]);
   // winch: motor and gearbox in red either side of the drum
   k.add('rope', cap(Array.from({ length: 22 }, (_, i) => { const r = 0.054 + 0.0022 * Math.sin(i * 2.4) + (i > 14 ? 0.006 : 0), x = (i - 11) * 0.00995; return [[r - 0.005, x], [r + 0.0014, x + 0.0028], [r + 0.0014, x + 0.0072]]; }).flat(), 16), 0.105, 0.300, -0.665, 0, 0, -PI / 2);   // 22 turns of rope
   for (const y of [-0.004, 0.215]) k.cyl('steel', 0.070, 0.010, y, 0.300, -0.665, 'x', 24); k.box('winch', 0.102, 0.150, 0.150, -0.061, 0.291, -0.665, 0.014); k.box('winch', 0.038, 0.150, 0.150, 0.239, 0.291, -0.665, 0.014); k.cyl('alloy', 0.050, 0.13, -0.175, 0.296, -0.640, 'x', 18); k.box('winch', 0.17, 0.05, 0.05, -0.02, 0.352, -0.60, 0.01); for (const X of [0.60, 0.73]) k.cyl('steel', 0.009, 0.25, 0.10, 0.362, -X, 'x', 8);
@@ -204,6 +200,12 @@ export function winchAndBumper(k) {
 }
 /** The roof rack with everything on it. short: the 90 leaves a box at home. */
 export function rackAndLoad(k, short = false, U = (a) => a) {
+  k.mirror((k) => {
+    for (const a of [0.922, 1.365, 1.804, 2.261, 2.717, 3.197, 3.625, 3.69]) k.tube('black', [[0.714, 1.60, a], [0.714, 1.745, a]], 0.0105, 7); k.tube('black', [[0.714, 1.415, 3.50], [0.714, 1.60, 3.64]], 0.0095, 6); k.tube('black', [[0.714, 1.60, 3.33], [0.714, 1.745, 3.60]], 0.0085, 6);
+    for (const a of [1.76, 2.56]) { k.cyl('black', 0.007, 0.20, 0.79, 1.62, a, 'x', 8); k.cyl('black', 0.085, 0.010, 0.846, 1.62, a, 'x', 24); k.cyl('steel', 0.016, 0.022, 0.86, 1.62, a, 'x', 8); k.box('steel', 0.010, 0.012, 0.075, 0.868, 1.62, a, 0.003, 0.5); }   // round plates with wing nuts hold the ladders
+    k.sheet('black', [[0.297, 1.555], [0.718, 1.555], [0.718, 1.776], [0.297, 1.776]], [[[0.305, 1.563], [0.710, 1.563], [0.710, 1.768], [0.305, 1.768]]], (y, h, d) => [y, h, 0.80 + d], { e: 0, d: 0.10 });
+    for (const y of [0.41, 0.605]) { k.cyl('black', 0.055, 0.055, y, 1.665, 0.868, 'z', 24, 0.088); k.cyl('panel', 0.0925, 0.014, y, 1.665, 0.833, 'z', 28); k.add('spot', lamp(disc(0.091), 0.012, 0, 0.5), y, 1.665, 0.823); }
+  });
   // ---------- roof rack and its load ----------
   for (const h of [1.60, 1.745]) k.tube('black', [[0.714, h, 0.922], [0.714, h, 3.69], [-0.714, h, 3.69], [-0.714, h, 0.922]], 0.0127, 8, 0.012, true); for (const y of [-0.45, 0, 0.45]) { k.tube('black', [[y, 1.60, 0.922], [y, 1.60, 3.69]], 0.009, 5); for (const a of [0.922, 3.69]) k.tube('black', [[y, 1.60, a], [y, 1.745, a]], 0.009, 6); } for (let i = 1; i < 14; i++) k.tube('black', [[-0.714, 1.60, 0.922 + i * 0.1973], [0.714, 1.60, 0.922 + i * 0.1973]], 0.0075, 5);
   k.quad('badge', [-0.243, 1.578, 0.796], [0.243, 1.578, 0.796], [0.243, 1.818, 0.796], [-0.243, 1.818, 0.796]); k.quad('dark', [0.235, 1.585, 0.80], [-0.235, 1.585, 0.80], [-0.235, 1.74, 0.80], [0.235, 1.74, 0.80]);
@@ -218,7 +220,7 @@ export function rackAndLoad(k, short = false, U = (a) => a) {
   k.add('rope', new THREE.TorusGeometry(0.15, 0.032, 8, 24), 0.42, 1.645, 1.10, PI / 2); k.add('rope', new THREE.TorusGeometry(0.135, 0.028, 8, 24), 0.42, 1.70, 1.10, PI / 2, 0.1); k.tube('wood', [[-0.56, 1.63, 1.02], [-0.60, 1.63, 2.05]], 0.017); k.box('steel', 0.2, 0.02, 0.28, -0.55, 1.63, 1.12, 0.01); k.tube('wood', [[-0.30, 1.63, 1.0], [-0.33, 1.63, 1.75]], 0.018); k.box('steel', 0.16, 0.05, 0.03, -0.30, 1.63, 1.01, 0.008);
 }
 /** Dashboard, seats, cage and the two people in front. */
-export function cabin(k, at, Q, short = false, U = (a) => a) {
+export function cabin(k, at, { bench = true, box = 3.05, deep = 0.85, end = 3.672 } = {}) {
   const { print, look } = pictures(k, at);
   // ---------- inside ----------
   // The dash follows photographs of a 1993 truck. That one is right-hand drive, so everything is turned over: a thin vinyl roll, set back under it a grey face with louvres, a switch panel in the middle, an open tray with a black lip, and the instruments in a box of their own.
@@ -245,12 +247,12 @@ export function cabin(k, at, Q, short = false, U = (a) => a) {
     pad([[1.080, 0.19, 0.03], [1.092, 0.24, 0.075], [1.13, 0.26, 0.092], [1.19, 0.255, 0.088], [1.235, 0.23, 0.066], [1.250, 0.17, 0.025]], (h, x, z) => [y + x, h, 1.775 + (h - 1.165) * 0.25 - z], 0.75, 0); for (const e of [-0.06, 0.06]) k.tube('chrome', [[y + e, 1.02, 1.737], [y + e, 1.10, 1.760]], 0.006, 6);
     strap([[0.705, 1.155, 1.612], [0.600, 1.075, 1.682], [0.545, 1.000, 1.672], [0.420, 0.850, 1.604], [0.260, 0.665, 1.525], [0.178, 0.590, 1.530]].map(([v, h, a]) => [s * v, h, a])); k.box('dash', 0.030, 0.060, 0.020, s * 0.700, 1.155, 1.612, 0.004); k.box('dash', 0.030, 0.050, 0.018, s * 0.172, 0.580, 1.532, 0.004);
   }
-  k.box('dash', 0.27, 0.20, 0.42, 0, 0.655, 1.53, 0.012); k.box('seat', 0.285, 0.036, 0.44, 0, 0.772, 1.53, 0.012); print('seat', 0.75, 0); if (!short) { k.box('seat', 1.36, 0.5, 0.23, 0, 0.62, 2.184, 0.06); print('seat', 0.75, 0); }
-  k.box('pelican', 1.2, 0.285, short ? 0.70 : 0.85, 0, 0.768, short ? U(2.40) : 3.05, 0.04); for (const a of [1.86, 2.44]) k.tube('black', [[0.70, 0.40, a], [0.655, 1.44, a], [-0.655, 1.44, a], [-0.70, 0.40, a]], 0.0212, 10, 0.1); for (const y of [-0.62, 0.62]) { k.tube('black', [[y, 1.425, 1.86], [y, 1.425, 3.672]], 0.0212, 8); k.cyl('black', 0.036, 0.008, y, 1.425, 3.671, 'z', 12); }
+  k.box('dash', 0.27, 0.20, 0.42, 0, 0.655, 1.53, 0.012); k.box('seat', 0.285, 0.036, 0.44, 0, 0.772, 1.53, 0.012); print('seat', 0.75, 0); if (bench) { k.box('seat', 1.36, 0.5, 0.23, 0, 0.62, 2.184, 0.06); print('seat', 0.75, 0); }
+  k.box('pelican', 1.2, 0.285, deep, 0, 0.768, box, 0.04); for (const a of [1.86, 2.44]) k.tube('black', [[0.70, 0.40, a], [0.655, 1.44, a], [-0.655, 1.44, a], [-0.70, 0.40, a]], 0.0212, 10, 0.1); for (const y of [-0.62, 0.62]) { k.tube('black', [[y, 1.425, 1.86], [y, 1.425, end]], 0.0212, 8); k.cyl('black', 0.036, 0.008, y, 1.425, end - 0.001, 'z', 12); }
 
   // ---------- the crew ----------
   for (const s of [1, -1]) {
-    const one = (c, g, ...p) => { const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, (c + 0.5) / 4, 0.5); k.add('crew', g, ...p); }, y = s * 0.40, limb = (c, p, r) => { const q = new Kit(at); q.tube('crew', p, r, 7, 0.05); one(c, q.g.crew[0].translate(0, -LIFT, -Q.zF), 0, 0, 0); };
+    const one = (c, g, ...p) => { const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, (c + 0.5) / 4, 0.5); k.add('crew', g, ...p); }, y = s * 0.40, limb = (c, p, r) => { const q = new Kit(at); q.tube('crew', p, r, 7, 0.05); one(c, q.g.crew[0].translate(...at(0, 0, 0).map((v) => -v)), 0, 0, 0); };
     one(0, new THREE.CapsuleGeometry(0.135, 0.30, 4, 12).scale(1.32, 1, 0.82), y, 0.86, 1.53, -0.14); one(1, new THREE.CylinderGeometry(0.052, 0.058, 0.10, 10), y, 1.125, 1.51); one(1, new THREE.SphereGeometry(0.092, 14, 10).scale(0.86, 1.22, 1.02), y, 1.235, 1.485); one(2, new THREE.SphereGeometry(0.099, 14, 7, 0, 2 * PI, 0, 1.75).scale(0.90, 1.20, 1.06), y, 1.246, 1.497, -0.35);
     for (const e of [1, -1]) { const q = s > 0 ? [[y + e * 0.185, 1.02, 1.53], [y + e * 0.235, 0.83, 1.36], [y + e * 0.176, 0.985, 1.045]] : [[y + e * 0.185, 1.02, 1.53], [y + e * 0.225, 0.78, 1.42], [y + e * 0.07, 0.71, 1.20]]; limb(0, q.slice(0, 2), 0.047); limb(1, q.slice(1), 0.036); }
   }

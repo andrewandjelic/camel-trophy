@@ -62,7 +62,7 @@ export const KINDS = {
   // the 90: published wheelbase 2.36 m and length 3.883 m; the weight, its spread and the springs are ASSUMED: a tonne and three quarters of truck with less of a load, its axles a little nearer to each other in what they carry
   90: kind({ kind: '90', name: 'Defender 90', mass: 2050, axleMass: 215, I: SPEC.I.map((q, i) => q * [0.81, 0.62, 0.62][i]), Iroll: 980, zF: 1.20, zR: -1.16, coil: [28000, 33000], roll: [24000, 19000], door: [0.806, 0.637, 1.770], rack: [2.055, 1.93] }, [[0, 0], [1.48, 1.48], [2.01, 1.576], [2.96, 2.526], [3.70, 2.984], [4.70, 3.984]]),
   // the Discovery: published wheelbase 2.54 m, track as the 110's, high range 1.22; a softer ride. Weight and spread ASSUMED
-  disco: kind({ kind: 'disco', name: 'Discovery', mass: 2360, axleMass: 215, I: SPEC.I.map((q, i) => q * [0.94, 0.84, 0.84][i]), Iroll: 1130, zF: 1.30, zR: -1.24, coil: [28500, 35000], roll: [30000, 20000], high: 1.22, door: [0.872, 0.530, 1.785], rack: [2.105, 2.02] }, [[0, 0], [1.48, 1.48], [2.01, 1.756], [3.50, 3.246], [3.70, 3.40], [4.70, 4.40]], 0.05, 0.05),
+  disco: kind({ kind: 'disco', name: 'Discovery', mass: 2360, axleMass: 215, I: SPEC.I.map((q, i) => q * [0.94, 0.84, 0.84][i]), Iroll: 1130, zF: 1.30, zR: -1.24, coil: [28500, 35000], roll: [30000, 20000], high: 1.22, door: [0.872, 0.530, 1.785], rack: [2.105, 2.02] }, [[-1.5, -1.6], [-0.5, -0.6], [0, 0], [1.48, 1.48], [2.01, 1.756], [3.50, 3.246], [3.70, 3.40], [4.70, 4.40]], 0.05, 0.05),
 };
 const v3 = () => new Float64Array(3);
 /** How far a point (body axes) would have to go to be out of the truck: to the left, right, up, down, front, back. No way out leads from one box into the next. Null if it is outside. */

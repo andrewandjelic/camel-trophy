@@ -1,7 +1,7 @@
 /* The Camel Trophy Defender 110: materials, mud, running gear and the object the game moves about. The bodywork itself is in body.js.
  * Truck space: x left, y up from the ground, z forward from the centre of gravity. */
 import * as THREE from 'three';
-import { rng } from './world.js'; import { SPEC, KINDS } from './vehicle.js'; import { Kit, round } from './kit.js'; import { bodyKit, spots, LIFT } from './body.js'; import { axle, small, Links } from './under.js';
+import { rng } from './world.js'; import { SPEC, KINDS } from './vehicle.js'; import { Kit, round } from './kit.js'; import { bodyKit, spots, LIFT } from './body.js'; import { discoKit } from './disco.js'; import { axle, small, Links } from './under.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI;
 
 // ---------- drawing surfaces: badges, plates, flags ----------
@@ -20,7 +20,8 @@ const GLYPH = {
   H: [[[0, -.5], [0, 1.5]], [[1, -.5], [1, 1.5]], [[0, .48], [1, .48]]], K: [[[0, -.5], [0, 1.5]], [[1.02, -.12], [0, .66]], [[.38, .40], [1.02, 1.12]]], L: [[[0, -.5], [0, 1], [1, 1]]], N: [[[0, 1.5], [0, 0], [1, 1], [1, -.5]]], O: [[[.5, 0], [1, 0, .6], [1, 1, .6], [0, 1, .6], [0, 0, .6], [.5, 0]]], P: [[[0, 1.5], [0, 0], [1, 0, .5], [1, .56, .5], [0, .56]]], R: [[[0, 1.5], [0, 0], [1, 0, .5], [1, .55, .5], [0, .55]], [[.42, .55], [1.03, 1.12]]],
   C: [[[1, .22], [1, 0, .5], [0, 0, .5], [0, 1, .5], [1, 1, .5], [1, .78]]], 0: [[[.5, 0], [1, 0, .5], [1, 1, .5], [0, 1, .5], [0, 0, .5], [.5, 0]]], 1: [[[.15, .24], [.62, 0], [.62, 1.5]]], 2: [[[0, .28], [0, 0, .5], [1, 0, .5], [1, .5, .4], [0, 1], [1.5, 1]]], 4: [[[.74, 1.5], [.74, 0], [0, .68], [1.5, .68]]], 5: [[[.95, 0], [.08, 0], [.04, .42], [1, .36, .5], [1, 1, .5], [0, 1, .5], [0, .8]]], 6: [[[0, .7], [0, .44, .5], [1, .44, .5], [1, 1, .5], [0, 1, .5], [0, 0, .5], [1, 0, .5], [1, .2]]], 8: [[[.5, 0], [1, 0, .5], [1, .47, .5], [0, .47, .5], [0, 0, .5], [.5, 0]], [[.5, .47], [1, .47, .5], [1, 1, .5], [0, 1, .5], [0, .47, .5], [.5, .47]]],
   S: [[[1, .20], [1, 0, .5], [0, 0, .5], [0, .46, .5], [1, .54, .5], [1, 1, .5], [0, 1, .5], [0, .80]]], T: [[[0, 0], [1, 0]], [[.5, 0], [.5, 1.5]]], U: [[[0, -.5], [0, 1, .5], [1, 1, .5], [1, -.5]]], V: [[[-.07, -.15], [.5, 1.02], [1.07, -.15]]], d: [[[1, -.5], [1, 1.5]], [[1, .42], [0, .42, .5], [0, 1, .5], [1, 1]]], i: [[[0, .42], [0, 1.5]], [[0, 0], [0, .06]]], 3: [[[0, 0], [1, 0], [.40, .40], [1, .40, .5], [1, 1, .5], [0, 1, .5], [0, .80]]], 9: [[[1, .3], [1, .56, .5], [0, .56, .5], [0, 0, .5], [1, 0, .5], [1, 1, .5], [0, 1, .5], [0, .80]]],
-}, BOLD = { A: .86, D: .92, E: .66, F: .62, L: .62, N: .93, O: .90, P: .82, R: .84, S: .80, T: .78, U: .90, V: .90, d: .74, i: .24 };
+  I: [[[.5, -.5], [.5, 1.5]]], Y: [[[-.05, -.12], [.5, .56], [1.05, -.12]], [[.5, .5], [.5, 1.5]]],
+}, BOLD = { C: .86, I: .26, Y: .88, A: .86, D: .92, E: .66, F: .62, L: .62, N: .93, O: .90, P: .82, R: .84, S: .80, T: .78, U: .90, V: .90, d: .74, i: .24 };
 /** A word in the current colour, its middle at x and its top at y: h high, strokes t, letters w (one number, or one for each letter) and gaps between them as parts of h. fat: how much thicker uprights are than bars. lean: slant. */
 function word(g, text, x, y, h, t, w, gap, fat = 1, lean = 0) {
   const W = (c) => (c === ' ' ? .14 : w[c] ?? w) * h / fat, T = t * h, e = gap * h / fat; let u = -[...text].reduce((s, c) => s + W(c) + e, -e) / 2; g.save(); g.transform(fat, 0, -lean, 1, x + lean * (y + h / 2), 0); g.strokeStyle = g.fillStyle; g.lineWidth = T; g.lineCap = 'square'; g.miterLimit = 20;
@@ -129,11 +130,11 @@ function parts(kind) {
   const w = new Kit(); tyre(w, 'rubber', 'rim', 0, 0, 0);
   const ladder = new Kit();                                                                        // a pierced steel plank, 1.5 x 0.4 m
   ladder.box('psp', 0.40, 0.004, 1.5, 0, 0, 0, 0); for (const x of [-0.10, 0.10]) for (const y of [-0.008, 0.008]) ladder.box('psp', 0.05, 0.014, 1.5, x, y, 0, 0.006); ladder.mirror((k) => k.box('psp', 0.006, 0.034, 1.5, 0.20, 0, 0, 0)); for (let i = 0; i < 15; i++) for (const x of [-0.155, 0, 0.155]) { const s0 = Math.abs(x) > 0.1 ? 0.002 : 0.0025; for (const s of [1, -1]) { ladder.add('dark', new THREE.CircleGeometry(0.0235, 12), x, s * (s0 + 0.0005), -0.70 + i * 0.1, -s * PI / 2); ladder.add('psp', new THREE.LatheGeometry([[0.0325, 0], [0.027, 0.0065], [0.0225, 0.004], [0.0225, 0]].map((p) => new THREE.Vector2(...p)), 12), x, s * s0, -0.70 + i * 0.1, s > 0 ? 0 : PI); } }
-  const hook = new Kit(spot); hook.tube('rope', [[0.03, 0.232, -0.80], [-0.026, 0.231, -0.852], [-0.12, 0.222, -0.843], [-0.345, 0.206, -0.797], [-0.455, 0.200, -0.733]], 0.0048, 6, 0.03); hook.tube('rope', [[-0.44, 0.201, -0.742], [-0.475, 0.198, -0.722]], 0.0085, 7); hook.tube('rope', [[-0.47, 0.214, -0.722], [-0.505, 0.214, -0.708], [-0.538, 0.196, -0.700], [-0.530, 0.166, -0.700], [-0.505, 0.160, -0.705], [-0.500, 0.178, -0.708]], 0.0075, 6, 0.02);   // the free end of the winch cable, hooked to a tow pin
+  const hook = new Kit(kind === 'disco' ? (y, h, a) => spot(y, h, a - 0.10) : spot); hook.tube('rope', [[0.03, 0.232, -0.80], [-0.026, 0.231, -0.852], [-0.12, 0.222, -0.843], [-0.345, 0.206, -0.797], [-0.455, 0.200, -0.733]], 0.0048, 6, 0.03); hook.tube('rope', [[-0.44, 0.201, -0.742], [-0.475, 0.198, -0.722]], 0.0085, 7); hook.tube('rope', [[-0.47, 0.214, -0.722], [-0.505, 0.214, -0.708], [-0.538, 0.196, -0.700], [-0.530, 0.166, -0.700], [-0.505, 0.160, -0.705], [-0.500, 0.178, -0.708]], 0.0075, 6, 0.02);   // the free end of the winch cable, hooked to a tow pin
   // the steering wheel: a round rim, and one moulding for the pad and the two spokes, which swell into the rim at a quarter to four and lie a little deeper in the middle
   const steer = new Kit(), arm = [[0, .052], [.052, .052, .012], [.078, .030, .03], [.125, -.006, .04], [.170, .004, .03], [.197, .034], [.2035, -.020], [.196, -.062], [.176, -.103], [.158, -.127], [.146, -.088, .03], [.112, -.052, .04], [.066, -.052, .02], [.050, -.060, .012], [0, -.060]]; steer.add('dash', new THREE.TorusGeometry(0.205, 0.013, 12, 64));
   steer.sheet('dash', round([...arm, ...arm.slice(1, -1).map(([x, y, r]) => [-x, y, r]).reverse()], 0, 3), [], (x, y, d) => [x, y, 0.005 - 0.030 * Math.max(0, 1 - (x / 0.19) ** 2) - d], { d: 0.013, e: 0.005, cu: [-.15, -.10, -.05, .05, .10, .15], back: 'dash' }); steer.box('dash', 0.150, 0.096, 0.034, 0, -0.004, -0.016, 0.014); steer.cyl('dash', 0.027, 0.004, 0, -0.004, 0.002, 'z', 18, 0.024); steer.cyl('dash', 0.024, 0.10, 0, 0, -0.07, 'z', 12);
-  return (shared[kind] = { body: bodyKit(tyre, kind), wheel: w, front: axle(true), rear: axle(false, kind === '110'), small: small(Q), ladder, steer, hook });
+  return (shared[kind] = { body: kind === 'disco' ? discoKit(tyre) : bodyKit(tyre, kind), wheel: w, front: axle(true), rear: axle(false, kind === '110'), small: small(Q), ladder, steer, hook });
 }
 
 /** The pictures inside the cab. They are the same in every truck, so they are drawn once. */
@@ -169,7 +170,7 @@ const SAND = '#c39550';                                                         
 export function materials(team, kind = '110') {
   const Q = KINDS[kind];
   const U = { mud: { value: 0.2 }, fresh: { value: 0 }, seed: { value: trucks++ }, wet: { value: 0.3 }, tip: { value: 0 }, axles: { value: new THREE.Vector4(Q.zF, Q.zR, Q.bend(-2.1), Q.fore) } }, S = (color, rough, metal = 0, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, ...o }), M = (...a) => mudify(S(...a), U);
-  const cut = (map) => M('#ffffff', 0.5, 0, { map, alphaTest: 0.5 }), heavy = (g, x, y, h, wide, t, fat) => { g.save(); g.translate(x, 0); g.scale(wide, 1); word(g, 'DEFENDER', 0, y, h, t, BOLD, .09, fat); g.restore(); };
+  const cut = (map) => M('#ffffff', 0.5, 0, { map, alphaTest: 0.5 }), heavy = (g, x, y, h, wide, t, fat) => { g.save(); g.translate(x, 0); g.scale(wide, 1); word(g, kind === 'disco' ? 'DISCOVERY' : 'DEFENDER', 0, y, h, t, BOLD, .09, fat); g.restore(); };
   // lamps from the front: a pale glass rim round a silver bowl, with the bulb's cap in the middle, or behind fluted glass the maker's blue square
   const bowl = (g, x, w, h, n, square) => {
     const c = x + w / 2, e = w * 0.08, q = n ? g.createLinearGradient(x, 0, x + w, 0) : g.createRadialGradient(c, h / 2, 0, c, h / 2, w * 0.46); g.fillStyle = '#c6c8c1'; g.fillRect(x, 0, w, h);
@@ -241,7 +242,7 @@ export class Defender {
     this.axles = [P.front, P.rear].map((k) => { const g = k.build(m); this.body.add(g); return g; });
     this.links = new Links(m.link, Q); this.near = new THREE.Group(); this.near.add(P.small.build(m, false), this.links.mesh); this.near.position.y = -SPEC.cg; this.body.add(this.near);      // near: what is left out on trucks far away
     this.ladders = [0, 1, 2, 3].map((i) => { const l = P.ladder.build(m), s = i & 1 ? 1 : -1; l.rotation.set(0, 0, PI / 2 - s * 0.07); l.position.set(...spot(s * (0.768 + (i >> 1) * 0.045), Q.rack[0] - LIFT, Q.rack[1] + (i >> 1) * 0.04)); this.body.add(l); return l; });
-    this.steer = P.steer.build(m); this.steer.position.set(...spot(0.40, 0.898, 1.083)); this.steer.rotation.order = 'YXZ'; this.steer.rotation.set(-0.49, PI, 0); this.body.add(this.steer);
+    this.steer = P.steer.build(m); this.steer.position.set(...(kind === 'disco' ? spot(0.40, 0.828, 1.163) : spot(0.40, 0.898, 1.083))); this.steer.rotation.order = 'YXZ'; this.steer.rotation.set(-0.49, PI, 0); this.body.add(this.steer);
     this.hook = P.hook.build(m); this.body.add(this.hook);
     this.q = new THREE.Quaternion();
   }
