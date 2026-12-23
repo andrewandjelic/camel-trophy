@@ -187,10 +187,11 @@ export class Jungle {
 
   // ---------- where everything grows ----------
   sow() {
-    const w = this.w, R = rng(1993), n = Math.ceil(w.len / 10), q = {}; this.rows = []; const low = this.kinds.filter((k) => k.kind === 'low'), fern = this.kinds.filter((k) => k.kind === 'fern'), leaf = this.kinds.filter((k) => k.kind === 'leaf'), big = this.kinds.filter((k) => k.kind === 'big'), pick = (a) => a[Math.floor(R() * a.length)];
-    const ok = this.ok = (s, d, x, z, m) => { if (s < -2 || s > w.len + 2) return false; if (this.river(s, d) < (TRIAL ? 10 : 17) + m) return false; if (Math.abs(s - ROUTE.bridge) < 5.5 + Math.abs(d) * 0.16) return false; w.locate(x, z, q); return !q.far && Math.abs(Math.abs(q.d) - Math.abs(d)) < 2; };
+    const w = this.w, n = Math.ceil(w.len / 10), q = {}, OLD = TRIAL ? n : 134, first = rng(1993), late = rng(1994); let rnd = first, end = w.len + 2; const R = () => rnd(); this.rows = [];      // the road behind the finish came later: its rows have random numbers of their own, so that every tree before it stayed where it was
+    const low = this.kinds.filter((k) => k.kind === 'low'), fern = this.kinds.filter((k) => k.kind === 'fern'), leaf = this.kinds.filter((k) => k.kind === 'leaf'), big = this.kinds.filter((k) => k.kind === 'big'), pick = (a) => a[Math.floor(R() * a.length)];
+    const ok = this.ok = (s, d, x, z, m) => { if (s < -2 || s > end) return false; if (this.river(s, d) < (TRIAL ? 10 : 17) + m) return false; if (Math.abs(s - ROUTE.bridge) < 5.5 + Math.abs(d) * 0.16) return false; w.locate(x, z, q); return !q.far && Math.abs(Math.abs(q.d) - Math.abs(d)) < 2; };
     for (let i = 0; i < n; i++) {
-      const row = { plants: [], cards: [], fixed: [] }; this.rows.push(row);
+      const row = { plants: [], cards: [], fixed: [] }; this.rows.push(row); rnd = i < OLD ? first : late; end = i < OLD && !TRIAL ? 1336 : w.len + 2;
       const card = (x, y, z, sc, pic, up = 0, near = 0) => row.cards.push([x, y, z, sc, pic, 1, up, near, R()]);
       const put = (k, d, sc) => { const s = i * 10 + R() * 10, p = w.at(s, d); if (!ok(s, d, p.x, p.z, 0)) return; const y = w.height(p.x, p.z) - 0.05; row.plants.push({ k, x: p.x, y, z: p.z, r: R() * 6.28, sc, tilt: (R() - 0.5) * 0.25, sh: 1 + 0.2 * noise(p.x * 3, p.z * 3) }); card(p.x, y, p.z, sc, k.pic, 0, 1); };
       for (const sd of [1, -1]) {
@@ -207,6 +208,7 @@ export class Jungle {
         }
       }
     }
+    rnd = first; end = w.len + 2;
     // past both ends of the route the forest closes in, or the view back would open on bare land
     { const R3 = rng(77); for (const [s0, i, g] of [[0, 0, -1], [w.len, n - 1, 1]]) { const a = w.at(s0), row = this.rows[i];
       for (let k = 0; k < 190; k++) {

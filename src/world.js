@@ -31,7 +31,7 @@ export const ROUTE = TRIAL ? { start: 66, finish: 1e9, ruts: [96, 214], bog: [30
 export const RIVER = TRIAL ? { half: 4, reach: 14, bed: 0.8, drop: 1.9, flow: 0.5 } : { reach: 34, half: 13, bed: 1.45, drop: 3.4, flow: 1.4 };       // half width, depth off the ford, bank height, current m/s; reach: how far from its middle there can be water
 export const GULLY = { half: 4.6, depth: 5.2 };
 const PX = 9.52, N = 512, ORG = [430 - 300, 1195 - 1000];                 // DEM pixel under the start of the route
-const CTRL = [[-2, -3], [6, 2], [15, 12], [29, 17], [40, 27], [54, 32], [65, 45], [80, 49], [92, 61], [103, 72], [112, 86], [119, 93]];
+const CTRL = [[-2, -3], [6, 2], [15, 12], [29, 17], [40, 27], [54, 32], [65, 45], [80, 49], [92, 61], [103, 72], [112, 86], [119, 93], [126, 100]];
 
 /** How bad the trail's bog has become: 0 where it begins, 1 at its deepest, just before the way out. */
 export const mire = (s) => smooth(ROUTE.bog[0], ROUTE.bog[0] + 34, s);
@@ -61,7 +61,7 @@ export class World {
 
   buildPath() {
     const P = CTRL.map((p) => [p[0] * PX, p[1] * PX]), fine = TRIAL ? [[1200, -638], [1600, -638]] : [];      // the clearing: the flattest straight 400 m near the trail
-    if (!TRIAL) for (let i = 1; i < P.length - 2; i++) for (let k = 0; k < 60; k++) {
+    if (!TRIAL) for (let i = 1; i < P.length - 2; i++) for (let k = 0; k < (i < P.length - 3 ? 60 : 44); k++) {      // the last bit is only half used: room behind the finish for somebody who arrives in a hurry
       const t = k / 60, a = P[i - 1], b = P[i], c = P[i + 1], d = P[i + 2];
       fine.push([0, 1].map((q) => 0.5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t * t + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t * t * t)));
     }
@@ -188,10 +188,10 @@ export class World {
     const bog = between(...R.bog, 4, s) * between(-43, -15, 3, d), ruts = box(...R.ruts, 5, 12, 2.6), twist = box(100, 146, 3, 26, 2), jump = box(163, 202, 1, -14, 4), wet = 1 - smooth(RIVER.half, RIVER.half + 6, Math.abs(s - R.river - 5 * noise(d / 40, 5.5) - 0.0022 * d * Math.abs(d)));
     y -= 0.6 * bog * Math.max(0, noise(s / 3, d / 3 + 5) + 0.25);      // holes that others dug: over a smooth floor she ploughs right through at full throttle, however soft it is
     // axle twisters: heaps in turn under the left and the right wheels, a wheelbase apart, so that opposite corners go up together
-    const mid = smooth(0, 14, Math.min(s - R.bog[0], R.bog[1] - s, d + 43, -15 - d)), q = s / 2.794 * Math.PI / 2, up = 0.36 * twist;      // mid: it gets worse towards the middle, from whichever side you come y += up * (hump(d, 26.74, 0.62) * Math.sin(q) ** 2 + hump(d, 25.26, 0.62) * Math.cos(q) ** 2);
+    const mid = smooth(0, 14, Math.min(s - R.bog[0], R.bog[1] - s, d + 43, -15 - d)), q = s / 2.794 * Math.PI / 2, up = 0.36 * twist; y += up * (hump(d, 26.74, 0.62) * Math.sin(q) ** 2 + hump(d, 25.26, 0.62) * Math.cos(q) ** 2);      // mid: the bog gets worse towards the middle, from whichever side you come
     const c = 12 + 0.34 * noise(s / 13, 0.5), L = hump(d, c + 0.76, 0.36) + hump(d, c - 0.76, 0.36), cross = 0.5 * noise(s / 8.5, 2.2) * Math.sign(d - c); y -= ruts * 0.19 * L * (1 + cross); y += ruts * 0.06 * (hump(d, c + 1.32, 0.3) + hump(d, c - 1.32, 0.3));
     y += (1 - 0.8 * jump) * (1 - 0.6 * wet) * ((0.012 + 0.09 * bog + 0.02 * ruts) * (noise(x * 1.7, z * 1.7) + 0.7 * noise(x * 3.9, z * 3.9)) + 0.05 * noise(x / 2.3, z / 2.3)) + 0.10 * (1 - bare) * (1 - bog) * noise(x * 0.6, z * 0.6);
-    this.h[k] = y; this.bare[k] = 255 * bare; this.soft[k] = (0.02 + 0.03 * patch * bare + ruts * (0.05 + 0.07 * patch) + bog * (0.24 + 0.42 * mid + 0.08 * patch)) * (1 - 0.8 * jump) * (1 - 0.8 * wet);
+    this.h[k] = y; this.bare[k] = 255 * bare; this.soft[k] = (0.02 + 0.03 * patch * bare + ruts * (0.05 + 0.07 * patch) + bog * (0.24 + 0.27 * mid + 0.055 * patch)) * (1 - 0.8 * jump) * (1 - 0.8 * wet);
     this.slick[k] = clamp(0.35 + 0.4 * ruts + 0.65 * bog - 0.2 * jump - 0.2 * wet, 0, 1); this.churn[k] = clamp(0.95 * bog + ruts * (0.35 + 0.4 * L) + bare * 0.35 * patch, 0, 1);
   }
 
