@@ -1,0 +1,50 @@
+/* Drives the truck in Node and checks it behaves. Run: node tools/test_physics.mjs */
+import fs from 'fs'; import vm from 'vm'; import assert from 'assert';
+import { World, ROUTE, clamp } from '../src/world.js'; import { Truck, SPEC } from '../src/vehicle.js';
+const url = (p) => new URL('../' + p, import.meta.url), b = fs.readFileSync(url('assets/dem.bin'));
+const ctx = vm.createContext({ console }); vm.runInContext(fs.readFileSync(url('vendor/sim.js'), 'utf8'), ctx); export const VESim = vm.runInContext('VESim', ctx);
+export const world = () => new World(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
+const H = 1 / 240;
+/** A plain tilted plane for checks with a known answer: left side high. */
+const plane = (k) => ({ wet: 0, flow: 0, trunks: [], items: [], waterY: () => -1e9, deform() {}, at: () => ({ yaw: 0 }), ground(x, z, y, o) { const n = 1 / Math.hypot(1, k()); o.h = k() * x; o.soft = o.slick = o.deck = o.s = o.d = 0; o.fixed = true; o.nx = -k() * n; o.nz = 0; o.ny = n; return o; } });
+/** A plain driver: follows the line `d`, holds a speed. */
+export function drive(t, w, secs, kmh, o = {}) {
+  const q = {}, log = []; t.input.hand = 0; let gear = o.gear || 2; t.gear = gear; let bad = 0;
+  for (let i = 0; i < secs / H; i++) {
+    if (i % 8 === 0) {
+      w.locate(t.p[0], t.p[2], q); const a = w.at(q.s + 5 + Math.abs(t.speed) * 0.6, o.d || 0), f = t.toBody([a.x - t.p[0], 0, a.z - t.p[2]]);
+      t.input.steer = clamp(Math.atan2(2 * 2.794 * f[0], f[0] ** 2 + f[2] ** 2) / SPEC.steer, -1, 1);
+      const e = kmh / 3.6 - t.speed; t.input.throttle = clamp(0.25 + e * 0.9, 0, t.wheelSlip > 1.2 && !o.flat ? 0.5 : 1); t.input.brake = clamp(-e * 0.4 - 0.15, 0, 1);
+      if (o.until && q.s > o.until) break;
+      if (i % (240 * (o.every || 2)) === 0) log.push(`${(i * H).toFixed(0)}s s=${q.s.toFixed(0)} d=${q.d.toFixed(1)} ${(t.speed * 3.6).toFixed(1)}km/h rpm${t.rpm.toFixed(0)} p${t.pitchDeg.toFixed(0)} r${t.rollDeg.toFixed(0)} N${t.wheel.map((x) => (x.N / 1000).toFixed(1)).join('/')} sink${Math.max(...t.wheel.map((x) => x.sink)).toFixed(2)} dmg${t.damage.toFixed(0)}`);
+    }
+    t.step(H); if (!Number.isFinite(t.p[1]) || Math.abs(t.v[1]) > 30) { bad = 1; break; }
+  }
+  w.locate(t.p[0], t.p[2], q); return { s: q.s, d: q.d, log, bad };
+}
+if (process.argv[1].endsWith('test_physics.mjs')) {
+  const show = process.argv.includes('-v'), only = process.argv.find((a) => a.startsWith('--only='))?.slice(7);
+  const T = (n, f) => { if (only && !n.includes(only)) return; const t0 = Date.now(); try { const m = f(); console.log('ok  ', n, m || '', `(${Date.now() - t0} ms)`); } catch (e) { console.log('FAIL', n, e.message); process.exitCode = 1; } };
+  const out = (r) => { if (show) console.log(r.log.join('\n')); assert(!r.bad, 'blew up'); return r; };
+  T('rest', () => { const w = world(), t = new Truck(w, VESim); t.place(60); for (let i = 0; i < 960; i++) t.step(H); const x = [...t.p]; for (let i = 0; i < 2400; i++) t.step(H); const c = Math.hypot(t.p[0] - x[0], t.p[2] - x[2]); assert(c < 0.03, 'creeps ' + c); const N = t.wheel.reduce((s, q) => s + q.N, 0) / 9.81; assert(Math.abs(N - 2978) < 130, 'weight ' + N); return `creep ${(c * 1000).toFixed(1)} mm, weighs ${N.toFixed(0)} kg, comp ${t.axle.map((a) => (a.y * 1000).toFixed(0))} mm`; });
+  T('tilt', () => {                                                        // tips where the geometry says: a loaded 110 goes at 30-odd degrees
+    let k = 0; const w = plane(() => k), t = new Truck(w, VESim); t.placeAt(0, 0, 0); let deg = 0;
+    for (; deg < 60 && t.wheel[0].N + t.wheel[2].N + (deg < 5 ? 1 : 0) > 0; deg += 1.5 / 240) { k = Math.tan(deg * Math.PI / 180); t.step(H); }
+    assert(deg > 28 && deg < 40, 'uphill wheels lift at ' + deg.toFixed(1)); return `uphill wheels lift at ${deg.toFixed(1)} deg`; });
+  T('road', () => { const w = world(), t = new Truck(w, VESim); t.place(40); t.low = false; const r = out(drive(t, w, 14, 25, { gear: 2, until: 140 })); assert(r.s > 110 && Math.abs(r.d) < 1.2, `s=${r.s}, d=${r.d}`); return `reached ${r.s.toFixed(0)}`; });
+  T('ruts', () => { const w = world(), t = new Truck(w, VESim); t.place(140); const r = out(drive(t, w, 60, 9, { gear: 2, until: 335, every: 5 })); return `reached ${r.s.toFixed(0)} dmg ${t.damage.toFixed(0)}`; });
+  T('bog slow', () => { const w = world(), t = new Truck(w, VESim); t.place(338); const r = out(drive(t, w, 40, 8, { gear: 2, until: 420, every: 4 })); return `reached ${r.s.toFixed(0)}`; });
+  T('bog winch', () => { const w = world(), t = new Truck(w, VESim); t.place(338); let r = out(drive(t, w, 25, 7, { gear: 2, until: 420, every: 5 })); const a = w.at(r.s + 24, 5); t.lock = true; t.hook({ x: a.x, y: w.height(a.x, a.z) + 0.9, z: a.z }, 1); t.winch.power = 1; r = out(drive(t, w, 45, 4, { gear: 1, every: 5, until: r.s + 17 })); return `winched to ${r.s.toFixed(0)}, line ${(t.winch.tension / 1000).toFixed(0)} kN`; });
+  T('bridge', () => { const w = world(), t = new Truck(w, VESim); w.bridge.laid = 6; t.place(578); const r = out(drive(t, w, 30, 6, { gear: 1, until: 612, every: 1 })); assert(r.s > 608 && t.up > 0.9, `s=${r.s}`); return `crossed, dmg ${t.damage.toFixed(1)}`; });
+  T('no bridge', () => { const w = world(), t = new Truck(w, VESim); t.place(580); const r = out(drive(t, w, 30, 6, { gear: 1, until: 612, every: 1 })); assert(r.s < 606, 'should not get across bare logs driven down the middle'); return `stopped at ${r.s.toFixed(0)}`; });
+  T('side', () => { const w = world(), t = new Truck(w, VESim); t.place(680); const r = out(drive(t, w, 60, 8, { gear: 1, until: 800, d: 0.3, every: 5 })); return `reached ${r.s.toFixed(0)} up ${t.up.toFixed(2)}`; });
+  T('river', () => { const w = world(), t = new Truck(w, VESim); t.place(870); const r = out(drive(t, w, 50, 7, { gear: 1, until: 930, d: 0.7, every: 4 })); return `reached ${r.s.toFixed(0)} depth ${t.depth.toFixed(2)}`; });
+  T('climb', () => { const w = world(), t = new Truck(w, VESim); w.wet = 0.9; t.place(1085); const r = out(drive(t, w, 50, 12, { gear: 2, until: 1215, every: 4 })); return `reached ${r.s.toFixed(0)}`; });
+  T('rescue', () => {                                                      // the Dutch truck lies on its right side; a cable to the high side of its cage brings it back over
+    const w = world(), n = new Truck(w, VESim), t = new Truck(w, VESim), a = w.at(ROUTE.rescue + 2, 0.2); n.placeAt(a.x, a.z, a.yaw + Math.PI / 2, 0); n.engineOn = false; n.rpm = 0; n.input.hand = 1;
+    n.layOver(); const lay = n.up; assert(Math.abs(lay) < 0.45, 'should lie on its side, up ' + lay.toFixed(2)); const hook = [0.72, 1.80 - SPEC.cg, -0.1], high = n.point(hook)[1] - w.height(n.p[0], n.p[2]); assert(high > 1.1, 'hook is on the low side: ' + high.toFixed(2) + ' m');
+    t.place(ROUTE.rescue - 12); t.input.hand = 1; t.input.brake = 1; for (let i = 0; i < 400; i++) t.step(H); assert(t.hook({ truck: n, r: hook }, 1), 'cable too short'); t.winch.power = 1; let peak = 0, k = 0;
+    for (; k < 60 / H && !(n.up > 0.86 && Math.hypot(...n.om) < 0.6); k++) { t.step(H); n.step(H); peak = Math.max(peak, t.winch.tension); if (show && k % 480 === 0) console.log((k * H).toFixed(0), 'up', n.up.toFixed(2), 'pull', (t.winch.tension / 1000).toFixed(1), 'line', t.lineLen().toFixed(1)); }
+    assert(n.up > 0.86, 'still over: up ' + n.up.toFixed(2)); return `up ${lay.toFixed(2)} -> ${n.up.toFixed(2)} in ${(k * H).toFixed(0)} s, ${(peak / 1000).toFixed(0)} kN, our truck up ${t.up.toFixed(2)}`; });
+  T('rollover', () => { const w = world(), t = new Truck(w, VESim); t.place(60, 0, 0, 0.6); t.om[2] = 4.2; for (let i = 0; i < 1200; i++) t.step(H); assert(Number.isFinite(t.p[1])); return `up ${t.up.toFixed(2)}`; });
+}

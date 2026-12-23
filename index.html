@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sabah '93</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M2 28V14q6-3 7-6 7-6 14 0 1 3 7 6v14z' fill='%23e9ab18' stroke='%2317224a' stroke-width='2'/%3E%3C/svg%3E">
+<style>
+  :root { --sand: #e2aa52; --ink: #17224a; --paper: #f4e9d2; --dim: rgb(244 233 210 / .72); --red: #d4482c; --slab: "Rockwell", "Superclarendon", "Roboto Slab", Georgia, serif; --text: "Avenir Next", "Segoe UI", system-ui, sans-serif; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; overflow: hidden; background: #14120d; color: var(--paper); font: 500 16px/1.45 var(--text); }
+  #view { position: fixed; inset: 0; width: 100%; height: 100%; outline: none; }
+  [hidden] { display: none !important; }
+  button, select { font: inherit; color: inherit; }
+  kbd { display: inline-block; min-width: 1.7em; padding: .05em .4em; margin-right: .5em; border-radius: 4px; background: var(--paper); color: #221d14; font: 700 .86em/1.5 var(--text); text-align: center; }
+
+  /* ----- menus: a column over the live scene ----- */
+  .panel { position: fixed; inset: 0 auto 0 0; width: min(33rem, 100%); padding: clamp(1.2rem, 5vh, 3.4rem) clamp(1.2rem, 4vw, 3.4rem); display: flex; flex-direction: column; gap: 1.1rem; overflow-y: auto; background: linear-gradient(90deg, rgb(16 14 9 / .88), rgb(16 14 9 / .70) 72%, transparent); text-shadow: 0 1px 2px rgb(0 0 0 / .5); }
+  .panel > :first-child { margin-top: auto; } .panel > :last-child { margin-bottom: auto; }      /* centred, but never cut off at the top */
+  #pause { width: min(37rem, 100%); }
+  .panel h1 { font: 700 clamp(2.6rem, 7.5vh, 4.4rem)/.98 var(--slab); letter-spacing: -.015em; color: var(--sand); text-wrap: balance; }
+  .panel h2 { font: 700 1.9rem/1.1 var(--slab); color: var(--sand); }
+  .panel p { max-width: 27rem; color: var(--dim); text-wrap: pretty; }
+  .panel p.lead { font-size: 1.12rem; color: var(--paper); }
+  .row { display: flex; gap: .7rem; flex-wrap: wrap; align-items: center; }
+  .btn { padding: .72rem 1.3rem; border: 0; border-radius: 6px; background: rgb(244 233 210 / .14); font-weight: 600; cursor: pointer; }
+  .btn:hover { background: rgb(244 233 210 / .24); }
+  .btn.main { background: var(--sand); color: #221a0c; text-shadow: none; }
+  .btn.main:hover { background: #f0bd6a; }
+  .btn:focus-visible, select:focus-visible, summary:focus-visible { outline: 3px solid var(--paper); outline-offset: 2px; }
+  select { padding: .68rem .8rem; border: 0; border-radius: 6px; background: rgb(244 233 210 / .14); max-width: 14rem; }
+  select option { color: #111; }
+  summary { cursor: pointer; font-weight: 600; width: fit-content; }
+  .keys { margin-top: .7rem; display: grid; grid-template-columns: max-content 1fr; gap: .34rem .9rem; font-size: .93rem; color: var(--dim); }
+  .keys b { font-weight: 600; color: var(--paper); }
+  .keys h3 { grid-column: 1 / -1; margin-top: .5rem; font: 700 1rem/1.3 var(--slab); color: var(--sand); }
+  .keys h3:first-child { margin-top: 0; }
+  #sheet { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  #sheet td { padding: .34rem 0; border-bottom: 1px solid rgb(244 233 210 / .16); }
+  #sheet td:last-child { text-align: right; font-weight: 600; padding-left: 1rem; }
+  #sheet .sum td { color: var(--sand); font: 700 1.25rem/1.4 var(--slab); }
+  #load { background: #14120d; width: 100%; }
+  .track { height: 4px; width: min(20rem, 70vw); background: rgb(244 233 210 / .16); border-radius: 2px; overflow: hidden; }
+  .track i { display: block; height: 100%; background: var(--sand); transform: scaleX(0); transform-origin: left; transition: transform .3s; }
+
+  /* ----- while driving ----- */
+  #hud { position: fixed; inset: 0; pointer-events: none; padding: clamp(.8rem, 2.4vw, 1.7rem); text-shadow: 0 1px 3px rgb(0 0 0 / .7); }
+  .top { display: flex; justify-content: space-between; align-items: baseline; font-variant-numeric: tabular-nums; }
+  #time { font: 700 1.5rem/1 var(--slab); }
+  #task { font-weight: 600; }
+  #brief { position: absolute; left: clamp(.8rem, 2.4vw, 1.7rem); top: 4.6rem; width: min(25rem, 78vw); padding: 1rem 1.2rem 1.1rem; border-radius: 8px; background: rgb(16 14 9 / .72); opacity: 0; transform: translateX(-12px); transition: opacity .35s, transform .35s; }
+  #brief.on { opacity: 1; transform: none; }
+  #bTask { color: var(--sand); font-weight: 600; font-size: .92rem; }
+  #bName { font: 700 1.5rem/1.15 var(--slab); margin: .1rem 0 .4rem; }
+  #bText { font-size: .97rem; color: var(--dim); }
+  .mid { position: absolute; left: 50%; bottom: clamp(1.2rem, 5vh, 3rem); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: .8rem; width: min(46rem, 60vw); text-align: center; }
+  #say { font-size: 1.2rem; font-weight: 600; opacity: 0; transition: opacity .3s; text-wrap: balance; }
+  #say.on { opacity: 1; }
+  #prompt { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem 1.3rem; min-height: 1.8rem; font-weight: 600; }
+  .track.hold { width: 9rem; background: none; }
+  #dash { position: absolute; left: clamp(.8rem, 2.4vw, 1.7rem); bottom: clamp(.8rem, 2.4vw, 1.7rem); display: flex; align-items: flex-end; gap: 1.2rem; transition: opacity .3s; font-variant-numeric: tabular-nums; }
+  #dash.dim { opacity: .35; }
+  #clino { position: relative; width: 6.4rem; height: 6.4rem; border-radius: 50%; background: radial-gradient(circle at 50% 42%, rgb(40 36 26 / .82), rgb(12 11 8 / .86)); box-shadow: 0 0 0 2px rgb(244 233 210 / .34); overflow: hidden; }
+  #clino.warn { box-shadow: 0 0 0 3px var(--red); }
+  #clino svg { position: absolute; inset: 0; }
+  #horizon, #needleP { transform-origin: 50% 50%; }
+  #tilt { position: absolute; left: 0; right: 0; bottom: .5rem; text-align: center; font-weight: 700; font-size: .92rem; }
+  #speed { font: 700 2.7rem/.9 var(--slab); }
+  .unit { color: var(--dim); font-size: .86rem; margin-left: .25rem; }
+  .gears { display: flex; gap: .55rem; margin-top: .4rem; font-weight: 700; }
+  .lamp { opacity: .34; }
+  .lamp.lit { opacity: 1; color: var(--sand); }
+  .revs { position: relative; width: 9.4rem; margin-top: .45rem; overflow: visible; }
+  #set { position: absolute; top: -4px; width: 3px; height: 12px; margin-left: -1px; border-radius: 1px; background: var(--paper); }
+  .revs i { transition: none; }
+  #winch { position: absolute; right: clamp(.8rem, 2.4vw, 1.7rem); bottom: clamp(.8rem, 2.4vw, 1.7rem); width: 15rem; opacity: 0; transition: opacity .3s; font-weight: 600; font-variant-numeric: tabular-nums; }
+  #winch.on { opacity: 1; }
+  #winch .track { width: 100%; height: 8px; margin: .3rem 0; }
+  #pull { transition: transform .12s linear; }
+  #pull.hot { background: var(--red); }
+  #fade { position: fixed; inset: 0; display: grid; place-items: center; padding: 2rem; text-align: center; background: #0d0b08; color: var(--paper); font: 600 1.3rem/1.4 var(--text); opacity: 0; pointer-events: none; transition: opacity .5s; }
+  #fade.on { opacity: 1; }
+  @media (max-width: 760px) { #dash { transform: scale(.8); transform-origin: left bottom; } .mid { width: 92vw; bottom: 9rem; } #winch { bottom: 12rem; } }
+  @media (prefers-reduced-motion: reduce) { #brief, #say, #fade { transition: none; } }
+</style>
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/jsm/" } }</script>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="The view of the truck and the track"></canvas>
+
+<div id="hud" hidden>
+  <div class="top"><span id="time"></span><span id="task"></span></div>
+  <div id="brief" role="status"><div id="bTask"></div><div id="bName"></div><p id="bText"></p></div>
+  <div id="dash">
+    <div id="clino" aria-label="Side tilt">
+      <svg viewBox="0 0 100 100" fill="none" stroke-linecap="round">
+        <g stroke="#f4e9d2" stroke-opacity=".6" stroke-width="2"><path d="M50 6v7M28 11.9l3.5 6M72 11.9l-3.5 6"/></g>
+        <g stroke="#d4482c" stroke-width="4"><path d="M12 28A44 44 0 0 0 6 50M88 28A44 44 0 0 1 94 50"/></g>
+        <g id="horizon"><path d="M50 10l-4 9h8z" fill="#e2aa52"/><path d="M31 61V46q0-3 2-4l5-12q1-2 3-2h18q2 0 3 2l5 12q2 1 2 4v15z" fill="#e2aa52"/><path d="M41 32h18l3 9H38z" fill="#2a2416"/><path d="M33 61h7v8h-7zM60 61h7v8h-7z" fill="#0c0b08" stroke="#e2aa52" stroke-width="1"/></g>
+        <g id="needleP"><path d="M3 50h11" stroke="#f4e9d2" stroke-width="3"/></g>
+      </svg>
+      <div id="tilt"></div>
+    </div>
+    <div>
+      <div><span id="speed">0</span><span class="unit">km/h</span></div>
+      <div class="gears"><span id="gear">N</span><span id="range">Low</span><span class="lamp" id="lock">Diff lock</span><span class="lamp" id="hand">Brake</span><span class="lamp" id="manual">Manual</span><span class="lamp" id="crawl">Crawl</span></div>
+      <div class="track revs"><i id="rpm"></i><b id="set" hidden></b></div>
+    </div>
+  </div>
+  <div class="mid"><div id="say" aria-live="polite"></div><div id="prompt"></div><div class="track hold"><i id="recover"></i></div></div>
+  <div id="winch">Winch<div class="track"><i id="pull"></i></div><span id="line"></span></div>
+</div>
+
+<section class="panel" id="load"><h1>Sabah ’93</h1><p id="what" role="status">Starting</p><div class="track"><i id="bar"></i></div></section>
+
+<section class="panel" id="menu" hidden>
+  <h1>Sabah ’93</h1>
+  <p class="lead">Team USA, one Defender, and one day to reach the foot of the Maliau escarpment.</p>
+  <div class="row"><button class="btn main" id="go">Start the day</button><span id="best"></span></div>
+  <div class="row"><select id="pick" aria-label="Section to practise"></select><button class="btn" id="try">Practise this section</button></div>
+  <details><summary>Controls</summary><div class="keys" id="keys">
+    <h3>Drive</h3>
+    <b>W S A D</b><span>Drive, brake and steer. Hold S at a stop for reverse</span><b>+ −</b><span>Crawl: a throttle that stays where you set it. W still adds to it, S or Space lets it go</span><b>Shift</b><span>With W, half throttle</span><b>Space</b><span>Handbrake</span><b>L / K</b><span>Low range / centre diff lock</span><b>, . X</b><span>Change gear yourself / back to automatic</span>
+    <h3>Get unstuck</h3>
+    <b>Q</b><span>Co-driver rigs or brings in the winch cable</span><b>T / G</b><span>Winch in / pay out</span><b>B</b><span>Co-driver lays or collects the sand ladders</span><b>E</b><span>Get out or in, and use what is in front of you</span><b>Hold R</b><span>Support crew puts you back on the track (costs points)</span>
+    <h3>Look and listen</h3>
+    <b>C</b><span>Camera: behind, bonnet, cab, trackside</span><b>Mouse</b><span>Look around (click to capture)</span><b>H / M</b><span>Lights / sound</span><b>P</b><span>Pause</span>
+  </div></details>
+  <p>The ground is the real shape of the land at the foot of the escarpment. In 1993 the teams drove Discoverys here and the 110s carried the support crews; this story gives Team USA the 110.</p>
+</section>
+
+<section class="panel" id="pause" hidden><h2>Paused</h2><div class="row"><button class="btn main" id="resume">Carry on</button><button class="btn" id="restart">Restart this section</button><button class="btn" id="quit">Back to the start</button></div></section>
+
+<section class="panel" id="end" hidden><h2>Camp, 18:30</h2><table><tbody id="sheet"></tbody></table><p class="lead" id="verdict"></p><div class="row"><button class="btn main" id="again">Drive it again</button><button class="btn" id="home">Back to the start</button></div></section>
+
+<div id="fade" aria-live="polite"></div>
+
+<script src="vendor/sim.js"></script>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

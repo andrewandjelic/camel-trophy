@@ -1,0 +1,5 @@
+.DS_Store
+__pycache__/
+node_modules/
+# cut from a private recording: see "The sound" in the README
+assets/engine/

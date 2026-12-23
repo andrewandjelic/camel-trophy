@@ -1,0 +1,287 @@
+/* The land. Pure arithmetic (no three.js), so tools/test_physics.mjs can drive on it in Node.
+ *
+ * World axes: x east, y up, z south, metres. The route is a curve; near it everything is kept on a fine
+ * grid in route coordinates: s along the route, d to the left of it. That grid is what the tyres feel,
+ * what they deform, and what is drawn. Beyond it lies the real shape of the ground at the foot of the
+ * Maliau escarpment, Sabah (assets/dem.bin, see tools/make_dem.py).
+ *
+ * h    height of the surface            soft  thickness of soft mud on top of the firm ground (firm = h - soft)
+ * slick 0..1, how greasy the clay gets  churn 0..1, freshly worked mud (drawn wetter and darker)
+ */
+export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+export const lerp = (a, b, t) => a + (b - a) * t;
+export const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const hump = (x, c, w) => { const t = Math.abs(x - c) / w; return t >= 1 ? 0 : (1 - t * t) * (1 - t * t); };
+const between = (a, b, e, x) => smooth(a - e, a + e, x) * (1 - smooth(b - e, b + e, x));
+
+function hash(ix, iz) { let n = Math.imul(ix, 374761393) + Math.imul(iz, 668265263); n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; }
+export function noise(x, z) {
+  const ix = Math.floor(x), iz = Math.floor(z), fx = x - ix, fz = z - iz, u = fx * fx * (3 - 2 * fx), v = fz * fz * (3 - 2 * fz);
+  return lerp(lerp(hash(ix, iz), hash(ix + 1, iz), u), lerp(hash(ix, iz + 1), hash(ix + 1, iz + 1), u), v) * 2 - 1;
+}
+export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+// ---------- the route, stage by stage (metres along it) ----------
+export const ROUTE = {
+  start: 34, finish: 1322,
+  ruts: [150, 292], bog: [352, 402], bridge: 596, side: [690, 790], river: 900, rescue: 1010, climb: [1096, 1204],
+};
+export const RIVER = { half: 13, bed: 1.45, drop: 3.4, flow: 1.3 };       // half width, depth off the ford, bank height, current m/s
+export const GULLY = { half: 4.6, depth: 5.2 };
+const PX = 9.52, N = 512, ORG = [430 - 300, 1195 - 1000];                 // DEM pixel under the start of the route
+const CTRL = [[-2, -3], [6, 2], [15, 12], [29, 17], [40, 27], [54, 32], [65, 45], [80, 49], [92, 61], [103, 72], [112, 86], [119, 93]];
+
+export const DS = 0.2, DD = 0.16, ND = 161, HALF = (ND - 1) / 2 * DD;    // grid spacing, and its half width: 12.8 m
+
+export class World {
+  constructor(demBuffer) {
+    this.dem = new Uint16Array(demBuffer);
+    this.flow = RIVER.flow; this.wet = 0.35;                       // 0 dry .. 1 pouring rain
+    this.items = [];                       // sand ladders lying on the ground
+    this.trunks = [];                      // {x, z, r}: trees the truck can hit and a winch can use
+    this.bridge = { laid: 0 };             // how many of the cross ladders are on the logs
+    this.dirty = new Set();                // chunks of the grid whose drawing is out of date
+    this.buildPath(); this.buildGrid();
+  }
+
+  // ---------- the real ground, bilinear over the smoothed DEM, with some relief the radar cannot see ----------
+  demAt(x, z) {
+    const u = clamp(x / PX + ORG[0], 0, N - 1.001), v = clamp(z / PX + ORG[1], 0, N - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, D = this.dem;
+    // smoothstep-free bilinear is enough: the DEM is already blurred to about three pixels
+    return (lerp(lerp(D[j * N + i], D[j * N + i + 1], a), lerp(D[(j + 1) * N + i], D[(j + 1) * N + i + 1], a), b)) / 10;
+  }
+
+  buildPath() {
+    const P = CTRL.map((p) => [p[0] * PX, p[1] * PX]), fine = [];
+    for (let i = 1; i < P.length - 2; i++) for (let k = 0; k < 60; k++) {
+      const t = k / 60, a = P[i - 1], b = P[i], c = P[i + 1], d = P[i + 2];
+      fine.push([0, 1].map((q) => 0.5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t * t + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t * t * t)));
+    }
+    // even spacing of DS
+    const X = [fine[0][0]], Z = [fine[0][1]]; let need = DS;
+    for (let i = 1; i < fine.length; i++) {
+      let [x0, z0] = fine[i - 1]; const [x1, z1] = fine[i]; let L = Math.hypot(x1 - x0, z1 - z0);
+      while (L >= need) { const t = need / L; x0 += (x1 - x0) * t; z0 += (z1 - z0) * t; X.push(x0); Z.push(z0); L -= need; need = DS; }
+      need -= L;
+    }
+    const n = this.ns = X.length; this.len = (n - 1) * DS;
+    this.px = Float64Array.from(X); this.pz = Float64Array.from(Z);
+    this.tx = new Float64Array(n); this.tz = new Float64Array(n);
+    for (let i = 0; i < n; i++) { const a = Math.max(0, i - 8), b = Math.min(n - 1, i + 8), dx = X[b] - X[a], dz = Z[b] - Z[a], l = Math.hypot(dx, dz); this.tx[i] = dx / l; this.tz[i] = dz / l; }
+    // height of the track: the land's own, evened out over 60 m, then the set pieces
+    const raw = new Float64Array(n), py = this.py = new Float64Array(n), base = this.base = new Float64Array(n);
+    for (let i = 0; i < n; i++) raw[i] = this.demAt(X[i], Z[i]);
+    const w = Math.round(30 / DS); let sum = 0, c = 0;
+    for (let i = -w; i < n; i++) { if (i + w < n) { sum += raw[i + w]; c++; } if (i - w - 1 >= 0) { sum -= raw[i - w - 1]; c--; } if (i >= 0) base[i] = sum / c; }
+    const g = (i) => base[clamp(i, 0, n - 1)];
+    // the track itself is no steeper than 9 degrees by nature: the set pieces bring the drama
+    let y = base[0]; const flat = new Float64Array(n);
+    for (let i = 0; i < n; i++) { const want = g(i + 40); y += clamp((want - y) * 0.004, -0.16 * DS, 0.16 * DS); flat[i] = y; }
+    const R = ROUTE;
+    let climb = 0;
+    for (let i = 0; i < n; i++) {
+      const s = i * DS;
+      // the escarpment climb: about 13 degrees, then 23 for the last 45 m, with three clay steps to break the run-up
+      const k = between(R.climb[0] + 12, R.climb[1] - 6, 14, s);
+      climb += Math.tan((k * 9 + 9.5 * between(1144, 1190, 7, s)) * Math.PI / 180) * DS;
+      let a = climb;
+      for (const q of [1124, 1156, 1176]) a += 0.36 * smooth(q - 1.6, q + 1.6, s) - 0.36 * smooth(q + 1.3, q + 11, s);
+      a -= 2.6 * hump(s, 377, 62);                                         // the bog lies in a hollow
+      a += 1.1 * Math.sin(s / 21) * between(60, 330, 25, s) * 0.55;
+      py[i] = flat[i] + a;
+    }
+    // coarse look-up of the nearest route point, for anywhere within 130 m of it
+    const C = this.cell = 6, M = 24; let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9;
+    for (let i = 0; i < n; i += 10) { x0 = Math.min(x0, X[i]); x1 = Math.max(x1, X[i]); z0 = Math.min(z0, Z[i]); z1 = Math.max(z1, Z[i]); }
+    this.gx0 = x0 - 130; this.gz0 = z0 - 130; this.gw = Math.ceil((x1 - x0 + 260) / C); this.gh = Math.ceil((z1 - z0 + 260) / C);
+    this.near = new Int32Array(this.gw * this.gh).fill(-1); const best = new Float32Array(this.gw * this.gh).fill(1e9);
+    for (let i = 0; i < n; i += 10) {
+      const ci = Math.floor((X[i] - this.gx0) / C), cj = Math.floor((Z[i] - this.gz0) / C);
+      for (let b = Math.max(0, cj - M); b <= Math.min(this.gh - 1, cj + M); b++) for (let a = Math.max(0, ci - M); a <= Math.min(this.gw - 1, ci + M); a++) {
+        const dx = this.gx0 + (a + 0.5) * C - X[i], dz = this.gz0 + (b + 0.5) * C - Z[i], q = dx * dx + dz * dz, k = b * this.gw + a;
+        if (q < best[k]) { best[k] = q; this.near[k] = i; }
+      }
+    }
+    // still water stands at the level of the ford
+    this.riverY = this.pathY(R.river) - RIVER.drop + 1.0;
+    const rs = this.at(R.river); this.riverAt = rs;
+  }
+
+  /** Route coordinates of a place: out.s, out.d (left is +), out.far (true when more than about 130 m off). */
+  locate(x, z, out) {
+    const a = Math.floor((x - this.gx0) / this.cell), b = Math.floor((z - this.gz0) / this.cell);
+    let i = a >= 0 && b >= 0 && a < this.gw && b < this.gh ? this.near[b * this.gw + a] : -1;
+    if (i < 0) { out.far = true; out.s = 0; out.d = 1e3; return out; }
+    out.far = false;
+    let f = 0;
+    for (let k = 0; k < 6; k++) {                                          // slide along the tangent to the foot of the perpendicular
+      f = (x - this.px[i]) * this.tx[i] + (z - this.pz[i]) * this.tz[i];
+      const j = clamp(i + Math.round(f / DS), 0, this.ns - 1); if (j === i) break; i = j;
+    }
+    const s = i * DS + f, u = clamp(s / DS, 0, this.ns - 1.001), j = u | 0, t = u - j;
+    const X = lerp(this.px[j], this.px[j + 1], t), Z = lerp(this.pz[j], this.pz[j + 1], t), tx = lerp(this.tx[j], this.tx[j + 1], t), tz = lerp(this.tz[j], this.tz[j + 1], t);
+    out.s = s; out.d = (x - X) * tz - (z - Z) * tx;
+    if (s < -4 || s > this.len + 4) out.far = true;
+    return out;
+  }
+  pathY(s) { const u = clamp(s / DS, 0, this.ns - 1.001), j = u | 0; return lerp(this.py[j], this.py[j + 1], u - j); }
+  /** A place on the route: d metres to the left of it. */
+  at(s, d = 0) {
+    const u = clamp(s / DS, 0, this.ns - 1.001), j = u | 0, t = u - j, tx = lerp(this.tx[j], this.tx[j + 1], t), tz = lerp(this.tz[j], this.tz[j + 1], t);
+    return { x: lerp(this.px[j], this.px[j + 1], t) + tz * d, z: lerp(this.pz[j], this.pz[j + 1], t) - tx * d, tx, tz, yaw: Math.atan2(tx, tz) };
+  }
+
+  /** Large shapes shared by the fine grid and the land beyond it. */
+  shape(s, d, x, z) {
+    const u = clamp(s / DS, 0, this.ns - 1), i = u | 0, ad = Math.abs(d), R = ROUTE;
+    const land = this.demAt(x, z) + (1.3 * noise(x / 37, z / 37) + 0.45 * noise(x / 11, z / 11)) * smooth(4, 16, ad);
+    const w = 1 - smooth(5, 95, ad);
+    let y = land + (this.py[i] - this.base[i]) * w + (this.base[i] - land) * (1 - smooth(3.2, 17, ad));
+    // cut banks either side: the track is dozed into the hillside, higher on the left
+    const road = Math.max(1 - smooth(110, 165, s), smooth(1282, 1296, s));      // wide where the convoy parks, at either end
+    const hw = lerp(2.7, 4.6, road) + 0.35 * noise(s / 9, 3.1);
+    const river = hump(s, R.river, 70), cut = (1 - river) * (0.55 + 0.45 * noise(s / 31, 7.7));
+    y += cut * (1.5 * smooth(hw, hw + 2.6, d) + 0.8 * smooth(hw, hw + 2.2, -d)) * (1 - 0.6 * smooth(12, 40, ad));
+    // the gully under the log bridge: narrow at the track, opening out to the right
+    const gc = R.bridge + 1.5 * noise(d / 9, 1.3) + 0.12 * d, gh = GULLY.half + 0.16 * Math.max(0, ad - 3);
+    const gt = Math.abs(s - gc) / gh;
+    if (gt < 1.5) y -= (GULLY.depth + 0.05 * ad) * (1 - smooth(0.62, ad < 3 ? 1.02 : 1.35, gt)) * (1 - smooth(60, 95, ad));
+    // the river: a wide channel with sloping banks where the track goes in
+    const rc = R.river + 5 * noise(d / 40, 5.5) + 0.0022 * d * ad, rt = Math.abs(s - rc);
+    const ford = 1 - smooth(1.6, 5.5, Math.abs(d - 0.7 - 0.9 * Math.sin((s - R.river) / 7)));
+    const near = 1 - smooth(110, 125, ad), bank = lerp(6, 15, 1 - smooth(4, 10, ad));
+    y = lerp(y, Math.max(y, this.riverY + 0.5 + 0.03 * rt), near * (1 - smooth(50, 80, rt)));        // no low ground beside it to flood
+    const bed = this.riverY - lerp(RIVER.bed, 0.92, ford) + 0.12 * noise(s / 1.3, d / 1.3);
+    y = lerp(y, bed, (1 - smooth(RIVER.half - 2, RIVER.half + bank, rt)) * near);
+    return y;
+  }
+
+  buildGrid() {
+    const n = this.ns * ND, R = ROUTE;
+    this.h = new Float32Array(n); this.soft = new Float32Array(n); this.slick = new Float32Array(n); this.churn = new Float32Array(n); this.tread = new Float32Array(n);      // tread: how clear a tyre's print is, 0..1
+    const rut = (d, c, w) => hump(d, c, w);
+    for (let i = 0; i < this.ns; i++) {
+      const s = i * DS, road = 1 - smooth(110, 165, s);
+      const ruts = between(R.ruts[0], R.ruts[1], 12, s), bog = between(R.bog[0] + 4, R.bog[1] - 4, 5, s);
+      const side = between(R.side[0] + 8, R.side[1] - 8, 11, s), climb = between(R.climb[0], R.climb[1] - 6, 9, s);
+      const wander = 0.34 * noise(s / 13, 0.5) + 0.12 * noise(s / 4, 9.5);
+      const deep = 0.05 + 0.135 * ruts + 0.12 * bog + 0.08 * climb + 0.06 * hump(s, 480, 60) + 0.05 * (1 - road) * (1 - 0.5 * side);
+      const cross = 0.34 * noise(s / 8.5, 2.2) * ruts;                     // the ruts deepen in turn: the axles cross up
+      const riverNear = 1 - smooth(RIVER.half + 2, RIVER.half + 16, Math.abs(s - R.river)), rx = 1 - smooth(GULLY.half + 1, GULLY.half + 5, Math.abs(s - R.bridge));
+      for (let j = 0; j < ND; j++) {
+        const d = (j - (ND - 1) / 2) * DD, k = i * ND + j, x = this.px[i] + this.tz[i] * d, z = this.pz[i] - this.tx[i] * d, ad = Math.abs(d);
+        let y = this.shape(s, d, x, z);
+        const on = 1 - smooth(2.6, 4.6, ad);
+        // side slope: the whole track tilts to the right, 15 degrees, with one rut that tips it further. Rain runs off a bank, so it is firmer and less greasy than the rest: slow and a little uphill of the line clears every gate
+        y += side * Math.tan(15.5 * Math.PI / 180) * clamp(d, -5, 5);
+        const calm = (1 - 0.85 * rx) * (1 - 0.7 * riverNear);
+        // ruts worn by the trucks ahead, and an older set beside them
+        const L = rut(d, 0.76 + wander, 0.36), Rr = rut(d, -0.76 + wander, 0.36), w2 = 0.9 + 0.5 * noise(s / 17, 4.4);
+        const old = rut(d, 0.76 + wander + w2, 0.42) + rut(d, -0.76 + wander + w2, 0.42);
+        y -= calm * on * (L * deep * (1 + cross * 1.6) + Rr * deep * (1 - cross * 1.6) + 0.42 * old * deep * (1 - bog));
+        y += calm * on * 0.32 * deep * (rut(d, wander + 1.32, 0.3) + rut(d, wander - 1.32, 0.3));      // squeezed-up berms
+        y -= side * 0.05 * rut(d, -0.95 + wander * 0.4, 0.5);
+        // lumps: fist to boulder size, growing off the track and in the worked mud
+        const rough = 0.012 + 0.030 * (1 - road) + 0.045 * bog + 0.03 * ruts + 0.05 * climb;
+        y += calm * (rough * (noise(x * 1.7, z * 1.7) + 0.7 * noise(x * 3.9, z * 3.9)) + 0.055 * (1 - road) * noise(x / 2.3, z / 2.3));
+        y += 0.17 * smooth(2.4, 5, ad) * noise(x * 0.6, z * 0.6);
+        // river boulders, off the ford line
+        if (riverNear > 0) { const c = Math.max(0, noise(x * 0.62 + 40, z * 0.62) - 0.34); y += riverNear * c * lerp(0.35, 1.7, smooth(1.4, 4, ad)); }
+        // how deep the soft mud goes
+        const patch = clamp(0.5 + 0.5 * noise(s / 6, d / 3 + 11), 0, 1);
+        let D = on * calm * ((0.03 + 0.07 * patch) * (1 - road) + ruts * (0.04 + 0.06 * patch) + bog * (0.40 + 0.12 * patch) + climb * 0.03 + side * 0.02) * (1 - 0.7 * side) + 0.05 * smooth(3, 5, ad);
+        D *= 1 - 0.9 * smooth(0.5, 1, riverNear);
+        this.h[k] = y; this.soft[k] = D;
+        this.slick[k] = clamp(0.25 + 0.55 * (1 - road) + 0.3 * climb + 0.25 * bog - 0.55 * riverNear - 0.3 * side, 0, 1);
+        this.churn[k] = clamp(on * (0.9 * bog + (L + Rr) * (0.45 * ruts + 0.3 * (1 - road) + 0.35 * climb) + (0.55 * ruts + 0.4 * climb + 0.12 * (1 - road)) * (0.45 + 0.9 * patch) * (1 - 0.7 * riverNear)), 0, 1);
+      }
+    }
+    // the log bridge, its ends bedded flush into either lip
+    const b = this.bridge, s0 = R.bridge - GULLY.half - 1.5, s1 = R.bridge + GULLY.half + 1.5;
+    Object.assign(b, { s0, s1, y0: this.gridH(s0, 0) - 0.26, y1: this.gridH(s1, 0) - 0.26, r: 0.27, logs: [-1.14, -0.36, 0.36, 1.14], x: this.at(R.bridge, 0).x, z: this.at(R.bridge, 0).z });
+    // the shape as built, to measure how much the trucks have dug out of it
+    this.h0 = this.h.slice();
+  }
+
+  // ---------- reading the grid ----------
+  bil(A, s, d) {
+    const u = clamp(s / DS, 0, this.ns - 1.001), v = clamp(d / DD + (ND - 1) / 2, 0, ND - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, k = i * ND + j;
+    return (A[k] * (1 - b) + A[k + 1] * b) * (1 - a) + (A[k + ND] * (1 - b) + A[k + ND + 1] * b) * a;
+  }
+  gridH(s, d) { return this.bil(this.h, s, d); }
+  height(x, z) {
+    const q = this.locate(x, z, TMP);
+    if (q.far) return this.demAt(x, z);
+    return Math.abs(q.d) < HALF - 0.2 ? this.bil(this.h, q.s, q.d) : this.shape(q.s, q.d, x, z);
+  }
+  waterY(x, z) {
+    const q = this.locate(x, z, TMP);
+    return !q.far && Math.abs(q.s - ROUTE.river) < 34 && Math.abs(q.d) < 115 ? this.riverY : -1e9;
+  }
+
+  /** The bare logs of the bridge are round timber, solid from every side. For something at (x, z) that reaches from lo to hi and is 2w thick: one {pen, nx, ny, nz, y} for each log it is inside of. */
+  logs(x, z, lo, hi, w, out) {
+    const b = this.bridge, q = this.locate(x, z, TMP), k = (q.s - b.s0) / (b.s1 - b.s0); out.length = 0; if (q.far || k < 0 || k > 1 || Math.abs(q.d) > 1.9) return out;
+    const st = (b.y1 - b.y0) / (b.s1 - b.s0), yc = lerp(b.y0, b.y1, k), e = clamp(yc, lo, hi) - yc, i = clamp(Math.round(q.s / DS), 0, this.ns - 1), tx = this.tx[i], tz = this.tz[i];
+    for (const c of b.logs) { const a = q.d - c, D = Math.hypot(a, e), pen = b.r + w - D; if (pen <= 0 || D < 1e-4) continue; const nd = a / D, ny = e / D; out.push({ c, pen, nx: nd * tz - st * ny * tx, ny, nz: -nd * tx - st * ny * tz, y: yc + ny * b.r }); }
+    return out;
+  }
+
+  /** What a wheel or a skid plate finds under it. y is the height of its lowest point: a deck only counts from above. */
+  ground(x, z, y, o) {
+    const q = this.locate(x, z, TMP), s = q.s, d = q.d;
+    o.s = s; o.d = d; o.deck = 0; o.fixed = false;
+    if (q.far || Math.abs(d) > HALF - 0.4) {
+      o.h = this.height(x, z); o.soft = 0.05; o.slick = 0.5; const e = 0.4;
+      o.nx = (this.height(x - e, z) - this.height(x + e, z)) / (2 * e); o.nz = (this.height(x, z - e) - this.height(x, z + e)) / (2 * e);
+    } else {
+      o.h = this.bil(this.h, s, d); o.soft = this.bil(this.soft, s, d); o.slick = this.bil(this.slick, s, d);
+      const e = 0.18, hs = (this.gridH(s + e, d) - this.gridH(s - e, d)) / (2 * e), hd = (this.gridH(s, d + e) - this.gridH(s, d - e)) / (2 * e);
+      const i = clamp(Math.round(s / DS), 0, this.ns - 1), tx = this.tx[i], tz = this.tz[i];
+      o.nx = -(hs * tx + hd * tz); o.nz = -(hs * tz - hd * tx);
+      const b = this.bridge;
+      if (s > b.s0 && s < b.s1) {
+        const top = lerp(b.y0, b.y1, (s - b.s0) / (b.s1 - b.s0)) + b.r, st = (b.y1 - b.y0) / (b.s1 - b.s0); let deck = -1e9;      // the bare logs: see logs()
+        if (b.laid && Math.abs(d) < 1.55) {                                // ladders lashed across the logs, one bay at a time
+          const bay = Math.floor((s - b.s0) / (b.s1 - b.s0) * 6); if (bay < b.laid) { deck = top + 0.07; o.fixed = true; }
+        }
+        if (deck > o.h && y > deck - 0.15) { o.h = deck; o.soft = 0; o.deck = 2; o.slick = 0.1; o.nx = -st * tx; o.nz = -st * tz; }
+      }
+    }
+    for (const m of this.items) {                                          // sand ladders spread the load over the mud
+      const dx = x - m.x, dz = z - m.z, a = dx * m.fx + dz * m.fz, c = dx * m.fz - dz * m.fx;
+      if (Math.abs(a) < 0.85 && Math.abs(c) < 0.24) { o.h -= o.soft * 0.35 - 0.05; o.soft = 0; o.slick = 0.05; o.fixed = true; }
+    }
+    const l = 1 / Math.hypot(o.nx, 1, o.nz); o.nx *= l; o.ny = l; o.nz *= l;
+    return o;
+  }
+
+  /** A tyre presses the mud down by `press` metres and slings `dig` metres out from under itself, over its footprint. */
+  deform(s, d, press, dig, width) {
+    const ci = Math.round(s / DS), cj = Math.round(d / DD + (ND - 1) / 2);
+    if (cj < 5 || cj > ND - 6 || ci < 3 || ci > this.ns - 4) return;
+    for (let a = -1; a <= 1; a++) for (let b = -4; b <= 4; b++) {
+      const i = ci + a, j = cj + b, k = i * ND + j, e = Math.abs((j - (ND - 1) / 2) * DD - d) / width, fa = a ? 0.55 : 1;
+      if (e < 1) {
+        const f = (1 - e * e) * fa, soft = this.soft[k], p = Math.min(press * f, soft * 0.5);
+        const room = clamp(1 - (this.h0[k] - this.h[k]) / 0.55, 0, 1), g = dig * f * room;
+        this.h[k] -= p + g; if (e < 0.62) this.tread[k] = clamp(this.tread[k] + p * 40 - g * 30, 0, 1); this.soft[k] = Math.max(0, soft - p - g * 0.35); this.churn[k] = Math.min(1, this.churn[k] + (p + g) * 9);
+      } else if (e < 2.1) {                                                // what goes down comes up at the sides
+        const f = (press * 0.24 + dig * 0.3) * fa * (1 - Math.abs(e - 1.5) / 0.6);
+        if (f > 0 && this.h[k] - this.h0[k] < 0.22) { this.h[k] += f; this.soft[k] += f; this.churn[k] = Math.min(1, this.churn[k] + f * 6); }
+      }
+    }
+    this.dirty.add(Math.floor((ci - 1) / CHUNK)); this.dirty.add(Math.floor((ci + 1) / CHUNK));
+  }
+  /** Shovel work: takes the soft mud away from round a wheel and rounds off what is left. */
+  dig(x, z, r) {
+    const q = this.locate(x, z, {}), ci = Math.round(q.s / DS), cj = Math.round(q.d / DD + (ND - 1) / 2), a = Math.ceil(r / DS), b = Math.ceil(r / DD), low = this.gridH(q.s, q.d);
+    for (let i = Math.max(1, ci - a); i <= Math.min(this.ns - 2, ci + a); i++) for (let j = Math.max(1, cj - b); j <= Math.min(ND - 2, cj + b); j++) {
+      const f = 1 - smooth(0.4, 1, Math.hypot((i - ci) * DS, (j - cj) * DD) / r), k = i * ND + j; if (f <= 0) continue;
+      const cut = f * (this.soft[k] * 0.6 + Math.max(0, this.h[k] - low) * 0.4); this.h[k] -= Math.min(cut, 0.2); this.soft[k] *= 1 - 0.6 * f; this.churn[k] = Math.min(1, this.churn[k] + 0.5 * f);
+    }
+    for (let i = ci - a; i <= ci + a; i += 5) this.dirty.add(Math.floor(i / CHUNK));
+  }
+}
+export const CHUNK = 60;                                                   // grid rows in one drawn piece (12 m)
+const TMP = { s: 0, d: 0, far: false };
