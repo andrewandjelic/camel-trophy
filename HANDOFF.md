@@ -66,9 +66,11 @@ numbers are decisions already thought through against the code, not yet tried.
 
 ### 3.1 The co-driver at work (`co-driver-at-work`)
 
-- `node tools/browser/crew/check.mjs lay collectHere cableDouble` measures him frame by frame. Still wrong: for a moment a ladder in
-  his hands goes 0.30 m into the truck when laying (at 9.3 s), 0.17 m when collecting (at 7 s), and 6 cm into his thigh. Run every case
-  afterwards, a few at a time; without a name it runs all.
+- `node tools/browser/crew/check.mjs lay collectHere cableDouble` measures him frame by frame. Its limits are strict, so the ladder cases
+  still say `BAD`. What is left to fix: when he crouches, the ladder in his hands goes through his thigh, once through his hip
+  (`collectFar`, 7.3 s); and when a wheel stands on a ladder he picks up, the one he carries goes 0.3 m into that wheel (`collectBog`,
+  5.6 s). The 6 to 8 cm at the edge of a tyre in the other cases last two or three frames and cannot be seen. Run every case afterwards, a few at
+  a time; without a name it runs all.
 - `node tools/browser/crew/film.mjs lay "at(2,330,0)" "G.tap('KeyB')" 12 1.0 side` makes a sheet of pictures. Look at one.
 - Ladder jobs now take 12 to 13 s instead of 5 to 6. Run `learn.mjs` again, and see if that is still fun.
 - Not done: the convoy crew lashing the poles at the bridge, and what the driver does on foot. Both only show the bar.
