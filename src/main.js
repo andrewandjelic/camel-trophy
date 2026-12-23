@@ -41,7 +41,7 @@ const STAGES = [
   { id: 'side', n: 4, from: 684, to: 800, at: 672, par: 95, name: 'The side slope', brief: 'Six gates across a fifteen-degree bank. Every pole you touch costs ten points. If she starts to go over, steer down the hill.' },
   { id: 'river', n: 5, from: 866, to: 934, at: 852, par: 95, name: 'The river crossing', brief: 'Walk it first if you want to know the depth. Low first, a steady throttle, and keep the bow wave in front of you.' },
   { id: 'rescue', spirit: 1, from: 984, to: 1034, at: 972, par: 210, name: 'Truck over', brief: 'The Dutch are on their side across the track. Run your cable to the high side of their roof cage and pull them back on to their wheels.' },
-  { id: 'climb', n: 6, from: 1088, to: 1198, at: 1078, par: 330, name: 'The escarpment', brief: 'Twenty-three degrees of wet clay with two steps in it. Take a run, then winch what is left.' },
+  { id: 'climb', n: 6, from: 1088, to: 1198, at: 1078, par: 390, name: 'The escarpment', brief: 'Twenty-three degrees of wet clay with two steps in it. Take a run, then winch what is left.' },
   { id: 'camp', from: 1198, to: 1e9, at: 1208, name: 'The last mile', brief: 'Camp is over the rise. Bring her in.' },
 ];
 const GATES = [[702, 0.55], [716, -0.3], [731, 0.5], [746, -0.1], [760, 0.65], [775, 0.1]], GW = 1.22;
@@ -95,7 +95,7 @@ const key = new Set(), I = { throttle: 0, brake: 0, steer: 0 };
 function reset(i) {                                                          // everything back as it was at dawn, with the truck at section i
   world.h.set(world.h0); world.soft.set(soft0); world.churn.set(churn0); world.tread.fill(0); world.items.length = 0; ground.refresh();
   world.trunks = world.trunks.filter((t) => !t.ned); fx.clearGear(); fx.lines.forEach((l) => { l.visible = false; });
-  Object.assign(S, { stage: i, far: 0, score: {}, task: null, ladders: 4, carry: null, job: null, poles: 6, held: 0, roll: 0, said: new Set(), clock: 0, penalty: 0, practice: i > 0, auto: true, lights: 0, lesson: null, saved: false, crank: 0, sayT: 0, briefT: 0, lever: 0 });
+  Object.assign(S, { stage: i, far: 0, score: {}, task: null, ladders: 4, carry: null, job: null, poles: 6, held: 1, tried: null, roll: 0, said: new Set(), clock: 0, penalty: 0, practice: i > 0, auto: true, lights: 0, lesson: null, saved: false, crank: 0, sayT: 0, briefT: 0, lever: 0 });
   const past = (id) => STAGES.findIndex((q) => q.id === id) < i; world.bridge.laid = past('bridge') ? 6 : 0; S.poles = past('bridge') ? 0 : 6; ground.setBridge(world.bridge.laid, S.poles);
   Object.assign(truck, { damage: 0, mud: 0.12 + 0.06 * i, fresh: 0, stalled: false, rpm: 760, gear: 0, wantGear: 0, shiftT: 0, low: i > 0, lock: i > 0, lineSet: null, wetIn: 0, steer: 0 }); truck.winch.heat = truck.winch.tension = truck.winch.power = 0;
   truck.place(STAGES[i].at, 0); settle(truck, 150); world.locate(truck.p[0], truck.p[2], pos); model.setLadders(4); fx.ladders();
@@ -168,18 +168,20 @@ function actions() {
 function job(text, secs, done) { S.job = { text, t: secs, all: secs, done: () => { crew.end(); done(); }, at: [truck.p[0], truck.p[2]] }; }
 /** A door of the truck, 1 = the driver's: the latch, then the slam. */
 const slam = (side) => { const at = body(truck, side * 0.85, 1.1, 0.1); noise('latch', 0.7, at); setTimeout(() => noise('door', 0.8, at), 650); };
-function getIn() { S.mode = 'drive'; camYaw.v = heading(); look.x = look.y = 0; truck.input.hand = 1; S.held = 0; slam(1); }
+function getIn() { S.mode = 'drive'; camYaw.v = heading(); look.x = look.y = 0; truck.input.hand = S.held = 1; slam(1); }
 function getOut() { if (Math.abs(truck.speed) > 0.4) return say('Stop first.', 2); const p = body(truck, 1.35, 1, 0.1); S.mode = 'foot'; S.wind.run = 0; foot.x = p[0]; foot.z = p[2]; foot.y = world.height(p[0], p[2]); foot.yaw = heading(); foot.pitch = -0.08; truck.input.throttle = truck.input.brake = 0; truck.input.hand = 1; slam(1); }
-/** The co-driver's choice of tree: ahead, close to the line you want to go, and stout. */
+/** The co-driver's choice of tree: ahead, close to the line you want to go, and stout. Not the one that has just failed to move her. If there is none, one to the side has to do. */
 function bestTree() {
-  let b = null, c0 = 1e9; for (const t of world.trunks) { if (t.solid || t.r < 0.18) continue; const f = truck.toBody([t.x - truck.p[0], 0, t.z - truck.p[2]]), L = Math.hypot(f[0], f[2]) - 2.1; if (f[2] < 7 || L > LINE - 1.5 || Math.abs(f[0]) > f[2] * 0.75) continue; const c = Math.abs(L - 17) * 0.35 + Math.abs(f[0]) * 1.1 + (t.r < 0.25 ? 3 : 0); if (c < c0) { c0 = c; b = t; } } return b;
+  const q = S.tried, bad = q && Math.abs(pos.s - q.s) < 1 && q.t;
+  const pick = (ahead, wide) => { let b = null, c0 = 1e9; for (const t of world.trunks) { if (t.solid || t.r < 0.18) continue; const f = truck.toBody([t.x - truck.p[0], 0, t.z - truck.p[2]]), L = Math.hypot(f[0], f[2]) - 2.1; if (f[2] < ahead || L < 4 || L > LINE - 1.5 || Math.abs(f[0]) > f[2] * wide) continue; const c = Math.abs(L - 17) * 0.35 + Math.abs(f[0]) * 1.1 + (t.r < 0.25 ? 3 : 0) + (t === bad ? 40 : 0); if (c < c0) { c0 = c; b = t; } } return b; };
+  return pick(7, 0.75) || pick(3, 2.5);
 }
 function coDriver() {
   if (Math.abs(truck.speed) > 0.5) return say('Stop first.', 2);
   if (truck.lineSet) { if (slack()) job('Your co-driver is bringing the cable in', crew.start('stow', unhook), unhook); return; }
   if (!S.saved && Math.hypot(ned.p[0] - truck.p[0], ned.p[2] - truck.p[2]) < 24 && pos.s < ROUTE.rescue) return close() || job('Your co-driver is taking the hook to the Dutch truck', crew.start('dutch', HOOKNED), () => { if (!truck.hook({ truck: ned, r: HOOKNED }, 1)) { truck.unhook(); say('Closer. The cable does not reach.', 4); } else { noise('clank', 0.9, ned.p); say('Hooked on. Hold T and pull steadily.'); } });
   const t = bestTree(); if (!t) return say('Nothing to winch from here. Try a few metres further on.', 4);
-  const L = Math.hypot(t.x - truck.p[0], t.z - truck.p[2]) - 2.6; job(`Your co-driver is running the cable to a tree ${Math.round(L)} m ahead`, crew.start('cable', { t, double: L * 2 < LINE - 1.5 }), () => { if (hookTree(t, L * 2 < LINE - 1.5) || hookTree(t, false)) say('Cable is on. Hold T to winch in, or tap it twice.'); });
+  const L = Math.hypot(t.x - truck.p[0], t.z - truck.p[2]) - 2.6; job(`Your co-driver is running the cable to a tree ${Math.round(L)} m ahead`, crew.start('cable', { t, double: L * 2 < LINE - 1.5 }), () => { S.tried = { t, s: pos.s }; if (hookTree(t, L * 2 < LINE - 1.5) || hookTree(t, false)) say('Cable is on. Hold T to winch in, or tap it twice.'); });
 }
 const onLogs = () => truck.wheel.some((W) => { const q = world.locate(W.c[0], W.c[2], {}); return q.s > world.bridge.s0 + 0.3 && q.s < world.bridge.s1 - 0.3; });
 function ladders() {
@@ -192,7 +194,7 @@ function ladders() {
 }
 function cut(fn, text = '') { const m = S.mode; S.mode = 'cut'; $('fade').textContent = text; $('fade').classList.add('on'); setTimeout(() => { fn(); setTimeout(() => { S.mode = m === 'cut' ? 'drive' : m; $('fade').classList.remove('on'); }, text ? 1700 : 300); }, 550); }
 function recover() {                                                          // the convoy's support truck puts you back on the track, for a price
-  cut(() => { if (truck.lineSet) unhook(); S.carry = null; if (S.lesson) S.lesson.saved = true; if (S.task) S.task.pen += 30; else S.penalty += 10; let s = clamp(pos.s, 4, ROUTE.finish - 8); for (const [a, b] of [[ROUTE.bridge - 9, ROUTE.bridge + 9], [ROUTE.river - 20, ROUTE.river + 20], [ROUTE.bog[0], ROUTE.bog[1]]]) if (s > a && s < b) s = b + 3; if (Math.abs(pos.s - ROUTE.rescue) < 8 && !S.saved) s = ROUTE.rescue - 14; Object.assign(truck, { stalled: false, gear: 0, shiftT: 0, steer: 0 }); truck.rpm = 760; truck.place(s, 0); settle(truck, 150); S.mode = 'cut'; camYaw.v = heading(); }, 'The support crew sets you back on the track.'); setTimeout(() => { S.mode = 'drive'; }, 2400);
+  cut(() => { if (truck.lineSet) unhook(); S.carry = null; if (S.lesson) S.lesson.saved = true; if (S.task) S.task.pen += 30; else S.penalty += 10; let s = clamp(pos.s, 4, ROUTE.finish - 8); for (const [a, b] of [[ROUTE.bridge - 9, ROUTE.bridge + 9], [ROUTE.river - 20, ROUTE.river + 20], [ROUTE.bog[0], ROUTE.bog[1]]]) if (s > a && s < b) s = b + 3; if (Math.abs(pos.s - ROUTE.rescue) < 8 && !S.saved) s = ROUTE.rescue - 14; Object.assign(truck, { stalled: false, gear: 0, shiftT: 0, steer: 0 }); truck.rpm = 760; truck.place(s, 0); settle(truck, 150); S.held = 1; S.mode = 'cut'; camYaw.v = heading(); }, 'The support crew sets you back on the track.'); setTimeout(() => { S.mode = 'drive'; }, 2400);
 }
 
 // ---------- driving ----------
@@ -213,8 +215,8 @@ function drive(dt) {
   I.steer = an || Math.abs(st) % 1 ? st : st ? clamp(I.steer + st * dt * (Math.sign(I.steer) === st ? 1.5 : 3.2), -1, 1) : I.steer - clamp(I.steer, -dt * 2.4, dt * 2.4);
   if (stop || T.stalled || !on || K('Space')) S.lever = 0; i.lever = S.lever; i.throttle = I.throttle; i.brake = I.brake; i.steer = I.steer * lerp(1, 0.45, smooth(4, 14, Math.abs(T.speed)));
   const pull = (T.winch.power = winding(dt, pad, dn || K('Space'))) > 0;
-  // with no pedal pressed at a standstill the driver holds it on the brake
-  const idle = !go && !stop && !S.lever && Math.abs(T.speed) < 0.35 && (!T.lineSet || !pull || T.lineSet.target.truck); S.held = idle ? S.held + dt : 0; i.hand = !on || K('Space') || S.held > 0.25 ? 1 : 0;
+  // with no pedal pressed the driver holds it on the brake at a standstill, stays on it if she slips, and catches her when she rolls the wrong way
+  const idle = !go && !stop && !S.lever && (Math.abs(T.speed) < 0.35 || S.held > 0.25 || T.speed < 0 !== back) && (!T.lineSet || !pull || T.lineSet.target.truck); S.held = idle ? S.held + dt : 0; i.hand = !on || K('Space') || S.held > 0.25 ? 1 : 0;
   if (T.stalled) { const wet = T.depth > 1.5; if (go && !wet) { S.crank += dt; if (S.crank > 1.1) { T.stalled = false; T.rpm = 700; S.crank = 0; } } else S.crank = 0; }
   if (!on) return;
   // the driver's left foot and left hand
