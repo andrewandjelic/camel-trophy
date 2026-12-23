@@ -1,7 +1,7 @@
 /* Counts flicker with the truck gliding on rails (no physics). node flick.mjs <port> <name> kind:stage,s ... ; kinds: parked (only the wind moves), creep 3 mm a frame, glide 4 cm a frame, look (camera turns slowly).
  * pop: 8 px patches a frame that jump more than 8 levels in one frame but not in the frames beside it. spark: per thousand, single pixels that do so by more than 24 levels. */
 import { open, out } from './cdp.mjs'; import fs from 'fs'; const [, , port, name, ...cases] = process.argv;
-const c = await open(`http://localhost:${port}/`, { w: 1470, h: 745, port: 9200 + (process.pid % 90) });
+const c = await open(`http://localhost:${port}/`, { w: 1470, h: 745 });
 try {
   await c.until('window.ready===true', 30000);
   await c.ev(`window.flick = (kind, stage, s, frames) => {

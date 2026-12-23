@@ -122,7 +122,7 @@ export class Jungle {
 
   // ---------- pictures of every plant, and of tufts, boughs, thickets, crowns and rows of trees made of them ----------
   photograph(renderer) {
-    const N = 2048, T = (n, o) => new THREE.WebGLRenderTarget(n, n, { minFilter: THREE.LinearMipmapLinearFilter, ...o }), rough = T(256), pic = T(N, { type: THREE.HalfFloatType, generateMipmaps: true }), rt = T(ATLAS, { colorSpace: THREE.SRGBColorSpace, anisotropy: 8, depthBuffer: false });
+    const N = 2048, T = (n, o) => new THREE.WebGLRenderTarget(n, n, { minFilter: THREE.LinearMipmapLinearFilter, ...o }), rough = T(256), pic = T(N, { type: THREE.HalfFloatType, generateMipmaps: true }), rt = this.rt ||= T(ATLAS, { colorSpace: THREE.SRGBColorSpace, anisotropy: 8, depthBuffer: false });
     const R = rng(11), px = new Uint8Array(4 * 256 ** 2), sc = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -60, 60), old = renderer.toneMapping, by = (n) => this.kinds.filter((k) => k.kind === n), pick = (a) => a[Math.floor(R() * a.length)], any = (k) => (R() - 0.5) * k;
     // light from above with real shadows, some from below for what shines through leaves, and those further back in the dark: that is what makes a heap of leaves look deep
     const sun = new THREE.DirectionalLight('#fff', 2.0); sun.position.set(3, 12, 6); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: 1, far: 30 }); sun.shadow.bias = -0.002; sc.add(new THREE.HemisphereLight('#fff', '#8a9a62', 1.9), sun); sc.fog = new THREE.Fog('#0b1407');
@@ -167,6 +167,9 @@ export class Jungle {
     this.wall = some(3, (v) => shot([...some(9, () => { const h = 13 + 11 * R(), g = new THREE.CylinderGeometry(0.12, 0.2 + 0.2 * R(), h, 6); g.translate(any(19), h / 2, any(5)); return new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#17150d' })); }), ...some(74, () => { const x = any(20), t = R(), y = 0.5 + t * 22 * (1 - 0.35 * noise(x * 0.23 + v * 9, 3.3) ** 2 - 0.1 * R()); return card(pick(y < 5 ? this.thicket : this.crown), x, y, any(6), 1 + 0.7 * R(), lerp(0.3, 0.95, y / 22)); })], 28, 0, v === 2));
     renderer.setRenderTarget(null); renderer.toneMapping = old; renderer.autoClear = true; renderer.setClearColor(0, 1); rough.dispose(); pic.dispose();
   }
+
+  /** The graphics driver has started anew and the pictures are gone. They are taken in full light, as the first time. */
+  again(renderer) { for (const t of [SUNS, OPEN]) { t.image.data.fill(255); t.needsUpdate = true; } this.photograph(renderer); this.canopy(); }
 
   // ---------- how the light falls ----------
   canopy() {

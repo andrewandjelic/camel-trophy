@@ -1,6 +1,6 @@
 /* The winch switch: held, tapped twice, held for long, stopped in every way there is. node winch.mjs <port> */
 import assert from 'assert'; import { open } from './cdp.mjs';
-const c = await open(`http://localhost:${process.argv[2] || 8093}/`, { w: 640, h: 400, port: 9400 + (process.pid % 90) });
+const c = await open(`http://localhost:${process.argv[2] || 8093}/`, { w: 640, h: 400 });
 /** Runs steps in the page without a frame in between, and gives back what the winch did after each: 'T+' presses, 'T-' lets go, a number lets time pass. */
 const play = async (steps, m = 20) => JSON.parse(await c.ev(`(() => { const T = G.truck, S = G.S, R = [], p = document.getElementById('prompt'), C = { T: 'KeyT', G: 'KeyG', S: 'KeyS', _: 'Space' };
   S.mute = true; G.key.clear(); window.P.buttons[5].pressed = false; G.begin(1); T.place(200, 0); G.run(1.2); const a = G.world.at(200 + 2.2 + ${m}, 0); T.hook({ x: a.x, y: G.world.height(a.x, a.z) + 0.6, z: a.z });
