@@ -17,7 +17,8 @@
   /* ----- menus: a column over the live scene ----- */
   .panel { position: fixed; inset: 0 auto 0 0; width: min(33rem, 100%); padding: clamp(1.2rem, 5vh, 3.4rem) clamp(1.2rem, 4vw, 3.4rem); display: flex; flex-direction: column; gap: 1.1rem; overflow-y: auto; background: linear-gradient(90deg, rgb(16 14 9 / .88), rgb(16 14 9 / .70) 72%, transparent); text-shadow: 0 1px 2px rgb(0 0 0 / .5); }
   .panel > :first-child { margin-top: auto; } .panel > :last-child { margin-bottom: auto; }      /* centred, but never cut off at the top */
-  #pause { width: min(37rem, 100%); }
+  #pause { width: min(37rem, 100%); padding-block: 1.6rem 1.4rem; }
+  .vol { display: flex; align-items: center; gap: .9rem; margin-top: .3rem; } .vol input { flex: 1; accent-color: var(--sand); min-height: 1.6rem; } #pause .keys { margin-top: 0; }
   .panel h1 { font: 700 clamp(2.6rem, 7.5vh, 4.4rem)/.98 var(--slab); letter-spacing: -.015em; color: var(--sand); text-wrap: balance; }
   .panel h2 { font: 700 1.9rem/1.1 var(--slab); color: var(--sand); }
   .panel p { max-width: 27rem; color: var(--dim); text-wrap: pretty; }
@@ -129,7 +130,7 @@
   <p>The ground is the real shape of the land at the foot of the escarpment. In 1993 the teams drove Discoverys here and the 110s carried the support crews; this story gives Team USA the 110.</p>
 </section>
 
-<section class="panel" id="pause" hidden><h2>Paused</h2><div class="row"><button class="btn main" id="resume">Carry on</button><button class="btn" id="restart">Restart this section</button><button class="btn" id="quit">Back to the start</button></div></section>
+<section class="panel" id="pause" hidden><h2>Paused</h2><div class="row"><button class="btn main" id="resume">Carry on</button><button class="btn" id="restart">Restart this section</button><button class="btn" id="quit">Back to the start</button></div><label class="vol">Sound <input type="range" id="vol" min="0" max="1" step="0.05" value="1"></label></section>
 
 <section class="panel" id="end" hidden><h2>Camp, 18:30</h2><table><tbody id="sheet"></tbody></table><p class="lead" id="verdict"></p><div class="row"><button class="btn main" id="again">Drive it again</button><button class="btn" id="home">Back to the start</button></div></section>
 

@@ -206,7 +206,8 @@ function drive(dt) {
   const r = T.rpm, first = T.low && !S.lever ? 2 : 1, lug = S.lever ? Math.min(1350, 0.8 * leverRpm(S.lever)) : 1350, still = Math.abs(T.speed) < 0.5; if (T.shiftT > 0) return;
   if (dn && !up && still && T.gear >= 0 && I.brake > 0.25 && !pull) { S.rev = (S.rev || 0) + dt; if (S.rev > 0.35) T.shift(-1); } else S.rev = 0;
   if ((up || S.lever) && !dn && T.gear < 1 && T.speed > -0.5) T.shift(first);
-  if (S.auto && T.gear > 0) { const loose = T.wheelSlip > 1.1; if (r > 3150 && T.gear < 5 && I.throttle > (S.lever ? 0.99 : 0.2) && !loose) { S.lever = 0; T.shift(T.gear + 1); } else if (r < lug && T.gear > first && !loose) T.shift(T.gear - 1); else if (r < 900 && T.gear === 2 && I.throttle > 0.8 && T.low && T.speed < 0.6 && T.lineSet) T.shift(1); }
+  // changing down on the brakes: straight into the gear that fits, not one after the other
+  if (S.auto && T.gear > 0) { const loose = T.wheelSlip > 1.1; if (r > 3150 && T.gear < 5 && I.throttle > (S.lever ? 0.99 : 0.2) && !loose) { S.lever = 0; T.shift(T.gear + 1); } else if (r < lug && T.gear > first && !loose) { let g = T.gear - 1; if (I.brake > 0.2) while (g > first && r * SPEC.gears[g - 1] / SPEC.gears[T.gear - 1] < 1500) g--; T.shift(g); } else if (r < 900 && T.gear === 2 && I.throttle > 0.8 && T.low && T.speed < 0.6 && T.lineSet) T.shift(1); }
 }
 /** Crawl, as on the pump bench: plus and minus move a throttle that stays where you leave it, 1 % at a time up to 20 %, then 5 %. The first touch takes the speed the engine has now. */
 function nudge(dir) {
@@ -221,7 +222,7 @@ function tap(code) {                                                          //
     if (code === 'KeyL') { if (Math.abs(T.speed) < 1.6) { T.low = !T.low; T.shift(0); } else say('Slow down to change range.', 2); }
     if (code === 'KeyK') { T.lock = !T.lock; } if (code === 'Period') { S.auto = false; T.shift(Math.min(5, T.gear + 1)); } if (code === 'Comma') { S.auto = false; T.shift(Math.max(-1, T.gear - 1)); } if (code === 'KeyX') S.auto = true;
   }
-  if (code === 'KeyC' && d) { S.cam = (S.cam + 1) % 4; look.x = look.y = 0; } if (code === 'KeyH') S.lights = (S.lights + 1) % 3; if (code === 'KeyM') { S.mute = !S.mute; sound?.mute(S.mute); }
+  if (code === 'KeyC' && d) { S.cam = (S.cam + 1) % 4; look.x = look.y = 0; } if (code === 'KeyH') S.lights = (S.lights + 1) % 3; if (code === 'KeyM') { S.mute = !S.mute; level(); }
   if (code === 'KeyP' || code === 'Escape') pause();
 }
 
@@ -346,7 +347,8 @@ function pause() { if (S.mode === 'pause') return resume(); if (S.mode !== 'driv
 function resume() { if (S.mode !== 'pause') return; S.mode = S.back; show(null); $('view').focus(); }
 function menu() { S.mode = 'menu'; S.practice = false; reset(0); $('best').textContent = S.best ? `Your best day: ${S.best} of 800` : ''; show('menu'); }
 function begin(i) { show(null); $('view').focus(); reset(i); S.mode = 'drive'; S.snap = 1; if (!sound) startSound(); }
-async function startSound() { try { sound = new Sound(); await sound.start(await tapes.catch((e) => { console.warn(e.message, 'so the engine is silent'); return null; })); sound.mute(S.mute); } catch (e) { console.error(e); sound = null; say('The sound could not start. The game runs without it.', 5); } }
+const vol = $('vol'), level = () => sound?.level(S.mute ? 0 : vol.value ** 2); try { vol.value = localStorage.getItem('ct-vol') ?? 1; } catch { /* private window: full volume */ } vol.oninput = () => { S.mute = false; level(); try { localStorage.setItem('ct-vol', vol.value); } catch { /* not kept */ } };
+async function startSound() { try { sound = new Sound(); await sound.start(await tapes.catch((e) => { console.warn(e.message, 'so the engine is silent'); return null; })); level(); } catch (e) { console.error(e); sound = null; say('The sound could not start. The game runs without it.', 5); } }
 addEventListener('keydown', (e) => { if (e.metaKey || e.ctrlKey || e.altKey) return; if (S.mode === 'drive' || S.mode === 'foot') { if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault(); const n = { Equal: 1, NumpadAdd: 1, Minus: -1, NumpadSubtract: -1 }[e.code]; if (n && S.mode === 'drive') { e.preventDefault(); nudge(n); } else if (!e.repeat) { key.add(e.code); tap(e.code); } } else if (S.mode === 'pause' && !e.repeat && (e.code === 'KeyP' || e.code === 'Escape')) resume(); });
 addEventListener('keyup', (e) => key.delete(e.code)); addEventListener('blur', () => { key.clear(); pause(); });
 const turn = (dx, dy) => { if (S.mode === 'foot') { foot.yaw -= dx * 0.0024; foot.pitch = clamp(foot.pitch - dy * 0.0024, -1.35, 1.2); } else if (S.mode === 'drive') { look.t = 0; if (S.cam === 0) { look.x -= dx * 0.004; look.y = clamp(look.y + dy * 0.003, -0.36, 1.06); } else { look.x = clamp(look.x - dx * 0.0026, -2.6, 2.6); look.y = clamp(look.y - dy * 0.0026, -0.9, 0.7); } } };

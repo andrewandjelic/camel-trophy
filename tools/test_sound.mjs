@@ -15,9 +15,9 @@ const state = (q) => { const om = q * u(-20, 60), v = om * 0.38; return {
 const HITS = ['thunder', 'step', 'dig', 'splash', 'wadestep', 'clank', 'ladder', 'lash', 'belly', 'body', 'tree', 'stop', 'door', 'latch'];
 function play(sr, secs, next, hits, forest = true) {
   const m = new Mixer(sr, rec, 3); if (!forest) m.far = [];
-  const two = () => [new Float32Array(128), new Float32Array(128)], out = two(), send = two(); let peak = 0, sum = 0, last = 0, p = next(), n = Math.floor(secs * sr / 128); const t0 = performance.now();
+  const two = () => [new Float32Array(128), new Float32Array(128)], out = two(), send = two(); let peak = 0, sum = 0, last = 0, p = next(), n = Math.floor(secs * sr / 128); const t0 = process.cpuUsage();
   for (let b = 0; b < n; b++) { if (b % 6 === 0) p = next(b / n); if (hits && R() < 0.01) m.hit(HITS[Math.floor(R() * HITS.length)], R(), R() < 0.5 ? spot() : {}); m.render(out, send, 128, p); last = 0; for (const c of [...out, ...send]) for (let i = 0; i < 128; i++) assert(Number.isFinite(c[i]), 'a bad number came out'); for (const c of out) for (let i = 0; i < 128; i++) { const a = Math.abs(c[i]); peak = Math.max(peak, a); last = Math.max(last, a); sum += a * a; } }
-  return { peak, last, rms: Math.sqrt(sum / n / 256), load: (performance.now() - t0) / 1000 / secs };
+  return { peak, last, rms: Math.sqrt(sum / n / 256), load: Object.values(process.cpuUsage(t0)).reduce((a, b) => a + b) / 1e6 / secs };
 }
 const ok = (n, m) => console.log('ok  ', n, m);
 for (const sr of [48000, 44100]) { let p = state(1); const r = play(sr, 20, () => (R() < 0.05 ? (p = state(1)) : p), true); assert(r.peak <= 1, `too loud: ${r.peak}`); assert(r.rms > 0.01, 'silent'); ok(`anything goes, ${sr} Hz`, `peak ${r.peak.toFixed(2)}, rms ${r.rms.toFixed(3)}, ${(r.load * 100).toFixed(0)} % of one core`); assert(r.load < 0.5, 'too slow for real time'); }

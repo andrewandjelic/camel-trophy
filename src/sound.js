@@ -18,7 +18,7 @@ export class Sound {
   }
   update(p) { this.n?.port.postMessage(p); }
   hit(name, a = 1, o = {}) { this.n?.port.postMessage({ hit: name, a, o }); }
-  mute(m) { if (this.out) this.out.gain.setTargetAtTime(m ? 0 : 1, this.c.currentTime, 0.03); }
+  level(v) { if (this.out) this.out.gain.setTargetAtTime(v, this.c.currentTime, 0.03); }
   /** stop or go on with the game: the thread sleeps meanwhile */
   run(on) { if (this.c && on !== this.on) { this.on = on; if (on) this.c.resume(); else this.c.suspend(); } }
 }
