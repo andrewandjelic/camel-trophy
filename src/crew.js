@@ -526,7 +526,7 @@ export class Crew {
   /** Both hands on a ladder, so far from its middle; a: how far to his left of that he stands. */
   both(l, g, T, k, yaw, a = 0) { this.hold(0, this.grip(0, l, a + g, k, { s: 1 }, yaw), T); this.hold(1, this.grip(1, l, a - g, k, { s: 1 }, yaw), T); }
   /** Where a ladder lies on the ground, its near edge first. */
-  lying(q, by) { const h = (a) => this.world.height(q.x + q.fx * a, q.z + q.fz * a), a = h(0.7), b = h(-0.7), s = [q.fz, 0, -q.fx], e = by || (dot(s, [this.m.x - q.x, 0, this.m.z - q.z]) < 0 ? -1 : 1); return { E: add([q.x, (a + b) / 2 + 0.035, q.z], s, 0.2 * e), f: unit([q.fx * 1.4, a - b, q.fz * 1.4]), w: mul(s, -e) }; }
+  lying(q, by) { if (!q.y) this.world.lay(q); const [b, a] = q.y, s = [q.fz, 0, -q.fx], e = by || (dot(s, [this.m.x - q.x, 0, this.m.z - q.z]) < 0 ? -1 : 1); return { E: add([q.x, (a + b) / 2 - 0.01, q.z], s, 0.2 * e), f: unit([q.fx * 1.4, a - b, q.fz * 1.4]), w: mul(s, -e) }; }
   /** Upright in front of him as he stands now: it keeps its direction if he turns, as far as his arms allow. */
   front(y = -0.17, z = 0.38, yaw = this.m.yaw) { return () => { const a = this.m.yaw + clamp(wrap(yaw - this.m.yaw), -0.9, 0.9), n = [Math.sin(a), 0, Math.cos(a)]; return { E: add(this.my(0, this.b.up + y, 0), n, z), f: [n[2], 0, -n[0]], w: unit([n[0] * 0.08, -1, n[2] * 0.08]) }; }; }
   aside(h) { const o = h ? -1 : 1; return () => ({ E: this.my(o * 0.335, this.b.up - 0.125 + 0.012 * Math.cos(TAU * (this.g.x || 0)) * this.g.a, 0.03), f: this.along(), w: unit(this.dir(o * 0.07, -1, 0)) }); }
@@ -586,7 +586,7 @@ export class Crew {
     // the boot
     const t0 = this.t - 0.04, on = add(add(add(near, in0, 0.03), back, 0.11), this.dir(h ? -1 : 1, 0, 0), 0.12), yaw = this.m.yaw, top = near[1] + 0.018, sole = [Math.sin(yaw), Math.cos(yaw)];
     this.kick = { s: h, at: (t, A) => { const u = t - t0; if (u > 0.60) return null; const x = lerp(A.x, on[0] - back[0] * 0.11 * smooth(0.20, 0.36, u) + sole[0] * 0.02, smooth(0, 0.18, u) * smooth(0.60, 0.40, u)), z = lerp(A.z, on[2] - back[2] * 0.11 * smooth(0.20, 0.36, u) + sole[1] * 0.02, smooth(0, 0.18, u) * smooth(0.60, 0.40, u)), w = smooth(0, 0.18, u) * smooth(0.60, 0.40, u); return { x, z, y: lerp(A.y, top, w) + 0.07 * Math.sin(PI * clamp(u / 0.18, 0, 1)) + 0.05 * Math.sin(PI * clamp((u - 0.40) / 0.20, 0, 1)), yaw: A.yaw, pitch: A.pitch * (1 - w), roll: A.roll * (1 - w) }; } };
-    yield* this.wait(0.16); l.to(() => flat(0), 0.16); this.lean = h ? 0.05 : -0.05; yield* this.wait(0.15); this.clank(0.6, l); this.fire(() => this.spray(mid, 5, 0.9)); this.load.shift(); l.held = 0; const it = { x: q.x, z: q.z, fx: q.fx, fz: q.fz }; this.change(() => { this.world.items.push(it); this.fx.ladders(); }); this.lean = 0;
+    yield* this.wait(0.16); l.to(() => flat(0), 0.16); this.lean = h ? 0.05 : -0.05; yield* this.wait(0.15); this.clank(0.6, l); this.fire(() => this.spray(mid, 5, 0.9)); this.load.shift(); l.held = 0; const it = { x: q.x, z: q.z, fx: q.fx, fz: q.fz, y: q.y, top: q.top, mud: q.mud }; this.change(() => { this.world.items.push(it); this.fx.ladders(); }); this.lean = 0;
   }
   /** The shortest round of all the places, never more than two ladders at a time. */
   round(take, put, end, mixed) {

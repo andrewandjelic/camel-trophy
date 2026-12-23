@@ -235,7 +235,7 @@ export class Ground {
     const w = this.w, n = this.rows = w.ns + EXT, H = this.H = new Float32Array(n * ND * 2), S = this.S = new Uint8Array(n * ND * 4), P = this.P = new Float32Array(n * 8), T = (a, wd, f, t) => { const x = new THREE.DataTexture(a, wd, n, f, t); x.minFilter = x.magFilter = t === THREE.FloatType ? THREE.NearestFilter : THREE.LinearFilter; x.generateMipmaps = false; x.needsUpdate = true; return { value: x }; };
     this.U.tH = T(H, ND, THREE.RGFormat, THREE.FloatType); this.U.tS = T(S, ND, THREE.RGBAFormat, THREE.UnsignedByteType); this.U.tP = T(P, 2, THREE.RGBAFormat, THREE.FloatType);
     for (let i = 0; i < n; i++) { const e = i < EXT ? this.ex : w, k = i < EXT ? i : i - EXT; P.set([e.px[k], e.pz[k], e.tx[k], e.tz[k]], i * 8); }
-    this.level = this.pools(); this.age = new Float64Array(n * 2); this.marks = new Set(); this.pass = 0;
+    this.level = w.pool = this.pools(); this.age = new Float64Array(n * 2); this.marks = new Set(); this.pass = 0;
     const feel = w.deform; w.deform = (s, d, press, dig, width) => { feel.call(w, s, d, press, dig, width); if (width <= 0.3) this.mark(s, d); };      // a tyre has been here: that is all the drawing needs to know
     const g = new THREE.InstancedBufferGeometry(), v = [], id = []; for (let a = 0; a <= 16; a++) for (let b = 0; b <= 16; b++) { v.push(a, b, 0); if (a < 16 && b < 16) { const q = a * 17 + b; id.push(q, q + 17, q + 1, q + 1, q + 17, q + 18); } }
     g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('at', this.at = new THREE.InstancedBufferAttribute(new Float32Array(4 * MOST), 4)); this.at.setUsage(THREE.DynamicDrawUsage); g.setIndex(id);

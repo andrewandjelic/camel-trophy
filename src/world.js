@@ -272,7 +272,7 @@ export class World {
   /** What a wheel or a skid plate finds under it. y is the height of its lowest point: a deck only counts from above. */
   ground(x, z, y, o) {
     const q = this.locate(x, z, TMP), s = q.s, d = q.d;
-    o.s = s; o.d = d; o.deck = 0; o.fixed = false;
+    o.s = s; o.d = d; o.deck = 0; o.fixed = false; o.on = null;
     if (q.far || Math.abs(d) > HALF - 0.4) {
       o.h = this.height(x, z); o.soft = 0.05; o.slick = 0.5; const e = 0.4;
       o.nx = (this.height(x - e, z) - this.height(x + e, z)) / (2 * e); o.nz = (this.height(x, z - e) - this.height(x, z + e)) / (2 * e);
@@ -290,15 +290,39 @@ export class World {
         if (deck > o.h && y > deck - 0.15) { o.h = deck; o.soft = 0; o.deck = 2; o.slick = 0.1; o.nx = -st * tx; o.nz = -st * tz; }
       }
     }
-    for (const m of this.items) {                                          // sand ladders spread the load over the mud
+    for (const m of this.items) {                                          // a sand ladder is a plank from one end to the other, at whatever slope it lies. What mud there is on top of it is soon squeezed away
       const dx = x - m.x, dz = z - m.z, a = dx * m.fx + dz * m.fz, c = dx * m.fz - dz * m.fx;
-      if (Math.abs(a) < 0.85 && Math.abs(c) < 0.24) { o.h -= o.soft * 0.35 - 0.05; o.soft = 0; o.slick = 0.05; o.fixed = true; }
+      if (Math.abs(a) < 0.80 && Math.abs(c) < 0.25) {
+        if (!m.y) this.lay(m); const st = (m.y[1] - m.y[0]) / 1.4, p = (m.y[0] + m.y[1]) / 2 + st * clamp(a, -0.7, 0.7) - 0.05 * smooth(0.60, 0.80, Math.abs(a));
+        o.on = m; o.a = a; o.over = Math.max(0, o.h - p); o.soft = 0.3 * o.over; o.h = p + o.soft; o.slick = 0.05; o.fixed = true; o.nx = -st * m.fx; o.nz = -st * m.fz;
+      }
     }
     const l = 1 / Math.hypot(o.nx, 1, o.nz); o.nx *= l; o.ny = l; o.nz *= l;
     return o;
   }
 
   /** A tyre presses the mud down by `press` metres and slings `dig` metres out from under itself, over its footprint. */
+  /** A sand ladder is laid down: m.y are its two ends. They lie on the mud, or on the soup that stands over it, where one can see them, until a wheel presses them down. The end with a wheel right behind it is shoved in under the tyre, so that it makes a ramp. */
+  lay(m, wheels = [], R = 0.405) {
+    m.top = []; m.mud = []; m.y = [-0.7, 0.7].map((a, i) => {
+      const x = m.x + m.fx * a, z = m.z + m.fz * a, q = this.locate(x, z, {}), out = q.far || Math.abs(q.d) > HALF - 0.4, h = m.top[i] = this.height(x, z) + 0.045, mud = m.mud[i] = out ? 0.05 : this.bil(this.soft, q.s, q.d); let y = this.pool && !out ? Math.max(h, this.bil(this.pool, q.s, q.d) + 0.02 * this.wet + 0.05) : h;
+      for (const W of wheels) if (Math.hypot(W.c[0] - x, W.c[2] - z) < 0.6) y = Math.min(y, W.c[1] - R + 0.05); return Math.max(y, h - mud - 0.03);
+    }); return m;
+  }
+  /** The end of a ladder that a tyre of radius R at x, z has under it, though its hub is not over the ladder yet. e: how far the hub is short of it, h: how low the tyre would sit on it. */
+  rung(x, z, R, o) {
+    o.m = null; for (const m of this.items) {
+      const dx = x - m.x, dz = z - m.z, a = dx * m.fx + dz * m.fz, e = Math.abs(a) - 0.79; if (e < 0 || e > R * 0.96 || Math.abs(dx * m.fz - dz * m.fx) > 0.25) continue;
+      if (!m.y) this.lay(m); const h = m.y[a > 0 ? 1 : 0] - R + Math.sqrt(R * R - e * e); if (!o.m || h > o.h) { o.m = m; o.a = a; o.e = e; o.h = h; o.k = Math.sign(a); }
+    } return o.m;
+  }
+  /** N newtons stand on a ladder, a metres along it: each end goes down until the mud under it carries its share, and stays there. */
+  press(m, a, N, dt) {
+    for (const i of [0, 1]) {
+      const F = N * clamp(0.5 + (i ? a : -a) / 1.4, 0, 1), z = Math.max(0, m.top[i] - m.y[i]), low = m.top[i] - m.mud[i] - 0.03, K = 3.2 * lerp(40000, 25000, this.wet) * lerp(1, 0.3, smooth(0.30, 0.64, m.mud[i])) * (0.5 + 4.2 * z) * z;
+      if (F > K) m.y[i] = Math.max(low, m.y[i] - Math.min(0.8, (F - K) / 9000) * dt);
+    }
+  }
   deform(s, d, press, dig, width) {
     const ci = Math.round(s / DS), cj = Math.round(d / DD + (ND - 1) / 2);
     if (cj < 5 || cj > ND - 6 || ci < 3 || ci > this.ns - 4) return;

@@ -160,7 +160,7 @@ function actions() {
     if (b) a.push(['E', 'Strop this tree, single line', () => hookTree(b, false)], ['F', 'Double the line back through a block (twice the pull)', () => hookTree(b, true)]);
   } else if (c === 'ladder') {
     if (near(L[0], L[2], 1.2) && busy !== 'ladders') a.push(['E', 'Put it back on the rack', () => { S.carry = null; model.setLadders(++S.ladders); noise('ladder', 0.7); }]);
-    else a.push(['E', 'Lay the sand ladder here', () => { const f = [Math.sin(foot.yaw), Math.cos(foot.yaw)]; world.items.push({ x: foot.x + f[0] * 1.1, z: foot.z + f[1] * 1.1, fx: f[0], fz: f[1] }); fx.ladders(); S.carry = null; noise('ladder', 0.9); }]);
+    else a.push(['E', 'Lay the sand ladder here', () => { const f = [Math.sin(foot.yaw), Math.cos(foot.yaw)]; world.items.push(world.lay({ x: foot.x + f[0] * 1.1, z: foot.z + f[1] * 1.1, fx: f[0], fz: f[1] }, T.track ? [] : T.wheel, T.S.R)); fx.ladders(); S.carry = null; noise('ladder', 0.9); }]);
   } else if (c === 'poles') {
     const b = world.bridge, q = world.locate(foot.x, foot.z, {}), end = b.s0 + (b.s1 - b.s0) * b.laid / 6;
     if (q.s > b.s0 - 3 && q.s > end - 3 && q.s < end + 2 && Math.abs(q.d) < 2.6) a.push(['E', 'Lash them across', () => { if (onLogs()) return say('Not with the truck on the logs.', 3); S.carry = null; work('Lashing the poles down', 6, () => { b.laid += 2; ground.setBridge(b.laid, S.poles); noise('lash', 0.9); say(b.laid === 6 ? 'That will hold. Dead straight, and slowly.' : `${b.laid / 2} of 3 done. The next load goes further out.`, 5); }); }]);
@@ -203,7 +203,7 @@ function ladders() {
   if (pos.s > 575 && pos.s < 596 && world.bridge.laid < 6) return cut(() => { S.clock += 150; if (S.task) S.task.t += 150; world.bridge.laid = 6; S.poles = 0; S.carry = null; ground.setBridge(6, 0); }, 'The convoy crew carries the poles. It takes them two and a half minutes.');
   if (world.items.length) { const had = [...world.items]; return job('Your co-driver is collecting the sand ladders', crew.start('collect'), () => { for (const q of had) { const i = world.items.indexOf(q); if (i >= 0) { world.items.splice(i, 1); S.ladders = Math.min(4, S.ladders + 1); } } fx.ladders(); model.setLadders(S.ladders); }, 'ladders'); }
   if (!S.ladders) return;
-  job('Your co-driver is laying the sand ladders', crew.start('spread'), () => { for (const { x, z, fx, fz } of truck.beds()) { if (!S.ladders) break; world.items.push({ x, z, fx, fz }); S.ladders--; } fx.ladders(); model.setLadders(S.ladders); say('Ladders are down. Gently on to them.'); }, 'ladders');
+  job('Your co-driver is laying the sand ladders', crew.start('spread'), () => { for (const q of truck.beds()) { if (!S.ladders) break; world.items.push(q); S.ladders--; } fx.ladders(); model.setLadders(S.ladders); say('Ladders are down. Gently on to them.'); }, 'ladders');
 }
 function cut(fn, text = '') { const m = S.mode; S.mode = 'cut'; $('fade').textContent = text; $('fade').classList.add('on'); setTimeout(() => { fn(); setTimeout(() => { S.mode = m === 'cut' ? 'drive' : m; $('fade').classList.remove('on'); }, text ? 1700 : 300); }, 550); }
 function recover() {                                                          // the convoy's support truck puts you back on the track, for a price
@@ -458,7 +458,7 @@ function frame(dt) {
   camera(real); aim(); world.locate(cam.position.x, cam.position.z, camP); const cs = camP.far ? pos.s : camP.s; ground.U.uTruck.value[0].set(T.p[0], T.p[2], T.R[2], T.R[8]); ground.U.uTruck.value[1].set(ned.p[0], ned.p[2], ned.R[2], ned.R[8]); const sight = 1.8 / S.day.d; ground.update(cs, dt, cam.position, sight); ground.strew(cam.position, cs, T); jungle.update(cam, cs, dt, S.day.gust, T.p, shade(), sight);      // sight: past it, the haze leaves 4 parts in 100
   for (const c of convoy) { const p = c.t.p, q = c.root.position; if (p[0] !== q.x || p[1] !== q.y || p[2] !== q.z) { c.t.moved = true; c.update(c.t, 0.4); } }      // somebody ran into it
   for (const c of convoy) c.root.visible = Math.abs(c.s - cs) < 130; nedModel.root.visible = Math.abs(ROUTE.rescue - cs) < 130; for (const c of [model, ...convoy, nedModel]) c.near.visible = c.root.position.distanceToSquared(cam.position) < 1600;      // forty metres off, a shock absorber is one pixel wide
-  if (play && S.mode !== 'menu') { fx.truck(T, dt, world.wet); cables(); } if (play && (S.mode !== 'menu' || T.track)) crew.draw(); fx.update(play ? dt : 0, cam, world.wet, S.day.rain, scene.fog);
+  if (play && S.mode !== 'menu') { fx.truck(T, dt, world.wet); cables(); if (world.items.length) fx.ladders(); } if (play && (S.mode !== 'menu' || T.track)) crew.draw(); fx.update(play ? dt : 0, cam, world.wet, S.day.rain, scene.fog);
   hud(real); listen(real); finish.material.uniforms.T.value = (finish.material.uniforms.T.value + dt) % 7; renderer.setRenderTarget(rt); renderer.render(scene, cam); S.tris = renderer.info.render.triangles; S.calls = renderer.info.render.calls; renderer.setRenderTarget(null); finish.render(renderer);
 }
 const camP = {};

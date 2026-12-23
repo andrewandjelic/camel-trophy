@@ -239,10 +239,12 @@ export class Truck {
       W.steer = st; const cs = Math.cos(st), sn = Math.sin(st);
       const hx = fwd[0] * cs + left[0] * sn, hy = fwd[1] * cs + left[1] * sn, hz = fwd[2] * cs + left[2] * sn;
       const Rw = lerp(S.R, 0.11, smooth(0.6, 0.98, Math.abs(left[1]))), g = w.ground(c[0], c[2], c[1] - Rw, W.g);        // a wheel on its side is only as tall as it is wide
-      // a step ahead of or behind the hub lifts the tyre before the hub reaches it
+      // a step ahead of or behind the hub lifts the tyre before the hub reaches it. While it stands on a sand ladder, the mud beyond the ladder's end is no step: only what is firm under it
       let hB = g.h, soft = g.soft, ex = 0;
-      for (const q of [-0.27, 0.27]) { const o = w.ground(c[0] + hx * q, c[2] + hz * q, c[1] - Rw, GT), e = o.h - 0.103; if (e > hB) { hB = e; soft = o.soft; ex = q; } }
+      for (const q of [-0.27, 0.27]) { const o = w.ground(c[0] + hx * q, c[2] + hz * q, c[1] - Rw, GT), e = o.h - 0.103 - (g.on && !o.on ? o.soft : 0); if (e > hB) { hB = e; soft = o.soft; ex = q; } }
       let nx = lerp(g.nx, ex ? -hx * Math.sign(ex) * 0.55 : g.nx, ex ? 0.6 : 0), nz = lerp(g.nz, ex ? -hz * Math.sign(ex) * 0.55 : g.nz, ex ? 0.6 : 0), ny = Math.sqrt(Math.max(0.05, 1 - nx * nx - nz * nz));
+      // the end of a sand ladder under the tyre: firm, as far as the mud holds the ladder up, with whatever mud is above it
+      const rung = w.items.length && !g.on && w.rung(c[0], c[2], Rw, RUNG) && RUNG.h > hB - soft ? RUNG : null; if (rung) { soft = Math.max(0, hB - rung.h); hB = Math.max(hB, rung.h); }
       let gap = (c[1] - hB) * ny - Rw, top = null;                          // < 0: the tyre is in the ground
       // speed of the hub over the ground
       const wx = om[1] * r[2] - om[2] * r[1], wy = om[2] * r[0] - om[0] * r[2] + a.vy + sx * a.va, wz = om[0] * r[1] - om[1] * r[0];
@@ -262,6 +264,7 @@ export class Truck {
       { const mm = Rw < S.R - 0.03 ? 0 : Math.min(0.12, firm + 0.4 * Nm / S.tyreK); W.flat += (mm - W.flat) * ease; W.hit[0] += (nx - W.hit[0]) * ease; W.hit[1] += (ny - W.hit[1]) * ease; W.hit[2] += (nz - W.hit[2]) * ease; }
       let Nn = Math.max(0, Nm + Nf - vn * (firm > 0 ? S.tyreC + 1600 : 2600 * clamp(inMud / 0.04, 0, 1)));
       Nn = Math.min(Nn, 60000); W.N = Nn; const share = Nf / (Nm + Nf + 1);
+      if (rung) { const e = rung.k * rung.e / Rw, m = rung.m; nx = lerp(nx, m.fx * e, share); nz = lerp(nz, m.fz * e, share); ny = Math.sqrt(Math.max(0.05, 1 - nx * nx - nz * nz)); }      // the weight on that end pushes the tyre back, away from it
       // directions along the ground
       const hn = hx * nx + hy * ny + hz * nz; let fx = hx - hn * nx, fy = hy - hn * ny, fz = hz - hn * nz; const fl = 1 / Math.hypot(fx, fy, fz); fx *= fl; fy *= fl; fz *= fl;
       const lx = ny * fz - nz * fy, ly = nz * fx - nx * fz, lz = nx * fy - ny * fx;                    // n x f = left
@@ -270,7 +273,9 @@ export class Truck {
       // grip. Treads fill with clay and lose their bite; spinning them fast throws it off again
       const clay = g.slick * (0.35 + 0.65 * wet);
       const muFirm = g.deck === 1 ? lerp(0.55, 0.3, wet) : g.fixed ? 0.78 : lerp(0.76, 0.42, clay), muMud = lerp(0.54, 0.42, wet);
-      const mu = (lerp(muMud, muFirm, share) * (1 - 0.24 * W.clog * (g.fixed ? 0.4 : 1))) * (1 - 0.12 * clamp(W.wade, 0, 1)) * (1 - 0.13 * share * clamp(Nn / rest - 1, -0.6, 1.4));      // a tyre with twice the load grips less than twice as well: that is what makes the more heavily loaded end run wide first
+      const mu = (lerp(muMud, g.on ? 1.02 : rung ? 1.3 : muFirm, share) * (1 - 0.24 * W.clog * (g.fixed ? 0.4 : 1))) * (1 - 0.12 * clamp(W.wade, 0, 1)) * (1 - 0.13 * share * clamp(Nn / rest - 1, -0.6, 1.4));      // a tyre with twice the load grips less than twice as well: that is what makes the more heavily loaded end run wide first
+      // a sand ladder: the lugs hook into its rungs, and best of all over its edge. Her weight presses that end down into the mud
+      if (g.on || rung) { w.press(g.on || rung.m, rung ? rung.a : g.a, Nf, dt); if (g.on && g.over > 0.01) w.deform(g.s, g.d, Math.min(g.over, 0.6 * dt), 0, 0.22); }
       W.clog = clamp(W.clog + dt * ((inMud > 0.03 ? 0.25 : 0.02) * (0.3 + wet) * Math.min(1, Math.abs(W.om) * 0.4) * (1 - W.clog) - (0.05 * Math.max(0, Math.abs(W.om) - 16) + 0.5 * W.wade * Math.min(1, Math.abs(W.om) * 0.2) + (g.soft < 0.03 ? 0.04 : 0)) * W.clog), 0, 1);
       // the carcass: a spring between rim and tread that winds up, then lets go
       const K = 26 * Nn * (1 - 0.3 * clamp(Nn / rest - 1, -0.8, 1.2)) + 20000, relax = Math.exp(-dt * Math.abs(W.om * Re) / 0.32);
@@ -505,7 +510,7 @@ export class Truck {
   /** Where the four sand ladders go, the way she means to drive: one before each wheel, or two in a row before each belt. */
   beds() {
     const l = Math.hypot(this.R[2], this.R[8]), fx = this.R[2] / l, fz = this.R[8] / l, k = this.gear < 0 ? -1 : 1;
-    return this.wheel.map((W, i) => { const c = this.track ? this.wheel[(k > 0 ? 0 : 2) + (i & 1)].c : W.c, a = (0.95 + (this.track ? 1.42 * (i >> 1) : 0)) * k; return { x: c[0] + fx * a, z: c[2] + fz * a, fx, fz, k, side: W.side }; });
+    return this.wheel.map((W, i) => { const c = this.track ? this.wheel[(k > 0 ? 0 : 2) + (i & 1)].c : W.c, a = (0.95 + (this.track ? 1.42 * (i >> 1) : 0)) * k; return this.w.lay({ x: c[0] + fx * a, z: c[2] + fz * a, fx, fz, k, side: W.side }, this.track ? [] : this.wheel, this.S.R); });
   }
   fairlead() { return this.point(this.S.lead); }
   anchor() { const t = this.lineSet.target; return t.truck ? t.truck.point(t.r) : [t.x, t.y, t.z]; }
@@ -529,5 +534,5 @@ export class Truck {
   }
 }
 
-const ROUTE_RIVER = ROUTE.river, TB = v3(), RB = v3(), GT = {}, LQ = {}, LOGS = [];
+const ROUTE_RIVER = ROUTE.river, TB = v3(), RB = v3(), GT = {}, RUNG = {}, LQ = {}, LOGS = [];
 

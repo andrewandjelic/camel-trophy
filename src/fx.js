@@ -95,10 +95,10 @@ export class Fx {
 
   /** Every copy of a sand ladder takes the metal of the ones on this truck's rack. */
   metal(ladder, others) { this.ladder = ladder; for (const m of [...this.flat, ...others]) m.children.forEach((c, i) => { c.material = ladder.children[i].material; }); }
-  /** Sand ladders on the ground follow world.items, tilted with the mud they lie on. */
+  /** Sand ladders on the ground follow world.items, tilted with the mud they lie on, and pressed into it. */
   ladders() {
     const L = this.w.items; while (this.flat.length < L.length) { const m = this.ladder.clone(); m.visible = true; this.scene.add(m); this.flat.push(m); }
-    this.flat.forEach((m, i) => { const q = L[i]; m.visible = !!q; if (!q) return; const h = (a) => this.w.height(q.x + q.fx * a, q.z + q.fz * a), a = h(0.7), b = h(-0.7), f = V(q.fx * 1.4, a - b, q.fz * 1.4).normalize(), s = V(q.fz, 0, -q.fx), u = f.clone().cross(s); m.matrixAutoUpdate = false; m.matrix.makeBasis(s, u, f).setPosition(q.x, (a + b) / 2 + 0.035, q.z); });
+    this.flat.forEach((m, i) => { const q = L[i]; m.visible = !!q; if (!q) return; if (!q.y) this.w.lay(q); const [b, a] = q.y, f = V(q.fx * 1.4, a - b, q.fz * 1.4).normalize(), s = V(q.fz, 0, -q.fx), u = f.clone().cross(s); m.matrixAutoUpdate = false; m.matrix.makeBasis(s, u, f).setPosition(q.x, (a + b) / 2 - 0.01, q.z); });
   }
 
   // ---------- a truck throwing things about ----------
