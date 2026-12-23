@@ -57,8 +57,8 @@ else running. The M2 needs about 18, 16, 12 and 15.
 | `mud-spray` | Lumps of mud hit the wheel wells and the flaps (`FLAPS` in `body.js`) and fly 2 m high at most | Done, in `all-together` |
 | `free-roam` | A second map, a clearing to play in: `#trial` in the address, a button on the menu | Done, in `all-together` |
 | `pause-and-finish` | The camera goes round her while paused; slow motion over the finish line | Done, in `all-together` |
-| `steam-deck` | `vehicles` as it was on the morning of 23 December, plus gamepads and the Steam Deck | On itch.io (build 2026.12.23.7). Contained in `vehicles` |
-| `vehicles` | Everything: a choice of trucks, damage, a co-driver who hangs out on the side, a bog, river, ladders and gates that behave, two hidden vehicles, gamepads (3.3b to 3.3h) | **The newest version, start here** |
+| `steam-deck` | `vehicles` as it was on the morning of 23 December, plus gamepads and the Steam Deck | Was on itch.io as build 2026.12.23.7. Contained in `vehicles` |
+| `vehicles` | Everything: a choice of trucks, damage, a co-driver who hangs out on the side, a bog, river, ladders and gates that behave, two hidden vehicles, gamepads (3.3b to 3.3i) | On itch.io as build 2026.12.23.8. **The newest version, start here** |
 | `better-graphics` | More picture quality at the same speed, light worked out once instead of every frame | Being built on the Mac |
 | `ink-notebook-ui` | The interface as an ink-drawn field notebook, faint until the mouse is over it | Being built on the Mac |
 
@@ -134,7 +134,8 @@ The last climb with the test driver (22 December 2026): 110 up in 15 of 17 runs,
   only makes her lean 10 degrees, up to 65 km/h, the fastest that was tried; an abrupt left-right can still roll her from 55. Banks and ledges still do, as in the films of the event. The centre of gravity stayed where it was (0.87 m). What changed: stiffer against roll, real roll centres (`link`), 14 % less grip
   sideways than lengthways on dirt (`side`), less extra grip for a heavily loaded tyre, and a driver who gives her no more lock than the front tyres can use (`hands.js`). Measured on a real
   110: Cronje and Els, Journal of Terramechanics 47, 2010. On her side the shoulders of the tyres dig in (`side` in `step()`), or the Dutch truck slides along instead of coming up.
-- **The bog** gets deeper and thinner for its first 34 m (`mire()` in `world.js`). Speed takes her further in, never through: 8 km/h to about metre 362, 40 to 378, 80 to 395. Only the hidden vehicles cross it.
+- **The bog** gets deeper and thinner for its first 34 m (`mire()` in `world.js`), and the soup in the middle slows her down (`thin` in `step()`). Speed takes her further in, never through: the three trucks stick at metre 385 to 390. The
+  cable gets them out in about 8 of 9 tries, two or three trees, two minutes. Do not make deep mud carry less than it does: then the wheels in the middle sink, those on the firm edge do not, and she rolls over on the cable. The tank crosses, the Wildcat from 57 km/h on.
 - **Sand ladders** are planks with two ends (`lay`, `rung`, `press` in `world.js`). The tyre finds the edge before its hub is over it, bites there, and her weight presses that end down. Before, a sunk wheel got
   nothing from a ladder until its hub had passed the edge.
 - **Ladders get dirty and never get lost.** `truck.caked` is the mud on them: it grows while they lie on the ground, fast when a wheel stands on one, and stays for the day (`caked()` in `defender.js`; those
@@ -147,7 +148,7 @@ The last climb with the test driver (22 December 2026): 110 up in 15 of 17 runs,
 ### 3.3e The co-driver outside
 
 - `J`, or L1 without a cable: he climbs on to the front wing on her high side and hangs out (`perch`, `flank` in `crew.js`, `balance()` in `vehicle.js`). 85 kg at 1 m are worth about two degrees of slope, no more.
-  Stuck and on the throttle, he swings in time and the mud holds her wheels less (`LOOSE`, ASSUMED): 5 to 10 m where she is lightly stuck, half a metre in the deep part.
+  Stuck and on the throttle, he swings in time and the mud holds her wheels less (`LOOSE`, ASSUMED): 10 to 24 m in 12 seconds, and in a minute and a half through the whole bog, without the winch. The owner knows and wants it so: rocking and winching both get you through.
 - Orders (`ORDERS` in `main.js`) are done one after the other, and you can give them on foot too. While he works you may take the hook, winch, dig or carry; only your own jobs hold you.
 
 ### 3.3f Damage
@@ -171,6 +172,19 @@ The old code of ten keys on the start menu (up, up, down, down, left, right, lef
 - `deck.js` is for a Deck that sends keys and mouse clicks instead: that is what it does until somebody switches it over. Triggers are the mouse buttons there, the stick is the arrow keys, the rest are buttons on the screen.
 - Browsers show a gamepad only after a press on it. Chrome from Flathub needs one permission before it sees any: `flatpak --user override --filesystem=/run/udev:ro com.google.Chrome`.
 - Tried with pretended ones only, and by one player on a real Deck, whose reports led to `deck.js`.
+
+### 3.3i What a check by nine testers turned up (23 December)
+
+They played and read everything before build .8. What was wrong is fixed; this is how it works now.
+
+- **Off the trail.** All trees are solid, also deep in the forest (`deep` in `jungle.js`: no cable goes there from the trail). From 36 m to the side the game says so, at 58 m the support crew turns her round, and in a special task every
+  metre more than 14 m off the route costs 1.5 points. Before, she could drive round a task and get full points, and far out the game lost her place and set her back to metre 4.
+- **`tidy()`** puts everything back before she is moved: cable, strop, hook, ladders, poles, the co-driver. Whatever moves the truck to another place must call it.
+- **The Dutch truck.** Too close, and she is dragged to him instead of pulling him up. `clear` in `KINDS` is the distance each vehicle needs; the Wildcat (`light`) needs ladders under her wheels as well. He is worked out wherever she is near him (`nedOff()`), not only at the rescue.
+- **The bridge.** Ladders laid on it lie on the poles (`deck()` in `world.js`). There is no room to get out on it: `onBridge()` refuses his orders. He crosses the gully only on the bridge (the boxes from `GULLY` in `web()`), and waits at its end while she stands on it.
+- **The way back to her.** He gets in while she creeps along (up to 1.2 m/s) and keeps 4 m away when she lies on her side. `tree` and `bestTree()` pass over a tree that stands right beside another.
+- **Steam Deck.** Its right trigger arrives as a mouse button. A pointer that jumps to a new place and presses within 150 ms is a finger; one that lies still or came in small steps is the trigger (`deck.js`).
+- **Keys that are still held** when a menu or the result sheet opens do nothing until they are pressed again.
 
 ### 3.4 Sound (`mud-and-water-sound`)
 
