@@ -2,9 +2,9 @@
 import assert from 'assert'; import { open } from './cdp.mjs';
 const c = await open(`http://localhost:${process.argv[2] || 8093}/`, { w: 640, h: 400 });
 /** Runs steps in the page without a frame in between, and gives back what the winch did after each: 'T+' presses, 'T-' lets go, a number lets time pass. */
-const play = async (steps, m = 20) => JSON.parse(await c.ev(`(() => { const T = G.truck, S = G.S, R = [], p = document.getElementById('prompt'), C = { T: 'KeyT', G: 'KeyG', S: 'KeyS', _: 'Space' };
+const play = async (steps, m = 20) => JSON.parse(await c.ev(`(async () => { const T = G.truck, S = G.S, R = [], p = document.getElementById('prompt'), C = { T: 'KeyT', G: 'KeyG', S: 'KeyS', _: 'Space' };
   S.mute = true; G.key.clear(); window.P.buttons[5].pressed = false; G.begin(1); T.place(200, 0); G.run(1.2); const a = G.world.at(200 + 2.2 + ${m}, 0); T.hook({ x: a.x, y: G.world.height(a.x, a.z) + 0.6, z: a.z });
-  for (const q of ${JSON.stringify(steps)}) { if (typeof q === 'number') G.run(q); else if (q.length === 2 && C[q[0]]) q[1] === '+' ? G.key.add(C[q[0]]) : G.key.delete(C[q[0]]); else eval(q); if (typeof q === 'number') R.push(T.winch.power); }
+  for (const q of ${JSON.stringify(steps)}) { if (typeof q === 'number') G.run(q); else if (q.length === 2 && C[q[0]]) q[1] === '+' ? G.key.add(C[q[0]]) : G.key.delete(C[q[0]]); else { eval(q); S.stop = true; await new Promise((r) => setTimeout(r, 50)); S.stop = false; /* the pad is read every 16 ms of real time */ } if (typeof q === 'number') R.push(T.winch.power); }
   for (let i = 0; i < 8; i++) G.draw();      // the display is refreshed ten times a second
   return JSON.stringify({ R, out: T.winch.out, len: T.lineSet ? T.lineLen() : 0, say: document.getElementById('say').textContent, prompt: p.textContent, mode: S.mode }); })()`));
 const is = (name, r, want) => { assert.deepEqual(r.R, want, `${name}: ${JSON.stringify(r)}`); console.log('ok  ', name); }, twice = (k) => [`${k}+`, 0.1, `${k}-`, 0.1, `${k}+`, 0.1, `${k}-`, 0.6], TWICE = [1, 0, 1, 1];

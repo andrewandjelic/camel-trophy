@@ -6,6 +6,7 @@ import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { World, ROUTE, RIVER, TRIAL, clamp, lerp, smooth } from './world.js';
 import { Truck, SPEC, KINDS, leverRpm, inside } from './vehicle.js';
 import { Scimitar } from './scimitar.js'; import { Defender, viewOf, canvas, badge } from './defender.js';
+import { gamepad, pad, padName } from './pad.js';
 import { Ground, CLOUD, SUNLIT } from './ground.js';
 import { Jungle } from './jungle.js';
 import { Fx } from './fx.js'; import { hands } from './hands.js'; import { Sound, recording } from './sound.js'; import { hear, from } from './hear.js'; import { Crew } from './crew.js'; import { Loose, names } from './loose.js'; import { Gun } from './gun.js';
@@ -39,7 +40,7 @@ const STAGES = [
   { id: 'bog', n: 2, from: 334, to: 428, at: 322, par: 200, name: 'The bog', brief: 'Forty metres of mud, and deeper with every metre. Speed takes you further in, but not through. When she stops digging and starts sinking, put a cable on a tree.' },
   { id: 'bridge', n: 3, from: 556, to: 612, at: 545, par: 300, name: 'The log bridge', brief: 'Four trunks over a five-metre gully, and gaps a wheel drops straight through. Carry poles from the pile on the left and lash them across.' },
   { id: 'side', n: 4, from: 684, to: 800, at: 672, par: 95, name: 'The side slope', brief: 'Six gates across a fifteen-degree bank. She slips downhill all the way, so aim a little above the middle of each. Every pole you touch costs ten points. If she starts to go over, steer down the hill.' },
-  { id: 'river', n: 5, from: 866, to: 934, at: 852, par: 95, name: 'The river crossing', brief: 'Walk it first if you want to know the depth. Low first, walking pace, and keep the bow wave in front of you. The current pushes to the right: steer against it.' },
+  { id: 'river', n: 5, from: 866, to: 934, at: 852, par: 95, name: 'The river crossing', brief: 'Walk it first if you want to know the depth. Low range, walking pace, and keep the bow wave in front of you. The current pushes to the right: steer against it.' },
   { id: 'rescue', spirit: 1, from: 984, to: 1034, at: 972, par: 210, name: 'Truck over', brief: 'The Dutch are on their side across the track. Run your cable to the high side of their roof cage and pull them back on to their wheels.' },
   { id: 'climb', n: 6, from: 1088, to: 1198, at: 1078, par: 390, name: 'The escarpment', brief: 'Twenty-three degrees of wet clay with two steps in it. Take a run, then winch what is left.' },
   { id: 'camp', from: 1198, to: 1e9, at: 1208, name: 'The last mile', brief: 'Camp is over the rise. Bring her in.' },
@@ -48,7 +49,7 @@ const GATES = [[702, 0], [716, -0.25], [731, -0.1], [746, -0.3], [760, -0.05], [
 const KEYS = { KeyE: 'E', KeyF: 'F', KeyR: 'R', KeyQ: 'Q', KeyT: 'T', KeyG: 'G', KeyB: 'B' };
 
 // ---------- renderer: the scene goes to a high-range picture, then through one finishing pass ----------
-const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: false, powerPreference: 'high-performance' });
+let renderer; try { renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: false, powerPreference: 'high-performance' }); } catch (e) { $('what').textContent = 'This browser cannot draw in 3D at the moment. Switch on graphics acceleration in its settings, under System, and start it again.'; throw e; }
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 THREE.ShaderChunk.opaque_fragment = 'outgoingLight = min(outgoingLight, vec3(8.));\n' + THREE.ShaderChunk.opaque_fragment;      // a headlight mirrored in water is thousands of times white, and the glow pass would smear it into boxes
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(50, 1, 0.08, 6000); scene.fog = new THREE.FogExp2('#888', 0.01);
@@ -78,12 +79,15 @@ addEventListener('resize', () => { S.still = 0; resize(); });
 function adapt(dt) {                                                          // drop resolution before dropping frames
   frames.sum += dt; if (++frames.n < 45) return; const f = frames.sum / frames.n; frames.sum = frames.n = 0; frames.hold--;      // one long stall is not a slow computer
   if (f > 0.0195 && f > frames.cap * 1.12 && scale > 0.55) {
-    if (scale === 1) frames.from = f; frames.hold = 130; scale = Math.max(0.55, scale * 0.9); if (scale < 0.7 && f > frames.from * 0.93) { frames.cap = f; scale = 1; } resize();      // half the pixels and no faster: it is not the picture. Browsers draw 30 a second to save the battery, some monitors 50
+    if (scale === 1) frames.from = f; frames.hold = 130; scale = Math.max(0.55, scale * 0.9); if (scale < 0.85) coarse(); if (scale < 0.56 && f > frames.from * 0.93) { frames.cap = f; scale = 1; } resize();      // a third of the pixels and no faster: it is not the picture. (Not sooner: a browser that waits for the screen shows 24 and 32 ms alike as two of its beats.) Browsers draw 30 a second to save the battery, some monitors 50
   } else if (f < 0.0172 && scale < 1 && frames.hold < 0) { scale = Math.min(1, scale * 1.08); frames.hold = 12; resize(); }
 }
 
 const sun = new THREE.DirectionalLight('#fff', 4), sky = new THREE.HemisphereLight('#dfe8f0', '#5b4028', 1.2), beam = new THREE.SpotLight('#ffe9c2', 0, 70, 0.62, 0.65, 1.6); scene.add(sun, sun.target, sky, beam, beam.target);
-const SHADE = 24, MAP = 3072; sun.castShadow = true; sun.shadow.mapSize.set(MAP, MAP); Object.assign(sun.shadow.camera, { left: -SHADE, right: SHADE, top: SHADE, bottom: -SHADE, near: 1, far: 110 }); sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.035;      // SHADE: half the width of the square that has real shadows
+const SHADE = 24; let MAP = 3072; sun.castShadow = true; sun.shadow.mapSize.set(MAP, MAP); Object.assign(sun.shadow.camera, { left: -SHADE, right: SHADE, top: SHADE, bottom: -SHADE, near: 1, far: 110 }); sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.035;      // SHADE: half the width of the square that has real shadows
+/** Coarser shadows, for a graphics chip like the one in a Steam Deck: they take half of its time. Not back again, or the edges would jump. */
+function coarse() { if (MAP < 3072) return; const s = sun.shadow; MAP = 1536; s.mapSize.set(MAP, MAP); s.normalBias = 0.06; s.map?.dispose(); s.map = null; }
+{ const gl = renderer.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'); if (/vangogh|sephiroth|Custom GPU 0(405|932)/i.test(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER))) coarse(); }      // a Steam Deck, the first one or the OLED: no need to find out
 const sunDir = V(0, 1, 0);
 
 // ---------- game state ----------
@@ -131,13 +135,16 @@ function capture() {                                                          //
 const shiny = [];
 
 // ---------- the crew: what there is to do on foot ----------
-const say = (t, len = 5.5) => { $('say').textContent = t; $('say').classList.add('on'); S.sayT = len; };
+/** What a key is called: its own name, or that of the button on the pad that does the same. */
+const label = (k) => (S.pad ? padName(k, S.mode === 'foot') : k);
+/** A line at the bottom. [T] in it is a key. */
+const said = (t) => t.replace(/\[(.+?)\]/g, (_, k) => label(k)), say = (t, len = 5.5) => { $('say').textContent = said(t); $('say').classList.add('on'); S.sayT = len; };
 const near = (x, z, r) => Math.hypot(foot.x - x, foot.z - z) < r, body = (t, x, y, z) => t.on(x, y, z);
 const NOSE = 2.35, HOOKNED = [0.72, 1.80 - SPEC.cg, -0.1];
 function tension() { return truck.lineSet ? truck.winch.tension : 0; }
 /** From closer than this the cable only drags at her, or she comes down on the bonnet. */
 function close() { if (Math.hypot(ned.p[0] - truck.p[0], ned.p[2] - truck.p[2]) > 5) return false; say('Too close to pull her over. Back up a length first.', 4); return true; }
-function slack() { if (tension() > 900) { say('There is weight on the cable. Pay some out first (G).', 3); return false; } return true; }
+function slack() { if (tension() > 900) { say('There is weight on the cable. Pay some out first ([G]).', 3); return false; } return true; }
 function unhook() { truck.unhook(); fx.clearGear(); fx.lines.forEach((l) => { l.visible = false; }); S.tree = null; noise('clank', 0.6, truck.fairlead()); }
 function hookTree(t, double) {
   const from = truck.fairlead(), e = fx.strop(t, from, double); if (Math.hypot(e.x - from[0], e.z - from[2]) * (double ? 2 : 1) > LINE - 0.6) { fx.clearGear(); say(double ? 'Not enough cable to double it back. Take it single.' : 'The cable does not reach that far.', 4); return false; }
@@ -192,14 +199,14 @@ function bestTree() {
 function coDriver() {
   if (Math.abs(truck.speed) > 0.5) return say('Stop first.', 2);
   if (S.carry === 'hook') return say('You have the hook in your hand.', 3); if (truck.lineSet) { if (slack()) job('Your co-driver is bringing the cable in', crew.start('stow', unhook), unhook, 'hook'); return; }
-  if (!S.saved && Math.hypot(ned.p[0] - truck.p[0], ned.p[2] - truck.p[2]) < 24 && pos.s < ROUTE.rescue) return close() || job('Your co-driver is taking the hook to the Dutch truck', crew.start('dutch', HOOKNED), () => { if (!truck.hook({ truck: ned, r: HOOKNED }, 1)) { truck.unhook(); say('Closer. The cable does not reach.', 4); } else { noise('clank', 0.9, ned.p); say('Hooked on. Hold T and pull steadily.'); } }, 'hook');
+  if (!S.saved && Math.hypot(ned.p[0] - truck.p[0], ned.p[2] - truck.p[2]) < 24 && pos.s < ROUTE.rescue) return close() || job('Your co-driver is taking the hook to the Dutch truck', crew.start('dutch', HOOKNED), () => { if (!truck.hook({ truck: ned, r: HOOKNED }, 1)) { truck.unhook(); say('Closer. The cable does not reach.', 4); } else { noise('clank', 0.9, ned.p); say('Hooked on. Hold [T] and pull steadily.'); } }, 'hook');
   const t = bestTree(); if (!t) return say('Nothing to winch from here. Try a few metres further on.', 4);
-  const L = Math.hypot(t.x - truck.p[0], t.z - truck.p[2]) - 2.6; job(`Your co-driver is running the cable to a tree ${Math.round(L)} m ahead`, crew.start('cable', { t, double: L * 2 < LINE - 1.5 }), () => { S.tried = { t, s: pos.s }; if (hookTree(t, L * 2 < LINE - 1.5) || hookTree(t, false)) say('Cable is on. Hold T to winch in, or tap it twice.'); }, 'hook');
+  const L = Math.hypot(t.x - truck.p[0], t.z - truck.p[2]) - 2.6; job(`Your co-driver is running the cable to a tree ${Math.round(L)} m ahead`, crew.start('cable', { t, double: L * 2 < LINE - 1.5 }), () => { S.tried = { t, s: pos.s }; if (hookTree(t, L * 2 < LINE - 1.5) || hookTree(t, false)) say('Cable is on. Hold [T] to winch in, or tap it twice.'); }, 'hook');
 }
 const onLogs = () => truck.wheel.some((W) => { const q = world.locate(W.c[0], W.c[2], {}); return q.s > world.bridge.s0 + 0.3 && q.s < world.bridge.s1 - 0.3; });
 function ladders() {
   if (Math.abs(truck.speed) > 0.5) return say('Stop first.', 2);
-  if (world.bridge.laid < 6 && onLogs()) return say('Get her off the logs first. Q runs the cable out, or hold R for the crew.', 4);
+  if (world.bridge.laid < 6 && onLogs()) return say('Get her off the logs first. [Q] runs the cable out, or hold [R] for the crew.', 4);
   if (pos.s > 575 && pos.s < 596 && world.bridge.laid < 6) return cut(() => { S.clock += 150; if (S.task) S.task.t += 150; world.bridge.laid = 6; S.poles = 0; S.carry = null; ground.setBridge(6, 0); }, 'The convoy crew carries the poles. It takes them two and a half minutes.');
   if (world.items.length) { const had = [...world.items]; return job('Your co-driver is collecting the sand ladders', crew.start('collect'), () => { for (const q of had) { const i = world.items.indexOf(q); if (i >= 0) { world.items.splice(i, 1); S.ladders = Math.min(4, S.ladders + 1); } } fx.ladders(); model.setLadders(S.ladders); }, 'ladders'); }
   if (!S.ladders) return;
@@ -212,22 +219,22 @@ function recover() {                                                          //
 
 // ---------- driving ----------
 /** The winch switch: in (1), out (-1) or nothing. It works while T or G is held. Two quick taps, or holding on for a second, and it keeps running until the next press. */
-function winding(dt, pad, brake) {
+function winding(dt, brake) {
   const W = S.wind, T = truck, was = W.run, can = T.lineSet && (S.mode === 'drive' || (S.mode === 'foot' && near(T.p[0], T.p[2], 7)));
-  const hand = !can ? 0 : key.has('KeyT') || pad?.buttons[5]?.pressed ? 1 : key.has('KeyG') || pad?.buttons[4]?.pressed ? -1 : 0; W.t += dt; if (!hand) W.off = false;
+  const hand = !can ? 0 : key.has('KeyT') ? 1 : key.has('KeyG') ? -1 : 0; W.t += dt; if (!hand) W.off = false;
   if (hand && hand !== W.hand) { const twice = !W.run && hand === W.last && W.t < 0.4; W.off = hand === W.run; W.last = W.off ? 0 : hand; W.run = twice ? hand : 0; W.t = 0; }
   else if (hand && !W.off && W.t > 1) W.run = hand;
   if (W.run && (!can || brake || (W.run > 0 ? T.lineLen() < 1.5 : T.winch.out > LINE - 0.1))) { W.run = 0; W.off = true; }      // let go: on the brake, too far away, or no more cable to move
-  if (W.run && !was) say(W.run > 0 ? 'Winch running. Tap T to stop.' : 'Paying out. Tap G to stop.', 3.5); W.hand = hand; return W.run || (W.off ? 0 : hand);
+  if (W.run && !was) say(W.run > 0 ? 'Winch running. Tap [T] to stop.' : 'Paying out. Tap [G] to stop.', 3.5); W.hand = hand; return W.run || (W.off ? 0 : hand);
 }
 function drive(dt) {
-  const T = truck, i = T.input, pad = navigator.getGamepads?.()[0], on = S.mode === 'drive', K = (...c) => on && c.some((q) => key.has(q)); let up = K('KeyW', 'ArrowUp') ? 1 : 0, dn = K('KeyS', 'ArrowDown') ? 1 : 0, st = (K('KeyA', 'ArrowLeft') ? 1 : 0) - (K('KeyD', 'ArrowRight') ? 1 : 0), an = false;
-  if (pad && on) { const r = pad.buttons[7]?.value || 0, l = pad.buttons[6]?.value || 0, x = pad.axes[0]; if (r > 0.04) { up = r; an = true; } if (l > 0.04) { dn = l; an = true; } if (Math.abs(x) > 0.1) st = -Math.sign(x) * ((Math.abs(x) - 0.1) / 0.9) ** 1.4; }
+  const T = truck, i = T.input, p = pad(), on = S.mode === 'drive', K = (...c) => on && c.some((q) => key.has(q)); let up = K('KeyW', 'ArrowUp') ? 1 : 0, dn = K('KeyS', 'ArrowDown') ? 1 : 0, st = (K('KeyA', 'ArrowLeft') ? 1 : 0) - (K('KeyD', 'ArrowRight') ? 1 : 0), an = false;
+  if (p && on) { const r = p.buttons[7]?.value || 0, l = p.buttons[6]?.value || 0, x = p.axes[0]; if (r > 0.04) { up = r; an = true; } if (l > 0.04) { dn = l; an = true; } if (Math.abs(x) > 0.1) st = -Math.sign(x) * ((Math.abs(x) - 0.1) / 0.9) ** 1.4; }
   const back = T.gear < 0 || (T.wantGear < 0 && T.shiftT > 0), go = back ? dn : up, stop = back ? up : dn, lift = K('ShiftLeft', 'ShiftRight') ? 0.38 : 1;
   I.throttle = an ? go : go ? Math.min(lift, Math.max(I.throttle, 0.22) + dt * 0.75) : Math.max(0, I.throttle - dt * 3.5); I.brake = an ? stop : stop ? Math.min(1, I.brake + dt * 2.6) : Math.max(0, I.brake - dt * 6);
   I.steer = an || Math.abs(st) % 1 ? st : st ? clamp(I.steer + st * dt * (Math.sign(I.steer) === st ? 1.5 : 3.2), -1, 1) : I.steer - clamp(I.steer, -dt * 2.4, dt * 2.4);
   if (stop || T.stalled || !on || K('Space')) S.lever = 0; i.lever = S.lever; i.throttle = I.throttle; i.brake = I.brake; i.steer = hands(I.steer, T, dt);
-  const pull = (T.winch.power = winding(dt, pad, dn || K('Space'))) > 0;
+  const pull = (T.winch.power = winding(dt, dn || K('Space'))) > 0;
   // with no pedal pressed the driver holds it on the brake at a standstill, stays on it if she slips, and catches her when she rolls the wrong way
   const idle = !go && !stop && !S.lever && (Math.abs(T.speed) < 0.35 || S.held > 0.25 || T.speed < 0 !== back) && (!T.lineSet || !pull || T.lineSet.target.truck); S.held = idle ? S.held + dt : 0; i.hand = !on || K('Space') || S.held > 0.25 ? 1 : 0; i.hold = on && S.held > 0.25 ? 1 : 0;      // hold: his foot, on all four wheels. The hand brake alone only has the rear ones, unless the diff is locked
   if (T.stalled) { const wet = T.depth > 1.5 || T.swamp > 0.45; if (go && !wet) { S.crank += dt; if (S.crank > 1.1) { T.stalled = false; T.rpm = 700; S.crank = 0; } } else S.crank = 0; }
@@ -246,7 +253,7 @@ function drive(dt) {
 /** Crawl, as on the pump bench: plus and minus move a throttle that stays where you leave it, 1 % at a time up to 20 %, then 5 %. The first touch takes the speed the engine has now. */
 function nudge(dir) {
   const T = truck, now = T.gear > 0 || T.shiftT > 0 ? clamp((T.rpm - T.S.revs.idle) / T.S.revs.span, 0, 1) : 0, l = S.lever, step = (dir > 0 ? l < 0.199 : l <= 0.201) ? 0.01 : 0.05; if (T.stalled) return;
-  S.lever = clamp(Math.round((l ? l + dir * step : now > 0.02 ? now : dir > 0 ? 0.01 : 0) * 100) / 100, 0, 1); say(S.lever ? `Crawl throttle ${Math.round(S.lever * 100)} %. S or Space lets it go.` : 'Crawl throttle closed.', 2.5);
+  S.lever = clamp(Math.round((l ? l + dir * step : now > 0.02 ? now : dir > 0 ? 0.01 : 0) * 100) / 100, 0, 1); say(S.lever ? `Crawl throttle ${Math.round(S.lever * 100)} %. [S] or [Space] lets it go.` : 'Crawl throttle closed.', 2.5);
 }
 function tap(code) {                                                          // keys that act once
   const T = truck, d = S.mode === 'drive';
@@ -268,16 +275,17 @@ function tap(code) {                                                          //
 const fire = { held: false };
 /** Where the eyes are, there the gun goes: in the chase view the way you look, from a hatch the spot in the middle of the picture. While somebody is outside, or nobody is looking, it points ahead. */
 function gunner(dt) {
-  if (!truck.gun) return; const T = truck, on = S.mode === 'drive', out = !!S.job || crew.seat < 1, pad = navigator.getGamepads?.()[0]; let want = [0, 0.02];
+  if (!truck.gun) return; const T = truck, on = S.mode === 'drive', out = !!S.job || crew.seat < 1; let want = [0, 0.02];
   if (S.mode === 'foot') want = null; else if (on && S.cam === 0) { const a = camYaw.v + look.x, u = 0.02 - look.y; want = gun.towards([T.p[0] + 400 * Math.sin(a) * Math.cos(u), T.p[1] + 400 * Math.sin(u), T.p[2] + 400 * Math.cos(a) * Math.cos(u)]); }
   else if (on && S.cam < 3) { const e = cam.matrixWorld.elements, p = cam.position; want = gun.towards(gun.look({ p: [p.x, p.y, p.z], d: [-e[8], -e[9], -e[10]] }).at); }
-  gun.update(dt, { want, pull: on && (key.has('KeyF') || fire.held || pad?.buttons[1]?.pressed), out }); if (gun.quiet < 1.5) look.t = Math.min(look.t, 1);      // while she fires the view does not swing back by itself
+  gun.update(dt, { want, pull: on && (key.has('KeyF') || fire.held), out }); if (gun.quiet < 1.5) look.t = Math.min(look.t, 1);      // while she fires the view does not swing back by itself
 }
 
 // ---------- on foot ----------
 function walk(dt) {
-  const f = (key.has('KeyW') || key.has('ArrowUp') ? 1 : 0) - (key.has('KeyS') || key.has('ArrowDown') ? 1 : 0), r = (key.has('KeyD') || key.has('ArrowRight') ? 1 : 0) - (key.has('KeyA') || key.has('ArrowLeft') ? 1 : 0), l = Math.hypot(f, r) || 1, q = world.ground(foot.x, foot.z, foot.y + 0.3, {}), deep = Math.max(0, world.waterY(foot.x, foot.z) - foot.y);
-  const sp = (S.own ? 0 : f || r ? 1 : 0) * (key.has('ShiftLeft') ? 4.4 : 2.5) * (S.carry && S.carry !== 'hook' ? 0.72 : 1) * lerp(1, 0.5, clamp(q.soft * 3, 0, 1)) * lerp(1, 0.4, clamp(deep, 0, 1)), sn = Math.sin(foot.yaw), cs = Math.cos(foot.yaw);
+  let f = (key.has('KeyW') || key.has('ArrowUp') ? 1 : 0) - (key.has('KeyS') || key.has('ArrowDown') ? 1 : 0), r = (key.has('KeyD') || key.has('ArrowRight') ? 1 : 0) - (key.has('KeyA') || key.has('ArrowLeft') ? 1 : 0), go = f || r ? 1 : 0; const p = pad(), a = p ? Math.hypot(p.axes[0], p.axes[1]) : 0; if (!go && a > 0.15) { f = -p.axes[1]; r = p.axes[0]; go = Math.min(1, (a - 0.15) / 0.75); }      // the stick: as fast as it is pushed
+  const l = Math.hypot(f, r) || 1, q = world.ground(foot.x, foot.z, foot.y + 0.3, {}), deep = Math.max(0, world.waterY(foot.x, foot.z) - foot.y);
+  const sp = (S.own ? 0 : go) * (key.has('ShiftLeft') ? 4.4 : 2.5) * (S.carry && S.carry !== 'hook' ? 0.72 : 1) * lerp(1, 0.5, clamp(q.soft * 3, 0, 1)) * lerp(1, 0.4, clamp(deep, 0, 1)), sn = Math.sin(foot.yaw), cs = Math.cos(foot.yaw);
   let x = foot.x + (sn * f - cs * r) / l * sp * dt, z = foot.z + (cs * f + sn * r) / l * sp * dt;
   for (const t of world.near2) { const dx = x - t.x, dz = z - t.z, d = Math.hypot(dx, dz), m = t.r + 0.28; if (d < m && d > 1e-3) { x = t.x + dx / d * m; z = t.z + dz / d * m; } }
   for (const t of [truck, ...truck.others]) {                                  // round the trucks, whichever way up they are: out through the nearest side that stands upright
@@ -324,8 +332,8 @@ function progress(dt) {
   if (!S.task && q.par && pos.s > q.from && !(q.id in S.score)) { S.task = { stage: q, t: 0, pen: 0 }; }
   if (st !== S.stage) { S.stage = st; }
   const b = STAGES.find((x) => pos.s > x.from - 12 && pos.s < x.to - 8 && !S.said.has(x.id) && !(x.id in S.score)); if (b) { S.said.add(b.id); brief(b); }
-  for (const [s, t] of [[360, 'If the wheels only spin, stop. Press Q and a cable goes to a tree.'], [578, 'Stop here. E to get out and carry, or B to wait for the convoy crew.'], [842, 'Rain coming. Smell it?'], [1146, 'That is the steep part. Q for the cable, then T.'], [1296, 'I can see lamps.']]) if (pos.s > s && pos.s < s + 14 && !S.said.has(s)) { S.said.add(s); if (s === 578 && world.bridge.laid === 6) continue; say(t); if (s === 842) noise('thunder', 0.35, null, { g: 1 }); }
-  if (S.far > 1140 && S.far < 1198 && pos.s < S.far - 4 && !truck.lineSet && !S.said.has('slid')) { S.said.add('slid'); say('The brake will not hold her here. Next time, sand ladders under the wheels (B) before the cable comes off.', 9); }
+  for (const [s, t] of [[360, 'If the wheels only spin, stop. Press [Q] and a cable goes to a tree.'], [578, 'Stop here. [E] to get out and carry, or [B] to wait for the convoy crew.'], [842, 'Rain coming. Smell it?'], [1146, 'That is the steep part. [Q] for the cable, then [T].'], [1296, 'I can see lamps.']]) if (pos.s > s && pos.s < s + 14 && !S.said.has(s)) { S.said.add(s); if (s === 578 && world.bridge.laid === 6) continue; say(t); if (s === 842) noise('thunder', 0.35, null, { g: 1 }); }
+  if (S.far > 1140 && S.far < 1198 && pos.s < S.far - 4 && !truck.lineSet && !S.said.has('slid')) { S.said.add('slid'); say('The brake will not hold her here. Next time, sand ladders under the wheels ([B]) before the cable comes off.', 9); }
   // gates on the side slope
   for (const g of gates) { if (!g.down && Math.abs(g.s - pos.s) < 6) { const b2 = truck.toBody([g.x - truck.p[0], 0, g.z - truck.p[2]]); if (truck.track ? Math.abs(b2[0]) < 1.13 && b2[2] < 2.22 && b2[2] > -2.40 : Math.abs(b2[0]) < 0.9 && b2[2] < 2.32 && b2[2] > -2.42) { g.down = 1e-3; g.a = Math.atan2(truck.v[0], truck.v[2]); if (S.task) S.task.pen += 10; noise('lash', 0.25, [g.x, truck.p[1], g.z]); say('Touched a pole. Ten points.', 2.5); } } if (g.down && g.down < 1) { g.down = Math.min(1, g.down + dt * 2.2); const k = g.down * g.down * 1.45; g.m.rotation.set(Math.cos(g.a) * k, 0, -Math.sin(g.a) * k); } }
   // the Dutch truck comes over
@@ -333,10 +341,10 @@ function progress(dt) {
   if (pos.s > ROUTE.finish && S.mode === 'drive') cross();
 }
 function trouble(dt) {
-  S.roll = truck.up < 0.35 ? S.roll + dt : 0; if (S.roll > 1.5 && S.roll - dt <= 1.5) say('Over on her side. Hold R and the support crew will right you.', 7); if (truck.swamp > 0.3 && !truck.stalled && !S.saidWave) { S.saidWave = 1; say('Too fast. The river is coming over the bonnet: ease off.', 4); } if (truck.swamp < 0.05) S.saidWave = 0;
+  S.roll = truck.up < 0.35 ? S.roll + dt : 0; if (S.roll > 1.5 && S.roll - dt <= 1.5) say('Over on her side. Hold [R] and the support crew will right you.', 7); if (truck.swamp > 0.3 && !truck.stalled && !S.saidWave) { S.saidWave = 1; say('Too fast. The river is coming over the bonnet: ease off.', 4); } if (truck.swamp < 0.05) S.saidWave = 0;
   // the current: once it has carried her half a metre sideways, measured at the wheels that do not steer, your co-driver says what to do about it
   if (truck.depth > 0.3) { const v = truck.velAt([0, 0, truck.S.zR]), k = S.shove = (S.shove || 0) + (v[0] * truck.R[0] + v[2] * truck.R[6]) * dt; if (Math.abs(k) > 0.5 && !S.saidFlow && !S.saidWave && !truck.stalled) { S.saidFlow = 1; say(`The current is pushing you to the ${k > 0 ? 'left' : 'right'}. Steer ${k > 0 ? 'right' : 'left'}, into it.`, 5); } } else S.shove = S.saidFlow = 0;
-  if (truck.stalled && !S.saidStall) { S.saidStall = 1; say(truck.depth > 1.5 ? 'Water in the snorkel. Winch out, or hold R for the support crew.' : truck.swamp > 0.45 ? 'Drowned: too much water over the bonnet. Give it a few seconds to drain, then hold W.' : 'Stalled. Hold W to restart.', 6); } if (!truck.stalled) S.saidStall = 0;
+  if (truck.stalled && !S.saidStall) { S.saidStall = 1; say(truck.depth > 1.5 ? 'Water in the snorkel. Winch out, or hold [R] for the support crew.' : truck.swamp > 0.45 ? 'Drowned: too much water over the bonnet. Give it a few seconds to drain, then hold [W].' : 'Stalled. Hold [W] to restart.', 6); } if (!truck.stalled) S.saidStall = 0;
 }
 function points(t) { return Math.round(clamp(100 - Math.max(0, t.t - t.stage.par) / t.stage.par * 50 - t.pen, 10, 100)); }
 function finishTask() { const t = S.task, p = points(t); S.score[t.stage.id] = p; S.task = null; say(`${t.stage.name}: ${p} of 100, in ${mmss(t.t)}.`, 6); }
@@ -354,11 +362,11 @@ function sheet() {
 }
 
 // ---------- the practice drive ----------
-/** A lesson is over once you have done what it says. [W] is a key and lights up when pressed. at: where on the route it happens, if not here. need: left out unless this holds. lamp: the light on the dash it is about. */
+/** A lesson is over once you have done what it says. [W] is a key and lights up when pressed. pad: the same for a gamepad, where the buttons alone do not make it right. at: where on the route it happens, if not here. need: left out unless this holds. lamp: the light on the dash it is about. */
 const LESSONS = [
-  { name: 'Drive', at: ROUTE.start, text: 'Hold [W] to pull away. [A] and [D] steer, [S] brakes. Try all four on the way down the road.', done: (L) => L.gas && L.brake && L.left && L.right && L.way > 10 },
-  { name: 'Look around', text: 'Press [C] four times to see every camera. Click the picture, and the mouse looks around.', done: (L) => L.cams > 3 },
-  { name: 'Low range', lamp: 'range', need: () => !truck.track, text: 'Stop, then press [L]. Low range is slower, but pulls more than twice as hard. Use it for mud, ruts and hills.', done: () => truck.low },
+  { name: 'Drive', at: ROUTE.start, pad: 'Hold [W] to pull away and [S] to brake. The [A] steers. Try all of it on the way down the road.', text: 'Hold [W] to pull away. [A] and [D] steer, [S] brakes. Try all four on the way down the road.', done: (L) => L.gas && L.brake && L.left && L.right && L.way > 10 },
+  { name: 'Look around', pad: 'Press [C], the right stick itself, four times to see every camera. Push it, and you look around.', text: 'Press [C] four times to see every camera. Click the picture, and the mouse looks around.', done: (L) => L.cams > 3 },
+  { name: 'Low range', lamp: 'range', need: () => !truck.track, pad: 'Stop, then press [L] on the D-pad. Low range is slower, but pulls more than twice as hard. Use it for mud, ruts and hills.', text: 'Stop, then press [L]. Low range is slower, but pulls more than twice as hard. Use it for mud, ruts and hills.', done: () => truck.low },
   { name: 'Diff lock', lamp: 'lock', need: () => !truck.track, text: 'Press [K]. It ties the front and rear axles together, so one spinning wheel cannot take all the drive. It goes in when no wheel is spinning, so lock it before the mud. Off again on a hard road.', done: () => truck.dog },
   { name: 'Crawl', lamp: 'crawl', text: 'Tap [+] a few times and keep off the pedals. This throttle stays where you set it, so she walks along on her own.', done: (L) => L.crawl > 5 },
   { name: 'Let it go', lamp: 'crawl', text: '[−] eases the crawl throttle back. [S] or [Space] lets it go at once. Bring her to a stop.', done: () => !S.lever && Math.abs(truck.speed) < 0.3 },
@@ -366,21 +374,22 @@ const LESSONS = [
   { name: 'The winch', text: 'Press [Q]. Your co-driver takes the cable to a tree and hooks on.', done: () => truck.lineSet },
   { name: 'Wind in', need: () => truck.lineSet, text: 'Hold [T] to winch. After a second it keeps running, and a tap on [T] stops it. Help with a little [W]. The load shows bottom right: red means the winch is at its limit.', done: (L) => L.way > 4 || !truck.lineSet || truck.lineLen() < 4 },
   { name: 'Unhook', need: () => truck.lineSet, text: 'Hold [G] for a moment to take the weight off the cable. Then press [Q] to bring it in.', done: () => !truck.lineSet && !S.job },
-  { name: 'Sand ladders', text: 'Press [B]. The ladders go down in front of the wheels. Then climb on to them gently: [Shift] with [W] is half throttle.', done: (L) => L.on > 0.8 },
+  { name: 'Sand ladders', pad: 'Press [B]. The ladders go down in front of the wheels. Then climb on to them gently, with [W] only half pulled.', text: 'Press [B]. The ladders go down in front of the wheels. Then climb on to them gently: [Shift] with [W] is half throttle.', done: (L) => L.on > 0.8 },
   { name: 'Take them with you', need: () => world.items.length, text: 'Stop, and press [B] again. Your co-driver digs them out and hangs them back on the rack.', done: () => !world.items.length && !S.job },
-  { name: 'On foot', text: 'Some jobs are yours. [E] gets you out, [W] [A] [S] [D] walk, [Shift] runs. What you can do shows at the bottom. Then go back to a door and press [E].', done: (L) => L.out && S.mode === 'drive' },
+  { name: 'On foot', pad: 'Some jobs are yours. [E] gets you out, the left stick walks, [W] runs. What you can do shows at the bottom. Then go back to a door and press [E].', text: 'Some jobs are yours. [E] gets you out, [W] [A] [S] [D] walk, [Shift] runs. What you can do shows at the bottom. Then go back to a door and press [E].', done: (L) => L.out && S.mode === 'drive' },
   { name: 'When all else fails', text: 'On her side, or stuck for good? Hold [R], and the support crew puts you back on the track. On the day that costs 30 points. Today it is free.', done: (L) => L.saved },
 ];
 const CODES = { W: 'KeyW ArrowUp', S: 'KeyS ArrowDown', A: 'KeyA ArrowLeft', D: 'KeyD ArrowRight', '+': 'Equal NumpadAdd', '−': 'Minus NumpadSubtract', Space: 'Space', Shift: 'ShiftLeft ShiftRight' };
 const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { /* private window: it just is not kept */ } };
 function learn(i = 0) { while (!LESSONS[i].at) i--; begin(0); S.practice = true; teach(i); }
+const words = (l) => $('lText').replaceChildren(...((S.pad && l.pad) || l.text).split(/\[(.+?)\]/).map((t, j) => { if (j % 2 === 0) return t; const b = cap(t); b.dataset.key = CODES[t] || 'Key' + t; return b; }));
 /** On to lesson i, driving over to where it happens */
 function teach(i) {
   while (LESSONS[i]?.need && !LESSONS[i].need()) i++; const l = LESSONS[i];
   if (!l) { store('ct-learned', 1); menu(); $('best').textContent = 'Practice done. Now the real day.'; return; }
   const go = () => {
     S.lesson = { i, way: 0, crawl: 0, on: 0, spin: 0, cams: 0, cam: S.cam, ok: 0 }; $('lesson').classList.remove('ok');
-    $('lNo').textContent = `Lesson ${i + 1} of ${LESSONS.length}`; $('lName').textContent = l.name; $('lText').replaceChildren(...l.text.split(/\[(.+?)\]/).map((t, j) => { if (j % 2 === 0) return t; const b = cap(t); b.dataset.key = CODES[t] || 'Key' + t; return b; }));
+    $('lNo').textContent = `Lesson ${i + 1} of ${LESSONS.length}`; $('lName').textContent = l.name; words(l);
   };
   if (l.at && Math.abs(pos.s - l.at) > 30) cut(() => { S.lever = 0; truck.low = truck.lock = !truck.track; truck.gear = truck.shiftT = 0; truck.place(l.at, 0); settle(truck, 150); camYaw.v = heading(); S.snap = 1; S.cam = 0; go(); }, l.there); else go();
 }
@@ -393,7 +402,13 @@ function lesson(dt) {
 
 // ---------- on screen ----------
 let hudT = 0;
-const cap = (k) => { const b = document.createElement('kbd'); b.textContent = k; return b; };
+const cap = (k) => { const b = document.createElement('kbd'); b.dataset.k = k; b.textContent = label(k); return b; };
+/** The names of the buttons on the screen, for whoever takes up the pad (true) or the keyboard (false). */
+function caps(on) {
+  if (!!S.pad === on) return; S.pad = on; S.prompt = null; document.body.classList.toggle('pad', on); if (S.lesson) words(LESSONS[S.lesson.i]); if (S.mode === 'menu') marked();
+  for (const b of document.querySelectorAll('#hud kbd')) { const k = b.dataset.k ??= b.textContent; b.textContent = on ? padName(k, !!b.closest('#helpF')) : k; b.hidden = !b.textContent; }
+  for (const row of document.querySelectorAll('.ctl > div')) if (row.querySelector('kbd')) row.hidden = ![...row.querySelectorAll('kbd')].some((b) => !b.hidden);
+}
 function hud(dt) {
   if ((S.sayT -= dt) < 0) $('say').classList.remove('on'); if ((S.briefT -= dt) < 0) $('brief').classList.remove('on');
   $('horizon').style.transform = `rotate(${-truck.rollDeg.toFixed(1)}deg)`; $('needleP').style.transform = `rotate(${truck.pitchDeg.toFixed(1)}deg)`; $('rpm').style.transform = `scaleX(${clamp(truck.rpm / truck.S.revs.dial, 0, 1).toFixed(3)})`;
@@ -464,19 +479,23 @@ function frame(dt) {
   hud(real); listen(real); finish.material.uniforms.T.value = (finish.material.uniforms.T.value + dt) % 7; renderer.setRenderTarget(rt); renderer.render(scene, cam); S.tris = renderer.info.render.triangles; S.calls = renderer.info.render.calls; renderer.setRenderTarget(null); finish.render(renderer);
 }
 const camP = {};
-function loop(t) { requestAnimationFrame(loop); const dt = Math.min(0.05, (t - last) / 1000 || 0.016); last = t; if (S.mode === 'load' || S.stop) return; if (S.mode === 'pause' && S.still > 1 && (!S.orbit || S.orbit.rest)) return; S.still = S.mode === 'pause' ? (S.still || 0) + 1 : 0; if (!document.hidden) adapt(dt); frame(dt); }      // paused: one picture is enough, until the camera is turned
+function loop(t) { requestAnimationFrame(loop); const real = (t - last) / 1000 || 0.016, dt = Math.min(0.05, real); last = t; if (S.mode === 'load' || S.stop) return; if (S.mode === 'pause' && S.still > 1 && (!S.orbit || S.orbit.rest)) return; S.still = S.mode === 'pause' ? (S.still || 0) + 1 : 0; if (!document.hidden) adapt(Math.min(0.12, real)); frame(dt); }      // paused: one picture is enough, until the camera is turned
 
 // ---------- menus and input ----------
-{ const k = $('keys').cloneNode(true); k.removeAttribute('id'); $('pause').append(k); }      // the same list of controls in the pause menu
+{ const k = $('keys').cloneNode(true); k.removeAttribute('id'); for (const e of k.querySelectorAll('.once')) e.remove(); $('pause').append(k); }      // the same list of controls in the pause menu
 function show(id) { if (id) document.exitPointerLock?.(); for (const n of ['menu', 'pause', 'end', 'load']) $(n).hidden = n !== id; $('hud').hidden = !!id; const b = id && $(id).querySelector('.main'); b?.focus({ preventScroll: true }); }
-function pause() { if (S.mode === 'pause') return resume(); if (S.mode !== 'drive' && S.mode !== 'foot') return; S.back = S.mode; S.mode = 'pause'; S.orbit = null; show('pause'); }
+function pause() { if (S.mode === 'pause') return resume(); if (S.mode !== 'drive' && S.mode !== 'foot') return; S.back = S.mode; S.mode = 'pause'; S.orbit = null; $('skip').hidden = !S.lesson; show('pause'); }
 function resume() { if (S.mode !== 'pause') return; S.mode = S.back; S.back = null; if (S.orbit) S.snap = 1; S.orbit = null; $('pause').classList.remove('aside'); show(null); $('view').focus(); }
 function menu() { S.mode = 'menu'; S.back = null; S.practice = false; reset(0); $('best').textContent = !TRIAL && S.best ? `Your best day: ${S.best} of 800` : ''; const done = TRIAL || S.best || store('ct-learned'); $('go').classList.toggle('main', !!done); $('learn').classList.toggle('main', !done); show('menu'); }      // new here: the practice drive first
 function begin(i) { show(null); $('view').focus(); reset(i); S.mode = 'drive'; S.back = null; S.snap = 1; if (!sound) startSound(); }
 const vol = $('vol'), level = () => sound?.level(S.mute ? 0 : vol.value ** 2); vol.value = store('ct-vol') ?? 1; vol.oninput = () => { S.mute = false; level(); store('ct-vol', vol.value); }; $('hud').classList.toggle('bare', !!store('ct-bare'));
 async function startSound() { try { sound = new Sound(); await sound.start(await tapes.catch((e) => { console.warn(e.message, 'so the engine is silent'); return null; })); level(); } catch (e) { console.error(e); sound = null; say('The sound could not start. The game runs without it.', 5); } }
-addEventListener('keydown', (e) => { if (e.metaKey || e.ctrlKey || e.altKey) return; if (S.mode === 'cut' && !e.repeat) key.add(e.code);      // pressed while the screen is black: it counts when she can drive again
-  if (S.mode === 'drive' || S.mode === 'foot') { if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault(); const n = { Equal: 1, NumpadAdd: 1, Minus: -1, NumpadSubtract: -1 }[e.code] ?? { '+': 1, '-': -1 }[e.key]; if (n && S.mode === 'drive') { e.preventDefault(); nudge(n); } else if (!e.repeat) { key.add(e.code); tap(e.code); } if (S.lesson) for (const b of $('lText').querySelectorAll('kbd')) if (b.dataset.key.split(' ').includes(e.code)) b.classList.add('hit'); } else if (S.mode === 'pause' && !e.repeat && (e.code === 'KeyP' || e.code === 'Escape')) resume(); });
+/** L1 and R1 of a pad wind the cable. While none is out, they are free for something else. */
+const spare = (k) => (truck.lineSet ? k : k === 'KeyG' ? 'KeyJ' : k === 'KeyT' && truck.gun ? 'KeyF' : k);
+/** A key goes down, or a button of the pad that stands for it. */
+const press = (code) => { key.add(code); if (S.mode !== 'cut') tap(code); hit(code); }, hit = (code) => { if (S.lesson && code) for (const b of $('lText').querySelectorAll('kbd')) if (b.dataset.key.split(' ').includes(code)) b.classList.add('hit'); };
+addEventListener('keydown', (e) => { if (e.metaKey || e.ctrlKey || e.altKey) return; caps(false); if (S.mode === 'cut' && !e.repeat) key.add(e.code);      // pressed while the screen is black: it counts when she can drive again
+  if (S.mode === 'drive' || S.mode === 'foot') { if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault(); const n = { Equal: 1, NumpadAdd: 1, Minus: -1, NumpadSubtract: -1 }[e.code] ?? { '+': 1, '-': -1 }[e.key]; if (n && S.mode === 'drive') { e.preventDefault(); nudge(n); } else if (!e.repeat) press(e.code); if (n) hit(e.code); } else if (S.mode === 'pause' && !e.repeat && (e.code === 'KeyP' || e.code === 'Escape')) resume(); });
 addEventListener('keydown', (e) => { if (S.mode === 'finish' && S.slow > 0.6 && !e.repeat && ['Enter', 'Space', 'Escape'].includes(e.code)) { e.preventDefault(); end(); } });      // straight to the sheet
 addEventListener('keydown', (e) => { if (S.mode === 'menu' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) konami(e.code); });
 addEventListener('beforeunload', (e) => { if (!['load', 'menu', 'finish', 'end'].includes(S.mode)) e.preventDefault(); });      // Shift+W is gentle throttle, and on Windows Ctrl+W closes the tab: ask before a day is lost
@@ -487,15 +506,18 @@ addEventListener('keyup', (e) => key.delete(e.code)); addEventListener('blur', (
 /** Paused, the camera goes round the truck from where it is. From inside the cab it starts behind her. */
 const orbit = () => { S.still = 0; if (S.orbit || S.back !== 'drive') return S.orbit; const v = cam.position.clone().sub(V(...truck.p)).sub(V(0, 0.45, 0)), D = v.length(), out = D > 3; return S.orbit = { a: out ? Math.atan2(v.x, v.z) : heading() + Math.PI, up: out ? Math.asin(v.y / D) : 0.25, D: out ? clamp(D, 3.4, 16) : 6.5 }; };
 const turn = (dx, dy) => { if (S.mode === 'pause') { const o = orbit(); if (o) { o.rest = false; o.a -= dx * 0.005; o.up = clamp(o.up + dy * 0.004, -0.15, 1.5); } } if (S.mode === 'foot' || (S.mode === 'pause' && S.back === 'foot')) { foot.yaw -= dx * 0.0024; foot.pitch = clamp(foot.pitch - dy * 0.0024, -1.35, 1.2); } else if (S.mode === 'drive') { look.t = 0; if (S.cam === 0) { look.x -= dx * 0.004; look.y = clamp(look.y + dy * 0.003, -0.36, 1.06); } else { look.x = truck.gun && S.cam === 2 ? look.x - dx * 0.0026 : clamp(look.x - dx * 0.0026, -2.6, 2.6); look.y = clamp(look.y - dy * 0.0026, -0.9, 0.7); } } };
-$('view').addEventListener('pointerdown', () => { if (S.mode === 'drive' && truck.gun && document.pointerLockElement) { fire.held = true; gun.want = 0.12; } else if (S.mode === 'drive' || S.mode === 'foot') $('view').requestPointerLock?.()?.catch?.(() => {}); });      // the first click catches the mouse, the next ones fire
+$('view').addEventListener('contextmenu', (e) => e.preventDefault());
+$('view').addEventListener('pointerdown', (e) => { if (S.mode === 'drive' && truck.gun && document.pointerLockElement) { fire.held = true; gun.want = 0.12; } else if ((S.mode === 'drive' || S.mode === 'foot') && e.pointerType === 'mouse' && !document.body.classList.contains('pad')) $('view').requestPointerLock?.()?.catch?.(() => {}); });      // the first click catches the mouse, the next ones fire
 for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, () => { fire.held = false; });
 // a drag counts while paused if it began on the picture or on the empty part of the menu, not on a button or the slider; the menu makes room as long as it lasts
 let held = false; const aside = (on) => $('pause').classList.toggle('aside', on);
 addEventListener('pointerdown', (e) => { held = e.target === $('view') || e.target === $('pause'); if (held && S.mode === 'pause') { e.preventDefault(); aside(true); } }); for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, () => aside(false));
-$('view').addEventListener('wheel', (e) => { if (S.mode !== 'pause') return; const o = orbit(); if (o) { o.rest = false; o.D = clamp(o.D * Math.exp(clamp(e.deltaY, -100, 100) * 0.0015), 3.4, 16); } }, { passive: true });
+const zoom = (k) => { if (S.mode !== 'pause') return; const o = orbit(); if (o) { o.rest = false; o.D = clamp(o.D * Math.exp(k), 3.4, 16); } };
+$('view').addEventListener('wheel', (e) => { if (S.mode !== 'menu' && S.mode !== 'end') e.preventDefault(); zoom(clamp(e.deltaY, -100, 100) * 0.0015); }, { passive: false });      // or the page the game is part of would scroll away
 addEventListener('pointermove', (e) => { if (document.pointerLockElement || (e.buttons & 1 && (S.mode !== 'pause' || held))) turn(e.movementX, e.movementY); });
-const padWas = {}; setInterval(() => { const p = navigator.getGamepads?.()[0]; if (!p) return; const M = { 0: 'KeyE', 1: 'KeyF', 2: 'KeyB', 3: 'KeyC', 8: 'KeyQ', 9: 'KeyP', 12: 'KeyL', 13: 'KeyK', 14: 'KeyH', 15: '' }, C = { 0: 'KeyA', 1: 'KeyB', 12: 'ArrowUp', 13: 'ArrowDown', 14: 'ArrowLeft', 15: 'ArrowRight' }; for (const b in M) { const d = p.buttons[b]?.pressed; if (d && !padWas[b]) { if (S.mode === 'drive' || S.mode === 'foot') tap(M[b]); else if (C[b]) konami(C[b]); } padWas[b] = d; } if (Math.abs(p.axes[2]) > 0.12 || Math.abs(p.axes[3]) > 0.12) turn(p.axes[2] * 9, p.axes[3] * 6); }, 16);
-$('go').onclick = () => begin(0); $('learn').onclick = () => learn(); $('resume').onclick = resume; $('restart').onclick = () => S.lesson ? learn(S.lesson.i) : begin(STAGES.findIndex((q) => q.id === STAGES[S.stage].id)); $('quit').onclick = menu; $('again').onclick = () => begin(0); $('home').onclick = menu;
+gamepad({ mode: () => S.mode, as: spare, code: konami, press, release: (code) => key.delete(code), nudge, turn, zoom, aside, hit, used: (b) => { caps(true); if (b) sound?.wake(); }, back: (b) => { if (S.mode === 'pause') resume(); else if (S.mode === 'finish') { if (S.slow > 0.6) end(); } else if (S.mode === 'end' && b === 1) menu(); } });
+for (const n of ['pointerdown', 'keydown']) addEventListener(n, () => sound?.wake());
+$('go').onclick = () => begin(0); $('learn').onclick = () => learn(); $('resume').onclick = resume; $('skip').onclick = () => { resume(); teach(S.lesson.i + 1); }; $('restart').onclick = () => S.lesson ? learn(S.lesson.i) : begin(STAGES.findIndex((q) => q.id === STAGES[S.stage].id)); $('quit').onclick = menu; for (const b of document.querySelectorAll('.full')) { b.hidden = !document.fullscreenEnabled; b.onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}); } $('again').onclick = () => begin(0); $('home').onclick = menu;
 for (const q of STAGES.slice(1)) { const o = document.createElement('option'); o.value = q.id; o.textContent = q.name; $('pick').append(o); } $('try').onclick = () => begin(STAGES.findIndex((q) => q.id === $('pick').value));
 
 // the other map: the address says which one, and the page loads again
@@ -504,15 +526,15 @@ if (TRIAL) { $('learn').hidden = $('pickrow').hidden = true; $('land').textConte
   $('go').textContent = 'Drive'; $('roam').textContent = 'Back to the trail'; $('lead').textContent = 'A clearing beside the trail with everything in it: ruts, a deep bog, axle twisters, a side slope, a stream with a bridge and fords, a hill and a jump. No tasks, no points.'; $('restart').textContent = 'Start again'; }
 
 // ---------- which truck ----------
-const fleet = {}, ABOUT = { 110: 'The long one. Carries the most, and turns the widest.', 90: 'Short and light. Turns tightest and clears humps the others scrape on.', disco: 'What the teams really drove here in 1993. Soft springs, and quicker in high range.', wildcat: 'A desert racer that took a wrong turn on the way to Dakar. V8, long legs, no patience.', scimitar: 'Not a truck at all: tracks, a Jaguar engine and a 30 mm gun. She turns on the spot. Look where you want to shoot, then press F.' }, SECRET = Object.keys(KINDS).filter((k) => KINDS[k].secret);
+const fleet = {}, ABOUT = { 110: 'The long one. Carries the most, and turns the widest.', 90: 'Short and light. Turns tightest and clears humps the others scrape on.', disco: 'What the teams really drove here in 1993. Soft springs, and quicker in high range.', wildcat: 'A desert racer that took a wrong turn on the way to Dakar. V8, long legs, no patience.', scimitar: 'Not a truck at all: tracks, a Jaguar engine and a 30 mm gun. She turns on the spot. Look where you want to shoot, then press [F].' }, SECRET = Object.keys(KINDS).filter((k) => KINDS[k].secret);
 /** The row of buttons on the first page. */
 function garage(list = ['110', '90', 'disco', ...(store('ct-secret') ? SECRET : [])]) {
   const row = $('trucks'); for (const k of list) { const b = document.createElement('button'); b.className = 'btn'; b.dataset.kind = k; b.textContent = KINDS[k].name; b.onclick = () => board(k); row.append(b); } marked();
 }
 /** Up, up, down, down, left, right, left, right, B, A on the first page: the vehicles that were never here. */
 const CODE = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'KeyB', 'KeyA']; let typed = [];
-function konami(code) { if (S.mode !== 'menu') return; typed = [...typed, code].slice(-CODE.length); if (typed.join() !== CODE.join() || store('ct-secret') || $('trucks').children.length > 3) return; store('ct-secret', 1); garage(SECRET); for (const b of [...$('trucks').children].slice(3)) b.classList.add('new'); $('about').textContent = 'Somebody left the back gate open. There is more in the garage now.'; }
-const marked = () => { for (const b of $('trucks').children) b.setAttribute('aria-pressed', b.dataset.kind === truck.S.kind); $('about').textContent = ABOUT[truck.S.kind]; };
+function konami(code) { if (S.mode !== 'menu') return false; typed = [...typed, code].slice(-CODE.length); if (typed.join() !== CODE.join() || store('ct-secret') || $('trucks').children.length > 3) return false; store('ct-secret', 1); garage(SECRET); for (const b of [...$('trucks').children].slice(3)) b.classList.add('new'); $('about').textContent = 'Somebody left the back gate open. There is more in the garage now.'; return true; }
+const marked = () => { for (const b of $('trucks').children) b.setAttribute('aria-pressed', b.dataset.kind === truck.S.kind); $('about').textContent = said(ABOUT[truck.S.kind]); };
 const build = (team, kind) => new (kind === 'scimitar' ? Scimitar : Defender)(team, kind);
 /** The gun, for the one that has it. */
 function arm() { if (truck.track) gun ||= new Gun({ scene, world, fx, noise, say }); if (gun) gun.board(truck); else truck.gun = null; }
