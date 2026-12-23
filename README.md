@@ -18,8 +18,8 @@ cd camel-trophy
 python3 tools/serve.py
 ```
 
-Then open <http://localhost:8093>. So far it has only been tested on an Apple M2, in Chrome and briefly in Safari's
-engine.
+Then open <http://localhost:8093>. On Windows, type `py` instead of `python3`, here and below. So far it has only been
+tested on an Apple M2, in Chrome and briefly in Safari's engine.
 
 To get the whole game as one file that opens with a double-click, without a server or the internet:
 
@@ -115,6 +115,7 @@ Like my other projects, this is built by directing AI coding agents. It is plain
 | `tools/pack.py` | Packs the game into one HTML file |
 | `tools/make_dem.py` | Cuts the elevation tiles down to the piece the game uses |
 | `tools/truck.html` | The truck on its own, for laying it over photographs |
+| `tools/browser/` | Checks that play the game in a hidden Chrome |
 
 Two checks run in Node:
 
@@ -122,6 +123,8 @@ Two checks run in Node:
 node tools/test_physics.mjs   # drives the truck through every section
 node tools/test_sound.mjs     # throws random driving at the sound thread
 ```
+
+Where the work stands, what comes next and how to check it is in [HANDOFF.md](HANDOFF.md).
 
 ## Credits
 
