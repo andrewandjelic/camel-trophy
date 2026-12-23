@@ -203,7 +203,7 @@ export class Jungle {
         for (let k = 0; k < 2; k++) { const p = spot(D(1.6, 8), 1); if (p) { const h = 1.6 + R() * 3; this.trees.push({ ...p, h, r: 0.10, tf: 1, row: i }); card(p.x, p.y + h + 0.05, p.z, (4 + R() * 1.4) / 4.4, pick(this.frond), 0.7); } }          // tree ferns
         for (let k = 0; k < 6; k++) {
           const p = spot(D(1.4, 62, 1.35), 3); if (!p) continue; const ad = Math.abs(p.d), young = R() < 0.5, h = young ? 8 + R() * 9 : 22 + R() * 16, r = young ? 0.09 + R() * 0.12 : 0.24 + R() * 0.42, t = { ...p, h, r, row: i, lean: (R() - 0.5) * 0.09, yaw: R() * 6.28, but: !young && r > 0.4 }; this.trees.push(t);
-          if (ad < 14 || (TRIAL && ad < e + 12)) w.trunks.push({ x: p.x, z: p.z, r: r * 1.15, s: p.s, d: p.d });
+          if (!TRIAL || ad < e + 12) w.trunks.push({ x: p.x, z: p.z, r: r * 1.15, s: p.s, d: p.d, deep: !TRIAL && ad > 14 });      // deep: too far into the forest for a cable from the track
           this.crowns(row, t, young ? 6 : 12, young ? 1.7 : 4.8, R);
         }
       }
@@ -214,7 +214,7 @@ export class Jungle {
       for (let k = 0; k < 190; k++) {
         const u = g * (5 + 85 * R3() ** 1.3), d = (R3() - 0.5) * 160, x = a.x + a.tx * u + a.tz * d, z = a.z + a.tz * u - a.tx * d, y = w.height(x, z); if (Math.abs(d) < 5 && Math.abs(u) < 24) continue;
         if (k < 130) { row.cards.push([x, y - 0.7, z, (6 + R3() * 7) / 6.4, this.thicket[k % 6], 1, 0, 0, R3()]); continue; }
-        const t = { x, y, z, s: s0, d, h: 22 + R3() * 16, r: 0.24 + R3() * 0.4, row: i, lean: (R3() - 0.5) * 0.09, yaw: R3() * 6.28, but: k % 3 === 0 }; this.trees.push(t); this.crowns(row, t, 12, 4.8, R3); if (Math.abs(d) < 14) w.trunks.push({ x, z, r: t.r * 1.15, s: s0 + u, d });
+        const t = { x, y, z, s: s0, d, h: 22 + R3() * 16, r: 0.24 + R3() * 0.4, row: i, lean: (R3() - 0.5) * 0.09, yaw: R3() * 6.28, but: k % 3 === 0 }; this.trees.push(t); this.crowns(row, t, 12, 4.8, R3); w.trunks.push({ x, z, r: t.r * 1.15, s: s0 + u, d, deep: Math.abs(d) > 14 });
       } } }
     // the bog, the climb and the river must always have something to winch from; in the river itself nothing stands. (The spare R() keep the row of random numbers in step: every tree stays where it was.)
     if (TRIAL) { const R2 = rng(400); for (const [s, d] of YARD) { const p = w.at(s, d), t = { x: p.x, y: w.height(p.x, p.z), z: p.z, s, d, h: 20 + R2() * 12, r: 0.28 + R2() * 0.14, row: Math.floor(s / 10), lean: (R2() - 0.5) * 0.08, yaw: R2() * 6, but: true }; this.crowns(this.rows[t.row], t, 12, 4.2, R2); this.trees.push(t); w.trunks.push({ x: p.x, z: p.z, r: 0.42, s, d }); } return; }      // what they left standing when they cleared it

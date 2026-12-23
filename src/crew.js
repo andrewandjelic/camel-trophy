@@ -1,7 +1,7 @@
 /* The co-driver: his body, how he moves, and the work he does outside the truck.
  * Axes of a body: x to its left, y up, z the way it faces; metres. */
 import * as THREE from 'three';
-import { clamp, lerp, smooth, noise, rng } from './world.js'; import { SPEC } from './vehicle.js'; import { lin } from './kit.js'; import { canvas, badge } from './defender.js';
+import { clamp, lerp, smooth, noise, rng, ROUTE, GULLY, TRIAL } from './world.js'; import { SPEC } from './vehicle.js'; import { lin } from './kit.js'; import { canvas, badge } from './defender.js';
 const PI = Math.PI, V = (x, y, z) => new THREE.Vector3(x, y, z);
 const NOISE = `
   float mh(vec3 p){ return fract(sin(dot(p, vec3(127.1,311.7,74.7)))*43758.5453); }
@@ -347,13 +347,15 @@ export class Crew {
   /** A direction, and a place, from where he stands: to his left, up, ahead. */
   dir(x, y, z) { const s = Math.sin(this.m.yaw), c = Math.cos(this.m.yaw); return [c * x + s * z, y, -s * x + c * z]; }
   my(x, y, z) { return add([this.m.x, this.m.y, this.m.z], this.dir(x, y, z)); }
+  /** What is under him at a place: the ground, a ladder, or the bridge. The bare logs carry him too. o.deck: it is the bridge. top: he may also be under the one in the clearing, then it does not count. */
+  floor(x, z, top = 1e9) { const W = this.world, o = this.o; if (!TRIAL) top = 1e9; W.ground(x, z, top, o); if (o.deck) return o.h; const y = W.deck(o.s, o.d, 1); if (y < -1e8 || y > top) return W.height(x, z); o.deck = 3; return y; }
   /** How a boot comes to rest: on the slope under it, sunk in where it is soft, on top of a ladder. */
   sole(x, z, yaw) {
-    const W = this.world, o = this.o, f = [Math.sin(yaw), Math.cos(yaw)], top = this.m.y + 0.7; let sink = 0; const h = (a, b) => { const X = x + f[0] * a + f[1] * b, Z = z + f[1] * a - f[0] * b; W.ground(X, Z, top, o); if (o.deck) return o.h; const y = W.height(X, Z), k = o.fixed ? -0.045 : Math.min(0.15, o.soft * 0.35); sink = Math.max(sink, k); return y - k; };
+    const o = this.o, f = [Math.sin(yaw), Math.cos(yaw)], top = this.m.y + 0.7; let sink = 0; const h = (a, b) => { const y = this.floor(x + f[0] * a + f[1] * b, z + f[1] * a - f[0] * b, top); if (o.deck) return y; const k = o.fixed ? -0.045 : Math.min(0.15, o.soft * 0.35); sink = Math.max(sink, k); return y - k; };
     const a = h(-0.05, 0), b = h(0.15, 0), l = h(0.05, 0.05), r = h(0.05, -0.05); return { x, z, y: Math.max(lerp(a, b, 0.25), (l + r) / 2 - 0.03, h(0, 0) - 0.02) - 0.004, yaw, pitch: -clamp(Math.atan2(b - a, 0.2), -0.6, 0.6), roll: clamp(Math.atan2(l - r, 0.1) * 0.7, -0.35, 0.35), sink };
   }
   stance({ x, z, yaw, wide = 0.11, split = 0 }) { const s = Math.sin(yaw), c = Math.cos(yaw); return [1, -1].map((e) => this.sole(x + c * wide * e + s * (split * e / 2 - 0.05), z - s * wide * e + c * (split * e / 2 - 0.05), yaw + e * lerp(0.10, 0.28, smooth(0.10, 0.2, wide)))); }
-  stand(G) { Object.assign(this.m, { x: G.x, z: G.z, yaw: G.yaw }); this.walk = null; this.m.y = this.world.height(G.x, G.z); this.m.foot = this.stance(G); this.m.y = (this.m.foot[0].y + this.m.foot[1].y) / 2; this.m.v.y = 0; }
+  stand(G) { Object.assign(this.m, { x: G.x, z: G.z, yaw: G.yaw }); this.walk = null; this.m.y = this.floor(G.x, G.z); this.m.foot = this.stance(G); this.m.y = (this.m.foot[0].y + this.m.foot[1].y) / 2; this.m.v.y = 0; }
 
   /** The buttressed trunk that stands there, if it is one. */
   finned(t) { return this.fins.find((q) => Math.abs(q.x - t.x) + Math.abs(q.z - t.z) < 0.05); }
@@ -363,7 +365,10 @@ export class Crew {
     const box = (T, X, Y, Z, gap) => { const l = Math.hypot(T.R[2], T.R[8]), f = [T.R[2] / l, T.R[8] / l], a = [1e9, -1e9], b = [1e9, -1e9]; for (const x of X) for (const y of Y) for (const z of Z) { const w = T.toWorld([x, y, z]), u = w[0] * f[0] + w[2] * f[1], v = w[0] * f[1] - w[2] * f[0]; a[0] = Math.min(a[0], u); a[1] = Math.max(a[1], u); b[0] = Math.min(b[0], v); b[1] = Math.max(b[1], v); } O.push({ c: [T.p[0], T.p[2]], f, a, b, gap }); };
     if (truck.track) box(truck, [-1.13, 1.13], [-0.85, 0.9], [-2.42, 2.22], 0.42); else box(truck, [-0.9, 0.9], [-0.95, 1.2], [-2.66, 2.2].map(truck.S.bend), 0.45); if (Math.hypot(ned.p[0] - truck.p[0], ned.p[2] - truck.p[2]) < 60 && seen(ned.p[0], ned.p[2])) box(ned, [-0.9, 0.9], [-0.95, 1.2], [-2.66, 2.2], 0.40);
     for (const t of world.trunks) if (seen(t.x, t.z)) { if (t === this.mine) continue; const f = this.finned(t); spot(t.x, t.z, f ? f.r * 3.1 - 0.15 : t.r); }
-    const q0 = truck.on(truck.S.exit[0], truck.S.cg, truck.S.exit[1]); spot(q0[0], q0[2], 0.16); if (S.mode === 'foot') spot(this.foot.x, this.foot.z, 0.16);                   // where the driver steps out, and where he is
+    if (S.mode === 'foot') { const q = truck.on(truck.S.exit[0], truck.S.cg, truck.S.exit[1]); spot(q[0], q[2], 0.16); spot(this.foot.x, this.foot.z, 0.16); }      // the driver is outside: where he is, and where he gets in
+    const B = world.bridge; if (!TRIAL && Math.hypot(truck.p[0] - B.x, truck.p[2] - B.z) < 50) {      // the gully: the only way across is over the bridge
+      const q = world.at(ROUTE.bridge, 0); for (const [a, b] of [[1.55, 7], [7, 16], [16, 50]]) for (const e of [1, -1]) { const E = [a, b].map((d) => [GULLY.at(e * d) - ROUTE.bridge, GULLY.wide(d) * 1.04]); O.push({ c: [q.x, q.z], f: [q.tx, q.tz], a: [Math.min(...E.map(([m, h]) => m - h)), Math.max(...E.map(([m, h]) => m + h))], b: e > 0 ? [a, b] : [-b, -a], gap: 0.06 }); }
+    }
     if (truck.lineSet && !this.loose) { const a = truck.fairlead(), b = truck.anchor(), l = Math.hypot(b[0] - a[0], b[2] - a[2]); O.push({ c: [a[0], a[2]], f: [(b[0] - a[0]) / l, (b[2] - a[2]) / l], a: [0, l], b: [-0.02, 0.02], gap: 0.30, soft: 1 }); }
     const local = (o, p) => { const x = p[0] - o.c[0], z = p[1] - o.c[1]; return o.f ? [x * o.f[0] + z * o.f[1], x * o.f[1] - z * o.f[0]] : [x, z]; };
     const room = (o, p) => { const q = local(o, p); return o.f ? Math.max(o.a[0] - q[0], q[0] - o.a[1], o.b[0] - q[1], q[1] - o.b[1]) : Math.hypot(...q) - o.r; }, inside = (o, p, g) => room(o, p) < g;
@@ -421,7 +426,7 @@ export class Crew {
       if (B) {
         const r0 = lerp(0.15, 0.78, smooth(0.15, 0.8, B.len)) * lerp(1, 1.15, B.run) * smooth(0, 0.15, t - this.walk.born);
         if (t < B.t0) r -= r0 * smooth(B.t0 - lerp(0.24, 0.16, B.run), B.t0, t) ** 1.4;
-        else { const u = (t - B.t0) / (B.t - B.t0), [a, b] = ROLL[B.run > 0.5 ? 1 : 0](u), w = smooth(0, 1, u), over = Math.max(0, ...[0.25, 0.5, 0.75].map((k) => { const X = lerp(A.x, B.x, k), Z = lerp(A.z, B.z, k), o = this.world.ground(X, Z, m.y + 0.7, this.o); return ((o.deck ? o.h : this.world.height(X, Z)) + 0.04 - lerp(A.y, B.y, k)) / (k === 0.5 ? 1 : 0.87); })), lift = Math.max(over, lerp(0.045, 0.13, B.run) * Math.min(1, 0.4 + B.len) + Math.max(A.sink || 0, B.sink || 0, 0) * 0.75);
+        else { const u = (t - B.t0) / (B.t - B.t0), [a, b] = ROLL[B.run > 0.5 ? 1 : 0](u), w = smooth(0, 1, u), over = Math.max(0, ...[0.25, 0.5, 0.75].map((k) => { return (this.floor(lerp(A.x, B.x, k), lerp(A.z, B.z, k), m.y + 0.7) + 0.04 - lerp(A.y, B.y, k)) / (k === 0.5 ? 1 : 0.87); })), lift = Math.max(over, lerp(0.045, 0.13, B.run) * Math.min(1, 0.4 + B.len) + Math.max(A.sink || 0, B.sink || 0, 0) * 0.75);
           r = b * land(B) - a * r0; free = smooth(0, 0.3, u); q = { x: lerp(A.x, B.x, w), z: lerp(A.z, B.z, w), y: lerp(A.y, B.y, w) + lift * Math.sin(PI * u) ** 0.9, yaw: lerp(B.a.yaw, B.yaw, w), pitch: lerp(A.pitch, B.pitch, w), roll: lerp(A.roll, B.roll, w) };
           const e = s ? -1 : 1, lx = Math.cos(m.yaw) * e, lz = -Math.sin(m.yaw) * e, y = (q.x - m.x) * lx + (q.z - m.z) * lz, near = (clamp(y, 0.08, 0.17) - y) * Math.sin(PI * w); q.x += lx * near; q.z += lz * near; q.y = Math.min(q.y, Math.max(A.y, B.y, m.y + this.b.up - 0.345)); }      // round a bend the foot goes with him, not straight across
       } else r -= this.b.tip + (this.back === s ? 0.55 * smooth(0.72, 0.48, this.b.up) : 0);                      // on his toes, or squatting with one heel up
@@ -493,11 +498,11 @@ export class Crew {
   handle() { if (this.truck.track) return { p: this.on(1.13, 1.33, this.step[1] + 0.22), b: this.truck.toWorld([0, 0, -1]), f: 0.9, w: 0, e: 0, k: 0.3 }; const a = 1.19 * ajar(this.seat), r = 0.678, s = Math.sin(a), c = Math.cos(a); return { p: this.on(-this.truck.S.door[0] - s * r - 0.05 * c, 1.05, 0.638 - c * r + 0.05 * s), b: [0, 1, 0], f: 0.9, w: 0, e: 0, k: 0.3 }; }
   /** Between standing at his door (0) and sitting in his seat (1): the one film, run either way. */
   ride(P, u) {
-    const T = this.truck, h = this.head, L = this.film, A = L.body(u), w = smooth(0, 0.24, u), low = (T.S.seat || 0) * smooth(0.3, 0.9, u), up = T.track ? A[3] : 0, put = (i, k, q, y = 0) => { const p = this.on(q[0], q[1] - low, q[2] - low); p[1] -= y; for (let c = 0; c < 3; c++) P[i + c] = lerp(P[i + c], p[c], k); };
+    const T = this.truck, h = this.head, L = this.film, A = L.body(u), w = smooth(0, 0.24, u), low = (T.S.seat || 0) * smooth(0.3, 0.9, u), up = T.track ? A[3] : 0, soon = Math.min(0.24, 0.24 * Math.hypot(T.v[0], T.v[2])), put = (i, k, q, y = 0) => { const p = this.on(q[0], q[1] - low, q[2] - low); p[1] -= y; for (let c = 0; c < 3; c++) P[i + c] = lerp(P[i + c], p[c], k); };
     put(0, w, [A[0], up, A[1]], up);      // high up on her the slope counts: there the hips stay over the hatch, not over the ground beside it
     P[3] += wrap(A[2] + h - P[3]) * w; [0, A[3], 0, 0, ...A.slice(4), 0].forEach((q, k) => { P[4 + k] = lerp(P[4 + k], q, w); });
-    for (const s of [0, 1]) {
-      const F = L.foot[s](u), i = FOOT + s * 8, f = s ? smooth(0.36, 0.48, u) : smooth(0.08, 0.17, u); put(i, f, F); P[i + 3] += wrap(F[3] + h - P[i + 3]) * f; P[i + 4] *= 1 - f; P[i + 5] *= 1 - f; P[i + 6] = lerp(P[i + 6], F[4], f); P[i + 7] = lerp(P[i + 7], Math.max(0, -F[4]) * 0.4, f);
+    for (const s of [0, 1]) {                                                  // soon: while she creeps along, the second boot leaves the ground right after the first
+      const F = L.foot[s](u), i = FOOT + s * 8, f = s ? smooth(0.36 - soon, 0.48 - soon, u) : smooth(0.08, 0.17, u); put(i, f, F); P[i + 3] += wrap(F[3] + h - P[i + 3]) * f; P[i + 4] *= 1 - f; P[i + 5] *= 1 - f; P[i + 6] = lerp(P[i + 6], F[4], f); P[i + 7] = lerp(P[i + 7], Math.max(0, -F[4]) * 0.4, f);
       const H = L.hand[s](u), j = ARM + s * 9, g = s ? smooth(0.04, 0.30, u) : smooth(0.12, 0.28, u); put(j, g, H); [...T.toWorld([H[3], H[4], H[5]]), H[6], 0, 0].forEach((q, k) => { P[j + 3 + k] = lerp(P[j + 3 + k], q, g); });
     }
   }
@@ -511,8 +516,14 @@ export class Crew {
   *home() {
     const T = this.truck; this.hook = this.aim = this.mine = null; this.pull = this.lean = 0; if (this.strop > 0) this.strop = 0; if (this.perch) yield* this.scale(0); if (this.seat > 0) { yield* this.climb(1, (T.track ? 2.3 : 1.25) * (1 - this.seat) + 0.1); return; } for (const s of [0, 1]) if (this.hands[s].v.k) this.free(s); let next = 0, was = this.walk && this.walk.G;
     while (this.seat < 1) {
-      const v = Math.hypot(T.v[0], T.v[2]), G = this.spot(...this.step), d = Math.hypot(G.x - this.m.x, G.z - this.m.z), moved = was ? Math.hypot(G.x - was.x, G.z - was.z) : 9, off = this.walk ? (this.walk.t1 - this.t < 0.1 ? moved : 9) : d + 0.3 * Math.abs(wrap(G.yaw - this.m.yaw));
-      if (T.up > 0.6 && v < 1.2 && off < 0.10 + 0.3 * v) { yield* this.enter(); return; }
+      const v = Math.hypot(T.v[0], T.v[2]), G = this.spot(...this.step), d = Math.hypot(G.x - this.m.x, G.z - this.m.z), creep = v > 0.2 && v < 1.2;
+      if (T.up < 0.6) {                                                       // she has gone over on her side: he keeps clear of her, and waits there
+        const g = this.walk ? this.walk.G : this.m, x = this.m.x - T.p[0], z = this.m.z - T.p[2], l = Math.hypot(x, z) || 1, L = v > 0.5 ? 6 : 4; if (this.t > next && Math.hypot(g.x - T.p[0], g.z - T.p[2]) < L - 0.6) { next = this.t + 0.30; this.go({ x: T.p[0] + x / l * L, z: T.p[2] + z / l * L, yaw: this.m.yaw + wrap(Math.atan2(-x, -z) - this.m.yaw) }, { v: 3.4 }); }
+        was = null; yield; continue;
+      }
+      if (creep) { G.x += T.v[0] * 0.35; G.z += T.v[2] * 0.35; }              // she creeps along: he walks beside her door, and gets in as he goes
+      const moved = was ? Math.hypot(G.x - was.x, G.z - was.z) : 9, off = creep ? d : this.walk ? (this.walk.t1 - this.t < 0.1 ? moved : 9) : d + 0.3 * Math.abs(wrap(G.yaw - this.m.yaw));
+      if (v < 1.2 && off < 0.12 + 0.4 * v) { yield* this.enter(); return; }
       else if (this.t > next && (moved > Math.max(0.12, 0.15 * d) || !this.walk) && T.up > 0.6 && (v < 3 || !this.walk)) { next = this.t + 0.30; was = G; this.go(G, { v: clamp(d * 0.8 + v, 1.6, 3.4) }); }
       yield;
     }

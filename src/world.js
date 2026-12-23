@@ -29,7 +29,7 @@ export const ROUTE = TRIAL ? { start: 66, finish: 1e9, ruts: [96, 214], bog: [30
   ruts: [150, 292], bog: [352, 402], bridge: 596, side: [690, 790], river: 900, rescue: 1010, climb: [1096, 1188],
 };
 export const RIVER = TRIAL ? { half: 4, reach: 14, bed: 0.8, drop: 1.9, flow: 0.5 } : { reach: 34, half: 13, bed: 1.45, drop: 3.4, flow: 1.4 };       // half width, depth off the ford, bank height, current m/s; reach: how far from its middle there can be water
-export const GULLY = { half: 4.6, depth: 5.2 };
+export const GULLY = { half: 4.6, depth: 5.2, at: (d) => ROUTE.bridge + 1.5 * noise(d / 9, 1.3) + 0.12 * d, wide: (d) => GULLY.half + 0.16 * Math.max(0, Math.abs(d) - 3) };      // where its middle is, d metres to the left of the track, and how far from there to either edge
 const PX = 9.52, N = 512, ORG = [430 - 300, 1195 - 1000];                 // DEM pixel under the start of the route
 const CTRL = [[-2, -3], [6, 2], [15, 12], [29, 17], [40, 27], [54, 32], [65, 45], [80, 49], [92, 61], [103, 72], [112, 86], [119, 93], [126, 100]];
 
@@ -153,7 +153,7 @@ export class World {
     const river = hump(s, R.river, 70), cut = (1 - river) * (0.55 + 0.45 * noise(s / 31, 7.7));
     y += cut * (1.5 * smooth(hw, hw + 2.6, d) + 0.8 * smooth(hw, hw + 2.2, -d)) * (1 - 0.6 * smooth(12, 40, ad));
     // the gully under the log bridge: narrow at the track, opening out to the right
-    const gc = R.bridge + 1.5 * noise(d / 9, 1.3) + 0.12 * d, gh = GULLY.half + 0.16 * Math.max(0, ad - 3);
+    const gc = GULLY.at(d), gh = GULLY.wide(d);
     const gt = Math.abs(s - gc) / gh;
     if (gt < 1.5) y -= (GULLY.depth + 0.05 * ad) * (1 - smooth(0.62, ad < 3 ? 1.02 : 1.35, gt)) * (1 - smooth(60, 95, ad));
     // the river: a wide channel with sloping banks where the track goes in
@@ -269,8 +269,8 @@ export class World {
     return out;
   }
 
-  /** How high the floor of the bridge is at (s, d): poles lashed across the logs, one bay at a time. -1e9 where there is none (yet). */
-  deck(s, d) { const b = this.bridge, k = (s - b.s0) / (b.s1 - b.s0); return k > 0 && k < 1 && Math.floor(k * 6) < b.laid && Math.abs(d) < 1.55 ? lerp(b.y0, b.y1, k) + b.r + 0.07 : -1e9; }
+  /** How high the floor of the bridge is at (s, d): poles lashed across the logs, one bay at a time. -1e9 where there is none (yet). bare: for somebody on foot the logs alone will do. */
+  deck(s, d, bare) { const b = this.bridge, k = (s - b.s0) / (b.s1 - b.s0); return k > 0 && k < 1 && (bare || Math.floor(k * 6) < b.laid) && Math.abs(d) < 1.55 ? lerp(b.y0, b.y1, k) + b.r + 0.07 : -1e9; }
   /** What a wheel or a skid plate finds under it. y is the height of its lowest point: a deck only counts from above. */
   ground(x, z, y, o) {
     const q = this.locate(x, z, TMP), s = q.s, d = q.d;
