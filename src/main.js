@@ -177,7 +177,7 @@ function coDriver() {
   if (truck.lineSet) { if (slack()) job('Your co-driver is bringing the cable in', crew.start('stow', unhook), unhook); return; }
   if (!S.saved && Math.hypot(ned.p[0] - truck.p[0], ned.p[2] - truck.p[2]) < 24 && pos.s < ROUTE.rescue) return close() || job('Your co-driver is taking the hook to the Dutch truck', crew.start('dutch', HOOKNED), () => { if (!truck.hook({ truck: ned, r: HOOKNED }, 1)) { truck.unhook(); say('Closer. The cable does not reach.', 4); } else { noise('clank', 0.9, ned.p); say('Hooked on. Hold T and pull steadily.'); } });
   const t = bestTree(); if (!t) return say('Nothing to winch from here. Try a few metres further on.', 4);
-  const L = Math.hypot(t.x - truck.p[0], t.z - truck.p[2]) - 2.6; job(`Your co-driver is running the cable to a tree ${Math.round(L)} m ahead`, crew.start('cable', { t, double: L * 2 < LINE - 1.5 }), () => { if (hookTree(t, L * 2 < LINE - 1.5) || hookTree(t, false)) say('Cable is on. Hold T to winch in, and drive with it.'); });
+  const L = Math.hypot(t.x - truck.p[0], t.z - truck.p[2]) - 2.6; job(`Your co-driver is running the cable to a tree ${Math.round(L)} m ahead`, crew.start('cable', { t, double: L * 2 < LINE - 1.5 }), () => { if (hookTree(t, L * 2 < LINE - 1.5) || hookTree(t, false)) say('Cable is on. Hold T to winch in, or tap it twice to keep it running.'); });
 }
 const onLogs = () => truck.wheel.some((W) => { const q = world.locate(W.c[0], W.c[2], {}); return q.s > world.bridge.s0 + 0.3 && q.s < world.bridge.s1 - 0.3; });
 function ladders() {
