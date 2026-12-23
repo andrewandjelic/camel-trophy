@@ -94,11 +94,14 @@
   #winch .track { width: 100%; height: 8px; margin: .3rem 0; }
   #pull { transition: transform .12s linear; }
   #pull.hot { background: var(--red); }
+  #aim { position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; border-radius: 50%; border: 2px solid rgb(255 248 230 / .85); box-shadow: 0 0 3px rgb(0 0 0 / .7), inset 0 0 3px rgb(0 0 0 / .5); will-change: transform; }
+  #aim::after { content: ""; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: rgb(255 248 230 / .95); box-shadow: 0 0 2px #000; }
+  #aim.wait { opacity: .4; } #aim.no { border-color: var(--red); } #aim.no::after { background: var(--red); }
   #fade { position: fixed; inset: 0; display: grid; place-items: center; padding: 2rem; text-align: center; background: #0d0b08; color: var(--paper); font: 600 1.3rem/1.4 var(--text); opacity: 0; pointer-events: none; transition: opacity .5s; }
   #fade.on { opacity: 1; }
   @media (max-width: 1360px) { .mid { width: 92vw; bottom: 11.6rem; } #winch { bottom: 16rem; } }
   @media (max-width: 860px) { #dash { transform: scale(.8); transform-origin: left bottom; } .help { display: none; } #winch { bottom: 20rem; } }
-  @media (prefers-reduced-motion: reduce) { .card, #say, #fade { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .card, #say, #fade { transition: none; } .btn.new { animation: none; } }
 </style>
 <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/jsm/" } }</script>
 </head>
@@ -106,6 +109,7 @@
 <canvas id="view" tabindex="0" aria-label="The view of the truck and the track"></canvas>
 
 <div id="hud" hidden>
+  <i id="aim" hidden></i>
   <div class="top"><span id="time"></span><span id="task"></span></div>
   <div id="brief" class="card" role="status"><small id="bTask"></small><h4 id="bName"></h4><p id="bText"></p></div>
   <div id="lesson" class="card" role="status"><small id="lNo"></small><h4 id="lName"></h4><p id="lText"></p><footer><kbd>N</kbd> Skip this lesson &nbsp; <kbd>P</kbd> Pause or leave</footer></div>
@@ -114,7 +118,7 @@
       <svg viewBox="0 0 100 100" fill="none" stroke-linecap="round">
         <g stroke="#f4e9d2" stroke-opacity=".6" stroke-width="2"><path d="M50 6v7M28 11.9l3.5 6M72 11.9l-3.5 6"/></g>
         <g stroke="#d4482c" stroke-width="4"><path d="M12 28A44 44 0 0 0 6 50M88 28A44 44 0 0 1 94 50"/></g>
-        <g id="horizon"><path d="M50 10l-4 9h8z" fill="#e2aa52"/><path d="M31 61V46q0-3 2-4l5-12q1-2 3-2h18q2 0 3 2l5 12q2 1 2 4v15z" fill="#e2aa52"/><path d="M41 32h18l3 9H38z" fill="#2a2416"/><path d="M33 61h7v8h-7zM60 61h7v8h-7z" fill="#0c0b08" stroke="#e2aa52" stroke-width="1"/></g>
+        <g id="horizon"><path d="M50 10l-4 9h8z" fill="#e2aa52"/><g id="tank" hidden><path d="M24 48h52v7H24zM29 48l5-8h32l5 8zM37 40l3-10h20l3 10z" fill="#e2aa52"/><path d="M24 55h11v14H24zM65 55h11v14H65z" fill="#0c0b08" stroke="#e2aa52" stroke-width="1"/><path d="M35 55h30v6H35z" fill="#e2aa52"/><circle cx="50" cy="36" r="2.6" fill="#2a2416"/></g><g id="truck"><path d="M31 61V46q0-3 2-4l5-12q1-2 3-2h18q2 0 3 2l5 12q2 1 2 4v15z" fill="#e2aa52"/><path d="M41 32h18l3 9H38z" fill="#2a2416"/><path d="M33 61h7v8h-7zM60 61h7v8h-7z" fill="#0c0b08" stroke="#e2aa52" stroke-width="1"/></g></g>
         <g id="needleP"><path d="M3 50h11" stroke="#f4e9d2" stroke-width="3"/></g>
       </svg>
       <div id="tilt"></div>
@@ -123,7 +127,7 @@
       <div><span id="speed">0</span><span class="unit">km/h</span><span id="gear">N</span></div>
       <div class="track revs"><i id="rpm"></i><b id="set" hidden></b></div>
       <div class="ctl">
-        <div class="lamp"><kbd>L</kbd><span id="range">Low range</span></div><div class="lamp"><kbd>+</kbd><kbd>−</kbd><span id="crawl">Crawl</span></div>
+        <div class="lamp" hidden><kbd>F</kbd><span id="shot">6 rounds</span></div><div class="lamp"><kbd>L</kbd><span id="range">Low range</span></div><div class="lamp"><kbd>+</kbd><kbd>−</kbd><span id="crawl">Crawl</span></div>
         <div class="lamp"><kbd>K</kbd><span id="lock">Diff lock</span></div><div class="lamp"><kbd>,</kbd><kbd>.</kbd><span>Gear down, up</span></div>
         <div class="lamp"><kbd>Space</kbd><span id="hand">Handbrake</span></div><div class="lamp"><kbd>X</kbd><span id="manual">Manual</span></div>
       </div>
@@ -136,6 +140,7 @@
     <div><kbd>E</kbd>Get out</div><div><kbd>R</kbd>Hold for rescue</div>
     <div><kbd>C</kbd>Camera</div><div><kbd>H</kbd>Lights</div>
     <div><kbd>P</kbd>Pause</div><div><kbd>Tab</kbd>Hide keys</div>
+    <div id="helpG" hidden><kbd>F</kbd>Fire</div>
   </div>
   <div class="ctl help" id="helpF" hidden>
     <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>Walk</div><div><kbd>Shift</kbd>Run</div>

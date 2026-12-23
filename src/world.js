@@ -322,6 +322,17 @@ export class World {
     }
     for (let i = ci - a; i <= ci + a; i += 5) this.dirty.add(Math.floor(i / CHUNK));
   }
+  /** A shell has gone off here: a bowl of radius r, and what was in it lies round it as a rim. */
+  crater(x, z, r, deep) {
+    const q = this.locate(x, z, {}), B = this.bridge; if (q.far || Math.abs(q.d) > HALF - 2 || q.s < 3 || q.s > this.len - 3 || (q.s > B.s0 - 1.5 && q.s < B.s1 + 1.5)) return;
+    const ci = Math.round(q.s / DS), cj = Math.round(q.d / DD + (ND - 1) / 2), a = Math.ceil(1.75 * r / DS), b = Math.ceil(1.75 * r / DD);
+    for (let i = Math.max(1, ci - a); i <= Math.min(this.ns - 2, ci + a); i++) for (let j = Math.max(1, cj - b); j <= Math.min(ND - 2, cj + b); j++) {
+      const k = i * ND + j, e = Math.hypot(i * DS - q.s, (j - (ND - 1) / 2) * DD - q.d) / r;
+      if (e < 1) { const cut = deep * (1 - e * e) * clamp(1 - (this.h0[k] - this.h[k]) / 0.55, 0, 1); this.h[k] -= cut; this.soft[k] = Math.max(0, this.soft[k] - cut * 0.5); this.churn[k] = 1; this.tread[k] = 0; }
+      else if (e < 1.75) { const f = deep * 0.24 * (1 - Math.abs(e - 1.25) / 0.5); if (f > 0) { if (this.h[k] - this.h0[k] < 0.22) { this.h[k] += f; this.soft[k] += f; } this.churn[k] = Math.min(1, this.churn[k] + f * 9); this.tread[k] *= 0.5; } }
+    }
+    for (let i = ci - a; i <= ci + a; i += 2) this.dirty.add(Math.floor(i / CHUNK));
+  }
 }
 export const CHUNK = 60;                                                   // grid rows in one drawn piece (12 m)
 const TMP = { s: 0, d: 0, far: false };

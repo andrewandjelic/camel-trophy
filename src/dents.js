@@ -4,7 +4,7 @@
  * Thin sheet does not dent softly, it folds: flat faces with sharp edges between them (photographs of rolled Defenders and Discoverys). So the corners of the panels are also shaken about, and lit as flat faces.
  * Coordinates as in the bodywork: x left, y up from the ground, z forward from the centre of gravity. */
 import * as THREE from 'three';
-const CELL = 0.06, N = [36, 36, 88], LO = [-1.08, 0.25, -2.75], DEEP = 0.20, SHAKE = 0.13;      // cells; where the picture begins; the furthest the metal can be pushed, and how much its folds stand out, m
+const CELL = 0.06, N = [40, 36, 88], LO = [-1.20, 0.25, -2.75], DEEP = 0.20, SHAKE = 0.13;      // cells; where the picture begins; the furthest the metal can be pushed, and how much its folds stand out, m
 const v3 = (a) => `vec3(${a.map((x) => x.toFixed(4)).join(',')})`; export const NONE = new THREE.Data3DTexture(new Uint8Array([128, 128, 128, 0]), 1, 1, 1); NONE.needsUpdate = true;
 
 const LOOK = `uniform highp sampler3D uDent; uniform float uHurt; vec4 dentAt(vec3 p){ vec4 t = textureLod(uDent, (p-${v3(LO)})/${v3(N.map((n) => n * CELL))}, 0.); return vec4((t.rgb-${(128 / 255).toFixed(8)})*${(255 / 127).toFixed(6)}, t.a); }`;

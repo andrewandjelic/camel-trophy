@@ -21,7 +21,7 @@ const GLYPH = {
   C: [[[1, .22], [1, 0, .5], [0, 0, .5], [0, 1, .5], [1, 1, .5], [1, .78]]], 0: [[[.5, 0], [1, 0, .5], [1, 1, .5], [0, 1, .5], [0, 0, .5], [.5, 0]]], 1: [[[.15, .24], [.62, 0], [.62, 1.5]]], 2: [[[0, .28], [0, 0, .5], [1, 0, .5], [1, .5, .4], [0, 1], [1.5, 1]]], 4: [[[.74, 1.5], [.74, 0], [0, .68], [1.5, .68]]], 5: [[[.95, 0], [.08, 0], [.04, .42], [1, .36, .5], [1, 1, .5], [0, 1, .5], [0, .8]]], 6: [[[0, .7], [0, .44, .5], [1, .44, .5], [1, 1, .5], [0, 1, .5], [0, 0, .5], [1, 0, .5], [1, .2]]], 8: [[[.5, 0], [1, 0, .5], [1, .47, .5], [0, .47, .5], [0, 0, .5], [.5, 0]], [[.5, .47], [1, .47, .5], [1, 1, .5], [0, 1, .5], [0, .47, .5], [.5, .47]]],
   S: [[[1, .20], [1, 0, .5], [0, 0, .5], [0, .46, .5], [1, .54, .5], [1, 1, .5], [0, 1, .5], [0, .80]]], T: [[[0, 0], [1, 0]], [[.5, 0], [.5, 1.5]]], U: [[[0, -.5], [0, 1, .5], [1, 1, .5], [1, -.5]]], V: [[[-.07, -.15], [.5, 1.02], [1.07, -.15]]], d: [[[1, -.5], [1, 1.5]], [[1, .42], [0, .42, .5], [0, 1, .5], [1, 1]]], i: [[[0, .42], [0, 1.5]], [[0, 0], [0, .06]]], 3: [[[0, 0], [1, 0], [.40, .40], [1, .40, .5], [1, 1, .5], [0, 1, .5], [0, .80]]], 9: [[[1, .3], [1, .56, .5], [0, .56, .5], [0, 0, .5], [1, 0, .5], [1, 1, .5], [0, 1, .5], [0, .80]]],
   I: [[[.5, -.5], [.5, 1.5]]], Y: [[[-.05, -.12], [.5, .56], [1.05, -.12]], [[.5, .5], [.5, 1.5]]],
-}, BOLD = { C: .86, I: .26, Y: .88, A: .86, D: .92, E: .66, F: .62, L: .62, N: .93, O: .90, P: .82, R: .84, S: .80, T: .78, U: .90, V: .90, d: .74, i: .24 };
+}, BOLD = { C: .86, I: .26, Y: .88, A: .86, D: .92, E: .66, F: .62, L: .62, N: .93, O: .90, P: .82, R: .84, S: .80, T: .78, U: .90, V: .90, d: .74, i: .24, B: .84, H: .92, K: .90, 0: .84, 1: .54, 2: .80, 3: .80, 4: .86, 5: .80, 6: .82, 8: .82, 9: .82 };
 /** A word in the current colour, its middle at x and its top at y: h high, strokes t, letters w (one number, or one for each letter) and gaps between them as parts of h. fat: how much thicker uprights are than bars. lean: slant. */
 function word(g, text, x, y, h, t, w, gap, fat = 1, lean = 0) {
   const W = (c) => (c === ' ' ? .14 : w[c] ?? w) * h / fat, T = t * h, e = gap * h / fat; let u = -[...text].reduce((s, c) => s + W(c) + e, -e) / 2; g.save(); g.transform(fat, 0, -lean, 1, x + lean * (y + h / 2), 0); g.strokeStyle = g.fillStyle; g.lineWidth = T; g.lineCap = 'square'; g.miterLimit = 20;
@@ -62,7 +62,7 @@ export const MUD_GLSL = `
   vec4 mg(vec3 p, float px){ return textureLod(uGrain, p, log2(max(px*45., .01))); }      // px: the size of a pixel, in cubes like p
   float lay(float v, float d, float px){ float w = clamp(px*6., .05, .5); return smoothstep(-w, w, v - 1. - w + d*(1.+2.*w)); }      // splats that cover a share d. Those too small for the pixels melt into that share, so nothing shimmers`;
 let trucks = 0;
-function mudify(m, U, wheel = false, lamp = false) {
+export function mudify(m, U, wheel = false, lamp = false) {
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { uMud: U.mud, uWet: U.wet, uFresh: U.fresh, uSeed: U.seed, uTip: U.tip, uAxles: U.axles, uCab: U.cab, uPane: U.pane, uGrain: U.grain }, wheel ? {} : { uDent: U.dent, uHurt: U.hurt });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMP; varying vec3 vMN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMP = position; vMN = normal;'); if (!wheel) { s.vertexShader = DENT.vertex(s.vertexShader); if (m.map && !lamp) s.vertexShader = DENT.stick(s.vertexShader); }
@@ -137,12 +137,16 @@ function tyre(k, rub, rim, x, y, z, rot = null, nuts = [0, 1, 2, 3, 4]) {
   for (const [m, q] of g) k.add(m, q, x, y, z, ...(rot || [0, 0, -PI / 2]));
 }
 
+/** A sand ladder: a pierced steel plank, 1.5 x 0.4 m. */
+export function plank() {
+  const k = new Kit(); k.box('psp', 0.40, 0.004, 1.5, 0, 0, 0, 0); for (const x of [-0.10, 0.10]) for (const y of [-0.008, 0.008]) k.box('psp', 0.05, 0.014, 1.5, x, y, 0, 0.006); k.mirror((k) => k.box('psp', 0.006, 0.034, 1.5, 0.20, 0, 0, 0)); for (let i = 0; i < 15; i++) for (const x of [-0.155, 0, 0.155]) { const s0 = Math.abs(x) > 0.1 ? 0.002 : 0.0025; for (const s of [1, -1]) { k.add('dark', new THREE.CircleGeometry(0.0235, 12), x, s * (s0 + 0.0005), -0.70 + i * 0.1, -s * PI / 2); k.add('psp', new THREE.LatheGeometry([[0.0325, 0], [0.027, 0.0065], [0.0225, 0.004], [0.0225, 0]].map((p) => new THREE.Vector2(...p)), 12), x, s * s0, -0.70 + i * 0.1, s > 0 ? 0 : PI); } }
+  return k;
+}
 const shared = {}, STIFF = ['rubber', 'rim', 'crew', 'dash', 'gauges', 'under', 'link', 'steel', 'rope', 'winch', 'mirror', 'pelican'], PICTURE = ['badge', 'names', 'flag', 'oval', 'tdi', 'strip', 'plate', 'plate2', 'defender', 'number'];      // what never bends; pictures, which have to follow every fold
 function parts(kind) {
   if (shared[kind]) return shared[kind]; const Q = KINDS[kind], spot = spots(Q);
   const wild = kind === 'wildcat', w = wild ? wildWheel(tyre) : new Kit(); if (!wild) tyre(w, 'rubber', 'rim', 0, 0, 0);
-  const ladder = new Kit();                                                                        // a pierced steel plank, 1.5 x 0.4 m
-  ladder.box('psp', 0.40, 0.004, 1.5, 0, 0, 0, 0); for (const x of [-0.10, 0.10]) for (const y of [-0.008, 0.008]) ladder.box('psp', 0.05, 0.014, 1.5, x, y, 0, 0.006); ladder.mirror((k) => k.box('psp', 0.006, 0.034, 1.5, 0.20, 0, 0, 0)); for (let i = 0; i < 15; i++) for (const x of [-0.155, 0, 0.155]) { const s0 = Math.abs(x) > 0.1 ? 0.002 : 0.0025; for (const s of [1, -1]) { ladder.add('dark', new THREE.CircleGeometry(0.0235, 12), x, s * (s0 + 0.0005), -0.70 + i * 0.1, -s * PI / 2); ladder.add('psp', new THREE.LatheGeometry([[0.0325, 0], [0.027, 0.0065], [0.0225, 0.004], [0.0225, 0]].map((p) => new THREE.Vector2(...p)), 12), x, s * s0, -0.70 + i * 0.1, s > 0 ? 0 : PI); } }
+  const ladder = plank();
   const hook = new Kit(kind === 'disco' ? (y, h, a) => spot(y, h, a - 0.10) : spot); if (kind === 'wildcat') { hook.tube('rope', [[0.03, 0.181, -0.585], [-0.02, 0.180, -0.640], [-0.16, 0.190, -0.655], [-0.270, 0.235, -0.640], [-0.318, 0.272, -0.605]], 0.0048, 6, 0.03); hook.tube('rope', [[-0.300, 0.255, -0.616], [-0.328, 0.282, -0.590]], 0.0085, 7); hook.tube('rope', [[-0.322, 0.276, -0.594], [-0.350, 0.300, -0.575], [-0.352, 0.326, -0.553], [-0.335, 0.335, -0.535], [-0.318, 0.322, -0.540]], 0.0075, 6, 0.02); } else { hook.tube('rope', [[0.03, 0.232, -0.80], [-0.026, 0.231, -0.852], [-0.12, 0.222, -0.843], [-0.345, 0.206, -0.797], [-0.455, 0.200, -0.733]], 0.0048, 6, 0.03); hook.tube('rope', [[-0.44, 0.201, -0.742], [-0.475, 0.198, -0.722]], 0.0085, 7); hook.tube('rope', [[-0.47, 0.214, -0.722], [-0.505, 0.214, -0.708], [-0.538, 0.196, -0.700], [-0.530, 0.166, -0.700], [-0.505, 0.160, -0.705], [-0.500, 0.178, -0.708]], 0.0075, 6, 0.02); }   // the free end of the winch cable, hooked to a tow pin
   // the steering wheel: a round rim, and one moulding for the pad and the two spokes, which swell into the rim at a quarter to four and lie a little deeper in the middle
   const steer = new Kit(), arm = [[0, .052], [.052, .052, .012], [.078, .030, .03], [.125, -.006, .04], [.170, .004, .03], [.197, .034], [.2035, -.020], [.196, -.062], [.176, -.103], [.158, -.127], [.146, -.088, .03], [.112, -.052, .04], [.066, -.052, .02], [.050, -.060, .012], [0, -.060]]; steer.add('dash', new THREE.TorusGeometry(0.205, 0.013, 12, 64));
@@ -258,7 +262,8 @@ export function materials(team, kind = '110') {
 const LAMPS = ['lens', 'spot', 'clear', 'amber', 'red', 'fog', 'back'], LIGHTS = ['roof lamp', 'driving lamp', 'spot lamp'];
 /** The whole truck as a scene object. update(truck) puts every part where the physics says it is. */
 export class Defender {
-  constructor(team = 'USA', kind = '110') {
+  constructor(team = 'USA', kind = '110') { this.make(team, kind); }
+  make(team, kind) {
     const P = parts(kind), Q = this.S = KINDS[kind], spot = spots(Q), { m, U, dial } = materials(team, kind); this.m = m; this.U = U; this.dents = new Dents(U); this.dial = dial; this.root = new THREE.Group(); this.body = new THREE.Group(); this.root.add(this.body);
     const b = P.body.build(m); b.position.y = -Q.cg; this.pieces = P.body.pieces.map((p) => ({ ...p, r: [p.c[0], p.c[1] - Q.cg, p.c[2]] })); this.dents.panes = P.body.panes; this.whole(); this.body.add(b); this.shell = b; const shadow = shadowOf(U); for (const c of b.children) if (c.castShadow) c.customDepthMaterial = shadow;
     this.wheels = [0, 1, 2, 3].map((i) => { const pivot = new THREE.Group(), w = P.wheel.build(m); const spin = new THREE.Group(), skin = w.children.find((c) => c.name === 'rubber').material = m['tyre' + i]; if (i & 1) w.rotation.y = PI; spin.add(w); pivot.add(spin); this.body.add(pivot); return { pivot, spin, w, skin: skin.userData }; });
@@ -298,6 +303,6 @@ export class Defender {
     this.dial.x = 2.36 + Math.min(150, Math.abs(t.speed || 0) * 3.6) / 140 * 4.71; this.dial.y = 2.36 + Math.min(6100, t.rpm || 0) / 6000 * 4.71; this.steer.rotation.z = t.steer * 6; this.hook.visible = !t.lineSet; this.m.back.emissiveIntensity = t.gear < 0 ? 1.6 : 0;
   }
 }
-export { canvas, badge };
+export { canvas, badge, word, BOLD, flags };
 /** Where the cameras sit, in the truck's own axes from its centre of gravity. */
-export const viewOf = (S) => { const at = spots(S); return { cab: at(0.40, 1.215 - S.sit[0], 1.47 + S.sit[1]), bonnet: at(0, ...S.hood) }; };
+export const viewOf = (S) => { const at = spots(S), low = (p) => [p[0], p[1] - S.cg, p[2]]; return S.view ? { cab: low(S.view.cab), bonnet: low(S.view.bonnet) } : { cab: at(0.40, 1.215 - S.sit[0], 1.47 + S.sit[1]), bonnet: at(0, ...S.hood) }; };

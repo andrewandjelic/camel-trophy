@@ -7,11 +7,11 @@
  * slammed, is 20 dB down after some 80 ms below 350 Hz and 50 ms above 700 Hz: past a point high notes die no faster, and so it is here. */
 const TAU = Math.PI * 2, clamp = (x, a, b) => (x < a ? a : x > b ? b : x), K = (dt, t) => 1 - Math.exp(-dt / t), HISS = [560, 1300, 2900], X = new Float32Array(128);
 /** A panel has hundreds of modes; n of them, unevenly spaced from the lowest, f0, up to f1, stand for the rest. */
-const panel = (f0, f1, n) => Array.from({ length: n }, (_, k) => f0 * (f1 / f0) ** ((k + 0.45 * Math.sin(k * 2.4 + f0)) / (n - 0.6)));
+export const panel = (f0, f1, n) => Array.from({ length: n }, (_, k) => f0 * (f1 / f0) ** ((k + 0.45 * Math.sin(k * 2.4 + f0)) / (n - 0.6)));
 /** A bar with free ends (the rails of a sand ladder) has these. */
 const bar = (f1, n) => [1, 2.757, 5.404, 8.933, 13.34, 18.64, 24.81, 31.87].slice(0, n).map((r) => f1 * r);
 
-class Body {
+export class Body {
   /** at: where on the truck. size: metres across; notes whose wave is longer than about 3 x that hardly leave it. out / cab: loudness outside / straight through
    *  the bodywork. hiss: share of the answer whose modes lie too close together to tell apart: noise that dies away as fast as they would. */
   constructor(sr, rnd, at, modes, loss, size, out, cab = 0, hiss = 0) {
@@ -35,10 +35,35 @@ class Body {
   }
 }
 
-export default class Metal {
+/** Bodies, and the pushes on their way to them. */
+export class Bodies {
+  constructor(sr, rnd) { this.sr = sr; this.rnd = rnd; this.seed = (rnd() * 4294967296) | 0; this.dl = 0; this.P = Array.from({ length: 256 }, () => ({ b: null, t: 0, n: 1, J: 0, c: 0, s: false, z: 0 })); this.np = 0; this.N = new Float32Array(128); this.D = new Float32Array(128); }
+  /** Something touches: body, strength, how long (ms), when (s from now), crush: not one clean knock but a rough one, 1 = crumpling metal, 0.3 = bark, 0.05 = clay. same: where it touched before. */
+  push(b, J, ms, at = 0, crush = 0, same = false) { if (this.np > 255) return; const q = this.P[this.np++]; q.b = b; q.t = Math.round(at * this.sr); q.n = Math.max(3, Math.round(ms * this.sr / 1000)); q.J = J; q.c = crush; q.s = same; q.z = 0; }
+  /** Pours the pushes that fall into these n samples into their bodies. */
+  pour(n) {
+    const { sr, rnd, N, P } = this;
+    for (let j = 0; j < this.np; j++) {
+      const q = P[j], B = q.b, F = B.F, m = q.n, t = q.t, A = q.J / m, z = q.J / Math.sqrt(m) * 1.4;
+      if (t < n) {
+        B.live = B.hot = true; for (let i = Math.max(0, t), e = Math.min(n, t + m); i < e; i++) { const x = (i - t) / m; F[i] += q.c ? z * (q.z += (N[i] - q.z) * q.c) * (0.5 - 0.5 * Math.cos(TAU * Math.sqrt(x))) : A * (1 - Math.cos(TAU * x)); }
+        if (t >= 0 && m < 240 && !q.s) for (let h = 0; h < B.n; h++) B.b[h] = B.w[h] * (0.5 + rnd());                // two knocks never land in the same spot; a creak does
+        if (t >= 0 && B.h.length && !q.c) for (let h = 0; h < 3; h++) B.E[h * 128 + t] += Math.abs(q.J) / (1 + (HISS[h] * m / sr) ** 3);
+      }
+      q.t -= n; if (q.t + m <= 0) { const l = P[--this.np]; P[this.np] = q; P[j] = l; j--; }
+    }
+  }
+  noise(n) { const { N, D } = this; let s = this.seed, d = this.dl; for (let i = 0; i < n; i++) { s = (Math.imul(s, 1664525) + 1013904223) | 0; N[i] = s * 4.6566e-10; D[i] = d += (N[i] - d) * 0.3; } this.seed = s; this.dl = d; }
+  /** thin: how much of the thin sheet metal is heard. Armour plate does not drum. */
+  ring(o, c, n, cab, at, wide, thin = 1) {
+    for (const B of this.list) if (B.live) { const home = typeof B.at === 'string', q = home ? at[B.at] : B.at, a = (clamp(q.pan + (home ? B.side * wide : 0), -1, 1) + 1) * Math.PI / 4, g = 0.1 * B.out * q.g * (B.thin ? thin : 1) * (cab ? 0.3 / Math.max(0.3, B.size) : 1), h = cab ? 0.1 * B.cab : 0; B.G[0] = g * Math.cos(a); B.G[1] = g * Math.sin(a); B.G[2] = h * Math.cos(a); B.G[3] = h * Math.sin(a); B.run(o, c, n, this.D); }
+  }
+}
+
+export default class Metal extends Bodies {
   constructor(sr, rnd) {
-    let own = 1993; const mine = () => (own = (own * 16807) % 2147483647) / 2147483647;   // what makes this truck this truck comes from its own dice, the same every day; rnd is for what happens
-    this.sr = sr; this.rnd = rnd; this.seed = (rnd() * 4294967296) | 0; const B = (...a) => new Body(sr, mine, ...a), b = this.b = {
+    super(sr, rnd); let own = 1993; const mine = () => (own = (own * 16807) % 2147483647) / 2147483647;   // what makes this truck this truck comes from its own dice, the same every day; rnd is for what happens
+    const B = (...a) => new Body(sr, mine, ...a), b = this.b = {
       chassis: B('mid', panel(43, 620, 11), 0.1, 1.6, 1, 0.2), skid: B('mid', panel(150, 2300, 11), 0.05, 0.6, 1, 0.3), tub: B('mid', panel(63, 1500, 13), 0.055, 1, 1, 0.25, 0.6),
       roof: B('rack', panel(85, 1200, 10), 0.07, 0.8, 1, 0.6, 0.4), latch: B('mid', panel(760, 5600, 7), 0.03, 0.15, 1, 0.9), glass: B('mid', panel(1450, 6500, 6), 0.045, 0.4, 0.2, 1),
       can: B('rack', panel(205, 3900, 11), 0.045, 0.4, 1, 0, 0.8), can2: B('rack', panel(148, 3300, 11), 0.055, 0.4, 1, 0, 0.8), shovel: B('rack', panel(265, 5400, 11), 0.026, 0.27, 1), ladder: B('rack', [...bar(151, 7), ...bar(167, 6), 3170, 4600], 0.032, 0.35, 1, 0.25),
@@ -47,7 +72,7 @@ export default class Metal {
       winch: B('nose', panel(138, 4300, 12), 0.17, 0.35, 1, 0.3), rope: B('nose', panel(420, 5600, 8), 0.05, 0.25, 1, 0.1, 0.5), span: B('nose', [289, 915, 1950, 3390, 5230], 0.015, 0.25, 1, 0.1), dash: B('mid', panel(145, 1700, 9), 0.08, 0.6, 0, 1, 0.3), boom: B('mid', [38, 66, 84, 115, 143, 171], 0.2, 2, 0, 0.5),
     };
     b.can.side = b.bushF.side = b.glass.side = 0.8; b.can2.side = b.bushR.side = b.latch.side = -0.8; b.shovel.side = 1; b.ladder.side = -1; b.gate.side = 0.4;   // left (1) or right of the middle
-    this.list = Object.values(b); this.P = Array.from({ length: 256 }, () => ({ b: b.skid, t: 0, n: 1, J: 0, c: 0, s: false, z: 0 })); this.np = 0; this.N = new Float32Array(128); this.D = new Float32Array(128);
+    this.list = Object.values(b); for (const k of ['tub', 'roof', 'gate', 'bonnet', 'glass']) b[k].thin = true;
     // loose things: body, m/s2 that lifts them off their strap, mm of slack, bounce, push, contact ms, drumming on the roof, shaken by rack (1) or body (0)
     const L = (body, P, gap, e, J, ms, drum = 0, rack = 0) => ({ body, P, gap: gap / 1000, e, J, ms, drum, rack, h: 0, u: 0 });
     this.loose = [L(b.can, 2.2, 10, 0.3, 5, 1, 0.2, 1), L(b.can2, 1.6, 14, 0.35, 5, 0.8, 0.2, 1), L(b.shovel, 1.3, 6, 0.45, 3, 0.28, 0.06, 1), L(b.ladder, 1, 4, 0.5, 3, 0.33, 0.07, 1), L(b.ladder, 1.6, 3, 0.4, 3, 0.28, 0.07, 1), L(b.box, 2.8, 20, 0.15, 11, 4, 0.6, 1),
@@ -60,15 +85,13 @@ export default class Metal {
     const four = () => new Float64Array(4), spot = () => ({ g: 1, pan: 0 }); this.c1 = four(); this.c2 = four(); this.C = four(); this.W = four(); this.n1 = four(); this.n2 = four(); this.top = four(); this.at = { mid: spot(), nose: spot(), tail: spot(), rack: spot() };
     // one by one: Object.assign would turn this into a slow object that litters at every step. How the truck moves; the slow dice; what is under it; belly; ropes; winch
     this.fresh = true; this.step = 16 / sr; this.now = this.a = this.roll = this.cab = this.jl = this.slow = this.rx = this.rv = this.v = this.rough = this.tw = this.calm = 0;
-    this.rn = this.rn2 = this.sway = this.dl = 0; this.soft = 0.1; this.poles = this.sc = this.drag = 0; this.chip = 0.1; this.long = 1; this.lashT = 0; this.tie = 'rack';
+    this.rn = this.rn2 = this.sway = 0; this.soft = 0.1; this.poles = this.sc = this.drag = 0; this.chip = 0.1; this.long = 1; this.lashT = 0; this.tie = 'rack';
     this.pull = this.pl = this.R = this.ph = this.wph = this.on = 0; this.bite = 1; this.off = 9;
     // one turn of the winch motor: 25 commutator bars of uneven height under four brushes, and a 12-tooth pinion with uneven teeth
     const M = 4096, T = this.brush = new Float32Array(M + 1), G = this.gear = new Float32Array(M + 1), bump = (A, at, w, h) => { for (let i = -w; i <= w; i++) A[((Math.round(at) + i) % M + M) % M] += h * (0.5 + 0.5 * Math.cos(Math.PI * i / w)); };
     for (let k = 0; k < 25; k++) { const h = 0.88 + 0.24 * mine(); for (let q = 0; q < 4; q++) bump(T, (k + q * 6.25 + 0.15 * mine()) * M / 25, 55, h * (0.5 + 0.35 * q)); } for (let k = 0; k < 12; k++) bump(G, (k + 0.05 * mine()) * M / 12, 150, 0.8 + 0.4 * mine());
     for (const A of [T, G]) { const m = A.reduce((s, x) => s + x, 0) / M; for (let i = 0; i < M; i++) A[i] -= m; A[M] = A[0]; }
   }
-  /** Something touches: body, strength, how long (ms), when (s from now), crush: not one clean knock but a rough one, 1 = crumpling metal, 0.3 = bark, 0.05 = clay. same: where it touched before. */
-  push(b, J, ms, at = 0, crush = 0, same = false) { if (this.np > 255) return; const q = this.P[this.np++]; q.b = b; q.t = Math.round(at * this.sr); q.n = Math.max(3, Math.round(ms * this.sr / 1000)); q.J = J; q.c = crush; q.s = same; q.z = 0; }
   /** Everything loose is thrown up at about v m/s. */
   kick(v) { for (const L of this.loose) L.u += v * (0.3 + 0.7 * this.rnd()); if (this.cab) for (const L of this.inside) L.u += 0.4 * v * (0.3 + 0.7 * this.rnd()); }
   hit(name, a, o) {
@@ -141,20 +164,6 @@ export default class Metal {
       const j = this.ph | 0, x = this.ph - j; F[i] += 0.026 * (1 + wob * turn) * (I * (T[j] + (T[j + 1] - T[j]) * x) * (1 + 1.2 * N[i]) + W * (G[j] + (G[j + 1] - G[j]) * x) + H * (1 + turn) * D[i]);
     }
   }
-  /** Pours the pushes that fall into these n samples into their bodies. */
-  pour(n) {
-    const { sr, rnd, N, P } = this;
-    for (let j = 0; j < this.np; j++) {
-      const q = P[j], B = q.b, F = B.F, m = q.n, t = q.t, A = q.J / m, z = q.J / Math.sqrt(m) * 1.4;
-      if (t < n) {
-        B.live = B.hot = true; for (let i = Math.max(0, t), e = Math.min(n, t + m); i < e; i++) { const x = (i - t) / m; F[i] += q.c ? z * (q.z += (N[i] - q.z) * q.c) * (0.5 - 0.5 * Math.cos(TAU * Math.sqrt(x))) : A * (1 - Math.cos(TAU * x)); }
-        if (t >= 0 && m < 240 && !q.s) for (let h = 0; h < B.n; h++) B.b[h] = B.w[h] * (0.5 + rnd());                // two knocks never land in the same spot; a creak does
-        if (t >= 0 && B.h.length && !q.c) for (let h = 0; h < 3; h++) B.E[h * 128 + t] += Math.abs(q.J) / (1 + (HISS[h] * m / sr) ** 3);
-      }
-      q.t -= n; if (q.t + m <= 0) { const l = P[--this.np]; P[this.np] = q; P[j] = l; j--; }
-    }
-  }
-  noise(n) { const { N, D } = this; let s = this.seed, d = this.dl; for (let i = 0; i < n; i++) { s = (Math.imul(s, 1664525) + 1013904223) | 0; N[i] = s * 4.6566e-10; D[i] = d += (N[i] - d) * 0.3; } this.seed = s; this.dl = d; }
   render(o, c, n, p) {
     const { b, at, c1, c2, C, n1, n2 } = this, { w, winch, cab } = p, dt = n / this.sr, first = this.fresh; this.fresh = false; this.cab = cab;
     // ---- how the truck moves ----
@@ -172,6 +181,6 @@ export default class Metal {
     let busy = this.np > 0 || this.R > 0; for (const B of this.list) busy = busy || B.live; if (!busy) return;
     this.noise(n); if (this.R > 0) this.motor(n, winch); this.pour(n);
     // ---- bodies ring. In the cab g is 2.5 for all of the truck, but only a small thing gets louder like that close by: beside something bigger than your distance it no longer matters how near ----
-    for (const B of this.list) if (B.live) { const home = typeof B.at === 'string', q = home ? at[B.at] : B.at, a = (clamp(q.pan + (home ? B.side * wide : 0), -1, 1) + 1) * Math.PI / 4, g = 0.1 * B.out * q.g * (cab ? 0.3 / Math.max(0.3, B.size) : 1), h = cab ? 0.1 * B.cab : 0; B.G[0] = g * Math.cos(a); B.G[1] = g * Math.sin(a); B.G[2] = h * Math.cos(a); B.G[3] = h * Math.sin(a); B.run(o, c, n, this.D); }
+    this.ring(o, c, n, cab, at, wide, p.track ? 0.3 : 1);
   }
 }

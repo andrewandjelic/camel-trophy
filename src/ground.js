@@ -107,7 +107,7 @@ const MIRROR = `
 `;
 
 export class Ground {
-  constructor(world) { this.w = world; this.group = new THREE.Group(); this.U = { uRain: { value: 0 }, uWet: { value: 0.3 }, uT: { value: 0 }, uTruck: { value: Array.from({ length: 5 }, () => new THREE.Vector4(1e6, 0, 0, 1)) }, uWheel: { value: Array.from({ length: 4 }, () => new THREE.Vector4(1e6, 0, 0, 0)) }, uEye: { value: new THREE.Vector3() }, uFog: { value: new THREE.Color() }, uSun: { value: new THREE.Vector3(0, 1, 0) } }; }
+  constructor(world) { this.w = world; this.group = new THREE.Group(); this.U = { uRain: { value: 0 }, uWet: { value: 0.3 }, uT: { value: 0 }, uTruck: { value: Array.from({ length: 5 }, () => new THREE.Vector4(1e6, 0, 0, 1)) }, uWheel: { value: Array.from({ length: 4 }, () => new THREE.Vector4(1e6, 0, 0, 0)) }, uEye: { value: new THREE.Vector3() }, uBelt: { value: 0 }, uFog: { value: new THREE.Color() }, uSun: { value: new THREE.Vector3(0, 1, 0) } }; }
   async load(sky) {
     [this.U.tD, this.U.tN] = (await arrays()).map((value) => ({ value }));
     this.mat = this.material(); this.behind(); this.track();
@@ -161,7 +161,7 @@ export class Ground {
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
         #define GROUND
         #define LAMPLIT .17
-        precision highp sampler2DArray; uniform sampler2DArray tD, tN; uniform float uWet, uT, uRain; uniform vec3 uSun; ${SHARED}
+        precision highp sampler2DArray; uniform sampler2DArray tD, tN; uniform float uWet, uT, uRain, uBelt; uniform vec3 uSun; ${SHARED}
         vec3 gN; float gR, gA, gSun = 1., gP = 0.;
         vec3 clayC(float s){ s = clamp(s, 0., 1.); return s < .5 ? mix(vec3(.040,.014,.009), vec3(.205,.080,.044), s*2.) : mix(vec3(.205,.080,.044), vec3(.375,.180,.118), s*2.-1.); }      // wet clay, from the cracks to the backs: measured in photos of the event`)
         .replace('#include <lights_pars_begin>', `#include <lights_pars_begin>\n${MIRROR}`)
@@ -173,12 +173,15 @@ export class Ground {
         #ifdef TRACK
         road = smoothstep(.25,.75, clamp(vD.w + (m1*.6+m2*.4-.5)*3.2*vD.w*(1.-vD.w), 0., 1.));
         if (road > .01) {
-          float x = vR.x, k = vR.z; if (abs(vR.y) < abs(x)) { x = vR.y; k = vR.w; } float ax = abs(x), tr = k*(1.-smoothstep(.11,.15,ax)), px = fwidth(vS.x);
+          float x = vR.x, k = vR.z; if (abs(vR.y) < abs(x)) { x = vR.y; k = vR.w; } float ax = abs(x), tr = k*(1.-smoothstep(.11+.10*uBelt,.15+.10*uBelt,ax)), px = fwidth(vS.x);
           vec2 u = vS/2.4; vec4 a = texture(tN, vec3(u,2.)), b = texture(tN, vec3(u,3.)); float A = tall(vD), band = 1.-smoothstep(.16,.36,ax); vec2 h = relief(a.b, b.b, torn(vD,vS,ax)*(1.-tr), A);
           { vec2 q = vec2(dot(uSun.xz, vT), dot(uSun.xz, vec2(vT.y,-vT.x))); float n = max(length(q), .01); gSun *= 1. - h.y*smoothstep(-.15, .35, (texture(tN, vec3(u + q*(.035/2.4/n), 2.)).b - a.b)*A*(.12/.035) - uSun.y/n); }      // a lump keeps the sun off what lies behind it
           float t = mix(b.a + (a.a-.5)*.3 + .08, .5+(a.a-.5)*(.6+.4*A), h.y) + (m1-.5)*.30 + band*.10 - max(vD.z,0.)*.22 + max(-vD.z,0.)*.25; wet = clamp(uWet*.7 + vD.y*.3 + max(vD.z,0.)*.5 + tr*.35 + .28*smoothstep(.50,.62, m2*.5+m1*.5 + (b.b-.58)*.6), 0., 1.);
           c = clayC(t); sl = mix((b.xy-.502)*2. + (a.xy-.502)*.6, (a.xy-.502)*5.*A, h.y); ro = mix(mix(.75,.44,wet), mix(.95,.62,wet), h.y);
-          if (k > .02 && ax < .42) {                                          // what the tyre left: bars across the bottom, scraped ribs up the sides, a paler lip
+          if (uBelt > .5 && k > .02 && ax < .34) {                            // a belt of steel links: two rows of rubber pads side by side, the bar between one link and the next, a clean edge
+            float f = 1.-smoothstep(.02,.06,px), q = fract(vS.x/.1159), in0 = 1.-smoothstep(.205,.217,ax), pad = smoothstep(.10,.20,q)*(1.-smoothstep(.74,.84,q))*smoothstep(.030,.045,ax)*(1.-smoothstep(.165,.180,ax)), dq = (smoothstep(.10,.16,q)-smoothstep(.16,.22,q)) - (smoothstep(.72,.78,q)-smoothstep(.78,.84,q)), lip = smoothstep(.205,.22,ax)*(1.-smoothstep(.23,.29,ax));
+            sl.x -= dq*f*in0*k*1.2*smoothstep(.030,.045,ax); sl.y = mix(sl.y, sl.y*.4, in0*k); c *= 1. - k*in0*mix(.28, .16+.34*pad, f) + lip*k*.35; ro = mix(ro, .34, k*in0*(.35+.4*pad)); }
+          else if (k > .02 && ax < .42) {                                          // what the tyre left: bars across the bottom, scraped ribs up the sides, a paler lip
             float f = 1.-smoothstep(.02,.05,px), q = fract((vS.x + (x > 0. ? .049 : 0.) + ax*.4)/.098), bar = smoothstep(0.,.14,q)*(1.-smoothstep(.48,.62,q)), db = (smoothstep(.48,.55,q)-smoothstep(.55,.62,q)) - (smoothstep(0.,.07,q)-smoothstep(.07,.14,q));
             float fl = k*(1.-smoothstep(.104,.118,ax)), side = k*smoothstep(.11,.16,ax)*(1.-smoothstep(.28,.40,ax))*smoothstep(.25,.6,length(vWN.xz)), lip = k*smoothstep(.105,.13,ax)*(1.-smoothstep(.14,.20,ax));
             sl.x += db*f*(fl*1.3 + side*.8); sl.y *= 1.-fl*.5; c *= 1. - fl*mix(.25,.42*bar,f) - side*f*bar*.25 + lip*.35; ro = mix(ro, .30, fl*.6); }
@@ -233,7 +236,7 @@ export class Ground {
     this.U.tH = T(H, ND, THREE.RGFormat, THREE.FloatType); this.U.tS = T(S, ND, THREE.RGBAFormat, THREE.UnsignedByteType); this.U.tP = T(P, 2, THREE.RGBAFormat, THREE.FloatType);
     for (let i = 0; i < n; i++) { const e = i < EXT ? this.ex : w, k = i < EXT ? i : i - EXT; P.set([e.px[k], e.pz[k], e.tx[k], e.tz[k]], i * 8); }
     this.level = this.pools(); this.age = new Float64Array(n * 2); this.marks = new Set(); this.pass = 0;
-    const feel = w.deform; w.deform = (s, d, press, dig, width) => { feel.call(w, s, d, press, dig, width); if (width < 0.3) this.mark(s, d); };      // a tyre has been here: that is all the drawing needs to know
+    const feel = w.deform; w.deform = (s, d, press, dig, width) => { feel.call(w, s, d, press, dig, width); if (width <= 0.3) this.mark(s, d); };      // a tyre has been here: that is all the drawing needs to know
     const g = new THREE.InstancedBufferGeometry(), v = [], id = []; for (let a = 0; a <= 16; a++) for (let b = 0; b <= 16; b++) { v.push(a, b, 0); if (a < 16 && b < 16) { const q = a * 17 + b; id.push(q, q + 17, q + 1, q + 1, q + 17, q + 18); } }
     g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('at', this.at = new THREE.InstancedBufferAttribute(new Float32Array(4 * MOST), 4)); this.at.setUsage(THREE.DynamicDrawUsage); g.setIndex(id);
     const m = new THREE.Mesh(g, this.soil = this.material('TRACK')); m.frustumCulled = false; m.receiveShadow = true; m.matrixAutoUpdate = false; m.renderOrder = LAST; m.onBeforeRender = (r, sc, c) => { this.cam = c; this.whole = false; }; this.group.add(m); this.chunks = new Map([[0, m]]); this.refresh();
@@ -296,6 +299,7 @@ export class Ground {
   }
   /** Clods near the camera, set down on the mud as it is now; a wheel over one flattens it. And where the wheels stand. */
   strew(cam, s, truck) {
+    this.U.uBelt.value = truck.track ? 1 : 0;
     let n = 0; const o = this.o, m = this.clod, w = this.w; for (let r = Math.max(0, Math.floor((s - 16) / 10)); r <= Math.min(this.clodRows.length - 1, Math.floor((s + 16) / 10)); r++) for (const c of this.clodRows[r]) {
       const e = Math.hypot(c.x - cam.x, c.z - cam.z); if (e > 16 || n >= 900) continue; if (Math.abs(c.x - truck.p[0]) < 3 && Math.abs(c.z - truck.p[2]) < 3) { c.y = w.height(c.x, c.z); for (const W of truck.wheel) if (W.contact && Math.hypot(c.x - W.c[0], c.z - W.c[2]) < 0.2) c.flat = 0.7; }
       const k = c.r * smooth(16, 12, e); o.position.set(c.x, c.y + k * (0.15 - c.flat * 0.5), c.z); o.rotation.set(c.rx, c.ry, 0); o.scale.set(k, k * (1 - c.flat), k * 0.85); o.updateMatrix(); m.setMatrixAt(n++, o.matrix);

@@ -15,7 +15,7 @@ export function hear(T, W, ear, sky, crank = 0) {
     on: T.engineOn && !T.stalled ? 1 : 0, crank, rpm: T.rpm, motor: S.motor?.voice, load: clamp((T.eng?.torque || 0) / full, -1, 1), throttle: T.pedal, boost: T.eng?.boost || 0, brake: T.input.brake,
     gear: T.gear, low: T.low ? 1 : 0, lock: T.dog ? 1 : 0, tq: clamp((T.tq || 0) / full, -1.5, 1.5), v: T.speed, prop: T.wheel.reduce((s, w) => s + w.om, 0) / 4 * S.axle,
     w: T.wheel.map((w, i) => ({ om: w.om, vf: w.vf || 0, slip: w.slip, N: w.N, sink: w.sink, soft: w.soft, wade: w.wade, clog: w.clog, kind: w.g.deck === 1 ? 1 : w.g.fixed ? 2 : 0, air: w.contact ? 0 : 1, comp: T.axle[i >> 1].comp[i & 1], ...from(ear, T.point([(i & 1 ? -1 : 1) * S.track / 2, 0.4 - S.cg, i > 1 ? S.zR : S.zF])) })),
-    jolt: T.accUp, scrape: T.scrape, depth: T.depth, wash: T.wash || 0, pipe: Math.max(-1, yW - pipe[1]), flow: Math.hypot(T.v[0], T.v[2]),
+    track: T.track ? { l: T.track.side[0].u, r: T.track.side[1].u, turret: T.gun?.turned || 0 } : 0, jolt: T.accUp, scrape: T.scrape, depth: T.depth, wash: T.wash || 0, pipe: Math.max(-1, yW - pipe[1]), flow: Math.hypot(T.v[0], T.v[2]),
     winch: T.winch.motor, pull: clamp(T.winch.tension / S.winch.pull, 0, 1.3), slack: T.lineSet ? 0 : 1,
     mid: at(0, 1, 0.9), nose: at(0, 0.7, 2.1), tail: at(...S.pipe), rack: at(0, 2.1, -0.6),
     rain: sky.rain, wet: W.wet, day: sky.day, gust: sky.gust, hour: sky.hour,
