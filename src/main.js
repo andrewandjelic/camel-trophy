@@ -147,7 +147,11 @@ const near = (x, z, r) => Math.hypot(foot.x - x, foot.z - z) < r, body = (t, x, 
 const NOSE = 2.35, HOOKNED = [0.72, 1.80 - SPEC.cg, -0.1];
 function tension() { return truck.lineSet ? truck.winch.tension : 0; }
 /** From closer than this the cable only drags at her, or she comes down on the bonnet. */
-function close() { if (nedOff() > 5) return false; say('Too close to pull her over. Back up a length first.', 4); return true; }
+/** From here the pull would only drag her to the Dutch truck: it says what to do about that. */
+function close() {
+  if (truck.S.light && !truck.wheel.some((W) => world.items.some((q) => Math.hypot(q.x - W.c[0], q.z - W.c[2]) < 1.3))) { say('She is too light for this and would only slide. Sand ladders under her wheels first ([B]).', 5); return true; }
+  if (nedOff() > truck.S.clear) return false; say('Too close to pull her over. Back up a length first.', 4); return true;
+}
 function slack() { if (tension() > 900) { say('There is weight on the cable. Pay some out first ([G]).', 3); return false; } return true; }
 function unhook() { truck.unhook(); fx.clearGear(); fx.lines.forEach((l) => { l.visible = false; }); S.tree = null; noise('clank', 0.6, truck.fairlead()); }
 function hookTree(t, double) {
@@ -210,16 +214,18 @@ function coDriver() {
   const L = Math.hypot(t.x - truck.p[0], t.z - truck.p[2]) - 2.6; job(`Your co-driver is running the cable to a tree ${Math.round(L)} m ahead`, crew.start('cable', { t, double: L * 2 < LINE - 1.5 }), () => { S.tried = { t, s: pos.s }; if (hookTree(t, L * 2 < LINE - 1.5) || hookTree(t, false)) say('Cable is on. Hold [T] to winch in, or tap it twice.'); }, 'hook');
 }
 const onLogs = () => truck.wheel.some((W) => { const q = world.locate(W.c[0], W.c[2], {}); return q.s > world.bridge.s0 + 0.3 && q.s < world.bridge.s1 - 0.3; });
-/** She stands on the bridge: beside her there is nothing for him to step on to. */
-const onBridge = () => { const b = world.bridge, on = pos.s > b.s0 && pos.s < b.s1 && Math.abs(pos.d) < 3; if (on) say(b.laid < 6 ? 'No room for him to get out here. Get her off the logs first, or hold [R] for the crew.' : 'No room for him to get out here. Drive off the bridge first.', 4); return on; };
+/** She stands on the bridge: beside her there is nothing for him to step on to. onBridge() says so as well. */
+const spans = () => pos.s > world.bridge.s0 && pos.s < world.bridge.s1 && Math.abs(pos.d) < 3;
+const onBridge = () => { const on = spans(); if (on) say(`No room for him to ${crew.perch ? 'climb down' : 'get out'} here. ${world.bridge.laid < 6 ? 'Get her off the logs first, or hold [R] for the crew.' : 'Drive off the bridge first.'}`, 4); return on; };
 /** All ladders that lie about are back on the rack. */
 function restock() { S.ladders = Math.min(4, S.ladders + world.items.length); world.items.length = 0; fx.ladders(); model.setLadders(S.ladders); }
 const FETCH = 30;                                                             // m: how far he goes for them. Beyond that he would be away for minutes
+const behind = () => world.items.some((q) => Math.hypot(q.x - truck.p[0], q.z - truck.p[2]) > FETCH), unbuilt = () => pos.s > 575 && pos.s < 596 && world.bridge.laid < 6;
 function ladders() {
   if (Math.abs(truck.speed) > 0.5) return say('Stop first.', 2);
   if (world.bridge.laid < 6 && onBridge()) return;
-  if (pos.s > 575 && pos.s < 596 && world.bridge.laid < 6) return cut(() => { S.clock += 150; if (S.task) S.task.t += 150; world.bridge.laid = 6; S.poles = 0; S.carry = null; ground.setBridge(6, 0); }, 'The convoy crew carries the poles. It takes them two and a half minutes.');
-  if (world.items.some((q) => Math.hypot(q.x - truck.p[0], q.z - truck.p[2]) > FETCH)) return cut(() => { S.clock += 90; if (S.task) S.task.t += 90; restock(); }, 'The ladders are far behind. The support crew brings them up. It takes them a minute and a half.');
+  if (unbuilt()) return cut(() => { S.clock += 150; if (S.task) S.task.t += 150; world.bridge.laid = 6; S.poles = 0; S.carry = null; ground.setBridge(6, 0); }, 'The convoy crew carries the poles. It takes them two and a half minutes.');
+  if (behind()) return cut(() => { S.clock += 90; if (S.task) S.task.t += 90; restock(); }, 'The ladders are far behind. The support crew brings them up. It takes them a minute and a half.');
   if (onBridge()) return; if (world.items.length) { const had = [...world.items]; return job('Your co-driver is collecting the sand ladders', crew.start('collect'), () => { for (const q of had) { const i = world.items.indexOf(q); if (i >= 0) { world.items.splice(i, 1); S.ladders = Math.min(4, S.ladders + 1); } } fx.ladders(); model.setLadders(S.ladders); }, 'ladders'); }
   if (!S.ladders) return;
   job('Your co-driver is laying the sand ladders', crew.start('spread'), () => { for (const q of truck.beds()) { if (!S.ladders) break; world.items.push(q); S.ladders--; } fx.ladders(); model.setLadders(S.ladders); say('Ladders are down. Gently on to them.'); }, 'ladders');
@@ -277,7 +283,8 @@ function drive(dt) {
 }
 /** Crawl, as on the pump bench: plus and minus move a throttle that stays where you leave it, 1 % at a time up to 20 %, then 5 %. The first touch takes the speed the engine has now. */
 function nudge(dir) {
-  const T = truck, now = T.gear > 0 || T.shiftT > 0 ? clamp((T.rpm - T.S.revs.idle) / T.S.revs.span, 0, 1) : 0, l = S.lever, step = (dir > 0 ? l < 0.199 : l <= 0.201) ? 0.01 : 0.05; if (T.stalled) return;
+  const T = truck, soon = T.shiftT > 0 && T.wantGear > 0, rpm = soon ? Math.abs(T.speed) / T.S.R * T.S.gears[T.wantGear - 1] * (T.low ? T.S.low : T.S.high) * T.S.axle * 9.55 : T.rpm;      // while she changes gear, what the engine will turn at in the next one
+  const now = T.gear > 0 || soon ? clamp((rpm - T.S.revs.idle) / T.S.revs.span, 0, 1) : 0, l = S.lever, step = (dir > 0 ? l < 0.199 : l <= 0.201) ? 0.01 : 0.05; if (T.stalled) return;
   S.lever = clamp(Math.round((l ? l + dir * step : now > 0.02 ? now : dir > 0 ? 0.01 : 0) * 100) / 100, 0, 1); say(S.lever ? `Crawl throttle ${Math.round(S.lever * 100)} %. [S] or [Space] lets it go.` : 'Crawl throttle closed.', 2.5);
 }
 function tap(code) {                                                          // keys that act once
@@ -449,8 +456,8 @@ function hud(dt) {
   const wind = !L ? [] : S.wind.run ? [[S.wind.run > 0 ? 'T' : 'G', 'Stop the winch']] : [['T', 'Winch in'], ['G', 'Pay out']], w = S.own || S.job, still = Math.abs(T.speed) < 0.4; let list = w ? [['', `${w.text}…`]] : []; if (S.next && !S.own) list.push(['', S.job ? `then ${ORDERS[S.next].then}` : ORDERS[S.next].waits]);
   if (foots && !S.own) { const a = actions().map((q) => [q[0], q[1]]); list.push(...a); if (S.wade > 0.05) list.push(['', `${S.wade.toFixed(1)} m deep`]); if (near(T.p[0], T.p[2], 7)) list.push(...wind); if (!a.length && S.carry) list.push(['', { hook: 'Take the hook to a stout tree', ladder: 'Carrying a sand ladder', poles: 'Take the poles to the bridge' }[S.carry]]); }
   else if (S.mode === 'drive' && S.job) list.push(...wind);
-  else if (S.mode === 'drive') { const out = crew.perch === 1, side = T.track ? [] : out ? [['J', wrong() ? 'Send him to the high side' : 'Call him back in']] : Math.abs(tilt()) > 12 ? [['J', 'Co-driver out on the high side']] : [];
-    if (L) list = [...wind, ['Q', 'Unhook']]; else if (Math.abs(T.speed) < 0.3 && (T.wheelSlip > 1 || dug())) list = [...(T.track ? [] : out ? [['W', 'Hold it, and he rocks her']] : [['J', 'Co-driver out, to rock her']]), ['Q', 'Winch from a tree'], ['B', world.items.length ? 'Collect sand ladders' : 'Sand ladders'], ['R', 'Hold for the support crew']]; else if (out && still) list = side; else if (world.items.length && still) list = [['B', 'Collect the sand ladders']]; else if (!S.saved && still && nedOff() < 24 && pos.s < nedAt() - 2) list = [['Q', 'Send the cable across'], ['E', 'Get out']]; else if (still) list = side; }
+  else if (S.mode === 'drive') { const B = unbuilt() ? 'Let the convoy crew carry the poles' : !world.items.length ? 'Sand ladders' : behind() ? 'Have the sand ladders brought up' : 'Collect the sand ladders', out = crew.perch === 1, side = T.track ? [] : out ? [['J', wrong() ? 'Send him to the high side' : 'Call him back in']] : Math.abs(tilt()) > 12 ? [['J', 'Co-driver out on the high side']] : [];
+    if (L) list = [...wind, ['Q', 'Unhook']]; else if (Math.abs(T.speed) < 0.3 && (T.wheelSlip > 1 || dug())) list = [...(T.track ? [] : out ? [['W', 'Hold it, and he rocks her']] : [['J', 'Co-driver out, to rock her']]), ['Q', 'Winch from a tree'], ['B', B], ['R', 'Hold for the support crew']].filter((q) => !spans() || q[0] === 'R'); else if (spans()) list = []; else if (out && still) list = side; else if (still && unbuilt()) list = [['E', 'Get out'], ['B', B]]; else if (still && world.items.length && !behind()) list = [['B', B]]; else if (!S.saved && still && nedOff() < 24 && pos.s < nedAt() - 2) list = [['Q', 'Send the cable across'], ['E', 'Get out']]; else if (still) list = world.items.length ? [...side, ['B', B]] : side; }
   const txt = JSON.stringify(list); if (txt !== S.prompt) { S.prompt = txt; $('prompt').replaceChildren(...list.map(([k, t]) => { const s = document.createElement('span'); if (k) { s.append(cap(k)); s.className = 'do'; } s.append(t); return s; })); }
 }
 

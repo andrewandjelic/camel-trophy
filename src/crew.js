@@ -521,6 +521,11 @@ export class Crew {
         const g = this.walk ? this.walk.G : this.m, x = this.m.x - T.p[0], z = this.m.z - T.p[2], l = Math.hypot(x, z) || 1, L = v > 0.5 ? 6 : 4; if (this.t > next && Math.hypot(g.x - T.p[0], g.z - T.p[2]) < L - 0.6) { next = this.t + 0.30; this.go({ x: T.p[0] + x / l * L, z: T.p[2] + z / l * L, yaw: this.m.yaw + wrap(Math.atan2(-x, -z) - this.m.yaw) }, { v: 3.4 }); }
         was = null; yield; continue;
       }
+      const w = this.world, B = w.bridge, q = TRIAL ? null : w.locate(T.p[0], T.p[2], {});
+      if (q && q.s > B.s0 && q.s < B.s1 && Math.abs(q.d) < 3) {                // she is on the bridge, and there is no room beside her: he waits at the end that he is nearer to
+        const p = w.at(w.locate(this.m.x, this.m.z, {}).s > q.s ? B.s1 + 1.2 : B.s0 - 1.2, w.locate(G.x, G.z, {}).d < 0 ? -2.3 : 2.3), g = this.walk ? this.walk.G : this.m; if (this.t > next && Math.hypot(g.x - p.x, g.z - p.z) > 0.3) { next = this.t + 0.30; this.go({ x: p.x, z: p.z, yaw: Math.atan2(T.p[0] - p.x, T.p[2] - p.z) }, { v: 3 }); }
+        was = null; yield; continue;
+      }
       if (creep) { G.x += T.v[0] * 0.35; G.z += T.v[2] * 0.35; }              // she creeps along: he walks beside her door, and gets in as he goes
       const moved = was ? Math.hypot(G.x - was.x, G.z - was.z) : 9, off = creep ? d : this.walk ? (this.walk.t1 - this.t < 0.1 ? moved : 9) : d + 0.3 * Math.abs(wrap(G.yaw - this.m.yaw));
       if (v < 1.2 && off < 0.12 + 0.4 * v) { yield* this.enter(); return; }
