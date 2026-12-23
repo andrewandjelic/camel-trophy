@@ -11,15 +11,16 @@ waits to be released. Unfinished work sits on branches of its own.
 You need Git, Python 3, Node 22 or newer, and Chrome or Edge. There is nothing to install in the project.
 
 ```
-git clone https://github.com/andrewandjelic/camel-trophy.git
+git clone -c core.autocrlf=false https://github.com/andrewandjelic/camel-trophy.git
 cd camel-trophy
-git fetch ../sabah93-handoff.bundle "refs/heads/*:refs/heads/*"
+git fetch "$HOME/Downloads/sabah93-handoff.bundle" "refs/heads/*:refs/heads/*"
 git switch next
 py tools/serve.py
 ```
 
-The `git fetch` line brings the branches from the handoff file. Leave it out if GitHub already has a branch called `next`
-(then `git switch next` finds it by itself). The game is at <http://localhost:8093>. In a second terminal:
+The `git fetch` line brings the branches from the handoff file, wherever that was saved. Leave it out if GitHub already has a branch
+called `next` (then `git switch next` finds it by itself). It refuses to run a second time while you are on `next`: name the branches you
+want from a newer file, for example `git fetch <file> better-graphics:better-graphics`. The game is at <http://localhost:8093>. In a second terminal:
 
 ```
 node tools/test_physics.mjs
@@ -33,8 +34,16 @@ The last one says which graphics card draws the game and how many milliseconds a
 **Nothing here has run on Windows yet.** These things were prepared for it, so look there first if something fails:
 
 - file types: `serve.py` and `pack.py` do not trust the Windows registry, where `.js` can be plain text
-- line endings: `.gitattributes` keeps every text file as it is in the repository
+- line endings: without `core.autocrlf=false` Git gives half of the files Windows line endings. The game does not mind, but searching and
+  replacing over several lines does
 - `tools/browser/cdp.mjs` looks for Chrome, then Edge, in the usual folders. `CHROME=<path>` overrides it
+- the first start takes longer than on the Mac, because Direct3D first has to make the shaders ready. Chrome keeps them for the next time, but
+  the checks start with an empty browser every time, so they wait longer on Windows
+- the ground reads textures inside `if`. Direct3D may do that work anyway, so look at the ground first if a frame takes long:
+  `node tools/browser/costs.mjs 8093 1,200,0 nothing track ground`
+- popping and sparkling (`flick.mjs`) were measured on the Mac. Measure `next` on the PC before you change anything, and use those numbers
+- `serve.py` stops with an error if the port is taken. Then give it another one: `py tools/serve.py 8100`
+- hidden browsers may stand still while the PC is locked
 - on a PC with two graphics chips, Windows may give Chrome the slow one: Settings, Display, Graphics, add Chrome, "High
   performance". `cost.mjs` shows which one is in use
 
@@ -45,32 +54,37 @@ The last one says which graphics card draws the game and how many milliseconds a
 | Branch | What is in it | State |
 |---|---|---|
 | `main` | What GitHub showed on 22 December, and what the public game page runs | Old |
-| `next` | Measured truck body, mud that is dark when fresh and dries lighter, rooster tails, new ground and jungle, a winch that keeps running, a shorter last climb, trucks that are solid, lamps that get dirty, a progress bar for every job, points for the last climb, one-file download, these checks | Release it, then make it `main` |
-| `co-driver-at-work` | The co-driver gets out, carries the ladders, runs the cable, walks back and gets in | Works in all three jobs. Two flaws left, see 3.1 |
+| `next` | Measured truck body, mud that is dark when fresh and dries lighter, rooster tails, new ground and jungle, a winch that keeps running, a shorter last climb, trucks that are solid, lamps that get dirty, a co-driver who gets out and does the work, a progress bar for every job, points for the last climb, one-file download, these checks | Release it, then make it `main` |
 | `mud-and-water-sound` | New water and mud sounds, and the bench they were measured on (`tools/sound/`) | Runs. Somebody has to listen and choose |
 | `truck-underside` | Measurements for everything below the floor | Numbers only, no code yet |
 | `better-graphics` | More picture quality at the same speed, light worked out once instead of every frame | Being built on the Mac |
 | `ink-notebook-ui` | The interface as an ink-drawn field notebook, faint until the mouse is over it | Being built on the Mac |
 
-Do not start the last two again: they arrive as branches when they are done.
+Do not start the last two again: they arrive as branches when they are done. Both were cut off before the latest changes in `next`. When
+you merge `better-graphics`, take its `pace.js` in place of `adapt()` in `main.js`, but keep three things from `next`: whole physics steps in
+`sim()`, `compileAsync` with the render target set (without it every shader is made twice), and the redrawing after `webglcontextrestored`,
+to which its stored light has to be added.
 
 To work on several pieces at once, give each its own folder: `git worktree add ../ct-free-roam -b free-roam next`, and its own
 port for `serve.py`. Free roam and better graphics both change
-`ground.js` and `jungle.js`: merge one before starting the other. The co-driver and the notebook both change `main.js`, in different
-places. The underside stays in `body.js`, `kit.js` and `defender.js` and can run beside anything.
+`ground.js` and `jungle.js`: merge one before starting the other. The underside stays in `body.js`, `kit.js` and `defender.js` and can run beside anything.
 
 ## 3. What comes next
 
 Release `next` first, because players still have the old version. All of this was asked for by the owner after playing. The
 numbers are decisions already thought through against the code, not yet tried.
 
-### 3.1 The co-driver at work (`co-driver-at-work`)
+### 3.1 The co-driver: small flaws left
 
-- `node tools/browser/crew/check.mjs lay collectHere cableDouble` measures him frame by frame. Still wrong: for a moment a ladder in
-  his hands goes 0.30 m into the truck when laying (at 9.3 s), 0.17 m when collecting (at 7 s), and 6 cm into his thigh. Run every case
-  afterwards, a few at a time; without a name it runs all.
+He works in every job (`src/crew.js`), all lessons and the whole day pass with him.
+
+- `PORT=8093 node tools/browser/crew/check.mjs lay collectHere cableDouble` measures him frame by frame. Its limits are strict, so the
+  ladder cases still say `BAD`: when he crouches, the ladder in his hands goes through his thigh, once through his hip (`collectFar`,
+  7.3 s); and when a wheel stands on a ladder he picks up, the one he carries goes 0.3 m into that wheel (`collectBog`, 5.6 s). The 6 to
+  8 cm at the edge of a tyre in the other cases last two or three frames and cannot be seen. Run every case afterwards, a few at a time;
+  without a name it runs all.
 - `node tools/browser/crew/film.mjs lay "at(2,330,0)" "G.tap('KeyB')" 12 1.0 side` makes a sheet of pictures. Look at one.
-- Ladder jobs now take 12 to 13 s instead of 5 to 6. Run `learn.mjs` again, and see if that is still fun.
+- Ladder jobs now take 12 to 13 s instead of 5 to 6. Ask the owner if that is still fun.
 - Not done: the convoy crew lashing the poles at the bridge, and what the driver does on foot. Both only show the bar.
 
 ### 3.2 A detailed underside (`truck-underside`)
@@ -102,7 +116,8 @@ to open once the day is finished, and stay open. In this version it is on the st
 ### 3.4 Sound (`mud-and-water-sound`)
 
 The levels are within 3 dB of today's sounds. Which ones are better is a question for ears: switch to the branch, drive the bog and the
-river, and choose. `tools/sound/CONTRACT.md` explains how a sound file is built and measured.
+river, and choose. `tools/sound/CONTRACT.md` explains how a sound file is built and measured. Measuring needs `py -m pip install numpy scipy
+pillow`; type `py` where it says `python3`.
 
 ### 3.5 Seen but not fixed
 
@@ -132,7 +147,7 @@ river, and choose. `tools/sound/CONTRACT.md` explains how a sound file is built 
 ## 6. Checks
 
 Start `serve.py` first. The scripts in `tools/browser/` open a hidden Chrome and put pictures into `tools/browser/out/`, which Git ignores.
-Each stops after 110 s unless `LIMIT` says otherwise. Run one or two at a time: on the Mac, seven at once brought everything to a stop.
+Each stops after 110 s (300 s on Windows) unless `LIMIT` says otherwise. Run one or two at a time: on the Mac, seven at once brought everything to a stop.
 
 | Command (`B` = `tools/browser`) | What it looks at | Good is |
 |---|---|---|
@@ -168,7 +183,10 @@ side, `G.run(5)` lets five seconds pass, `G.tap('KeyQ')` and `G.key.add('KeyW')`
 - In the one-file version the sound thread must come from a `data:` address. Chrome refuses a `blob:` one there. `pack.py` does this.
 - The trail is one grid: 0.2 m along, 0.16 m across, 161 points wide. The tyres feel it, dig into it, and it is also what you see. Change one and
   you change both.
-- Physics runs 240 steps a second and gives the same result every time, so numbers from two versions can be compared exactly.
+- Physics runs about 240 steps a second, whole ones for every picture: a remainder left for the next picture is seen as judder on monitors
+  faster than 60 Hz. The scripts step 1/60 s, so numbers from two versions can be compared exactly.
+- What is drawn once and kept (the pictures of the plants, the reflections) is lost when the graphics driver starts anew, after an update or
+  sleep. `webglcontextrestored` in `main.js` draws it again. Whatever else is worked out once has to be added there.
 - Keys pressed while the screen is black count afterwards. Before that fix, holding `W` too early did nothing.
 - `git archive` leaves out what is not committed. Commit before building the upload.
 

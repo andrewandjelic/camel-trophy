@@ -21,16 +21,16 @@
   B.halt = async () => { key.clear(); for (let i = 0; i < 600 && Math.abs(T.speed) > 0.12; i++) { K('KeyS', T.speed > 0.4); await tick(); } key.clear(); await B.wait(0.6); };
   /** Winch from a tree with the co-driver, until s > to or the cable is in */
   B.winch = async (to) => {
-    await B.halt(); if (T.lineSet) { tap('KeyQ'); await B.wait(6, () => !T.lineSet); } const s0 = pos.s; tap('KeyQ'); if (!S.job) return 'no tree'; await B.wait(30, () => !S.job); if (!T.lineSet) return 'not hooked'; const len = T.lineLen(), parts = T.lineSet.parts, t0 = B.t; let r = '';
+    await B.halt(); if (T.lineSet) { tap('KeyQ'); await B.wait(30, () => !T.lineSet); } const s0 = pos.s; tap('KeyQ'); if (!S.job) return 'no tree'; await B.wait(30, () => !S.job); if (!T.lineSet) return 'not hooked'; const len = T.lineLen(), parts = T.lineSet.parts, t0 = B.t; let r = '';
     for (let i = 0; i < 1500; i++) { const a = T.anchor(), f = T.toBody([a[0] - T.p[0], 0, a[2] - T.p[2]]); K('KeyT', 1); K('KeyW', T.speed < 0.7); K('KeyA', f[0] > 0.6); K('KeyD', f[0] < -0.6); for (let j = 0; j < 6; j++) await tick(); if (T.lineLen() < 3.6 || pos.s > to) { r = 'in'; break; } B.peak = Math.max(B.peak || 0, T.winch.tension); }
-    await letGo(); await B.wait(0.8); K('KeyG', 1); await B.wait(6, () => T.winch.tension < 700); key.clear(); tap('KeyQ'); await B.wait(8, () => !T.lineSet && !S.job); B.log.push(`  winch ${s0.toFixed(0)}->${pos.s.toFixed(0)} ${parts}-part ${len.toFixed(0)} m, ${(B.t - t0).toFixed(0)} s, ${r}${T.lineSet ? ' STILL HOOKED' : ''}`); return r;
+    await letGo(); await B.wait(0.8); K('KeyG', 1); await B.wait(6, () => T.winch.tension < 700); key.clear(); tap('KeyQ'); await B.wait(30, () => !T.lineSet && !S.job); B.log.push(`  winch ${s0.toFixed(0)}->${pos.s.toFixed(0)} ${parts}-part ${len.toFixed(0)} m, ${(B.t - t0).toFixed(0)} s, ${r}${T.lineSet ? ' STILL HOOKED' : ''}`); return r;
   };
   /** Winch to the next tree, put the ladders under the wheels while the cable holds her, then unhook. */
   B.ladderWinch = async (to) => {
     const s0 = pos.s, W0 = G.world; tap('KeyQ'); if (!S.job) return 'no tree'; await B.wait(30, () => !S.job); if (!T.lineSet) return 'not hooked';
     const pull = async (f) => { for (let i = 0; i < 1500; i++) { const a = T.anchor(), q = T.toBody([a[0] - T.p[0], 0, a[2] - T.p[2]]); K('KeyT', 1); K('KeyW', T.speed < 0.7); K('KeyA', q[0] > 0.6); K('KeyD', q[0] < -0.6); for (let j = 0; j < 6; j++) await tick(); if (f()) break; } await letGo(); await B.wait(0.5); };
-    await pull(() => T.lineLen() < 5.6 || pos.s > to); if (W0.items.length) { tap('KeyB'); await B.wait(7, () => !S.job); }
-    tap('KeyB'); await B.wait(8, () => !S.job); const n = W0.items.length, s1 = pos.s; await pull(() => pos.s > s1 + 1.0 || T.lineLen() < 2.6); K('KeyG', 1); await B.wait(6, () => T.winch.tension < 700); key.clear(); const on = T.wheel.filter((w) => w.g.fixed).length; tap('KeyQ'); await B.wait(8, () => !T.lineSet && !S.job); await B.wait(3);
+    await pull(() => T.lineLen() < 5.6 || pos.s > to); if (W0.items.length) { tap('KeyB'); await B.wait(30, () => !S.job); }
+    tap('KeyB'); await B.wait(30, () => !S.job); const n = W0.items.length, s1 = pos.s; await pull(() => pos.s > s1 + 1.0 || T.lineLen() < 2.6); K('KeyG', 1); await B.wait(6, () => T.winch.tension < 700); key.clear(); const on = T.wheel.filter((w) => w.g.fixed).length; tap('KeyQ'); await B.wait(30, () => !T.lineSet && !S.job); await B.wait(3);
     B.log.push(`  ladder winch ${s0.toFixed(0)}->${s1.toFixed(0)}, ladders ${n}, wheels on them ${on}, 3 s after unhooking at ${pos.s.toFixed(1)}, up ${T.up.toFixed(2)}`); return 'ok';
   };
   B.walk = async (x, z, r = 0.7, secs = 60) => { let best = 1e9, bad = 0; for (let i = 0; i < secs * 60; i++) { const dx = x - foot.x, dz = z - foot.z, d = Math.hypot(dx, dz); if (d < r) { key.clear(); await tick(); return true; } foot.yaw = Math.atan2(dx, dz) + (bad > 0 ? 1.2 * (B.side || 1) : 0); K('KeyW', 1); await tick(); if (d < best - 0.01) { best = d; B.still = 0; } else if (++B.still > 40) { bad = 50; B.still = 0; best = d; B.side = -(B.side || 1); } bad--; } key.clear(); return false; };

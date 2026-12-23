@@ -1,5 +1,5 @@
 /* Drive on to the bare logs, drop through, then winch out. node hang.mjs <port> [d] */
-import { open } from './cdp.mjs'; const [, , port, d = 0] = process.argv, c = await open(`http://localhost:${port}/`, { w: 1280, h: 720, port: 9400 + (process.pid % 90) });
+import { open } from './cdp.mjs'; const [, , port, d = 0] = process.argv, c = await open(`http://localhost:${port}/`, { w: 1280, h: 720 });
 const st = async (n) => console.log(n.padEnd(22), await c.ev(`JSON.stringify({s:+G.pos.s.toFixed(1),d:+G.pos.d.toFixed(2),roll:+G.truck.rollDeg.toFixed(0),pitch:+G.truck.pitchDeg.toFixed(0),kmh:+(G.truck.speed*3.6).toFixed(1),dmg:+G.truck.damage.toFixed(0),pull:+(G.truck.winch.tension/1000).toFixed(1),line:!!G.truck.lineSet,say:document.getElementById('say').textContent,prompt:document.getElementById('prompt').textContent})`));
 try {
   await c.until('window.ready===true', 25000); await c.ev(`G.S.mute=true; G.begin(3); document.getElementById('brief').style.display='none'; G.truck.place(583,${d}); G.S.cam=0; G.S.snap=1`); await c.ev(`G.key.add('KeyW'); if (${process.argv[4] ? 1 : 0}) G.key.add('ShiftLeft'); G.run(${process.argv[4] || 7}); G.key.clear(); G.run(1.5); G.S.snap=1`); await st('on the logs, no poles'); await c.sleep(500); await c.shot(`hang-${d}.jpg`);
