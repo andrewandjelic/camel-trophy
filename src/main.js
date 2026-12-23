@@ -8,7 +8,7 @@ import { Truck, SPEC, leverRpm } from './vehicle.js';
 import { Defender, VIEW, canvas, badge } from './defender.js';
 import { Ground, CLOUD, SUNLIT } from './ground.js';
 import { Jungle } from './jungle.js';
-import { Fx } from './fx.js'; import { Sound, recording } from './sound.js'; import { hear, from } from './hear.js';
+import { Fx } from './fx.js'; import { Sound, recording } from './sound.js'; import { hear, from } from './hear.js'; import { Crew } from './crew.js';
 const $ = (id) => document.getElementById(id), V = (x, y, z) => new THREE.Vector3(x, y, z), RAD = Math.PI / 180, H = 1 / 240, LINE = SPEC.winch.max;
 
 // ---------- the day: the hour and the weather belong to places along the route ----------
@@ -85,7 +85,7 @@ const SHADE = 24, MAP = 3072; sun.castShadow = true; sun.shadow.mapSize.set(MAP,
 const sunDir = V(0, 1, 0);
 
 // ---------- game state ----------
-let world, truck, model, ground, jungle, fx, ned, nedModel, sound = null, tapes, pmrem, envRT = null, envS = -1e9, soft0, churn0;
+let world, truck, model, ground, jungle, fx, crew, ned, nedModel, sound = null, tapes, pmrem, envRT = null, envS = -1e9, soft0, churn0;
 const S = { mode: 'load', cam: 0, stage: 0, clock: 0, best: 0, lever: 0 }, pos = { s: 0, d: 0 }, foot = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, walk: 0 }, look = { x: 0, y: 0, t: 9 }, camYaw = { v: 0 }, gates = [], convoy = [];
 resize();
 const key = new Set(), I = { throttle: 0, brake: 0, steer: 0 };
@@ -101,7 +101,7 @@ function reset(i) {                                                          // 
   // the Dutch truck lies on its right side across the track until somebody pulls it over
   const R = ROUTE.rescue + 2, a = world.at(R, 0.2); ned.placeAt(a.x, a.z, a.yaw + Math.PI / 2, 0); ned.engineOn = false; ned.rpm = 0; ned.input.hand = 1; ned.mud = 0.75; ned.fresh = 0; ned.lineSet = null;
   if (past('rescue')) park(); else ned.layOver();
-  nedModel.update(ned, 0.4); S.far = STAGES[i].at; envS = -1e9; weather(0, true); foot.yaw = 0; camYaw.v = heading(); look.x = look.y = 0;
+  nedModel.update(ned, 0.4); S.far = STAGES[i].at; envS = -1e9; weather(0, true); foot.yaw = 0; camYaw.v = heading(); look.x = look.y = 0; crew.reset();
 }
 const settle = (t, n) => { t.input.hand = 1; t.input.throttle = 0; for (let k = 0; k < n; k++) t.step(H); t.v.fill(0); t.om.fill(0); };
 const heading = () => Math.atan2(truck.R[2], truck.R[8]);
@@ -161,7 +161,7 @@ function actions() {
   }
   const seen = new Set(); return a.filter((q) => !seen.has(q[0]) && seen.add(q[0]));
 }
-function job(text, secs, done) { S.job = { text, t: secs, all: secs, done, at: [truck.p[0], truck.p[2]] }; if (/^Your co/.test(text)) slam(-1); }
+function job(text, secs, done) { S.job = { text, t: secs, all: secs, done: () => { crew.end(); done(); }, at: [truck.p[0], truck.p[2]] }; }
 /** A door of the truck, 1 = the driver's: the latch, then the slam. */
 const slam = (side) => { const at = body(truck, side * 0.85, 1.1, 0.1); noise('latch', 0.7, at); setTimeout(() => noise('door', 0.8, at), 650); };
 function getIn() { S.mode = 'drive'; camYaw.v = heading(); look.x = look.y = 0; truck.input.hand = 1; S.held = 0; slam(1); }
@@ -172,19 +172,19 @@ function bestTree() {
 }
 function coDriver() {
   if (Math.abs(truck.speed) > 0.5) return say('Stop first.', 2);
-  if (truck.lineSet) { if (slack()) job('Your co-driver is bringing the cable in', 4, unhook); return; }
-  if (!S.saved && Math.hypot(ned.p[0] - truck.p[0], ned.p[2] - truck.p[2]) < 24 && pos.s < ROUTE.rescue) return job('Your co-driver is taking the hook to the Dutch truck', 9, () => { if (!truck.hook({ truck: ned, r: HOOKNED }, 1)) { truck.unhook(); say('Closer. The cable does not reach.', 4); } else { noise('clank', 0.9, ned.p); say('Hooked on. Hold T and pull steadily.'); } });
+  if (truck.lineSet) { if (slack()) job('Your co-driver is bringing the cable in', crew.start('stow', unhook), unhook); return; }
+  if (!S.saved && Math.hypot(ned.p[0] - truck.p[0], ned.p[2] - truck.p[2]) < 24 && pos.s < ROUTE.rescue) return job('Your co-driver is taking the hook to the Dutch truck', crew.start('dutch', HOOKNED), () => { if (!truck.hook({ truck: ned, r: HOOKNED }, 1)) { truck.unhook(); say('Closer. The cable does not reach.', 4); } else { noise('clank', 0.9, ned.p); say('Hooked on. Hold T and pull steadily.'); } });
   const t = bestTree(); if (!t) return say('Nothing to winch from here. Try a few metres further on.', 4);
-  const L = Math.hypot(t.x - truck.p[0], t.z - truck.p[2]) - 2.6; job(`Your co-driver is running the cable to a tree ${Math.round(L)} m ahead`, 4 + L * 0.55, () => { if (hookTree(t, L * 2 < LINE - 1.5) || hookTree(t, false)) say('Cable is on. Hold T to winch in, and drive with it.'); });
+  const L = Math.hypot(t.x - truck.p[0], t.z - truck.p[2]) - 2.6; job(`Your co-driver is running the cable to a tree ${Math.round(L)} m ahead`, crew.start('cable', { t, double: L * 2 < LINE - 1.5 }), () => { if (hookTree(t, L * 2 < LINE - 1.5) || hookTree(t, false)) say('Cable is on. Hold T to winch in, and drive with it.'); });
 }
 const onLogs = () => truck.wheel.some((W) => { const q = world.locate(W.c[0], W.c[2], {}); return q.s > world.bridge.s0 + 0.3 && q.s < world.bridge.s1 - 0.3; });
 function ladders() {
   if (Math.abs(truck.speed) > 0.5) return say('Stop first.', 2);
   if (world.bridge.laid < 6 && onLogs()) return say('Get her off the logs first. Q runs the cable out, or hold R for the crew.', 4);
   if (pos.s > 575 && pos.s < 596 && world.bridge.laid < 6) return cut(() => { S.clock += 150; if (S.task) S.task.t += 150; world.bridge.laid = 6; S.poles = 0; S.carry = null; ground.setBridge(6, 0); }, 'The convoy crew carries the poles. It takes them two and a half minutes.');
-  if (world.items.length) return job('Your co-driver is collecting the sand ladders', 5, () => { S.ladders = Math.min(4, S.ladders + world.items.length); world.items.length = 0; fx.ladders(); model.setLadders(S.ladders); });
+  if (world.items.length) return job('Your co-driver is collecting the sand ladders', crew.start('collect'), () => { S.ladders = Math.min(4, S.ladders + world.items.length); world.items.length = 0; fx.ladders(); model.setLadders(S.ladders); });
   if (!S.ladders) return;
-  job('Your co-driver is laying the sand ladders', 6, () => { for (const W of truck.wheel) { if (!S.ladders) break; const f = [truck.R[2], truck.R[8]], l = Math.hypot(...f), k = truck.gear < 0 ? -1 : 1; world.items.push({ x: W.c[0] + f[0] / l * 0.95 * k, z: W.c[2] + f[1] / l * 0.95 * k, fx: f[0] / l, fz: f[1] / l }); S.ladders--; } fx.ladders(); model.setLadders(S.ladders); say('Ladders are down. Gently on to them.'); });
+  job('Your co-driver is laying the sand ladders', crew.start('spread'), () => { for (const W of truck.wheel) { if (!S.ladders) break; const f = [truck.R[2], truck.R[8]], l = Math.hypot(...f), k = truck.gear < 0 ? -1 : 1; world.items.push({ x: W.c[0] + f[0] / l * 0.95 * k, z: W.c[2] + f[1] / l * 0.95 * k, fx: f[0] / l, fz: f[1] / l }); S.ladders--; } fx.ladders(); model.setLadders(S.ladders); say('Ladders are down. Gently on to them.'); });
 }
 function cut(fn, text = '') { const m = S.mode; S.mode = 'cut'; $('fade').textContent = text; $('fade').classList.add('on'); setTimeout(() => { fn(); setTimeout(() => { S.mode = m === 'cut' ? 'drive' : m; $('fade').classList.remove('on'); }, text ? 1700 : 300); }, 550); }
 function recover() {                                                          // the convoy's support truck puts you back on the track, for a price
@@ -254,7 +254,7 @@ function camera(dt) {
     const k = Math.round((pos.s + 6) / 26), a = world.at(k * 26 + 3, k % 2 ? 4.4 : -4.1), g = Math.max(y(a.x, a.z), world.waterY(a.x, a.z)); cam.position.set(a.x, g + (k % 3 ? 0.75 : 2.3), a.z); const D = cam.position.distanceTo(p); cam.lookAt(p.clone().add(V(0, 0.15, 0))); fov = clamp(2 * Math.atan(3.0 / D) / RAD, 17, 62);
   } else {
     const h = heading(), e = ((h - camYaw.v + Math.PI * 5) % (Math.PI * 2)) - Math.PI; if (look.t > 2.5 && Math.abs(truck.speed) > 0.8) { look.x *= 1 - Math.min(1, dt * 1.6); look.y *= 1 - Math.min(1, dt * 1.6); } camYaw.v += e * (1 - Math.exp(-dt * 2.4));
-    const a = camYaw.v + look.x + Math.PI, up = clamp(0.24 + look.y, -0.12, 1.3), tgt = p.clone().add(V(0, 0.62, 0)); let D = 7.4, q = V(); for (; D > 3.4; D -= 0.3) { q.set(Math.sin(a) * Math.cos(up), Math.sin(up), Math.cos(a) * Math.cos(up)).multiplyScalar(D).add(tgt); if (y(q.x, q.z) + 0.35 < q.y && !world.near2.some((t) => Math.hypot(t.x - q.x, t.z - q.z) < t.r + 0.3)) break; }
+    const w = crew.view, a = camYaw.v + look.x + w.a + Math.PI, up = clamp(0.24 + look.y + w.up, -0.12, 1.3), tgt = p.clone().add(V(w.x, 0.62, w.z)); let D = 7.4, q = V(); for (; D > 3.4; D -= 0.3) { q.set(Math.sin(a) * Math.cos(up), Math.sin(up), Math.cos(a) * Math.cos(up)).multiplyScalar(D).add(tgt); if (y(q.x, q.z) + 0.35 < q.y && !world.near2.some((t) => Math.hypot(t.x - q.x, t.z - q.z) < t.r + 0.3)) break; }
     q.y = Math.max(q.y, y(q.x, q.z) + 0.35); if (S.snap) { cam.position.copy(q); S.snap = 0; } else cam.position.lerp(q, 1 - Math.exp(-dt * 7)); cam.lookAt(tgt); fov = 46;
   }
   if (Math.abs(cam.fov - fov) > 0.05) { cam.fov = lerp(cam.fov, fov, S.cam === 3 ? 0.08 : 1); cam.updateProjectionMatrix(); } cam.updateMatrixWorld();
@@ -363,7 +363,7 @@ function sim(dt) {
   while (acc >= H) { truck.step(H); if (rescue) { ned.step(H); } acc -= H; }
   world.locate(truck.p[0], truck.p[2], pos);
   if ((nearT -= dt) < 0) { nearT = 0.3; const x = S.mode === 'foot' ? foot.x : truck.p[0], z = S.mode === 'foot' ? foot.z : truck.p[2]; world.near2 = world.trunks.filter((t) => (Math.abs(t.x - x) < 26 && Math.abs(t.z - z) < 26) || (Math.abs(t.x - truck.p[0]) < 12 && Math.abs(t.z - truck.p[2]) < 12)); }
-  if (S.mode === 'foot') walk(dt); if (S.job) { const j = S.job; j.t -= dt; if (Math.hypot(truck.p[0] - j.at[0], truck.p[2] - j.at[1]) > 2) { S.job = null; say('Hold still while the crew is working.', 3); } else if (j.t <= 0) { S.job = null; if (/^Your co/.test(j.text)) slam(-1); if (/ladders/.test(j.text)) noise('ladder', 0.9, truck.p); j.done(); } }
+  if (S.mode === 'foot') walk(dt); if (S.job) { const j = S.job; j.t -= dt; if (Math.hypot(truck.p[0] - j.at[0], truck.p[2] - j.at[1]) > 2) { S.job = null; say('Hold still while the crew is working.', 3); } else if (j.t <= 0) { S.job = null; j.done(); } } crew.update(dt);
   if (S.mode === 'drive' || S.mode === 'foot') { S.clock += dt; progress(dt); trouble(dt); S.hold = key.has('KeyR') && !S.job ? (S.hold || 0) + dt : 0; $('recover').style.transform = `scaleX(${clamp(S.hold / 1.4, 0, 1)})`; if (S.hold > 1.4) { S.hold = 0; key.delete('KeyR'); if (S.mode === 'foot') getIn(); recover(); } }
 }
 function cables() {
@@ -379,7 +379,7 @@ function frame(dt) {
   const T = truck, night = S.lights || (S.day.A < 0.75 || S.day.rain > 0.5 ? 1 : 0); model.lights(night, T.input.brake > 0.05); beam.intensity = night ? (night > 1 ? 420 : 200) : 0; const bp = T.point([0, 0.95 - SPEC.cg, 2.0]), bt = T.point([0, 0.2 - SPEC.cg, 16]); beam.position.set(...bp); beam.target.position.set(...bt);
   camera(dt); world.locate(cam.position.x, cam.position.z, camP); const cs = camP.far ? pos.s : camP.s; ground.U.uTruck.value[0].set(T.p[0], T.p[2], T.R[2], T.R[8]); ground.U.uTruck.value[1].set(ned.p[0], ned.p[2], ned.R[2], ned.R[8]); const sight = 1.8 / S.day.d; ground.update(cs, dt, cam.position, sight); ground.strew(cam.position, cs, T); jungle.update(cam, cs, dt, S.day.gust, T.p, shade(), sight);      // sight: past it, the haze leaves 4 parts in 100
   for (const c of convoy) c.root.visible = Math.abs(c.s - cs) < 130; nedModel.root.visible = Math.abs(ROUTE.rescue - cs) < 130;
-  if (play && S.mode !== 'menu') { fx.truck(T, dt, world.wet); cables(); } fx.update(play ? dt : 0, cam, world.wet, S.day.rain, scene.fog);
+  if (play && S.mode !== 'menu') { fx.truck(T, dt, world.wet); cables(); crew.draw(); } fx.update(play ? dt : 0, cam, world.wet, S.day.rain, scene.fog);
   hud(dt); listen(dt); finish.material.uniforms.T.value = (finish.material.uniforms.T.value + dt) % 7; renderer.setRenderTarget(rt); renderer.render(scene, cam); S.tris = renderer.info.render.triangles; S.calls = renderer.info.render.calls; renderer.setRenderTarget(null); finish.render(renderer);
 }
 const camP = {};
@@ -410,7 +410,7 @@ async function load() {
   world = new World(await get('assets/dem.bin')); soft0 = world.soft.slice(); churn0 = world.churn.slice(); world.near2 = [];
   await step('Laying the track', 0.2); const hdr = await new HDRLoader().loadAsync('assets/sky.hdr'); ground = new Ground(world); await ground.load(hdr); scene.add(ground.group);
   await step('Growing the forest', 0.4); jungle = new Jungle(world); await jungle.load(renderer); scene.add(jungle.group);
-  await step('Loading the truck', 0.7); truck = new Truck(world, window.VESim); model = new Defender('USA'); ned = new Truck(world, window.VESim); nedModel = new Defender('NED'); scene.add(model.root, nedModel.root); fx = new Fx(scene, world, model.ladders[0]);
+  await step('Loading the truck', 0.7); truck = new Truck(world, window.VESim); model = new Defender('USA'); ned = new Truck(world, window.VESim); nedModel = new Defender('NED'); scene.add(model.root, nedModel.root); fx = new Fx(scene, world, model.ladders[0]); crew = new Crew({ scene, world, truck, ned, model, fx, trees: jungle.trees, S, foot, look, noise }); shiny.push(crew.mat);
   for (const [team, s, d] of [['FRA', 47, 3.55], ['SUPPORT', 55.5, 3.5], ['SUPPORT', 1303, 3.5], ['FRA', 1311, -3.5]]) { const t = new Truck(world, window.VESim), m = new Defender(team); t.place(s, d); t.mud = s > 900 ? 0.8 : 0.3; settle(t, 200); t.fresh = 0; m.update(t, 0.4); m.s = s; m.lights(s > 900 ? 2 : 0, 0); scene.add(m.root); convoy.push(m); const a = world.at(s, d); for (const e of [-1.4, 0, 1.4]) world.trunks.push({ x: a.x + a.tx * e, z: a.z + a.tz * e, r: 0.8, s, d, solid: 1 }); }
   for (const m of [model, nedModel, ...convoy]) for (const k in m.m) if (m.m[k].isMeshStandardMaterial) shiny.push(m.m[k]);
   furniture(); pmrem = new THREE.PMREMGenerator(renderer); world.locate(world.at(ROUTE.start).x, world.at(ROUTE.start).z, pos); S.best = +store('ct-best') || 0;
@@ -424,5 +424,5 @@ function furniture() {                                                        //
   for (const [s, t] of [[72, 'SABAH  MALAYSIA  1993'], [1317, 'LOST WORLD CAMP']]) { const l = world.at(s, 5.0), r = world.at(s, -5.0), yl = world.height(l.x, l.z), yr = world.height(r.x, r.z), big = new THREE.CylinderGeometry(0.045, 0.06, 6.2, 8); big.translate(0, 2.7, 0); for (const [p, y] of [[l, yl], [r, yr]]) { const m = new THREE.Mesh(big, cane); m.position.set(p.x, y, p.z); m.castShadow = true; scene.add(m); } const g = new THREE.PlaneGeometry(10, 1.15, 40, 4), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const u = P.getX(i) / 10 + 0.5; P.setY(i, P.getY(i) - 0.28 * 4 * u * (1 - u)); P.setZ(i, 0.05 * Math.sin(u * 19) * Math.sin(u * Math.PI)); } g.computeVertexNormals(); const m = new THREE.Mesh(g, cloth(t)); shiny.push(m.material); m.position.set((l.x + r.x) / 2, (yl + yr) / 2 + 4.9, (l.z + r.z) / 2); m.rotation.y = l.yaw + Math.PI; m.castShadow = true; scene.add(m); }
 }
 /** For testing: drive the clock by hand and jump about. */
-window.G = { S, scene, cam, renderer, begin, sim, get world() { return world; }, get truck() { return truck; }, get model() { return model; }, get ned() { return ned; }, get sound() { return sound; }, ground: () => ground, jungle: () => jungle, fx: () => fx, key, tap, foot, pos, look, weather, run(secs, dt = 1 / 60) { S.stop = true; for (let t = 0; t < secs; t += dt) sim(dt); frame(dt); S.stop = false; }, draw() { frame(1 / 60); } };
+window.G = { S, scene, cam, renderer, begin, sim, get world() { return world; }, get truck() { return truck; }, get model() { return model; }, get ned() { return ned; }, get sound() { return sound; }, ground: () => ground, jungle: () => jungle, fx: () => fx, crew: () => crew, key, tap, foot, pos, look, weather, run(secs, dt = 1 / 60) { S.stop = true; for (let t = 0; t < secs; t += dt) sim(dt); frame(dt); S.stop = false; }, draw() { frame(1 / 60); } };
 load().catch((e) => { console.error(e); $('what').textContent = `The game could not start: ${e.message}`; $('bar').style.transform = 'scaleX(0)'; }); requestAnimationFrame(loop);
