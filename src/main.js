@@ -102,7 +102,7 @@ function reset(i) {                                                          // 
   world.trunks = world.trunks.filter((t) => !t.ned); fx.clearGear(); fx.lines.forEach((l) => { l.visible = false; });
   Object.assign(S, { stage: i, far: 0, score: {}, task: null, ladders: 4, carry: null, job: null, own: null, next: '', poles: 6, held: 1, tried: null, roll: 0, said: new Set(), clock: 0, penalty: 0, practice: i > 0, auto: true, lights: 0, lesson: null, saved: false, crank: 0, sayT: 0, briefT: 0, lever: 0 });
   const past = (id) => TRIAL || STAGES.findIndex((q) => q.id === id) < i; world.bridge.laid = past('bridge') ? 6 : 0; S.poles = past('bridge') ? 0 : 6; ground.setBridge(world.bridge.laid, S.poles);
-  Object.assign(truck, { damage: 0, mended: true, mud: 0.12 + 0.06 * i, fresh: 0, stalled: false, swamp: 0, rpm: 760, gear: 0, wantGear: 0, shiftT: 0, low: i > 0 && !truck.track, lock: i > 0 && !truck.track, dog: false, lineSet: null, wetIn: 0, steer: 0 }); truck.winch.heat = truck.winch.tension = truck.winch.power = 0;
+  Object.assign(truck, { damage: 0, mended: true, mud: 0.12 + 0.06 * i, fresh: 0, caked: 0, stalled: false, swamp: 0, rpm: 760, gear: 0, wantGear: 0, shiftT: 0, low: i > 0 && !truck.track, lock: i > 0 && !truck.track, dog: false, lineSet: null, wetIn: 0, steer: 0 }); truck.winch.heat = truck.winch.tension = truck.winch.power = 0;
   truck.place(STAGES[i].at, 0); settle(truck, 150); world.locate(truck.p[0], truck.p[2], pos); model.setLadders(4); fx.ladders();
   for (const g of gates) { g.down = 0; g.m.rotation.set(0, 0, 0); }
   // the Dutch truck lies on its right side across the track until somebody pulls it over

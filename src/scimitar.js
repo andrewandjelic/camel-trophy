@@ -310,7 +310,7 @@ export class Scimitar extends Defender {
     this.pitch = pitch; this.rise.rotation.x = -pitch; this.barrel.position.z = -back;
   }
   update(t, wet = 0.3) {
-    this.root.position.set(t.p[0], t.p[1], t.p[2]); this.root.quaternion.set(...t.q); this.U.mud.value = t.mud; this.U.fresh.value = t.fresh || 0; this.U.wet.value = Math.max(wet, Math.min(0.9, (t.depth || 0) * 3)); const Q = this.S, K = Q.tracks, g = t.gun; if (g) this.aim(g.yaw, g.pitch, g.back);
+    this.root.position.set(t.p[0], t.p[1], t.p[2]); this.root.quaternion.set(...t.q); this.muddy(t); this.U.wet.value = Math.max(wet, Math.min(0.9, (t.depth || 0) * 3)); const Q = this.S, K = Q.tracks, g = t.gun; if (g) this.aim(g.yaw, g.pitch, g.back);
     if (t.mended) { this.dents.clear(); this.whole(); t.mended = false; } for (const q of t.marks) { q[1] += Q.cg; if (q[1] > 1.42) { [q[0], q[1], q[2]] = this.still(q); if (q.length > 6) [q[6], q[7], q[8]] = this.still([q[6] || 0, q[7] || 0, q[8] || 0], true); } this.dents.add(q); } t.marks.length = 0;
     const sides = t.track ? t.track.side : [1, -1].map((e) => ({ e, u: 0, way: 0, F: 0, wheels: K.z.map(() => ({ y: 0 })) })), o = [0, 0], a = [0, 0], b = [0, 0];
     sides.forEach((s, i) => {

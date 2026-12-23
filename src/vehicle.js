@@ -140,7 +140,7 @@ export class Truck {
     this.steer = 0; this.input = { throttle: 0, brake: 0, steer: 0, clutch: 0, hand: 1, hold: 0, lever: 0 };
     this.gear = 0; this.low = true; this.lock = this.dog = true; this.wind = 0; this.engineOn = true; this.stalled = false; this.wantGear = 0; this.shiftT = 0;
     this.lineSet = null; this.winch = { out: 0, tension: 0, heat: 0, power: 0, motor: 0, broken: 0 };
-    this.damage = 0; this.knock = 0; this.scrape = 0; this.wetIn = 0; this.depth = 0; this.wash = this.swamp = 0; this.mud = 0.15; this.fresh = 0; this.t = 0; this.airT = 0; this.gForce = 0; this.accUp = 0; this.hits = []; this.marks = []; this.mended = false;
+    this.damage = 0; this.knock = 0; this.scrape = 0; this.wetIn = 0; this.depth = 0; this.wash = this.swamp = 0; this.mud = 0.15; this.fresh = this.caked = 0; this.t = 0; this.airT = 0; this.gForce = 0; this.accUp = 0; this.hits = []; this.marks = []; this.mended = false;
     if (VESim) {
       const W = new VESim.World(); this.rig = new VESim.Rig('mech', W); W.cfg.env.altitude = 280; W.cfg.env.seaLevelC = 31;
       this.eng = { torque: 0, boost: 0, opacity: 0 }; this.engT = 0;
@@ -411,7 +411,7 @@ export class Truck {
     if (this.others && this.awake === undefined) for (const o of this.others) if (o.awake > 0) {        // a parked truck that has been shoved slides on its locked wheels until it lies still again
       o.step(dt); o.awake = Math.hypot(...o.v) + Math.hypot(...o.om) > 0.05 ? 0.6 : o.awake - dt; if (o.awake <= 0) { o.awake = 0; o.still = true; o.v.fill(0); o.om.fill(0); }
     }
-    this.wheelSlip = crawl; const inMud = this.wheel.reduce((s, W) => s + W.sink + (W.slip > 1 ? 0.03 : 0), 0); this.mud = clamp(this.mud + dt * 0.03 * inMud * Math.min(1, sp + crawl * 0.3), 0, 1);
+    this.wheelSlip = crawl; const inMud = this.wheel.reduce((s, W) => s + W.sink + (W.slip > 1 ? 0.03 : 0), 0) * (this.track ? 3 : 1); this.mud = clamp(this.mud + dt * 0.03 * inMud * Math.min(1, sp + crawl * 0.3), 0, 1); if (w.items.length) this.caked = Math.min(1, this.caked + dt * (this.wheel.some((W) => W.g.on) ? 0.4 : 0.03));      // tracks carry it up. caked: the mud on her sand ladders, which lie in it and get driven over
     this.fresh = clamp(this.fresh + dt * (0.35 * Math.min(1, sp + crawl * 0.3) * Math.max(0, Math.min(1, inMud * 2.2 - 0.1) - this.fresh) - this.fresh / lerp(75, 400, smooth(0.45, 0.8, wet))), 0, 1);      // new mud is dark and wet; it dries, slowly in the rain
   }
   /** This truck and another one touching: the corners of each in the body of the other. Both are pushed apart. One that is parked (still) wakes up when it is pushed hard enough, so that nobody gets wedged between trucks that cannot move. */
