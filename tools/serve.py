@@ -5,8 +5,11 @@ once, so now and then it would not start. This one also makes the browser check 
 """
 import functools
 import http.server
+import mimetypes
 import pathlib
 import sys
+
+mimetypes.add_type("text/javascript", ".js")  # Windows may have .js down as plain text, and browsers refuse to run that
 
 
 class Server(http.server.ThreadingHTTPServer):

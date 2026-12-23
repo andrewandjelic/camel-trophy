@@ -17,6 +17,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 BASE = "https://pack.invalid/"  # stands in for the address of a file, where the code asks for its own
 FROM = re.compile(r"""((?:^|[;}])[ \t]*(?:import|export)\b[^'";]*?\bfrom\s*)(['"])([^'"]+)\2""", re.M)
 TYPES = {".js": "text/javascript", ".gltf": "application/json"}
+KNOWN = mimetypes.MimeTypes()  # Python's own list, not what Windows happens to have in its registry
 
 LOADER = """<script type="module">
 const url = {}, get = window.fetch.bind(window), here = new URL('.', location).href, where = (u) => url[String(u?.url ?? u).replace('%s', '').replace(here, '')] ?? u;
@@ -65,7 +66,7 @@ def pack():
     files = code | {p.relative_to(ROOT).as_posix(): p.read_bytes() for p in sorted((ROOT / "assets").rglob("*"))
                     if p.is_file() and p.parent.name != "dem" and not p.name.startswith(".")}
     data = "\n".join(
-        f'<script type="text/plain" data-file="{f}" data-type="{TYPES.get(pathlib.Path(f).suffix) or mimetypes.guess_type(f)[0] or "application/octet-stream"}">'
+        f'<script type="text/plain" data-file="{f}" data-type="{TYPES.get(pathlib.Path(f).suffix) or KNOWN.guess_type(f)[0] or "application/octet-stream"}">'
         f"{base64.b64encode(b).decode()}</script>" for f, b in files.items())
     sim = (ROOT / "vendor/sim.js").read_text("utf-8")
     assert not re.search(r"</script|<!--", sim, re.I)
@@ -77,5 +78,5 @@ def pack():
 if __name__ == "__main__":
     out = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "Sabah 93.html")
     text, n = pack()
-    out.write_text(text, "utf-8")
+    out.write_bytes(text.encode())
     print(f"{out}: {n} files in {out.stat().st_size / 1e6:.1f} MB")
