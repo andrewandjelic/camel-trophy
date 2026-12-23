@@ -377,13 +377,14 @@ export class Crew {
   // ---------- legs ----------
   /** Sets off for a place {x, z, yaw, wide, split}: every step from here to there is laid out, the last two land in the stance the work needs. */
   go(G, { v = 3, way } = {}) {
+    if (this.walk) this.m.foot = [0, 1].map((s) => this.here(s));      // on his way already: the new way starts from where his feet are now, not from where he last stood still
     const m = this.m, t0 = this.t, W0 = this.walk, air = W0 ? W0.steps.filter((q) => q.t > t0 && q.t0 <= t0) : [], v0 = W0 ? W0.speed : 0, P = way || this.web([[m.x, m.z], [G.x, G.z]]).way(0, 1), path = new Path(v0 > 0.5 ? [P[0], [m.x + Math.sin(W0.dir) * 0.3, m.z + Math.cos(W0.dir) * 0.3], ...P.slice(1)] : P), D = path.L, free = smooth(0.45, 1.1, D), way1 = [m.yaw]; for (let s = 0; s <= D; s += 0.1) way1.push(way1.at(-1) + wrap(path.yaw(s) - way1.at(-1)));
     // which way he faces as he goes, and from where on he turns to the work
     const ahead = (s) => lerp(m.yaw, way1[Math.min(way1.length - 1, 1 + Math.round(s * 10))], free), last = ahead(D) + wrap(G.yaw - ahead(D)), turn = Math.min(D * 0.6, 0.9 + 0.45 * Math.max(0, Math.abs(last - ahead(D)) - 1)), F = this.stance({ ...G, yaw: last }), steps = [...air], N = [[t0, 0]], Y = [[t0, m.yaw]], from = [0, 1].map((s) => { const q = air.findLast((k) => k.f === s) || this.here(s); return { ...q, yaw: m.yaw + wrap(q.yaw - m.yaw) }; });
     let t = t0 + (W0 ? 0 : 0.04), S = 0, f, n = 0, turned = m.yaw, dash = 2.35;
     const face = (y) => { turned = far(y); Y.push([t, turned]); }, far = (y) => turned + clamp(y - turned, -1.3, 1.3), want = (s) => lerp(lerp(m.yaw, ahead(s), smooth(0, Math.min(0.55, D * 0.35), s)), last, smooth(D - turn, D - 0.02, s));
     const step = (p, len, T, run) => { const a = from[f], sw = Math.max(0.16, Math.min(T * lerp(0.82, 1.20, run), t - (a.t ?? -9) - 0.09, t - t0 - (n ? 0.02 : 0))), q = { f, ...p, t, t0: t - sw, len, run, a }; steps.push(q); from[f] = q; f = 1 - f; n++; };
-    if (air.length) { const l = air.at(-1), d = path.yaw(0.2); t = l.t; f = 1 - l.f; S = clamp((l.x - m.x) * Math.sin(d) + (l.z - m.z) * Math.cos(d), 0.05, 0.9); n = 2; N.push([t, Math.min(D, v0 * (t - t0))]); }
+    if (air.length) { const l = air.at(-1), d = path.yaw(0.2); t = l.t; f = 1 - l.f; S = clamp((l.x - m.x) * Math.sin(d) + (l.z - m.z) * Math.cos(d), 0.05, 0.9); n = 2; N.push([t, Math.min(D, W0.S(t) - W0.S(t0))]); }      // the step he is in ends as it was planned, for the feet and for the hips
     else { const d = path.yaw(0.2), on = (s) => (from[s].x - m.x) * Math.sin(d) + (from[s].z - m.z) * Math.cos(d), dy = (D > 0.6 ? ahead(0.2) : last) - m.yaw; f = Math.abs(dy) > 0.6 ? (dy > 0 ? 0 : 1) : on(0) < on(1) ? 0 : 1; dash -= 0.75 * smooth(0.8, 1.6, Math.abs(dy)); }
     if (D < 0.5 && Math.abs(last - m.yaw) > 1.5) { const y = lerp(m.yaw, last, 0.5), H = this.stance({ ...G, x: lerp(m.x, G.x, 0.5), z: lerp(m.z, G.z, 0.5), yaw: y }); t += 0.30; step(H[f], 0.35, 0.30, 0); N.push([t, D * 0.4]); face(y); }      // about turn, in two goes
     for (;;) {
@@ -508,7 +509,7 @@ export class Crew {
     while (this.seat < 1) {
       const v = Math.hypot(T.v[0], T.v[2]), G = this.spot(...SIDE_DOOR), d = Math.hypot(G.x - this.m.x, G.z - this.m.z), moved = was ? Math.hypot(G.x - was.x, G.z - was.z) : 9, off = this.walk ? (this.walk.t1 - this.t < 0.1 ? moved : 9) : d + 0.3 * Math.abs(wrap(G.yaw - this.m.yaw));
       if (T.up > 0.6 && v < 1.2 && off < 0.10 + 0.3 * v) { yield* this.enter(); return; }
-      else if (this.t > next && (moved > 0.12 || !this.walk) && T.up > 0.6 && (v < 3 || !this.walk)) { next = this.t + 0.30; was = G; this.go(G, { v: clamp(d * 0.8 + v, 1.6, 3.4) }); }
+      else if (this.t > next && (moved > Math.max(0.12, 0.15 * d) || !this.walk) && T.up > 0.6 && (v < 3 || !this.walk)) { next = this.t + 0.30; was = G; this.go(G, { v: clamp(d * 0.8 + v, 1.6, 3.4) }); }
       yield;
     }
   }

@@ -4,9 +4,10 @@ A driving game that runs in the browser: one day of the 1993 Camel Trophy in Bor
 of your choice: Defender 110, Defender 90 or Discovery. You get a winch, four sand ladders and a co-driver. The track is deep clay, and it keeps
 every mark you leave in it.
 
-![The Defender in knee-deep red ruts, with rainforest on both sides](docs/ruts.jpg)
+![A muddy yellow Discovery in knee-deep red ruts, with rainforest on both sides](docs/ruts.jpg)
 
-**Status: playable, one route, still being worked on.**
+**Status: playable, three trucks, one route and a clearing to roam in, still being worked on.**
+Play it in the browser: <https://andjel-games.itch.io/sabah-93>
 
 ## Play it
 
@@ -18,8 +19,8 @@ cd camel-trophy
 python3 tools/serve.py
 ```
 
-Then open <http://localhost:8093>. On Windows, type `py` instead of `python3`, here and below. So far it has only been
-tested on an Apple M2, in Chrome and briefly in Safari's engine.
+Then open <http://localhost:8093>. On Windows, type `py` instead of `python3`, here and below. So far it has been
+tested on an Apple M2 and on a Windows 10 PC, mostly in Chrome.
 
 To get the whole game as one file that opens with a double-click, without a server or the internet:
 
@@ -46,8 +47,10 @@ The last climb is meant to be hard. Take a run at it, then winch. When the wheel
 sand ladders laid (`B`), pull yourself on to them (`T`), then move the cable to the next tree.
 
 <p>
-  <img src="docs/river.jpg" width="49%" alt="The Defender wading a brown river in the rain with its headlights on">
-  <img src="docs/climb.jpg" width="49%" alt="The Defender pulling itself up the escarpment on the winch cable, mud flying, the co-driver standing clear">
+  <img src="docs/bog.jpg" width="49%" alt="The co-driver carrying a sand ladder past a Defender 110 that is stuck in the bog">
+  <img src="docs/river.jpg" width="49%" alt="The Discovery wading a brown river in the rain, water up to its bonnet">
+  <img src="docs/climb.jpg" width="49%" alt="The Defender 110 pulling itself up the escarpment on the winch cable, the co-driver walking back to his door">
+  <img src="docs/jump.jpg" width="49%" alt="A Defender 90 in the air over the jump in the free-roam clearing">
 </p>
 
 ## Controls
@@ -93,7 +96,7 @@ The keys also stay on screen while you drive; `Tab` hides them.
 
 - **Not a training tool.** How tyres sink, dig and grip in clay is an estimate, set so that the truck
   behaves believably.
-- **Not finished.** Three trucks and one route. The rest of the convoy only stands and watches. Gamepads are
+- **Not finished.** Three trucks, one route and one clearing. The rest of the convoy only stands and watches. Gamepads are
   in the code but have only been tried with a simulated one.
 - **Not official.** Land Rover, Defender and Discovery are trademarks of JLR, and the Camel Trophy name and
   badge belong to their owners. This is a fan project and has no connection with either.

@@ -57,7 +57,7 @@ else running. The M2 needs about 18, 16, 12 and 15.
 | `mud-spray` | Lumps of mud hit the wheel wells and the flaps (`FLAPS` in `body.js`) and fly 2 m high at most | Done, in `all-together` |
 | `free-roam` | A second map, a clearing to play in: `#trial` in the address, a button on the menu | Done, in `all-together` |
 | `pause-and-finish` | The camera goes round her while paused; slow motion over the finish line | Done, in `all-together` |
-| `vehicles` | `all-together` plus a choice of three trucks on the menu: 110, 90 and Discovery | On itch.io since 23 December 2026 (build 2026.12.23.1). The corrected Discovery body came after that build |
+| `vehicles` | `all-together` plus a choice of three trucks on the menu: 110, 90 and Discovery | On itch.io since 23 December 2026 (now build 2026.12.23.3) |
 | `better-graphics` | More picture quality at the same speed, light worked out once instead of every frame | Being built on the Mac |
 | `ink-notebook-ui` | The interface as an ink-drawn field notebook, faint until the mouse is over it | Being built on the Mac |
 
@@ -122,6 +122,9 @@ The last climb with the test driver (22 December 2026): 110 up in 15 of 17 runs,
   brake at a standstill, on all four. On foot only the handbrake is on, so on a steep slope she can roll unless the diff is locked.
 - **Trucks touching.** `meet()` keeps a note for each pair, treats corners as round (0.22 m) and pushes out the side they came in. A parked truck gives way when hit hard,
   then sleeps again (`awake`); the trunks that make it solid on foot move with it. "trucks do not stick" in `test_physics.mjs` crashes 48 times and backs out.
+- **The co-driver's feet.** When the truck moved while he walked back, `go()` planned a new way and forgot where his feet were: a leg up to 25 m long. Now a new
+  way starts from his last footprints, the step he is in ends as planned, and `home()` only plans anew when the truck has moved by a fair share of the way.
+- **Seen, not fixed.** The foam in front of her in the river ends in a hard line (`step(-2.6,al)` in `ground.js`).
 - **On foot** you can walk about and get back in while the co-driver works; only your own jobs (digging, lashing poles) hold you: `job(..., mine)`. Check: `walk.mjs`.
 
 ### 3.4 Sound (`mud-and-water-sound`)
