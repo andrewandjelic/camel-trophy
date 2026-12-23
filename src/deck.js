@@ -21,8 +21,8 @@ export const deckSays = (k, foot) => { const n = deckName(k, foot); return /^(R2
 export function fingers({ view, hud, real, on, code, press, release, nudge, look }) {
   const down = new Map(); let last = null, timer = 0;
   // R2 is the left mouse button, and presses whatever lies under the pointer. In Gaming Mode a finger is a mouse, too: the pointer leaps to it, and the button goes down at once. The trigger finds the pointer where it has been lying, or on its way in many small steps
-  let gas = false, touch = false, tapped = false, moves = 0, x = 0, y = 0; const steps = [];
-  const step = (e) => { const far = Math.hypot(e.clientX - x, e.clientY - y); x = e.clientX; y = e.clientY; if (!far) return; moves++; steps.push({ t: performance.now(), far }); if (steps.length > 6) steps.shift(); };
+  let gas = false, touch = false, tapped = false, moves = 0, x = 0, y = 0, known = false, met = false; const steps = [];
+  const step = (e) => { met = known; known = true; const far = Math.hypot(e.clientX - x, e.clientY - y); x = e.clientX; y = e.clientY; if (!far) return; moves++; steps.push({ t: performance.now(), far }); if (steps.length > 6) steps.shift(); };
   const judge = (e) => {
     step(e); const t = performance.now(), now = steps.filter((q) => t - q.t < 150);
     tapped = !touch && now.length > 0 && now.length < 3 && (now.at(-1).far > 24 || (tapped && moves < 3)); gas = real && !tapped; moves = 0;
@@ -43,8 +43,8 @@ export function fingers({ view, hud, real, on, code, press, release, nudge, look
   view.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse' && on()) { e.preventDefault(); last = { id: e.pointerId, x: e.clientX, y: e.clientY }; } });      // preventDefault: or the browser makes a mouse click of it, and that is a trigger
   addEventListener('pointermove', (e) => { if (last?.id !== e.pointerId) return; look((e.clientX - last.x) * 1.4, (e.clientY - last.y) * 1.4); last.x = e.clientX; last.y = e.clientY; });
   for (const n of ['pointerup', 'pointercancel']) addEventListener(n, (e) => { up(e.pointerId); if (last?.id === e.pointerId) last = null; });
-  const TRIGGER = { 0: 'Gas', 2: 'Brake' };
-  addEventListener('mousedown', (e) => { const c = TRIGGER[e.button]; if (c && on() && (e.target === view || ((e.button || gas) && hud.contains(e.target)))) { e.preventDefault(); view.focus(); press(c); } });
+  const TRIGGER = { 0: 'Gas', 2: 'Brake' };      // a finger on the picture only looks around. met: not the very first press, where nobody knows yet where the pointer was
+  addEventListener('mousedown', (e) => { const c = TRIGGER[e.button]; if (c && on() && (e.target === view ? e.button || gas || !real || !met : (e.button || gas) && hud.contains(e.target))) { e.preventDefault(); view.focus(); press(c); } });
   addEventListener('mouseup', (e) => { const c = TRIGGER[e.button]; if (c) release(c); });
   addEventListener('contextmenu', (e) => { if (on()) e.preventDefault(); });
   addEventListener('blur', () => { for (const id of [...down.keys()]) up(id); last = null; });

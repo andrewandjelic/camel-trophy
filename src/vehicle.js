@@ -134,6 +134,7 @@ export const leverRpm = (k, S = SPEC) => S.revs.idle + k * S.revs.span;
 /** A petrol engine, as simple as it can be: what it pulls with the throttle open (motor.pull, over rpm), its own friction and pumping, a governor for idling, and a limiter that cuts the sparks. There is no turbo and no smoke. */
 const petrol = (S, rpm, pedal, t) => { const { pull, drag, cut } = S.motor, full = line(pull)(Math.max(rpm, pull[0][0])), loss = drag[0] + drag[1] * rpm / 1000, open = Math.max(pedal ** 0.85, clamp((S.revs.idle - rpm) / 260 + loss / (full + loss) * 0.9, 0, 1) * (rpm < S.revs.idle * 1.4 ? 1 : 0)); return rpm > cut && Math.sin(t * 95) > -0.4 ? -loss : open * (full + loss) - loss; };
 
+const BT = {};
 export class Truck {
   constructor(world, VESim, kind = '110') {
     this.w = world; this.p = v3(); this.v = v3(); this.om = v3(); this.q = [0, 0, 0, 1]; this.R = new Float64Array(9);
@@ -234,7 +235,7 @@ export class Truck {
 
     // ----- tyres on the ground -----
     const rest = (S.mass + 2 * S.axleMass) * G / 4; let crawl = 0; this.scrape *= Math.exp(-dt * 6); this.knock *= Math.exp(-dt * 8);
-    const wet = w.wet, delta = this.steer, swing = this.man?.swing || 0, free = 1 - LOOSE * swing, slump = 0.8 * swing * smooth(4, 10, this.man?.stood || 0), side = lerp(1.45, S.side, smooth(0.35, 0.65, R[4])); let onGround = 0;      // side: tipped far over she stands on the shoulders of her tyres, and those dig in instead of sliding (ASSUMED). Without it the Dutch truck would slide along on the cable, and never come up
+    const wet = w.wet, delta = this.steer, swing = this.man?.swing || 0, free = 1 - LOOSE * swing, slump = 0.8 * swing * smooth(4, 10, this.man?.stood || 0) * (1 - smooth(6, 12, Math.abs(R[3]) * 57.3) * smooth(0.1, 0.4, delta / S.steer * Math.sign(R[3]))), side = lerp(1.45, S.side, smooth(0.35, 0.65, R[4])); let onGround = 0;      // side: tipped far over she stands on the shoulders of her tyres, and those dig in instead of sliding (ASSUMED). Without it the Dutch truck would slide along on the cable, and never come up
     for (const W of tyres) {
       const a = this.axle[W.ax], sx = W.side * S.track / 2, cx = sx * Math.cos(a.a), cy = y0 + a.y + sx * Math.sin(a.a), r = RB; r[0] = cx; r[1] = cy; r[2] = a.z;
       const c = this.toWorld(r, W.c); c[0] += this.p[0]; c[1] += this.p[1]; c[2] += this.p[2];
@@ -269,7 +270,7 @@ export class Truck {
       let Nn = Math.max(0, Nm + Nf - vn * (firm > 0 ? S.tyreC + 1600 : 2600 * clamp(inMud / 0.04, 0, 1)));
       Nn = Math.min(Nn, 60000); W.N = Nn; const share = Nf / (Nm + Nf + 1);
       if (rung) { const e = rung.k * rung.e / Rw, m = rung.m; nx = lerp(nx, m.fx * e, share); nz = lerp(nz, m.fz * e, share); ny = Math.sqrt(Math.max(0.05, 1 - nx * nx - nz * nz)); }      // the weight on that end pushes the tyre back, away from it
-      if (slump) { const k = 1 - slump * (1 - share); nx *= k; nz *= k; ny = Math.sqrt(Math.max(0.05, 1 - nx * nx - nz * nz)); }      // hung up in the holes her own wheels have dug: he rocks her until the mud in front of them caves in
+      if (slump && Math.abs(g.d) < 7) { const o = w.built(g.s, g.d, BT), a = (nx - o.nx) * hx + (nz - o.nz) * hz, k = a * W.om < 0 ? a * slump * (1 - share) : 0; nx -= hx * k; nz -= hz * k; ny = Math.sqrt(Math.max(0.05, 1 - nx * nx - nz * nz)); }      // hung up in the holes her own wheels have dug: he rocks her until the mud in front of them caves in. Only in front: the bank beside her has to hold, or she climbs it and goes over
       // directions along the ground
       const hn = hx * nx + hy * ny + hz * nz; let fx = hx - hn * nx, fy = hy - hn * ny, fz = hz - hn * nz; const fl = 1 / Math.hypot(fx, fy, fz); fx *= fl; fy *= fl; fz *= fl;
       const lx = ny * fz - nz * fy, ly = nz * fx - nx * fz, lz = nx * fy - ny * fx;                    // n x f = left

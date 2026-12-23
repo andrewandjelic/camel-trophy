@@ -756,7 +756,7 @@ export class Crew {
   update(dt) {
     this.weigh(dt); const { S, truck, last } = this, [x, , z] = truck.p; this.last = [x, z]; if (last && Math.hypot(x - last[0], z - last[1]) > 2.5 || !this.rows && this.seat < 1 && truck.speed > 2 && Math.hypot(x - this.m.x, z - this.m.z) > 25) return this.reset();                    // set down somewhere else by the support crew, or gone without him: he jumped on behind
     if (this.rows) {
-      this.job ||= S.job; if (S.job !== this.job) this.cancel(); else { const t = Math.min((this.job.all - this.job.t) / DT * PACE, this.rows.length - 1); while (this.events.length && this.events[0][0] <= t) this.events.shift()[1](); this.between(this.rows[Math.floor(t)], this.rows[Math.min(this.rows.length - 1, Math.floor(t) + 1)], t % 1); return this.watch(dt, t); }
+      this.job ||= S.job; if (!this.job || S.job !== this.job) this.cancel(); else { const t = Math.min((this.job.all - this.job.t) / DT * PACE, this.rows.length - 1); while (this.events.length && this.events[0][0] <= t) this.events.shift()[1](); this.between(this.rows[Math.floor(t)], this.rows[Math.min(this.rows.length - 1, Math.floor(t) + 1)], t % 1); return this.watch(dt, t); }
     }
     if (this.seat < 1 || this.jobs.length) { this.acc += dt; while (this.acc >= DT) { this.acc -= DT; this.was.set(this.row); this.tick(); } this.between(this.was, this.row, this.acc / DT); }
     this.watch(dt);

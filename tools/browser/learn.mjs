@@ -14,7 +14,7 @@ const DO = [
   async () => { if (!(await q()).lock) await press('KeyK'); },
   async () => { for (let i = 0; i < 5; i++) await press('Equal'); },
   async () => { await press('Minus'); await stop(); },
-  async () => { await c.sleep(1500); await down('KeyW'); let z; for (let i = 0; i < 150; i++) { z = await q(); if (z.slip > 1.2 && z.kmh < 1) break; await c.sleep(100); } await c.until('G.S.lesson.spin > 1.3 || G.S.lesson.ok', 12000).catch(() => {}); await up('KeyW');      // by the game's clock: on a busy computer it runs slower than ours
+  async () => { await c.sleep(1500); await down('KeyW'); let z; for (let i = 0; i < 150; i++) { z = await q(); if (z.ok || z.i > 6 || (z.slip > 1.2 && z.kmh < 1)) break; await c.sleep(100); } await c.until('G.S.lesson.spin > 1.3 || G.S.lesson.ok || G.S.lesson.i > 6', 12000).catch(() => {}); await up('KeyW');      // by the game's clock: on a busy computer it runs slower than ours. The tank never sticks: there the lesson is over after 14 m
     console.log('     after digging:', JSON.stringify(await q())); },
   async () => { await stop(); await press('KeyQ'); },
   async () => { await down('KeyT'); await held('KeyW', 600); },
