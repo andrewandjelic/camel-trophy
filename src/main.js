@@ -455,7 +455,8 @@ for (const q of STAGES.slice(1)) { const o = document.createElement('option'); o
 
 // the other map: the address says which one, and the page loads again
 $('roam').onclick = () => { S.mode = 'menu'; location.hash = TRIAL ? '' : 'trial'; location.reload(); };
-if (TRIAL) { $('learn').hidden = $('pickrow').hidden = $('land').hidden = true; $('go').textContent = 'Drive'; $('roam').textContent = 'Back to the trail'; $('lead').textContent = 'A clearing beside the trail with everything in it: ruts, a deep bog, axle twisters, a side slope, a stream with a bridge and fords, a hill and a jump. No tasks, no points.'; $('restart').textContent = 'Start again'; }
+if (TRIAL) { $('learn').hidden = $('pickrow').hidden = true; $('land').textContent = '';      // empty, not hidden: the last line of a panel keeps it centred
+  $('go').textContent = 'Drive'; $('roam').textContent = 'Back to the trail'; $('lead').textContent = 'A clearing beside the trail with everything in it: ruts, a deep bog, axle twisters, a side slope, a stream with a bridge and fords, a hill and a jump. No tasks, no points.'; $('restart').textContent = 'Start again'; }
 
 // ---------- getting everything ready ----------
 async function load() {
