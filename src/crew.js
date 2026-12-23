@@ -316,13 +316,15 @@ export class Crew {
     const front = [], rear = []; for (let i = 0; i <= 11; i++) { const y = lerp(1.518, 1.100, i / 11), t = lerp(0.10, 0.80, (1.518 - y) / 0.418), [, w, f, b, z] = trunk(t), x = clamp((1.365 - y) / 1.55, -w * 0.97, w * 0.97), k = Math.sqrt(1 - (x / w) ** 2); front.push(V(x * 1.06, y, z + (f + 0.014) * k)); rear.unshift(V(x * 1.06, y, z - (b + 0.014) * k)); }
     this.sash = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([...front, ...rear], true), 56, 0.018, 5, true), fx.web); this.sash.matrixAutoUpdate = false; this.sash.castShadow = this.iron.castShadow = true; scene.add(this.sash, this.iron);
     this.strand = fx.tube(8, 0.026); this.strand.material = fx.web; this.strand.castShadow = true;
-    for (const k of ['row', 'was', 'out', 'show']) this[k] = new Float32Array(ROW); this.boneIndex = BONE; this.hinge(); this.reset();
+    for (const k of ['row', 'was', 'out', 'show']) this[k] = new Float32Array(ROW); this.boneIndex = BONE; this.board(model); this.reset();
   }
+  /** Another truck for the crew. */
+  board(model) { this.model = model; if (!model.gate) this.hinge(); this.gate = model.gate; }
   /** His door, cut out of the body so that it can swing. */
   hinge() {
-    const D = this.gate = new THREE.Group(), H = [-0.806, 0, 0.638], { shell } = this.model, e = 0.004;
+    const { shell, S } = this.model, [out, y0, y1, w = 0] = S.door, D = this.model.gate = new THREE.Group(), H = [-out, 0, 0.638 + S.fore], e = 0.004, z0 = S.fore - 0.2265 + w - 0.002 * !!w, z1 = S.fore + 0.6385 + w;
     for (const m of [...shell.children]) {
-      if (!m.isMesh || !m.geometry.index) continue; const g = m.geometry, p = g.attributes.position, I = g.index.array, a = [], b = [], his = (i) => p.getX(i) < -0.65 && p.getZ(i) > -0.2265 - e && p.getZ(i) < 0.6385 + e && p.getY(i) > 0.637 - e && p.getY(i) < 1.770 + e;
+      if (!m.isMesh || !m.geometry.index) continue; const g = m.geometry, p = g.attributes.position, I = g.index.array, a = [], b = [], his = (i) => p.getX(i) < -0.65 && p.getZ(i) > z0 - e && p.getZ(i) < z1 + e && p.getY(i) > y0 - e && p.getY(i) < y1 + e;
       for (let i = 0; i < I.length; i += 3) (his(I[i]) && his(I[i + 1]) && his(I[i + 2]) ? b : a).push(I[i], I[i + 1], I[i + 2]); if (!b.length) continue;
       const cut = (q) => { const n = new THREE.BufferGeometry(); for (const k in g.attributes) n.setAttribute(k, g.attributes[k]); n.setIndex(q); return n; }, d = m.clone(); d.geometry = cut(b); d.position.set(-H[0], 0, -H[2]); m.geometry = cut(a); D.add(d);
     }
@@ -337,7 +339,7 @@ export class Crew {
 
   // ---------- places ----------
   /** A place on the truck, y from the ground it stands on. */
-  on(x, y, z) { return [...this.truck.point([x, y - SPEC.cg, z])]; }
+  on(x, y, z) { return [...this.truck.on(x, y, z)]; }
   get head() { return Math.atan2(this.truck.R[2], this.truck.R[8]); }
   /** A direction, and a place, from where he stands: to his left, up, ahead. */
   dir(x, y, z) { const s = Math.sin(this.m.yaw), c = Math.cos(this.m.yaw); return [c * x + s * z, y, -s * x + c * z]; }
@@ -356,9 +358,9 @@ export class Crew {
   web(P) {
     const { world, truck, ned, S } = this, O = [], lo = [0, 1].map((k) => Math.min(...P.map((p) => p[k])) - 7), hi = [0, 1].map((k) => Math.max(...P.map((p) => p[k])) + 7), seen = (x, z) => x > lo[0] && x < hi[0] && z > lo[1] && z < hi[1], spot = (x, z, r) => O.push({ c: [x, z], r, gap: 0.34 });
     const box = (T, X, Y, Z, gap) => { const l = Math.hypot(T.R[2], T.R[8]), f = [T.R[2] / l, T.R[8] / l], a = [1e9, -1e9], b = [1e9, -1e9]; for (const x of X) for (const y of Y) for (const z of Z) { const w = T.toWorld([x, y, z]), u = w[0] * f[0] + w[2] * f[1], v = w[0] * f[1] - w[2] * f[0]; a[0] = Math.min(a[0], u); a[1] = Math.max(a[1], u); b[0] = Math.min(b[0], v); b[1] = Math.max(b[1], v); } O.push({ c: [T.p[0], T.p[2]], f, a, b, gap }); };
-    box(truck, [-0.9, 0.9], [-0.95, 1.2], [-2.66, 2.2], 0.45); if (Math.hypot(ned.p[0] - truck.p[0], ned.p[2] - truck.p[2]) < 60 && seen(ned.p[0], ned.p[2])) box(ned, [-0.9, 0.9], [-0.95, 1.2], [-2.66, 2.2], 0.40);
+    box(truck, [-0.9, 0.9], [-0.95, 1.2], [-2.66, 2.2].map(truck.S.bend), 0.45); if (Math.hypot(ned.p[0] - truck.p[0], ned.p[2] - truck.p[2]) < 60 && seen(ned.p[0], ned.p[2])) box(ned, [-0.9, 0.9], [-0.95, 1.2], [-2.66, 2.2], 0.40);
     for (const t of world.trunks) if (seen(t.x, t.z)) { if (t === this.mine) continue; const f = this.finned(t); spot(t.x, t.z, f ? f.r * 3.1 - 0.15 : t.r); }
-    const q0 = truck.point([1.35, 0, 0.1]); spot(q0[0], q0[2], 0.16); if (S.mode === 'foot') spot(this.foot.x, this.foot.z, 0.16);                   // where the driver steps out, and where he is
+    const q0 = truck.on(1.35, SPEC.cg, 0.1); spot(q0[0], q0[2], 0.16); if (S.mode === 'foot') spot(this.foot.x, this.foot.z, 0.16);                   // where the driver steps out, and where he is
     if (truck.lineSet && !this.loose) { const a = truck.fairlead(), b = truck.anchor(), l = Math.hypot(b[0] - a[0], b[2] - a[2]); O.push({ c: [a[0], a[2]], f: [(b[0] - a[0]) / l, (b[2] - a[2]) / l], a: [0, l], b: [-0.02, 0.02], gap: 0.30, soft: 1 }); }
     const local = (o, p) => { const x = p[0] - o.c[0], z = p[1] - o.c[1]; return o.f ? [x * o.f[0] + z * o.f[1], x * o.f[1] - z * o.f[0]] : [x, z]; };
     const room = (o, p) => { const q = local(o, p); return o.f ? Math.max(o.a[0] - q[0], q[0] - o.a[1], o.b[0] - q[1], q[1] - o.b[1]) : Math.hypot(...q) - o.r; }, inside = (o, p, g) => room(o, p) < g;
@@ -483,11 +485,11 @@ export class Crew {
 
   // ---------- in and out of the truck ----------
   /** A standing place beside the truck, in its own axes; yaw 0 faces the way it does. */
-  spot(x, z, yaw, o) { const p = this.truck.point([x, 0, z]); return { x: p[0], z: p[2], yaw: this.m.yaw + wrap(this.head + yaw - this.m.yaw), ...o }; }
-  handle() { const a = 1.19 * ajar(this.seat), r = 0.678, s = Math.sin(a), c = Math.cos(a); return { p: this.on(-0.806 - s * r - 0.05 * c, 1.05, 0.638 - c * r + 0.05 * s), b: [0, 1, 0], f: 0.9, w: 0, e: 0, k: 0.3 }; }
+  spot(x, z, yaw, o) { const p = this.truck.on(x, SPEC.cg, z); return { x: p[0], z: p[2], yaw: this.m.yaw + wrap(this.head + yaw - this.m.yaw), ...o }; }
+  handle() { const a = 1.19 * ajar(this.seat), r = 0.678, s = Math.sin(a), c = Math.cos(a); return { p: this.on(-this.truck.S.door[0] - s * r - 0.05 * c, 1.05, 0.638 - c * r + 0.05 * s), b: [0, 1, 0], f: 0.9, w: 0, e: 0, k: 0.3 }; }
   /** Between standing at his door (0) and sitting in his seat (1): the one film, run either way. */
   ride(P, u) {
-    const T = this.truck, h = this.head, A = CLIMB.body(u), w = smooth(0, 0.24, u), put = (i, k, q) => { const p = this.on(q[0], q[1], q[2]); for (let c = 0; c < 3; c++) P[i + c] = lerp(P[i + c], p[c], k); };
+    const T = this.truck, h = this.head, A = CLIMB.body(u), w = smooth(0, 0.24, u), low = (T.S.seat || 0) * smooth(0.3, 0.9, u), put = (i, k, q) => { const p = this.on(q[0], q[1] - low, q[2] - low); for (let c = 0; c < 3; c++) P[i + c] = lerp(P[i + c], p[c], k); };
     put(0, w, [A[0], 0, A[1]]); P[3] += wrap(A[2] + h - P[3]) * w; [0, A[3], 0, 0, ...A.slice(4), 0].forEach((q, k) => { P[4 + k] = lerp(P[4 + k], q, w); });
     for (const s of [0, 1]) {
       const F = CLIMB.foot[s](u), i = FOOT + s * 8, f = s ? smooth(0.36, 0.48, u) : smooth(0.08, 0.17, u); put(i, f, F); P[i + 3] += wrap(F[3] + h - P[i + 3]) * f; P[i + 4] *= 1 - f; P[i + 5] *= 1 - f; P[i + 6] = lerp(P[i + 6], F[4], f); P[i + 7] = lerp(P[i + 7], Math.max(0, -F[4]) * 0.4, f);
@@ -557,9 +559,9 @@ export class Crew {
     yield* this.wait(0.12); this.pull = 0; yield* this.wait(0.20);
   }
   /** Where ladder i lives on the roof rack. */
-  slot(i, lift = 0) { const s = i & 1 ? 1 : -1, o = i >> 1, X = [Math.sin(s * 0.07), Math.cos(0.07), 0], T = this.truck; return () => ({ E: add(this.on(s * (0.768 + o * 0.045), 2.055 + lift, -0.66 - o * 0.04), T.toWorld(X), 0.2), f: [...T.toWorld([0, 0, 1])], w: [...T.toWorld(mul(X, -1))] }); }
+  slot(i, lift = 0) { const s = i & 1 ? 1 : -1, o = i >> 1, X = [Math.sin(s * 0.07), Math.cos(0.07), 0], T = this.truck; return () => ({ E: add(this.on(s * (0.768 + o * 0.045), T.S.rack[0] + lift, 1.36 - T.S.rack[1] - o * 0.04), T.toWorld(X), 0.2), f: [...T.toWorld([0, 0, 1])], w: [...T.toWorld(mul(X, -1))] }); }
   /** Held upright beside the truck, its top edge at height y. */
-  aloft(s, y, x = 0.96) { const T = this.truck; return () => ({ E: this.on(s * x, y, -0.67), f: [...T.toWorld([0, 0, 1])], w: unit(T.toWorld([-s * 0.04, -1, 0])) }); }
+  aloft(s, y, x = 0.96) { const T = this.truck; return () => ({ E: this.on(s * x, y + (y > 2 ? T.S.rack[0] - 2.055 : 0), 1.35 - T.S.rack[1]), f: [...T.toWorld([0, 0, 1])], w: unit(T.toWorld([-s * 0.04, -1, 0])) }); }
   *rack(slots) {
     const s = slots[0] & 1 ? 1 : -1, l = this.load[0], g = 0.27; l.to(this.aloft(s, 1.40), 0.32); this.hold(0, this.grip(0, l, g), 0.25); this.hold(1, this.grip(1, l, -g, 0.39), 0.26); yield* this.wait(0.28);
     l.to(this.aloft(s, 2.31), 0.40); yield* this.wait(0.12); this.hold(0, this.grip(0, l, g, 0.39), 0.24); yield* this.wait(0.24); l.to(this.slot(slots[0], 0.035), 0.22); yield* this.wait(0.20);
@@ -589,7 +591,7 @@ export class Crew {
       if (load) U.forEach((n, i) => { if (n) { const a = Math.min(n, load), k = put[i].n[0]; seek(k, load - a, T, U.with(i, n - a), c + W.far(at, k) + 1.5, [...L, { p: put[i], G: put[i].at, a }]); } }); };
     seek(0, 0, take.map((t) => t.c), put.map((t) => t.c), 0, []); return plan;
   }
-  racks(ok) { return [-1, 1].map((s) => { const l = [0, 1, 2, 3].filter((i) => (i & 1 ? 1 : -1) === s && ok(i)); return { s, l, c: l.length, at: this.spot(s * 1.28, -0.58, -s * PI / 2, { wide: 0.16, split: 0.05 }) }; }).filter((r) => r.c); }
+  racks(ok) { return [-1, 1].map((s) => { const l = [0, 1, 2, 3].filter((i) => (i & 1 ? 1 : -1) === s && ok(i)); return { s, l, c: l.length, at: this.spot(s * 1.28, 1.44 - this.truck.S.rack[1], -s * PI / 2, { wide: 0.16, split: 0.05 }) }; }).filter((r) => r.c); }
   beside0(q, e, r = 0.62, a = 0) { return { x: q.x + q.fz * e * r + q.fx * a, z: q.z - q.fx * e * r + q.fz * a, yaw: Math.atan2(-q.fz * e, q.fx * e), wide: 0.17, split: 0.06 }; }
   *collect() {
     yield* this.leave(); const V0 = this.model.ladders.map((l) => l.visible), N = Math.min(4, V0.filter(Boolean).length + this.world.items.length), T = this.truck, wheel = (G) => { const b = T.toBody([G.x - T.p[0], 0, G.z - T.p[2]]); return Math.abs(b[0]) < 1.8 && Math.min(Math.abs(b[2] - 1.35), Math.abs(b[2] + 1.45)) < 0.67; },      // beside a wheel there is no room to bend down

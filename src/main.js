@@ -4,8 +4,8 @@ import * as THREE from 'three';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { World, ROUTE, RIVER, TRIAL, clamp, lerp, smooth } from './world.js';
-import { Truck, SPEC, leverRpm, inside } from './vehicle.js';
-import { Defender, VIEW, canvas, badge } from './defender.js';
+import { Truck, SPEC, KINDS, leverRpm, inside } from './vehicle.js';
+import { Defender, viewOf, canvas, badge } from './defender.js';
 import { Ground, CLOUD, SUNLIT } from './ground.js';
 import { Jungle } from './jungle.js';
 import { Fx } from './fx.js'; import { Sound, recording } from './sound.js'; import { hear, from } from './hear.js'; import { Crew } from './crew.js';
@@ -129,7 +129,7 @@ const shiny = [];
 
 // ---------- the crew: what there is to do on foot ----------
 const say = (t, len = 5.5) => { $('say').textContent = t; $('say').classList.add('on'); S.sayT = len; };
-const near = (x, z, r) => Math.hypot(foot.x - x, foot.z - z) < r, body = (t, x, y, z) => t.point([x, y - SPEC.cg, z]);
+const near = (x, z, r) => Math.hypot(foot.x - x, foot.z - z) < r, body = (t, x, y, z) => t.on(x, y, z);
 const NOSE = 2.35, HOOKNED = [0.72, 1.80 - SPEC.cg, -0.1];
 function tension() { return truck.lineSet ? truck.winch.tension : 0; }
 /** From closer than this the cable only drags at her, or she comes down on the bonnet. */
@@ -220,7 +220,7 @@ function drive(dt) {
   if (T.stalled) { const wet = T.depth > 1.5; if (go && !wet) { S.crank += dt; if (S.crank > 1.1) { T.stalled = false; T.rpm = 700; S.crank = 0; } } else S.crank = 0; }
   if (S.mode === 'finish' || S.mode === 'end') {                              // nobody steers her now: along the road, no faster than she came, and to a stop before the road ends
     const a = world.at(Math.min(pos.s + 6, world.len - 0.5), 0), f = T.toBody([a.x - T.p[0], 0, a.z - T.p[2]]), left = world.len - 3.5 - pos.s, v = T.speed, want = Math.min(S.pace, Math.sqrt(Math.max(0, 2 * 3 * left)));
-    i.steer = clamp(Math.atan2(2 * 2.794 * f[0], f[0] ** 2 + f[2] ** 2) / SPEC.steer, -1, 1); i.throttle = clamp((want - v) * 0.5, 0, 0.6); i.brake = clamp((v - want) * 0.35, 0, 1); i.hand = left < 0.3 || (want < 0.3 && v < 0.3) ? 1 : 0; if (T.gear < 1 && !(T.shiftT > 0) && !i.hand) T.shift(T.low ? 2 : 1); S.held = 0;
+    i.steer = clamp(Math.atan2(2 * T.S.wheelbase * f[0], f[0] ** 2 + f[2] ** 2) / SPEC.steer, -1, 1); i.throttle = clamp((want - v) * 0.5, 0, 0.6); i.brake = clamp((v - want) * 0.35, 0, 1); i.hand = left < 0.3 || (want < 0.3 && v < 0.3) ? 1 : 0; if (T.gear < 1 && !(T.shiftT > 0) && !i.hand) T.shift(T.low ? 2 : 1); S.held = 0;
   }
   if (!on) return;
   // the driver's left foot and left hand
@@ -255,7 +255,7 @@ function walk(dt) {
   let x = foot.x + (sn * f - cs * r) / l * sp * dt, z = foot.z + (cs * f + sn * r) / l * sp * dt;
   for (const t of world.near2) { const dx = x - t.x, dz = z - t.z, d = Math.hypot(dx, dz), m = t.r + 0.28; if (d < m && d > 1e-3) { x = t.x + dx / d * m; z = t.z + dz / d * m; } }
   for (const t of [truck, ...truck.others]) {                                  // round the trucks, whichever way up they are: out through the nearest side that stands upright
-    if (Math.abs(t.p[0] - x) > 6 || Math.abs(t.p[2] - z) > 6) continue; const q = inside(t.toBody([x - t.p[0], foot.y + 0.9 - t.p[1], z - t.p[2]]), 0.28); if (!q) continue;
+    if (Math.abs(t.p[0] - x) > 6 || Math.abs(t.p[2] - z) > 6) continue; const q = inside(t.S, t.toBody([x - t.p[0], foot.y + 0.9 - t.p[1], z - t.p[2]]), 0.28); if (!q) continue;
     let e = 9, u = 0, v = 0; q.forEach((far, i) => { const s = i & 1 ? -1 : 1, a = s * t.R[i >> 1], b = s * t.R[6 + (i >> 1)], l = Math.hypot(a, b); if (l > 0.6 && far < e) { e = far; u = a / l; v = b / l; } }); if (e < 9) { x += u * e; z += v * e; }
   }
   if (S.carry === 'hook') { const a = truck.fairlead(), d = Math.hypot(x - a[0], z - a[2]); if (d > LINE - 1) { x = foot.x; z = foot.z; } }
@@ -275,7 +275,7 @@ function camera(dt) {
   } else if (mode === 'foot') { cam.position.set(foot.x, foot.y + 1.68 + Math.sin(foot.walk * 8.05) * 0.018, foot.z); cam.rotation.set(foot.pitch, foot.yaw + Math.PI, 0, 'YXZ'); fov = 64; } else if (S.mode === 'menu') {
     const a = S.menuT = (S.menuT || 0.5) + dt * 0.03, h = heading() + 0.55 + Math.sin(a) * 0.5; const q = p.clone().add(V(Math.sin(h) * 6.8, 0, Math.cos(h) * 6.8)); q.y = Math.max(y(q.x, q.z) + 0.75, p.y + 0.05); cam.position.copy(q); cam.lookAt(p.clone().add(V(0, 0.32, 0)).addScaledVector(V(Math.cos(h), 0, -Math.sin(h)), innerWidth > 800 ? -1.45 : 0)); fov = 40;
   } else if (S.cam === 1 || S.cam === 2) {
-    const v = S.cam === 1 ? VIEW.bonnet : VIEW.cab; const o = truck.point(v); cam.position.set(o[0], o[1], o[2]); if (look.t > 3 && Math.abs(truck.speed) > 1) { look.x *= 1 - dt * 1.5; look.y *= 1 - dt * 1.5; }
+    const v = viewOf(truck.S)[S.cam === 1 ? 'bonnet' : 'cab']; const o = truck.point(v); cam.position.set(o[0], o[1], o[2]); if (look.t > 3 && Math.abs(truck.speed) > 1) { look.x *= 1 - dt * 1.5; look.y *= 1 - dt * 1.5; }
     cam.quaternion.set(...truck.q).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(look.y - (S.cam === 1 ? 0.06 : 0.05), look.x + Math.PI, 0, 'YXZ'))); fov = S.cam === 1 ? 62 : 68;
   } else if (S.cam === 3) {
     const k = Math.round((pos.s + 6) / 26), a = world.at(k * 26 + 3, (TRIAL ? Math.round(pos.d / 10) * 10 : 0) + (k % 2 ? 4.4 : -4.1)), g = Math.max(y(a.x, a.z), world.waterY(a.x, a.z)); cam.position.set(a.x, g + (k % 3 ? 0.75 : 2.3), a.z); const D = cam.position.distanceTo(p); cam.lookAt(p.clone().add(V(0, 0.15, 0))); fov = clamp(2 * Math.atan(3.0 / D) / RAD, 17, 62);
@@ -402,7 +402,7 @@ function sim(dt) {
   if (S.mode === 'drive' || S.mode === 'foot') { S.clock += dt; progress(dt); trouble(dt); S.hold = key.has('KeyR') && !S.job ? (S.hold || 0) + dt : 0; $('recover').style.transform = `scaleX(${S.job ? 1 - S.job.t / S.job.all : clamp(S.hold / 1.4, 0, 1)})`; $('recover').parentNode.classList.toggle('busy', !!S.job); if (S.hold > 1.4) { S.hold = 0; key.delete('KeyR'); if (S.mode === 'foot') getIn(); recover(); } }
 }
 function cables() {
-  const T = truck, a = T.fairlead(), [l1, l2] = fx.lines; if (S.carry === 'hook') { fx.cable(l1, a, [foot.x + Math.sin(foot.yaw - 0.5) * 0.42, foot.y + 1.02, foot.z + Math.cos(foot.yaw - 0.5) * 0.42], 0.25, 60); l2.visible = false; } else if (T.lineSet) { const b = T.anchor(), n = T.lineSet.parts, over = Math.max(0, T.winch.out / n - T.lineLen()); fx.cable(l1, a, b, over, T.winch.tension); if (n > 1) fx.cable(l2, T.point([0.53, 0.62 - SPEC.cg, 2.09]), b, over, T.winch.tension); else l2.visible = false; } else l1.visible = l2.visible = false;
+  const T = truck, a = T.fairlead(), [l1, l2] = fx.lines; if (S.carry === 'hook') { fx.cable(l1, a, [foot.x + Math.sin(foot.yaw - 0.5) * 0.42, foot.y + 1.02, foot.z + Math.cos(foot.yaw - 0.5) * 0.42], 0.25, 60); l2.visible = false; } else if (T.lineSet) { const b = T.anchor(), n = T.lineSet.parts, over = Math.max(0, T.winch.out / n - T.lineLen()); fx.cable(l1, a, b, over, T.winch.tension); if (n > 1) fx.cable(l2, T.on(0.53, 0.62, 2.09), b, over, T.winch.tension); else l2.visible = false; } else l1.visible = l2.visible = false;
 }
 /** Puts the square of real shadows in front of the camera, where they can be seen; round the truck when the camera is far from it. It moves in whole texels, so edges stay still. */
 function shade() {
@@ -414,7 +414,7 @@ const SLOW = () => lerp(1, 0.25, smooth(0, 0.5, S.slow) * (1 - smooth(5, 6.5, S.
 function frame(dt) {
   const real = dt; if (S.mode === 'finish' || S.mode === 'end') { S.slow += dt; dt *= SLOW(); if (S.slow > 5 && S.mode === 'finish') end(); } else if (S.mode === 'pause' && S.back) dt = 0;      // paused, time stands still. The flicker checks set the mode by hand, without S.back: they need the wind
   const play = S.mode !== 'pause' && S.mode !== 'load'; if (play && S.mode !== 'menu') sim(dt); weather(dt); model.update(truck, world.wet); if (!S.saved) nedModel.update(ned, world.wet); else if (nedModel.at !== S.saved) { nedModel.update(ned, world.wet); }
-  const T = truck, night = S.lights || (S.day.A < 0.75 || S.day.rain > 0.5 ? 1 : 0); model.lights(night, T.input.brake > 0.05); const dirt = smooth(0.3, 0.9, T.mud); beam.intensity = (night ? (night > 1 ? 420 : 200) : 0) * (1 - 0.55 * dirt); beam.color.setRGB(1, lerp(0.81, 0.62, dirt), lerp(0.54, 0.30, dirt)); const bp = T.point([0, 0.95 - SPEC.cg, 2.0]), bt = T.point([0, 0.2 - SPEC.cg, 16]); beam.position.set(...bp); beam.target.position.set(...bt);
+  const T = truck, night = S.lights || (S.day.A < 0.75 || S.day.rain > 0.5 ? 1 : 0); model.lights(night, T.input.brake > 0.05); const dirt = smooth(0.3, 0.9, T.mud); beam.intensity = (night ? (night > 1 ? 420 : 200) : 0) * (1 - 0.55 * dirt); beam.color.setRGB(1, lerp(0.81, 0.62, dirt), lerp(0.54, 0.30, dirt)); const bp = T.on(0, 0.95, 2.0), bt = T.on(0, 0.2, 16); beam.position.set(...bp); beam.target.position.set(...bt);
   camera(real); world.locate(cam.position.x, cam.position.z, camP); const cs = camP.far ? pos.s : camP.s; ground.U.uTruck.value[0].set(T.p[0], T.p[2], T.R[2], T.R[8]); ground.U.uTruck.value[1].set(ned.p[0], ned.p[2], ned.R[2], ned.R[8]); const sight = 1.8 / S.day.d; ground.update(cs, dt, cam.position, sight); ground.strew(cam.position, cs, T); jungle.update(cam, cs, dt, S.day.gust, T.p, shade(), sight);      // sight: past it, the haze leaves 4 parts in 100
   for (const c of convoy) c.root.visible = Math.abs(c.s - cs) < 130; nedModel.root.visible = Math.abs(ROUTE.rescue - cs) < 130; for (const c of [model, ...convoy, nedModel]) c.near.visible = c.root.position.distanceToSquared(cam.position) < 1600;      // forty metres off, a shock absorber is one pixel wide
   if (play && S.mode !== 'menu') { fx.truck(T, dt, world.wet); cables(); crew.draw(); } fx.update(play ? dt : 0, cam, world.wet, S.day.rain, scene.fog);
@@ -458,6 +458,19 @@ $('roam').onclick = () => { S.mode = 'menu'; location.hash = TRIAL ? '' : 'trial
 if (TRIAL) { $('learn').hidden = $('pickrow').hidden = true; $('land').textContent = '';      // empty, not hidden: the last line of a panel keeps it centred
   $('go').textContent = 'Drive'; $('roam').textContent = 'Back to the trail'; $('lead').textContent = 'A clearing beside the trail with everything in it: ruts, a deep bog, axle twisters, a side slope, a stream with a bridge and fords, a hill and a jump. No tasks, no points.'; $('restart').textContent = 'Start again'; }
 
+// ---------- which truck ----------
+const fleet = {}, ABOUT = { 110: 'The long one. Carries the most, and turns the widest.', 90: 'Short and light. Turns tightest and clears humps the others scrape on.', disco: 'What the teams really drove here in 1993. Soft springs, and quicker in high range.' };
+/** The row of buttons on the first page. */
+function garage() {
+  const row = $('trucks'); for (const k of ['110', '90', 'disco']) { const b = document.createElement('button'); b.className = 'btn'; b.dataset.kind = k; b.textContent = KINDS[k].name; b.onclick = () => board(k); row.append(b); } marked();
+}
+const marked = () => { for (const b of $('trucks').children) b.setAttribute('aria-pressed', b.dataset.kind === truck.S.kind); $('about').textContent = ABOUT[truck.S.kind]; };
+function board(k) {
+  if (k === truck.S.kind) return; store('ct-truck', k); const fresh = !fleet[k], m = fleet[k] ||= new Defender('USA', k); scene.remove(model.root); model = m; scene.add(m.root); truck.become(k); crew.board(m);
+  if (fresh) for (const q of Object.values(m.m)) if (q.isMeshStandardMaterial) { shiny.push(q); q.envMap = envRT.texture; q.envMapIntensity = 0.9; }
+  marked(); menu();
+}
+
 // ---------- getting everything ready ----------
 async function load() {
   const step = (t, k) => { $('what').textContent = t; $('bar').style.transform = `scaleX(${k})`; return new Promise((r) => setTimeout(r, 20)); };
@@ -465,11 +478,11 @@ async function load() {
   world = new World(await get('assets/dem.bin')); soft0 = world.soft.slice(); churn0 = world.churn.slice(); world.near2 = [];
   await step('Laying the track', 0.2); const hdr = await new HDRLoader().loadAsync('assets/sky.hdr'); ground = new Ground(world); await ground.load(hdr); scene.add(ground.group);
   await step('Growing the forest', 0.4); jungle = new Jungle(world); await jungle.load(renderer); scene.add(jungle.group);
-  await step('Loading the truck', 0.7); truck = new Truck(world, window.VESim); model = new Defender('USA'); ned = new Truck(world, window.VESim); truck.others = [ned]; nedModel = new Defender('NED'); scene.add(model.root, nedModel.root); fx = new Fx(scene, world, model.ladders[0]); crew = new Crew({ scene, world, truck, ned, model, fx, trees: jungle.trees, S, foot, look, noise }); shiny.push(crew.mat);
-  for (const [team, s, d] of TRIAL ? [['FRA', 50, -8], ['SUPPORT', 58, -8]] : [['FRA', 47, 3.55], ['SUPPORT', 55.5, 3.5], ['SUPPORT', 1303, 3.5], ['FRA', 1311, -3.5]]) { const t = new Truck(world, window.VESim), m = new Defender(team); t.place(s, d); t.mud = s > 900 ? 0.8 : 0.3; settle(t, 200); t.fresh = 0; t.still = true; truck.others.push(t); m.update(t, 0.4); m.s = s; m.lights(s > 900 ? 2 : 0, 0); scene.add(m.root); convoy.push(m); const a = world.at(s, d); for (const e of [-1.4, 0, 1.4]) world.trunks.push({ x: a.x + a.tx * e, z: a.z + a.tz * e, r: 0.8, s, d, solid: 1 }); }
+  await step('Loading the truck', 0.7); const mine = KINDS[store('ct-truck')] ? store('ct-truck') : '110'; truck = new Truck(world, window.VESim, mine); model = fleet[mine] = new Defender('USA', mine); ned = new Truck(world, window.VESim); truck.others = [ned]; nedModel = new Defender('NED'); scene.add(model.root, nedModel.root); fx = new Fx(scene, world, model.ladders[0]); crew = new Crew({ scene, world, truck, ned, model, fx, trees: jungle.trees, S, foot, look, noise }); shiny.push(crew.mat);
+  for (const [team, s, d] of TRIAL ? [['FRA', 50, -8], ['SUPPORT', 58, -8]] : [['FRA', 47, 3.55], ['SUPPORT', 55.5, 3.5], ['SUPPORT', 1303, 3.5], ['FRA', 1311, -3.5]]) { const its = team === 'FRA' ? 'disco' : '110', t = new Truck(world, window.VESim, its), m = new Defender(team, its); t.place(s, d); t.mud = s > 900 ? 0.8 : 0.3; settle(t, 200); t.fresh = 0; t.still = true; truck.others.push(t); m.update(t, 0.4); m.s = s; m.lights(s > 900 ? 2 : 0, 0); scene.add(m.root); convoy.push(m); const a = world.at(s, d); for (const e of [-1.4, 0, 1.4]) world.trunks.push({ x: a.x + a.tx * e, z: a.z + a.tz * e, r: 0.8, s, d, solid: 1 }); }
   for (const m of [model, nedModel, ...convoy]) for (const k in m.m) if (m.m[k].isMeshStandardMaterial) shiny.push(m.m[k]);
   furniture(); pmrem = new THREE.PMREMGenerator(renderer); world.locate(world.at(ROUTE.start).x, world.at(ROUTE.start).z, pos); S.best = +store('ct-best') || 0;
-  await step('Warming the glow plugs', 0.85); menu(); S.mode = 'load'; show('load'); camera(0.016); renderer.setRenderTarget(rt); const warm = renderer.compileAsync(scene, cam); renderer.setRenderTarget(null); await warm; S.mode = 'menu'; show('menu'); await step('', 1); window.ready = true;
+  await step('Warming the glow plugs', 0.85); menu(); S.mode = 'load'; show('load'); camera(0.016); renderer.setRenderTarget(rt); const warm = renderer.compileAsync(scene, cam); renderer.setRenderTarget(null); await warm; S.mode = 'menu'; show('menu'); await step('', 1); garage(); window.ready = true;
 }
 function furniture() {                                                        // gate poles and the two banners
   const cane = new THREE.MeshStandardMaterial({ color: '#b59a55', roughness: 0.6 }), tape = new THREE.MeshStandardMaterial({ map: canvas(16, 128, (g, w, h) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#e9ab18' : '#17224a'; g.fillRect(0, i * h / 8, w, h / 8); } }), roughness: 0.7 }); shiny.push(cane, tape);

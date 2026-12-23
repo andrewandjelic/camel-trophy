@@ -259,4 +259,4 @@ export class Defender {
 }
 export { canvas, badge };
 /** Where the cameras sit, in the truck's own axes from its centre of gravity. */
-export const viewOf = (S) => { const at = spots(S), d = S.kind === 'disco'; return { cab: at(0.40, d ? 1.145 : 1.215, d ? 1.55 : 1.47), bonnet: at(0, 0.93, -0.30) }; };
+export const viewOf = (S) => { const at = spots(S), d = S.kind === 'disco'; return { cab: at(0.40, d ? 1.145 : 1.215, d ? 1.55 : 1.47), bonnet: d ? at(0, 1.04, 0.05) : at(0, 0.93, -0.30) }; };
