@@ -272,7 +272,7 @@ export class Figure {
 // ---------- how he gets about ----------
 const PACE = 1.2;                            // how hurried the work is: the plan is made at a natural pace and played this much quicker
 const DT = 1 / 60, ease = (t) => t * t * (3 - 2 * t), wrap = (a) => (((a % TAU) + 3 * PI) % TAU) - PI, UP = [0, 1, 0];
-const PLANK = N_BODY, HOOK = N_BODY + 20, STROP = N_BODY + 24, SEAT = N_BODY + 25, NEAR = N_BODY + 26, HELD = N_BODY + 27, ROW = N_BODY + 28;      // two ladders (held edge, along, across, 1 in his hands 2 on its own) | hook x y z, lines | strop: -1 over his shoulder, 0..6.3 how far round the tree it is laid with its end in his right hand, 7 tied, 10.. the same with nobody holding it | in his seat 0..1 | how far he belongs to the truck | the hand that has the hook, 1 left 2 right
+const PLANK = N_BODY, HOOK = N_BODY + 20, STROP = N_BODY + 24, SEAT = N_BODY + 25, NEAR = N_BODY + 26, HELD = N_BODY + 27, PERCH = N_BODY + 28, FLANK = N_BODY + 29, ROW = N_BODY + 30;      // two ladders (held edge, along, across, 1 in his hands 2 on its own) | hook x y z, lines | strop: -1 over his shoulder, 0..6.3 how far round the tree it is laid with its end in his right hand, 7 tied, 10.. the same with nobody holding it | in his seat 0..1 | how far he belongs to the truck | the hand that has the hook, 1 left 2 right | how far he has climbed out on to her wing 0..1 | on which side of her, 1 left -1 right
 /** A spring that never overshoots: one tick of it. */
 const settle = (o, k, to, w) => { const v = o.v[k] || 0, x = o[k] - to, e = Math.exp(-w * DT), c = v + w * x; o[k] = to + (x + c * DT) * e; o.v[k] = (v - w * c * DT) * e; };
 /** Something that can be sent elsewhere at any moment: the old movement fades out under the new one, so nothing jerks. */
@@ -332,7 +332,7 @@ export class Crew {
   }
   /** In his seat, nothing in hand. */
   reset() {
-    this.t = this.acc = 0; this.jobs = []; this.rows = this.plan = this.job = this.walk = this.kick = this.hook = this.last = null; this.events = []; this.load = []; this.strop = this.h = this.pull = this.lean = 0; this.least = 0.345; this.one = false; this.seat = 1; this.g = { a: 0, c: 0, s: 0, run: 0, v: 0, acc: 0 }; this.view = { a: 0, up: 0, x: 0, z: 0, s: 1 };
+    this.t = this.acc = 0; this.jobs = []; this.rows = this.plan = this.job = this.walk = this.kick = this.hook = this.last = null; this.events = []; this.load = []; this.strop = this.h = this.pull = this.lean = 0; this.least = 0.345; this.one = false; this.seat = 1; this.perch = 0; this.flank = -1; this.truck.man = null; this.g = { a: 0, c: 0, s: 0, run: 0, v: 0, acc: 0 }; this.view = { a: 0, up: 0, x: 0, z: 0, s: 1 };
     this.m = { x: 0, y: 0, z: 0, yaw: 0, v: {}, foot: [] }; this.b = { side: 0, up: 0.966, fwd: 0, hp: 0.02, cy: 0, cp: 0.05, cr: 0, ny: 0, np: 0.1, pull: 0, tip: 0, low: 0, v: {} }; this.dip = 0.13; this.stand(this.spot(...this.step)); this.stride();
     this.sh = [0, 1].map((s) => this.my(s ? -0.18 : 0.18, 1.44, 0)); this.hands = [0, 1].map((s) => new Track(this.swing(s), (a, b, t) => mixHand(a, b, t, this.sh[s]))); this.fill(); this.was.set(this.row); this.out.set(this.row); this.draw();
   }
@@ -480,7 +480,7 @@ export class Crew {
     if (!this.load.some((l) => l.held === 1)) short = none;
     this.hands.forEach((h, s) => { const v = h.v; P.set([...(v.k > 0.5 ? sub(v.p, short) : v.p), ...v.b, v.f, v.w, v.e], ARM + s * 9); });
     for (let i = 0; i < 2; i++) { const l = this.load.find((q) => q.i === i), a = PLANK + i * 10; if (l) P.set([...(l.held === 1 ? sub(l.v.E, short) : l.v.E), ...l.v.f, ...l.v.w, l.held], a); else P[a + 9] = 0; }
-    P.set(this.hook ? [...this.hook.v.p, this.hook.n] : [0, 0, 0, 0], HOOK); P[HELD] = this.hook ? this.hook.by : 0; P[STROP] = this.strop; P[SEAT] = this.seat; const q = this.truck.toBody([m.x - this.truck.p[0], 0, m.z - this.truck.p[2]]); P[NEAR] = smooth(2.6, 0.9, Math.hypot(Math.max(0, Math.abs(q[0]) - (this.truck.track ? 1.12 : 0.9)), Math.max(0, Math.abs(q[2] + 0.23) - 2.43))); if (this.seat > 0) this.ride(P, this.seat);
+    P.set(this.hook ? [...this.hook.v.p, this.hook.n] : [0, 0, 0, 0], HOOK); P[HELD] = this.hook ? this.hook.by : 0; P[STROP] = this.strop; P[SEAT] = this.seat; P[PERCH] = this.perch; P[FLANK] = this.flank; const q = this.truck.toBody([m.x - this.truck.p[0], 0, m.z - this.truck.p[2]]); P[NEAR] = smooth(2.6, 0.9, Math.hypot(Math.max(0, Math.abs(q[0]) - (this.truck.track ? 1.12 : 0.9)), Math.max(0, Math.abs(q[2] + 0.23) - 2.43))); if (this.seat > 0) this.ride(P, this.seat); if (this.perch > 0) this.cling(P, this.perch, this.flank);
   }
   tick() {
     this.t += DT; for (const j of [...this.jobs]) if (j.next().done) this.jobs.splice(this.jobs.indexOf(j), 1);
@@ -505,17 +505,59 @@ export class Crew {
     const from = this.seat, tank = this.truck.track, side = () => (tank ? this.on(0.36, 2.0, -0.8) : this.on(-0.85, 1.1, 0.1)), boots = [0.30, 0.46, 0.60, 0.74]; if (!to) this.stand(this.spot(...this.step)); this.hands[0].set(() => this.handle()); if (!tank) this.fire(() => this.noise('latch', 0.7, side()));
     for (let t = 0, shut = 0; t < T - 1e-6;) { t += DT; const x = Math.min(1, t / T); const was = this.seat; this.seat = lerp(from, to, lerp(x, smooth(0, 1, x), 0.35)); if (tank) { for (const b of boots) if ((was - b) * (this.seat - b) < 0) this.fire(() => this.noise('boot', 0.6, this.on(1.0, 1.0 + b, -0.75))); } else if (!shut && (to ? this.seat > 0.965 : this.seat < 0.03)) { shut = 1; this.fire(() => this.noise('door', 0.8, side())); } yield; } this.seat = to; if (to) for (const s of [0, 1]) this.hands[s].set(this.swing(s));
   }
-  *leave() { if (!this.seat) return; if (this.truck.up < 0.6) { this.stand(this.spot(-1.6, 2.2, 0)); this.seat = 0; return; } yield* this.climb(0, (this.truck.track ? 1.9 : 1.0) * this.seat + 0.05); this.rest(0, 0.3); }
+  *leave() { if (this.perch) yield* this.scale(0); if (!this.seat) return; if (this.truck.up < 0.6) { this.stand(this.spot(-1.6, 2.2, 0)); this.seat = 0; return; } yield* this.climb(0, (this.truck.track ? 1.9 : 1.0) * this.seat + 0.05); this.rest(0, 0.3); }
   *enter() { this.hold(0, () => this.handle(), 0.25); yield* this.wait(0.2); yield* this.climb(1, this.truck.track ? 2.3 : 1.25); this.strop = 0; }
   /** After the work: back to his door and in. If the truck has gone, he waits for it, or runs after it. */
   *home() {
-    const T = this.truck; this.hook = this.aim = this.mine = null; this.pull = this.lean = 0; if (this.strop > 0) this.strop = 0; if (this.seat > 0) { yield* this.climb(1, (T.track ? 2.3 : 1.25) * (1 - this.seat) + 0.1); return; } for (const s of [0, 1]) if (this.hands[s].v.k) this.free(s); let next = 0, was = this.walk && this.walk.G;
+    const T = this.truck; this.hook = this.aim = this.mine = null; this.pull = this.lean = 0; if (this.strop > 0) this.strop = 0; if (this.perch) yield* this.scale(0); if (this.seat > 0) { yield* this.climb(1, (T.track ? 2.3 : 1.25) * (1 - this.seat) + 0.1); return; } for (const s of [0, 1]) if (this.hands[s].v.k) this.free(s); let next = 0, was = this.walk && this.walk.G;
     while (this.seat < 1) {
       const v = Math.hypot(T.v[0], T.v[2]), G = this.spot(...this.step), d = Math.hypot(G.x - this.m.x, G.z - this.m.z), moved = was ? Math.hypot(G.x - was.x, G.z - was.z) : 9, off = this.walk ? (this.walk.t1 - this.t < 0.1 ? moved : 9) : d + 0.3 * Math.abs(wrap(G.yaw - this.m.yaw));
       if (T.up > 0.6 && v < 1.2 && off < 0.10 + 0.3 * v) { yield* this.enter(); return; }
       else if (this.t > next && (moved > Math.max(0.12, 0.15 * d) || !this.walk) && T.up > 0.6 && (v < 3 || !this.walk)) { next = this.t + 0.30; was = G; this.go(G, { v: clamp(d * 0.8 + v, 1.6, 3.4) }); }
       yield;
     }
+  }
+
+  // ---------- out on her side ----------
+  /** Where he stands before he climbs up, and comes down again: beside the front wing, facing it. */
+  below() { return this.spot(this.flank * 1.42, 0.95, -this.flank * PI / 2); }
+  /** Between standing there (0) and hanging out over her side (1); e 1: on her left, -1: on her right. What his boots and hands hold is part of her, and so for now is he. How far out he hangs is the truck's to say: it carries him. */
+  cling(P, u, e) {
+    const T = this.truck, { S, R } = T, [X, Y, , , low] = S.perch, h = this.head, k = T.man?.lean ?? 0.3, s = T.man?.s || 0, a = Math.asin(clamp(e * R[3], -1, 1)), b = Math.asin(clamp(e * R[5], -1, 1)), q = smooth(0.80, 1, u), w = smooth(0, 0.24, u), up = (y) => y + (Y - 1.14) * smooth(0.5, 1.1, y), put = (i, k, p) => { for (let c = 0; c < 3; c++) P[i + c] = lerp(P[i + c], p[c], k); }, round = (i, yaw, k) => { P[i] += wrap(e * yaw + h - P[i]) * k; };
+    const A = HANG.body(u), B = [X + clamp(0.24 - 0.15 * low + (0.32 - 0.38 * low) * k + 1.1 * s, 0.10, 0.68), Y + 0.50 - 0.05 * k - 0.55 * low, 0.95 - 0.38 * low, 0.42 + 0.18 * k + 0.35 * low, 0.2, 0.62 + 0.32 * k + 0.7 * s + 0.5 * low, 0.85, 0], [x, y, z, hp, cy, cp, ny, np] = A.map((v, i) => lerp(i === 1 ? up(v) : v, B[i], q)), hips = this.on(e * x, y, z); hips[1] -= y;
+    put(0, w, hips); round(3, -PI / 2, w); [0, y, 0, 0, hp + 0.7 * a, 0.5 * b, e * cy, cp + 0.4 * a, 0.3 * b, e * ny, np, 0].forEach((v, i) => { P[4 + i] = lerp(P[4 + i], v, w); });      // his back stays more upright than she does
+    for (const j of [0, 1]) {                                                  // 0: the foot and the hand nearer her nose
+      const n = e > 0 ? j : 1 - j, F = HANG.foot[j](u), i = FOOT + n * 8, f = j ? smooth(0.32, 0.46, u) : smooth(0.10, 0.20, u); put(i, f, this.on(e * (F[0] + (X - 0.80) * smooth(0.9, 1.1, F[1])), up(F[1]), F[2])); round(i + 3, F[3], f); [a, b, F[4], Math.max(0, -F[4]) * 0.4].forEach((v, c) => { P[i + 4 + c] = lerp(P[i + 4 + c], v, f); });
+      const H = HANG.hand[j], G = S.grab[1 - j], v = j ? smooth(0.50, 0.66, u) : smooth(0.62, 0.78, u), i2 = ARM + n * 9, g = smooth(0.04, 0.18, u), o = 4 * v * (1 - v); put(i2, g, this.on(e * (lerp(H[0], G[0], v) + 0.13 * o), lerp(up(H[1]), G[1], v), lerp(H[2], G[2], v)));
+      const t = j ? [0, 0, 1] : mix([0, 0, -1], S.grab[2], v); [...unit(T.toWorld([e * t[0], t[1], t[2]])), lerp(0.55, 1, v) - 0.5 * o, 0, 0].forEach((r, c) => { P[i2 + 3 + c] = lerp(P[i2 + 3 + c], r, g); });
+    }
+  }
+  /** Up on to her wing (1) or down from it (0), a boot on the hub on the way. */
+  *scale(to) {
+    const from = this.perch, T = 1.6 * Math.abs(to - from); for (let t = 0; t < T - 1e-6;) {
+      t += DT; const x = Math.min(1, t / T), was = this.perch; if (was > 0.3) this.stand(this.below()); this.perch = lerp(from, to, lerp(x, smooth(0, 1, x), 0.35)); for (const [b, n] of [[0.26, 0.4], [0.55, 0.7], [0.80, 0.8]]) if ((was - b) * (this.perch - b) < 0) this.fire(() => this.noise('wing', n, this.on(this.flank * 0.8, 1.1, 1))); yield;
+    }
+    this.perch = to;
+  }
+  /** e 1: on her left side, -1: on her right. */
+  *mount({ e }) { if (!(this.perch > 0 && this.flank === e)) { yield* this.leave(); this.flank = e; this.go(this.below()); yield* this.till(0.05); } yield* this.scale(1); }
+  /** While he hangs there he goes where she goes. */
+  *stay() { while (this.perch) { this.stand(this.below()); yield; } yield* this.home(); }
+  comeIn() { this.jobs = [this.home()]; }
+  /** She is going over: he lets go, jumps clear of her and keeps away until she is still. If she comes down on his side, he has to run for it. */
+  leap() {
+    const e = this.out[FLANK], R = this.truck.R, a = Math.atan2(e * R[0], e * R[6]), after = e * R[3] < 0; if (this.S.job?.uses === 'side') this.S.job = null; this.rows = null; this.events = []; this.acc = 0; this.perch = 0; this.adopt(this.out); const m = this.m; let G, best = 1e9;
+    for (const q of [0.25, 0.6, -0.1, 0.95, -0.45, 1.3]) {                       // straight away from her and a little to the front, and between the trees
+      const b = a - e * q, L = after ? 7.5 : 3.2, u = Math.sin(b), w = Math.cos(b), hit = this.world.near2.filter((t) => { const s = clamp((t.x - m.x) * u + (t.z - m.z) * w, 0, L); return Math.hypot(t.x - m.x - u * s, t.z - m.z - w * s) < t.r + 0.4; }).length; if (hit < best) { best = hit; G = { x: m.x + u * L, z: m.z + w * L, yaw: m.yaw + wrap(b + PI - m.yaw) }; }
+    }
+    this.go(G, { v: after ? 6.5 : 4, way: [[m.x, m.z], [G.x, G.z]] }); this.stride(); this.fill(); this.was.set(this.row);
+    this.jobs = [function* () { yield* this.till(); yield* this.wait(1.5); yield* this.home(); }.call(this)];
+  }
+  /** What the truck feels of him: how much of him she carries yet, how far out he leans, and whether he rocks her. More tilt, and he leans further out; close to a tree he stands up against her. */
+  weigh(dt) {
+    const T = this.truck, u = this.out[PERCH], e = this.out[FLANK]; if (!(u > 0)) { T.man = null; return; } if (T.up < (e * T.R[3] < 0 ? 0.80 : 0.72)) { T.man = null; return this.leap(); }
+    const m = (T.man ||= { out: 0.3, rock: 0, push: 0 }), tilt = Math.asin(e * T.R[3]) * 57.3, v = Math.abs(T.speed), tree = this.world.near2.some((t) => { const b = T.toBody([t.x - T.p[0], 0, t.z - T.p[2]]), gap = e * b[0] - t.r; return gap > 0.4 && gap < 1.8 && b[2] > 0.2 && b[2] < 1.7 + v; });
+    m.e = e; m.on = smooth(0.35, 0.85, u); m.push = u === 1 && Math.max(T.input.throttle, T.input.lever || 0) > 0.2 && v < (m.rock ? 0.9 : 0.3) ? m.push + dt : 0; m.rock = +(m.push > 1); m.out = tree ? -0.6 : u < 1 ? 0.3 : m.rock && tilt > -12 ? Math.max(0.6, smooth(4, 14, tilt)) : tilt < -3 ? 0 : lerp(0.35, 1, smooth(4, 14, tilt));
   }
 
   // ---------- small moves the jobs are made of ----------
@@ -676,7 +718,7 @@ export class Crew {
   start(kind, o = {}) {
     const { S, world, model, truck } = this, items = [...world.items], racked = model.ladders.map((l) => l.visible), n = S.ladders, g = this[kind](o);
     this.fill(); this.rows = [this.row.slice()]; this.plan = []; this.job = null; this.jobs = []; this.from = { p: [...truck.p], h: this.head, n: this.ned.point(CAGE) };
-    try { while (!g.next().done && this.rows.length < 7200) { this.tick(); this.rows.push(this.row.slice()); } } finally { world.items.splice(0, 9, ...items); model.ladders.forEach((l, i) => { l.visible = racked[i]; }); S.ladders = n; this.fx.ladders(); this.events = this.plan; this.plan = null; this.jobs = [this.home()]; this.loose = false; }
+    try { while (!g.next().done && this.rows.length < 7200) { this.tick(); this.rows.push(this.row.slice()); } } finally { world.items.splice(0, 9, ...items); model.ladders.forEach((l, i) => { l.visible = racked[i]; }); S.ladders = n; this.fx.ladders(); this.events = this.plan; this.plan = null; this.jobs = [this.perch ? this.stay() : this.home()]; this.loose = false; }
     return (this.rows.length - 1) * DT / PACE;
   }
   /** The time is up: whatever the picture has not got to yet happens now, and he goes on by himself. */
@@ -685,7 +727,7 @@ export class Crew {
   cancel() {
     const P = this.out, at = (i) => [P[i], P[i + 1], P[i + 2]]; this.drift(P); this.rows = null; this.events = []; this.acc = 0; this.adopt(P);
     for (let i = 0; i < 2; i++) { const a = PLANK + i * 10; if (P[a + 9] < 0.5) continue; const c = add(at(a), at(a + 6), 0.2), l = Math.hypot(P[a + 3], P[a + 5]) || 1; this.world.items.push({ x: c[0], z: c[2], fx: P[a + 3] / l, fz: P[a + 5] / l }); this.noise('ladder', 0.8, c); } this.fx.ladders();
-    if (!this.truck.lineSet) this.fx.clearGear(); this.strop = P[STROP] < 0 ? -1 : 0; this.seat = P[SEAT]; this.stride(); this.fill(); this.was.set(this.row); this.jobs = [this.home()];
+    if (!this.truck.lineSet) this.fx.clearGear(); this.strop = P[STROP] < 0 ? -1 : 0; this.seat = P[SEAT]; this.perch = P[PERCH]; this.flank = P[FLANK]; this.stride(); this.fill(); this.was.set(this.row); this.jobs = [this.home()];
   }
   /** Goes on by himself from the posture in P. */
   adopt(P) {
@@ -694,7 +736,7 @@ export class Crew {
     [0, 1].forEach((s) => { const i = ARM + s * 9, v = { p: at(i), b: at(i + 3), f: P[i + 6], w: P[i + 7], e: P[i + 8], k: 0 }; this.hands[s].set(() => v); this.rest(s, 0.5); });
   }
   update(dt) {
-    const { S, truck, last } = this, [x, , z] = truck.p; this.last = [x, z]; if (last && Math.hypot(x - last[0], z - last[1]) > 2.5 || !this.rows && this.seat < 1 && truck.speed > 2 && Math.hypot(x - this.m.x, z - this.m.z) > 25) return this.reset();                    // set down somewhere else by the support crew, or gone without him: he jumped on behind
+    this.weigh(dt); const { S, truck, last } = this, [x, , z] = truck.p; this.last = [x, z]; if (last && Math.hypot(x - last[0], z - last[1]) > 2.5 || !this.rows && this.seat < 1 && truck.speed > 2 && Math.hypot(x - this.m.x, z - this.m.z) > 25) return this.reset();                    // set down somewhere else by the support crew, or gone without him: he jumped on behind
     if (this.rows) {
       this.job ||= S.job; if (S.job !== this.job) this.cancel(); else { const t = Math.min((this.job.all - this.job.t) / DT * PACE, this.rows.length - 1); while (this.events.length && this.events[0][0] <= t) this.events.shift()[1](); this.between(this.rows[Math.floor(t)], this.rows[Math.min(this.rows.length - 1, Math.floor(t) + 1)], t % 1); return this.watch(dt, t); }
     }
@@ -702,7 +744,7 @@ export class Crew {
     this.watch(dt);
   }
   /** The numbers between two pictures. What was just picked up or put down does not fly there. */
-  between(A, B, t) { const o = this.out; for (let i = 0; i < ROW; i++) o[i] = A[i] + (B[i] - A[i]) * t; for (const i of [3, FOOT + 3, FOOT + 11]) o[i] = A[i] + wrap(B[i] - A[i]) * t; for (const [i, n] of [[PLANK, 9], [PLANK + 10, 9], [HOOK, 3]]) if ((A[i + n] > 0) !== (B[i + n] > 0)) { const S = A[i + n] > 0 ? A : B; for (let k = 0; k <= n; k++) o[i + k] = S[i + k]; } o[STROP] = B[STROP]; o[HELD] = B[HELD]; }
+  between(A, B, t) { const o = this.out; for (let i = 0; i < ROW; i++) o[i] = A[i] + (B[i] - A[i]) * t; for (const i of [3, FOOT + 3, FOOT + 11]) o[i] = A[i] + wrap(B[i] - A[i]) * t; for (const [i, n] of [[PLANK, 9], [PLANK + 10, 9], [HOOK, 3]]) if ((A[i + n] > 0) !== (B[i + n] > 0)) { const S = A[i + n] > 0 ? A : B; for (let k = 0; k <= n; k++) o[i + k] = S[i + k]; } o[STROP] = B[STROP]; o[HELD] = B[HELD]; o[FLANK] = B[FLANK]; }
   /** The cable to h, over the edge of the Dutch truck if that lies in its way. */
   rope(h, slack, pull) {
     const [l1, l2] = this.fx.lines, a = this.truck.fairlead(), c = this.ned.point([0.90, -0.32, -0.1]), X = h[0] - a[0], Z = h[2] - a[2], x = c[0] - a[0], z = c[2] - a[2], l = X * X + Z * Z, u = (x * X + z * Z) / l;
@@ -732,7 +774,7 @@ export class Crew {
     const P = this.show, { fig, truck, fx, S } = this, tank = truck.track, sits = this.out[SEAT] >= 1, on = !sits || (tank && truck.up > 0.5 && !(S.cam === 2 && (S.mode === 'drive' || (S.mode === 'pause' && !S.orbit)))), e = V(); P.set(this.out); if (tank && sits && on) this.ride(P, 1); fig.mesh.visible = on; this.gate.rotation.y = 1.19 * ajar(P[SEAT]); this.sash.visible = on && P[STROP] < 0; this.iron.visible = on && P[HOOK + 3] > 0;
     if (truck.lineSet?.target.truck) this.rope(truck.anchor(), Math.max(0, truck.winch.out - truck.lineLen()), truck.winch.tension);
     this.strand.visible = false; this.planks.forEach((m, i) => { m.visible = on && P[PLANK + i * 10 + 9] > 0.5; }); if (!on) return;
-    if (this.rows && !sits) this.drift(P); if (tank && P[SEAT] > 0.5) this.turned(P);
+    if (this.rows && !sits) this.drift(P); if (tank && P[SEAT] > 0.5) this.turned(P); if (P[PERCH] > 0) this.cling(P, P[PERCH], P[FLANK]);
     fig.pose(P); const p = fig.mesh.position, U = fig.U; U.uFresh.value = this.dip; U.uWet.value = this.world.wet;
     this.planks.forEach((m, i) => { if (!m.visible) return; const a = PLANK + i * 10, E = [P[a], P[a + 1], P[a + 2]], f = unit([P[a + 3], P[a + 4], P[a + 5]]), w = unit(off([P[a + 6], P[a + 7], P[a + 8]], f)), X = mul(w, -1), Y = cross(f, X), c = add(E, w, 0.2); m.matrix.set(X[0], Y[0], f[0], c[0], X[1], Y[1], f[1], c[1], X[2], Y[2], f[2], c[2], 0, 0, 0, 1); });
     if (this.sash.visible) { this.sash.matrix.fromArray(fig.skel.boneMatrices, BONE.chest * 16); const k = this.sash.matrix.elements; k[12] += p.x; k[13] += p.y; k[14] += p.z; }
@@ -750,7 +792,7 @@ export class Crew {
         const cost = Math.abs(q - v.s * 0.95 * by) + (t0 < t1 ? 1.5 : 0) + 6 * Math.max(0, out - 0.42) + 0.2 * Math.abs(q - v.a); if (cost < best) { best = cost; a = q; }
       }
       up = d > 6 ? 0.10 : 0.06; x = (R[0] - truck.p[0]) * n; z = (R[2] - truck.p[2]) * n;
-    }
+    } else if (this.perch && S.cam === 0 && S.mode === 'drive' && this.look.t > 1.5) a = -0.5 * this.flank * this.perch * smooth(2.2, 0.7, Math.abs(truck.speed));      // out on her side: from straight behind the load would hide him. On the move the view goes back there
     v.a += (a - v.a) * k; v.up += (up - v.up) * k; v.x += (x - v.x) * k; v.z += (z - v.z) * k;
   }
 }
@@ -764,6 +806,13 @@ const SIDE_TANK = [1.56, -0.75, -1.57], HATCH = {
     prof([[0, 1.60, 0, -0.86, -1.67, 0], [0.34, 1.60, 0, -0.86, -1.67, -0.5], [0.43, 1.36, 0.95, -0.88, -1.6, -0.5], [0.50, 1.06, 1.315, -0.90, -1.57, 0], [0.64, 1.06, 1.315, -0.90, -1.57, -0.3], [0.72, 0.86, 2.02, -0.94, -1.4, -0.4], [0.78, 0.66, 1.945, -0.98, -1.2, 0], [0.82, 0.60, 1.945, -0.98, -0.9, -0.2], [0.89, 0.34, 1.80, -0.86, -0.3, 0], [0.95, 0.27, 1.02, -0.80, -0.1, 0], [1, 0.27, 0.70, -0.80, -0.12, 0]])],
   hand: [prof([[0, 1.40, 0.85, -0.50, 0, 0, -1, 0.3], [0.13, 1.17, 1.36, -0.50, 0, 0, -1, 0.5], [0.40, 1.12, 1.335, -0.50, 0, 0, -1, 0.9], [0.50, 0.76, 2.02, -0.42, 0, 0, -1, 0.4], [0.68, 0.72, 1.985, -0.40, 0, 0, -1, 0.7], [0.80, 0.66, 2.10, -0.50, -0.5, 0, -0.8, 0.5], [0.90, 0.64, 2.07, -0.66, -0.5, 0, -0.8, 0.8], [1, 0.63, 2.06, -0.70, -0.6, 0, -0.8, 0.9]]),
     prof([[0, 1.40, 0.85, -1.00, 0, 0, 1, 0.3], [0.13, 1.17, 1.36, -1.00, 0, 0, 1, 0.5], [0.44, 1.12, 1.335, -1.02, 0, 0, 1, 0.9], [0.55, 0.76, 2.02, -1.14, 0, 0, 1, 0.4], [0.70, 0.72, 1.985, -1.12, 0, 0, 1, 0.7], [0.82, 0.30, 2.18, -0.60, 0.8, 0, 0.5, 0.4], [0.90, 0.14, 2.09, -0.62, 0.9, 0, -0.3, 0.8], [1, 0.12, 2.06, -0.64, 0.9, 0, -0.3, 0.9]])],
+};
+/** Up on to the front wing of the 110, on her left: a boot on the hub, the other one on the wing, and out. Where he ends up he hangs by what the truck has there (perch and grab, vehicle.js). Feet and hands: first the one nearer her nose. */
+const HANG = {
+  body: prof([[0, 1.42, 0.955, 0.95, 0.04, 0, 0.12, 0, -0.05], [0.14, 1.38, 0.945, 0.97, 0.12, 0, 0.32, 0, 0.15], [0.30, 1.30, 0.96, 1.02, 0.22, 0, 0.50, 0, 0.25], [0.50, 1.20, 1.36, 1.04, 0.30, 0, 0.62, 0, 0.30], [0.58, 1.14, 1.42, 1.00, 0.34, 0, 0.66, 0, 0.20], [0.68, 1.04, 1.60, 0.96, 0.32, 0, 0.55, 0, 0], [0.80, 0.98, 1.72, 0.95, 0.26, 0, 0.42, 0.2, 0], [1, 0.98, 1.72, 0.95, 0.26, 0, 0.42, 0.2, 0]]),
+  foot: [prof([[0, 1.44, 0, 1.08, -1.47, 0], [0.10, 1.44, 0, 1.08, -1.47, -0.3], [0.18, 1.25, 0.42, 1.20, -1.50, -0.5], [0.26, 0.99, 0.47, 1.32, -1.57, -0.1], [0.56, 0.99, 0.47, 1.32, -1.57, -0.3], [0.68, 1.12, 0.95, 1.22, -1.57, -0.7], [0.80, 0.80, 1.14, 1.10, -1.40, 0], [1, 0.80, 1.14, 1.10, -1.40, 0]]),
+    prof([[0, 1.44, 0, 0.84, -1.67, 0], [0.34, 1.44, 0, 0.84, -1.67, -0.5], [0.45, 1.20, 0.80, 0.80, -1.60, -0.7], [0.55, 0.80, 1.14, 0.80, -1.75, 0], [1, 0.80, 1.14, 0.80, -1.75, 0]])],
+  hand: [[0.80, 1.17, 1.28], [0.80, 1.17, 0.80]],
 };
 const SIDE_DOOR = [-1.40, -0.42, 0.60], CLIMB = {
   body: prof([[0, -1.40, -0.42, 0.60, 0.955, 0.04, 0, 0.25, 0.12, 0, 0.35, 0.25], [0.20, -1.32, -0.26, 0.42, 0.94, 0.08, 0.03, 0.15, 0.20, 0.02, 0.15, 0.35], [0.40, -1.06, -0.06, 0.30, 0.96, 0.18, -0.10, 0.05, 0.42, -0.14, 0.05, 0.45], [0.55, -0.80, -0.06, 0.20, 1.05, 0.18, -0.12, 0, 0.62, -0.22, 0, 0.60], [0.70, -0.52, -0.08, 0.08, 1.13, -0.05, -0.04, 0, 0.50, -0.08, 0, 0.45], [0.85, -0.42, -0.07, 0, 1.10, -0.25, 0, 0, 0.22, 0, 0, 0.25], [1, -0.40, -0.07, 0, 1.09, -0.28, 0, 0, 0.14, 0, 0, 0.15]]),

@@ -44,7 +44,7 @@ export const SPEC = {
   exit: [1.35, 0.1], clip: [0.53, 0.62, 2.09],     // where the driver stands when he has got out; the shackle that takes the end of a doubled cable
   hub: 0.435,                                      // how high the bodywork stands over the ground: where the front hub is in its own measurements
   rack: [2.055, 2.02, 0.768, 0.07, 0],             // the sand ladders: height, how far behind the front axle, how far out, how far they lean out at the top, how far they turn in at the back
-  perch: [0.80, 1.14, 1.72, 0.94],                 // where a man stands when he hangs out on her side: on the front wing, by the windscreen (how far out, how high), how high his weight is there, and its place
+  perch: [0.80, 1.14, 1.75, 0.95, 0], grab: [[0.72, 2.16, 0.42], [0.733, 1.75, 0.90], [-0.05, 0.51, -0.86]],      // where a man stands when he hangs out on her side, on the edge of the front wing: how far out, how high; how high his weight is there and where along her; how much lower he crouches for what he holds on to: the corner of the rack, and the bush wire and the way it runs
   sit: [0, 0],                                     // how much lower and further back the seats and the dash are than in the 110
   hood: [0.93, -0.30], head: [0.533, 0.51, -0.514],      // height and place of the camera on the bonnet; the left headlamp
   cab: [0.725, 1.34, 0.60, -2.27, 0.85, 1.72],     // where no mud gets in: half width, middle and half height, rear, and the raked front: its slope, and how far forward it is at the ground
@@ -86,12 +86,12 @@ export const KINDS = {
   // the 90: published wheelbase 2.36 m and length 3.883 m; the weight, its spread and the springs are ASSUMED: a tonne and three quarters of truck with less of a load, its axles a little nearer to each other in what they carry
   90: kind({ kind: '90', name: 'Defender 90', mass: 2050, axleMass: 215, I: SPEC.I.map((q, i) => q * [0.81, 0.62, 0.62][i]), Iroll: 980, zF: 1.20, zR: -1.16, coil: [28000, 33000], roll: [24000, 19000], door: [0.806, 0.637, 1.770], rack: [2.055, 1.93] }, [[0, 0], [1.48, 1.48], [2.01, 1.576], [2.96, 2.526], [3.70, 2.984], [4.70, 3.984]]),
   // the Discovery: published wheelbase 2.54 m, track as the 110's, high range 1.22; a softer ride. Weight and spread ASSUMED
-  disco: kind({ kind: 'disco', name: 'Discovery', mass: 2360, axleMass: 215, I: SPEC.I.map((q, i) => q * [0.94, 0.84, 0.84][i]), Iroll: 1130, zF: 1.30, zR: -1.24, coil: [28500, 35000], roll: [30000, 20000], high: 1.22, chin: 0.10, seat: 0.07, sit: [0.07, 0.08], hood: [1.04, 0.05], head: [0.609, 0.484, -0.73], door: [0.872, 0.508, 1.787, 0.012, 0.106], rack: [2.075, 2.42] }, [[-1.5, -1.6], [-0.5, -0.6], [0, 0], [1.48, 1.48], [2.01, 1.756], [3.50, 3.246], [3.70, 3.40], [4.70, 4.40]], 0.05, 0.02),
+  disco: kind({ kind: 'disco', name: 'Discovery', mass: 2360, axleMass: 215, I: SPEC.I.map((q, i) => q * [0.94, 0.84, 0.84][i]), Iroll: 1130, zF: 1.30, zR: -1.24, coil: [28500, 35000], roll: [30000, 20000], high: 1.22, chin: 0.10, seat: 0.07, sit: [0.07, 0.08], perch: [0.80, 1.20, 1.81, 0.95, 0], grab: [[0.72, 2.21, 0.39], [0.597, 1.75, 0.92], [0.145, 0.39, -0.91]], hood: [1.04, 0.05], head: [0.609, 0.484, -0.73], door: [0.872, 0.508, 1.787, 0.012, 0.106], rack: [2.075, 2.42] }, [[-1.5, -1.6], [-0.5, -0.6], [0, 0], [1.48, 1.48], [2.01, 1.756], [3.50, 3.246], [3.70, 3.40], [4.70, 4.40]], 0.05, 0.02),
   // One that nobody drove here: the Bowler Wildcat, a desert racer on Land Rover axles. Published: wheelbase 2.692 m, about 1,450 kg, a 5.0 litre Rover V8 of 333 bhp at 5,000 rpm. With two people, fuel and spares ASSUMED 1,750 kg, half of it on either axle; long soft springs, limited-slip diffs. A frame of tubes with a shell over it: the river runs in at once, so it lifts her only half as much and finds less to push against, and the engine is sealed for a rally (ASSUMED). Its shape is measured from photographs, see wildcat.js
   wildcat: kind({ kind: 'wildcat', name: 'Bowler Wildcat', secret: true, mass: 1320, axleMass: 215, I: [0, 1750, 1800], Iroll: 480, zF: 1.34, zR: -1.352, cg: 0.74, track: 1.60, width: 0.13, base: 1.02, coil: [19000, 21000], bump: 0.140, droop: 0.190, limit: [0.208, -0.285], roll: [16000, 11000], damp: 1.35, Iwheel: 2.1,
     gears: [3.321, 2.132, 1.397, 1.0, 0.732], high: 1.222, Iengine: 0.22, clutch: 720, steer: 0.60, quick: 1.7, side: 0.96, slip: 420, change: 0.32, tread: 1.28, fly: 1, air: 0.62 * 2.6 * 0.62,
     motor: { voice: 'v8', peak: 505, pull: [[500, 300], [1500, 415], [2500, 465], [3500, 498], [4200, 505], [5000, 474], [5500, 425], [6200, 330]], drag: [22, 9], cut: 5800 }, revs: { idle: 800, span: 4400, top: 6200, launch: [100, 190, 95], free: 98, easy: 2900, up: 5300, down: 1900, lug: 2300, low: 1100, dial: 6500 },
-    hub: 0.410, wide: 1.2, door: [0.800, 0.600, 1.585, 0, 0.0795], sill: [[0.7255, 0.208], [0.849, 0.221], [1.089, 0.282], [1.329, 0.348], [1.547, 0.426], [1.630, 0.465], [1.666, 0.523]], seat: 0.14, sit: [0.14, 0.10], hood: [0.99, 0.02], head: [0.571, 0.492, -0.47], cab: [0.655, 1.17, 0.42, -0.98, 0.75, 1.53], rack: [1.385, 2.42, 0.768, -0.27, 0.036], tall: [0.64, 1.08, 1.19, 1.72, 1.79, 0], brow: 0.58, lid: [1.20, 1.80, 0.84, 0.62], prow: [0.55, 2.1, 1.20, 1.55], float: [0.60, 1.45, -1.55, 0.56], boat: [0.17, 0.05], catch: 0.55, seal: 0.25, pipe: [0.85, 0.50, -0.60],
+    hub: 0.410, wide: 1.2, door: [0.800, 0.600, 1.585, 0, 0.0795], sill: [[0.7255, 0.208], [0.849, 0.221], [1.089, 0.282], [1.329, 0.348], [1.547, 0.426], [1.630, 0.465], [1.666, 0.523]], seat: 0.14, sit: [0.14, 0.10], perch: [0.80, 1.09, 1.55, 0.88, 0.26], grab: [[0.65, 1.70, 0.24], [0.735, 1.50, 0.53], [-0.15, 0.81, -0.56]], hood: [0.99, 0.02], head: [0.571, 0.492, -0.47], cab: [0.655, 1.17, 0.42, -0.98, 0.75, 1.53], rack: [1.385, 2.42, 0.768, -0.27, 0.036], tall: [0.64, 1.08, 1.19, 1.72, 1.79, 0], brow: 0.58, lid: [1.20, 1.80, 0.84, 0.62], prow: [0.55, 2.1, 1.20, 1.55], float: [0.60, 1.45, -1.55, 0.56], boat: [0.17, 0.05], catch: 0.55, seal: 0.25, pipe: [0.85, 0.50, -0.60],
     own: { hull: [[0.34, 0.50, 0.55, 1], [0.34, 0.50, -0.35, 1], [0.30, 0.47, 1.80, 1], [0.62, 0.56, 1.76, 1], [0.84, 0.94, 1.68, 2], [0.78, 0.555, 0.55, 2], [0.78, 0.555, -0.72, 2], [0.62, 0.62, -1.80, 1], [0.82, 1.06, -1.78, 2], [0.56, 1.76, 0.42, 2], [0.60, 1.60, -1.55, 2], [0, 1.80, -0.20, 2], [0.62, 1.76, -1.68, 2]],
       beams: [[-0.68, 0.68, 0, 0, 0.045, 0], [-0.68, 0.68, 0, 0, 0.045, 1], [-0.32, -0.12, -0.055, 0, 0.13, 0], [-0.15, 0.05, -0.055, 0, 0.13, 1], [-0.65, 0.65, 0.60, 1.80, 0.05], [-0.78, 0.78, 0.60, 0.45, 0.04], [-0.78, 0.78, 0.60, -0.72, 0.04], [-0.66, 0.66, 0.66, -1.82, 0.05]],
       lead: [0, 0.585, 1.93], snorkel: [0, 1.74, 0.46], boxes: [[0.90, 0.50, 1.18, -1.92, 1.90], [0.70, 1.18, 1.80, -1.72, 0.60], [0.86, 0.24, 0.50, -1.54, 1.53], [0.44, 0.62, 1.42, -2.04, -1.90]] } },
@@ -231,7 +231,7 @@ export class Truck {
 
     // ----- tyres on the ground -----
     const rest = (S.mass + 2 * S.axleMass) * G / 4; let crawl = 0; this.scrape *= Math.exp(-dt * 6); this.knock *= Math.exp(-dt * 8);
-    const wet = w.wet, delta = this.steer, free = this.man ? 1 - (this.man.f ?? LOOSE) * (this.man.swing || 0) : 1; let onGround = 0;
+    const wet = w.wet, delta = this.steer, free = this.man ? 1 - LOOSE * (this.man.swing || 0) : 1; let onGround = 0;
     for (const W of tyres) {
       const a = this.axle[W.ax], sx = W.side * S.track / 2, cx = sx * Math.cos(a.a), cy = y0 + a.y + sx * Math.sin(a.a), r = RB; r[0] = cx; r[1] = cy; r[2] = a.z;
       const c = this.toWorld(r, W.c); c[0] += this.p[0]; c[1] += this.p[1]; c[2] += this.p[2];
@@ -508,6 +508,12 @@ export class Truck {
   unhook() { this.lineSet = null; this.winch.tension = 0; }
   /** A place measured on the 110, y from the ground at rest, where it is on this truck: nose and tail move with their ends, the rest with the front doors. */
   on(x, y, z) { return this.point([x, y - this.S.cg, Math.abs(z) > 1.5 ? this.S.bend(z) : z + this.S.fore]); }
+  /** A man who hangs out over her side: his weight is there, not in his seat. When he rocks her he swings out and in, and she feels it at either end, where his arms and legs turn him round.
+   * man: { e: 1 her left, -1 her right, on: how much of him she carries already, out: 0 close in .. 1 as far out as he can, rock: 0 or 1 } */
+  balance(dt, addW) {
+    const m = this.man, { S, R } = this, [x, , y, z] = S.perch, k = 1 - Math.exp(-dt * 3), on = m.on ?? 1; m.lean = (m.lean ?? 0.3) + (m.out - (m.lean ?? 0.3)) * k; m.swing = (m.swing || 0) + (m.rock - (m.swing || 0)) * k; m.t = (m.t || 0) + dt * SWAY; m.s = ROCK * m.swing * Math.sin(m.t);
+    const a = m.e * on * MAN * SWAY ** 2 * m.s, g = on * MAN * G; addW([R[0] * a, R[3] * a - g, R[6] * a], [m.e * (x + 0.10 + 0.19 * m.lean + m.s), y - S.cg, z + S.fore]); addW([0, g, 0], [-0.40, 1.05 - S.cg, 0.1]);
+  }
   /** Where the four sand ladders go, the way she means to drive: one before each wheel, or two in a row before each belt. */
   beds() {
     const l = Math.hypot(this.R[2], this.R[8]), fx = this.R[2] / l, fz = this.R[8] / l, k = this.gear < 0 ? -1 : 1;
@@ -516,11 +522,6 @@ export class Truck {
   fairlead() { return this.point(this.S.lead); }
   anchor() { const t = this.lineSet.target; return t.truck ? t.truck.point(t.r) : [t.x, t.y, t.z]; }
   lineLen() { const a = this.fairlead(), b = this.anchor(); return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); }
-  balance(dt, addW) {
-    const m = this.man, [x, , y, z] = this.S.perch, k = 1 - Math.exp(-dt * 3); m.lean = (m.lean ?? 0.5) + (m.out - (m.lean ?? 0.5)) * k; m.swing = (m.swing || 0) + ((m.rock || 0) - (m.swing || 0)) * k; m.t = (m.t || 0) + dt * (m.w || SWAY);
-    const s = ROCK * m.swing * Math.sin(m.t), w2 = (m.w || SWAY) ** 2, r = [m.e * (x + 0.12 + 0.30 * m.lean + s), y - this.S.cg, z + this.S.zF - 1.36], a = m.e * MAN * w2 * s; m.s = s;      // he pulls her out with him where he turns round out there, and pushes her back at the other end
-    addW([this.R[0] * a, this.R[3] * a - MAN * G, this.R[6] * a], r); addW([0, MAN * G, 0], [-0.40, 1.05 - this.S.cg, 0.1]);
-  }
   winchStep(dt, addW) {
     const W = this.winch, S = this.S.winch; W.motor = 0; W.heat = Math.max(0, W.heat - dt * 0.012);
     if (!this.lineSet) { W.tension = 0; return; }

@@ -102,6 +102,7 @@ export default class Metal extends Bodies {
     if (name === 'tree') { P(b.log, 4, 3); P(b.log, 2, 25, 0.001, 0.3); P(b.tub, 1.6, 4, 0.003); P(b.chassis, 2, 10, 0.002); P(b.skid, 0.7, 1.2, 0.004); P(b.boom, 1.2, 10); P(b.dash, 1, 2, 0.004); this.kick(0.1 * a); }
     if (name === 'stop') { P(b.chassis, 7.6, 20); P(b.chassis, 2.6, 6, 0.006); P(b.tub, 2, 9, 0.006); P(b.chassis, 3.2, 16, 0.07 + 0.03 * r()); P(b.boom, 1.8, 18); P(b.dash, 1, 3, 0.01); this.kick(0.25 * a); }
     if (name === 'clank') { let t = 0; for (let k = 0; k < 3; k++) { P(b.hook, 0.7 * 0.55 ** k, 0.25 + 0.1 * k, t); P(b.skid, 0.4 * 0.5 ** k, 0.8, t); t += 0.028 + 0.06 * r(); } }
+    if (name === 'wing') { P(b.bonnet, 2.2, 9); P(b.tub, 0.8, 5, 0.001); P(b.bonnet, 0.5, 30, 0.01, 0.12); }      // a boot on thin sheet
     if (name === 'can') { let t = 0; for (let k = 0; k < 3; k++) { P(k & 1 ? b.can2 : b.can, 3.2 * 0.5 ** k, 0.9, t); P(b.box, 0.8 * 0.5 ** k, 3, t); t += 0.03 + 0.07 * r(); } }      // what falls off the truck: sheet metal, a box, a wheel, a tool, glass
     if (name === 'crate') { P(b.box, 4.5, 3); P(b.box, 1.6, 1.6, 0.03 + 0.04 * r()); P(b.pole, 0.5, 1, 0.004); }
     if (name === 'tyre') { P(b.log, 2.4, 16); P(b.box, 2, 12, 0.002); }
