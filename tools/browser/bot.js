@@ -19,11 +19,13 @@
   /** Lets go of everything, the winch that keeps running too. */
   const letGo = async () => { key.clear(); await tick(); if (S.wind?.run) { K('KeyT', 1); await tick(); key.clear(); await tick(); } };
   B.halt = async () => { key.clear(); for (let i = 0; i < 600 && Math.abs(T.speed) > 0.12; i++) { K('KeyS', T.speed > 0.4); await tick(); } key.clear(); await B.wait(0.6); };
+  /** Pays out until there is no weight on the cable, and has it brought in. Asks again if she was still rolling. */
+  const unhook = async () => { for (let i = 0; i < 5 && T.lineSet; i++) { await B.halt(); K('KeyG', 1); await B.wait(6, () => T.winch.tension < 700); key.clear(); await tick(); tap('KeyQ'); await B.wait(30, () => !S.job); } };
   /** Winch from a tree with the co-driver, until s > to or the cable is in */
   B.winch = async (to) => {
-    await B.halt(); if (T.lineSet) { tap('KeyQ'); await B.wait(30, () => !T.lineSet); } const s0 = pos.s; tap('KeyQ'); if (!S.job) return 'no tree'; await B.wait(30, () => !S.job); if (!T.lineSet) return 'not hooked'; const len = T.lineLen(), parts = T.lineSet.parts, t0 = B.t; let r = '';
+    await B.halt(); await unhook(); const s0 = pos.s; tap('KeyQ'); if (!S.job) return 'no tree'; await B.wait(30, () => !S.job); if (!T.lineSet) return 'not hooked'; const len = T.lineLen(), parts = T.lineSet.parts, t0 = B.t; let r = '';
     for (let i = 0; i < 1500; i++) { const a = T.anchor(), f = T.toBody([a[0] - T.p[0], 0, a[2] - T.p[2]]); K('KeyT', 1); K('KeyW', T.speed < 0.7); K('KeyA', f[0] > 0.6); K('KeyD', f[0] < -0.6); for (let j = 0; j < 6; j++) await tick(); if (T.lineLen() < 3.6 || pos.s > to) { r = 'in'; break; } B.peak = Math.max(B.peak || 0, T.winch.tension); }
-    await letGo(); await B.wait(0.8); K('KeyG', 1); await B.wait(6, () => T.winch.tension < 700); key.clear(); tap('KeyQ'); await B.wait(30, () => !T.lineSet && !S.job); B.log.push(`  winch ${s0.toFixed(0)}->${pos.s.toFixed(0)} ${parts}-part ${len.toFixed(0)} m, ${(B.t - t0).toFixed(0)} s, ${r}${T.lineSet ? ' STILL HOOKED' : ''}`); return r;
+    await letGo(); await unhook(); B.log.push(`  winch ${s0.toFixed(0)}->${pos.s.toFixed(0)} ${parts}-part ${len.toFixed(0)} m, ${(B.t - t0).toFixed(0)} s, ${r}${T.lineSet ? ' STILL HOOKED' : ''}`); return r;
   };
   /** Winch to the next tree, put the ladders under the wheels while the cable holds her, then unhook. */
   B.ladderWinch = async (to) => {
