@@ -8,7 +8,7 @@ const WEIGHT = {};
 /** "two jerry cans, the tarp and a mirror": the heavy things first, and no more than five kinds of them */
 export function names(list) {
   const n = new Map(); for (const w of list) n.set(w, (n.get(w) || 0) + 1); const L = [...n].sort((a, b) => WEIGHT[b[0]] - WEIGHT[a[0]]), rest = L.length > 6 ? L.splice(5).reduce((s, q) => s + q[1], 0) : 0;
-  const T = L.map(([w, c]) => (/^the /.test(w) ? w : c > 1 ? `${COUNT[c] || c} ${w === 'wheel arch' ? 'wheel arches' : w + 's'}` : `${/^[aeiou]/.test(w) ? 'an' : 'a'} ${w}`)); if (rest) T.push(`${COUNT[rest] || rest} more things`); return T.length > 1 ? `${T.slice(0, -1).join(', ')} and ${T.at(-1)}` : T[0] || '';
+  const T = L.map(([w, c]) => (/^the /.test(w) ? w : c > 1 ? `${COUNT[c] || c} ${w}${/(ch|x)$/.test(w) ? 'es' : 's'}` : `${/^[aeiou]/.test(w) ? 'an' : 'a'} ${w}`)); if (rest) T.push(`${COUNT[rest] || rest} more things`); return T.length > 1 ? `${T.slice(0, -1).join(', ')} and ${T.at(-1)}` : T[0] || '';
 }
 
 export class Loose {

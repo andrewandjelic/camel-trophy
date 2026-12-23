@@ -207,10 +207,14 @@ function coDriver() {
   const L = Math.hypot(t.x - truck.p[0], t.z - truck.p[2]) - 2.6; job(`Your co-driver is running the cable to a tree ${Math.round(L)} m ahead`, crew.start('cable', { t, double: L * 2 < LINE - 1.5 }), () => { S.tried = { t, s: pos.s }; if (hookTree(t, L * 2 < LINE - 1.5) || hookTree(t, false)) say('Cable is on. Hold [T] to winch in, or tap it twice.'); }, 'hook');
 }
 const onLogs = () => truck.wheel.some((W) => { const q = world.locate(W.c[0], W.c[2], {}); return q.s > world.bridge.s0 + 0.3 && q.s < world.bridge.s1 - 0.3; });
+/** All ladders that lie about are back on the rack. */
+function restock() { S.ladders = Math.min(4, S.ladders + world.items.length); world.items.length = 0; fx.ladders(); model.setLadders(S.ladders); }
+const FETCH = 30;                                                             // m: how far he goes for them. Beyond that he would be away for minutes
 function ladders() {
   if (Math.abs(truck.speed) > 0.5) return say('Stop first.', 2);
   if (world.bridge.laid < 6 && onLogs()) return say('Get her off the logs first. [Q] runs the cable out, or hold [R] for the crew.', 4);
   if (pos.s > 575 && pos.s < 596 && world.bridge.laid < 6) return cut(() => { S.clock += 150; if (S.task) S.task.t += 150; world.bridge.laid = 6; S.poles = 0; S.carry = null; ground.setBridge(6, 0); }, 'The convoy crew carries the poles. It takes them two and a half minutes.');
+  if (world.items.some((q) => Math.hypot(q.x - truck.p[0], q.z - truck.p[2]) > FETCH)) return cut(() => { S.clock += 90; if (S.task) S.task.t += 90; restock(); }, 'The ladders are far behind. The support crew brings them up. It takes them a minute and a half.');
   if (world.items.length) { const had = [...world.items]; return job('Your co-driver is collecting the sand ladders', crew.start('collect'), () => { for (const q of had) { const i = world.items.indexOf(q); if (i >= 0) { world.items.splice(i, 1); S.ladders = Math.min(4, S.ladders + 1); } } fx.ladders(); model.setLadders(S.ladders); }, 'ladders'); }
   if (!S.ladders) return;
   job('Your co-driver is laying the sand ladders', crew.start('spread'), () => { for (const q of truck.beds()) { if (!S.ladders) break; world.items.push(q); S.ladders--; } fx.ladders(); model.setLadders(S.ladders); say('Ladders are down. Gently on to them.'); }, 'ladders');
@@ -227,7 +231,7 @@ function hang() {
 }
 function cut(fn, text = '') { const m = S.mode; S.mode = 'cut'; $('fade').textContent = text; $('fade').classList.add('on'); setTimeout(() => { fn(); setTimeout(() => { S.mode = m === 'cut' ? 'drive' : m; $('fade').classList.remove('on'); }, text ? 1700 : 300); }, 550); }
 function recover() {                                                          // the convoy's support truck puts you back on the track, for a price
-  cut(() => { S.job = S.own = S.dug = null; S.next = ''; if (truck.lineSet) unhook(); S.carry = null; crew.reset(); if (S.lesson) S.lesson.saved = true; if (S.task) S.task.pen += 30; else S.penalty += 10; let s = clamp(pos.s, TRIAL ? 30 : 4, Math.min(ROUTE.finish - 8, world.len - 30)); if (TRIAL) { if (Math.abs(s - ROUTE.river) < 14) s = ROUTE.river - 16; } else for (const [a, b] of [[ROUTE.bridge - 9, ROUTE.bridge + 9], [ROUTE.river - 20, ROUTE.river + 20], [ROUTE.bog[0], ROUTE.bog[1]]]) if (s > a && s < b) s = b + 3; if (Math.abs(pos.s - ROUTE.rescue) < 8 && !S.saved) s = ROUTE.rescue - 14; Object.assign(truck, { stalled: false, gear: 0, shiftT: 0, steer: 0 }); truck.rpm = 760; truck.place(s, 0); settle(truck, 150); S.held = 1; S.mode = 'cut'; camYaw.v = heading(); }, 'The support crew sets you back on the track.'); setTimeout(() => { S.mode = 'drive'; }, 2400);
+  cut(() => { S.job = S.own = S.dug = null; S.next = ''; if (truck.lineSet) unhook(); S.carry = null; crew.reset(); S.ladders = 4; restock(); if (S.lesson) S.lesson.saved = true; if (S.task) S.task.pen += 30; else S.penalty += 10; let s = clamp(pos.s, TRIAL ? 30 : 4, Math.min(ROUTE.finish - 8, world.len - 30)); if (TRIAL) { if (Math.abs(s - ROUTE.river) < 14) s = ROUTE.river - 16; } else for (const [a, b] of [[ROUTE.bridge - 9, ROUTE.bridge + 9], [ROUTE.river - 20, ROUTE.river + 20], [ROUTE.bog[0], ROUTE.bog[1]]]) if (s > a && s < b) s = b + 3; if (Math.abs(pos.s - ROUTE.rescue) < 8 && !S.saved) s = ROUTE.rescue - 14; Object.assign(truck, { stalled: false, gear: 0, shiftT: 0, steer: 0 }); truck.rpm = 760; truck.place(s, 0); settle(truck, 150); S.held = 1; S.mode = 'cut'; camYaw.v = heading(); }, 'The support crew sets you back on the track.'); setTimeout(() => { S.mode = 'drive'; }, 2400);
 }
 
 // ---------- driving ----------
