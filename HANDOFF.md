@@ -121,7 +121,7 @@ pillow`; type `py` where it says `python3`.
 
 ### 3.5 Seen but not fixed
 
-- River: the pale foam beside the wheels ends in hard, straight edges.
+- River: the pale foam beside the wheels ends in hard, straight edges. Already better on `better-graphics`.
 - A window of 844 x 390 (a phone): texts lie over each other. 1024 x 640 and larger are fine.
 - A real gamepad has never been tried, only a simulated one.
 - Reversing off the bare logs of the bridge can tip her into the gully. Then only `R` helps.
