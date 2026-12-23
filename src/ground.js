@@ -1,6 +1,6 @@
 /* Everything underfoot: the deformable track, the land around it, the far escarpment, the river, the log bridge, the sky. */
 import * as THREE from 'three';
-import { clamp, lerp, smooth, noise, rng, DS, DD, ND, HALF, CHUNK, ROUTE } from './world.js';
+import { clamp, lerp, smooth, noise, rng, DS, DD, ND, HALF, CHUNK, ROUTE, RIVER, TRIAL } from './world.js';
 
 /** Sun this weak is behind cloud: an even light, no shadows, no flecks. Above the second figure it casts both in full. */
 export const CLOUD = [0.45, 1.2], SUNLIT = 0.36;      // SUNLIT: how much of the sun's figure in DAY (main.js) falls on things
@@ -74,7 +74,8 @@ async function arrays(size = 1024) {
   return [T(D, true), T(N, false)];
 }
 const LAST = 5;      // the ground is the dearest thing to shade: drawn after all that stands on it, it is only worked out where it can be seen
-const EXT = 320, LOD = [5, 9.5, 17.5, 33, 1e9], AXLE = 0.76;      // EXT: rows of road drawn behind the start. LOD: up to what distance the track is drawn in squares of 5, 10, 20, 40, 80 cm
+const EXT = TRIAL ? 0 : 320, MOST = TRIAL ? 2400 : 1200, LOD = [5, 9.5, 17.5, 33, 1e9], AXLE = 0.76;      // EXT: rows of road drawn behind the start. MOST: squares of ground in one picture. LOD: up to what distance the track is drawn in squares of 5, 10, 20, 40, 80 cm
+const MID = (ND - 1) / 2;      // the column of the grid that runs down the middle of the track
 const Q = {}, VIEW = new THREE.Frustum(), MAT = new THREE.Matrix4(), BALL = new THREE.Sphere();
 const wander = (s) => 0.34 * noise(s / 13, 0.5) + 0.12 * noise(s / 4, 9.5), older = (s) => 0.9 + 0.5 * noise(s / 17, 4.4);      // where the ruts run: the same lines as in World.buildGrid
 
@@ -121,16 +122,16 @@ export class Ground {
         uniform vec3 uSun;
         #ifdef TRACK
         attribute vec4 at; uniform highp sampler2D tH, tP, tS; uniform highp sampler2DArray tN; uniform vec3 uEye; uniform vec4 uWheel[4], uTruck[5]; uniform float uWet;
-        #define HT(a, b) texelFetch(tH, ivec2(clamp(i.y+(b), 0, 160), clamp(i.x+(a), 0, int(${n})-1)), 0)
-        float hAt(vec2 g){ g = clamp(g, vec2(0.), vec2(${n}-1.01, 159.99)); ivec2 i = ivec2(g); vec2 f = g-vec2(i); return mix(mix(HT(0,0).r, HT(0,1).r, f.y), mix(HT(1,0).r, HT(1,1).r, f.y), f.x); }
+        #define HT(a, b) texelFetch(tH, ivec2(clamp(i.y+(b), 0, ${ND - 1}), clamp(i.x+(a), 0, int(${n})-1)), 0)
+        float hAt(vec2 g){ g = clamp(g, vec2(0.), vec2(${n}-1.01, ${ND - 1.01})); ivec2 i = ivec2(g); vec2 f = g-vec2(i); return mix(mix(HT(0,0).r, HT(0,1).r, f.y), mix(HT(1,0).r, HT(1,1).r, f.y), f.x); }
         #endif`)
         .replace('#include <beginnormal_vertex>', `
         #ifdef TRACK                                                          // a square of the track: where it lies comes out of the textures. Towards the edge of its zone every second line slides on to the next one, until it fits the coarser squares beyond: nothing jumps
-        vec2 g = at.xy + position.xy*at.z; float e = length(vec3((g.x-${EXT}.)*${DS}-uEye.x, (g.y-80.)*${DD}-uEye.y, uEye.z)); g -= mod(position.xy, 2.)*at.z*smoothstep(.80, .97, e/at.w); g = clamp(g, vec2(0.), vec2(${n}-1., 160.));
-        ivec2 i = ivec2(min(floor(g), vec2(${n}-2., 159.))); vec2 f = g-vec2(i); vec4 h0 = HT(0,0), h1 = HT(0,1), h2 = HT(1,0), h3 = HT(1,1); vec2 h = mix(mix(h0,h1,f.y), mix(h2,h3,f.y), f.x).rg;
+        vec2 g = at.xy + position.xy*at.z; float e = length(vec3((g.x-${EXT}.)*${DS}-uEye.x, (g.y-${MID}.)*${DD}-uEye.y, uEye.z)); g -= mod(position.xy, 2.)*at.z*smoothstep(.80, .97, e/at.w); g = clamp(g, vec2(0.), vec2(${n}-1., ${ND - 1}.));
+        ivec2 i = ivec2(min(floor(g), vec2(${n}-2., ${ND - 2}.))); vec2 f = g-vec2(i); vec4 h0 = HT(0,0), h1 = HT(0,1), h2 = HT(1,0), h3 = HT(1,1); vec2 h = mix(mix(h0,h1,f.y), mix(h2,h3,f.y), f.x).rg;
         vec2 sl = vec2(mix(mix(h2.r-HT(-1,0).r, HT(2,0).r-h0.r, f.x), mix(h3.r-HT(-1,1).r, HT(2,1).r-h1.r, f.x), f.y)/${2 * DS}, mix(mix(h1.r-HT(0,-1).r, HT(0,2).r-h0.r, f.y), mix(h3.r-HT(1,-1).r, HT(1,2).r-h2.r, f.y), f.x)/${2 * DD});
         vec4 p = mix(texelFetch(tP, ivec2(0,i.x), 0), texelFetch(tP, ivec2(0,i.x+1), 0), f.x), k0 = texelFetch(tP, ivec2(1,i.x), 0), k1 = texelFetch(tP, ivec2(1,i.x+1), 0);
-        vS = vec2((g.x-${EXT}.)*${DS}, (g.y-80.)*${DD}); vT = p.zw; vD = textureLod(tS, vec2((g.y+.5)/161., (g.x+.5)/${n}), 0.); vD.z = vD.z*2.-1.;
+        vS = vec2((g.x-${EXT}.)*${DS}, (g.y-${MID}.)*${DD}); vT = p.zw; vD = textureLod(tS, vec2((g.y+.5)/${ND}., (g.x+.5)/${n}), 0.); vD.z = vD.z*2.-1.;
         vR = mix(k0, k1, f.x); vR.zw *= step(abs(k1.xy-k0.xy), vec2(.3)); vR.xy = vS.y - vR.xy;
         float ax = min(abs(vR.x), abs(vR.y)), kr = abs(vR.x) < abs(vR.y) ? vR.z : vR.w, near = (1.-smoothstep(6.5, 11., e))*vD.w, y = h.r, foot = 0.;
         for (int q = 0; q < 4; q++) { vec2 a = abs(vS-uWheel[q].xy); float r = length(max(a-vec2(.12,.07), 0.)); foot = max(foot, uWheel[q].z*(1.-smoothstep(.02,.24,r))); y += uWheel[q].w*smoothstep(.02,.10,r)*(1.-smoothstep(.12,.30,r)); }      // mud a sunk wheel has squeezed up round itself
@@ -224,7 +225,7 @@ export class Ground {
     for (let l = 1; l <= EXT; l++) {
       const i = EXT - l, m = l * DS; th += smooth(3, 14, m) / 36 * DS; const tx = a.tx * Math.cos(th) - a.tz * Math.sin(th), tz = a.tz * Math.cos(th) + a.tx * Math.sin(th); x -= tx * DS; z -= tz * DS; X.px[i] = x; X.pz[i] = z; X.tx[i] = tx; X.tz[i] = tz;
       y += clamp((w.demAt(x, z) - y) * 0.06, -0.12, lerp(0.02, 0.17, smooth(0, 9, m))) * DS; const hw = lerp(4.4, 3, smooth(0, 25, m)), k = l * ND, on = smooth(0, 7, m);
-      for (let j = 0; j < ND; j++) { const d = (j - 80) * DD, ad = Math.abs(d), land = w.demAt(x + tz * d, z - tx * d) + 0.25 * noise((x + tz * d) * 0.6, (z - tx * d) * 0.6) * smooth(3, 6, ad), t = smooth(hw, hw + clamp(Math.abs(land - y) * 1.1 + 1, 1.5, 5.5), ad); X.h[i * ND + j] = lerp(w.h[j] - w.py[0] + y, lerp(y + clamp(w.h[k + j] - w.py[l], -0.3, 0.3), land, t), on); }
+      for (let j = 0; j < ND; j++) { const d = (j - MID) * DD, ad = Math.abs(d), land = w.demAt(x + tz * d, z - tx * d) + 0.25 * noise((x + tz * d) * 0.6, (z - tx * d) * 0.6) * smooth(3, 6, ad), t = smooth(hw, hw + clamp(Math.abs(land - y) * 1.1 + 1, 1.5, 5.5), ad); X.h[i * ND + j] = lerp(w.h[j] - w.py[0] + y, lerp(y + clamp(w.h[k + j] - w.py[l], -0.3, 0.3), land, t), on); }
     }
   }
   track() {
@@ -234,34 +235,36 @@ export class Ground {
     this.level = this.pools(); this.age = new Float64Array(n * 2); this.marks = new Set(); this.pass = 0;
     const feel = w.deform; w.deform = (s, d, press, dig, width) => { feel.call(w, s, d, press, dig, width); if (width < 0.3) this.mark(s, d); };      // a tyre has been here: that is all the drawing needs to know
     const g = new THREE.InstancedBufferGeometry(), v = [], id = []; for (let a = 0; a <= 16; a++) for (let b = 0; b <= 16; b++) { v.push(a, b, 0); if (a < 16 && b < 16) { const q = a * 17 + b; id.push(q, q + 17, q + 1, q + 1, q + 17, q + 18); } }
-    g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('at', this.at = new THREE.InstancedBufferAttribute(new Float32Array(4 * 1200), 4)); this.at.setUsage(THREE.DynamicDrawUsage); g.setIndex(id);
+    g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('at', this.at = new THREE.InstancedBufferAttribute(new Float32Array(4 * MOST), 4)); this.at.setUsage(THREE.DynamicDrawUsage); g.setIndex(id);
     const m = new THREE.Mesh(g, this.soil = this.material('TRACK')); m.frustumCulled = false; m.receiveShadow = true; m.matrixAutoUpdate = false; m.renderOrder = LAST; m.onBeforeRender = (r, sc, c) => { this.cam = c; this.whole = false; }; this.group.add(m); this.chunks = new Map([[0, m]]); this.refresh();
   }
   /** Where water stands: along the bottom of the ruts, in pools with dry places between, less of it where the road is steep; and all over the bog. */
   pools() {
     const w = this.w, W = new Float32Array(w.h.length), n = w.ns, h = w.h; for (let k = 0; k < W.length; k++) W[k] = h[k] - 0.2;
+    if (TRIAL) { const [a, b] = ROUTE.bog; for (let i = Math.round((a - 4) / DS); i < (b + 4) / DS; i++) for (let j = MID - 280; j <= MID - 80; j++) { let m = 0; for (let p = -5; p <= 5; p += 2) for (let q = -4; q <= 4; q += 2) m += h[(i + p) * ND + j + q] / 30; const s = i * DS, d = (j - MID) * DD; W[i * ND + j] = Math.max(W[i * ND + j], m - 0.035 + 0.09 * noise(s / 3.1, d / 2.4) - 0.3 * Math.max(smooth(a + 4, a, s), smooth(b - 4, b, s), smooth(-18, -15, d), smooth(-40, -43, d))); } return W; }      // the bog of the clearing
     [[AXLE, 0], [-AXLE, 0], [AXLE, 1], [-AXLE, 1]].forEach(([c, old], q) => {
-      const col = (i) => (c + wander(i * DS) + old * older(i * DS)) / DD + 80, low = new Float32Array(n); for (let i = 0; i < n; i++) { const j = Math.round(col(i)); let v = 1e9; for (let b = -2; b <= 2; b++) v = Math.min(v, h[i * ND + j + b]); low[i] = v; }
+      const col = (i) => (c + wander(i * DS) + old * older(i * DS)) / DD + MID, low = new Float32Array(n); for (let i = 0; i < n; i++) { const j = Math.round(col(i)); let v = 1e9; for (let b = -2; b <= 2; b++) v = Math.min(v, h[i * ND + j + b]); low[i] = v; }
       for (let i = 9; i < n - 9; i++) { let m = 0; for (let b = -9; b <= 9; b++) m += low[i + b] / 19; const s = i * DS, g = Math.abs(w.py[i + 6] - w.py[i - 6]) / (12 * DS), L = m + lerp(-0.07, 0.075, smooth(-0.35, 0.45, noise(s / 2.9, q * 7 + 0.5) + 0.35 * noise(s / 1.1, q * 5 + 40))) - 0.02 * old - 0.045 * (1 - smooth(100, 165, s)) - 0.7 * Math.max(0, g - 0.125), c0 = col(i), j0 = Math.round(c0); for (let j = j0 - 7; j <= j0 + 7; j++) W[i * ND + j] = Math.max(W[i * ND + j], L - 0.11 * smooth(1.5, 7, Math.abs(j - c0)) + 0.02 * noise(s / 0.7, j * DD / 0.5 + q * 9)); }
     });
-    for (let i = Math.round(348 / DS); i < 406 / DS; i++) for (let j = 52; j <= 108; j++) { let m = 0; for (let a = -5; a <= 5; a++) for (let b = -4; b <= 4; b++) m += h[(i + a) * ND + j + b] / 99; const s = i * DS, d = (j - 80) * DD; W[i * ND + j] = Math.max(W[i * ND + j], m - 0.25 * (1 - smooth(348, 358, s) * (1 - smooth(396, 406, s))) - 0.2 * smooth(3, 4.4, Math.abs(d)) + 0.05 * noise(s / 2.3, d / 1.5) - 0.035); }
+    for (let i = Math.round(348 / DS); i < 406 / DS; i++) for (let j = MID - 28; j <= MID + 28; j++) { let m = 0; for (let a = -5; a <= 5; a++) for (let b = -4; b <= 4; b++) m += h[(i + a) * ND + j + b] / 99; const s = i * DS, d = (j - MID) * DD; W[i * ND + j] = Math.max(W[i * ND + j], m - 0.25 * (1 - smooth(348, 358, s) * (1 - smooth(396, 406, s))) - 0.2 * smooth(3, 4.4, Math.abs(d)) + 0.05 * noise(s / 2.3, d / 1.5) - 0.035); }
     return W;
   }
   /** One row of the textures, from what the world says now. */
   row(i) {
     const w = this.w, H = this.H, S = this.S, r = i - EXT, X = this.ex; let k = i * ND;
-    if (r < 0) { const l = -r, m = l * DS, hw = lerp(4.6, 3, smooth(0, 25, m)); for (let j = 0; j < ND; j++, k++) { const y = X.h[k], ad = Math.abs((j - 80) * DD); H[2 * k] = y; H[2 * k + 1] = y - 0.2; S[4 * k] = w.churn[l * ND + j] * 235 + 20; S[4 * k + 1] = 20; S[4 * k + 2] = 128; S[4 * k + 3] = (1 - smooth(hw + 0.1, hw + 1.5, ad)) * (1 - smooth(46, 60, m)) * 255; } return; }
+    if (r < 0) { const l = -r, m = l * DS, hw = lerp(4.6, 3, smooth(0, 25, m)); for (let j = 0; j < ND; j++, k++) { const y = X.h[k], ad = Math.abs((j - MID) * DD); H[2 * k] = y; H[2 * k + 1] = y - 0.2; S[4 * k] = w.churn[l * ND + j] * 235 + 20; S[4 * k + 1] = 20; S[4 * k + 2] = 128; S[4 * k + 3] = (1 - smooth(hw + 0.1, hw + 1.5, ad)) * (1 - smooth(46, 60, m)) * 255; } return; }
     const s = r * DS, wide = Math.max(1 - smooth(110, 165, s), smooth(1282, 1296, s)), hw = lerp(2.7, 4.6, wide) + 0.35 * noise(s / 9, 3.1);
-    for (let j = 0, q = r * ND; j < ND; j++, k++, q++) { const y = w.h[q], hol = (w.h[q - Math.min(j, 4)] + w.h[q + Math.min(ND - 1 - j, 4)]) / 2 - y; H[2 * k] = y; H[2 * k + 1] = this.level[q]; S[4 * k] = w.churn[q] * 255; S[4 * k + 1] = Math.min(255, w.soft[q] * 510); S[4 * k + 2] = clamp(hol * 2.5 + 0.5, 0, 1) * 255; S[4 * k + 3] = (1 - smooth(hw + 0.1, hw + 1.5, Math.abs((j - 80) * DD))) * 255; }
+    for (let j = 0, q = r * ND; j < ND; j++, k++, q++) { const y = w.h[q], hol = (w.h[q - Math.min(j, 4)] + w.h[q + Math.min(ND - 1 - j, 4)]) / 2 - y; H[2 * k] = y; H[2 * k + 1] = this.level[q]; S[4 * k] = w.churn[q] * 255; S[4 * k + 1] = Math.min(255, w.soft[q] * 510); S[4 * k + 2] = clamp(hol * 2.5 + 0.5, 0, 1) * 255; S[4 * k + 3] = (1 - smooth(hw + 0.1, hw + 1.5, Math.abs((j - MID) * DD))) * 255; if (TRIAL) S[4 * k + 3] = w.bare[q]; }
   }
   /** Of the wheel tracks across a row the two last ones are kept, the right one first, so the print follows the tyre and not the squares of the grid. deep: 1 in mud, less on hard ground. */
   mark(s, d, deep = 1) {
+    if (TRIAL) return;                                                      // two tracks to a row do for a road, not for a field where one drives across the rows
     const i = Math.round(s / DS) + EXT, P = this.P, k = i * 8 + 4, A = this.age, a = Math.abs(P[k] - d), b = Math.abs(P[k + 1] - d), old = Math.min(a, b) < 0.5, q = old ? +(b < a) : +(A[2 * i + 1] < A[2 * i]);
     P[k + 2 + q] = old && Math.min(a, b) < 0.12 ? Math.max(deep, P[k + 2 + q]) : deep; P[k + q] = d; A[2 * i + q] = ++this.pass; this.marks.add(i);
     if (P[k] > P[k + 1]) { [P[k], P[k + 1], P[k + 2], P[k + 3]] = [P[k + 1], P[k], P[k + 3], P[k + 2]]; [A[2 * i], A[2 * i + 1]] = [A[2 * i + 1], A[2 * i]]; }
   }
   refresh() {
-    const n = this.rows; for (let i = 0; i < n; i++) { this.row(i); const s = (i - EXT) * DS, c = s < 0 ? 0 : wander(s); this.P.set([c - AXLE, c + AXLE, 0.45, 0.45], i * 8 + 4); } this.age.fill(0); this.marks.clear(); this.w.dirty.clear();
+    const n = this.rows; for (let i = 0; i < n; i++) { this.row(i); const s = (i - EXT) * DS, c = s < 0 ? 0 : wander(s); this.P.set(TRIAL ? [999, 999, 0, 0] : [c - AXLE, c + AXLE, 0.45, 0.45], i * 8 + 4); } this.age.fill(0); this.marks.clear(); this.w.dirty.clear();
     for (const t of [this.U.tH, this.U.tS, this.U.tP]) { t.value.clearUpdateRanges(); t.value.needsUpdate = true; } this.whole = true;      // until this has gone to the graphics card, single rows must not: they would go alone
   }
   update(s, dt, eye, far) {                                                  // s: where the camera is along the route; far: how far one sees in this haze
@@ -272,11 +275,11 @@ export class Ground {
     // which squares to draw, and how fine: by their distance from the camera, whichever way it looks
     w.locate(eye.x, eye.z, Q); const d = Q.far ? 0 : Q.d, up = Math.max(0.3, eye.y - w.height(eye.x, eye.z)), c = this.cam, F = c && c.position === eye, A = this.at.array, P = this.P; this.U.uEye.value.set(s, d, up); if (F) VIEW.setFromProjectionMatrix(MAT.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); let n = 0; far = Math.min(170, far + 12);
     const put = (l, i, j) => {
-      const q = 2 ** (l - 2), z = 16 * q, a = z / 2 * DS, b = z / 2 * DD; if (j >= ND - 1 || j + z <= 0 || i >= this.rows - 1 || i + z <= 0) return; const ms = (i + z / 2 - EXT) * DS, md = (j + z / 2 - 80) * DD, e = Math.hypot(Math.max(0, Math.abs(ms - s) - a), Math.max(0, Math.abs(md - d) - b), up); if (e > far) return;
+      const q = 2 ** (l - 2), z = 16 * q, a = z / 2 * DS, b = z / 2 * DD; if (j >= ND - 1 || j + z <= 0 || i >= this.rows - 1 || i + z <= 0) return; const ms = (i + z / 2 - EXT) * DS, md = (j + z / 2 - MID) * DD, e = Math.hypot(Math.max(0, Math.abs(ms - s) - a), Math.max(0, Math.abs(md - d) - b), up); if (e > far) return;
       if (F) { const r = clamp(Math.round(i + z / 2), 0, this.rows - 1); BALL.center.set(P[r * 8] + P[r * 8 + 3] * md, H[2 * (r * ND + clamp(Math.round(j + z / 2), 0, ND - 1))], P[r * 8 + 1] - P[r * 8 + 2] * md); BALL.radius = Math.hypot(a, b) + 0.3 + z * 0.06; if (!VIEW.intersectsSphere(BALL)) return; }
-      if (l && e < LOD[l - 1]) { const k = z / 2; put(l - 1, i, j); put(l - 1, i + k, j); put(l - 1, i, j + k); put(l - 1, i + k, j + k); } else if (n < 1200) { A[4 * n] = i; A[4 * n + 1] = j; A[4 * n + 2] = q; A[4 * n++ + 3] = LOD[l]; }
+      if (l && e < LOD[l - 1]) { const k = z / 2; put(l - 1, i, j); put(l - 1, i + k, j); put(l - 1, i, j + k); put(l - 1, i + k, j + k); } else if (n < MOST) { A[4 * n] = i; A[4 * n + 1] = j; A[4 * n + 2] = q; A[4 * n++ + 3] = LOD[l]; }
     };
-    for (let i = Math.floor(((s - far) / DS + EXT) / 64) * 64; i < (s + far) / DS + EXT; i += 64) for (const j of [-16, 48, 112]) put(4, i, j);
+    for (let i = Math.floor(((s - far) / DS + EXT) / 64) * 64; i < (s + far) / DS + EXT; i += 64) for (let j = MID % 64 - 32; j < ND - 1; j += 64) put(4, i, j);
     this.chunks.get(0).geometry.instanceCount = n; this.at.clearUpdateRanges(); this.at.addUpdateRange(0, n * 4); this.at.needsUpdate = true;
   }
 
@@ -286,8 +289,8 @@ export class Ground {
     for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).normalize(); let r = 1.08; for (const [n, o] of cut) r = Math.min(r, o / Math.max(0.05, v.dot(n))); r *= 0.9 + 0.22 * noise(v.x * 2.6 + 9, v.y * 2.6 + v.z * 1.7); p.setXYZ(i, v.x * r, v.y * r * 0.8, v.z * r); } g.computeVertexNormals();
     { const n = g.attributes.normal, u = new THREE.Vector3(); for (let i = 0; i < p.count; i++) { u.fromBufferAttribute(p, i).normalize(); v.fromBufferAttribute(n, i).addScaledVector(u, 0.9).normalize(); n.setXYZ(i, v.x, v.y, v.z); } }      // wet clay has faces, but no edges like a cut stone
     this.clodRows = []; for (let r = 0; r * 10 < w.len; r++) {
-      const row = []; this.clodRows.push(row); for (let k = 0; k < 420; k++) {
-        const s = (r + R()) * 10, lip = R() < 0.55, d = lip ? wander(s) + (R() < 0.5 ? 1 : -1) * (AXLE + (R() < 0.5 ? 1 : -1) * (0.30 + 0.34 * R())) : (R() + R() - 1) * 3.9, i = Math.round(s / DS), j = Math.round(d / DD + (ND - 1) / 2), q = i * ND + j, sz = R() ** 3; if (i >= w.ns || w.churn[q] * (lip ? 1.1 : 0.75) < R() || w.h[q - 4] + w.h[q + 4] > 2 * w.h[q] + 0.05) continue;
+      const row = []; this.clodRows.push(row); for (let k = 0; k < (TRIAL ? 2600 : 420); k++) {
+        const s = (r + R()) * 10, lip = !TRIAL && R() < 0.55, d = TRIAL ? (R() - 0.5) * 92 : lip ? wander(s) + (R() < 0.5 ? 1 : -1) * (AXLE + (R() < 0.5 ? 1 : -1) * (0.30 + 0.34 * R())) : (R() + R() - 1) * 3.9, i = Math.round(s / DS), j = Math.round(d / DD + (ND - 1) / 2), q = i * ND + j, sz = R() ** 3; if (i >= w.ns || w.churn[q] * (lip ? 1.1 : 0.75) < R() || w.h[q - 4] + w.h[q + 4] > 2 * w.h[q] + 0.05) continue;
         const a = w.at(s, d); row.push({ x: a.x, z: a.z, y: w.h[q], r: 0.016 + 0.085 * sz, ry: R() * 6.28, rx: (R() - 0.5) * 1.4, flat: 0 }); } }
     this.clod = new THREE.InstancedMesh(g, this.material('CLOD'), 900); this.clod.frustumCulled = false; this.clod.castShadow = this.clod.receiveShadow = true; this.clod.count = 0; this.group.add(this.clod); this.o = new THREE.Object3D();
   }
@@ -305,8 +308,8 @@ export class Ground {
     const w = this.w, S = 4, T = 24, q = {}, X = this.ex, nx = Math.floor(w.gw * w.cell / S), nz = Math.floor(w.gh * w.cell / S), H = new Float32Array((nx + 1) * (nz + 1));
     for (let b = 0; b <= nz; b++) for (let a = 0; a <= nx; a++) {
       const x = w.gx0 + a * S, z = w.gz0 + b * S, k = b * (nx + 1) + a; w.locate(x, z, q);
-      if (q.far) { let i = 0, e = 1e9; if (Math.hypot(x - w.px[0], z - w.pz[0]) < 90) for (let p = 0; p < EXT; p += 3) { const c = Math.hypot(X.px[p] - x, X.pz[p] - z); if (c < e) { e = c; i = p; } } H[k] = e < HALF ? X.h[i * ND + clamp(Math.round(((x - X.px[i]) * X.tz[i] - (z - X.pz[i]) * X.tx[i]) / DD) + 80, 0, ND - 1)] - (e < 12 ? 2.6 : 0) : w.demAt(x, z); continue; }      // beside the road behind the start
-      const d = Math.abs(q.d); H[k] = (d < HALF ? w.gridH(q.s, clamp(q.d, -12.5, 12.5)) : w.shape(q.s, q.d, x, z)) - (d < 12 ? 2.6 : 0); }
+      if (q.far) { let i = 0, e = 1e9; if (Math.hypot(x - w.px[0], z - w.pz[0]) < 90) for (let p = 0; p < EXT; p += 3) { const c = Math.hypot(X.px[p] - x, X.pz[p] - z); if (c < e) { e = c; i = p; } } H[k] = e < HALF ? X.h[i * ND + clamp(Math.round(((x - X.px[i]) * X.tz[i] - (z - X.pz[i]) * X.tx[i]) / DD) + MID, 0, ND - 1)] - (e < HALF - 0.8 ? 2.6 : 0) : w.demAt(x, z); continue; }      // beside the road behind the start
+      const d = Math.abs(q.d); H[k] = (d < HALF ? w.gridH(q.s, clamp(q.d, 0.3 - HALF, HALF - 0.3)) : w.shape(q.s, q.d, x, z)) - (d < HALF - 0.8 ? 2.6 : 0); }
     this.box = [w.gx0, w.gz0, w.gx0 + nx * S, w.gz0 + nz * S]; this.tiles = [];
     for (let tb = 0; tb < nz; tb += T) for (let ta = 0; ta < nx; ta += T) {
       const W = Math.min(T, nx - ta), B = Math.min(T, nz - tb), P = [], N = [], I = [];
@@ -328,7 +331,7 @@ export class Ground {
 
   // ---------- the river ----------
   water() {
-    const w = this.w, S0 = ROUTE.river - 40, S1 = ROUTE.river + 40, a0 = 64, b0 = 110, P = [], D = [], I = [];
+    const w = this.w, S0 = ROUTE.river - RIVER.reach - 6, S1 = ROUTE.river + RIVER.reach + 6, a0 = 64, b0 = 110, P = [], D = [], I = [];
     for (let i = 0; i <= a0; i++) for (let j = 0; j <= b0; j++) { const u = j / b0 * 2 - 1, d = Math.sign(u) * (Math.abs(u) ** 1.7) * 118, s = lerp(S0, S1, i / a0), p = w.at(s, d); P.push(p.x, w.riverY, p.z); D.push(w.riverY - w.height(p.x, p.z), s - ROUTE.river - 5 * noise(d / 40, 5.5) - 0.0022 * d * Math.abs(d)); if (i < a0 && j < b0) { const v = i * (b0 + 1) + j; I.push(v, v + b0 + 1, v + 1, v + 1, v + b0 + 1, v + b0 + 2); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setAttribute('deep', new THREE.Float32BufferAttribute(D, 2)); g.setIndex(I);
     const t = w.at(ROUTE.river, 0), fl = new THREE.Vector2(-t.tz, t.tx);                          // it runs from the left bank to the right across the track

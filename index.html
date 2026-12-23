@@ -144,9 +144,9 @@
 
 <section class="panel" id="menu" hidden>
   <h1>Sabah ’93</h1>
-  <p class="lead">Team USA, one Defender, and one day to reach the foot of the Maliau escarpment.</p>
-  <div class="row"><button class="btn main" id="go">Start the day</button><button class="btn" id="learn">Learn to drive</button><span id="best"></span></div>
-  <div class="row"><select id="pick" aria-label="Section to practise"></select><button class="btn" id="try">Practise this section</button></div>
+  <p class="lead" id="lead">Team USA, one Defender, and one day to reach the foot of the Maliau escarpment.</p>
+  <div class="row"><button class="btn main" id="go">Start the day</button><button class="btn" id="learn">Learn to drive</button><button class="btn" id="roam">Free roam</button><span id="best"></span></div>
+  <div class="row" id="pickrow"><select id="pick" aria-label="Section to practise"></select><button class="btn" id="try">Practise this section</button></div>
   <details><summary>Controls</summary><div class="keys" id="keys">
     <h3>Drive</h3>
     <b>W S A D</b><span>Drive, brake and steer. Hold S at a stop for reverse</span><b>+ −</b><span>Crawl: a throttle that stays where you set it. W still adds to it, S or Space lets it go</span><b>Shift</b><span>With W, half throttle</span><b>Space</b><span>Handbrake</span><b>L / K</b><span>Low range / centre diff lock</span><b>, . X</b><span>Gear down, gear up / manual or automatic</span>
@@ -155,7 +155,7 @@
     <h3>Look and listen</h3>
     <b>C</b><span>Camera: behind, bonnet, cab, trackside</span><b>Mouse</b><span>Look around (click to capture)</span><b>H / M</b><span>Lights / sound</span><b>P / Tab</b><span>Pause / show or hide the keys on screen</span>
   </div></details>
-  <p>The ground is the real shape of the land at the foot of the escarpment. In 1993 the teams drove Discoverys here and the 110s carried the support crews; this story gives Team USA the 110.</p>
+  <p id="land">The ground is the real shape of the land at the foot of the escarpment. In 1993 the teams drove Discoverys here and the 110s carried the support crews; this story gives Team USA the 110.</p>
 </section>
 
 <section class="panel" id="pause" hidden><h2>Paused</h2><div class="row"><button class="btn main" id="resume">Carry on</button><button class="btn" id="restart">Restart this section</button><button class="btn" id="quit">Back to the start</button></div><label class="vol">Sound <input type="range" id="vol" min="0" max="1" step="0.05" value="1"></label></section>

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
-import { World, ROUTE, clamp, lerp, smooth } from './world.js';
+import { World, ROUTE, RIVER, TRIAL, clamp, lerp, smooth } from './world.js';
 import { Truck, SPEC, leverRpm, inside } from './vehicle.js';
 import { Defender, VIEW, canvas, badge } from './defender.js';
 import { Ground, CLOUD, SUNLIT } from './ground.js';
@@ -96,7 +96,7 @@ function reset(i) {                                                          // 
   world.h.set(world.h0); world.soft.set(soft0); world.churn.set(churn0); world.tread.fill(0); world.items.length = 0; ground.refresh();
   world.trunks = world.trunks.filter((t) => !t.ned); fx.clearGear(); fx.lines.forEach((l) => { l.visible = false; });
   Object.assign(S, { stage: i, far: 0, score: {}, task: null, ladders: 4, carry: null, job: null, poles: 6, held: 1, tried: null, roll: 0, said: new Set(), clock: 0, penalty: 0, practice: i > 0, auto: true, lights: 0, lesson: null, saved: false, crank: 0, sayT: 0, briefT: 0, lever: 0 });
-  const past = (id) => STAGES.findIndex((q) => q.id === id) < i; world.bridge.laid = past('bridge') ? 6 : 0; S.poles = past('bridge') ? 0 : 6; ground.setBridge(world.bridge.laid, S.poles);
+  const past = (id) => TRIAL || STAGES.findIndex((q) => q.id === id) < i; world.bridge.laid = past('bridge') ? 6 : 0; S.poles = past('bridge') ? 0 : 6; ground.setBridge(world.bridge.laid, S.poles);
   Object.assign(truck, { damage: 0, mud: 0.12 + 0.06 * i, fresh: 0, stalled: false, rpm: 760, gear: 0, wantGear: 0, shiftT: 0, low: i > 0, lock: i > 0, lineSet: null, wetIn: 0, steer: 0 }); truck.winch.heat = truck.winch.tension = truck.winch.power = 0;
   truck.place(STAGES[i].at, 0); settle(truck, 150); world.locate(truck.p[0], truck.p[2], pos); model.setLadders(4); fx.ladders();
   for (const g of gates) { g.down = 0; g.m.rotation.set(0, 0, 0); }
@@ -113,7 +113,7 @@ function park() {                                                             //
 
 // ---------- weather ----------
 function weather(dt, now) {
-  const D = S.day = dayAt(S.far); world.wet = D.wet;
+  const D = S.day = dayAt(TRIAL ? 420 : S.far); world.wet = D.wet;
   const el = D.el * RAD, az = D.az * RAD; sunDir.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)); sun.shadow.intensity = smooth(CLOUD[0], CLOUD[1], D.I);
   sun.color.setRGB(...D.sun); sun.intensity = D.I * SUNLIT; sky.color.setRGB(...D.sky); sky.groundColor.setRGB(0.30 * D.sky[0], 0.20 * D.sky[1], 0.12 * D.sky[2]); sky.intensity = D.A * 2.5;
   scene.fog.color.setRGB(...D.fog); scene.fog.density = D.d; const U = ground.U; U.uWet.value = D.wet; U.uRain.value = D.rain; U.uFog.value.setRGB(...D.fog); U.uSun.value.copy(sunDir); const u = ground.sky.material.uniforms; u.k.value.setRGB(...D.sky).multiplyScalar(D.A * 0.95); u.haze.value = D.haze;
@@ -194,7 +194,7 @@ function ladders() {
 }
 function cut(fn, text = '') { const m = S.mode; S.mode = 'cut'; $('fade').textContent = text; $('fade').classList.add('on'); setTimeout(() => { fn(); setTimeout(() => { S.mode = m === 'cut' ? 'drive' : m; $('fade').classList.remove('on'); }, text ? 1700 : 300); }, 550); }
 function recover() {                                                          // the convoy's support truck puts you back on the track, for a price
-  cut(() => { if (truck.lineSet) unhook(); S.carry = null; if (S.lesson) S.lesson.saved = true; if (S.task) S.task.pen += 30; else S.penalty += 10; let s = clamp(pos.s, 4, ROUTE.finish - 8); for (const [a, b] of [[ROUTE.bridge - 9, ROUTE.bridge + 9], [ROUTE.river - 20, ROUTE.river + 20], [ROUTE.bog[0], ROUTE.bog[1]]]) if (s > a && s < b) s = b + 3; if (Math.abs(pos.s - ROUTE.rescue) < 8 && !S.saved) s = ROUTE.rescue - 14; Object.assign(truck, { stalled: false, gear: 0, shiftT: 0, steer: 0 }); truck.rpm = 760; truck.place(s, 0); settle(truck, 150); S.held = 1; S.mode = 'cut'; camYaw.v = heading(); }, 'The support crew sets you back on the track.'); setTimeout(() => { S.mode = 'drive'; }, 2400);
+  cut(() => { if (truck.lineSet) unhook(); S.carry = null; if (S.lesson) S.lesson.saved = true; if (S.task) S.task.pen += 30; else S.penalty += 10; let s = clamp(pos.s, TRIAL ? 30 : 4, Math.min(ROUTE.finish - 8, world.len - 30)); if (TRIAL) { if (Math.abs(s - ROUTE.river) < 14) s = ROUTE.river - 16; } else for (const [a, b] of [[ROUTE.bridge - 9, ROUTE.bridge + 9], [ROUTE.river - 20, ROUTE.river + 20], [ROUTE.bog[0], ROUTE.bog[1]]]) if (s > a && s < b) s = b + 3; if (Math.abs(pos.s - ROUTE.rescue) < 8 && !S.saved) s = ROUTE.rescue - 14; Object.assign(truck, { stalled: false, gear: 0, shiftT: 0, steer: 0 }); truck.rpm = 760; truck.place(s, 0); settle(truck, 150); S.held = 1; S.mode = 'cut'; camYaw.v = heading(); }, 'The support crew sets you back on the track.'); setTimeout(() => { S.mode = 'drive'; }, 2400);
 }
 
 // ---------- driving ----------
@@ -269,7 +269,7 @@ function camera(dt) {
     const v = S.cam === 1 ? VIEW.bonnet : VIEW.cab; const o = truck.point(v); cam.position.set(o[0], o[1], o[2]); if (look.t > 3 && Math.abs(truck.speed) > 1) { look.x *= 1 - dt * 1.5; look.y *= 1 - dt * 1.5; }
     cam.quaternion.set(...truck.q).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(look.y - (S.cam === 1 ? 0.06 : 0.05), look.x + Math.PI, 0, 'YXZ'))); fov = S.cam === 1 ? 62 : 68;
   } else if (S.cam === 3) {
-    const k = Math.round((pos.s + 6) / 26), a = world.at(k * 26 + 3, k % 2 ? 4.4 : -4.1), g = Math.max(y(a.x, a.z), world.waterY(a.x, a.z)); cam.position.set(a.x, g + (k % 3 ? 0.75 : 2.3), a.z); const D = cam.position.distanceTo(p); cam.lookAt(p.clone().add(V(0, 0.15, 0))); fov = clamp(2 * Math.atan(3.0 / D) / RAD, 17, 62);
+    const k = Math.round((pos.s + 6) / 26), a = world.at(k * 26 + 3, (TRIAL ? Math.round(pos.d / 10) * 10 : 0) + (k % 2 ? 4.4 : -4.1)), g = Math.max(y(a.x, a.z), world.waterY(a.x, a.z)); cam.position.set(a.x, g + (k % 3 ? 0.75 : 2.3), a.z); const D = cam.position.distanceTo(p); cam.lookAt(p.clone().add(V(0, 0.15, 0))); fov = clamp(2 * Math.atan(3.0 / D) / RAD, 17, 62);
   } else {
     const h = heading(), e = ((h - camYaw.v + Math.PI * 5) % (Math.PI * 2)) - Math.PI; if (look.t > 2.5 && Math.abs(truck.speed) > 0.8) { look.x *= 1 - Math.min(1, dt * 1.6); look.y *= 1 - Math.min(1, dt * 1.6); } camYaw.v += e * (1 - Math.exp(-dt * 2.4));
     const w = crew.view, a = camYaw.v + look.x + w.a + Math.PI, up = clamp(0.24 + look.y + w.up, -0.12, 1.3), tgt = p.clone().add(V(w.x, 0.62, w.z)); let D = 7.4, q = V(); for (; D > 3.4; D -= 0.3) { q.set(Math.sin(a) * Math.cos(up), Math.sin(up), Math.cos(a) * Math.cos(up)).multiplyScalar(D).add(tgt); if (y(q.x, q.z) + 0.35 < q.y && !world.near2.some((t) => Math.hypot(t.x - q.x, t.z - q.z) < t.r + 0.3)) break; }
@@ -280,6 +280,9 @@ function camera(dt) {
 
 // ---------- tasks and points ----------
 function progress(dt) {
+  if (TRIAL) {                                                                // nothing to win and nothing to lose here. But the map ends in the forest
+    const out = pos.far ? 99 : Math.max(Math.abs(pos.d) - 52, 16 - pos.s, pos.s - world.len + 16); if (out > 0 && !S.said.has('edge')) { S.said.add('edge'); say('Only forest that way. Turn round.', 4); } if (out < -4) S.said.delete('edge'); if (out > 9 && S.mode === 'drive') { say('The support crew turns you round.', 4); recover(); } return;
+  }
   if (S.lesson) return lesson(dt);
   const st = STAGES.findIndex((q) => pos.s < q.to), q = STAGES[st]; S.far = Math.max(S.far, pos.s); if (S.task) { S.task.t += dt; const T = S.task.stage, done = T.id === 'rescue' ? S.saved && pos.s > T.from + 34 : pos.s > T.to; if (done) finishTask(); else if (pos.s > STAGES[STAGES.indexOf(T) + 1].from) { S.score[T.id] = 0; S.task = null; say('You left the Dutch on their side. No points for team spirit.', 6); } }      // only that one can be left open, and it would keep the escarpment from counting
   if (!S.task && q.par && pos.s > q.from && !(q.id in S.score)) { S.task = { stage: q, t: 0, pen: 0 }; }
@@ -352,7 +355,7 @@ function hud(dt) {
   if ((S.sayT -= dt) < 0) $('say').classList.remove('on'); if ((S.briefT -= dt) < 0) $('brief').classList.remove('on');
   $('horizon').style.transform = `rotate(${-truck.rollDeg.toFixed(1)}deg)`; $('needleP').style.transform = `rotate(${truck.pitchDeg.toFixed(1)}deg)`; $('rpm').style.transform = `scaleX(${clamp(truck.rpm / 4500, 0, 1).toFixed(3)})`;
   if ((hudT -= dt) > 0) return; hudT = 0.1; const T = truck, D = S.day, h = D.h, foots = S.mode === 'foot';
-  $('time').textContent = `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor(h % 1 * 60)).padStart(2, '0')}`; $('task').textContent = S.lesson ? 'Practice drive' : S.task ? `${S.task.stage.name}  ${mmss(S.task.t)}` : `${Math.max(0, Math.round(ROUTE.finish - pos.s))} m to camp`;
+  $('time').textContent = `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor(h % 1 * 60)).padStart(2, '0')}`; $('task').textContent = S.lesson ? 'Practice drive' : S.task ? `${S.task.stage.name}  ${mmss(S.task.t)}` : TRIAL ? 'Free roam' : `${Math.max(0, Math.round(ROUTE.finish - pos.s))} m to camp`;
   $('speed').textContent = Math.abs(T.speed * 3.6).toFixed(0); $('gear').textContent = T.stalled ? 'Stalled' : T.gear < 0 ? 'R' : T.gear || 'N'; $('range').textContent = T.low ? 'Low range' : 'High range'; $('crawl').textContent = S.lever ? `Crawl ${Math.round(S.lever * 100)} %` : 'Crawl'; for (const [id, on] of [['range', T.low], ['lock', T.lock], ['hand', T.input.hand], ['manual', !S.auto], ['crawl', S.lever]]) { const c = $(id).parentNode.classList; c.toggle('lit', !!on); c.toggle('now', !!S.lesson && LESSONS[S.lesson.i].lamp === id); } $('set').hidden = !S.lever; $('set').style.left = `${leverRpm(S.lever) / 45}%`; $('tilt').textContent = `${Math.abs(T.rollDeg).toFixed(0)}°`; $('clino').classList.toggle('warn', Math.abs(T.rollDeg) > 24); $('dash').classList.toggle('dim', foots); $('helpD').hidden = foots; $('helpF').hidden = !foots; $('lesson').classList.toggle('on', !!S.lesson);
   const L = T.lineSet; $('winch').classList.toggle('on', !!L); if (L) { $('pull').style.transform = `scaleX(${clamp(T.winch.tension / SPEC.winch.pull, 0, 1).toFixed(2)})`; $('pull').className = T.winch.tension > SPEC.winch.pull * 0.92 ? 'hot' : ''; $('line').textContent = `${(T.winch.tension * L.parts / 9810).toFixed(1)} t on ${L.parts > 1 ? 'a double' : 'a single'} line, ${T.lineLen().toFixed(0)} m out`; }
   // what can be done here
@@ -408,7 +411,7 @@ function loop(t) { requestAnimationFrame(loop); const dt = Math.min(0.05, (t - l
 function show(id) { if (id) document.exitPointerLock?.(); for (const n of ['menu', 'pause', 'end', 'load']) $(n).hidden = n !== id; $('hud').hidden = !!id; const b = id && $(id).querySelector('.main'); b?.focus({ preventScroll: true }); }
 function pause() { if (S.mode === 'pause') return resume(); if (S.mode !== 'drive' && S.mode !== 'foot') return; S.back = S.mode; S.mode = 'pause'; show('pause'); }
 function resume() { if (S.mode !== 'pause') return; S.mode = S.back; show(null); $('view').focus(); }
-function menu() { S.mode = 'menu'; S.practice = false; reset(0); $('best').textContent = S.best ? `Your best day: ${S.best} of 800` : ''; const done = S.best || store('ct-learned'); $('go').classList.toggle('main', !!done); $('learn').classList.toggle('main', !done); show('menu'); }      // new here: the practice drive first
+function menu() { S.mode = 'menu'; S.practice = false; reset(0); $('best').textContent = !TRIAL && S.best ? `Your best day: ${S.best} of 800` : ''; const done = TRIAL || S.best || store('ct-learned'); $('go').classList.toggle('main', !!done); $('learn').classList.toggle('main', !done); show('menu'); }      // new here: the practice drive first
 function begin(i) { show(null); $('view').focus(); reset(i); S.mode = 'drive'; S.snap = 1; if (!sound) startSound(); }
 const vol = $('vol'), level = () => sound?.level(S.mute ? 0 : vol.value ** 2); vol.value = store('ct-vol') ?? 1; vol.oninput = () => { S.mute = false; level(); store('ct-vol', vol.value); }; $('hud').classList.toggle('bare', !!store('ct-bare'));
 async function startSound() { try { sound = new Sound(); await sound.start(await tapes.catch((e) => { console.warn(e.message, 'so the engine is silent'); return null; })); level(); } catch (e) { console.error(e); sound = null; say('The sound could not start. The game runs without it.', 5); } }
@@ -426,6 +429,10 @@ const padWas = {}; setInterval(() => { const p = navigator.getGamepads?.()[0]; i
 $('go').onclick = () => begin(0); $('learn').onclick = () => learn(); $('resume').onclick = resume; $('restart').onclick = () => S.lesson ? learn(S.lesson.i) : begin(STAGES.findIndex((q) => q.id === STAGES[S.stage].id)); $('quit').onclick = menu; $('again').onclick = () => begin(0); $('home').onclick = menu;
 for (const q of STAGES.slice(1)) { const o = document.createElement('option'); o.value = q.id; o.textContent = q.name; $('pick').append(o); } $('try').onclick = () => begin(STAGES.findIndex((q) => q.id === $('pick').value));
 
+// the other map: the address says which one, and the page loads again
+$('roam').onclick = () => { S.mode = 'menu'; location.hash = TRIAL ? '' : 'trial'; location.reload(); };
+if (TRIAL) { $('learn').hidden = $('pickrow').hidden = $('land').hidden = true; $('go').textContent = 'Drive'; $('roam').textContent = 'Back to the trail'; $('lead').textContent = 'A clearing beside the trail with everything in it: ruts, a deep bog, axle twisters, a side slope, a stream with a bridge and fords, a hill and a jump. No tasks, no points.'; $('restart').textContent = 'Start again'; }
+
 // ---------- getting everything ready ----------
 async function load() {
   const step = (t, k) => { $('what').textContent = t; $('bar').style.transform = `scaleX(${k})`; return new Promise((r) => setTimeout(r, 20)); };
@@ -434,7 +441,7 @@ async function load() {
   await step('Laying the track', 0.2); const hdr = await new HDRLoader().loadAsync('assets/sky.hdr'); ground = new Ground(world); await ground.load(hdr); scene.add(ground.group);
   await step('Growing the forest', 0.4); jungle = new Jungle(world); await jungle.load(renderer); scene.add(jungle.group);
   await step('Loading the truck', 0.7); truck = new Truck(world, window.VESim); model = new Defender('USA'); ned = new Truck(world, window.VESim); truck.others = [ned]; nedModel = new Defender('NED'); scene.add(model.root, nedModel.root); fx = new Fx(scene, world, model.ladders[0]); crew = new Crew({ scene, world, truck, ned, model, fx, trees: jungle.trees, S, foot, look, noise }); shiny.push(crew.mat);
-  for (const [team, s, d] of [['FRA', 47, 3.55], ['SUPPORT', 55.5, 3.5], ['SUPPORT', 1303, 3.5], ['FRA', 1311, -3.5]]) { const t = new Truck(world, window.VESim), m = new Defender(team); t.place(s, d); t.mud = s > 900 ? 0.8 : 0.3; settle(t, 200); t.fresh = 0; t.still = true; truck.others.push(t); m.update(t, 0.4); m.s = s; m.lights(s > 900 ? 2 : 0, 0); scene.add(m.root); convoy.push(m); const a = world.at(s, d); for (const e of [-1.4, 0, 1.4]) world.trunks.push({ x: a.x + a.tx * e, z: a.z + a.tz * e, r: 0.8, s, d, solid: 1 }); }
+  for (const [team, s, d] of TRIAL ? [['FRA', 50, -8], ['SUPPORT', 58, -8]] : [['FRA', 47, 3.55], ['SUPPORT', 55.5, 3.5], ['SUPPORT', 1303, 3.5], ['FRA', 1311, -3.5]]) { const t = new Truck(world, window.VESim), m = new Defender(team); t.place(s, d); t.mud = s > 900 ? 0.8 : 0.3; settle(t, 200); t.fresh = 0; t.still = true; truck.others.push(t); m.update(t, 0.4); m.s = s; m.lights(s > 900 ? 2 : 0, 0); scene.add(m.root); convoy.push(m); const a = world.at(s, d); for (const e of [-1.4, 0, 1.4]) world.trunks.push({ x: a.x + a.tx * e, z: a.z + a.tz * e, r: 0.8, s, d, solid: 1 }); }
   for (const m of [model, nedModel, ...convoy]) for (const k in m.m) if (m.m[k].isMeshStandardMaterial) shiny.push(m.m[k]);
   furniture(); pmrem = new THREE.PMREMGenerator(renderer); world.locate(world.at(ROUTE.start).x, world.at(ROUTE.start).z, pos); S.best = +store('ct-best') || 0;
   await step('Warming the glow plugs', 0.85); menu(); S.mode = 'load'; show('load'); camera(0.016); renderer.setRenderTarget(rt); const warm = renderer.compileAsync(scene, cam); renderer.setRenderTarget(null); await warm; S.mode = 'menu'; show('menu'); await step('', 1); window.ready = true;
@@ -442,9 +449,9 @@ async function load() {
 function furniture() {                                                        // gate poles and the two banners
   const cane = new THREE.MeshStandardMaterial({ color: '#b59a55', roughness: 0.6 }), tape = new THREE.MeshStandardMaterial({ map: canvas(16, 128, (g, w, h) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#e9ab18' : '#17224a'; g.fillRect(0, i * h / 8, w, h / 8); } }), roughness: 0.7 }); shiny.push(cane, tape);
   const pole = new THREE.CylinderGeometry(0.018, 0.024, 2.1, 8); pole.translate(0, 1.0, 0); const band = new THREE.CylinderGeometry(0.026, 0.026, 0.5, 8); band.translate(0, 1.7, 0);
-  for (const [s, c] of GATES) for (const e of [GW, -GW]) { const a = world.at(s, c + e), m = new THREE.Group(); m.add(new THREE.Mesh(pole, cane), new THREE.Mesh(band, tape)); m.children.forEach((q) => { q.castShadow = true; }); m.position.set(a.x, world.height(a.x, a.z), a.z); scene.add(m); gates.push({ s, x: a.x, z: a.z, m, down: 0 }); }
+  if (!TRIAL) for (const [s, c] of GATES) for (const e of [GW, -GW]) { const a = world.at(s, c + e), m = new THREE.Group(); m.add(new THREE.Mesh(pole, cane), new THREE.Mesh(band, tape)); m.children.forEach((q) => { q.castShadow = true; }); m.position.set(a.x, world.height(a.x, a.z), a.z); scene.add(m); gates.push({ s, x: a.x, z: a.z, m, down: 0 }); }
   const cloth = (txt) => new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.85, map: canvas(2048, 256, (g, w, h) => { g.fillStyle = '#e3a51a'; g.fillRect(0, 0, w, h); g.save(); g.translate(40, 18); g.scale(1, 1); badge(g, 380, 220); g.restore(); g.fillStyle = '#17224a'; g.font = `800 ${h * 0.46}px "Rockwell","Superclarendon",Georgia,serif`; g.textBaseline = 'middle'; g.fillText(txt, 480, h * 0.54, w - 540); }) });
-  for (const [s, t] of [[72, 'SABAH  MALAYSIA  1993'], [1317, 'LOST WORLD CAMP']]) { const l = world.at(s, 5.0), r = world.at(s, -5.0), yl = world.height(l.x, l.z), yr = world.height(r.x, r.z), big = new THREE.CylinderGeometry(0.045, 0.06, 6.2, 8); big.translate(0, 2.7, 0); for (const [p, y] of [[l, yl], [r, yr]]) { const m = new THREE.Mesh(big, cane); m.position.set(p.x, y, p.z); m.castShadow = true; scene.add(m); } const g = new THREE.PlaneGeometry(10, 1.15, 40, 4), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const u = P.getX(i) / 10 + 0.5; P.setY(i, P.getY(i) - 0.28 * 4 * u * (1 - u)); P.setZ(i, 0.05 * Math.sin(u * 19) * Math.sin(u * Math.PI)); } g.computeVertexNormals(); const m = new THREE.Mesh(g, cloth(t)); shiny.push(m.material); m.position.set((l.x + r.x) / 2, (yl + yr) / 2 + 4.9, (l.z + r.z) / 2); m.rotation.y = l.yaw + Math.PI; m.castShadow = true; scene.add(m); }
+  for (const [s, t] of [[72, 'SABAH  MALAYSIA  1993'], [1317, 'LOST WORLD CAMP']].slice(0, TRIAL ? 1 : 2)) { const l = world.at(s, 5.0), r = world.at(s, -5.0), yl = world.height(l.x, l.z), yr = world.height(r.x, r.z), big = new THREE.CylinderGeometry(0.045, 0.06, 6.2, 8); big.translate(0, 2.7, 0); for (const [p, y] of [[l, yl], [r, yr]]) { const m = new THREE.Mesh(big, cane); m.position.set(p.x, y, p.z); m.castShadow = true; scene.add(m); } const g = new THREE.PlaneGeometry(10, 1.15, 40, 4), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const u = P.getX(i) / 10 + 0.5; P.setY(i, P.getY(i) - 0.28 * 4 * u * (1 - u)); P.setZ(i, 0.05 * Math.sin(u * 19) * Math.sin(u * Math.PI)); } g.computeVertexNormals(); const m = new THREE.Mesh(g, cloth(t)); shiny.push(m.material); m.position.set((l.x + r.x) / 2, (yl + yr) / 2 + 4.9, (l.z + r.z) / 2); m.rotation.y = l.yaw + Math.PI; m.castShadow = true; scene.add(m); }
 }
 /** For testing: drive the clock by hand and jump about. */
 window.G = { S, scene, cam, renderer, begin, sim, get world() { return world; }, get truck() { return truck; }, get model() { return model; }, get ned() { return ned; }, get sound() { return sound; }, ground: () => ground, jungle: () => jungle, fx: () => fx, crew: () => crew, key, tap, foot, pos, look, weather, run(secs, dt = 1 / 60) { S.stop = true; for (let t = 0; t < secs; t += dt) sim(dt); frame(dt); S.stop = false; }, draw() { frame(1 / 60); } };
