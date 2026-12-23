@@ -349,8 +349,9 @@ export class Ground {
         .replace('#include <map_fragment>', `vec2 f = uFl, sd = vec2(-f.y,f.x), q = vec2(dot(vW.xz,f) - uT*1.3, dot(vW.xz,sd)); float z = vViewPosition.z, px = length(fwidth(q)), big = 1.-smoothstep(.10, .45, px), small = 1.-smoothstep(.03, .15, px);
           vec3 a = dG(q*vec2(.55,1.5) + vec2(uT*.35, 0.)), b = dG(q*vec2(1.9,4.2) + vec2(uT*.8, uT*.3)); vec2 gr = (a.yz*vec2(.55,1.5)*.070*big + b.yz*vec2(1.9,4.2)*.034*small)*(1.+uWet*.3);      // long soft waves and small ones on them; each fades before it is finer than a pixel and only blurs the mirror from there on
           if (uRain > .02 && z < 18.) { vec2 g = rings(vW.xz, uT, uRain)*.42*(1.-smoothstep(6.,18.,z)); gr += vec2(dot(g,f), dot(g,sd)); }
-          float wake = 0.; { vec2 d = vW.xz-uTruck[0].xy; float al = dot(d,f), cr = abs(dot(d,sd)); wake = (1.-smoothstep(.2,1.2,abs(cr-1.6-.35*max(al,0.))))*(1.-smoothstep(0.,9.,al))*step(-2.6,al)*step(.05,vDp.x); }
-          float foam = clamp((1.-smoothstep(.01,.10,vDp.x + (b.x-.5)*.12))*.30 + wake*smoothstep(.45,.7,a.x*.4+b.x*.6)*.7, 0., 1.);
+          float wake = 0.; { vec2 d = vW.xz-uTruck[0].xy; float al = dot(d,f), cr = abs(dot(d,sd)); wake = (1.-smoothstep(.2,1.2,abs(cr-1.6-.35*max(al,0.))))*(1.-smoothstep(0.,9.,al))*smoothstep(-3.4,-1.8,al)*step(.05,vDp.x); }
+          vec2 fq = q + (a.yz*.10 + b.yz*.05); float n1 = dG(fq*vec2(3.1,7.5) + vec2(uT*.9, 0.)).x, n2 = dG(fq*vec2(9.,21.) + vec2(uT*1.4, 7.)).x, n3 = dG(fq*vec2(26.,47.) + 3.).x, lace = smoothstep(.34,.80,a.x*.30+b.x*.35+n1*.35)*mix(.34, .85*smoothstep(.46,.86, n1*.36+n2*.38+n3*.26), small);      // foam: streaks and flecks drawn out along the current, not a carpet
+          float foam = clamp((1.-smoothstep(.01,.10,vDp.x + (b.x-.5)*.12))*.30 + wake*lace, 0., 1.);
           diffuseColor.rgb = mix(mix(vec3(.085,.054,.030), vec3(.052,.043,.027), smoothstep(.1,.9,vDp.x)), vec3(.34,.27,.19), foam);`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(.05 + .16*(1.-big) + uRain*.05, .7, foam);')
         .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix*vec4(-gr.x*f.x-gr.y*sd.x, 1., -gr.x*f.y-gr.y*sd.y, 0.)).xyz);')
