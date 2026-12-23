@@ -21,7 +21,8 @@ export const SPEC = {
   track: 1.486, R: 0.405, width: 0.13,             // 7.50 x 16 tyre, half its tread width
   cg: 0.95,                                        // centre of gravity above the ground, roof rack loaded (ASSUMED)
   base: 0.98,                                      // between the springs of an axle
-  roll: [27000, 22000],                            // N m per radian on top of the coils (ASSUMED: about 8 degrees of lean per g)
+  roll: [34000, 30000],                            // N m per radian on top of the coils: the bushes of the radius arms in front, the anti-roll bar behind. With them she leans as a real 110 did on a test track, allowing for the load on the roof (Cronje and Els, J. Terramechanics 47, 2010: 3 to 4 degrees at 0.7 g, empty)
+  link: [0.06, 0.20],                              // how far above the middle of an axle it holds the body sideways: the Panhard rod in front, the ball joint on top of the axle behind. The body leans about these
   coil: [32000, 39400], bump: 0.072, droop: 0.148, tyreK: 250000, tyreC: 1400,
   gears: [3.692, 2.132, 1.397, 1.0, 0.77], reverse: 3.429, high: 1.41, low: 3.32, axle: 3.54, eff: 0.87,
   Iwheel: 1.9, Iengine: 0.40, clutch: 440, brake: 3100, steer: 0.56,
@@ -30,6 +31,8 @@ export const SPEC = {
   air: 0.62 * 2.8 * 0.75,                          // air drag: half the air's density times frontal area times drag coefficient
   // engine speeds. idle and span: what the crawl lever asks for, from closed to open; top: no faster; launch: where the driver slips the clutch in 1st and 2nd with little and with all the pedal, and in the others (rad/s); free: below this the clutch is open while braking (rad/s); easy, up, down: where the automatic changes up with little and with all the pedal, and where it changes down; lug: where it changes down with the brake on; dial: the end of the rev counter
   revs: { idle: 733, span: 3917, top: 5200, launch: [72, 105, 62], free: 88, easy: 3150, up: 3150, down: 1350, lug: 1500, low: 900, dial: 4500 },
+  quick: 1,                                        // how fast the steering is against the 110's
+  side: 0.86,                                      // how much of their grip the tyres have sideways, on dirt (ASSUMED)
   change: 0.55, slip: 70, tread: 1, fly: 0,        // seconds for a gear change; friction in the axles' open diffs, N m; how much more mud the tyres press on than the 7.50 x 16; how much of a hand holds her level in the air
   tall: [0.72, 1.10, 1.15, 1.86, 1.94, 2.17], brow: 0.70,       // heights that show marks when she rolls: lower and upper flank, edge of the bonnet, edge of the roof, roof, rail of the rack; and how far out the edges of bonnet and roof are
   lid: [1.17, 1.95, 0.86, 0.74],                   // what lands on her lies on: the bonnet, the roof (heights), and how wide the body and the cab are
@@ -85,7 +88,7 @@ export const KINDS = {
   disco: kind({ kind: 'disco', name: 'Discovery', mass: 2360, axleMass: 215, I: SPEC.I.map((q, i) => q * [0.94, 0.84, 0.84][i]), Iroll: 1130, zF: 1.30, zR: -1.24, coil: [28500, 35000], roll: [30000, 20000], high: 1.22, chin: 0.10, seat: 0.07, sit: [0.07, 0.08], hood: [1.04, 0.05], head: [0.609, 0.484, -0.73], door: [0.872, 0.508, 1.787, 0.012, 0.106], rack: [2.075, 2.42] }, [[-1.5, -1.6], [-0.5, -0.6], [0, 0], [1.48, 1.48], [2.01, 1.756], [3.50, 3.246], [3.70, 3.40], [4.70, 4.40]], 0.05, 0.02),
   // One that nobody drove here: the Bowler Wildcat, a desert racer on Land Rover axles. Published: wheelbase 2.692 m, about 1,450 kg, a 5.0 litre Rover V8 of 333 bhp at 5,000 rpm. With two people, fuel and spares ASSUMED 1,750 kg, half of it on either axle; long soft springs, limited-slip diffs. Its shape is measured from photographs, see wildcat.js
   wildcat: kind({ kind: 'wildcat', name: 'Bowler Wildcat', secret: true, mass: 1320, axleMass: 215, I: [0, 1750, 1800], Iroll: 480, zF: 1.34, zR: -1.352, cg: 0.74, track: 1.60, width: 0.13, base: 1.02, coil: [19000, 21000], bump: 0.140, droop: 0.190, limit: [0.208, -0.285], roll: [16000, 11000], damp: 1.35, Iwheel: 2.1,
-    gears: [3.321, 2.132, 1.397, 1.0, 0.732], high: 1.222, Iengine: 0.22, clutch: 720, steer: 0.60, slip: 420, change: 0.32, tread: 1.28, fly: 1, air: 0.62 * 2.6 * 0.62,
+    gears: [3.321, 2.132, 1.397, 1.0, 0.732], high: 1.222, Iengine: 0.22, clutch: 720, steer: 0.60, quick: 1.7, side: 0.96, slip: 420, change: 0.32, tread: 1.28, fly: 1, air: 0.62 * 2.6 * 0.62,
     motor: { voice: 'v8', peak: 505, pull: [[500, 300], [1500, 415], [2500, 465], [3500, 498], [4200, 505], [5000, 474], [5500, 425], [6200, 330]], drag: [22, 9], cut: 5800 }, revs: { idle: 800, span: 4400, top: 6200, launch: [100, 190, 95], free: 98, easy: 2900, up: 5300, down: 1900, lug: 2300, low: 1100, dial: 6500 },
     hub: 0.410, wide: 1.2, door: [0.800, 0.600, 1.585, 0, 0.0795], sill: [[0.7255, 0.208], [0.849, 0.221], [1.089, 0.282], [1.329, 0.348], [1.547, 0.426], [1.630, 0.465], [1.666, 0.523]], seat: 0.14, sit: [0.14, 0.10], hood: [0.99, 0.02], head: [0.571, 0.492, -0.47], cab: [0.655, 1.17, 0.42, -0.98, 0.75, 1.53], rack: [1.385, 2.42, 0.768, -0.27, 0.036], tall: [0.64, 1.08, 1.19, 1.72, 1.79, 0], brow: 0.58, lid: [1.20, 1.80, 0.84, 0.62], prow: [0.55, 2.1, 1.20, 1.55], float: [0.60, 1.45, -1.55, 0.56], pipe: [0.85, 0.50, -0.60],
     own: { hull: [[0.34, 0.50, 0.55, 1], [0.34, 0.50, -0.35, 1], [0.30, 0.47, 1.80, 1], [0.62, 0.56, 1.76, 1], [0.84, 0.94, 1.68, 2], [0.78, 0.555, 0.55, 2], [0.78, 0.555, -0.72, 2], [0.62, 0.62, -1.80, 1], [0.82, 1.06, -1.78, 2], [0.56, 1.76, 0.42, 2], [0.60, 1.60, -1.55, 2], [0, 1.80, -0.20, 2], [0.62, 1.76, -1.68, 2]],
@@ -199,7 +202,7 @@ export class Truck {
     const up = [R[1], R[4], R[7]], fwd = [R[2], R[5], R[8]], left = [R[0], R[3], R[6]];
     const om = this.om, vb = this.toBody(this.v);
     const addW = (f, r) => { F[0] += f[0]; F[1] += f[1]; F[2] += f[2]; const b = this.toBody(f, TB); T[0] += r[1] * b[2] - r[2] * b[1]; T[1] += r[2] * b[0] - r[0] * b[2]; T[2] += r[0] * b[1] - r[1] * b[0]; };
-    this.steer += clamp(I.steer * S.steer - this.steer, -1.15 * dt, 1.15 * dt);
+    const turn = (this.track ? 1.15 : S.quick * lerp(1.15, 0.55, smooth(3, 9, Math.abs(vb[2])))) * dt; this.steer += clamp(I.steer * S.steer - this.steer, -turn, turn);      // at speed the wheel is heavy: about one and a half turns of it a second
     const onLogs = Math.abs(this.p[0] - w.bridge?.x) < 10 && Math.abs(this.p[2] - w.bridge.z) < 10;
     /** Something solid at r (body), moving at v, pressed l.pen deep into a log: pushed out, and rubbed. Returns the push. */
     const press = (l, r, v, k, c, lift = 1) => { const vn = v[0] * l.nx + v[1] * l.ny + v[2] * l.nz, n = clamp(k * l.pen - c * vn, 0, 80000), tx = v[0] - vn * l.nx, ty = v[1] - vn * l.ny, tz = v[2] - vn * l.nz, vt = Math.hypot(tx, ty, tz) + 1e-6, fr = -0.35 * n * Math.tanh(vt / 0.12) / vt; addW([l.nx * n + tx * fr, (l.ny * n + ty * fr) * lift, l.nz * n + tz * fr], r); this.scrape = Math.max(this.scrape, clamp(n * vt / 9000, 0, 0.8));
@@ -226,7 +229,7 @@ export class Truck {
     }
 
     // ----- tyres on the ground -----
-    let crawl = 0; this.scrape *= Math.exp(-dt * 6); this.knock *= Math.exp(-dt * 8);
+    const rest = (S.mass + 2 * S.axleMass) * G / 4; let crawl = 0; this.scrape *= Math.exp(-dt * 6); this.knock *= Math.exp(-dt * 8);
     const wet = w.wet, delta = this.steer; let onGround = 0;
     for (const W of tyres) {
       const a = this.axle[W.ax], sx = W.side * S.track / 2, cx = sx * Math.cos(a.a), cy = y0 + a.y + sx * Math.sin(a.a), r = RB; r[0] = cx; r[1] = cy; r[2] = a.z;
@@ -267,16 +270,16 @@ export class Truck {
       // grip. Treads fill with clay and lose their bite; spinning them fast throws it off again
       const clay = g.slick * (0.35 + 0.65 * wet);
       const muFirm = g.deck === 1 ? lerp(0.55, 0.3, wet) : g.fixed ? 0.78 : lerp(0.76, 0.42, clay), muMud = lerp(0.54, 0.42, wet);
-      const mu = (lerp(muMud, muFirm, share) * (1 - 0.24 * W.clog * (g.fixed ? 0.4 : 1))) * (1 - 0.12 * clamp(W.wade, 0, 1));
+      const mu = (lerp(muMud, muFirm, share) * (1 - 0.24 * W.clog * (g.fixed ? 0.4 : 1))) * (1 - 0.12 * clamp(W.wade, 0, 1)) * (1 - 0.13 * share * clamp(Nn / rest - 1, -0.6, 1.4));      // a tyre with twice the load grips less than twice as well: that is what makes the more heavily loaded end run wide first
       W.clog = clamp(W.clog + dt * ((inMud > 0.03 ? 0.25 : 0.02) * (0.3 + wet) * Math.min(1, Math.abs(W.om) * 0.4) * (1 - W.clog) - (0.05 * Math.max(0, Math.abs(W.om) - 16) + 0.5 * W.wade * Math.min(1, Math.abs(W.om) * 0.2) + (g.soft < 0.03 ? 0.04 : 0)) * W.clog), 0, 1);
       // the carcass: a spring between rim and tread that winds up, then lets go
-      const K = 26 * Nn + 20000, relax = Math.exp(-dt * Math.abs(W.om * Re) / 0.32);
+      const K = 26 * Nn * (1 - 0.3 * clamp(Nn / rest - 1, -0.8, 1.2)) + 20000, relax = Math.exp(-dt * Math.abs(W.om * Re) / 0.32);
       W.ux = (W.ux + slipV * dt) * relax; W.uy = (W.uy + vl * dt) * relax;
       const slide = Math.hypot(slipV, vl), lim = mu * Nn * (1 - 0.16 * smooth(0.4, 3.5, slide)) + 40;
-      const m = Math.hypot(W.ux, W.uy) * K; if (m > lim) { W.ux *= lim / m; W.uy *= lim / m; }
+      const m = Math.hypot(W.ux, W.uy / S.side) * K; if (m > lim) { W.ux *= lim / m; W.uy *= lim / m; }
       W.slip = m >= lim * 0.98 ? slide : 0;
       let Fx = -K * W.ux - 600 * clamp(slipV, -0.4, 0.4), Fy = -K * W.uy - 900 * clamp(vl, -0.4, 0.4);
-      const mm = Math.hypot(Fx, Fy); if (mm > lim) { Fx *= lim / mm; Fy *= lim / mm; }
+      const mm = Math.hypot(Fx, Fy / S.side); if (mm > lim) { Fx *= lim / mm; Fy *= lim / mm; }
       W.Fx = Fx; W.lean += (clamp(-W.uy, -0.035, 0.035) - W.lean) * ease;
       // pushing a bow wave of mud, plus the tyre's own rolling drag
       const push = 6000 * inMud * (1 + 3 * inMud) * lerp(1, 0.8, wet) + 0.02 * Nn, dragF = -push * Math.tanh(vf / 0.22), dragL = -9000 * inMud * Math.tanh(vl / 0.3);
@@ -285,9 +288,9 @@ export class Truck {
       // Along the axle's own freedom (body up) the force goes to the axle; the rest reaches the body through the links.
       const U = Wx * up[0] + Wy * up[1] + Wz * up[2]; Fax[W.ax][0] += U;
       const b = this.toBody(W.F, TB); b[1] = 0; const ry = top ? top.y - c[1] : -S.R + Math.min(pen, 0.1);
-      Fax[W.ax][1] += sx * U - ry * b[0];                                       // tilts the axle: weight on one side, side force at the tread
+      Fax[W.ax][1] += sx * U + (S.link[W.ax] - ry) * b[0];                      // tilts the axle: weight on one side, side force at the tread, and the link that holds against it
       F[0] += R[0] * b[0] + R[2] * b[2]; F[1] += R[3] * b[0] + R[5] * b[2]; F[2] += R[6] * b[0] + R[8] * b[2];
-      const yc = y0 + a.y + 0.02;                                                // links carry side force at about axle height
+      const yc = y0 + a.y + S.link[W.ax];                                        // where the links hand the side force to the body
       T[0] += (cy + ry) * b[2]; T[1] += a.z * b[0] - cx * b[2]; T[2] += -yc * b[0];
       // ----- what this does to the trail -----
       if (g.deck === 0 && !g.fixed) {

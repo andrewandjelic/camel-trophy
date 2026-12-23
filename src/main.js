@@ -8,7 +8,7 @@ import { Truck, SPEC, KINDS, leverRpm, inside } from './vehicle.js';
 import { Scimitar } from './scimitar.js'; import { Defender, viewOf, canvas, badge } from './defender.js';
 import { Ground, CLOUD, SUNLIT } from './ground.js';
 import { Jungle } from './jungle.js';
-import { Fx } from './fx.js'; import { Sound, recording } from './sound.js'; import { hear, from } from './hear.js'; import { Crew } from './crew.js'; import { Loose, names } from './loose.js'; import { Gun } from './gun.js';
+import { Fx } from './fx.js'; import { hands } from './hands.js'; import { Sound, recording } from './sound.js'; import { hear, from } from './hear.js'; import { Crew } from './crew.js'; import { Loose, names } from './loose.js'; import { Gun } from './gun.js';
 const $ = (id) => document.getElementById(id), V = (x, y, z) => new THREE.Vector3(x, y, z), RAD = Math.PI / 180, H = 1 / 240, LINE = SPEC.winch.max;
 
 // ---------- the day: the hour and the weather belong to places along the route ----------
@@ -217,7 +217,7 @@ function drive(dt) {
   const back = T.gear < 0 || (T.wantGear < 0 && T.shiftT > 0), go = back ? dn : up, stop = back ? up : dn, lift = K('ShiftLeft', 'ShiftRight') ? 0.38 : 1;
   I.throttle = an ? go : go ? Math.min(lift, Math.max(I.throttle, 0.22) + dt * 0.75) : Math.max(0, I.throttle - dt * 3.5); I.brake = an ? stop : stop ? Math.min(1, I.brake + dt * 2.6) : Math.max(0, I.brake - dt * 6);
   I.steer = an || Math.abs(st) % 1 ? st : st ? clamp(I.steer + st * dt * (Math.sign(I.steer) === st ? 1.5 : 3.2), -1, 1) : I.steer - clamp(I.steer, -dt * 2.4, dt * 2.4);
-  if (stop || T.stalled || !on || K('Space')) S.lever = 0; i.lever = S.lever; i.throttle = I.throttle; i.brake = I.brake; i.steer = I.steer * lerp(1, 0.45, smooth(4, 14, Math.abs(T.speed)));
+  if (stop || T.stalled || !on || K('Space')) S.lever = 0; i.lever = S.lever; i.throttle = I.throttle; i.brake = I.brake; i.steer = hands(I.steer, T, dt);
   const pull = (T.winch.power = winding(dt, pad, dn || K('Space'))) > 0;
   // with no pedal pressed the driver holds it on the brake at a standstill, stays on it if she slips, and catches her when she rolls the wrong way
   const idle = !go && !stop && !S.lever && (Math.abs(T.speed) < 0.35 || S.held > 0.25 || T.speed < 0 !== back) && (!T.lineSet || !pull || T.lineSet.target.truck); S.held = idle ? S.held + dt : 0; i.hand = !on || K('Space') || S.held > 0.25 ? 1 : 0; i.hold = on && S.held > 0.25 ? 1 : 0;      // hold: his foot, on all four wheels. The hand brake alone only has the rear ones, unless the diff is locked
