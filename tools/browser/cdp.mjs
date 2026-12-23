@@ -1,5 +1,5 @@
 /* Opens the game in a hidden Chrome (or Edge) and drives it: const c = await open(url); await c.ev('G.S.mode'); await c.shot('a.jpg'); await c.close().
- * Works on macOS, Windows and Linux. CHROME=<path> picks another browser, LIMIT=<seconds> how long a script may run, KIND=<110, 90, disco, wildcat> the truck, SECRET=1 opens the hidden ones as well. Pictures go to tools/browser/out/. */
+ * Works on macOS, Windows and Linux. CHROME=<path> picks another browser, LIMIT=<seconds> how long a script may run, KIND=<110, 90, disco, wildcat, scimitar> the vehicle, SECRET=1 opens the hidden ones as well. Pictures go to tools/browser/out/. */
 import { spawn } from 'child_process'; import fs from 'fs'; import os from 'os'; import path from 'path'; import { fileURLToPath } from 'url';
 const E = process.env, dirs = [E.PROGRAMFILES, E['PROGRAMFILES(X86)'], E.LOCALAPPDATA].filter(Boolean);
 const BROWSER = E.CHROME || ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ...dirs.map((d) => `${d}/Google/Chrome/Application/chrome.exe`), ...dirs.map((d) => `${d}/Microsoft/Edge/Application/msedge.exe`), '/usr/bin/google-chrome', '/usr/bin/chromium'].find((f) => fs.existsSync(f));

@@ -231,7 +231,7 @@ export class Truck {
 
     // ----- tyres on the ground -----
     const rest = (S.mass + 2 * S.axleMass) * G / 4; let crawl = 0; this.scrape *= Math.exp(-dt * 6); this.knock *= Math.exp(-dt * 8);
-    const wet = w.wet, delta = this.steer, free = this.man ? 1 - LOOSE * (this.man.swing || 0) : 1; let onGround = 0;
+    const wet = w.wet, delta = this.steer, free = this.man ? 1 - LOOSE * (this.man.swing || 0) : 1, side = lerp(1.45, S.side, smooth(0.35, 0.65, R[4])); let onGround = 0;      // side: tipped far over she stands on the shoulders of her tyres, and those dig in instead of sliding (ASSUMED). Without it the Dutch truck would slide along on the cable, and never come up
     for (const W of tyres) {
       const a = this.axle[W.ax], sx = W.side * S.track / 2, cx = sx * Math.cos(a.a), cy = y0 + a.y + sx * Math.sin(a.a), r = RB; r[0] = cx; r[1] = cy; r[2] = a.z;
       const c = this.toWorld(r, W.c); c[0] += this.p[0]; c[1] += this.p[1]; c[2] += this.p[2];
@@ -282,10 +282,10 @@ export class Truck {
       const K = 26 * Nn * (1 - 0.3 * clamp(Nn / rest - 1, -0.8, 1.2)) + 20000, relax = Math.exp(-dt * Math.abs(W.om * Re) / 0.32);
       W.ux = (W.ux + slipV * dt) * relax; W.uy = (W.uy + vl * dt) * relax;
       const slide = Math.hypot(slipV, vl), lim = mu * Nn * (1 - 0.16 * smooth(0.4, 3.5, slide)) + 40;
-      const m = Math.hypot(W.ux, W.uy / S.side) * K; if (m > lim) { W.ux *= lim / m; W.uy *= lim / m; }
+      const m = Math.hypot(W.ux, W.uy / side) * K; if (m > lim) { W.ux *= lim / m; W.uy *= lim / m; }
       W.slip = m >= lim * 0.98 ? slide : 0;
       let Fx = -K * W.ux - 600 * clamp(slipV, -0.4, 0.4), Fy = -K * W.uy - 900 * clamp(vl, -0.4, 0.4);
-      const mm = Math.hypot(Fx, Fy / S.side); if (mm > lim) { Fx *= lim / mm; Fy *= lim / mm; }
+      const mm = Math.hypot(Fx, Fy / side); if (mm > lim) { Fx *= lim / mm; Fy *= lim / mm; }
       W.Fx = Fx; W.lean += (clamp(-W.uy, -0.035, 0.035) - W.lean) * ease;
       // pushing a bow wave of mud, plus the tyre's own rolling drag. Soup has to be thrown aside, and that takes the speed out of her: half its density times the front of the tyre in it times speed squared
       const push = 6000 * inMud * (1 + 3 * inMud) * lerp(1, 0.8, wet) * free + 0.02 * Nn + 110 * thin * inMud * vf * vf, dragF = -push * Math.tanh(vf / 0.22), dragL = -9000 * inMud * Math.tanh(vl / 0.3);
