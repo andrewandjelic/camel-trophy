@@ -51,7 +51,10 @@ The last one says which graphics card draws the game and how many milliseconds a
 | `better-graphics` | More picture quality at the same speed, light worked out once instead of every frame | Being built on the Mac |
 | `ink-notebook-ui` | The interface as an ink-drawn field notebook, faint until the mouse is over it | Being built on the Mac |
 
-Do not start the last two again: they arrive as branches when they are done.
+Do not start the last two again: they arrive as branches when they are done. Both were cut off before the latest changes in `next`. When
+you merge `better-graphics`, take its `pace.js` in place of `adapt()` in `main.js`, but keep three things from `next`: whole physics steps in
+`sim()`, `compileAsync` with the render target set (without it every shader is made twice), and the redrawing after `webglcontextrestored`,
+to which its stored light has to be added.
 
 To work on several pieces at once, give each its own folder: `git worktree add ../ct-free-roam -b free-roam next`, and its own
 port for `serve.py`. Free roam and better graphics both change
@@ -170,7 +173,10 @@ side, `G.run(5)` lets five seconds pass, `G.tap('KeyQ')` and `G.key.add('KeyW')`
 - In the one-file version the sound thread must come from a `data:` address. Chrome refuses a `blob:` one there. `pack.py` does this.
 - The trail is one grid: 0.2 m along, 0.16 m across, 161 points wide. The tyres feel it, dig into it, and it is also what you see. Change one and
   you change both.
-- Physics runs 240 steps a second and gives the same result every time, so numbers from two versions can be compared exactly.
+- Physics runs about 240 steps a second, whole ones for every picture: a remainder left for the next picture is seen as judder on monitors
+  faster than 60 Hz. The scripts step 1/60 s, so numbers from two versions can be compared exactly.
+- What is drawn once and kept (the pictures of the plants, the reflections) is lost when the graphics driver starts anew, after an update or
+  sleep. `webglcontextrestored` in `main.js` draws it again. Whatever else is worked out once has to be added there.
 - Keys pressed while the screen is black count afterwards. Before that fix, holding `W` too early did nothing.
 - `git archive` leaves out what is not committed. Commit before building the upload.
 
