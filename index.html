@@ -110,7 +110,7 @@
   .touch .down, .touch .ctl kbd.down { background: var(--sand) !important; color: #221d14; text-shadow: none; } .touch .down span { color: inherit; opacity: 1; }
   .deck .ctl > div:not(.info) kbd:not(.two), .deck #prompt kbd { display: none; }
   .deck #lesson kbd { padding: .3em .6em; } .deck #lesson footer { margin-top: .9rem; }
-  @media (max-width: 1360px) { .touch .mid { bottom: 12.6rem; width: min(38rem, calc(100vw - 39rem)); } .touch #winch { bottom: 21.5rem; } }
+  @media (max-width: 1360px) { .touch .mid { bottom: 12.6rem; width: min(38rem, calc(100vw - 39rem)); } .touch #winch { bottom: 21.5rem; } .touch:not(.deck) #winch { bottom: 23.6rem; } }
   #fade { position: fixed; inset: 0; display: grid; place-items: center; padding: 2rem; text-align: center; background: #0d0b08; color: var(--paper); font: 600 1.3rem/1.4 var(--text); opacity: 0; pointer-events: none; transition: opacity .5s; }
   #fade.on { opacity: 1; }
   @media (max-width: 1360px) { .mid { width: 92vw; bottom: 11.6rem; } #winch { bottom: 16rem; } }
@@ -160,7 +160,7 @@
     <div class="info"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>Walk</div><div class="info"><kbd>Shift</kbd>Run</div>
     <div><kbd>E</kbd>Use, pick up, get in</div><div><kbd>F</kbd>Dig</div>
     <div><kbd>Q</kbd>Send him with the cable</div><div><kbd>B</kbd>Send him for the ladders</div>
-    <div><kbd>J</kbd>Send him out on the side</div>
+    <div id="footJ"><kbd>J</kbd>Send him out on the side</div>
     <div><kbd>P</kbd>Pause</div><div><kbd>Tab</kbd>Hide keys</div>
   </div>
   <div id="winch">Winch<div class="track"><i id="pull"></i></div><span id="line"></span></div>
@@ -201,7 +201,7 @@
 
 <div id="fade" aria-live="polite"></div>
 
-<script>addEventListener('error', (e) => { if (e.target.tagName === 'SCRIPT') document.getElementById('what').textContent = 'The game could not start: a part of it did not arrive. Please load the page again.'; }, true);</script>
+<script>addEventListener('error', (e) => { if (e.target.tagName === 'SCRIPT' && e.target.src.startsWith(new URL('.', location).href)) document.getElementById('what').textContent = 'The game could not start: a part of it did not arrive. Please load the page again.'; }, true);</script>
 <script src="vendor/sim.js"></script>
 <script type="module" src="src/main.js"></script>
 </body>

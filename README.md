@@ -59,7 +59,7 @@ and the load, the lamps and the mirrors come off as well.
 
 ## Controls
 
-New to it? **Learn to drive**, on the start screen, teaches every key in the mud in about three minutes.
+New to it? **Learn to drive**, on the start screen, teaches the most important keys in the mud in about three minutes.
 The keys also stay on screen while you drive; `Tab` hides them.
 
 | Key | |

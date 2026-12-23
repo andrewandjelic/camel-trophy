@@ -210,8 +210,8 @@ export class World {
       const riverNear = 1 - smooth(RIVER.half + 2, RIVER.half + 16, Math.abs(s - R.river)), rx = 1 - smooth(GULLY.half + 1, GULLY.half + 5, Math.abs(s - R.bridge));
       for (let j = 0; j < ND; j++) {
         const d = (j - (ND - 1) / 2) * DD, k = i * ND + j, x = this.px[i] + this.tz[i] * d, z = this.pz[i] - this.tx[i] * d, ad = Math.abs(d);
-        let y = this.shape(s, d, x, z);
-        const on = 1 - smooth(2.6, 4.6, ad);
+        const out = 1.3 * bog; let y = this.shape(s, d - Math.sign(d) * out * smooth(2.2, 3.2, ad), x, z);      // out: so much wider is the floor of the bog. The trees she is winched to stand on its banks, and on a narrow one she climbed the bank with one side and went over
+        const on = 1 - smooth(2.6 + out, 4.6 + 0.7 * out, ad);
         // side slope: the whole track tilts to the right, 15 degrees, with one rut that tips it further. Rain runs off a bank, so it is firmer and less greasy than the rest, and its ruts are shallow enough to steer out of: deep ones hold a truck wherever they lie, and no gate beside them can be cleared
         y += side * Math.tan(15.5 * Math.PI / 180) * clamp(d, -5, 5);
         const calm = (1 - 0.85 * rx) * (1 - 0.7 * riverNear);

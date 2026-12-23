@@ -347,8 +347,8 @@ export class Crew {
   /** A direction, and a place, from where he stands: to his left, up, ahead. */
   dir(x, y, z) { const s = Math.sin(this.m.yaw), c = Math.cos(this.m.yaw); return [c * x + s * z, y, -s * x + c * z]; }
   my(x, y, z) { return add([this.m.x, this.m.y, this.m.z], this.dir(x, y, z)); }
-  /** What is under him at a place: the ground, a ladder, or the bridge. The bare logs carry him too. o.deck: it is the bridge. top: he may also be under the one in the clearing, then it does not count. */
-  floor(x, z, top = 1e9) { const W = this.world, o = this.o; if (!TRIAL) top = 1e9; W.ground(x, z, top, o); if (o.deck) return o.h; const y = W.deck(o.s, o.d, 1); if (y < -1e8 || y > top) return W.height(x, z); o.deck = 3; return y; }
+  /** What is under him at a place: the ground, a ladder, or the bridge. The bare logs carry him too, and a boot that comes down half beside the poles. o.deck: it is the bridge. top: he may also be under the one in the clearing, then it does not count. */
+  floor(x, z, top = 1e9) { const W = this.world, o = this.o; if (!TRIAL) top = 1e9; W.ground(x, z, top, o); if (o.deck) return o.h; const y = W.deck(o.s, Math.abs(o.d) < 1.8 ? clamp(o.d, -1.5, 1.5) : o.d, 1); if (y < -1e8 || y > top) return W.height(x, z); o.deck = 3; return y; }
   /** How a boot comes to rest: on the slope under it, sunk in where it is soft, on top of a ladder. */
   sole(x, z, yaw) {
     const o = this.o, f = [Math.sin(yaw), Math.cos(yaw)], top = this.m.y + 0.7; let sink = 0; const h = (a, b) => { const y = this.floor(x + f[0] * a + f[1] * b, z + f[1] * a - f[0] * b, top); if (o.deck) return y; const k = o.fixed ? -0.045 : Math.min(0.15, o.soft * 0.35); sink = Math.max(sink, k); return y - k; };
@@ -518,12 +518,13 @@ export class Crew {
     while (this.seat < 1) {
       const v = Math.hypot(T.v[0], T.v[2]), G = this.spot(...this.step), d = Math.hypot(G.x - this.m.x, G.z - this.m.z), creep = v > 0.2 && v < 1.2;
       if (T.up < 0.6) {                                                       // she has gone over on her side: he keeps clear of her, and waits there
-        const g = this.walk ? this.walk.G : this.m, x = this.m.x - T.p[0], z = this.m.z - T.p[2], l = Math.hypot(x, z) || 1, L = v > 0.5 ? 6 : 4; if (this.t > next && Math.hypot(g.x - T.p[0], g.z - T.p[2]) < L - 0.6) { next = this.t + 0.30; this.go({ x: T.p[0] + x / l * L, z: T.p[2] + z / l * L, yaw: this.m.yaw + wrap(Math.atan2(-x, -z) - this.m.yaw) }, { v: 3.4 }); }
+        const g = this.walk ? this.walk.G : this.m, a = Math.atan2(this.m.x - T.p[0], this.m.z - T.p[2]), L = v > 0.5 ? 6 : 4, low = this.world.height(T.p[0], T.p[2]) - 1.5;
+        if (this.t > next && Math.hypot(g.x - T.p[0], g.z - T.p[2]) < L - 0.6) { const P = [0, 0.7, -0.7, 1.4, -1.4, 2.1, -2.1].map((k) => ({ x: T.p[0] + Math.sin(a + k) * L, z: T.p[2] + Math.cos(a + k) * L })), G = P.find((q) => this.floor(q.x, q.z) > low) || P[0]; next = this.t + 0.30; this.go({ ...G, yaw: Math.atan2(T.p[0] - G.x, T.p[2] - G.z) }, { v: 3.4 }); }      // straight away from her, but not down into the gully
         was = null; yield; continue;
       }
       const w = this.world, B = w.bridge, q = TRIAL ? null : w.locate(T.p[0], T.p[2], {});
-      if (q && q.s > B.s0 && q.s < B.s1 && Math.abs(q.d) < 3) {                // she is on the bridge, and there is no room beside her: he waits at the end that he is nearer to
-        const p = w.at(w.locate(this.m.x, this.m.z, {}).s > q.s ? B.s1 + 1.2 : B.s0 - 1.2, w.locate(G.x, G.z, {}).d < 0 ? -2.3 : 2.3), g = this.walk ? this.walk.G : this.m; if (this.t > next && Math.hypot(g.x - p.x, g.z - p.z) > 0.3) { next = this.t + 0.30; this.go({ x: p.x, z: p.z, yaw: Math.atan2(T.p[0] - p.x, T.p[2] - p.z) }, { v: 3 }); }
+      if (q && q.s > B.s0 - T.S.berth && q.s < B.s1 + T.S.berth && Math.abs(q.d) < 3) {      // she is on the bridge, and there is no room beside her: he waits at the end that he is nearer to
+        const s = w.locate(this.m.x, this.m.z, {}).s, over = Math.abs(s - q.s) > 2.5 ? s > q.s : s > (B.s0 + B.s1) / 2, p = w.at(over ? B.s1 + 1.2 : B.s0 - 1.2, w.locate(G.x, G.z, {}).d < 0 ? -2.3 : 2.3), g = this.walk ? this.walk.G : this.m; if (this.t > next && Math.hypot(g.x - p.x, g.z - p.z) > 0.3) { next = this.t + 0.30; this.go({ x: p.x, z: p.z, yaw: Math.atan2(T.p[0] - p.x, T.p[2] - p.z) }, { v: 3 }); }
         was = null; yield; continue;
       }
       if (creep) { G.x += T.v[0] * 0.35; G.z += T.v[2] * 0.35; }              // she creeps along: he walks beside her door, and gets in as he goes
