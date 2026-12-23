@@ -171,7 +171,7 @@ Each stops after 110 s (300 s on Windows) unless `LIMIT` says otherwise. Run one
 | `node B/winch.mjs 8093` | Every way to start the winch, keep it running and stop it | 17 times ok |
 | `node B/score.mjs 8093` | The climb counts even if the Dutch are left lying | ok |
 | `node B/pad.mjs 8093` | A simulated gamepad | Values in between, not only 0 and 1 |
-| `node B/hang.mjs 8093` | The bare logs of the bridge | First picture: she lies on the logs, not through them. Then the script reverses and she tips into the gully (3.5) |
+| `node B/hang.mjs 8093` | The bare logs of the bridge | First picture: she lies on the logs, not through them. Then the script reverses: sometimes the winch saves her, sometimes she tips into the gully (3.5) |
 | `LIMIT=460 node B/day.mjs 8093` | A robot drives the whole day | Reaches camp, points in every row. The robot is rough: condition 0 is normal |
 | `node B/climbs.mjs 8093` | The last climb, seven times | Up nearly every time, rolled back 0 m. About 95 points in 7 minutes if she stays upright, 25 if she tips over twice |
 | `PORT=8093 node B/play.mjs bog river` | Single sections; the names are in the file | |
