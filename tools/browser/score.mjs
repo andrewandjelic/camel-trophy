@@ -1,6 +1,6 @@
 /* Drives past the Dutch truck without righting it: the escarpment must still count. node score.mjs <port> */
 import assert from 'assert'; import { open } from './cdp.mjs';
-const c = await open(`http://localhost:${process.argv[2] || 8093}/`, { w: 640, h: 400, port: 9400 + (process.pid % 90) });
+const c = await open(`http://localhost:${process.argv[2] || 8093}/`, { w: 640, h: 400 });
 const at = (s) => c.ev(`G.truck.place(${s}, 0); G.run(0.5); JSON.stringify({ task: G.S.task?.stage.id, score: G.S.score, say: document.getElementById('say').textContent })`).then(JSON.parse);
 try {
   await c.until('window.ready===true', 25000); await c.ev('G.S.mute = true; G.begin(6)'); let r = await at(990); assert.equal(r.task, 'rescue');

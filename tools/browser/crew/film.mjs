@@ -1,7 +1,7 @@
 /* node film.mjs <prefix> "<setup js>" "<trigger js>" <seconds> [every=0.3] [cams=follow,wide] [from=0]: contact sheets of a job, one per camera */
 import { open, out } from '../cdp.mjs'; import fs from 'fs';
 const [, , pre, setup, go, secs, every = '0.3', cams = 'side,wide', from = '0'] = process.argv, W = +(process.env.W || 800), H = +(process.env.H || 600), cols = +(process.env.COLS || 4), rows = +(process.env.ROWS || 3), tw = +(process.env.TW || 400);
-const c = await open(`http://localhost:${process.env.PORT || 8093}/`, { w: W, h: H, port: 9500 + (process.pid % 90) });
+const c = await open(`http://localhost:${process.env.PORT || 8093}/`, { w: W, h: H });
 try {
   await c.until('window.ready===true', 25000); await c.ev(fs.readFileSync(new URL('./page.js', import.meta.url), 'utf8')); await c.ev(setup); await c.ev(go);
   console.log('job', await c.ev('JSON.stringify({text:G.S.job&&G.S.job.text, all:G.S.job&&G.S.job.all, rows:G.crew().rows&&G.crew().rows.length, ev:G.crew().events.length})'));

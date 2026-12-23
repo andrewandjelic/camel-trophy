@@ -1,5 +1,5 @@
 /* A pretend gamepad: do the triggers and the stick give in-between values? node pad.mjs <port> */
-import { open } from './cdp.mjs'; const c = await open(`http://localhost:${process.argv[2]}/`, { w: 800, h: 450, port: 9100 + (process.pid % 90) });
+import { open } from './cdp.mjs'; const c = await open(`http://localhost:${process.argv[2]}/`, { w: 800, h: 450 });
 const st = () => c.ev(`JSON.stringify({thr:+G.truck.input.throttle.toFixed(2),brk:+G.truck.input.brake.toFixed(2),steer:+G.truck.input.steer.toFixed(2),kmh:+(G.truck.speed*3.6).toFixed(1),gear:G.truck.gear,rpm:Math.round(G.truck.rpm),winch:G.truck.winch.power,hand:G.truck.input.hand})`);
 try { await c.until('window.ready===true', 25000); await c.ev(`G.S.mute=true; G.begin(0); G.S.stop=true; G.truck.low=true; G.truck.place(60,0); window.P={buttons:Array.from({length:17},()=>({value:0,pressed:false})),axes:[0,0,0,0],connected:true}; navigator.getGamepads=()=>[P]; G.run(1)`);
   for (const [n, js, t] of [['right trigger 0.3', 'P.buttons[7].value=.3', 3], ['right trigger 0.7', 'P.buttons[7].value=.7', 3], ['stick right 0.5', 'P.axes[0]=.5', 1], ['trigger off, left trigger 0.5', 'P.axes[0]=0;P.buttons[7].value=0;P.buttons[6].value=.5', 1.5], ['held left trigger: reverse', '1', 4], ['all let go', 'P.buttons[6].value=0', 2]]) console.log(n.padEnd(32), await c.ev(`${js}; G.run(${t}); 1`) && await st());

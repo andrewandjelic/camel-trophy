@@ -1,6 +1,6 @@
 /* Crawl mode and the pause menu through real key events. node crawlkeys.mjs <port> */
 import assert from 'assert'; import { open } from './cdp.mjs'; import { click } from './tape.mjs';
-const c = await open(`http://localhost:${process.argv[2]}/`, { w: 1440, h: 900, port: 9400 + (process.pid % 90) }), ok = (n, m = '') => console.log('ok  ', n, m);
+const c = await open(`http://localhost:${process.argv[2]}/`, { w: 1440, h: 900 }), ok = (n, m = '') => console.log('ok  ', n, m);
 const VK = { Equal: 187, Minus: 189, KeyW: 87, KeyS: 83, Space: 32, KeyP: 80, Escape: 27, KeyL: 76 }, CH = { Equal: '=', Minus: '-', KeyW: 'w', KeyS: 's', Space: ' ', KeyP: 'p', KeyL: 'l' };
 const down = (k, r = false) => c.send('Input.dispatchKeyEvent', { type: 'keyDown', code: k, key: CH[k] || k, text: CH[k], windowsVirtualKeyCode: VK[k], autoRepeat: r }), up = (k) => c.send('Input.dispatchKeyEvent', { type: 'keyUp', code: k, key: CH[k] || k, windowsVirtualKeyCode: VK[k] }), press = async (k) => { await down(k); await c.sleep(40); await up(k); };
 const get = async () => JSON.parse(await c.ev(`JSON.stringify({lever:G.S.lever, kmh:+(G.truck.speed*3.6).toFixed(1), rpm:Math.round(G.truck.rpm), gear:G.truck.gear, hand:G.truck.input.hand, mode:G.S.mode, say:document.getElementById('say').textContent, crawl:document.getElementById('crawl').textContent, lit:!!document.getElementById('crawl').closest('.lit'), set:document.getElementById('set').hidden?null:document.getElementById('set').style.left})`));

@@ -1,6 +1,6 @@
 /* Opens the one-file version from a folder, as a double-click does: node one.mjs <file> <picture> */
 import { pathToFileURL } from 'url'; import { open } from './cdp.mjs';
-const [, , file, pic] = process.argv, t0 = Date.now(), href = pathToFileURL(file).href, c = await open(href, { w: 1280, h: 720, port: 9400 + (process.pid % 90) });
+const [, , file, pic] = process.argv, t0 = Date.now(), href = pathToFileURL(file).href, c = await open(href, { w: 1280, h: 720 });
 const say = (n, ok, more = '') => console.log(`${ok ? 'ok ' : 'BAD'} ${n} ${more}`);
 try {
   console.log('address', await c.ev('location.href'), '| server in between:', (await c.ev('location.protocol')) !== 'file:');

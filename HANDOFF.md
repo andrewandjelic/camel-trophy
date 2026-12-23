@@ -137,7 +137,7 @@ river, and choose. `tools/sound/CONTRACT.md` explains how a sound file is built 
 ## 6. Checks
 
 Start `serve.py` first. The scripts in `tools/browser/` open a hidden Chrome and put pictures into `tools/browser/out/`, which Git ignores.
-Each stops after 110 s unless `LIMIT` says otherwise. Run one or two at a time: on the Mac, seven at once brought everything to a stop.
+Each stops after 110 s (300 s on Windows) unless `LIMIT` says otherwise. Run one or two at a time: on the Mac, seven at once brought everything to a stop.
 
 | Command (`B` = `tools/browser`) | What it looks at | Good is |
 |---|---|---|
