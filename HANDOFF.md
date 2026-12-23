@@ -181,9 +181,13 @@ They played and read everything before build .8. What was wrong is fixed; this i
   metre more than 14 m off the route costs 1.5 points. Before, she could drive round a task and get full points, and far out the game lost her place and set her back to metre 4.
 - **`tidy()`** puts everything back before she is moved: cable, strop, hook, ladders, poles, the co-driver. Whatever moves the truck to another place must call it.
 - **The Dutch truck.** Too close, and she is dragged to him instead of pulling him up. `clear` in `KINDS` is the distance each vehicle needs; the Wildcat (`light`) needs ladders under her wheels as well. He is worked out wherever she is near him (`nedOff()`), not only at the rescue.
-- **The bridge.** Ladders laid on it lie on the poles (`deck()` in `world.js`). There is no room to get out on it: `onBridge()` refuses his orders. He crosses the gully only on the bridge (the boxes from `GULLY` in `web()`), and waits at its end while she stands on it.
-- **The way back to her.** He gets in while she creeps along (up to 1.2 m/s) and keeps 4 m away when she lies on her side. `tree` and `bestTree()` pass over a tree that stands right beside another.
-- **Steam Deck.** Its right trigger arrives as a mouse button. A pointer that jumps to a new place and presses within 150 ms is a finger; one that lies still or came in small steps is the trigger (`deck.js`).
+- **The bridge.** Ladders laid on it lie on the poles (`deck()` in `world.js`). There is no room to get out on it: `onBridge()` refuses his orders. He crosses the gully only on the bridge (the boxes from `GULLY` in `web()`), and waits at its end while she stands on it. The same goes for the last bit before and behind it: 0.7 m, for the tank 3.2 m (`berth` in `KINDS`).
+- **The way back to her.** He gets in while she creeps along (up to 1.2 m/s) and keeps 4 m away when she lies on her side. 
+- **Which tree he takes.** `bestTree()` looks along the trail, not along her nose, which may point anywhere once she has slid: about 17 m away, close to the trail, no other tree beside it or in the way. Before, he often went up the bank, and she tipped over on the
+  last climb every time.
+- **The sides of the bog.** Its muddy floor is 1.3 m wider on each side than the trail (`out` in `world.js`), because she used to climb the bank with one side and go over, and the deep soup takes a quarter of the tyres' grip (`soup`; not from the Wildcat, she is there for
+  fun). Without that there was a way through along the right edge. While he rocks her the grip is all there.
+- **Steam Deck.** Its right trigger arrives as a mouse button. A pointer that jumps to a new place and presses within 150 ms is a finger; one that lies still or came in small steps is the trigger (`deck.js`). While a finger lies there its trembling does not count. When one trigger is held already, the browser reports the other one, or a finger, only as a `pointermove`.
 - **Keys that are still held** when a menu or the result sheet opens do nothing until they are pressed again.
 
 ### 3.4 Sound (`mud-and-water-sound`)
@@ -243,9 +247,9 @@ Each stops after 110 s (300 s on Windows) unless `LIMIT` says otherwise. Run one
 | `node B/padplay.mjs 8093 menu`, then `wheel`, `crew`, `foot`, `lesson` | The whole game with nothing but that gamepad | 17, 11, 12, 8, 9 times ok |
 | `node B/deckplay.mjs 8093 menu`, then `wheel stick`, `crew foot`, `lesson` | The same as a Steam Deck that sends keys | 13, 27, 17, 6 times ok |
 | `node B/vehicles.mjs 8093` | Each vehicle drives, winches, lays ladders | 8 times ok for each |
-| `node B/walk.mjs 8093`, `outside.mjs` | Walking and working outside while he works | 9 and 16 times ok |
+| `node B/walk.mjs 8093`, `outside.mjs` | Walking and working outside while he works | 9 and 18 times ok |
 | `node B/side.mjs 8093 level`, then `slope`, `bog`, `orders`, `roll`, `drive` | The co-driver out on her side | "all good" |
-| `node B/damage.mjs 8093` | Dents and lost parts: none from driving, some from a tree, many from a roll, all repaired at the next start | 15 times ok |
+| `node B/damage.mjs 8093` | Dents and lost parts: none from driving, some from a tree, many from a roll, all repaired at the next start | 15 times ok, 16 with the tank |
 | `node B/garage.mjs 8093` | The way to the hidden vehicles | 9 times ok |
 | `node B/hang.mjs 8093` | The bare logs of the bridge | First picture: she lies on the logs, not through them. Then the script reverses: sometimes the winch saves her, sometimes she tips into the gully (3.5) |
 | `LIMIT=460 node B/day.mjs 8093` | A robot drives the whole day | Reaches camp, points in every row. The robot is rough: condition 0 is normal |
