@@ -95,7 +95,7 @@ export default class Water {
       }
     }
     // ----- the hull: a bow wave, and slow slosh against the doors once the sills are under -----
-    const bow = this.bow; bow.to = this.surge * clamp(this.depth / 0.5) * Math.min(2.5, (Math.max(0, this.v - 0.5) / 1.5) ** 1.5); bow.g = p.nose.g; bow.pan = p.nose.pan;
+    const bow = this.bow; bow.to = this.surge * clamp(this.depth / 0.5) * Math.min(2.5, (Math.max(0, this.v - 0.5) / 1.5) ** 1.5) + 2.2 * clamp((p.wash || 0) * 2.5); bow.g = p.nose.g; bow.pan = p.nose.pan;
     const swim = clamp((this.depth - 0.5) / 0.35); if (swim && (this.slosh -= dt) < 0) {
       this.slosh = 0.6 + 1.2 * R(); this.side = -this.side; const s = swim * (0.4 + 0.3 * Math.min(2.5, this.v + cur * 0.5)) * (0.4 + R()), x = 0.4 * this.side; this.once(s * p.mid.g, 0, 0.12, 0.25, 500, 100, 620, 0.025, 0.028, 300, p.mid.pan + x);
       if (inside) this.once(s, 0.05, 0.08, 0.22, 360, 90, 480, 0.016, 0.014, 230, x, 0.1, 1, 62 + 25 * R());                                           // and the thump of it on the door

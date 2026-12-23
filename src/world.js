@@ -252,6 +252,8 @@ export class World {
     if (q.far) return this.demAt(x, z);
     return Math.abs(q.d) < HALF - 0.2 ? this.bil(this.h, q.s, q.d) : this.shape(q.s, q.d, x, z);
   }
+  /** The current there, m/s: fastest in the middle of the river, slack along its banks. */
+  flowAt(x, z) { const q = this.locate(x, z, TMP), k = (q.s - ROUTE.river - (TRIAL ? 0.0022 * q.d * Math.abs(q.d) : 0)) / (RIVER.half + 1); return this.flow * lerp(1.65, 0.45, clamp(k * k, 0, 1)); }
   waterY(x, z) {
     const q = this.locate(x, z, TMP);
     return !q.far && Math.abs(q.s - ROUTE.river - (TRIAL ? 0.0022 * q.d * Math.abs(q.d) : 0)) < RIVER.reach && Math.abs(q.d) < 115 ? this.riverY : -1e9;

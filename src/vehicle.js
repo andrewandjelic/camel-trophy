@@ -84,7 +84,7 @@ export class Truck {
     this.steer = 0; this.input = { throttle: 0, brake: 0, steer: 0, clutch: 0, hand: 1, hold: 0, lever: 0 };
     this.gear = 0; this.low = true; this.lock = this.dog = true; this.wind = 0; this.engineOn = true; this.stalled = false; this.wantGear = 0; this.shiftT = 0;
     this.lineSet = null; this.winch = { out: 0, tension: 0, heat: 0, power: 0, motor: 0, broken: 0 };
-    this.damage = 0; this.knock = 0; this.scrape = 0; this.wetIn = 0; this.depth = 0; this.mud = 0.15; this.fresh = 0; this.t = 0; this.airT = 0; this.gForce = 0; this.accUp = 0; this.hits = [];
+    this.damage = 0; this.knock = 0; this.scrape = 0; this.wetIn = 0; this.depth = 0; this.wash = this.swamp = 0; this.mud = 0.15; this.fresh = 0; this.t = 0; this.airT = 0; this.gForce = 0; this.accUp = 0; this.hits = [];
     if (VESim) {
       const W = new VESim.World(); this.rig = new VESim.Rig('mech', W); W.cfg.env.altitude = 280; W.cfg.env.seaLevelC = 31;
       this.eng = { torque: 0, boost: 0, opacity: 0 }; this.engT = 0;
@@ -137,7 +137,7 @@ export class Truck {
       // the crawl lever asks for an engine speed, and the pump finds the fuel to hold it: the all-speed governor of the bench. The foot can always give more
       const set = I.lever ? clamp((leverRpm(I.lever) - this.rpm) / (250 + I.lever * 250), 0, 1) : 0;
       this.pedal = this.shiftT > 0 ? 0 : Math.max(set, I.throttle); this.rig.gear = 0; const o = this.rig.step(this.pedal, this.engT, clamp(this.rpm, 420, 5200)); this.engT = 0;
-      this.eng.torque = o.torque; this.eng.boost = o.boost; this.eng.opacity = o.opacity;
+      this.eng.torque = o.torque - (this.swamp > 0.25 ? Math.max(0, o.torque) * Math.min(0.9, this.swamp * (0.55 + 0.45 * Math.sin(this.t * 23) * Math.sin(this.t * 7.3))) : 0); this.eng.boost = o.boost; this.eng.opacity = o.opacity;
     }
   }
 
@@ -292,16 +292,17 @@ export class Truck {
     // ----- water: lift, drag, and the current -----
     this.depth = Math.max(0, yW - (this.p[1] - S.cg));
     if (yW > this.p[1] - S.cg - 1.2) {
-      const fl = w.at(ROUTE_RIVER).yaw, cur = [-Math.cos(fl) * w.flow, 0, Math.sin(fl) * w.flow]; let under = 0;
+      const fl = w.at(ROUTE_RIVER).yaw, fw = w.flowAt(this.p[0], this.p[2]), cur = [-Math.cos(fl) * fw, 0, Math.sin(fl) * fw]; let under = 0;
       for (const [x, z] of [[0.55, 1.5], [-0.55, 1.5], [0.55, 0], [-0.55, 0], [0.55, -1.6], [-0.55, -1.6]]) {
         const r = [x, 0.62 - S.cg, z], pw = this.point(r), sub = clamp(yW - pw[1], 0, 1.35); if (sub <= 0) continue; under += sub / 6;
-        const v = this.velAt(r), rx = v[0] - cur[0], rz = v[2] - cur[2], fb = 1000 * G * sub * 1.15 * lerp(0.34, 0.07, this.wetIn), q = 330 * sub * Math.hypot(rx, rz);
-        addW([-rx * q, fb - v[1] * 900 * sub, -rz * q], r);
+        const v = this.velAt(r), rx = v[0] - cur[0], rz = v[2] - cur[2], fb = 1000 * G * sub * 1.15 * lerp(0.34, 0.07, this.wetIn), q = 330 * sub * Math.hypot(rx, rz), sl = rx * R[0] + rz * R[6], qs = 620 * sub * Math.abs(sl);       // her side catches three times as much of the current as her nose: wheels, sills and doors against a bonnet
+        addW([-rx * q - R[0] * sl * qs, fb - v[1] * 900 * sub, -rz * q - R[6] * sl * qs], r);
       }
+      this.bow(dt, yW, cur, addW);
       this.wetIn = clamp(this.wetIn + dt * (under > 0.35 ? 0.03 * under : -0.02), 0, 1);
       this.mud = Math.max(0.12, this.mud - dt * 0.05 * under); this.fresh = Math.min(1, this.fresh + dt * under);       // the river washes it off, and leaves the rest wet
       if (this.point(this.S.snorkel)[1] < yW) { if (!this.stalled) this.hurt(25); this.stalled = true; }        // the snorkel went under
-    } else this.wetIn = Math.max(0, this.wetIn - dt * 0.03);
+    } else { this.wetIn = Math.max(0, this.wetIn - dt * 0.03); this.wash = 0; this.swamp = Math.max(0, this.swamp - dt * 0.14); }
 
     if (this.others) for (const o of this.others) if (Math.hypot(o.p[0] - this.p[0], o.p[2] - this.p[2]) < 5.6) this.meet(o, addW, dt);
     this.winchStep(dt, addW);
@@ -361,6 +362,17 @@ export class Truck {
   }
   /** Notes a knock for the sound: what hit, how hard 0..1, where on the truck. */
   bump(kind, a, r) { if (this.hits.length < 12) this.hits.push([kind, clamp(a, 0, 1), r[0], r[1], r[2]]); }
+  /** The bow wave. It stands as high as the speed through the water lets it (v²/2g, half of it lost to the sides). At a walking pace it stays in front of her; faster, it comes over the bonnet. There the fan throws it over the engine:
+   * she coughs, and with enough of it (swamp = 1) she drowns, whatever the snorkel does. It drains in some seconds. Hitting water hard also bends things. ASSUMED: how much is too much; tuned so that 15 km/h is safe and 30 is not. */
+  bow(dt, yW, cur, addW) {
+    const S = this.S, R = this.R, n = [0, 0.55 - S.cg, S.bend(2.1)], b = [0, 1.26 - S.cg, S.bend(1.55)], v = this.velAt(n), sp = Math.max(0, (v[0] - cur[0]) * R[2] + v[1] * R[5] + (v[2] - cur[2]) * R[8]), dip = clamp((yW - this.point(n)[1]) / 0.3, 0, 1);
+    const over = clamp(yW + dip * 0.026 * sp * sp - this.point(b)[1], 0, 1.2); this.wash = dip * sp > 0.5 ? over : 0;
+    if (over > 0 && dip > 0) {
+      this.swamp = Math.min(1, this.swamp + dt * over * 1.9); addW([0, -9000 * over, 0], b);
+      if (sp > 5) this.hurt((sp - 5) * over * dt * 9);
+      if (this.swamp >= 1 && !this.stalled) this.stalled = true;
+    } else this.swamp = Math.max(0, this.swamp - dt * 0.14);
+  }
   hurt(x) { this.damage = clamp(this.damage + x, 0, 100); }
   velAt(r) {
     const o = this.om; const b = [o[1] * r[2] - o[2] * r[1], o[2] * r[0] - o[0] * r[2], o[0] * r[1] - o[1] * r[0]], v = this.toWorld(b);

@@ -39,7 +39,7 @@ const STAGES = [
   { id: 'bog', n: 2, from: 334, to: 428, at: 322, par: 200, name: 'The bog', brief: 'Forty metres of soup in a hollow. Drive until she stops digging and starts sinking, then put a cable on a tree.' },
   { id: 'bridge', n: 3, from: 556, to: 612, at: 545, par: 300, name: 'The log bridge', brief: 'Four trunks over a five-metre gully, and gaps a wheel drops straight through. Carry poles from the pile on the left and lash them across.' },
   { id: 'side', n: 4, from: 684, to: 800, at: 672, par: 95, name: 'The side slope', brief: 'Six gates across a fifteen-degree bank. Every pole you touch costs ten points. If she starts to go over, steer down the hill.' },
-  { id: 'river', n: 5, from: 866, to: 934, at: 852, par: 95, name: 'The river crossing', brief: 'Walk it first if you want to know the depth. Low first, a steady throttle, and keep the bow wave in front of you.' },
+  { id: 'river', n: 5, from: 866, to: 934, at: 852, par: 95, name: 'The river crossing', brief: 'Walk it first if you want to know the depth. Low first, walking pace, and keep the bow wave in front of you. The current pushes to the right: steer against it.' },
   { id: 'rescue', spirit: 1, from: 984, to: 1034, at: 972, par: 210, name: 'Truck over', brief: 'The Dutch are on their side across the track. Run your cable to the high side of their roof cage and pull them back on to their wheels.' },
   { id: 'climb', n: 6, from: 1088, to: 1198, at: 1078, par: 390, name: 'The escarpment', brief: 'Twenty-three degrees of wet clay with two steps in it. Take a run, then winch what is left.' },
   { id: 'camp', from: 1198, to: 1e9, at: 1208, name: 'The last mile', brief: 'Camp is over the rise. Bring her in.' },
@@ -97,7 +97,7 @@ function reset(i) {                                                          // 
   world.trunks = world.trunks.filter((t) => !t.ned); fx.clearGear(); fx.lines.forEach((l) => { l.visible = false; });
   Object.assign(S, { stage: i, far: 0, score: {}, task: null, ladders: 4, carry: null, job: null, poles: 6, held: 1, tried: null, roll: 0, said: new Set(), clock: 0, penalty: 0, practice: i > 0, auto: true, lights: 0, lesson: null, saved: false, crank: 0, sayT: 0, briefT: 0, lever: 0 });
   const past = (id) => TRIAL || STAGES.findIndex((q) => q.id === id) < i; world.bridge.laid = past('bridge') ? 6 : 0; S.poles = past('bridge') ? 0 : 6; ground.setBridge(world.bridge.laid, S.poles);
-  Object.assign(truck, { damage: 0, mud: 0.12 + 0.06 * i, fresh: 0, stalled: false, rpm: 760, gear: 0, wantGear: 0, shiftT: 0, low: i > 0, lock: i > 0, lineSet: null, wetIn: 0, steer: 0 }); truck.winch.heat = truck.winch.tension = truck.winch.power = 0;
+  Object.assign(truck, { damage: 0, mud: 0.12 + 0.06 * i, fresh: 0, stalled: false, swamp: 0, rpm: 760, gear: 0, wantGear: 0, shiftT: 0, low: i > 0, lock: i > 0, lineSet: null, wetIn: 0, steer: 0 }); truck.winch.heat = truck.winch.tension = truck.winch.power = 0;
   truck.place(STAGES[i].at, 0); settle(truck, 150); world.locate(truck.p[0], truck.p[2], pos); model.setLadders(4); fx.ladders();
   for (const g of gates) { g.down = 0; g.m.rotation.set(0, 0, 0); }
   // the Dutch truck lies on its right side across the track until somebody pulls it over
@@ -221,7 +221,7 @@ function drive(dt) {
   const pull = (T.winch.power = winding(dt, pad, dn || K('Space'))) > 0;
   // with no pedal pressed the driver holds it on the brake at a standstill, stays on it if she slips, and catches her when she rolls the wrong way
   const idle = !go && !stop && !S.lever && (Math.abs(T.speed) < 0.35 || S.held > 0.25 || T.speed < 0 !== back) && (!T.lineSet || !pull || T.lineSet.target.truck); S.held = idle ? S.held + dt : 0; i.hand = !on || K('Space') || S.held > 0.25 ? 1 : 0; i.hold = on && S.held > 0.25 ? 1 : 0;      // hold: his foot, on all four wheels. The hand brake alone only has the rear ones, unless the diff is locked
-  if (T.stalled) { const wet = T.depth > 1.5; if (go && !wet) { S.crank += dt; if (S.crank > 1.1) { T.stalled = false; T.rpm = 700; S.crank = 0; } } else S.crank = 0; }
+  if (T.stalled) { const wet = T.depth > 1.5 || T.swamp > 0.45; if (go && !wet) { S.crank += dt; if (S.crank > 1.1) { T.stalled = false; T.rpm = 700; S.crank = 0; } } else S.crank = 0; }
   if (S.mode === 'finish' || S.mode === 'end') {                              // nobody steers her now: along the road, no faster than she came, and to a stop before the road ends
     const a = world.at(Math.min(pos.s + 6, world.len - 0.5), 0), f = T.toBody([a.x - T.p[0], 0, a.z - T.p[2]]), left = world.len - 3.5 - pos.s, v = T.speed, want = Math.min(S.pace, Math.sqrt(Math.max(0, 2 * 3 * left)));
     i.steer = clamp(Math.atan2(2 * T.S.wheelbase * f[0], f[0] ** 2 + f[2] ** 2) / SPEC.steer, -1, 1); i.throttle = clamp((want - v) * 0.5, 0, 0.6); i.brake = clamp((v - want) * 0.35, 0, 1); i.hand = left < 0.3 || (want < 0.3 && v < 0.3) ? 1 : 0; if (T.gear < 1 && !(T.shiftT > 0) && !i.hand) T.shift(T.low ? 2 : 1); S.held = 0;
@@ -311,7 +311,8 @@ function progress(dt) {
   if (pos.s > ROUTE.finish && S.mode === 'drive') cross();
 }
 function trouble(dt) {
-  S.roll = truck.up < 0.35 ? S.roll + dt : 0; if (S.roll > 1.5 && S.roll - dt <= 1.5) say('Over on her side. Hold R and the support crew will right you.', 7); if (truck.stalled && !S.saidStall) { S.saidStall = 1; say(truck.depth > 1.5 ? 'Water in the snorkel. Winch out, or hold R for the support crew.' : 'Stalled. Hold W to restart.', 5); } if (!truck.stalled) S.saidStall = 0;
+  S.roll = truck.up < 0.35 ? S.roll + dt : 0; if (S.roll > 1.5 && S.roll - dt <= 1.5) say('Over on her side. Hold R and the support crew will right you.', 7); if (truck.swamp > 0.3 && !truck.stalled && !S.saidWave) { S.saidWave = 1; say('Too fast. The river is coming over the bonnet: ease off.', 4); } if (truck.swamp < 0.05) S.saidWave = 0;
+  if (truck.stalled && !S.saidStall) { S.saidStall = 1; say(truck.depth > 1.5 ? 'Water in the snorkel. Winch out, or hold R for the support crew.' : truck.swamp > 0.45 ? 'Drowned: too much water over the bonnet. Give it a few seconds to drain, then hold W.' : 'Stalled. Hold W to restart.', 6); } if (!truck.stalled) S.saidStall = 0;
 }
 function points(t) { return Math.round(clamp(100 - Math.max(0, t.t - t.stage.par) / t.stage.par * 50 - t.pen, 10, 100)); }
 function finishTask() { const t = S.task, p = points(t); S.score[t.stage.id] = p; S.task = null; say(`${t.stage.name}: ${p} of 100, in ${mmss(t.t)}.`, 6); }
