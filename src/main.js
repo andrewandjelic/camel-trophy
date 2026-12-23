@@ -263,7 +263,7 @@ function camera(dt) {
 // ---------- tasks and points ----------
 function progress(dt) {
   if (S.lesson) return lesson(dt);
-  const st = STAGES.findIndex((q) => pos.s < q.to), q = STAGES[st]; S.far = Math.max(S.far, pos.s); if (S.task) { S.task.t += dt; const T = S.task.stage, done = T.id === 'rescue' ? S.saved && pos.s > T.from + 34 : pos.s > T.to; if (done) finishTask(); }
+  const st = STAGES.findIndex((q) => pos.s < q.to), q = STAGES[st]; S.far = Math.max(S.far, pos.s); if (S.task) { S.task.t += dt; const T = S.task.stage, done = T.id === 'rescue' ? S.saved && pos.s > T.from + 34 : pos.s > T.to; if (done) finishTask(); else if (pos.s > STAGES[STAGES.indexOf(T) + 1].from) { S.score[T.id] = 0; S.task = null; say('You left the Dutch on their side. No points for team spirit.', 6); } }      // only that one can be left open, and it would keep the escarpment from counting
   if (!S.task && q.par && pos.s > q.from && !(q.id in S.score)) { S.task = { stage: q, t: 0, pen: 0 }; }
   if (st !== S.stage) { S.stage = st; }
   const b = STAGES.find((x) => pos.s > x.from - 12 && pos.s < x.to - 8 && !S.said.has(x.id) && !(x.id in S.score)); if (b) { S.said.add(b.id); brief(b); }
