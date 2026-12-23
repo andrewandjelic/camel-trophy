@@ -75,6 +75,7 @@ async function arrays(size = 1024) {
 }
 const LAST = 5;      // the ground is the dearest thing to shade: drawn after all that stands on it, it is only worked out where it can be seen
 const EXT = 320, LOD = [5, 9.5, 17.5, 33, 1e9], AXLE = 0.76;      // EXT: rows of road drawn behind the start. LOD: up to what distance the track is drawn in squares of 5, 10, 20, 40, 80 cm
+const MID = (ND - 1) / 2;      // the column of the grid that runs down the middle of the track
 const Q = {}, VIEW = new THREE.Frustum(), MAT = new THREE.Matrix4(), BALL = new THREE.Sphere();
 const wander = (s) => 0.34 * noise(s / 13, 0.5) + 0.12 * noise(s / 4, 9.5), older = (s) => 0.9 + 0.5 * noise(s / 17, 4.4);      // where the ruts run: the same lines as in World.buildGrid
 
@@ -121,16 +122,16 @@ export class Ground {
         uniform vec3 uSun;
         #ifdef TRACK
         attribute vec4 at; uniform highp sampler2D tH, tP, tS; uniform highp sampler2DArray tN; uniform vec3 uEye; uniform vec4 uWheel[4], uTruck[5]; uniform float uWet;
-        #define HT(a, b) texelFetch(tH, ivec2(clamp(i.y+(b), 0, 160), clamp(i.x+(a), 0, int(${n})-1)), 0)
-        float hAt(vec2 g){ g = clamp(g, vec2(0.), vec2(${n}-1.01, 159.99)); ivec2 i = ivec2(g); vec2 f = g-vec2(i); return mix(mix(HT(0,0).r, HT(0,1).r, f.y), mix(HT(1,0).r, HT(1,1).r, f.y), f.x); }
+        #define HT(a, b) texelFetch(tH, ivec2(clamp(i.y+(b), 0, ${ND - 1}), clamp(i.x+(a), 0, int(${n})-1)), 0)
+        float hAt(vec2 g){ g = clamp(g, vec2(0.), vec2(${n}-1.01, ${ND - 1.01})); ivec2 i = ivec2(g); vec2 f = g-vec2(i); return mix(mix(HT(0,0).r, HT(0,1).r, f.y), mix(HT(1,0).r, HT(1,1).r, f.y), f.x); }
         #endif`)
         .replace('#include <beginnormal_vertex>', `
         #ifdef TRACK                                                          // a square of the track: where it lies comes out of the textures. Towards the edge of its zone every second line slides on to the next one, until it fits the coarser squares beyond: nothing jumps
-        vec2 g = at.xy + position.xy*at.z; float e = length(vec3((g.x-${EXT}.)*${DS}-uEye.x, (g.y-80.)*${DD}-uEye.y, uEye.z)); g -= mod(position.xy, 2.)*at.z*smoothstep(.80, .97, e/at.w); g = clamp(g, vec2(0.), vec2(${n}-1., 160.));
-        ivec2 i = ivec2(min(floor(g), vec2(${n}-2., 159.))); vec2 f = g-vec2(i); vec4 h0 = HT(0,0), h1 = HT(0,1), h2 = HT(1,0), h3 = HT(1,1); vec2 h = mix(mix(h0,h1,f.y), mix(h2,h3,f.y), f.x).rg;
+        vec2 g = at.xy + position.xy*at.z; float e = length(vec3((g.x-${EXT}.)*${DS}-uEye.x, (g.y-${MID}.)*${DD}-uEye.y, uEye.z)); g -= mod(position.xy, 2.)*at.z*smoothstep(.80, .97, e/at.w); g = clamp(g, vec2(0.), vec2(${n}-1., ${ND - 1}.));
+        ivec2 i = ivec2(min(floor(g), vec2(${n}-2., ${ND - 2}.))); vec2 f = g-vec2(i); vec4 h0 = HT(0,0), h1 = HT(0,1), h2 = HT(1,0), h3 = HT(1,1); vec2 h = mix(mix(h0,h1,f.y), mix(h2,h3,f.y), f.x).rg;
         vec2 sl = vec2(mix(mix(h2.r-HT(-1,0).r, HT(2,0).r-h0.r, f.x), mix(h3.r-HT(-1,1).r, HT(2,1).r-h1.r, f.x), f.y)/${2 * DS}, mix(mix(h1.r-HT(0,-1).r, HT(0,2).r-h0.r, f.y), mix(h3.r-HT(1,-1).r, HT(1,2).r-h2.r, f.y), f.x)/${2 * DD});
         vec4 p = mix(texelFetch(tP, ivec2(0,i.x), 0), texelFetch(tP, ivec2(0,i.x+1), 0), f.x), k0 = texelFetch(tP, ivec2(1,i.x), 0), k1 = texelFetch(tP, ivec2(1,i.x+1), 0);
-        vS = vec2((g.x-${EXT}.)*${DS}, (g.y-80.)*${DD}); vT = p.zw; vD = textureLod(tS, vec2((g.y+.5)/161., (g.x+.5)/${n}), 0.); vD.z = vD.z*2.-1.;
+        vS = vec2((g.x-${EXT}.)*${DS}, (g.y-${MID}.)*${DD}); vT = p.zw; vD = textureLod(tS, vec2((g.y+.5)/${ND}., (g.x+.5)/${n}), 0.); vD.z = vD.z*2.-1.;
         vR = mix(k0, k1, f.x); vR.zw *= step(abs(k1.xy-k0.xy), vec2(.3)); vR.xy = vS.y - vR.xy;
         float ax = min(abs(vR.x), abs(vR.y)), kr = abs(vR.x) < abs(vR.y) ? vR.z : vR.w, near = (1.-smoothstep(6.5, 11., e))*vD.w, y = h.r, foot = 0.;
         for (int q = 0; q < 4; q++) { vec2 a = abs(vS-uWheel[q].xy); float r = length(max(a-vec2(.12,.07), 0.)); foot = max(foot, uWheel[q].z*(1.-smoothstep(.02,.24,r))); y += uWheel[q].w*smoothstep(.02,.10,r)*(1.-smoothstep(.12,.30,r)); }      // mud a sunk wheel has squeezed up round itself
@@ -224,7 +225,7 @@ export class Ground {
     for (let l = 1; l <= EXT; l++) {
       const i = EXT - l, m = l * DS; th += smooth(3, 14, m) / 36 * DS; const tx = a.tx * Math.cos(th) - a.tz * Math.sin(th), tz = a.tz * Math.cos(th) + a.tx * Math.sin(th); x -= tx * DS; z -= tz * DS; X.px[i] = x; X.pz[i] = z; X.tx[i] = tx; X.tz[i] = tz;
       y += clamp((w.demAt(x, z) - y) * 0.06, -0.12, lerp(0.02, 0.17, smooth(0, 9, m))) * DS; const hw = lerp(4.4, 3, smooth(0, 25, m)), k = l * ND, on = smooth(0, 7, m);
-      for (let j = 0; j < ND; j++) { const d = (j - 80) * DD, ad = Math.abs(d), land = w.demAt(x + tz * d, z - tx * d) + 0.25 * noise((x + tz * d) * 0.6, (z - tx * d) * 0.6) * smooth(3, 6, ad), t = smooth(hw, hw + clamp(Math.abs(land - y) * 1.1 + 1, 1.5, 5.5), ad); X.h[i * ND + j] = lerp(w.h[j] - w.py[0] + y, lerp(y + clamp(w.h[k + j] - w.py[l], -0.3, 0.3), land, t), on); }
+      for (let j = 0; j < ND; j++) { const d = (j - MID) * DD, ad = Math.abs(d), land = w.demAt(x + tz * d, z - tx * d) + 0.25 * noise((x + tz * d) * 0.6, (z - tx * d) * 0.6) * smooth(3, 6, ad), t = smooth(hw, hw + clamp(Math.abs(land - y) * 1.1 + 1, 1.5, 5.5), ad); X.h[i * ND + j] = lerp(w.h[j] - w.py[0] + y, lerp(y + clamp(w.h[k + j] - w.py[l], -0.3, 0.3), land, t), on); }
     }
   }
   track() {
@@ -241,18 +242,18 @@ export class Ground {
   pools() {
     const w = this.w, W = new Float32Array(w.h.length), n = w.ns, h = w.h; for (let k = 0; k < W.length; k++) W[k] = h[k] - 0.2;
     [[AXLE, 0], [-AXLE, 0], [AXLE, 1], [-AXLE, 1]].forEach(([c, old], q) => {
-      const col = (i) => (c + wander(i * DS) + old * older(i * DS)) / DD + 80, low = new Float32Array(n); for (let i = 0; i < n; i++) { const j = Math.round(col(i)); let v = 1e9; for (let b = -2; b <= 2; b++) v = Math.min(v, h[i * ND + j + b]); low[i] = v; }
+      const col = (i) => (c + wander(i * DS) + old * older(i * DS)) / DD + MID, low = new Float32Array(n); for (let i = 0; i < n; i++) { const j = Math.round(col(i)); let v = 1e9; for (let b = -2; b <= 2; b++) v = Math.min(v, h[i * ND + j + b]); low[i] = v; }
       for (let i = 9; i < n - 9; i++) { let m = 0; for (let b = -9; b <= 9; b++) m += low[i + b] / 19; const s = i * DS, g = Math.abs(w.py[i + 6] - w.py[i - 6]) / (12 * DS), L = m + lerp(-0.07, 0.075, smooth(-0.35, 0.45, noise(s / 2.9, q * 7 + 0.5) + 0.35 * noise(s / 1.1, q * 5 + 40))) - 0.02 * old - 0.045 * (1 - smooth(100, 165, s)) - 0.7 * Math.max(0, g - 0.125), c0 = col(i), j0 = Math.round(c0); for (let j = j0 - 7; j <= j0 + 7; j++) W[i * ND + j] = Math.max(W[i * ND + j], L - 0.11 * smooth(1.5, 7, Math.abs(j - c0)) + 0.02 * noise(s / 0.7, j * DD / 0.5 + q * 9)); }
     });
-    for (let i = Math.round(348 / DS); i < 406 / DS; i++) for (let j = 52; j <= 108; j++) { let m = 0; for (let a = -5; a <= 5; a++) for (let b = -4; b <= 4; b++) m += h[(i + a) * ND + j + b] / 99; const s = i * DS, d = (j - 80) * DD; W[i * ND + j] = Math.max(W[i * ND + j], m - 0.25 * (1 - smooth(348, 358, s) * (1 - smooth(396, 406, s))) - 0.2 * smooth(3, 4.4, Math.abs(d)) + 0.05 * noise(s / 2.3, d / 1.5) - 0.035); }
+    for (let i = Math.round(348 / DS); i < 406 / DS; i++) for (let j = MID - 28; j <= MID + 28; j++) { let m = 0; for (let a = -5; a <= 5; a++) for (let b = -4; b <= 4; b++) m += h[(i + a) * ND + j + b] / 99; const s = i * DS, d = (j - MID) * DD; W[i * ND + j] = Math.max(W[i * ND + j], m - 0.25 * (1 - smooth(348, 358, s) * (1 - smooth(396, 406, s))) - 0.2 * smooth(3, 4.4, Math.abs(d)) + 0.05 * noise(s / 2.3, d / 1.5) - 0.035); }
     return W;
   }
   /** One row of the textures, from what the world says now. */
   row(i) {
     const w = this.w, H = this.H, S = this.S, r = i - EXT, X = this.ex; let k = i * ND;
-    if (r < 0) { const l = -r, m = l * DS, hw = lerp(4.6, 3, smooth(0, 25, m)); for (let j = 0; j < ND; j++, k++) { const y = X.h[k], ad = Math.abs((j - 80) * DD); H[2 * k] = y; H[2 * k + 1] = y - 0.2; S[4 * k] = w.churn[l * ND + j] * 235 + 20; S[4 * k + 1] = 20; S[4 * k + 2] = 128; S[4 * k + 3] = (1 - smooth(hw + 0.1, hw + 1.5, ad)) * (1 - smooth(46, 60, m)) * 255; } return; }
+    if (r < 0) { const l = -r, m = l * DS, hw = lerp(4.6, 3, smooth(0, 25, m)); for (let j = 0; j < ND; j++, k++) { const y = X.h[k], ad = Math.abs((j - MID) * DD); H[2 * k] = y; H[2 * k + 1] = y - 0.2; S[4 * k] = w.churn[l * ND + j] * 235 + 20; S[4 * k + 1] = 20; S[4 * k + 2] = 128; S[4 * k + 3] = (1 - smooth(hw + 0.1, hw + 1.5, ad)) * (1 - smooth(46, 60, m)) * 255; } return; }
     const s = r * DS, wide = Math.max(1 - smooth(110, 165, s), smooth(1282, 1296, s)), hw = lerp(2.7, 4.6, wide) + 0.35 * noise(s / 9, 3.1);
-    for (let j = 0, q = r * ND; j < ND; j++, k++, q++) { const y = w.h[q], hol = (w.h[q - Math.min(j, 4)] + w.h[q + Math.min(ND - 1 - j, 4)]) / 2 - y; H[2 * k] = y; H[2 * k + 1] = this.level[q]; S[4 * k] = w.churn[q] * 255; S[4 * k + 1] = Math.min(255, w.soft[q] * 510); S[4 * k + 2] = clamp(hol * 2.5 + 0.5, 0, 1) * 255; S[4 * k + 3] = (1 - smooth(hw + 0.1, hw + 1.5, Math.abs((j - 80) * DD))) * 255; }
+    for (let j = 0, q = r * ND; j < ND; j++, k++, q++) { const y = w.h[q], hol = (w.h[q - Math.min(j, 4)] + w.h[q + Math.min(ND - 1 - j, 4)]) / 2 - y; H[2 * k] = y; H[2 * k + 1] = this.level[q]; S[4 * k] = w.churn[q] * 255; S[4 * k + 1] = Math.min(255, w.soft[q] * 510); S[4 * k + 2] = clamp(hol * 2.5 + 0.5, 0, 1) * 255; S[4 * k + 3] = (1 - smooth(hw + 0.1, hw + 1.5, Math.abs((j - MID) * DD))) * 255; }
   }
   /** Of the wheel tracks across a row the two last ones are kept, the right one first, so the print follows the tyre and not the squares of the grid. deep: 1 in mud, less on hard ground. */
   mark(s, d, deep = 1) {
@@ -272,11 +273,11 @@ export class Ground {
     // which squares to draw, and how fine: by their distance from the camera, whichever way it looks
     w.locate(eye.x, eye.z, Q); const d = Q.far ? 0 : Q.d, up = Math.max(0.3, eye.y - w.height(eye.x, eye.z)), c = this.cam, F = c && c.position === eye, A = this.at.array, P = this.P; this.U.uEye.value.set(s, d, up); if (F) VIEW.setFromProjectionMatrix(MAT.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); let n = 0; far = Math.min(170, far + 12);
     const put = (l, i, j) => {
-      const q = 2 ** (l - 2), z = 16 * q, a = z / 2 * DS, b = z / 2 * DD; if (j >= ND - 1 || j + z <= 0 || i >= this.rows - 1 || i + z <= 0) return; const ms = (i + z / 2 - EXT) * DS, md = (j + z / 2 - 80) * DD, e = Math.hypot(Math.max(0, Math.abs(ms - s) - a), Math.max(0, Math.abs(md - d) - b), up); if (e > far) return;
+      const q = 2 ** (l - 2), z = 16 * q, a = z / 2 * DS, b = z / 2 * DD; if (j >= ND - 1 || j + z <= 0 || i >= this.rows - 1 || i + z <= 0) return; const ms = (i + z / 2 - EXT) * DS, md = (j + z / 2 - MID) * DD, e = Math.hypot(Math.max(0, Math.abs(ms - s) - a), Math.max(0, Math.abs(md - d) - b), up); if (e > far) return;
       if (F) { const r = clamp(Math.round(i + z / 2), 0, this.rows - 1); BALL.center.set(P[r * 8] + P[r * 8 + 3] * md, H[2 * (r * ND + clamp(Math.round(j + z / 2), 0, ND - 1))], P[r * 8 + 1] - P[r * 8 + 2] * md); BALL.radius = Math.hypot(a, b) + 0.3 + z * 0.06; if (!VIEW.intersectsSphere(BALL)) return; }
       if (l && e < LOD[l - 1]) { const k = z / 2; put(l - 1, i, j); put(l - 1, i + k, j); put(l - 1, i, j + k); put(l - 1, i + k, j + k); } else if (n < 1200) { A[4 * n] = i; A[4 * n + 1] = j; A[4 * n + 2] = q; A[4 * n++ + 3] = LOD[l]; }
     };
-    for (let i = Math.floor(((s - far) / DS + EXT) / 64) * 64; i < (s + far) / DS + EXT; i += 64) for (const j of [-16, 48, 112]) put(4, i, j);
+    for (let i = Math.floor(((s - far) / DS + EXT) / 64) * 64; i < (s + far) / DS + EXT; i += 64) for (let j = MID % 64 - 32; j < ND - 1; j += 64) put(4, i, j);
     this.chunks.get(0).geometry.instanceCount = n; this.at.clearUpdateRanges(); this.at.addUpdateRange(0, n * 4); this.at.needsUpdate = true;
   }
 
@@ -305,8 +306,8 @@ export class Ground {
     const w = this.w, S = 4, T = 24, q = {}, X = this.ex, nx = Math.floor(w.gw * w.cell / S), nz = Math.floor(w.gh * w.cell / S), H = new Float32Array((nx + 1) * (nz + 1));
     for (let b = 0; b <= nz; b++) for (let a = 0; a <= nx; a++) {
       const x = w.gx0 + a * S, z = w.gz0 + b * S, k = b * (nx + 1) + a; w.locate(x, z, q);
-      if (q.far) { let i = 0, e = 1e9; if (Math.hypot(x - w.px[0], z - w.pz[0]) < 90) for (let p = 0; p < EXT; p += 3) { const c = Math.hypot(X.px[p] - x, X.pz[p] - z); if (c < e) { e = c; i = p; } } H[k] = e < HALF ? X.h[i * ND + clamp(Math.round(((x - X.px[i]) * X.tz[i] - (z - X.pz[i]) * X.tx[i]) / DD) + 80, 0, ND - 1)] - (e < 12 ? 2.6 : 0) : w.demAt(x, z); continue; }      // beside the road behind the start
-      const d = Math.abs(q.d); H[k] = (d < HALF ? w.gridH(q.s, clamp(q.d, -12.5, 12.5)) : w.shape(q.s, q.d, x, z)) - (d < 12 ? 2.6 : 0); }
+      if (q.far) { let i = 0, e = 1e9; if (Math.hypot(x - w.px[0], z - w.pz[0]) < 90) for (let p = 0; p < EXT; p += 3) { const c = Math.hypot(X.px[p] - x, X.pz[p] - z); if (c < e) { e = c; i = p; } } H[k] = e < HALF ? X.h[i * ND + clamp(Math.round(((x - X.px[i]) * X.tz[i] - (z - X.pz[i]) * X.tx[i]) / DD) + MID, 0, ND - 1)] - (e < HALF - 0.8 ? 2.6 : 0) : w.demAt(x, z); continue; }      // beside the road behind the start
+      const d = Math.abs(q.d); H[k] = (d < HALF ? w.gridH(q.s, clamp(q.d, 0.3 - HALF, HALF - 0.3)) : w.shape(q.s, q.d, x, z)) - (d < HALF - 0.8 ? 2.6 : 0); }
     this.box = [w.gx0, w.gz0, w.gx0 + nx * S, w.gz0 + nz * S]; this.tiles = [];
     for (let tb = 0; tb < nz; tb += T) for (let ta = 0; ta < nx; ta += T) {
       const W = Math.min(T, nx - ta), B = Math.min(T, nz - tb), P = [], N = [], I = [];
