@@ -41,14 +41,15 @@ export function gamepad({ mode, as, code, press, release, nudge, turn, zoom, asi
   };
   const up = (b) => { if (dir === b) dir = null; const k = held[b]; delete held[b]; if (k && !Object.values(held).includes(k)) release(k); };
   setInterval(() => {
-    const p = pad(); if (!p) return; const v = (b) => p.buttons[b]?.value || +!!p.buttons[b]?.pressed || 0, [x, y, X, Y] = [0, 1, 2, 3].map((i) => p.axes[i] || 0), m = mode(), menu = !!panel(), now = performance.now();
+    const p = pad(); if (!p) { was.forEach((d, b) => { if (d) { was[b] = false; up(b); } }); if (away) aside(away = false); return; }      // unplugged or asleep: nothing is held any more
+    const v = (b) => p.buttons[b]?.value || +!!p.buttons[b]?.pressed || 0, [x, y, X, Y] = [0, 1, 2, 3].map((i) => p.axes[i] || 0), m = mode(), menu = !!panel(), now = performance.now();
     // in the menus the left stick does what the D-pad does
     const lean = menu && Math.hypot(x, y) > 0.55 ? (Math.abs(x) > Math.abs(y) ? (x < 0 ? 14 : 15) : y < 0 ? 12 : 13) : -1;
     for (let b = 0; b < 16; b++) { const d = v(b) > 0.4 || b === lean; if (d !== !!was[b]) { was[b] = d; (d ? down : up)(b); } }
     if (dir !== null && now > again) { again = now + 110; step(dir); }
     if (Math.hypot(x, y) > 0.4 || Math.hypot(X, Y) > 0.4 || v(6) > 0.4 || v(7) > 0.4) used();
     if (m === 'drive') { if (v(7) > 0.1) hit('KeyW'); if (v(6) > 0.1) hit('KeyS'); if (Math.abs(x) > 0.25) hit(x < 0 ? 'KeyA' : 'KeyD'); }
-    const look = Math.hypot(X, Y) > 0.12, near = m === 'pause' ? v(7) - v(6) : 0; if (look) turn(X * 9, Y * 6); if (Math.abs(near) > 0.1) zoom(-0.03 * near);
+    const far = Math.hypot(X, Y), look = far > 0.2, near = m === 'pause' ? v(7) - v(6) : 0; if (look) { const k = (far - 0.2) / 0.8 / far; turn(X * 9 * k, Y * 6 * k); } if (Math.abs(near) > 0.1) zoom(-0.03 * near);
     if (m === 'pause' && (look || Math.abs(near) > 0.1) !== away) aside(away = !away); else if (m !== 'pause') away = false;
   }, 16);
 }

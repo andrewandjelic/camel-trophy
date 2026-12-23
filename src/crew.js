@@ -242,7 +242,7 @@ export class Figure {
     const feet = [0, 1].map((s) => { const i = FOOT + s * 8, flat = euler(P[i + 3], P[i + 4], P[i + 5]), base = rel(i), F = { rho: P[i + 6], toe: P[i + 7], flat }; F.put = (rho) => { const c = rho > 0 ? SOLE.heel : [s ? -SOLE.ball[0] : SOLE.ball[0], SOLE.ball[1], SOLE.ball[2]], R = by(flat, turn([1, 0, 0], -rho)); F.rho = rho; F.R = R; F.ankle = add(add(base, go(flat, c)), go(R, sub(SOLE.ankle, c))); }; F.put(F.rho); return F; });
     let low = 0; const hip = (s) => add(hips, go(pel, sub(J('thigh', s), JOINT.hips)));
     feet.forEach((F, s) => { const h = hip(s), want = F.rho; for (let k = 0; k < 14 && F.rho < 0.02 && F.rho > -1.1 && len(sub(F.ankle, h)) > REACH[0]; k++) F.put(F.rho - 0.045); if (F.rho < want) F.toe += want - F.rho; const d = sub(F.ankle, h), r2 = REACH[0] ** 2 - d[0] ** 2 - d[2] ** 2, y = r2 > 0 ? Math.sqrt(r2) : 0.05; low = Math.max(low, h[1] - F.ankle[1] - y); });
-    hips[1] -= low; A.low = low;
+    hips[1] -= low; A.low = low; feet.forEach((F, s) => { const h = hip(s), d = sub(F.ankle, h), l = len(d); if (l > REACH[0]) F.ankle = add(h, d, REACH[0] / l); });      // still too far off, as in a fall or when he turns back at a run: then the foot comes along
     bone('hips', pel, hips); const w = add(hips, go(pel, sub(JOINT.waist, JOINT.hips))); bone('waist', waist, w); const c = add(w, go(waist, sub(JOINT.chest, JOINT.waist))); bone('chest', chest, c);
     const nk = add(c, go(chest, sub(JOINT.neck, JOINT.chest))), nR = half(chest, head, 0.45); bone('neck', nR, nk); bone('head', head, add(nk, go(nR, sub(JOINT.head, JOINT.neck))));
     for (const s of [0, 1]) {
@@ -381,7 +381,7 @@ export class Crew {
   /** Sets off for a place {x, z, yaw, wide, split}: every step from here to there is laid out, the last two land in the stance the work needs. */
   go(G, { v = 3, way } = {}) {
     if (this.walk) this.m.foot = [0, 1].map((s) => this.here(s));      // on his way already: the new way starts from where his feet are now, not from where he last stood still
-    const m = this.m, t0 = this.t, W0 = this.walk, air = W0 ? W0.steps.filter((q) => q.t > t0 && q.t0 <= t0) : [], v0 = W0 ? W0.speed : 0, P = way || this.web([[m.x, m.z], [G.x, G.z]]).way(0, 1), path = new Path(v0 > 0.5 ? [P[0], [m.x + Math.sin(W0.dir) * 0.3, m.z + Math.cos(W0.dir) * 0.3], ...P.slice(1)] : P), D = path.L, free = smooth(0.45, 1.1, D), way1 = [m.yaw]; for (let s = 0; s <= D; s += 0.1) way1.push(way1.at(-1) + wrap(path.yaw(s) - way1.at(-1)));
+    const m = this.m, t0 = this.t, W0 = this.walk, air = W0 ? W0.steps.filter((q) => q.t > t0 && q.t0 <= t0) : [], v0 = W0 ? W0.speed : 0, P = way || this.web([[m.x, m.z], [G.x, G.z]]).way(0, 1), L0 = Math.max(0.3, air.length ? W0.S(air.at(-1).t) - W0.S(t0) : 0), path = new Path(v0 > 0.5 ? [P[0], [m.x + Math.sin(W0.dir) * L0, m.z + Math.cos(W0.dir) * L0], ...P.slice(1)] : P), D = path.L, free = smooth(0.45, 1.1, D), way1 = [m.yaw]; for (let s = 0; s <= D; s += 0.1) way1.push(way1.at(-1) + wrap(path.yaw(s) - way1.at(-1)));
     // which way he faces as he goes, and from where on he turns to the work
     const ahead = (s) => lerp(m.yaw, way1[Math.min(way1.length - 1, 1 + Math.round(s * 10))], free), last = ahead(D) + wrap(G.yaw - ahead(D)), turn = Math.min(D * 0.6, 0.9 + 0.45 * Math.max(0, Math.abs(last - ahead(D)) - 1)), F = this.stance({ ...G, yaw: last }), steps = [...air], N = [[t0, 0]], Y = [[t0, m.yaw]], from = [0, 1].map((s) => { const q = air.findLast((k) => k.f === s) || this.here(s); return { ...q, yaw: m.yaw + wrap(q.yaw - m.yaw) }; });
     let t = t0 + (W0 ? 0 : 0.04), S = 0, f, n = 0, turned = m.yaw, dash = 2.35;
@@ -550,7 +550,8 @@ export class Crew {
     for (const q of [0.25, 0.6, -0.1, 0.95, -0.45, 1.3]) {                       // straight away from her and a little to the front, and between the trees
       const b = a - e * q, L = after ? 7.5 : 3.2, u = Math.sin(b), w = Math.cos(b), hit = this.world.near2.filter((t) => { const s = clamp((t.x - m.x) * u + (t.z - m.z) * w, 0, L); return Math.hypot(t.x - m.x - u * s, t.z - m.z - w * s) < t.r + 0.4; }).length; if (hit < best) { best = hit; G = { x: m.x + u * L, z: m.z + w * L, yaw: m.yaw + wrap(b + PI - m.yaw) }; }
     }
-    this.go(G, { v: after ? 6.5 : 4, way: [[m.x, m.z], [G.x, G.z]] }); this.stride(); this.fill(); this.was.set(this.row);
+    this.go(G, { v: after ? 6.5 : 4, way: [[m.x, m.z], [G.x, G.z]] }); for (const s of [0, 1]) { const q = this.walk.steps.find((k) => k.f === s && k.t > this.t); if (q) q.t0 = Math.min(q.t0, this.t); } this.stride();      // both boots leave her at once
+    this.fill(); this.was.set(this.row);
     this.jobs = [function* () { yield* this.till(); yield* this.wait(1.5); yield* this.home(); }.call(this)];
   }
   /** What the truck feels of him: how much of him she carries yet, how far out he leans, and whether he rocks her. More tilt, and he leans further out; close to a tree he stands up against her. */
@@ -771,7 +772,7 @@ export class Crew {
   }
   /** Puts him, his door and what he carries where the numbers say. */
   draw() {
-    const P = this.show, { fig, truck, fx, S } = this, tank = truck.track, sits = this.out[SEAT] >= 1, on = !sits || (tank && truck.up > 0.5 && !(S.cam === 2 && (S.mode === 'drive' || (S.mode === 'pause' && !S.orbit)))), e = V(); P.set(this.out); if (tank && sits && on) this.ride(P, 1); fig.mesh.visible = on; this.gate.rotation.y = 1.19 * ajar(P[SEAT]); this.sash.visible = on && P[STROP] < 0; this.iron.visible = on && P[HOOK + 3] > 0;
+    const P = this.show, { fig, truck, fx, S } = this, tank = !!truck.track, sits = this.out[SEAT] >= 1, on = !sits || (tank && truck.up > 0.5 && !(S.cam === 2 && (S.mode === 'drive' || (S.mode === 'pause' && !S.orbit)))), e = V(); P.set(this.out); if (tank && sits && on) this.ride(P, 1); fig.mesh.visible = on; this.model.seat(sits, S.mode !== 'foot' && S.back !== 'foot'); this.gate.rotation.y = 1.19 * ajar(P[SEAT]); this.sash.visible = on && P[STROP] < 0; this.iron.visible = on && P[HOOK + 3] > 0;
     if (truck.lineSet?.target.truck) this.rope(truck.anchor(), Math.max(0, truck.winch.out - truck.lineLen()), truck.winch.tension);
     this.strand.visible = false; this.planks.forEach((m, i) => { m.visible = on && P[PLANK + i * 10 + 9] > 0.5; }); if (!on) return;
     if (this.rows && !sits) this.drift(P); if (tank && P[SEAT] > 0.5) this.turned(P); if (P[PERCH] > 0) this.cling(P, P[PERCH], P[FLANK]);

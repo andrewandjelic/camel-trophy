@@ -36,7 +36,7 @@ section can be practised on its own from the menu.
 | | |
 |---|---|
 | **1. The ruts** | The trucks ahead have cut the clay knee deep. Keep a wheel up on the ridges, or the axles hang up on the middle. |
-| **2. The bog** | Fifty metres that get deeper and thinner all the way. Speed takes you further in, not through. Then the cable goes to a tree. |
+| **2. The bog** | Forty metres that get deeper and thinner all the way. Speed takes you further in, not through. Then the cable goes to a tree. |
 | **3. The log bridge** | Four round trunks over a five-metre gully, with gaps a wheel drops straight through. Carry poles and lash them across first. |
 | **4. The side slope** | Six gates across a bank that wants to roll you. Your co-driver can hang out on the high side. |
 | **5. The river** | Walk it first if you want to know the depth. The current pushes you downstream, and if you charge in, the wave goes over the bonnet and into the engine. |
@@ -81,7 +81,7 @@ The keys also stay on screen while you drive; `Tab` hides them.
 | `Tab` | Show or hide the keys on screen |
 
 **Gamepad.** Press any button on it, and the game shows its controls instead of the keys. The triggers drive and
-brake, the left stick steers, and everything can be done with it, menus and lessons included.
+brake, the left stick steers, and everything except changing gear by hand can be done with it, menus and lessons included.
 
 **Steam Deck.** It plays in the Deck's browser. To make its sticks and triggers a gamepad: in Desktop Mode hold the ≡
 button for about two seconds; in Gaming Mode press STEAM and choose the template "Gamepad with Mouse Trackpad" under

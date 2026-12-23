@@ -38,7 +38,8 @@ export class Loose {
 
   /** calm: how long ago the last part came off. */
   step(dt, T) {
-    this.calm += dt; for (const b of this.list) {
+    this.calm += dt; const hole = this.w.shot; this.w.shot = null; for (const b of this.list) {
+      if (b.still && hole && Math.hypot(b.p[0] - hole[0], b.p[2] - hole[1]) < 2.2) { b.still = false; b.rest = 0; }      // a shell has dug the ground away under it
       if (b.still) { if (Math.abs(b.p[0] - T.p[0]) > 3.6 || Math.abs(b.p[2] - T.p[2]) > 3.6 || Math.hypot(...T.v) < 0.15 || !this.touched(b, T)) continue; b.still = false; b.rest = 0; }
       const n = Math.max(1, Math.round(dt / STEP)); b.mute -= dt; for (let i = 0; i < n && !b.still; i++) this.move(b, dt / n, T);
       const [x, y, z, w] = b.q, [cx, cy, cz] = b.c, tx = 2 * (y * cz - z * cy), ty = 2 * (z * cx - x * cz), tz = 2 * (x * cy - y * cx); b.o.quaternion.set(x, y, z, w); b.o.position.set(b.p[0] - (cx + w * tx + y * tz - z * ty), b.p[1] - (cy + w * ty + z * tx - x * tz), b.p[2] - (cz + w * tz + x * ty - y * tx));

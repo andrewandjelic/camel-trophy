@@ -272,6 +272,9 @@ export function materials(team, kind = '110') {
 
 const LAMPS = ['lens', 'spot', 'clear', 'amber', 'red', 'fog', 'back'], LIGHTS = ['roof lamp', 'driving lamp', 'spot lamp'];
 /** The whole truck as a scene object. update(truck) puts every part where the physics says it is. */
+/** The same corners, but only these triangles. */
+const share = (g, I) => { const n = new THREE.BufferGeometry(); for (const k in g.attributes) n.setAttribute(k, g.attributes[k]); n.setIndex(new THREE.BufferAttribute(new Uint32Array(I), 1)); n.boundingSphere = g.boundingSphere; return n; };
+
 export class Defender {
   constructor(team = 'USA', kind = '110') { this.make(team, kind); }
   make(team, kind) {
@@ -287,7 +290,7 @@ export class Defender {
   }
   /** Takes parts off, by their numbers in pieces: an object for each, still in the truck's own coordinates (y from the ground). The trucks of one kind share their geometry, so this one gets lists of triangles of its own first. */
   shed(ids) {
-    const out = new Map(ids.map((i) => [i + 1, new THREE.Group()])), share = (g, I) => { const n = new THREE.BufferGeometry(); for (const k in g.attributes) n.setAttribute(k, g.attributes[k]); n.setIndex(new THREE.BufferAttribute(new Uint32Array(I), 1)); n.boundingSphere = g.boundingSphere; return n; }, L = [];
+    const out = new Map(ids.map((i) => [i + 1, new THREE.Group()])), L = [];
     this.shell.traverse((q) => { if (q.isMesh && OWNER.has(q.geometry.attributes.position)) L.push(q); }); for (const i of ids) this.pieces[i].gone = true;
     for (const q of L) {
       const who = OWNER.get(q.geometry.attributes.position), was = q.geometry.index.array, T = new Map(); for (let j = 0; j < was.length; j += 3) { const n = who[was[j]]; if (n && out.has(n) && was[j] !== was[j + 1]) (T.get(n) || T.set(n, []).get(n)).push(j); } if (!T.size) continue;
@@ -296,6 +299,15 @@ export class Defender {
       q.geometry.index.needsUpdate = true;
     }
     return ids.map((i) => out.get(i + 1));
+  }
+  /** Where the sand ladders lie flat on her flanks, a flank that crumples pushes them out. */
+  press() {
+    this.bent = this.dents.n; this.ladders.forEach((l, i) => { const s = i & 1 ? 1 : -1, p = l.position, x = (l.userData.x ??= p.x); let out = 0; for (let z = -0.70; z < 0.71; z += 0.10) for (const y of [-0.15, -0.05, 0.05, 0.15]) out = Math.max(out, this.dents.bulge(x - s * 0.04, p.y + y + this.S.cg, p.z + z, s)); p.x = x + s * out; });
+  }
+  /** Who sits behind the glass. Whoever is outside is not in his seat as well. */
+  seat(mate, driver) {
+    const q = (this.sitters ??= this.shell.children.find((c) => c.name === 'crew') || 0), n = mate + 2 * driver; if (!q || (q.userData.n ?? 3) === n) return; q.userData.n = n;
+    const G = (q.userData.sit ||= [, , , q.geometry]), g = G[3], x = g.attributes.position, I = g.index.array; q.geometry = (G[n] ||= share(g, I.filter((v, i) => (x.getX(I[i - i % 3]) < 0 ? mate : driver))));
   }
   /** Every part back in its place, its lashings not quite as tight as last time. */
   whole() { this.shell?.traverse((q) => { if (q.userData.all) { q.geometry.index.array.set(q.userData.all); q.geometry.index.needsUpdate = true; } }); for (const p of this.pieces) { p.gone = false; p.rest = 0; p.worn = 0.22 * Math.random(); } }
@@ -307,7 +319,7 @@ export class Defender {
   muddy(t) { const U = this.U; U.mud.value = t.mud; U.fresh.value = t.fresh || 0; U.plank.value = Math.max(t.caked || 0, t.mud * Math.min(1, Math.max(0, 2 * (1.75 - this.S.rack[0])))); }
   update(t, wet = 0.3) {
     this.root.position.set(t.p[0], t.p[1], t.p[2]); this.root.quaternion.set(...t.q); this.muddy(t); this.m.dirt.opacity = Math.min(0.9, 0.12 + t.mud * 1.1); this.U.wet.value = Math.max(wet, Math.min(0.9, (t.depth || 0) * 3));
-    if (t.mended) { this.dents.clear(); this.whole(); t.mended = false; } for (const q of t.marks) { q[1] += this.S.cg; this.dents.add(q); } t.marks.length = 0;
+    if (t.mended) { this.dents.clear(); this.whole(); t.mended = false; } for (const q of t.marks) { q[1] += this.S.cg; this.dents.add(q); } t.marks.length = 0; if (this.S.rack[0] < 1.75 && this.dents.n !== (this.bent || 0)) this.press();
     const Q = this.S, y0 = Q.R - Q.cg;
     t.axle.forEach((a, i) => { this.axles[i].position.set(0, y0 + a.y, a.z); this.axles[i].rotation.z = a.a; });
     this.wheels.forEach((o, i) => { const w = t.wheel[i], a = t.axle[i >> 1], s = w.side * Q.track / 2; o.pivot.position.set(s * Math.cos(a.a), y0 + a.y + s * Math.sin(a.a), a.z); o.pivot.rotation.set(0, w.steer || 0, a.a, 'ZYX'); o.spin.rotation.x = w.rot;

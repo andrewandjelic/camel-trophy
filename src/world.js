@@ -269,6 +269,8 @@ export class World {
     return out;
   }
 
+  /** How high the floor of the bridge is at (s, d): poles lashed across the logs, one bay at a time. -1e9 where there is none (yet). */
+  deck(s, d) { const b = this.bridge, k = (s - b.s0) / (b.s1 - b.s0); return k > 0 && k < 1 && Math.floor(k * 6) < b.laid && Math.abs(d) < 1.55 ? lerp(b.y0, b.y1, k) + b.r + 0.07 : -1e9; }
   /** What a wheel or a skid plate finds under it. y is the height of its lowest point: a deck only counts from above. */
   ground(x, z, y, o) {
     const q = this.locate(x, z, TMP), s = q.s, d = q.d;
@@ -283,10 +285,7 @@ export class World {
       o.nx = -(hs * tx + hd * tz); o.nz = -(hs * tz - hd * tx);
       const b = this.bridge;
       if (s > b.s0 && s < b.s1) {
-        const top = lerp(b.y0, b.y1, (s - b.s0) / (b.s1 - b.s0)) + b.r, st = (b.y1 - b.y0) / (b.s1 - b.s0); let deck = -1e9;      // the bare logs: see logs()
-        if (b.laid && Math.abs(d) < 1.55) {                                // ladders lashed across the logs, one bay at a time
-          const bay = Math.floor((s - b.s0) / (b.s1 - b.s0) * 6); if (bay < b.laid) { deck = top + 0.07; o.fixed = true; }
-        }
+        const st = (b.y1 - b.y0) / (b.s1 - b.s0), deck = this.deck(s, d); if (deck > -1e8) o.fixed = true;      // the bare logs: see logs()
         if (deck > o.h && y > deck - 0.15) { o.h = deck; o.soft = 0; o.deck = 2; o.slick = 0.1; o.nx = -st * tx; o.nz = -st * tz; }
       }
     }
@@ -301,11 +300,10 @@ export class World {
     return o;
   }
 
-  /** A tyre presses the mud down by `press` metres and slings `dig` metres out from under itself, over its footprint. */
   /** A sand ladder is laid down: m.y are its two ends. They lie on the mud, or on the soup that stands over it, where one can see them, until a wheel presses them down. The end with a wheel right behind it is shoved in under the tyre, so that it makes a ramp. */
   lay(m, wheels = [], R = 0.405) {
     m.top = []; m.mud = []; m.y = [-0.7, 0.7].map((a, i) => {
-      const x = m.x + m.fx * a, z = m.z + m.fz * a, q = this.locate(x, z, {}), out = q.far || Math.abs(q.d) > HALF - 0.4, h = m.top[i] = this.height(x, z) + 0.045, mud = m.mud[i] = out ? 0.05 : this.bil(this.soft, q.s, q.d); let y = this.pool && !out ? Math.max(h, this.bil(this.pool, q.s, q.d) + 0.02 * this.wet + 0.05) : h;
+      const x = m.x + m.fx * a, z = m.z + m.fz * a, q = this.locate(x, z, {}), out = q.far || Math.abs(q.d) > HALF - 0.4, deck = out ? -1e9 : this.deck(q.s, q.d), h = m.top[i] = Math.max(this.height(x, z), deck) + 0.045, mud = m.mud[i] = deck > -1e8 ? 0 : out ? 0.05 : this.bil(this.soft, q.s, q.d); let y = this.pool && !out ? Math.max(h, this.bil(this.pool, q.s, q.d) + 0.02 * this.wet + 0.05) : h;
       for (const W of wheels) if (Math.hypot(W.c[0] - x, W.c[2] - z) < 0.6) y = Math.min(y, W.c[1] - R + 0.05); return Math.max(y, h - mud - 0.03);
     }); return m;
   }
@@ -319,10 +317,11 @@ export class World {
   /** N newtons stand on a ladder, a metres along it: each end goes down until the mud under it carries its share, and stays there. */
   press(m, a, N, dt) {
     for (const i of [0, 1]) {
-      const F = N * clamp(0.5 + (i ? a : -a) / 1.4, 0, 1), z = Math.max(0, m.top[i] - m.y[i]), low = m.top[i] - m.mud[i] - 0.03, K = 3.2 * lerp(40000, 25000, this.wet) * lerp(1, 0.3, smooth(0.30, 0.64, m.mud[i])) * (0.5 + 4.2 * z) * z;
+      const F = N * clamp(0.5 + (i ? a : -a) / 1.4, 0, 1), z = Math.max(0, m.top[i] - m.y[i]), low = m.top[i] - m.mud[i] - 0.03, K = 3.2 * lerp(40000, 25000, this.wet) * (0.5 + 4.2 * z) * z;
       if (F > K) m.y[i] = Math.max(low, m.y[i] - Math.min(0.8, (F - K) / 9000) * dt);
     }
   }
+  /** A tyre presses the mud down by `press` metres and slings `dig` metres out from under itself, over its footprint. */
   deform(s, d, press, dig, width) {
     const ci = Math.round(s / DS), cj = Math.round(d / DD + (ND - 1) / 2);
     if (cj < 5 || cj > ND - 6 || ci < 3 || ci > this.ns - 4) return;
@@ -350,7 +349,7 @@ export class World {
   }
   /** A shell has gone off here: a bowl of radius r, and what was in it lies round it as a rim. */
   crater(x, z, r, deep) {
-    const q = this.locate(x, z, {}), B = this.bridge; if (q.far || Math.abs(q.d) > HALF - 2 || q.s < 3 || q.s > this.len - 3 || (q.s > B.s0 - 1.5 && q.s < B.s1 + 1.5)) return;
+    const q = this.locate(x, z, {}), B = this.bridge; if (q.far || Math.abs(q.d) > HALF - 2 || q.s < 3 || q.s > this.len - 3 || (q.s > B.s0 - 1.5 && q.s < B.s1 + 1.5)) return; this.shot = [x, z];
     const ci = Math.round(q.s / DS), cj = Math.round(q.d / DD + (ND - 1) / 2), a = Math.ceil(1.75 * r / DS), b = Math.ceil(1.75 * r / DD);
     for (let i = Math.max(1, ci - a); i <= Math.min(this.ns - 2, ci + a); i++) for (let j = Math.max(1, cj - b); j <= Math.min(ND - 2, cj + b); j++) {
       const k = i * ND + j, e = Math.hypot(i * DS - q.s, (j - (ND - 1) / 2) * DD - q.d) / r;

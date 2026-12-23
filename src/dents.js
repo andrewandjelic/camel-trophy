@@ -50,6 +50,8 @@ export class Dents {
   dispose() { this.tex?.dispose(); }
   /** How far the metal has moved at a place, as a share of the furthest it can. */
   at(x, y, z) { if (!this.n) return 0; const [i, j, k] = [x, y, z].map((v, a) => Math.min(N[a] - 1, Math.max(0, Math.round((v - LO[a]) / CELL - 0.5)))), q = 4 * ((k * N[1] + j) * N[0] + i), D = this.D; return Math.hypot(D[q] - 128, D[q + 1] - 128, D[q + 2] - 128) / 127; }
+  /** How far the metal stands out sideways at a place on her flank, with its folds. side: 1 on her left, -1 on her right. */
+  bulge(x, y, z, side) { const l = this.at(x, y, z); if (l < 0.008) return 0; const [i, j, k] = [x, y, z].map((v, a) => Math.min(N[a] - 1, Math.max(0, Math.round((v - LO[a]) / CELL - 0.5)))); return Math.max(0, side * (this.D[4 * ((k * N[1] + j) * N[0] + i)] - 128) / 127 * DEEP + Math.min(1.5 * l, 1) * SHAKE / 2); }
   /** Windows that have gone since the last time somebody asked: where they were. */
   shards() { return this.n && this.panes.length > this.out.size ? this.panes.filter(([x, z], i) => !this.out.has(i) && Math.max(this.at(x, 1.5, z), 0.6 * this.at(x, 1.8, z)) > 0.11 && this.out.add(i)) : []; }
   /** x, y, z: where. dent: how hard, 0 to 1. rub: how much it scraped along, 0 to 1. tall: by a trunk, so upright. dx, dy, dz: which way the blow pushed (length 1). What lies behind the place that was hit is pushed as well, less and less: a bumper takes the wings behind it along. */

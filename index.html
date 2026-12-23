@@ -142,7 +142,7 @@
       <div class="track revs"><i id="rpm"></i><b id="set" hidden></b></div>
       <div class="ctl">
         <div class="lamp" hidden><kbd>F</kbd><span id="shot">6 rounds</span></div><div class="lamp"><kbd>L</kbd><span id="range">Low range</span></div><div class="lamp"><kbd class="two">+</kbd><kbd class="two">−</kbd><span id="crawl">Crawl</span></div>
-        <div class="lamp"><kbd>K</kbd><span id="lock">Diff lock</span></div><div class="lamp"><kbd>,</kbd><kbd>.</kbd><span>Gear down, up</span></div>
+        <div class="lamp"><kbd>K</kbd><span id="lock">Diff lock</span></div><div class="lamp"><kbd class="two">,</kbd><kbd class="two">.</kbd><span>Gear down, up</span></div>
         <div class="lamp"><kbd>Space</kbd><span id="hand">Handbrake</span></div><div class="lamp"><kbd>X</kbd><span id="manual">Manual</span></div>
       </div>
     </div>
@@ -201,6 +201,7 @@
 
 <div id="fade" aria-live="polite"></div>
 
+<script>addEventListener('error', (e) => { if (e.target.tagName === 'SCRIPT') document.getElementById('what').textContent = 'The game could not start: a part of it did not arrive. Please load the page again.'; }, true);</script>
 <script src="vendor/sim.js"></script>
 <script type="module" src="src/main.js"></script>
 </body>

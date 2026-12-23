@@ -20,9 +20,17 @@ export const deckSays = (k, foot) => { const n = deckName(k, foot); return /^(R2
 /** The buttons on the screen and the triggers. on: does it count now? code: which key a name stands for. press, release: a key, or 'Gas' and 'Brake' for the triggers. nudge: the crawl throttle, which goes on as long as the finger is there. look: a finger or the right stick over the picture. */
 export function fingers({ view, hud, on, code, press, release, nudge, look }) {
   const down = new Map(); let last = null, timer = 0;
+  // R2 is the left mouse button, and presses whatever lies under the pointer. In Gaming Mode a finger is a mouse, too: the pointer leaps to it, and the button goes down at once. The trigger finds the pointer where it has been lying, or on its way in many small steps
+  let gas = false, touch = false, tapped = false, moves = 0, x = 0, y = 0; const steps = [];
+  const step = (e) => { const far = Math.hypot(e.clientX - x, e.clientY - y); x = e.clientX; y = e.clientY; if (!far) return; moves++; steps.push({ t: performance.now(), far }); if (steps.length > 6) steps.shift(); };
+  addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') step(e); }, true);
+  addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'mouse') { touch = true; gas = false; return; } if (e.button) return; step(e); const t = performance.now(), now = steps.filter((q) => t - q.t < 150);
+    tapped = !touch && now.length > 0 && now.length < 3 && (now.at(-1).far > 24 || (tapped && moves < 3)); gas = !tapped; moves = 0;
+  }, true);
   const up = (id) => { const d = down.get(id); if (!d) return; down.delete(id); d.b.classList.remove('down'); clearInterval(timer); if (![...down.values()].some((o) => o.c === d.c)) release(d.c); };
   hud.addEventListener('pointerdown', (e) => {
-    if (!on() || e.button > 0) return; const b = e.target.closest('kbd.two, #lesson kbd, .ctl > div:not(.info), #prompt > .do'), k = b && (b.matches('kbd') ? b : b.querySelector('kbd'))?.dataset.k; if (!k) return;
+    if (!on() || e.button > 0 || gas) return; const b = e.target.closest('kbd.two, #lesson kbd, .ctl > div:not(.info), #prompt > .do'), k = b && (b.matches('kbd') ? b : b.querySelector('kbd'))?.dataset.k; if (!k) return;
     e.preventDefault(); e.target.releasePointerCapture?.(e.pointerId); const c = code(k); up(e.pointerId); down.set(e.pointerId, { b, c }); b.classList.add('down');
     const n = { Equal: 1, Minus: -1 }[c]; if (!n) return press(c); nudge(n); clearInterval(timer); const t0 = performance.now(); timer = setInterval(() => { if (performance.now() - t0 > 380) nudge(n); }, 110);
   });
@@ -30,7 +38,7 @@ export function fingers({ view, hud, on, code, press, release, nudge, look }) {
   addEventListener('pointermove', (e) => { if (last?.id !== e.pointerId) return; look((e.clientX - last.x) * 1.4, (e.clientY - last.y) * 1.4); last.x = e.clientX; last.y = e.clientY; });
   for (const n of ['pointerup', 'pointercancel']) addEventListener(n, (e) => { up(e.pointerId); if (last?.id === e.pointerId) last = null; });
   const TRIGGER = { 0: 'Gas', 2: 'Brake' };
-  addEventListener('mousedown', (e) => { const c = TRIGGER[e.button]; if (c && on() && (e.target === view || (e.button && hud.contains(e.target)))) { e.preventDefault(); view.focus(); press(c); } });
+  addEventListener('mousedown', (e) => { const c = TRIGGER[e.button]; if (c && on() && (e.target === view || ((e.button || gas) && hud.contains(e.target)))) { e.preventDefault(); view.focus(); press(c); } });
   addEventListener('mouseup', (e) => { const c = TRIGGER[e.button]; if (c) release(c); });
   addEventListener('contextmenu', (e) => { if (on()) e.preventDefault(); });
   addEventListener('blur', () => { for (const id of [...down.keys()]) up(id); last = null; });

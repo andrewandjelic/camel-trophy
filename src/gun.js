@@ -19,7 +19,7 @@ export class Gun {
     this.spark = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5), star); this.spark.visible = false; scene.add(this.spark);
     const rod = new THREE.CylinderGeometry(1, 0.35, 1, 6, 1, true); rod.rotateX(Math.PI / 2); this.trace = [0, 1].map(() => { const m = new THREE.Mesh(rod, new THREE.MeshBasicMaterial({ color: new THREE.Color(7, 2.3, 0.5), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false })); m.visible = false; m.frustumCulled = false; scene.add(m); return m; }); for (const m of [...f.children, this.spark]) m.frustumCulled = false;
   }
-  clear() { this.left = ROUNDS; this.wait = this.load = this.want = this.quiet = this.lit = this.burn = this.vy = this.vp = 0; this.ran = 9; this.hit = null; this.friend = false; this.shots.length = this.later.length = 0; if (this.flash) for (const m of [this.flash, this.spark, ...this.trace]) m.visible = false; if (this.T?.gun) Object.assign(this.T.gun, { yaw: 0, pitch: 0.03, back: 0 }); }
+  clear() { this.left = ROUNDS; this.wait = this.load = this.want = this.quiet = this.lit = this.burn = this.vy = this.vp = 0; this.ran = 9; this.hit = null; this.friend = false; this.shots.length = this.later.length = 0; if (this.flash) for (const m of [this.flash, this.spark, ...this.trace]) m.visible = false; if (this.T?.gun) Object.assign(this.T.gun, { yaw: 0, pitch: 0.03, back: 0, turned: 0 }); }
   /** Another vehicle: only one of them has a gun. */
   board(T) { this.T = T; T.gun = T.track ? { yaw: 0, pitch: 0.03, back: 0 } : null; this.clear(); }
 
