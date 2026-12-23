@@ -80,6 +80,7 @@
   .lamp span { opacity: .66; }
   .lamp.lit span { opacity: 1; color: var(--sand); }
   .lamp.lit kbd { background: var(--sand); color: #221d14; box-shadow: none; }
+  .lamp.wait span { animation: wait .5s steps(2, jump-none) infinite alternate; } @keyframes wait { from { opacity: .3; } to { opacity: 1; color: var(--sand); } }
   .lamp.now { outline: 2px solid var(--sand); outline-offset: 3px; border-radius: 4px; }
   .help { position: absolute; right: clamp(.8rem, 2.4vw, 1.7rem); bottom: clamp(.8rem, 2.4vw, 1.7rem); }
   .bare .ctl kbd, .bare .help { display: none; }

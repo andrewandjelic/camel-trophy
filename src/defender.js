@@ -101,6 +101,17 @@ function mudify(m, U, wheel = false) {
   m.customProgramCacheKey = () => 'mud' + wheel; return m;
 }
 
+/** A tyre with a truck standing on it: the tread lies flat on the ground, the walls beside it bulge, and side force leans it over on its rim. How much comes from the truck's own tyre forces (Truck.wheel: flat, lean, hit).
+ * uGnd: the way to the ground in the wheel's own axes, and how far the ground is from the hub. uSqz: how far the tyre is pressed in, and how far the tread has moved along the axle. */
+function squash(m) {
+  const U = { uGnd: { value: new THREE.Vector4(0, -1, 0, 1) }, uSqz: { value: new THREE.Vector2() } }, f = m.onBeforeCompile, c = m.customProgramCacheKey(); m.userData = U; m.customProgramCacheKey = () => c + 'squash';
+  m.onBeforeCompile = (s) => { f(s); Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec4 uGnd; uniform vec2 uSqz;').replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
+    vec3 sqz = vec3(0.); { float r = length(position.yz), e = clamp((r-.222)/.183, 0., 1.), w = clamp(position.x, -.085, .085), l = max(length(uGnd.yz), .2);      // e: 0 where the tyre sits on the rim, 1 on the tread
+      vec2 q = position.yz/max(r, .001); float soft = .005+.30*uSqz.x, c = dot(q, uGnd.yz)/l, in_ = .405-.9*w*w - (uGnd.w-w*uGnd.x)/(l*max(c, .3)), dent = c > .3 ? .5*(in_+sqrt(in_*in_+soft*soft)) : 0., by = smoothstep(.66, .97, c), wide = uSqz.x*by*.6/(1.+5.*uSqz.x);
+      dent *= smoothstep(0., .004, uSqz.x); sqz.yz = -q*dent*e; sqz.x = sign(position.x)*smoothstep(.04, .08, abs(position.x))*wide*4.*e*(1.-e) + uSqz.y*e*by; objectNormal.yz -= q*abs(objectNormal.x)*wide*4.*(1.-2.*e)/.183; }`)
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += sqz;'); }; return m;
+}
+
 /** 7.50 x 16 on a plain 5.5F x 16 steel rim (lip 50 mm outboard of the hub face). The tread is four staggered rows of small lugs, the outer ones in turn long and short. Unless rot says otherwise its axle is x and +x is outboard.
  * The rubber's first texture number is how much light gets there: little down between the lugs. */
 function tyre(k, rub, rim, x, y, z, rot = null, nuts = [0, 1, 2, 3, 4]) {
@@ -211,7 +222,8 @@ export function materials(team, kind = '110') {
     gauges: S('#ffffff', 0.90, 0, { map: panel, emissive: '#ffffff', emissiveIntensity: 0 }),
   };
   const shade = (m, k) => { const f = m.onBeforeCompile, c = m.customProgramCacheKey(); m.onBeforeCompile = (s) => { f(s); s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `outgoingLight *= ${k};\n#include <opaque_fragment>`); }; m.customProgramCacheKey = () => c + k; return m; };   // places little light gets to
-  shade(m.rubber, 'mix(0.2, 1.0, vUv.x)').defines.USE_UV = ''; m.rubber.color.set('#201e1c'); for (const k of ['under', 'link']) m[k] = shade(M('#1b1714', 0.8), 'mix(.3, .85, uTip)');      // on her side, the light gets in
+  const rub = (m) => { shade(m, 'mix(0.2, 1.0, vUv.x)').defines.USE_UV = ''; m.color.set('#201e1c'); return m; }; rub(m.rubber); for (let i = 0; i < 4; i++) m['tyre' + i] = squash(rub(mudify(S('#17171a', 0.88), U, true)));      // the wheels on the ground each have their own
+  for (const k of ['under', 'link']) m[k] = shade(M('#1b1714', 0.8), 'mix(.3, .85, uTip)');      // on her side, the light gets in
   m.alloy.color.set('#8f8f86'); m.alloy.roughness = 0.55; shade(m.crew, '0.55');
   // Inside the cab light comes only through the windows: greyer than the red ground outside, strongest on what lies flat below them, and mirrored by smooth black plastic, most of all along its upper edges. It does not fade with the weather, as an eye gets used to it: the exposure, which rises as the day darkens, is divided out. A little dust lies on everything flat.
   const cabin = (m) => { m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vIn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvIn = position;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
@@ -238,7 +250,7 @@ export class Defender {
   constructor(team = 'USA', kind = '110') {
     const P = parts(kind), Q = this.S = KINDS[kind], spot = spots(Q), { m, U, dial } = materials(team, kind); this.m = m; this.U = U; this.dial = dial; this.root = new THREE.Group(); this.body = new THREE.Group(); this.root.add(this.body);
     const b = P.body.build(m); b.position.y = -SPEC.cg; this.body.add(b); this.shell = b;
-    this.wheels = [0, 1, 2, 3].map((i) => { const pivot = new THREE.Group(), w = P.wheel.build(m); const spin = new THREE.Group(); if (i & 1) w.rotation.y = PI; spin.add(w); pivot.add(spin); this.body.add(pivot); return { pivot, spin }; });
+    this.wheels = [0, 1, 2, 3].map((i) => { const pivot = new THREE.Group(), w = P.wheel.build(m); const spin = new THREE.Group(), skin = w.children.find((c) => c.name === 'rubber').material = m['tyre' + i]; if (i & 1) w.rotation.y = PI; spin.add(w); pivot.add(spin); this.body.add(pivot); return { pivot, spin, w, skin: skin.userData }; });
     this.axles = [P.front, P.rear].map((k) => { const g = k.build(m); this.body.add(g); return g; });
     this.links = new Links(m.link, Q); this.near = new THREE.Group(); this.near.add(P.small.build(m, false), this.links.mesh); this.near.position.y = -SPEC.cg; this.body.add(this.near);      // near: what is left out on trucks far away
     this.ladders = [0, 1, 2, 3].map((i) => { const l = P.ladder.build(m), s = i & 1 ? 1 : -1; l.rotation.set(0, 0, PI / 2 - s * 0.07); l.position.set(...spot(s * (0.768 + (i >> 1) * 0.045), Q.rack[0] - LIFT, Q.rack[1] + (i >> 1) * 0.04)); this.body.add(l); return l; });
@@ -252,7 +264,8 @@ export class Defender {
     this.root.position.set(t.p[0], t.p[1], t.p[2]); this.root.quaternion.set(...t.q); this.U.mud.value = t.mud; this.U.fresh.value = t.fresh || 0; this.m.dirt.opacity = Math.min(0.9, 0.12 + t.mud * 1.1); this.U.wet.value = Math.max(wet, Math.min(0.9, (t.depth || 0) * 3));
     const y0 = SPEC.R - SPEC.cg;
     t.axle.forEach((a, i) => { this.axles[i].position.set(0, y0 + a.y, a.z); this.axles[i].rotation.z = a.a; });
-    this.wheels.forEach((o, i) => { const w = t.wheel[i], a = t.axle[i >> 1], s = w.side * SPEC.track / 2; o.pivot.position.set(s * Math.cos(a.a), y0 + a.y + s * Math.sin(a.a), a.z); o.pivot.rotation.set(0, w.steer || 0, a.a, 'ZYX'); o.spin.rotation.x = w.rot; });
+    this.wheels.forEach((o, i) => { const w = t.wheel[i], a = t.axle[i >> 1], s = w.side * SPEC.track / 2; o.pivot.position.set(s * Math.cos(a.a), y0 + a.y + s * Math.sin(a.a), a.z); o.pivot.rotation.set(0, w.steer || 0, a.a, 'ZYX'); o.spin.rotation.x = w.rot;
+      const n = V(-w.hit[0], -w.hit[1], -w.hit[2]).applyQuaternion(this.q.copy(this.root.quaternion).multiply(o.pivot.quaternion).multiply(o.spin.quaternion).multiply(o.w.quaternion).invert()).normalize(); o.skin.uGnd.value.set(n.x, n.y, n.z, SPEC.R - w.flat + 0.003); o.skin.uSqz.value.set(w.flat, i & 1 ? -w.lean : w.lean); });
     this.links.update(t); const lies = 1 - 2 * (t.q[0] ** 2 + t.q[2] ** 2); this.U.tip.value = Math.min(1, Math.max(0, (0.8 - lies) / 0.6));
     this.dial.x = 2.36 + Math.min(150, Math.abs(t.speed || 0) * 3.6) / 140 * 4.71; this.dial.y = 2.36 + (t.rpm || 0) / 6000 * 4.71; this.steer.rotation.z = t.steer * 6; this.hook.visible = !t.lineSet; this.m.back.emissiveIntensity = t.gear < 0 ? 1.6 : 0;
   }

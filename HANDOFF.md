@@ -110,6 +110,20 @@ are ASSUMED. The Discovery's doors, windows, pillars, arches, bull bar and rear 
 The last climb with the test driver (22 December 2026): 110 up in 15 of 17 runs, 90 in 7 of 7, Discovery in 13 of 18. Most failures are the ledge at
 1175.5 m, where the bumper digs in. `chin` in `KINDS` is how far the Discovery's bumper is cut back for it.
 
+### 3.3c Tyres, diff lock, brakes and parked trucks (`vehicles`)
+
+- **Tyres.** The physics always let a tyre give (250 kN/m, about 3 cm under a standing truck; past 11 cm the rim meets the ground). Now it shows: each wheel
+  keeps `flat` (metres pressed in), `lean` (tread pushed sideways) and `hit` (where the ground is), and `squash()` in `defender.js` bends the rubber in the
+  shader: a flat spot, walls that bulge, tread that leans in a corner. The spare wheel has its own material and stays round.
+- **Centre diff.** As in the LT230: open, all four wheels get the same torque; locked, front and rear shafts turn together, and each axle still has an open diff.
+  `lock` is the lever, `dog` whether the dog clutch is really in. It goes in only when the shafts turn nearly alike (so before the mud, not in it), and comes
+  out only when the wind-up is gone. The lamp blinks while lever and clutch differ.
+- **Handbrake.** A drum on the rear output shaft: it holds the rear wheels, and the front ones only through the locked diff. `input.hold` is the driver's foot on the
+  brake at a standstill, on all four. On foot only the handbrake is on, so on a steep slope she can roll unless the diff is locked.
+- **Trucks touching.** `meet()` keeps a note for each pair, treats corners as round (0.22 m) and pushes out the side they came in. A parked truck gives way when hit hard,
+  then sleeps again (`awake`); the trunks that make it solid on foot move with it. "trucks do not stick" in `test_physics.mjs` crashes 48 times and backs out.
+- **On foot** you can walk about and get back in while the co-driver works; only your own jobs (digging, lashing poles) hold you: `job(..., mine)`. Check: `walk.mjs`.
+
 ### 3.4 Sound (`mud-and-water-sound`)
 
 Outside, the levels are within 3 dB of today's sounds. In the cab, mud is 6 to 10 dB quieter, so compare from outside first. Which ones are
@@ -148,7 +162,7 @@ Each stops after 110 s (300 s on Windows) unless `LIMIT` says otherwise. Run one
 
 | Command (`B` = `tools/browser`) | What it looks at | Good is |
 |---|---|---|
-| `node tools/test_physics.mjs` | The truck in every section, without a browser | 14 times ok |
+| `node tools/test_physics.mjs` | The truck in every section, without a browser | 18 times ok |
 | `node tools/test_sound.mjs` | Random driving through the sound thread | 3 times ok |
 | `node B/cost.mjs 8093 pc "1,200" "2,370" "5,890" "7,1120"` | Time for a frame, graphics card included | No slower than before your change |
 | `node B/costs.mjs 8093 "1,200,0"` | What each part of a frame costs | |

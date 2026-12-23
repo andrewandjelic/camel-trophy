@@ -1,6 +1,6 @@
 /* Drives the truck in Node and checks it behaves. Run: node tools/test_physics.mjs */
 import fs from 'fs'; import vm from 'vm'; import assert from 'assert';
-import { World, ROUTE, clamp } from '../src/world.js'; import { Truck, SPEC } from '../src/vehicle.js';
+import { World, ROUTE, clamp } from '../src/world.js'; import { Truck, SPEC, inside } from '../src/vehicle.js';
 const url = (p) => new URL('../' + p, import.meta.url), b = fs.readFileSync(url('assets/dem.bin'));
 const ctx = vm.createContext({ console }); vm.runInContext(fs.readFileSync(url('vendor/sim.js'), 'utf8'), ctx); export const VESim = vm.runInContext('VESim', ctx);
 export const world = () => new World(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
@@ -27,6 +27,26 @@ if (process.argv[1].endsWith('test_physics.mjs')) {
   const T = (n, f) => { if (only && !n.includes(only)) return; const t0 = Date.now(); try { const m = f(); console.log('ok  ', n, m || '', `(${Date.now() - t0} ms)`); } catch (e) { console.log('FAIL', n, e.message); process.exitCode = 1; } };
   const out = (r) => { if (show) console.log(r.log.join('\n')); assert(!r.bad, 'blew up'); return r; };
   T('rest', () => { const w = world(), t = new Truck(w, VESim); t.place(60); for (let i = 0; i < 960; i++) t.step(H); const x = [...t.p]; for (let i = 0; i < 2400; i++) t.step(H); const c = Math.hypot(t.p[0] - x[0], t.p[2] - x[2]); assert(c < 0.03, 'creeps ' + c); const N = t.wheel.reduce((s, q) => s + q.N, 0) / 9.81; assert(Math.abs(N - 2978) < 130, 'weight ' + N); return `creep ${(c * 1000).toFixed(1)} mm, weighs ${N.toFixed(0)} kg, comp ${t.axle.map((a) => (a.y * 1000).toFixed(0))} mm`; });
+  /** A gentle slope along the truck, with ice under the wheels in `list`. */
+  const icy = (list, slope = 0.105) => { let at = []; const n = 1 / Math.hypot(1, slope), w = { wet: 1, flow: 0, trunks: [], items: [], waterY: () => -1e9, deform() {}, at: () => ({ yaw: 0 }), ground(x, z, y, o) { o.h = slope * z; o.soft = o.deck = o.s = o.d = o.nx = 0; o.nz = -slope * n; o.ny = n; const ice = at.some((q) => Math.hypot(x - q.c[0], z - q.c[2]) < 0.5); o.slick = ice ? 2.2 : 0; o.fixed = !ice; return o; } }, t = new Truck(w, VESim); t.placeAt(0, 0, 0); for (let i = 0; i < 480; i++) t.step(H); at = list.map((i) => t.wheel[i]); return t; };
+  T('diff lock', () => {                                                   // one wheel, or a whole axle, on ice: she only climbs with the lock in. One wheel of each axle: not even then, the axle diffs are open
+    const go = (list, lock) => { const t = icy(list), z = t.p[2]; Object.assign(t, { lock, dog: lock, gear: 1 }); Object.assign(t.input, { hand: 0, throttle: 0.5 }); for (let i = 0; i < 960; i++) t.step(H); return t.p[2] - z; }, m = [[0], [3], [2, 3], [0, 3]].map((l) => [go(l, false), go(l, true)]);
+    m.forEach(([open, shut], i) => { assert(open < 0, 'climbs without the lock ' + open); assert(i < 3 ? shut > 8 : shut < 0, `case ${i} with the lock ${shut}`); }); return m.map((q) => q.map((v) => v.toFixed(1)).join(' / ')).join(', ') + ' m';
+  });
+  T('diff lock in and out', () => {                                        // not against a spinning wheel, and not out again while the shafts are wound up
+    const t = icy([0]); Object.assign(t, { lock: false, dog: false, gear: 1 }); Object.assign(t.input, { hand: 0, throttle: 0.5 }); for (let i = 0; i < 480; i++) t.step(H); t.lock = true; for (let i = 0; i < 240; i++) t.step(H); assert(!t.dog, 'went in against a spinning wheel');
+    t.input.throttle = 0; t.input.brake = 1; let n = 0; while (!t.dog && n < 960) { t.step(H); n++; } assert(t.dog, 'never went in');
+    const u = icy([], 0); Object.assign(u, { gear: 1, low: false }); Object.assign(u.input, { hand: 0, steer: 1 }); const roll = (s, v) => { for (let i = 0; i < s * 240; i++) { u.input.throttle = clamp(0.12 + (v - Math.abs(u.speed)) * 0.5, 0, 0.6); u.step(H); } }; roll(5, 1.8); u.lock = false; roll(1, 1.8); assert(u.dog, 'came out wound up'); const wind = u.wind; u.input.steer = 0; let k = 0; while (u.dog && k < 40) { roll(0.1, 1.8); k++; } assert(!u.dog, 'never came out'); return `in ${(n * H).toFixed(1)} s after the foot came off, out ${(k / 10).toFixed(1)} s after the wheel was straight (${Math.abs(wind).toFixed(0)} N m a wheel)`;
+  });
+  T('hand brake', () => { const go = (list, lock) => { const t = icy(list, 0.18), z = t.p[2]; t.lock = t.dog = lock; t.input.hand = 1; for (let i = 0; i < 960; i++) t.step(H); return z - t.p[2]; }, a = go([], false), b = go([2, 3], false), c = go([2, 3], true); assert(a < 0.05 && b > 1 && c < 0.05, [a, b, c].join(' ')); return `rear wheels on ice: slides ${b.toFixed(1)} m, with the diff lock ${c.toFixed(2)} m`; });
+  T('trucks do not stick', () => {                                         // into a parked truck from every side, then back out
+    let seed = 7, far = 0, hits = 0; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, flat = plane(() => 0), touch = (a, b) => [[a, b], [b, a]].some(([p, q]) => p.hull.some((h) => { const x = p.point(h.r); return inside(q.S, q.toBody([x[0] - q.p[0], x[1] - q.p[1], x[2] - q.p[2]])); }));
+    for (let c = 0; c < 48; c++) {
+      const b = new Truck(flat, VESim), a = new Truck(flat, VESim, ['110', '90', 'disco'][c % 3]), dir = c / 48 * 6.283, off = (rnd() - 0.5) * 2, yaw = dir + Math.PI + (rnd() - 0.5) * 0.5, v = 2 + rnd() * 5; b.placeAt(0, 0, 0); b.input.hand = 1; for (let i = 0; i < 200; i++) b.step(H); b.still = true; b.awake = 0;
+      a.placeAt(Math.sin(dir) * 7 + Math.cos(dir) * off, Math.cos(dir) * 7 - Math.sin(dir) * off, yaw); a.others = [b]; a.v.set([Math.sin(yaw) * v, 0, Math.cos(yaw) * v]); a.wheel.forEach((w) => { w.om = v / 0.405; }); a.gear = 2; Object.assign(a.input, { hand: 0, throttle: 0.4, steer: rnd() - 0.5 }); let hit = 0; for (let i = 0; i < 960 && !(hit && i > hit + 200); i++) { a.step(H); if (!hit && touch(a, b)) hit = i; } if (!hit) continue; hits++;
+      Object.assign(a.input, { throttle: 0, brake: 1 }); for (let i = 0; i < 120; i++) a.step(H); a.gear = -1; Object.assign(a.input, { throttle: 0.7, brake: 0, steer: 0 }); let free = 0; for (let i = 0; i < 1200 && free < 150; i++) { a.step(H); free = touch(a, b) ? 0 : free + 1; } assert(free >= 150, `crash ${c} holds her`); far = Math.max(far, Math.hypot(b.p[0], b.p[2]));
+    } assert(hits > 40); return `${hits} crashes, a parked truck shoved ${far.toFixed(1)} m at most`;
+  });
   T('tilt', () => {                                                        // tips where the geometry says: a loaded 110 goes at 30-odd degrees
     let k = 0; const w = plane(() => k), t = new Truck(w, VESim); t.placeAt(0, 0, 0); let deg = 0;
     for (; deg < 60 && t.wheel[0].N + t.wheel[2].N + (deg < 5 ? 1 : 0) > 0; deg += 1.5 / 240) { k = Math.tan(deg * Math.PI / 180); t.step(H); }

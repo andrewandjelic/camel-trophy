@@ -79,10 +79,10 @@ export class Truck {
   constructor(world, VESim, kind = '110') {
     this.w = world; this.p = v3(); this.v = v3(); this.om = v3(); this.q = [0, 0, 0, 1]; this.R = new Float64Array(9);
     this.S = KINDS[kind]; this.axle = [0, 1].map((i) => ({ i, z: 0, y: 0, vy: 0, a: 0, va: 0, comp: [0, 0] }));
-    this.wheel = [0, 1, 2, 3].map((i) => ({ i, ax: i >> 1, side: i & 1 ? -1 : 1, om: 0, rot: 0, ux: 0, uy: 0, N: 0, slip: 0, spin: 0, sink: 0, clog: 0.3, wade: 0, c: v3(), g: {}, F: v3(), soft: 0, contact: false }));
+    this.wheel = [0, 1, 2, 3].map((i) => ({ i, ax: i >> 1, side: i & 1 ? -1 : 1, om: 0, rot: 0, ux: 0, uy: 0, N: 0, slip: 0, spin: 0, sink: 0, clog: 0.3, wade: 0, c: v3(), g: {}, F: v3(), soft: 0, contact: false, flat: 0, lean: 0, hit: [0, 1, 0] }));      // flat: how far the tyre is pressed in, lean: how far its tread is pushed to the left of the rim, hit: which way the ground pushes
     this.become(kind);
-    this.steer = 0; this.input = { throttle: 0, brake: 0, steer: 0, clutch: 0, hand: 1, lever: 0 };
-    this.gear = 0; this.low = true; this.lock = true; this.engineOn = true; this.stalled = false; this.wantGear = 0; this.shiftT = 0;
+    this.steer = 0; this.input = { throttle: 0, brake: 0, steer: 0, clutch: 0, hand: 1, hold: 0, lever: 0 };
+    this.gear = 0; this.low = true; this.lock = this.dog = true; this.wind = 0; this.engineOn = true; this.stalled = false; this.wantGear = 0; this.shiftT = 0;
     this.lineSet = null; this.winch = { out: 0, tension: 0, heat: 0, power: 0, motor: 0, broken: 0 };
     this.damage = 0; this.knock = 0; this.scrape = 0; this.wetIn = 0; this.depth = 0; this.mud = 0.15; this.fresh = 0; this.t = 0; this.airT = 0; this.gForce = 0; this.accUp = 0; this.hits = [];
     if (VESim) {
@@ -103,7 +103,7 @@ export class Truck {
     const qm = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
     this.q = qm(qm([0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)], [Math.sin(pitch / 2), 0, 0, Math.cos(pitch / 2)]), [0, 0, Math.sin(roll / 2), Math.cos(roll / 2)]);
     this.p.set([x, (hf + hr) / 2 + S.cg + 0.03 + lift, z]); this.v.fill(0); this.om.fill(0);
-    for (const a of this.axle) { a.y = a.vy = a.a = a.va = 0; } for (const w of this.wheel) { w.om = 0; w.ux = w.uy = 0; }
+    for (const a of this.axle) { a.y = a.vy = a.a = a.va = 0; } for (const w of this.wheel) { w.om = 0; w.ux = w.uy = 0; } this.dog = this.lock; this.wind = 0; this.touch = null;
     this.rot();
   }
   rot() {
@@ -199,11 +199,12 @@ export class Truck {
       if (top) { soft = 0; g.deck = 1; g.fixed = false; g.slick = 0.75; }
       const vn = vx * nx + vy * ny + vz * nz;
       W.contact = gap < 0; W.sink = 0; W.F.fill(0); W.wade = clamp((w.waterY(c[0], c[2]) - (c[1] - S.R)) / (2 * S.R), 0, 1.6);
-      if (!W.contact) { W.N = 0; W.ux *= 0.9; W.uy *= 0.9; W.slip = 0; W.soft = 0; W.Fx = 0; continue; }
+      const ease = Math.min(1, dt * 50); if (!W.contact) { W.flat -= W.flat * ease; W.lean -= W.lean * ease; W.N = 0; W.ux *= 0.9; W.uy *= 0.9; W.slip = 0; W.soft = 0; W.Fx = 0; continue; }
       onGround++;
       // soft mud carries the tyre a little for every centimetre it sinks; the firm ground beneath carries the rest
       const pen = -gap, inMud = Math.min(pen, soft), firm = Math.max(0, pen - soft); W.sink = inMud; W.soft = soft;
-      const Km = lerp(40000, 25000, wet) * (0.5 + 4.2 * inMud), Nm = Km * inMud, Nf = firm * S.tyreK;
+      const Km = lerp(40000, 25000, wet) * (0.5 + 4.2 * inMud), Nm = Km * inMud, Nf = firm * S.tyreK + 1.6e6 * Math.max(0, firm - 0.11);      // past 11 cm the rim itself comes down on the tyre
+      { const mm = Rw < S.R - 0.03 ? 0 : Math.min(0.12, firm + 0.4 * Nm / S.tyreK); W.flat += (mm - W.flat) * ease; W.hit[0] += (nx - W.hit[0]) * ease; W.hit[1] += (ny - W.hit[1]) * ease; W.hit[2] += (nz - W.hit[2]) * ease; }
       let Nn = Math.max(0, Nm + Nf - vn * (firm > 0 ? S.tyreC + 1600 : 2600 * clamp(inMud / 0.04, 0, 1)));
       Nn = Math.min(Nn, 60000); W.N = Nn; const share = Nf / (Nm + Nf + 1);
       // directions along the ground
@@ -224,7 +225,7 @@ export class Truck {
       W.slip = m >= lim * 0.98 ? slide : 0;
       let Fx = -K * W.ux - 600 * clamp(slipV, -0.4, 0.4), Fy = -K * W.uy - 900 * clamp(vl, -0.4, 0.4);
       const mm = Math.hypot(Fx, Fy); if (mm > lim) { Fx *= lim / mm; Fy *= lim / mm; }
-      W.Fx = Fx;
+      W.Fx = Fx; W.lean += (clamp(-W.uy, -0.035, 0.035) - W.lean) * ease;
       // pushing a bow wave of mud, plus the tyre's own rolling drag
       const push = 6000 * inMud * (1 + 3 * inMud) * lerp(1, 0.8, wet) + 0.02 * Nn, dragF = -push * Math.tanh(vf / 0.22), dragL = -9000 * inMud * Math.tanh(vl / 0.3);
       const Wx = fx * (Fx + dragF) + lx * (Fy + dragL) + nx * Nn, Wy = fy * (Fx + dragF) + ly * (Fy + dragL) + ny * Nn, Wz = fz * (Fx + dragF) + lz * (Fy + dragL) + nz * Nn;
@@ -331,18 +332,30 @@ export class Truck {
     const [qx, qy, qz, qw] = this.q, h = dt / 2, ox = om[0], oy = om[1], oz = om[2];      // q' = q * (omega/2) with omega in the body
     const n = [qx + h * (qw * ox + qy * oz - qz * oy), qy + h * (qw * oy + qz * ox - qx * oz), qz + h * (qw * oz + qx * oy - qy * ox), qw - h * (qx * ox + qy * oy + qz * oz)], l = 1 / Math.hypot(...n);
     this.q = n.map((c) => c * l); this.rot();
+    if (this.others && this.awake === undefined) for (const o of this.others) if (o.awake > 0) {        // a parked truck that has been shoved slides on its locked wheels until it lies still again
+      o.step(dt); o.awake = Math.hypot(...o.v) + Math.hypot(...o.om) > 0.05 ? 0.6 : o.awake - dt; if (o.awake <= 0) { o.awake = 0; o.still = true; o.v.fill(0); o.om.fill(0); }
+    }
     this.wheelSlip = crawl; const inMud = this.wheel.reduce((s, W) => s + W.sink + (W.slip > 1 ? 0.03 : 0), 0); this.mud = clamp(this.mud + dt * 0.03 * inMud * Math.min(1, sp + crawl * 0.3), 0, 1);
     this.fresh = clamp(this.fresh + dt * (0.35 * Math.min(1, sp + crawl * 0.3) * Math.max(0, Math.min(1, inMud * 2.2 - 0.1) - this.fresh) - this.fresh / lerp(75, 400, smooth(0.45, 0.8, wet))), 0, 1);      // new mud is dark and wet; it dries, slowly in the rain
   }
-  /** This truck and another one touching: the corners of each in the body of the other. Both are pushed apart; one that is parked (still) stays where it is. */
+  /** This truck and another one touching: the corners of each in the body of the other. Both are pushed apart. One that is parked (still) wakes up when it is pushed hard enough, so that nobody gets wedged between trucks that cannot move. */
   meet(o, addW, dt) {
-    for (const [a, b] of [[this, o], [o, this]]) for (const h of a.hull) {
-      const pw = a.point(h.r), m = b.toBody([pw[0] - b.p[0], pw[1] - b.p[1], pw[2] - b.p[2]]), q = inside(b.S, m); if (!q) { h.face = -1; continue; }
-      if (!(h.face >= 0) || q[h.face] === 9) h.face = q.indexOf(Math.min(...q));                    // out the way it came in, however deep it got
-      const f = h.face, s = f & 1 ? -1 : 1, i = f >> 1, n = [s * b.R[i], s * b.R[3 + i], s * b.R[6 + i]], v = a.velAt(h.r); if (!b.still) { const u = b.velAt(m); for (let k = 0; k < 3; k++) v[k] -= u[k]; }
-      const vn = v[0] * n[0] + v[1] * n[1] + v[2] * n[2], N = clamp(150000 * q[f] - 6000 * vn, 0, 120000), t = [0, 1, 2].map((k) => v[k] - vn * n[k]), vt = Math.hypot(...t) + 1e-6, fr = 0.35 * N * Math.tanh(vt / 0.12) / vt;
-      const F = [0, 1, 2].map((k) => (n[k] * N - t[k] * fr) * (a === this ? 1 : -1)), mine = a === this ? h.r : m; addW(F, mine); if (!o.still) (o.extra = o.extra || []).push({ f: F.map((x) => -x), r: a === this ? m : h.r });
-      this.scrape = Math.max(this.scrape, clamp(N * vt / 9000, 0, 1)); if (vn < -0.3 && !(this.metT > 0)) { this.bump('body', -vn / 3, mine); this.metT = 0.25; } if (vn < -0.8) { this.hurt((-vn - 0.8) * 60 * dt); this.knock = Math.max(this.knock, Math.min(1, -vn / 3)); }
+    const came = (this.touch ||= new Map()).get(o) || this.touch.set(o, [[], []]).get(o);           // for every corner the side it came in by: kept for each other truck, as two can be close at once
+    for (const [a, b, face] of [[this, o, came[0]], [o, this, came[1]]]) {
+      const mid = b.toBody([a.p[0] - b.p[0], a.p[1] - b.p[1], a.p[2] - b.p[2]]), way = [mid[0] > -0.2, mid[0] < 0.2, mid[1] > 0.5, mid[1] < -0.5, mid[2] > -0.3, mid[2] < 0.3];      // it can only leave towards the side it stands on, never right through
+      for (let c = 0; c < a.hull.length; c++) {
+        const h = a.hull[c], pw = a.point(h.r), m = b.toBody([pw[0] - b.p[0], pw[1] - b.p[1], pw[2] - b.p[2]]), q = inside(b.S, m); if (!q) { face[c] = -1; continue; }
+        const v = a.velAt(h.r); if (!b.still) { const u = b.velAt(m); for (let k = 0; k < 3; k++) v[k] -= u[k]; }
+        if (!(face[c] >= 0) || q[face[c]] === 9 || !way[face[c]]) {                                 // out the way it came in, however deep it got: the side it must have crossed last, going as it does
+          const u = b.toBody(v); let t = 1e9; for (let i = 0; i < 6; i++) { const e = q[i] / Math.max(0.05, (i & 1 ? 1 : -1) * u[i >> 1]); if (way[i] && q[i] !== 9 && e < t) { t = e; face[c] = i; } }
+        }
+        // the corners of a truck are round: two of them slide off each other. With square ones a bumper hooks in behind the other's, and the trucks drag each other along
+        const f = face[c], RND = 0.22, x = f < 2 ? f : mid[0] > 0 ? 0 : 1, z = f > 3 ? f : mid[2] > 0 ? 4 : 5; let deep = q[f]; const n = [0, 0, 0], out = (i, l) => { const s = i & 1 ? -l : l; for (let k = 0; k < 3; k++) n[k] += s * b.R[3 * k + (i >> 1)]; };
+        if (f >> 1 !== 1 && q[x] < RND && q[z] < RND) { const e = RND - q[x], g = RND - q[z], l = Math.hypot(e, g); if (l >= RND) continue; deep = RND - l; out(x, e / l); out(z, g / l); face[c] = e > g ? x : z; } else out(f, 1);
+        const vn = v[0] * n[0] + v[1] * n[1] + v[2] * n[2], N = clamp(320000 * deep - 14000 * vn, 0, 200000), t = [0, 1, 2].map((k) => v[k] - vn * n[k]), vt = Math.hypot(...t) + 1e-6, fr = 0.25 * N * Math.tanh(vt / 0.12) / vt; if (N > 2500 && o.still && o.awake === 0) { o.awake = 0.6; o.still = false; }
+        const F = [0, 1, 2].map((k) => (n[k] * N - t[k] * fr) * (a === this ? 1 : -1)), mine = a === this ? h.r : m; addW(F, mine); if (!o.still) (o.extra = o.extra || []).push({ f: F.map((x) => -x), r: a === this ? m : h.r });
+        this.scrape = Math.max(this.scrape, clamp(N * vt / 9000, 0, 1)); if (vn < -0.3 && !(this.metT > 0)) { this.bump('body', -vn / 3, mine); this.metT = 0.25; } if (vn < -0.8) { this.hurt((-vn - 0.8) * 60 * dt); this.knock = Math.max(this.knock, Math.min(1, -vn / 3)); }
+      }
     }
     this.metT -= dt;
   }
@@ -377,13 +390,16 @@ export class Truck {
     this.tq = Tc;                                                          // N m through the clutch, for the sound
     const Tw = Tc * ratio * (Tc * ratio * (front + rear) >= 0 ? S.eff : 1 / S.eff) / 4;
     for (let i = 0; i < 4; i++) A[i] += dt * B * Tw;
-    if (this.lock) {                                                        // centre diff locked: the propshafts turn together
-      front = (A[0] + A[1]) / 2; rear = (A[2] + A[3]) / 2; const t = clamp((front - rear) / 2, -6000 * dt * B, 6000 * dt * B); A[0] -= t; A[1] -= t; A[2] += t; A[3] += t;
-    }
+    // The centre diff shares the torque equally, so without its lock the wheel with the least grip decides for all four. The lock is a dog clutch between the two output shafts: the lever (lock) only
+    // moves it in once both turn at nearly the same speed, never against a spinning wheel. It comes out (dog) once the shafts are no longer wound up against each other: roll straight, or back up a little.
+    front = (A[0] + A[1]) / 2; rear = (A[2] + A[3]) / 2; if (this.lock && Math.abs(front - rear) < 0.9) this.dog = true; else if (!this.lock && Math.abs(this.wind) < 260) this.dog = false;
+    if (this.dog) { const t = clamp((front - rear) / 2, -6000 * dt * B, 6000 * dt * B); A[0] -= t; A[1] -= t; A[2] += t; A[3] += t; this.wind += (t / dt / B - this.wind) * Math.min(1, dt * 12); } else this.wind = 0;      // wind: N m that the lock carries for each wheel
     for (let i = 0; i < 4; i += 2) { const d = clamp((A[i] - A[i + 1]) / 2, -70 * dt * B, 70 * dt * B); A[i] -= d; A[i + 1] += d; }     // friction in the open axle diffs
-    // brakes, and the transmission hand brake
+    // The hand brake is a drum on the rear output shaft of the transfer box: it holds the rear wheels between them, and the front ones only through the diff lock
+    if (I.hand) { const n = this.dog ? 0 : 2, h = (n ? 3000 : 1500) * dt * B, m = n ? (A[2] + A[3]) / 2 : (A[0] + A[1] + A[2] + A[3]) / 4, c = clamp(m, -h, h); for (let i = n; i < 4; i++) A[i] -= c; }
+    // brakes
     for (let i = 0; i < 4; i++) {
-      const tb = (S.brake * I.brake * (i < 2 ? 0.62 : 0.38) * 2 * (1 - 0.45 * clamp(W[i].wade, 0, 1)) + (I.hand ? 1500 : 0)) * dt * B;
+      const tb = (S.brake * I.brake * (i < 2 ? 0.62 : 0.38) * 2 * (1 - 0.45 * clamp(W[i].wade, 0, 1)) + (I.hold ? 1500 : 0)) * dt * B;
       A[i] = Math.abs(A[i]) <= tb ? 0 : A[i] - Math.sign(A[i]) * tb;
       W[i].om = clamp(A[i], -140, 140); W[i].rot += W[i].om * dt;
     }
