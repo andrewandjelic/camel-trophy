@@ -44,8 +44,8 @@ export class Kit {
     const o = V(...this.pos(...c)), P = (i) => V(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]); let s = 0; for (let i = 0; i < idx.length; i += 3) { const [a, b, d] = [P(idx[i]), P(idx[i + 1]), P(idx[i + 2])]; s += b.clone().sub(a).cross(d.clone().sub(a)).dot(a.sub(o)); } if (s < 0 !== inside) idx.reverse();
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return this.push(m, g);
   }
-  /** Four corners, bottom left first, anticlockwise as seen from outside: for pictures and glass. */
-  quad(m, ...q) { const [a, b, c, d] = q.map((v) => this.pos(...v)), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, ...c, ...a, ...c, ...d], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1], 2)); g.computeVertexNormals(); return this.push(m, g); }
+  /** Four corners, bottom left first, anticlockwise as seen from outside: for pictures and glass. The last argument is the part of the picture to show. */
+  quad(m, A, B, C, D, [u0, v0, u1, v1] = [0, 0, 1, 1]) { const [a, b, c, d] = [A, B, C, D].map((v) => this.pos(...v)), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, ...c, ...a, ...c, ...d], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([u0, v0, u1, v0, u1, v1, u0, v0, u1, v1, u0, v1], 2)); g.computeVertexNormals(); return this.push(m, g); }
   /** Sheet metal cut to an outline with holes and laid over a surface. map(u, v, depth) gives the point; depth goes into the truck.
    * e: radius of the rolled edge. d: how far the edge turns in. cu, cv: where the surface bends, so that it is folded there. crease: bends that stay sharp. back: material of the inner face. */
   sheet(m, loop, holes, map, { e = 0.003, d = 0.012, cu = [], cv = [], crease = [], back = null } = {}) {
@@ -60,11 +60,12 @@ export class Kit {
     }
     if (d) O.forEach((L, li) => { const n = L.length, dir = L.map((p, i) => { const q = L[(i + 1) % n]; return unit(q[1] - p[1], p[0] - q[0]); }), out = (p, w) => at(p[0] + w[0] * 0.002, p[1] + w[1] * 0.002, 0).sub(at(p[0], p[1], 0)).normalize();
       L.forEach((p, i) => { const j = (i + 1) % n, q = L[j], w = dir[i], soft = (o) => (o[0] * w[0] + o[1] * w[1] > 0.7 ? unit(o[0] + w[0], o[1] + w[1]) : w), s1 = out(p, soft(dir.at(i - 1))), s2 = out(q, soft(dir[j])), vc = (p[1] + q[1]) / 2, a = I[li][i], b = I[li][j], n1 = normal(...a, vc), n2 = normal(...b, vc), P = (x, k, nn) => ({ p: at(x[0], x[1], k), n: nn, u: x[0], v: x[1] });
-        const A = P(a, 0, n1), B = P(b, 0, n2), C = P(p, e, n1.clone().add(s1).normalize()), D = P(q, e, n2.clone().add(s2).normalize()), E = P(p, d, s1), G = P(q, d, s2); if (e) { tri([A, B, D], pos, nor, uv); tri([A, D, C], pos, nor, uv); } tri([C, D, G], pos, nor, uv); tri([C, G, E], pos, nor, uv); }); });
+        const A = P(a, 0, n1), B = P(b, 0, n2), C = P(p, e, n1.clone().add(s1).normalize()), D = P(q, e, n2.clone().add(s2).normalize()), E = P(p, d, s1), G = P(q, d, s2); if (e) { tri([A, B, D], pos, nor, uv); tri([A, D, C], pos, nor, uv); } tri([C, D, G], pos, nor, uv); tri([C, G, E], pos, nor, uv);
+        if (back && e) { const m1 = n1.clone().negate(), m2 = n2.clone().negate(), Q = [P(a, d, m1), P(b, d, m2), P(q, d, m2), P(p, d, m1)]; tri([Q[0], Q[1], Q[2]], pb, nb, ub); tri([Q[0], Q[2], Q[3]], pb, nb, ub); } }); });                 // the inner face out to the folded edge, or daylight shows beside it
     const put = (mm, P, N, U) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); this.push(mm, g); }; put(m, pos, nor, uv); if (back) put(back, pb, nb, ub); return this;
   }
   build(mats, shadow = true) {
     this.done ||= Object.fromEntries(Object.entries(this.g).map(([k, L]) => [k, mergeVertices(mergeGeometries(L), 1e-5)])); const o = new THREE.Group();
-    for (const k in this.done) { if (!mats[k]) throw new Error(`no material called ${k}`); const mm = new THREE.Mesh(this.done[k], mats[k]); mm.name = k; mm.castShadow = shadow && !['glass', 'dirt', 'screen', 'lens', 'mesh'].includes(k); mm.receiveShadow = k !== 'dirt'; o.add(mm); } return o;
+    for (const k in this.done) { if (!mats[k]) throw new Error(`no material called ${k}`); const mm = new THREE.Mesh(this.done[k], mats[k]); mm.name = k; mm.castShadow = shadow && !['glass', 'dirt', 'screen', 'lens', 'mesh', 'crew', 'badge', 'names', 'flag', 'tdi', 'oval', 'strip', 'plate', 'plate2', 'defender', 'gauges', 'inner'].includes(k); mm.receiveShadow = k !== 'dirt'; o.add(mm); } return o;
   }
 }

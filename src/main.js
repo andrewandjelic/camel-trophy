@@ -3,10 +3,10 @@
 import * as THREE from 'three';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
-import { World, ROUTE, HALF, clamp, lerp, smooth } from './world.js';
+import { World, ROUTE, clamp, lerp, smooth } from './world.js';
 import { Truck, SPEC, leverRpm } from './vehicle.js';
 import { Defender, VIEW, canvas, badge } from './defender.js';
-import { Ground, CLOUD } from './ground.js';
+import { Ground, CLOUD, SUNLIT } from './ground.js';
 import { Jungle } from './jungle.js';
 import { Fx } from './fx.js'; import { Sound, recording } from './sound.js'; import { hear, from } from './hear.js';
 const $ = (id) => document.getElementById(id), V = (x, y, z) => new THREE.Vector3(x, y, z), RAD = Math.PI / 180, H = 1 / 240, LINE = SPEC.winch.max;
@@ -16,15 +16,15 @@ const $ = (id) => document.getElementById(id), V = (x, y, z) => new THREE.Vector
 // el, az: the sun stands still for as long as it throws shadows, because the day follows the truck and any turn of the sun would drag every shadow over the ground as you drive.
 // It goes round to the evening side behind the rain clouds, when CLOUD has taken the shadows away.
 const DAY = [
-  { s: 0, h: 6.6, el: 48, az: 72, I: 4.4, sun: [1, 0.74, 0.46], A: 1.0, sky: [0.86, 0.84, 0.80], fog: [0.72, 0.62, 0.46], d: 0.0105, rain: 0, wet: 0.32, gust: 0.15, haze: 0.8 },
-  { s: 180, h: 8.4, el: 48, az: 72, I: 5.0, sun: [1, 0.87, 0.68], A: 1.15, sky: [0.88, 0.92, 0.96], fog: [0.66, 0.66, 0.60], d: 0.0075, rain: 0, wet: 0.36, gust: 0.25, haze: 0.55 },
-  { s: 420, h: 10.7, el: 48, az: 72, I: 5.6, sun: [1, 0.95, 0.86], A: 1.25, sky: [0.88, 0.95, 1.0], fog: [0.64, 0.69, 0.69], d: 0.0055, rain: 0, wet: 0.34, gust: 0.35, haze: 0.4 },
-  { s: 640, h: 13.0, el: 48, az: 72, I: 5.2, sun: [1, 0.95, 0.87], A: 1.25, sky: [0.88, 0.94, 1.0], fog: [0.66, 0.70, 0.71], d: 0.006, rain: 0, wet: 0.36, gust: 0.4, haze: 0.45 },
-  { s: 840, h: 15.4, el: 48, az: 72, I: 2.4, sun: [1, 0.92, 0.82], A: 1.15, sky: [0.80, 0.84, 0.88], fog: [0.52, 0.55, 0.56], d: 0.009, rain: 0, wet: 0.42, gust: 0.8, haze: 0.8 },
-  { s: 905, h: 16.1, el: 48, az: 72, I: 0.4, sun: [0.9, 0.95, 1], A: 0.95, sky: [0.74, 0.80, 0.84], fog: [0.40, 0.44, 0.45], d: 0.017, rain: 0.9, wet: 0.8, gust: 1.5, haze: 1 },
-  { s: 1060, h: 16.9, el: 14, az: 289, I: 0.3, sun: [0.9, 0.95, 1], A: 0.85, sky: [0.72, 0.78, 0.82], fog: [0.36, 0.40, 0.40], d: 0.018, rain: 1, wet: 1, gust: 1.1, haze: 1 },
-  { s: 1200, h: 17.7, el: 14, az: 289, I: 1.7, sun: [1, 0.62, 0.34], A: 0.66, sky: [0.74, 0.70, 0.72], fog: [0.44, 0.36, 0.31], d: 0.019, rain: 0.25, wet: 0.95, gust: 0.4, haze: 1 },
-  { s: 1325, h: 18.4, el: 14, az: 289, I: 0.5, sun: [1, 0.50, 0.28], A: 0.30, sky: [0.46, 0.50, 0.66], fog: [0.15, 0.15, 0.18], d: 0.021, rain: 0, wet: 0.9, gust: 0.15, haze: 1 },
+  { s: 0, h: 6.6, el: 48, az: 72, I: 4.4, sun: [1, 0.74, 0.46], A: 1.0, sky: [0.86, 0.84, 0.80], fog: [0.34, 0.30, 0.23], d: 0.0105, rain: 0, wet: 0.32, gust: 0.15, haze: 0.8 },
+  { s: 180, h: 8.4, el: 48, az: 72, I: 5.0, sun: [1, 0.87, 0.68], A: 1.15, sky: [0.88, 0.92, 0.96], fog: [0.24, 0.26, 0.22], d: 0.0075, rain: 0, wet: 0.36, gust: 0.25, haze: 0.55 },
+  { s: 420, h: 10.7, el: 48, az: 72, I: 5.6, sun: [1, 0.95, 0.86], A: 1.25, sky: [0.88, 0.95, 1.0], fog: [0.22, 0.25, 0.23], d: 0.0055, rain: 0, wet: 0.34, gust: 0.35, haze: 0.4 },
+  { s: 640, h: 13.0, el: 48, az: 72, I: 5.2, sun: [1, 0.95, 0.87], A: 1.25, sky: [0.88, 0.94, 1.0], fog: [0.23, 0.26, 0.24], d: 0.006, rain: 0, wet: 0.36, gust: 0.4, haze: 0.45 },
+  { s: 840, h: 15.4, el: 48, az: 72, I: 2.4, sun: [1, 0.92, 0.82], A: 1.15, sky: [0.80, 0.84, 0.88], fog: [0.21, 0.23, 0.22], d: 0.009, rain: 0, wet: 0.42, gust: 0.8, haze: 0.8 },
+  { s: 905, h: 16.1, el: 48, az: 72, I: 0.4, sun: [0.9, 0.95, 1], A: 0.95, sky: [0.74, 0.80, 0.84], fog: [0.19, 0.21, 0.21], d: 0.017, rain: 0.9, wet: 0.8, gust: 1.5, haze: 1 },
+  { s: 1060, h: 16.9, el: 14, az: 289, I: 0.3, sun: [0.9, 0.95, 1], A: 0.85, sky: [0.72, 0.78, 0.82], fog: [0.18, 0.20, 0.20], d: 0.018, rain: 1, wet: 1, gust: 1.1, haze: 1 },
+  { s: 1200, h: 17.7, el: 14, az: 289, I: 1.7, sun: [1, 0.62, 0.34], A: 0.66, sky: [0.74, 0.70, 0.72], fog: [0.24, 0.20, 0.175], d: 0.019, rain: 0.25, wet: 0.95, gust: 0.4, haze: 1 },
+  { s: 1325, h: 18.4, el: 14, az: 289, I: 0.5, sun: [1, 0.50, 0.28], A: 0.30, sky: [0.46, 0.50, 0.66], fog: [0.10, 0.10, 0.12], d: 0.021, rain: 0, wet: 0.9, gust: 0.15, haze: 1 },
 ];
 function dayAt(s) {
   let i = 0; while (i < DAY.length - 2 && s > DAY[i + 1].s) i++; const a = DAY[i], b = DAY[i + 1], t = clamp((s - a.s) / (b.s - a.s), 0, 1), o = {};
@@ -88,18 +88,18 @@ const sunDir = V(0, 1, 0);
 let world, truck, model, ground, jungle, fx, ned, nedModel, sound = null, tapes, pmrem, envRT = null, envS = -1e9, soft0, churn0;
 const S = { mode: 'load', cam: 0, stage: 0, clock: 0, best: 0, lever: 0 }, pos = { s: 0, d: 0 }, foot = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, walk: 0 }, look = { x: 0, y: 0, t: 9 }, camYaw = { v: 0 }, gates = [], convoy = [];
 resize();
-const key = new Set(), hit = new Set(), I = { throttle: 0, brake: 0, steer: 0 }, statics = [];
+const key = new Set(), I = { throttle: 0, brake: 0, steer: 0 };
 
 function reset(i) {                                                          // everything back as it was at dawn, with the truck at section i
   world.h.set(world.h0); world.soft.set(soft0); world.churn.set(churn0); world.tread.fill(0); world.items.length = 0; ground.refresh();
   world.trunks = world.trunks.filter((t) => !t.ned); fx.clearGear(); fx.lines.forEach((l) => { l.visible = false; });
   Object.assign(S, { stage: i, far: 0, score: {}, task: null, ladders: 4, carry: null, job: null, poles: 6, held: 0, roll: 0, said: new Set(), clock: 0, penalty: 0, practice: i > 0, auto: true, lights: 0, lesson: null, saved: false, crank: 0, sayT: 0, briefT: 0, lever: 0 });
   const past = (id) => STAGES.findIndex((q) => q.id === id) < i; world.bridge.laid = past('bridge') ? 6 : 0; S.poles = past('bridge') ? 0 : 6; ground.setBridge(world.bridge.laid, S.poles);
-  Object.assign(truck, { damage: 0, mud: 0.12 + 0.06 * i, stalled: false, rpm: 760, gear: 0, wantGear: 0, shiftT: 0, low: i > 0, lock: i > 0, lineSet: null, wetIn: 0, steer: 0 }); truck.winch.heat = truck.winch.tension = truck.winch.power = 0;
+  Object.assign(truck, { damage: 0, mud: 0.12 + 0.06 * i, fresh: 0, stalled: false, rpm: 760, gear: 0, wantGear: 0, shiftT: 0, low: i > 0, lock: i > 0, lineSet: null, wetIn: 0, steer: 0 }); truck.winch.heat = truck.winch.tension = truck.winch.power = 0;
   truck.place(STAGES[i].at, 0); settle(truck, 150); world.locate(truck.p[0], truck.p[2], pos); model.setLadders(4); fx.ladders();
   for (const g of gates) { g.down = 0; g.m.rotation.set(0, 0, 0); }
   // the Dutch truck lies on its right side across the track until somebody pulls it over
-  const R = ROUTE.rescue + 2, a = world.at(R, 0.2); ned.placeAt(a.x, a.z, a.yaw + Math.PI / 2, 0); ned.engineOn = false; ned.rpm = 0; ned.input.hand = 1; ned.mud = 0.75; ned.lineSet = null;
+  const R = ROUTE.rescue + 2, a = world.at(R, 0.2); ned.placeAt(a.x, a.z, a.yaw + Math.PI / 2, 0); ned.engineOn = false; ned.rpm = 0; ned.input.hand = 1; ned.mud = 0.75; ned.fresh = 0; ned.lineSet = null;
   if (past('rescue')) park(); else ned.layOver();
   nedModel.update(ned, 0.4); S.far = STAGES[i].at; envS = -1e9; weather(0, true); foot.yaw = 0; camYaw.v = heading(); look.x = look.y = 0;
 }
@@ -113,7 +113,7 @@ function park() {                                                             //
 function weather(dt, now) {
   const D = S.day = dayAt(S.far); world.wet = D.wet;
   const el = D.el * RAD, az = D.az * RAD; sunDir.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)); sun.shadow.intensity = smooth(CLOUD[0], CLOUD[1], D.I);
-  sun.color.setRGB(...D.sun); sun.intensity = D.I; sky.color.setRGB(...D.sky); sky.groundColor.setRGB(0.30 * D.sky[0], 0.20 * D.sky[1], 0.12 * D.sky[2]); sky.intensity = D.A * 1.25;
+  sun.color.setRGB(...D.sun); sun.intensity = D.I * SUNLIT; sky.color.setRGB(...D.sky); sky.groundColor.setRGB(0.30 * D.sky[0], 0.20 * D.sky[1], 0.12 * D.sky[2]); sky.intensity = D.A * 2.5;
   scene.fog.color.setRGB(...D.fog); scene.fog.density = D.d; const U = ground.U; U.uWet.value = D.wet; U.uRain.value = D.rain; U.uFog.value.setRGB(...D.fog); U.uSun.value.copy(sunDir); const u = ground.sky.material.uniforms; u.k.value.setRGB(...D.sky).multiplyScalar(D.A * 0.95); u.haze.value = D.haze;
   fx.light.value.setRGB(...D.sky).multiplyScalar(D.A * 0.85).add(new THREE.Color(...D.sun).multiplyScalar(D.I * 0.10)); renderer.toneMappingExposure = lerp(1.0, 1.7, smooth(1, 0.3, D.A));
   if (Math.abs(pos.s - envS) > 110 && (now || truck.speed < 6)) capture();
@@ -411,7 +411,7 @@ async function load() {
   await step('Laying the track', 0.2); const hdr = await new HDRLoader().loadAsync('assets/sky.hdr'); ground = new Ground(world); await ground.load(hdr); scene.add(ground.group);
   await step('Growing the forest', 0.4); jungle = new Jungle(world); await jungle.load(renderer); scene.add(jungle.group);
   await step('Loading the truck', 0.7); truck = new Truck(world, window.VESim); model = new Defender('USA'); ned = new Truck(world, window.VESim); nedModel = new Defender('NED'); scene.add(model.root, nedModel.root); fx = new Fx(scene, world, model.ladders[0]);
-  for (const [team, s, d] of [['FRA', 47, 3.55], ['SUPPORT', 55.5, 3.5], ['SUPPORT', 1303, 3.5], ['FRA', 1311, -3.5]]) { const t = new Truck(world, window.VESim), m = new Defender(team); t.place(s, d); t.mud = s > 900 ? 0.8 : 0.3; settle(t, 200); m.update(t, 0.4); m.s = s; m.lights(s > 900 ? 2 : 0, 0); scene.add(m.root); convoy.push(m); const a = world.at(s, d); for (const e of [-1.4, 0, 1.4]) world.trunks.push({ x: a.x + a.tx * e, z: a.z + a.tz * e, r: 0.8, s, d, solid: 1 }); }
+  for (const [team, s, d] of [['FRA', 47, 3.55], ['SUPPORT', 55.5, 3.5], ['SUPPORT', 1303, 3.5], ['FRA', 1311, -3.5]]) { const t = new Truck(world, window.VESim), m = new Defender(team); t.place(s, d); t.mud = s > 900 ? 0.8 : 0.3; settle(t, 200); t.fresh = 0; m.update(t, 0.4); m.s = s; m.lights(s > 900 ? 2 : 0, 0); scene.add(m.root); convoy.push(m); const a = world.at(s, d); for (const e of [-1.4, 0, 1.4]) world.trunks.push({ x: a.x + a.tx * e, z: a.z + a.tz * e, r: 0.8, s, d, solid: 1 }); }
   for (const m of [model, nedModel, ...convoy]) for (const k in m.m) if (m.m[k].isMeshStandardMaterial) shiny.push(m.m[k]);
   furniture(); pmrem = new THREE.PMREMGenerator(renderer); world.locate(world.at(ROUTE.start).x, world.at(ROUTE.start).z, pos); S.best = +store('ct-best') || 0;
   await step('Warming the glow plugs', 0.85); menu(); S.mode = 'load'; show('load'); camera(0.016); await renderer.compileAsync(scene, cam); S.mode = 'menu'; show('menu'); await step('', 1); window.ready = true;
@@ -426,4 +426,3 @@ function furniture() {                                                        //
 /** For testing: drive the clock by hand and jump about. */
 window.G = { S, scene, cam, renderer, begin, sim, get world() { return world; }, get truck() { return truck; }, get model() { return model; }, get ned() { return ned; }, get sound() { return sound; }, ground: () => ground, jungle: () => jungle, fx: () => fx, key, tap, foot, pos, look, weather, run(secs, dt = 1 / 60) { S.stop = true; for (let t = 0; t < secs; t += dt) sim(dt); frame(dt); S.stop = false; }, draw() { frame(1 / 60); } };
 load().catch((e) => { console.error(e); $('what').textContent = `The game could not start: ${e.message}`; $('bar').style.transform = 'scaleX(0)'; }); requestAnimationFrame(loop);
-void HALF; void hit; void statics;

@@ -61,7 +61,7 @@ export class Truck {
     this.steer = 0; this.input = { throttle: 0, brake: 0, steer: 0, clutch: 0, hand: 1, lever: 0 };
     this.gear = 0; this.low = true; this.lock = true; this.engineOn = true; this.stalled = false; this.wantGear = 0; this.shiftT = 0;
     this.lineSet = null; this.winch = { out: 0, tension: 0, heat: 0, power: 0, motor: 0, broken: 0 };
-    this.damage = 0; this.knock = 0; this.scrape = 0; this.wetIn = 0; this.depth = 0; this.mud = 0.15; this.t = 0; this.airT = 0; this.gForce = 0; this.accUp = 0; this.hits = [];
+    this.damage = 0; this.knock = 0; this.scrape = 0; this.wetIn = 0; this.depth = 0; this.mud = 0.15; this.fresh = 0; this.t = 0; this.airT = 0; this.gForce = 0; this.accUp = 0; this.hits = [];
     if (VESim) {
       const W = new VESim.World(); this.rig = new VESim.Rig('mech', W); W.cfg.env.altitude = 280; W.cfg.env.seaLevelC = 31;
       this.eng = { torque: 0, boost: 0, opacity: 0 }; this.engT = 0;
@@ -272,7 +272,7 @@ export class Truck {
         addW([-rx * q, fb - v[1] * 900 * sub, -rz * q], r);
       }
       this.wetIn = clamp(this.wetIn + dt * (under > 0.35 ? 0.03 * under : -0.02), 0, 1);
-      this.mud = Math.max(0.12, this.mud - dt * 0.05 * under);
+      this.mud = Math.max(0.12, this.mud - dt * 0.05 * under); this.fresh = Math.min(1, this.fresh + dt * under);       // the river washes it off, and leaves the rest wet
       if (this.point(SNORKEL)[1] < yW) { if (!this.stalled) this.hurt(25); this.stalled = true; }        // the snorkel went under
     } else this.wetIn = Math.max(0, this.wetIn - dt * 0.03);
 
@@ -305,6 +305,7 @@ export class Truck {
     const n = [qx + h * (qw * ox + qy * oz - qz * oy), qy + h * (qw * oy + qz * ox - qx * oz), qz + h * (qw * oz + qx * oy - qy * ox), qw - h * (qx * ox + qy * oy + qz * oz)], l = 1 / Math.hypot(...n);
     this.q = n.map((c) => c * l); this.rot();
     this.wheelSlip = crawl; const inMud = this.wheel.reduce((s, W) => s + W.sink + (W.slip > 1 ? 0.03 : 0), 0); this.mud = clamp(this.mud + dt * 0.03 * inMud * Math.min(1, sp + crawl * 0.3), 0, 1);
+    this.fresh = clamp(this.fresh + dt * (0.35 * Math.min(1, sp + crawl * 0.3) * Math.max(0, Math.min(1, inMud * 2.2 - 0.1) - this.fresh) - this.fresh / lerp(75, 400, smooth(0.45, 0.8, wet))), 0, 1);      // new mud is dark and wet; it dries, slowly in the rain
   }
   /** Notes a knock for the sound: what hit, how hard 0..1, where on the truck. */
   bump(kind, a, r) { if (this.hits.length < 12) this.hits.push([kind, clamp(a, 0, 1), r[0], r[1], r[2]]); }

@@ -1,9 +1,9 @@
 /* Everything underfoot: the deformable track, the land around it, the far escarpment, the river, the log bridge, the sky. */
 import * as THREE from 'three';
-import { clamp, lerp, smooth, noise, rng, DS, DD, ND, HALF, CHUNK, ROUTE, RIVER } from './world.js';
+import { clamp, lerp, smooth, noise, rng, DS, DD, ND, HALF, CHUNK, ROUTE } from './world.js';
 
 /** Sun this weak is behind cloud: an even light, no shadows, no flecks. Above the second figure it casts both in full. */
-export const CLOUD = [0.45, 1.2];
+export const CLOUD = [0.45, 1.2], SUNLIT = 0.36;      // SUNLIT: how much of the sun's figure in DAY (main.js) falls on things
 // Sunlight reaches the track through gaps in the canopy. Every lit material gets it, by patching three's own light loop.
 const K = THREE.ShaderChunk;
 K.lights_pars_begin += `
@@ -13,9 +13,14 @@ K.lights_pars_begin += `
     vec2 g = vec2(0.); for (int l = 0; l < 2; l++) { vec2 q = p*(l == 0 ? 3.1 : 4.7) + float(l)*17.3, i = floor(q); float ph = t*(1.7+dH(i+9.)) + dH(i)*7., n = floor(ph), k = ph-n; if (dH(i+n*3.1) > rain) continue;
       vec2 d = q - i - .5 - (vec2(dH(i+n*1.7), dH(i+n*2.3+5.))-.5)*.34; float r = length(d), a = (r-k*.30)*34.; g += d/max(r,.02)*sin(a)*exp(-a*a*.07)*(1.-k); } return g; }
   float dapple(vec3 vp, vec3 l, vec3 c){ vec3 w = cameraPosition - vp*mat3(viewMatrix), L = l*mat3(viewMatrix); vec2 q = w.xz - L.xz*(w.y/max(.2,L.y));
-    float n = dN(q*.11)*.6 + dN(q*.55+7.)*.28 + dN(q*1.9+3.)*.12; return mix(.5, smoothstep(.40,.60,n), smoothstep(${CLOUD.map((v) => v.toFixed(2))}, max(c.r,c.b))); }`;
-K.lights_fragment_begin = K.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= dapple(vViewPosition, directLight.direction, directLight.color);');
+    float n = dN(q*.11)*.6 + dN(q*.55+7.)*.28 + dN(q*1.9+3.)*.12; return mix(.5, smoothstep(.40,.60,n), smoothstep(${CLOUD.map((v) => (v * SUNLIT).toFixed(3))}, max(c.r,c.b))); }`;
+K.lights_fragment_begin = K.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= dapple(vViewPosition, directLight.direction, directLight.color);\n#ifdef GROUND\ndirectLight.color *= gSun;\n#endif\n');
 K.lights_fragment_begin = K.lights_fragment_begin.replace(/(getSpotLightInfo\([\s\S]*?)(RE_Direct\()/, '$1if (directLight.visible) $2');      // no work for the headlights where they do not shine
+// The lamps light the ground and the water but leave no glare on them, and clay close in front of them does not burn out to white: no eye or film would let it.
+K.lights_fragment_begin = K.lights_fragment_begin.replace('#if ( NUM_SUN_LIGHTS > 0 )', `#ifdef GROUND
+  reflectedLight.directSpecular = vec3(0.); { vec3 d = reflectedLight.directDiffuse; reflectedLight.directDiffuse = mix(vec3(dot(d, vec3(.3,.6,.1))), d, .62)/(1. + d.r/LAMPLIT); }
+#endif
+#if ( NUM_SUN_LIGHTS > 0 )`);
 // Shadow edges. Three's own filter scatters its samples differently for every pixel of the screen, so edges boil when the camera moves. This one is a smooth 5 x 5 tent that stays put
 // on the ground (Castano's nine samples), and shadows fade out before the border of the map instead of ending there.
 K.shadowmap_pars_fragment = K.shadowmap_pars_fragment.replace(/float phi = interleavedGradientNoise[\s\S]*?\) \* 0\.2;/, `vec2 st = shadowCoord.xy*shadowMapSize + .5, fr = fract(st), at = (floor(st) - .5)*texelSize;
@@ -23,142 +28,290 @@ K.shadowmap_pars_fragment = K.shadowmap_pars_fragment.replace(/float phi = inter
   shadow = 0.; for (int j = 0; j < 3; j++) for (int i = 0; i < 3; i++) shadow += wx[i]*wy[j]*texture(shadowMap, vec3(at + vec2(ox[i], oy[j]), shadowCoord.z));
   vec2 e = abs(shadowCoord.xy - .5); shadow = mix(shadow/144., 1., smoothstep(.41, .49, max(e.x, e.y)));`);
 
-/** Churned clay: lumps of three sizes, some places bare. 2.4 m square, seamless; slopes in N, shade in the crevices in D. */
-function clods(D, N, at, size) {
-  const M = size / 2, H = new Float32Array(M * M), R = rng(31), F = [9, 19, 41].map((n) => Array.from({ length: n * n }, () => [R(), R(), 0.25 + 0.75 * R()])), amp = [0.070, 0.036, 0.015];
-  for (let y = 0; y < M; y++) for (let x = 0; x < M; x++) {
-    const a = x / M, b = y / M, wx = a + 0.012 * Math.sin(b * 37.7 + 2 * Math.sin(a * 25.1)), wy = b + 0.012 * Math.sin(a * 31.4 + 2 * Math.sin(b * 18.85)); let h = 0;
-    [9, 19, 41].forEach((n, l) => { const u = wx * n, v = wy * n, i = Math.floor(u), j = Math.floor(v); let m = 0; for (let q = -1; q <= 1; q++) for (let p = -1; p <= 1; p++) { const f = F[l][((j + q + n) % n) * n + (i + p + n) % n], dx = i + p + f[0] - u, dy = j + q + f[1] - v, t = 1 - (dx * dx + dy * dy) / (0.72 * f[2]); if (t * f[2] > m) m = t * f[2]; } h += amp[l] * Math.sqrt(m); }); H[y * M + x] = h;
-  }
-  const u8 = (v) => clamp(Math.round(v * 255), 0, 255), g = M / 2.4 / 2;
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    const i = x % M, j = y % M, h = H[j * M + i], sx = (H[j * M + (i + 1) % M] - H[j * M + (i + M - 1) % M]) * g, sy = (H[((j + 1) % M) * M + i] - H[((j + M - 1) % M) * M + i]) * g, k = at + (y * size + x) * 4;
-    N[k] = u8(0.5 - sx * 0.4); N[k + 1] = u8(0.5 + sy * 0.4); N[k + 2] = 200; N[k + 3] = 255; D[k] = D[k + 1] = D[k + 2] = u8(0.50 + h * 4.6); D[k + 3] = 255;
+/** Two sorts of wet clay, made here because no photo in assets/ shows it: torn up by wheels, and smeared flat by them. 2.4 m square, seamless. out gets, for each point: slope along x and y, height, tone (dark in the cracks, pale on the backs). */
+function clay(out, at, size) {
+  const N = size, m = N - 1, n2 = N * N, PX = 2.4 / N, F = () => new Float32Array(n2);
+  // seamless noise, -1 to 1, a by b cells, bent by the fields X and Y. half: worked out on every second point only, enough for what is large
+  const field = (R, a, b, X, Y, half) => {
+    const A = F(), G = Float32Array.from({ length: a * b }, () => R() * 2 - 1), q = half ? 2 : 1;
+    for (let y = 0; y < N; y += q) for (let x = 0; x < N; x += q) { const o = y * N + x; let u = x / N * a, v = y / N * b; if (X) { u += X[o] * a; v += Y[o] * b; } const i = Math.floor(u), j = Math.floor(v), f = u - i, g = v - j, s = f * f * (3 - 2 * f), t = g * g * (3 - 2 * g), i0 = i & (a - 1), i1 = (i + 1) & (a - 1), j0 = (j & (b - 1)) * a, j1 = ((j + 1) & (b - 1)) * a, c = G[j0 + i0] + (G[j0 + i1] - G[j0 + i0]) * s, d = G[j1 + i0] + (G[j1 + i1] - G[j1 + i0]) * s; A[o] = c + (d - c) * t; }
+    if (half) { for (let y = 0; y < N; y += 2) for (let x = 1; x < N; x += 2) A[y * N + x] = (A[y * N + x - 1] + A[y * N + ((x + 1) & m)]) / 2; for (let y = 1; y < N; y += 2) for (let x = 0; x < N; x++) A[y * N + x] = (A[(y - 1) * N + x] + A[((y + 1) & m) * N + x]) / 2; }
+    return A;
+  };
+  const blur = (A, r) => {
+    const B = F(), C = F(), k = 1 / (2 * r + 1), S = new Float32Array(N); for (let y = 0; y < N; y++) { const o = y * N; let s = 0; for (let x = -r; x <= r; x++) s += A[o + (x & m)]; for (let x = 0; x < N; x++) { B[o + x] = s * k; s += A[o + ((x + r + 1) & m)] - A[o + ((x - r) & m)]; } }
+    for (let y = -r; y <= r; y++) for (let x = 0; x < N; x++) S[x] += B[(y & m) * N + x]; for (let y = 0; y < N; y++) { const a = ((y + r + 1) & m) * N, b = ((y - r) & m) * N, o = y * N; for (let x = 0; x < N; x++) { C[o + x] = S[x] * k; S[x] += B[a + x] - B[b + x]; } } return C;
+  };
+  for (const torn of [1, 0]) {
+    const R = rng(torn ? 5 : 9), H = F(), tone = F(), X = F(), Y = F(), rough = field(R, 128, 128);
+    { const p = [4, 4, 16, 16].map((c) => field(R, c, c, 0, 0, 1)), k = torn ? 0.055 : 0.050; for (let i = 0; i < n2; i++) { X[i] = p[0][i] * k + p[2][i] * 0.012; Y[i] = p[1][i] * k * (torn ? 1 : 0.7) + p[3][i] * 0.012; } }
+    // folds of kneaded clay, sharp in the valleys and round on the backs; in the smeared one soft swells, and scrapes along x, the way the wheels go
+    for (const [a, b, h, half] of torn ? [[8, 8, 0.030, 1], [16, 16, 0.022, 1], [32, 32, 0.010, 1], [64, 64, 0.0030]] : [[4, 8, 0.0120, 1], [8, 16, 0.0060, 1], [8, 64, 0.0012, 1], [16, 128, 0.0006]]) { const A = field(R, a, b, X, Y, half); for (let i = 0; i < n2; i++) { const v = !torn && b < 64 ? 0.5 + 0.5 * A[i] : Math.abs(A[i]) * 2.3; H[i] += h * (v < 1 ? v * (2 - v) : 1); } } { const fine = field(R, 256, 256); for (let i = 0; i < n2; i++) H[i] += torn ? rough[i] * 0.0022 + fine[i] * 0.0012 : rough[i] * 0.0005; }
+    const where = field(R, 4, 8, X, Y, 1); if (!torn) { const c = field(R, 4, 8, X, Y, 1); for (let i = 0; i < n2; i++) { const v = Math.abs(c[i] + rough[i] * 0.02); if (v < 0.055) H[i] -= 0.008 * smooth(0.055, 0, v) * smooth(0.05, 0.35, where[i]); } }      // a few long cracks
+    // lumps thrown on top: stumps with crooked sides
+    for (const [n, r0, r1, p] of torn ? [[90, 0.045, 0.095, 1.5], [420, 0.022, 0.045, 1.2], [1700, 0.010, 0.022, 1.1], [3600, 0.005, 0.010, 1]] : [[90, 0.014, 0.036, 1.5], [1300, 0.005, 0.014, 1.4]]) for (let q = 0; q < n; q++) {
+      const cx = R() * N | 0, cy = R() * N | 0, r = r0 + (r1 - r0) * R() ** p, c = cy * N + cx, shade = (R() - 0.5) * 0.11; if (!torn && smooth(-0.1, 0.45, where[c]) < R()) continue;
+      const P = [], a0 = R() * 6.28, S = 5 + (R() * 3 | 0), el = 1 + R() * 0.8, ea = R() * 3.14, ce = Math.cos(ea), se = Math.sin(ea), top = r * (0.55 + 0.55 * R()), tx = (R() - 0.5) * 0.7, ty = (R() - 0.5) * 0.7, z0 = H[c] - (0.2 + 0.4 * R()) * top, w = Math.ceil(r * 2 / PX), jag = r * (0.12 + 0.14 * R());
+      for (let k = 0; k < S; k++) { const a = a0 + (k + 0.6 * (R() - 0.5)) * 6.283 / S, s = 0.8 + 1.5 * R(); P.push(Math.cos(a) * s, Math.sin(a) * s, r * (0.75 + 0.35 * R()) * s); }
+      for (let y = -w; y <= w; y++) for (let x = -w; x <= w; x++) { if (x * x + y * y > w * w) continue; const i = ((cy + y) & m) * N + ((cx + x) & m), dx = x * PX + X[i] * 0.9, dy = y * PX + Y[i] * 0.9, u = (dx * ce + dy * se) / el, v = dy * ce - dx * se; let h = top + tx * u + ty * v; for (let k = 0; k < P.length; k += 3) { const s = P[k + 2] - P[k] * u - P[k + 1] * v; if (s < h) h = s; } h += rough[i] * jag; if (h > 0 && z0 + h > H[i]) { H[i] = z0 + h; tone[i] = shade; } }
+    }
+    const Q = blur(H, 1), b1 = blur(Q, 3), b2 = blur(Q, 10), b3 = blur(Q, 32), g = N / 4.8 * 255 * (torn ? 0.2 : 0.5), [e1, e2, e3, z0, z1] = torn ? [28, 17, 9, 0.01, 0.12] : [60, 26, 13, -0.01, 0.04], u8 = (v) => (v < 0 ? 0 : v > 255 ? 255 : v);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++, at += 4) { const i = y * N + x, h = Q[i]; out[at] = u8(128 + (Q[y * N + ((x + 1) & m)] - Q[y * N + ((x - 1) & m)]) * g); out[at + 1] = u8(128 + (Q[((y + 1) & m) * N + x] - Q[((y - 1) & m) * N + x]) * g); out[at + 2] = u8((h - z0) / z1 * 255); out[at + 3] = u8((0.5 + (h - b1[i]) * e1 + (h - b2[i]) * e2 + (h - b3[i]) * e3 + tone[i]) * 255); }
   }
 }
-const LAYERS = ['red_laterite_soil_stones', 'red_mud_stones', 'forest_leaves_02', 'brown_mud_leaves_01', 'red_dirt_mud_01'];
+const LAYERS = ['forest_leaves_02', 'brown_mud_leaves_01'];      // in the second stack the two of clay() follow: 2 torn, 3 smeared
 async function arrays(size = 1024) {
   const img = (u) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('missing ' + u)); i.src = u; });
   const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d', { willReadFrequently: true });
   const px = (i) => { g.drawImage(i, 0, 0, size, size); return g.getImageData(0, 0, size, size).data; };
-  const n = size * size * 4, D = new Uint8Array(n * (LAYERS.length + 1)), N = new Uint8Array(D.length); clods(D, N, n * LAYERS.length, size);
+  const n = size * size * 4, D = new Uint8Array(n * LAYERS.length), N = new Uint8Array(n * (LAYERS.length + 2)), grain = Promise.all(['diff', 'nor'].map((k) => img(`assets/tex/red_dirt_mud_01_${k}.jpg`))); clay(N, n * LAYERS.length, size);
+  { const [a, b] = await grain, A = px(a), B = px(b), o = n * (LAYERS.length + 1), u8 = (v) => (v < 0 ? 0 : v > 255 ? 255 : v), lum = (i) => A[i] * 0.3 + A[i + 1] * 0.6 + A[i + 2] * 0.1; let m = 0; for (let i = 0; i < n; i += 4) m += lum(i); m /= n / 4; for (let i = 0; i < n; i += 4) { N[o + i] = u8(N[o + i] - (B[i] - 128) * 0.30); N[o + i + 1] = u8(N[o + i + 1] + (B[i + 1] - 128) * 0.30); N[o + i + 3] = u8(N[o + i + 3] + (lum(i) / m - 1) * 80); } }      // smeared clay has a little grit in it
   await Promise.all(LAYERS.map(async (name, l) => {
     const [a, b, r] = await Promise.all(['diff', 'nor', 'arm'].map((k) => img(`assets/tex/${name}_${k}.jpg`)));
     const A = px(a); D.set(A, n * l); const B = px(b); N.set(B, n * l); const R = px(r); for (let i = 0; i < n; i += 4) { D[n * l + i + 3] = R[i]; N[n * l + i + 2] = R[i + 1]; N[n * l + i + 3] = 255; }
   }));
-  const T = (d, srgb) => { const t = new THREE.DataArrayTexture(d, size, size, LAYERS.length + 1); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
+  const T = (d, srgb) => { const t = new THREE.DataArrayTexture(d, size, size, d.length / n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
   return [T(D, true), T(N, false)];
 }
-
 const LAST = 5;      // the ground is the dearest thing to shade: drawn after all that stands on it, it is only worked out where it can be seen
+const EXT = 320, LOD = [5, 9.5, 17.5, 33, 1e9], AXLE = 0.76;      // EXT: rows of road drawn behind the start. LOD: up to what distance the track is drawn in squares of 5, 10, 20, 40, 80 cm
+const Q = {}, VIEW = new THREE.Frustum(), MAT = new THREE.Matrix4(), BALL = new THREE.Sphere();
+const wander = (s) => 0.34 * noise(s / 13, 0.5) + 0.12 * noise(s / 4, 9.5), older = (s) => 0.9 + 0.5 * noise(s / 17, 4.4);      // where the ruts run: the same lines as in World.buildGrid
+
+// What both halves of the ground shader need. vS: metres along the route and to the left of it. vT: the way the route runs. vD: churn, soft mud, hollow (+) or ridge (-) in fifths of a metre, road (1) or forest floor (0).
+// vA: shade under trucks, water level above the mud, sun that gets over the edge of a rut, a tyre standing here. vR: metres from the middle of the last two wheel tracks, and how fresh they are.
+const SHARED = `
+  varying vec2 vS, vT; varying vec3 vW, vWN; varying vec4 vD, vA, vR;
+  float gh(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
+  float gn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(gh(i),gh(i+vec2(1,0)),f.x),mix(gh(i+vec2(0,1)),gh(i+vec2(1,1)),f.x),f.y); }
+  float torn(vec4 D, vec2 sd, float ax){ return smoothstep(.10, .46, D.x*.8 + .17 - max(D.z,0.)*.5 + max(-D.z,0.)*.7 + (gn(sd*vec2(.7,1.2)+5.)-.5)*(.38+D.x*.9) - .22*(1.-smoothstep(.13,.34,ax))); }      // 0 smeared, 1 torn up; the lines the wheels take are smooth
+  float tall(vec4 D){ return mix(.34, 1., smoothstep(.05, .5, D.x)); }      // where little has driven the lumps are small
+  vec2 relief(float a, float b, float k, float t){ float h = a*.12+.01 - mix(.095,-.01,k), w = smoothstep(-.006,.006,h); return vec2(mix(b*.04-.023, h*t, w) - k*.055*t, w); }      // height of the clay above what the wheels feel; y: 1 on lumps that stand out of the smeared clay
+`;
+// What still water shows: the forest on both sides, and the sky only where nothing stands before it. t: along the gap in the trees; a, b: how far the trees are to the left and to the right of it; bank: height of the bare bank at their feet; soft: how blurred it all is.
+const MIRROR = `
+  uniform vec4 uTruck[5];
+  vec3 mirror(vec3 p, vec3 r, vec2 t, float a, float b, float bank, float soft){
+    float c = dot(r.xz, vec2(t.y,-t.x)), D = min(max(c > 0. ? a : b, .5)/max(abs(c), .012), 38.), u = dot(p.xz, t) + D*dot(r.xz, t), y = D*r.y, g = sign(c)*7.;
+    float top = 17. + 12.*dN(vec2(u*.12, g)) + 6.*dN(vec2(u*.55, g+3.));
+    #ifdef TRAIL
+    top *= mix(1., smoothstep(1.5, 5., abs(u-TRAIL)), .97);                 // but where the trail leaves the river there are no trees
+    #endif
+    float v = mix(dN(vec2(u*.8, y*.20+g))*.6 + dN(vec2(u*2.9, y*.7+g))*.4, .5, soft), lit = fogColor.g*1.5;
+    vec3 k = mix(vec3(.012,.017,.010), vec3(.110,.135,.065), v*v*1.5); k = mix(vec3(.085,.036,.020)*(.5+v), k, smoothstep(bank*.6, bank*(1.01+soft), y))*lit;
+    k = mix(k, fogColor, 1.-exp(-fogDensity*fogDensity*D*D)); k = mix(k, fogColor*1.1+.02, smoothstep(top-5.-3.*soft, top+5.+3.*soft, y + (v-.5)*18.));
+    vec4 q = uTruck[0]; vec2 o = p.xz-q.xy, F = q.zw, S = vec2(F.y,-F.x); vec3 O = vec3(dot(o,S), 0., dot(o,F)), iR = 1./(vec3(dot(r.xz,S), r.y, dot(r.xz,F))+1e-5), A = (vec3(-.9,.35,-2.3)-O)*iR, B = (vec3(.9,2.1,2.2)-O)*iR, lo = min(A,B), hi = max(A,B);      // and our own truck
+    float n = max(max(lo.x,lo.y),lo.z), f = min(min(hi.x,hi.y),hi.z); if (f > max(n,0.)) k = mix(vec3(.30,.19,.05), vec3(.03), step(1.2, n*r.y)*step(n*r.y, 1.75))*lit*.7;
+    return k; }
+`;
+
 export class Ground {
-  constructor(world) { this.w = world; this.group = new THREE.Group(); this.chunks = new Map(); this.U = { uRain: { value: 0 }, uWet: { value: 0.3 }, uT: { value: 0 }, uTruck: { value: Array.from({ length: 5 }, () => new THREE.Vector4(1e6, 0, 0, 1)) }, uFog: { value: new THREE.Color() }, uSun: { value: new THREE.Vector3(0, 1, 0) } }; }
+  constructor(world) { this.w = world; this.group = new THREE.Group(); this.U = { uRain: { value: 0 }, uWet: { value: 0.3 }, uT: { value: 0 }, uTruck: { value: Array.from({ length: 5 }, () => new THREE.Vector4(1e6, 0, 0, 1)) }, uWheel: { value: Array.from({ length: 4 }, () => new THREE.Vector4(1e6, 0, 0, 0)) }, uEye: { value: new THREE.Vector3() }, uFog: { value: new THREE.Color() }, uSun: { value: new THREE.Vector3(0, 1, 0) } }; }
   async load(sky) {
     [this.U.tD, this.U.tN] = (await arrays()).map((value) => ({ value }));
-    this.mat = this.material(); this.index = [1, 2, 4].map((q) => { const id = []; for (let i = 0; i < CHUNK; i += q) for (let j = 0; j < ND - 1; j += q) { const a = i * ND + j, b = a + q, c = a + q * ND, d = c + q; id.push(a, c, b, b, c, d); } return new THREE.BufferAttribute(new Uint16Array(id), 1); });
+    this.mat = this.material(); this.behind(); this.track();
     this.loose(); this.land(); this.far(); this.water(); this.bridge(); this.skyDome(sky);
   }
-  material() {
-    const m = new THREE.MeshStandardMaterial({ roughness: 1 });
+  material(kind) {
+    const w = this.w, b = w.at(ROUTE.river), m = new THREE.MeshStandardMaterial({ roughness: 1 }), n = `${this.rows || 2}.`; if (kind) m.defines[kind] = '';
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, this.U);
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 data, more; attribute vec2 sd; varying vec4 vD; varying vec3 vW, vWN, vM; varying vec2 vS;').replace('#include <begin_vertex>', `#include <begin_vertex>
-        vD = data; vM = vec3(more.x, more.yz*2.-1.); vS = sd; vW = position; vWN = normal;
-        #ifdef USE_INSTANCING
-        vW = (instanceMatrix*vec4(position,1.)).xyz; vWN = normalize(mat3(instanceMatrix)*normal); vM = vec3(0.); vD = vec4(.7,.3,0.,1.);
-        #endif`);
+      s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
+        ${SHARED}
+        uniform vec3 uSun;
+        #ifdef TRACK
+        attribute vec4 at; uniform highp sampler2D tH, tP, tS; uniform highp sampler2DArray tN; uniform vec3 uEye; uniform vec4 uWheel[4], uTruck[5]; uniform float uWet;
+        #define HT(a, b) texelFetch(tH, ivec2(clamp(i.y+(b), 0, 160), clamp(i.x+(a), 0, int(${n})-1)), 0)
+        float hAt(vec2 g){ g = clamp(g, vec2(0.), vec2(${n}-1.01, 159.99)); ivec2 i = ivec2(g); vec2 f = g-vec2(i); return mix(mix(HT(0,0).r, HT(0,1).r, f.y), mix(HT(1,0).r, HT(1,1).r, f.y), f.x); }
+        #endif`)
+        .replace('#include <beginnormal_vertex>', `
+        #ifdef TRACK                                                          // a square of the track: where it lies comes out of the textures. Towards the edge of its zone every second line slides on to the next one, until it fits the coarser squares beyond: nothing jumps
+        vec2 g = at.xy + position.xy*at.z; float e = length(vec3((g.x-${EXT}.)*${DS}-uEye.x, (g.y-80.)*${DD}-uEye.y, uEye.z)); g -= mod(position.xy, 2.)*at.z*smoothstep(.80, .97, e/at.w); g = clamp(g, vec2(0.), vec2(${n}-1., 160.));
+        ivec2 i = ivec2(min(floor(g), vec2(${n}-2., 159.))); vec2 f = g-vec2(i); vec4 h0 = HT(0,0), h1 = HT(0,1), h2 = HT(1,0), h3 = HT(1,1); vec2 h = mix(mix(h0,h1,f.y), mix(h2,h3,f.y), f.x).rg;
+        vec2 sl = vec2(mix(mix(h2.r-HT(-1,0).r, HT(2,0).r-h0.r, f.x), mix(h3.r-HT(-1,1).r, HT(2,1).r-h1.r, f.x), f.y)/${2 * DS}, mix(mix(h1.r-HT(0,-1).r, HT(0,2).r-h0.r, f.y), mix(h3.r-HT(1,-1).r, HT(1,2).r-h2.r, f.y), f.x)/${2 * DD});
+        vec4 p = mix(texelFetch(tP, ivec2(0,i.x), 0), texelFetch(tP, ivec2(0,i.x+1), 0), f.x), k0 = texelFetch(tP, ivec2(1,i.x), 0), k1 = texelFetch(tP, ivec2(1,i.x+1), 0);
+        vS = vec2((g.x-${EXT}.)*${DS}, (g.y-80.)*${DD}); vT = p.zw; vD = textureLod(tS, vec2((g.y+.5)/161., (g.x+.5)/${n}), 0.); vD.z = vD.z*2.-1.;
+        vR = mix(k0, k1, f.x); vR.zw *= step(abs(k1.xy-k0.xy), vec2(.3)); vR.xy = vS.y - vR.xy;
+        float ax = min(abs(vR.x), abs(vR.y)), kr = abs(vR.x) < abs(vR.y) ? vR.z : vR.w, near = (1.-smoothstep(6.5, 11., e))*vD.w, y = h.r, foot = 0.;
+        for (int q = 0; q < 4; q++) { vec2 a = abs(vS-uWheel[q].xy); float r = length(max(a-vec2(.12,.07), 0.)); foot = max(foot, uWheel[q].z*(1.-smoothstep(.02,.24,r))); y += uWheel[q].w*smoothstep(.02,.10,r)*(1.-smoothstep(.12,.30,r)); }      // mud a sunk wheel has squeezed up round itself
+        if (near > 0.) { float l = log2(at.z*85.)-.5, k = torn(vD, vS, ax)*(1.-kr*(1.-smoothstep(.10,.16,ax))); vec2 u = vS/2.4; y += relief(textureLod(tN, vec3(u,2.), l).b, textureLod(tN, vec3(u,3.), l).b, k, tall(vD)).x*near*(1.-foot); }
+        vA.y = h.g + uWet*.02 - h.r; vA.w = foot; y = max(y, h.r + vA.y);      // where water stands it is flat
+        float sa = 1.; for (int q = 0; q < 5; q++) { vec2 a = p.xy + vec2(p.w,-p.z)*vS.y - uTruck[q].xy, c = abs(vec2(a.x*uTruck[q].w - a.y*uTruck[q].z, dot(a, uTruck[q].zw))); sa *= mix(.20, 1., smoothstep(0., 1.05, length(max(c-vec2(.55,1.75), 0.)))); } vA.x = sa;      // under a truck it is dark
+        vec2 su = vec2(dot(uSun.xz, p.zw), dot(uSun.xz, vec2(p.w,-p.z))); float sn = max(length(su), .01), up = uSun.y/sn, sh = 0.; su /= sn*vec2(${DS},${DD}); if (e < 40.) for (float t = .22; t < 1.8; t *= 1.9) sh = max(sh, smoothstep(-.03, .12, (hAt(g+su*t)-h.r)/t - up)); vA.z = 1.-sh*(1.-smoothstep(28.,40.,e));      // the edge of a rut keeps the low sun out of it
+        vec3 objectNormal = normalize(vec3(-(sl.x*p.z+sl.y*p.w), 1., -(sl.x*p.w-sl.y*p.z)));
+        #else
+        vec3 objectNormal = normal; vS = position.xz; vT = vec2(1.,0.); vD = vec4(0.); vA = vec4(1.,-1.,1.,0.); vR = vec4(9.,9.,0.,0.);
+        #endif`)
+        .replace('#include <begin_vertex>', `
+        #ifdef TRACK
+        vec3 transformed = vec3(p.x+p.w*vS.y, y, p.y-p.z*vS.y);
+        #else
+        vec3 transformed = position;
+        #endif
+        vW = transformed; vWN = objectNormal;
+        #ifdef CLOD
+        vW = (instanceMatrix*vec4(position,1.)).xyz; vWN = normalize(mat3(instanceMatrix)*normal);
+        #endif`)
+        .replace('#include <shadowmap_vertex>', `
+        #ifdef CLOD
+        worldPosition.xyz += uSun*.14;                                        // or its own blurred shadow would blacken a clod
+        #endif
+        #include <shadowmap_vertex>`);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-        precision highp sampler2DArray; uniform sampler2DArray tD, tN; uniform float uWet, uT, uRain; uniform vec4 uTruck[5]; varying vec4 vD; varying vec3 vW, vWN, vM; varying vec2 vS;
-        vec3 gN; float gR, gA;
-        float gh(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
-        float gn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(gh(i),gh(i+vec2(1,0)),f.x),mix(gh(i+vec2(0,1)),gh(i+vec2(1,1)),f.x),f.y); }
-        void lay(float l, vec2 uv, float w, float k, inout vec4 c, inout vec4 n){ if (w < .03) return; vec4 a = texture(tD, vec3(uv,l)), b = texture(tN, vec3(uv,l));
-          vec2 u2 = mat2(.8,-.6,.6,.8)*uv*.37+.31; a = mix(a, texture(tD, vec3(u2,l)), k); c += a*w; n += b*w; }`)
+        #define GROUND
+        #define LAMPLIT .17
+        precision highp sampler2DArray; uniform sampler2DArray tD, tN; uniform float uWet, uT, uRain; uniform vec3 uSun; ${SHARED}
+        vec3 gN; float gR, gA, gSun = 1., gP = 0.;
+        vec3 clayC(float s){ s = clamp(s, 0., 1.); return s < .5 ? mix(vec3(.040,.014,.009), vec3(.205,.080,.044), s*2.) : mix(vec3(.205,.080,.044), vec3(.375,.180,.118), s*2.-1.); }      // wet clay, from the cracks to the backs: measured in photos of the event`)
+        .replace('#include <lights_pars_begin>', `#include <lights_pars_begin>\n${MIRROR}`)
         .replace('#include <map_fragment>', `
-          vec2 q = vW.xz; float steep = 1.-smoothstep(.62,.86,vWN.y); if (steep > .5) q = vec2(vW.x+vW.z, vW.y*1.2);
-          float m1 = gn(vW.xz*.31), m2 = gn(vW.xz*1.7), m3 = gn(vW.xz*6.5), churn = vD.x, soft = vD.y, trk = clamp(vD.w + (m1*.6+m2*.4-.5)*.9*(vD.w*(1.-vD.w)*4.), 0., 1.);
-          float floorK = (1.-trk)*(1.-steep*.8), mud = clamp(smoothstep(.12,.55,churn + soft*.6 + (m2-.5)*.35), 0., 1.)*trk, edge = floorK*smoothstep(.35,.75,m1*.6+m2*.4)*.8;
-          float w2 = floorK - edge, w3 = edge, wt = 1.-floorK, w1 = wt*mud, w4 = wt*(1.-mud)*smoothstep(.35,.65,m1), w0 = wt*(1.-mud) - w4;
-          { float a = w0*w0, b = w1*w1, e = w2*w2, f = w3*w3, g = w4*w4, t = a+b+e+f+g; w0 = a/t; w1 = b/t; w2 = e/t; w3 = f/t; w4 = g/t; }
-          vec4 c = vec4(0.), n = vec4(0.); float far = smoothstep(5., 40., vViewPosition.z)*.6 + .2*m2;
-          lay(0., q*.42, w0, far, c, n); lay(1., q*.36, w1, far, c, n); lay(2., q*.33, w2, far, c, n); lay(3., q*.40, w3, far, c, n); lay(4., q*.5, w4, far, c, n);
-          vec3 earth = mix(vec3(1.18,.86,.62), vec3(1.42,.98,.60), m1); c.rgb *= mix(vec3(.62,.66,.48), earth, wt);
-          c.rgb *= mix(.80, 1.14, m1*.5+m3*.5);
-          float wet = clamp(uWet*.9 + mud*.55 - steep*.15, 0., 1.);
-          float pud = smoothstep(.40, .62, vD.z*(.55+.75*uWet) + mud*.10 + (m2-.5)*.22)*trk*(1.-steep)*smoothstep(.15,.4,uWet+soft*.5);
-          float cl = clamp(smoothstep(.10,.55,churn)*1.15, 0., 1.)*wt*(1.-pud)*(1.-.55*vM.x); vec2 cn = vec2(0.);               // churned clay, broken into lumps
-          if (cl > .01) { vec4 k = texture(tN, vec3(vW.xz*.417,5.)); cn = (k.xy*2.-1.)*1.8*cl; c.rgb *= mix(1., texture(tD, vec3(vW.xz*.417,5.)).r*1.62, cl); }
-          float pr = vM.x*(1.-pud)*(1.-smoothstep(.25,.6,fwidth(vS.x)/.11));                                                   // the print of a bar tread
-          if (pr > .02) { float b = fract((vS.x+.3*vS.y)/.11); cn += vec2(vM.y,-vM.z)*(smoothstep(.02,.1,b)*(1.-smoothstep(.1,.2,b)) - smoothstep(.5,.58,b)*(1.-smoothstep(.58,.68,b)))*1.5*pr; c.rgb *= mix(1., mix(1.08,.62,smoothstep(.06,.2,b)*(1.-smoothstep(.5,.64,b))), pr); }
-          c.rgb *= mix(1., .52, wet*(1.-.35*floorK)); c.rgb = mix(c.rgb, vec3(.155,.080,.040), pud*.80);
-          vec2 nn = (n.xy/max(.01, w0+w1+w2+w3+w4)*2.-1.)*mix(1.25, .9, wet)*(1.-far*.4) + cn; nn = mix(nn, uRain > .02 && pud > .05 ? rings(vW.xz, uT, uRain)*.55*smoothstep(16., 5., vViewPosition.z) : vec2(0.), pud);
-          gN = normalize(vWN + vec3(nn.x, 0., -nn.y)*(steep > .5 ? .5 : .85)); if (pud > .01) gN = normalize(mix(gN, vec3(nn.x,1.,nn.y), pud));
-          gR = mix(mix(clamp(n.z, .55, 1.), .36 + .3*m3, wet*(.45+.55*mud)*(1.-.6*floorK)), .06, smoothstep(.6,.98,pud)); gA = mix(c.a, 1., .3); { vec3 v = fwidth(gN); gR = min(1., sqrt(gR*gR + min(.35, dot(v,v)*.5))); }      // bumps smaller than a pixel make it duller, or wet mud glitters as one moves
-          for (int i = 0; i < 5; i++) { vec2 d = vW.xz - uTruck[i].xy; if (dot(d,d) > 30.) continue; vec2 l = abs(vec2(d.x*uTruck[i].w - d.y*uTruck[i].z, dot(d, uTruck[i].zw))); // under a truck it is dark
-            float e = length(max(l - vec2(.55, 1.75), 0.)); gA *= mix(.22, 1., smoothstep(0., 1.05, e)); }
-          diffuseColor.rgb = c.rgb;`)
+        float m1 = gn(vW.xz*.31), m2 = gn(vW.xz*1.7), road = 0., ro = .9, wet = uWet; vec3 N = normalize(vWN), c = vec3(0.); vec2 sl = vec2(0.); gA = vA.x; gSun = vA.z;
+        #ifdef CLOD                                                 // a clod: seen from whichever side it faces
+        { vec3 a = abs(N); vec4 k = texture(tN, vec3((a.y > max(a.x,a.z) ? vW.xz : a.x > a.z ? vW.zy : vW.xy)*.9, 2.)); c = clayC(k.a*.8+.14)*mix(1.,.55,wet*.8); ro = mix(.9,.6,wet); road = 1.; gA *= .75+.25*N.y; sl = (k.xy-.502)*2.5; }
+        #endif
+        #ifdef TRACK
+        road = smoothstep(.25,.75, clamp(vD.w + (m1*.6+m2*.4-.5)*3.2*vD.w*(1.-vD.w), 0., 1.));
+        if (road > .01) {
+          float x = vR.x, k = vR.z; if (abs(vR.y) < abs(x)) { x = vR.y; k = vR.w; } float ax = abs(x), tr = k*(1.-smoothstep(.11,.15,ax)), px = fwidth(vS.x);
+          vec2 u = vS/2.4; vec4 a = texture(tN, vec3(u,2.)), b = texture(tN, vec3(u,3.)); float A = tall(vD), band = 1.-smoothstep(.16,.36,ax); vec2 h = relief(a.b, b.b, torn(vD,vS,ax)*(1.-tr), A);
+          { vec2 q = vec2(dot(uSun.xz, vT), dot(uSun.xz, vec2(vT.y,-vT.x))); float n = max(length(q), .01); gSun *= 1. - h.y*smoothstep(-.15, .35, (texture(tN, vec3(u + q*(.035/2.4/n), 2.)).b - a.b)*A*(.12/.035) - uSun.y/n); }      // a lump keeps the sun off what lies behind it
+          float t = mix(b.a + (a.a-.5)*.3 + .08, .5+(a.a-.5)*(.6+.4*A), h.y) + (m1-.5)*.30 + band*.10 - max(vD.z,0.)*.22 + max(-vD.z,0.)*.25; wet = clamp(uWet*.7 + vD.y*.3 + max(vD.z,0.)*.5 + tr*.35 + .28*smoothstep(.50,.62, m2*.5+m1*.5 + (b.b-.58)*.6), 0., 1.);
+          c = clayC(t); sl = mix((b.xy-.502)*2. + (a.xy-.502)*.6, (a.xy-.502)*5.*A, h.y); ro = mix(mix(.75,.44,wet), mix(.95,.62,wet), h.y);
+          if (k > .02 && ax < .42) {                                          // what the tyre left: bars across the bottom, scraped ribs up the sides, a paler lip
+            float f = 1.-smoothstep(.02,.05,px), q = fract((vS.x + (x > 0. ? .049 : 0.) + ax*.4)/.098), bar = smoothstep(0.,.14,q)*(1.-smoothstep(.48,.62,q)), db = (smoothstep(.48,.55,q)-smoothstep(.55,.62,q)) - (smoothstep(0.,.07,q)-smoothstep(.07,.14,q));
+            float fl = k*(1.-smoothstep(.104,.118,ax)), side = k*smoothstep(.11,.16,ax)*(1.-smoothstep(.28,.40,ax))*smoothstep(.25,.6,length(vWN.xz)), lip = k*smoothstep(.105,.13,ax)*(1.-smoothstep(.14,.20,ax));
+            sl.x += db*f*(fl*1.3 + side*.8); sl.y *= 1.-fl*.5; c *= 1. - fl*mix(.25,.42*bar,f) - side*f*bar*.25 + lip*.35; ro = mix(ro, .30, fl*.6); }
+          c *= mix(1.02, .55, wet);
+          float d = vA.y - h.x, rim = smoothstep(-.045, 0., d); gP = smoothstep(0., .005+min(fwidth(d), .02), d); c *= 1.-.55*rim*(1.-gP); ro = mix(ro, .36, rim);
+          if (gP > .01) { vec2 w = (vec2(gn(vW.xz*5.+uT*.3), gn(vW.xz*5.+20.-uT*.25))-.5)*.035; if (uRain > .02 && vViewPosition.z < 18.) w += rings(vW.xz*1.3, uT, uRain)*.5*(1.-smoothstep(7.,18.,vViewPosition.z)); c = mix(c, mix(c, vec3(.062,.032,.019), 1.-exp(-max(d,0.)*60.)), gP); sl = mix(sl, w, gP); N = normalize(mix(N, vec3(0.,1.,0.), gP)); ro = mix(ro, .05, gP); }
+          c *= 1.-.66*vA.w; gA *= (1.-.45*clamp(vD.z,0.,1.)*(1.-gP))*(1.-.4*vA.w); ro = mix(ro, .3, vA.w*.7);
+        }
+        #endif
+        if (road < .99) {                                                     // cut banks of bare clay, leaves where they can lie
+          float st = 1.-smoothstep(.62,.88,N.y);
+          #ifdef TRACK
+          vec2 q = vec2(vS.x, vS.y + sign(vS.y)*vW.y);                         // a bank is measured up its own face, or the picture is drawn out down the slope
+          #else
+          vec2 q = st > .5 ? vec2(vW.x+vW.z, vW.y*1.2) : vW.xz;
+          #endif
+          vec4 a = texture(tN, vec3(q*.42, 2.)); vec3 f = clayC(a.a*.85 + (m1-.5)*.35)*vec3(.55,.52,.52); vec2 s2 = (a.xy-.502)*3.; float r2 = mix(.95,.6,uWet), leaf = smoothstep(.30,.62, (1.-st)*.75 + (m2*.5+m1*.5-.5)*.9 + (a.b-.3)*.3);
+          if (leaf > .02) { float l = smoothstep(.42,.58, m1*.6+m2*.4); vec4 p = vec4(0.), n = vec4(0.); if (l < .98) { p = texture(tD, vec3(q*.33,0.))*(1.-l); n = texture(tN, vec3(q*.33,0.))*(1.-l); } if (l > .02) { p += texture(tD, vec3(q*.40,1.))*l; n += texture(tN, vec3(q*.40,1.))*l; }
+            vec3 L = mix(vec3(dot(p.rgb, vec3(.3,.6,.1))), p.rgb, .45)*vec3(.50,.27,.20); f = mix(f, L, leaf); s2 = mix(s2, vec2(1.,-1.)*(1.-2.*n.xy), leaf); r2 = mix(r2, mix(n.z,.6,uWet*.6), leaf); gA *= mix(1., p.a, leaf*.7*(1.-road)); }
+          f *= mix(1.1, .60, uWet); c = mix(f, c, road); sl = mix(s2*.8, sl, road); ro = mix(r2, ro, road);
+        }
+        { float a = abs(dot(vW.xz-vec2(${b.x.toFixed(2)},${b.z.toFixed(2)}), vec2(${b.tx.toFixed(5)},${b.tz.toFixed(5)}))), k = (1.-smoothstep(.10,.45, vW.y-${w.riverY.toFixed(3)} + (m2-.5)*.25))*step(a, 40.); c *= 1.-.5*k; ro = mix(ro, .28, k*.8); }      // the river keeps its banks wet
+        vec3 T = vec3(vT.x, 0., vT.y), S = vec3(vT.y, 0., -vT.x);
+        #ifndef TRACK
+        S = vec3(0.,0.,1.);
+        #endif
+        gN = normalize(N - (T*sl.x + S*sl.y)*.85); gR = ro; { vec3 v = fwidth(gN); gR = min(1., sqrt(gR*gR + min(.35, dot(v,v)*.5))); }      // bumps smaller than a pixel make it duller, or wet mud glitters as one moves
+        diffuseColor.rgb = c;`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gR;').replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix*vec4(gN,0.)).xyz);')
-        .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= gA; reflectedLight.indirectSpecular *= gA*gA; reflectedLight.directDiffuse *= mix(1.,gA,.5);');
+        .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularColor = material.specularColorBlended = vec3(mix(.028, .02, gP));')
+        .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
+        #ifdef TRACK
+        if (gP > .01) { vec3 r = inverseTransformDirection(reflect(-geometryViewDir, normal), viewMatrix); r.y = abs(r.y)+.01; radiance = mix(radiance, mirror(vW, r, vT, 7.-vS.y, 7.+vS.y, .8, 0.), gP); }
+        #endif`)
+        .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= gA; reflectedLight.indirectSpecular *= gA*mix(gA*.6, 1., gP); reflectedLight.directSpecular *= mix(.5, 1., gP); reflectedLight.directDiffuse *= mix(1.,gA,.5);');
     };
     return m;
   }
 
-  // ---------- the track, in pieces 12 m long ----------
-  fill(c, g) {
-    const w = this.w, P = g.attributes.position.array, N = g.attributes.normal.array, D = g.attributes.data.array, M = g.attributes.more.array, h = w.h; let v = 0;
-    for (let a = 0; a <= CHUNK; a++) {
-      const i = Math.min(w.ns - 1, c * CHUNK + a), i0 = Math.max(0, i - 1), i1 = Math.min(w.ns - 1, i + 1), tx = w.tx[i], tz = w.tz[i], px = w.px[i], pz = w.pz[i];
-      for (let j = 0; j < ND; j++, v++) {
-        const d = (j - (ND - 1) / 2) * DD, k = i * ND + j, j0 = j ? j - 1 : 0, j1 = j < ND - 1 ? j + 1 : j, y = h[k];
-        P[3 * v] = px + tz * d; P[3 * v + 1] = y; P[3 * v + 2] = pz - tx * d;
-        const hs = (h[i1 * ND + j] - h[i0 * ND + j]) / ((i1 - i0) * DS), hd = (h[i * ND + j1] - h[i * ND + j0]) / ((j1 - j0) * DD), nx = -(hs * tx + hd * tz), nz = -(hs * tz - hd * tx), l = 127 / Math.hypot(nx, 1, nz);
-        N[3 * v] = nx * l; N[3 * v + 1] = l; N[3 * v + 2] = nz * l;
-        const jl = Math.max(0, j - 4), jr = Math.min(ND - 1, j + 4), hol = (h[i * ND + jl] + h[i * ND + jr]) / 2 - y, ad = Math.abs(d);
-        D[4 * v] = w.churn[k] * 255; D[4 * v + 1] = Math.min(255, w.soft[k] * 510); D[4 * v + 2] = clamp(hol * 5, 0, 1) * 255; D[4 * v + 3] = (1 - smooth(2.3, 5.2, ad)) * 255; M[4 * v] = w.tread[k] * 255;
-      }
+  // ---------- the track: textures say how high it is and what state it is in, squares of a few sizes are laid out over it ----------
+  /** The road behind the start, only drawn: it leaves up the hill and bends away to the left, round out of sight. */
+  behind() {
+    const w = this.w, a = w.at(0), X = this.ex = { px: new Float64Array(EXT), pz: new Float64Array(EXT), tx: new Float64Array(EXT), tz: new Float64Array(EXT), h: new Float32Array(EXT * ND) }; let x = a.x, z = a.z, th = 0, y = w.py[0];
+    for (let l = 1; l <= EXT; l++) {
+      const i = EXT - l, m = l * DS; th += smooth(3, 14, m) / 36 * DS; const tx = a.tx * Math.cos(th) - a.tz * Math.sin(th), tz = a.tz * Math.cos(th) + a.tx * Math.sin(th); x -= tx * DS; z -= tz * DS; X.px[i] = x; X.pz[i] = z; X.tx[i] = tx; X.tz[i] = tz;
+      y += clamp((w.demAt(x, z) - y) * 0.06, -0.12, lerp(0.02, 0.17, smooth(0, 9, m))) * DS; const hw = lerp(4.4, 3, smooth(0, 25, m)), k = l * ND, on = smooth(0, 7, m);
+      for (let j = 0; j < ND; j++) { const d = (j - 80) * DD, ad = Math.abs(d), land = w.demAt(x + tz * d, z - tx * d) + 0.25 * noise((x + tz * d) * 0.6, (z - tx * d) * 0.6) * smooth(3, 6, ad), t = smooth(hw, hw + clamp(Math.abs(land - y) * 1.1 + 1, 1.5, 5.5), ad); X.h[i * ND + j] = lerp(w.h[j] - w.py[0] + y, lerp(y + clamp(w.h[k + j] - w.py[l], -0.3, 0.3), land, t), on); }
     }
-    for (const n of ['position', 'normal', 'data', 'more']) g.attributes[n].needsUpdate = true;
   }
-  chunk(c) {
-    const g = new THREE.BufferGeometry(), n = (CHUNK + 1) * ND;
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(n * 3), 3, true)); g.setAttribute('data', new THREE.BufferAttribute(new Uint8Array(n * 4), 4, true));
-    const sd = new Float32Array(n * 2), M = new Uint8Array(n * 4), w = this.w; for (let a = 0, v = 0; a <= CHUNK; a++) { const i = Math.min(w.ns - 1, c * CHUNK + a); for (let j = 0; j < ND; j++, v++) { sd[2 * v] = i * DS; sd[2 * v + 1] = (j - (ND - 1) / 2) * DD; M[4 * v + 1] = (w.tx[i] * 0.5 + 0.5) * 255; M[4 * v + 2] = (w.tz[i] * 0.5 + 0.5) * 255; } }
-    g.setAttribute('sd', new THREE.BufferAttribute(sd, 2)); g.setAttribute('more', new THREE.BufferAttribute(M, 4, true));       // where on the route; a tyre's print and which way it runs
-    this.fill(c, g); g.setIndex(this.index[0]); g.computeBoundingSphere(); g.boundingSphere.radius += 1;
-    const m = new THREE.Mesh(g, this.mat); m.receiveShadow = true; m.matrixAutoUpdate = false; m.renderOrder = LAST; this.group.add(m); this.chunks.set(c, m); return m;
+  track() {
+    const w = this.w, n = this.rows = w.ns + EXT, H = this.H = new Float32Array(n * ND * 2), S = this.S = new Uint8Array(n * ND * 4), P = this.P = new Float32Array(n * 8), T = (a, wd, f, t) => { const x = new THREE.DataTexture(a, wd, n, f, t); x.minFilter = x.magFilter = t === THREE.FloatType ? THREE.NearestFilter : THREE.LinearFilter; x.generateMipmaps = false; x.needsUpdate = true; return { value: x }; };
+    this.U.tH = T(H, ND, THREE.RGFormat, THREE.FloatType); this.U.tS = T(S, ND, THREE.RGBAFormat, THREE.UnsignedByteType); this.U.tP = T(P, 2, THREE.RGBAFormat, THREE.FloatType);
+    for (let i = 0; i < n; i++) { const e = i < EXT ? this.ex : w, k = i < EXT ? i : i - EXT; P.set([e.px[k], e.pz[k], e.tx[k], e.tz[k]], i * 8); }
+    this.level = this.pools(); this.age = new Float64Array(n * 2); this.marks = new Set(); this.pass = 0;
+    const feel = w.deform; w.deform = (s, d, press, dig, width) => { feel.call(w, s, d, press, dig, width); if (width < 0.3) this.mark(s, d); };      // a tyre has been here: that is all the drawing needs to know
+    const g = new THREE.InstancedBufferGeometry(), v = [], id = []; for (let a = 0; a <= 16; a++) for (let b = 0; b <= 16; b++) { v.push(a, b, 0); if (a < 16 && b < 16) { const q = a * 17 + b; id.push(q, q + 17, q + 1, q + 1, q + 17, q + 18); } }
+    g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('at', this.at = new THREE.InstancedBufferAttribute(new Float32Array(4 * 1200), 4)); this.at.setUsage(THREE.DynamicDrawUsage); g.setIndex(id);
+    const m = new THREE.Mesh(g, this.soil = this.material('TRACK')); m.frustumCulled = false; m.receiveShadow = true; m.matrixAutoUpdate = false; m.renderOrder = LAST; m.onBeforeRender = (r, sc, c) => { this.cam = c; this.whole = false; }; this.group.add(m); this.chunks = new Map([[0, m]]); this.refresh();
   }
-  refresh() { for (const [c, m] of this.chunks) this.fill(c, m.geometry); this.w.dirty.clear(); }
+  /** Where water stands: along the bottom of the ruts, in pools with dry places between, less of it where the road is steep; and all over the bog. */
+  pools() {
+    const w = this.w, W = new Float32Array(w.h.length), n = w.ns, h = w.h; for (let k = 0; k < W.length; k++) W[k] = h[k] - 0.2;
+    [[AXLE, 0], [-AXLE, 0], [AXLE, 1], [-AXLE, 1]].forEach(([c, old], q) => {
+      const col = (i) => (c + wander(i * DS) + old * older(i * DS)) / DD + 80, low = new Float32Array(n); for (let i = 0; i < n; i++) { const j = Math.round(col(i)); let v = 1e9; for (let b = -2; b <= 2; b++) v = Math.min(v, h[i * ND + j + b]); low[i] = v; }
+      for (let i = 9; i < n - 9; i++) { let m = 0; for (let b = -9; b <= 9; b++) m += low[i + b] / 19; const s = i * DS, g = Math.abs(w.py[i + 6] - w.py[i - 6]) / (12 * DS), L = m + lerp(-0.07, 0.075, smooth(-0.35, 0.45, noise(s / 2.9, q * 7 + 0.5) + 0.35 * noise(s / 1.1, q * 5 + 40))) - 0.02 * old - 0.045 * (1 - smooth(100, 165, s)) - 0.7 * Math.max(0, g - 0.125), c0 = col(i), j0 = Math.round(c0); for (let j = j0 - 7; j <= j0 + 7; j++) W[i * ND + j] = Math.max(W[i * ND + j], L - 0.11 * smooth(1.5, 7, Math.abs(j - c0)) + 0.02 * noise(s / 0.7, j * DD / 0.5 + q * 9)); }
+    });
+    for (let i = Math.round(348 / DS); i < 406 / DS; i++) for (let j = 52; j <= 108; j++) { let m = 0; for (let a = -5; a <= 5; a++) for (let b = -4; b <= 4; b++) m += h[(i + a) * ND + j + b] / 99; const s = i * DS, d = (j - 80) * DD; W[i * ND + j] = Math.max(W[i * ND + j], m - 0.25 * (1 - smooth(348, 358, s) * (1 - smooth(396, 406, s))) - 0.2 * smooth(3, 4.4, Math.abs(d)) + 0.05 * noise(s / 2.3, d / 1.5) - 0.035); }
+    return W;
+  }
+  /** One row of the textures, from what the world says now. */
+  row(i) {
+    const w = this.w, H = this.H, S = this.S, r = i - EXT, X = this.ex; let k = i * ND;
+    if (r < 0) { const l = -r, m = l * DS, hw = lerp(4.6, 3, smooth(0, 25, m)); for (let j = 0; j < ND; j++, k++) { const y = X.h[k], ad = Math.abs((j - 80) * DD); H[2 * k] = y; H[2 * k + 1] = y - 0.2; S[4 * k] = w.churn[l * ND + j] * 235 + 20; S[4 * k + 1] = 20; S[4 * k + 2] = 128; S[4 * k + 3] = (1 - smooth(hw + 0.1, hw + 1.5, ad)) * (1 - smooth(46, 60, m)) * 255; } return; }
+    const s = r * DS, wide = Math.max(1 - smooth(110, 165, s), smooth(1282, 1296, s)), hw = lerp(2.7, 4.6, wide) + 0.35 * noise(s / 9, 3.1);
+    for (let j = 0, q = r * ND; j < ND; j++, k++, q++) { const y = w.h[q], hol = (w.h[q - Math.min(j, 4)] + w.h[q + Math.min(ND - 1 - j, 4)]) / 2 - y; H[2 * k] = y; H[2 * k + 1] = this.level[q]; S[4 * k] = w.churn[q] * 255; S[4 * k + 1] = Math.min(255, w.soft[q] * 510); S[4 * k + 2] = clamp(hol * 2.5 + 0.5, 0, 1) * 255; S[4 * k + 3] = (1 - smooth(hw + 0.1, hw + 1.5, Math.abs((j - 80) * DD))) * 255; }
+  }
+  /** Of the wheel tracks across a row the two last ones are kept, the right one first, so the print follows the tyre and not the squares of the grid. deep: 1 in mud, less on hard ground. */
+  mark(s, d, deep = 1) {
+    const i = Math.round(s / DS) + EXT, P = this.P, k = i * 8 + 4, A = this.age, a = Math.abs(P[k] - d), b = Math.abs(P[k + 1] - d), old = Math.min(a, b) < 0.5, q = old ? +(b < a) : +(A[2 * i + 1] < A[2 * i]);
+    P[k + 2 + q] = old && Math.min(a, b) < 0.12 ? Math.max(deep, P[k + 2 + q]) : deep; P[k + q] = d; A[2 * i + q] = ++this.pass; this.marks.add(i);
+    if (P[k] > P[k + 1]) { [P[k], P[k + 1], P[k + 2], P[k + 3]] = [P[k + 1], P[k], P[k + 3], P[k + 2]]; [A[2 * i], A[2 * i + 1]] = [A[2 * i + 1], A[2 * i]]; }
+  }
+  refresh() {
+    const n = this.rows; for (let i = 0; i < n; i++) { this.row(i); const s = (i - EXT) * DS, c = s < 0 ? 0 : wander(s); this.P.set([c - AXLE, c + AXLE, 0.45, 0.45], i * 8 + 4); } this.age.fill(0); this.marks.clear(); this.w.dirty.clear();
+    for (const t of [this.U.tH, this.U.tS, this.U.tP]) { t.value.clearUpdateRanges(); t.value.needsUpdate = true; } this.whole = true;      // until this has gone to the graphics card, single rows must not: they would go alone
+  }
   update(s, dt, eye, far) {                                                  // s: where the camera is along the route; far: how far one sees in this haze
-    this.U.uT.value += dt; for (const m of this.tiles) m.visible = Math.hypot(m.userData.x - eye.x, m.userData.z - eye.z) < far + 70; const w = this.w, last = Math.floor((w.ns - 1) / CHUNK); let made = 0;
-    for (let c = Math.max(0, Math.floor((s - 110) / 12)); c <= Math.min(last, Math.floor((s + 150) / 12)); c++) if (!this.chunks.has(c)) { if (made++ > 2 && Math.abs(c * 12 - s) > 40) continue; this.chunk(c); }
-    let n = 0; for (const c of w.dirty) { const m = this.chunks.get(c); w.dirty.delete(c); if (m) { this.fill(c, m.geometry); if (++n > 2) break; } }
-    for (const [c, m] of this.chunks) { const e = Math.abs(c * 12 + 6 - s); m.visible = e < 170; const q = this.index[e < 30 ? 0 : e < 60 ? 1 : 2]; if (m.geometry.index !== q) m.geometry.setIndex(q); }
+    this.U.uT.value += dt; for (const m of this.tiles) m.visible = Math.hypot(m.userData.x - eye.x, m.userData.z - eye.z) < far + 70; this.wood.visible = Math.abs(ROUTE.bridge - s) < far + 15; this.river.visible = Math.abs(ROUTE.river - s) < far + 45;
+    const w = this.w, H = this.H, m = this.soil, { tH, tS, tP } = this.U; for (const o of [m, this.clod.material]) if (o.envMap !== this.mat.envMap) { o.needsUpdate = !o.envMap; o.envMap = this.mat.envMap; o.envMapIntensity = this.mat.envMapIntensity; }
+    for (const c of w.dirty) for (let r = Math.max(0, c * CHUNK - 1); r <= Math.min(w.ns - 1, (c + 1) * CHUNK); r++) { let j = 0; const i = r + EXT; while (j < ND && H[2 * (i * ND + j)] === w.h[r * ND + j]) j++; if (j === ND) continue; this.row(i); if (!this.whole) for (const t of [tH, tS]) { t.value.addUpdateRange(i * ND * 4, ND * 4); t.value.needsUpdate = true; } } w.dirty.clear();      // three.js counts in fours, whatever the texture holds
+    if (!this.whole) for (const i of this.marks) { tP.value.addUpdateRange(i * 8 + 4, 4); tP.value.needsUpdate = true; } this.marks.clear();
+    // which squares to draw, and how fine: by their distance from the camera, whichever way it looks
+    w.locate(eye.x, eye.z, Q); const d = Q.far ? 0 : Q.d, up = Math.max(0.3, eye.y - w.height(eye.x, eye.z)), c = this.cam, F = c && c.position === eye, A = this.at.array, P = this.P; this.U.uEye.value.set(s, d, up); if (F) VIEW.setFromProjectionMatrix(MAT.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); let n = 0; far = Math.min(170, far + 12);
+    const put = (l, i, j) => {
+      const q = 2 ** (l - 2), z = 16 * q, a = z / 2 * DS, b = z / 2 * DD; if (j >= ND - 1 || j + z <= 0 || i >= this.rows - 1 || i + z <= 0) return; const ms = (i + z / 2 - EXT) * DS, md = (j + z / 2 - 80) * DD, e = Math.hypot(Math.max(0, Math.abs(ms - s) - a), Math.max(0, Math.abs(md - d) - b), up); if (e > far) return;
+      if (F) { const r = clamp(Math.round(i + z / 2), 0, this.rows - 1); BALL.center.set(P[r * 8] + P[r * 8 + 3] * md, H[2 * (r * ND + clamp(Math.round(j + z / 2), 0, ND - 1))], P[r * 8 + 1] - P[r * 8 + 2] * md); BALL.radius = Math.hypot(a, b) + 0.3 + z * 0.06; if (!VIEW.intersectsSphere(BALL)) return; }
+      if (l && e < LOD[l - 1]) { const k = z / 2; put(l - 1, i, j); put(l - 1, i + k, j); put(l - 1, i, j + k); put(l - 1, i + k, j + k); } else if (n < 1200) { A[4 * n] = i; A[4 * n + 1] = j; A[4 * n + 2] = q; A[4 * n++ + 3] = LOD[l]; }
+    };
+    for (let i = Math.floor(((s - far) / DS + EXT) / 64) * 64; i < (s + far) / DS + EXT; i += 64) for (const j of [-16, 48, 112]) put(4, i, j);
+    this.chunks.get(0).geometry.instanceCount = n; this.at.clearUpdateRanges(); this.at.addUpdateRange(0, n * 4); this.at.needsUpdate = true;
   }
 
-  // ---------- clods the wheels have thrown up: on the berms and between the ruts ----------
+  // ---------- clods the wheels have thrown up: on the lips of the ruts and between them ----------
   loose() {
-    const w = this.w, R = rng(12), g = new THREE.IcosahedronGeometry(1, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = 0.82 + 0.36 * noise(p.getX(i) * 2.1 + 9, p.getY(i) * 2.1 + p.getZ(i) * 1.3); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k * 0.8, p.getZ(i) * k); } g.computeVertexNormals();
+    const w = this.w, R = rng(12), g = new THREE.IcosahedronGeometry(1, 1), p = g.attributes.position, v = new THREE.Vector3(), cut = Array.from({ length: 9 }, () => [new THREE.Vector3(R() - 0.5, (R() - 0.5) * 0.8, R() - 0.5).normalize(), 0.62 + 0.4 * R()]);
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).normalize(); let r = 1.08; for (const [n, o] of cut) r = Math.min(r, o / Math.max(0.05, v.dot(n))); r *= 0.9 + 0.22 * noise(v.x * 2.6 + 9, v.y * 2.6 + v.z * 1.7); p.setXYZ(i, v.x * r, v.y * r * 0.8, v.z * r); } g.computeVertexNormals();
+    { const n = g.attributes.normal, u = new THREE.Vector3(); for (let i = 0; i < p.count; i++) { u.fromBufferAttribute(p, i).normalize(); v.fromBufferAttribute(n, i).addScaledVector(u, 0.9).normalize(); n.setXYZ(i, v.x, v.y, v.z); } }      // wet clay has faces, but no edges like a cut stone
     this.clodRows = []; for (let r = 0; r * 10 < w.len; r++) {
-      const row = []; this.clodRows.push(row); for (let k = 0; k < 170; k++) { const s = (r + R()) * 10, d = (R() + R() - 1) * 3.9, i = Math.round(s / DS), j = Math.round(d / DD + (ND - 1) / 2), q = i * ND + j, sz = R() ** 3; if (i >= w.ns || w.churn[q] * 0.75 < R() || w.h[q - 4] + w.h[q + 4] > 2 * w.h[q] + 0.05) continue; const a = w.at(s, d); row.push({ x: a.x, z: a.z, y: w.h[q], r: 0.022 + 0.075 * sz, ry: R() * 6.28, rx: R() * 0.8, flat: 0 }); } }
-    this.clod = new THREE.InstancedMesh(g, this.mat, 900); this.clod.frustumCulled = false; this.clod.castShadow = this.clod.receiveShadow = true; this.clod.count = 0; this.group.add(this.clod); this.o = new THREE.Object3D();
+      const row = []; this.clodRows.push(row); for (let k = 0; k < 420; k++) {
+        const s = (r + R()) * 10, lip = R() < 0.55, d = lip ? wander(s) + (R() < 0.5 ? 1 : -1) * (AXLE + (R() < 0.5 ? 1 : -1) * (0.30 + 0.34 * R())) : (R() + R() - 1) * 3.9, i = Math.round(s / DS), j = Math.round(d / DD + (ND - 1) / 2), q = i * ND + j, sz = R() ** 3; if (i >= w.ns || w.churn[q] * (lip ? 1.1 : 0.75) < R() || w.h[q - 4] + w.h[q + 4] > 2 * w.h[q] + 0.05) continue;
+        const a = w.at(s, d); row.push({ x: a.x, z: a.z, y: w.h[q], r: 0.016 + 0.085 * sz, ry: R() * 6.28, rx: (R() - 0.5) * 1.4, flat: 0 }); } }
+    this.clod = new THREE.InstancedMesh(g, this.material('CLOD'), 900); this.clod.frustumCulled = false; this.clod.castShadow = this.clod.receiveShadow = true; this.clod.count = 0; this.group.add(this.clod); this.o = new THREE.Object3D();
   }
-  /** Clods near the camera, set down on the mud as it is now; a wheel over one flattens it. */
+  /** Clods near the camera, set down on the mud as it is now; a wheel over one flattens it. And where the wheels stand. */
   strew(cam, s, truck) {
     let n = 0; const o = this.o, m = this.clod, w = this.w; for (let r = Math.max(0, Math.floor((s - 16) / 10)); r <= Math.min(this.clodRows.length - 1, Math.floor((s + 16) / 10)); r++) for (const c of this.clodRows[r]) {
       const e = Math.hypot(c.x - cam.x, c.z - cam.z); if (e > 16 || n >= 900) continue; if (Math.abs(c.x - truck.p[0]) < 3 && Math.abs(c.z - truck.p[2]) < 3) { c.y = w.height(c.x, c.z); for (const W of truck.wheel) if (W.contact && Math.hypot(c.x - W.c[0], c.z - W.c[2]) < 0.2) c.flat = 0.7; }
-      const k = c.r * smooth(16, 12, e); o.position.set(c.x, c.y + k * (0.25 - c.flat * 0.5), c.z); o.rotation.set(c.rx, c.ry, 0); o.scale.set(k, k * (1 - c.flat), k * 0.85); o.updateMatrix(); m.setMatrixAt(n++, o.matrix);
+      const k = c.r * smooth(16, 12, e); o.position.set(c.x, c.y + k * (0.15 - c.flat * 0.5), c.z); o.rotation.set(c.rx, c.ry, 0); o.scale.set(k, k * (1 - c.flat), k * 0.85); o.updateMatrix(); m.setMatrixAt(n++, o.matrix);
     } m.count = n; m.instanceMatrix.needsUpdate = true;
+    truck.wheel.forEach((W, i) => { w.locate(W.c[0], W.c[2], Q); const on = Q.far ? 0 : smooth(0.12, 0, W.c[1] - 0.4 - (W.g.h ?? -1e9)), was = this.U.uWheel.value[i]; if (on > 0.5 && Math.abs(Q.s - was.x) < 2) for (let t = 0; t <= 1; t += 0.25) this.mark(lerp(was.x, Q.s, t), lerp(was.y, Q.d, t), 0.6); was.set(Q.s, Q.d, on, on * Math.min(0.06, W.sink * 0.7)); });      // by its height, not by contact: that comes and goes from frame to frame
   }
 
   // ---------- the land either side, 4 m apart, tucked under the track ----------
   land() {
-    const w = this.w, S = 4, T = 24, q = {}, nx = Math.floor(w.gw * w.cell / S), nz = Math.floor(w.gh * w.cell / S), H = new Float32Array((nx + 1) * (nz + 1)), use = new Uint8Array(H.length);
-    for (let b = 0; b <= nz; b++) for (let a = 0; a <= nx; a++) { const x = w.gx0 + a * S, z = w.gz0 + b * S, k = b * (nx + 1) + a; w.locate(x, z, q); if (q.far) { H[k] = w.demAt(x, z); use[k] = 1; continue; } const d = Math.abs(q.d); use[k] = 1; H[k] = (d < HALF ? w.gridH(q.s, clamp(q.d, -12.5, 12.5)) : w.shape(q.s, q.d, x, z)) - (d < 12 ? 2.6 : 0); }
+    const w = this.w, S = 4, T = 24, q = {}, X = this.ex, nx = Math.floor(w.gw * w.cell / S), nz = Math.floor(w.gh * w.cell / S), H = new Float32Array((nx + 1) * (nz + 1));
+    for (let b = 0; b <= nz; b++) for (let a = 0; a <= nx; a++) {
+      const x = w.gx0 + a * S, z = w.gz0 + b * S, k = b * (nx + 1) + a; w.locate(x, z, q);
+      if (q.far) { let i = 0, e = 1e9; if (Math.hypot(x - w.px[0], z - w.pz[0]) < 90) for (let p = 0; p < EXT; p += 3) { const c = Math.hypot(X.px[p] - x, X.pz[p] - z); if (c < e) { e = c; i = p; } } H[k] = e < HALF ? X.h[i * ND + clamp(Math.round(((x - X.px[i]) * X.tz[i] - (z - X.pz[i]) * X.tx[i]) / DD) + 80, 0, ND - 1)] - (e < 12 ? 2.6 : 0) : w.demAt(x, z); continue; }      // beside the road behind the start
+      const d = Math.abs(q.d); H[k] = (d < HALF ? w.gridH(q.s, clamp(q.d, -12.5, 12.5)) : w.shape(q.s, q.d, x, z)) - (d < 12 ? 2.6 : 0); }
     this.box = [w.gx0, w.gz0, w.gx0 + nx * S, w.gz0 + nz * S]; this.tiles = [];
     for (let tb = 0; tb < nz; tb += T) for (let ta = 0; ta < nx; ta += T) {
-      const W = Math.min(T, nx - ta), B = Math.min(T, nz - tb), P = [], N = [], D = [], I = [];
-      for (let b = 0; b <= B; b++) for (let a = 0; a <= W; a++) { const i = ta + a, j = tb + b, k = j * (nx + 1) + i, h = (u, v) => H[clamp(v, 0, nz) * (nx + 1) + clamp(u, 0, nx)], gx = (h(i - 1, j) - h(i + 1, j)) / (2 * S), gz = (h(i, j - 1) - h(i, j + 1)) / (2 * S), l = 1 / Math.hypot(gx, 1, gz); P.push(w.gx0 + i * S, H[k], w.gz0 + j * S); N.push(gx * l, l, gz * l); D.push(0, 0, 0, 0); if (a < W && b < B) { const v = b * (W + 1) + a; I.push(v, v + W + 1, v + 1, v + 1, v + W + 1, v + W + 2); } }
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('data', new THREE.Float32BufferAttribute(D, 4)); g.setIndex(I); const m = new THREE.Mesh(g, this.mat); m.renderOrder = LAST + 1; m.userData = { x: w.gx0 + (ta + W / 2) * S, z: w.gz0 + (tb + B / 2) * S }; this.group.add(m); this.tiles.push(m);
+      const W = Math.min(T, nx - ta), B = Math.min(T, nz - tb), P = [], N = [], I = [];
+      for (let b = 0; b <= B; b++) for (let a = 0; a <= W; a++) { const i = ta + a, j = tb + b, k = j * (nx + 1) + i, h = (u, v) => H[clamp(v, 0, nz) * (nx + 1) + clamp(u, 0, nx)], gx = (h(i - 1, j) - h(i + 1, j)) / (2 * S), gz = (h(i, j - 1) - h(i, j + 1)) / (2 * S), l = 1 / Math.hypot(gx, 1, gz); P.push(w.gx0 + i * S, H[k], w.gz0 + j * S); N.push(gx * l, l, gz * l); if (a < W && b < B) { const v = b * (W + 1) + a; I.push(v, v + W + 1, v + 1, v + 1, v + W + 1, v + W + 2); } }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); const m = new THREE.Mesh(g, this.mat); m.renderOrder = LAST + 1; m.userData = { x: w.gx0 + (ta + W / 2) * S, z: w.gz0 + (tb + B / 2) * S }; this.group.add(m); this.tiles.push(m);
     }
   }
   far() {                                                                    // the escarpment beyond, seen as unbroken canopy
@@ -176,36 +329,45 @@ export class Ground {
   // ---------- the river ----------
   water() {
     const w = this.w, S0 = ROUTE.river - 40, S1 = ROUTE.river + 40, a0 = 64, b0 = 110, P = [], D = [], I = [];
-    for (let i = 0; i <= a0; i++) for (let j = 0; j <= b0; j++) { const u = j / b0 * 2 - 1, d = Math.sign(u) * (Math.abs(u) ** 1.7) * 118, p = w.at(lerp(S0, S1, i / a0), d); P.push(p.x, w.riverY, p.z); D.push(w.riverY - w.height(p.x, p.z)); if (i < a0 && j < b0) { const v = i * (b0 + 1) + j; I.push(v, v + b0 + 1, v + 1, v + 1, v + b0 + 1, v + b0 + 2); } }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setAttribute('deep', new THREE.Float32BufferAttribute(D, 1)); g.setIndex(I);
+    for (let i = 0; i <= a0; i++) for (let j = 0; j <= b0; j++) { const u = j / b0 * 2 - 1, d = Math.sign(u) * (Math.abs(u) ** 1.7) * 118, s = lerp(S0, S1, i / a0), p = w.at(s, d); P.push(p.x, w.riverY, p.z); D.push(w.riverY - w.height(p.x, p.z), s - ROUTE.river - 5 * noise(d / 40, 5.5) - 0.0022 * d * Math.abs(d)); if (i < a0 && j < b0) { const v = i * (b0 + 1) + j; I.push(v, v + b0 + 1, v + 1, v + 1, v + b0 + 1, v + b0 + 2); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setAttribute('deep', new THREE.Float32BufferAttribute(D, 2)); g.setIndex(I);
     const t = w.at(ROUTE.river, 0), fl = new THREE.Vector2(-t.tz, t.tx);                          // it runs from the left bank to the right across the track
-    const m = new THREE.MeshStandardMaterial({ color: '#5a3a20', roughness: 0.08, transparent: true, side: THREE.DoubleSide });
+    const m = new THREE.MeshStandardMaterial({ roughness: 0.05, side: THREE.DoubleSide });
     m.onBeforeCompile = (s) => {
-      s.uniforms.uT = this.U.uT; s.uniforms.uTruck = this.U.uTruck; s.uniforms.uFl = { value: fl }; s.uniforms.uWet = this.U.uWet; s.uniforms.uRain = this.U.uRain;
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float deep; varying float vDp; varying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvDp = deep; vW = position;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vDp; varying vec3 vW; uniform float uT, uWet, uRain; uniform vec2 uFl; uniform vec4 uTruck[5];`)
-        .replace('#include <map_fragment>', `vec2 f = uFl, sd = vec2(-f.y,f.x); vec2 q = vec2(dot(vW.xz,f) - uT*1.3, dot(vW.xz,sd)); float fp = smoothstep(.05,.45,max(length(dFdx(q)),length(dFdy(q)))); float a1 = dN(q*vec2(.7,1.6)), a2 = dN(q*vec2(2.3,4.)+uT*.35), a3 = dN(q*vec2(6.,9.)-uT*.6);
-          float wake = 0.; { vec2 d = vW.xz-uTruck[0].xy; float al = dot(d,f), cr = abs(dot(d,sd)); wake = smoothstep(1.2,.2,abs(cr-1.6-.35*max(al,0.)))*smoothstep(9.,0.,al)*step(-2.6,al)*step(-6.,-abs(vDp)); }
-          float foam = smoothstep(.24,.02,vDp + (a2-.5)*.22)*.55 + mix(smoothstep(.70,.86,a1*.6+a2*.4),.12,fp)*.35 + wake*smoothstep(.45,.7,a2*.5+a3*.5)*.8;
-          diffuseColor.rgb = mix(mix(vec3(.150,.088,.046), vec3(.078,.047,.026), smoothstep(.1,1.2,vDp)), vec3(.40,.31,.22), clamp(foam,0.,1.)*.75); diffuseColor.a = smoothstep(-.01,.16,vDp)*mix(.86,.97,smoothstep(.2,.9,vDp));`)
-        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(mix(.07,.34,fp) + uRain*.10*smoothstep(8.,30.,vViewPosition.z),.7,clamp(foam,0.,1.));')
-        .replace('#include <normal_fragment_maps>', `vec2 e = vec2(.06,0.); vec2 k = q*vec2(1.2,2.6), k2 = q*vec2(5.,8.)+uT*.7; float n0 = dN(k), n1 = dN(k2); vec2 gr = (vec2(dN(k+e.xy)-n0, dN(k+e.yx)-n0)*.075 + vec2(dN(k2+e.xy)-n1, dN(k2+e.yx)-n1)*.055)/.06*(1.+uWet*.4)*(1.-fp); if (uRain > .02 && vViewPosition.z < 18.) { vec2 g = rings(vW.xz, uT, uRain)*.42*smoothstep(18., 6., vViewPosition.z); gr += vec2(dot(g,f), dot(g,sd)); } normal = normalize((viewMatrix*vec4(-gr.x*f.x-gr.y*sd.x, 1., -gr.x*f.y-gr.y*sd.y, 0.)).xyz);`)
-        .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>                                        // what it mirrors: the forest on both banks, sky only above the trees and along the river
-          { vec3 rw = inverseTransformDirection(reflect(-geometryViewDir, normal), viewMatrix); float ac = abs(dot(normalize(rw.xz+1e-4), sd)), tr = mix(.10,.60,ac*ac) + (dN(vec2(atan(rw.z,rw.x)*9., 3.))-.5)*.22; radiance = mix(mix(vec3(.030,.040,.026), fogColor*.42, .45)*(.6+.8*dN(rw.xz*14.)), radiance, smoothstep(tr-.07, tr+.09, rw.y)); }`);
+      for (const k of ['uT', 'uTruck', 'uWet', 'uRain']) s.uniforms[k] = this.U[k]; s.uniforms.uFl = { value: fl };
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 deep; varying vec2 vDp; varying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvDp = deep; vW = position;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+        #define GROUND
+        #define LAMPLIT .018
+        #define TRAIL ${(t.x * fl.x + t.z * fl.y).toFixed(2)}
+        varying vec2 vDp; varying vec3 vW; uniform float uT, uWet, uRain; uniform vec2 uFl; float gSun = 1.;      // vDp: how deep, and how far past the middle of the river`)
+        .replace('#include <lights_pars_begin>', `#include <lights_pars_begin>\n${MIRROR}
+        vec3 dG(vec2 p){ vec2 i=floor(p), f=fract(p), u=f*f*(3.-2.*f), v=6.*f*(1.-f); float a=dH(i), b=dH(i+vec2(1,0)), c=dH(i+vec2(0,1)), d=dH(i+vec2(1,1)); return vec3(mix(mix(a,b,u.x),mix(c,d,u.x),u.y), v*vec2(mix(b-a,d-c,u.y), mix(c-a,d-b,u.x))); }      // noise with its slope`)
+        .replace('#include <map_fragment>', `vec2 f = uFl, sd = vec2(-f.y,f.x), q = vec2(dot(vW.xz,f) - uT*1.3, dot(vW.xz,sd)); float z = vViewPosition.z, px = length(fwidth(q)), big = 1.-smoothstep(.10, .45, px), small = 1.-smoothstep(.03, .15, px);
+          vec3 a = dG(q*vec2(.55,1.5) + vec2(uT*.35, 0.)), b = dG(q*vec2(1.9,4.2) + vec2(uT*.8, uT*.3)); vec2 gr = (a.yz*vec2(.55,1.5)*.070*big + b.yz*vec2(1.9,4.2)*.034*small)*(1.+uWet*.3);      // long soft waves and small ones on them; each fades before it is finer than a pixel and only blurs the mirror from there on
+          if (uRain > .02 && z < 18.) { vec2 g = rings(vW.xz, uT, uRain)*.42*(1.-smoothstep(6.,18.,z)); gr += vec2(dot(g,f), dot(g,sd)); }
+          float wake = 0.; { vec2 d = vW.xz-uTruck[0].xy; float al = dot(d,f), cr = abs(dot(d,sd)); wake = (1.-smoothstep(.2,1.2,abs(cr-1.6-.35*max(al,0.))))*(1.-smoothstep(0.,9.,al))*step(-2.6,al)*step(.05,vDp.x); }
+          float foam = clamp((1.-smoothstep(.01,.10,vDp.x + (b.x-.5)*.12))*.30 + wake*smoothstep(.45,.7,a.x*.4+b.x*.6)*.7, 0., 1.);
+          diffuseColor.rgb = mix(mix(vec3(.085,.054,.030), vec3(.052,.043,.027), smoothstep(.1,.9,vDp.x)), vec3(.34,.27,.19), foam);`)
+        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(.05 + .16*(1.-big) + uRain*.05, .7, foam);')
+        .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix*vec4(-gr.x*f.x-gr.y*sd.x, 1., -gr.x*f.y-gr.y*sd.y, 0.)).xyz);')
+        .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularColor = material.specularColorBlended = vec3(.02);')
+        .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
+          { vec3 r = inverseTransformDirection(reflect(-geometryViewDir, normal), viewMatrix); r.y = abs(r.y)+.01; radiance = mirror(vW, r, f, 19.-vDp.y, 19.+vDp.y, 1.1, .7-.4*big-.3*small); }`);
     };
-    const o = this.river = new THREE.Mesh(g, m); o.receiveShadow = true; o.renderOrder = 1; this.group.add(o);
+    const o = this.river = new THREE.Mesh(g, m); o.renderOrder = 1; this.group.add(o);      // before the ground: the bed under it need not be shaded
   }
 
   // ---------- the bridge: four felled trunks, and what the crew lashes across them ----------
   bridge() {
-    const w = this.w, b = w.bridge, T = new THREE.TextureLoader(), t = (n, s) => { const x = T.load(`assets/tex/japanese_camphor_bark_${n}.jpg`); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.repeat.set(1, s); if (n === 'diff') x.colorSpace = THREE.SRGBColorSpace; return x; };
+    this.wood = new THREE.Group(); this.group.add(this.wood); const w = this.w, b = w.bridge, T = new THREE.TextureLoader(), t = (n, s) => { const x = T.load(`assets/tex/japanese_camphor_bark_${n}.jpg`); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.repeat.set(1, s); if (n === 'diff') x.colorSpace = THREE.SRGBColorSpace; return x; };
     const bark = this.bark = new THREE.MeshStandardMaterial({ map: t('diff', 6), normalMap: t('nor', 6), roughness: 0.85, color: '#b39a80' }), end = new THREE.MeshStandardMaterial({ color: '#a8835a', roughness: 0.8 });
     const A = (s, d, y) => { const p = w.at(s, d); return new THREE.Vector3(p.x, y, p.z); }, log = (a, c, r, m = bark) => { const L = a.distanceTo(c), g = new THREE.CylinderGeometry(r * 0.94, r, L, 16, 6), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = 1 + 0.05 * noise(p.getY(i) * 1.3 + r * 90, Math.atan2(p.getZ(i), p.getX(i)) * 1.5); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); } g.computeVertexNormals(); const o = new THREE.Mesh(g, [m, end, end]); o.position.copy(a).add(c).multiplyScalar(0.5); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), c.clone().sub(a).normalize()); o.castShadow = o.receiveShadow = true; return o; };
-    for (const d of b.logs) this.group.add(log(A(b.s0 - 0.5, d, b.y0), A(b.s1 + 0.5, d, b.y1), b.r));
+    for (const d of b.logs) this.wood.add(log(A(b.s0 - 0.5, d, b.y0), A(b.s1 + 0.5, d, b.y1), b.r));
     const at = (s) => lerp(b.y0, b.y1, (s - b.s0) / (b.s1 - b.s0)) + b.r, R = rng(5); this.bays = [];
-    for (let i = 0; i < 6; i++) { const g = new THREE.Group(), L = (b.s1 - b.s0) / 6; for (let k = 0; k < 9; k++) { const s = b.s0 + L * (i + (k + 0.5) / 9), e = 0.10 * (R() - 0.5), r = 0.055 + 0.018 * R(); g.add(log(A(s + e, -1.62 - 0.2 * R(), at(s) + 0.02), A(s - e, 1.62 + 0.2 * R(), at(s) + 0.02), r)); } g.visible = false; this.group.add(g); this.bays.push(g); }
+    for (let i = 0; i < 6; i++) { const g = new THREE.Group(), L = (b.s1 - b.s0) / 6; for (let k = 0; k < 9; k++) { const s = b.s0 + L * (i + (k + 0.5) / 9), e = 0.10 * (R() - 0.5), r = 0.055 + 0.018 * R(); g.add(log(A(s + e, -1.62 - 0.2 * R(), at(s) + 0.02), A(s - e, 1.62 + 0.2 * R(), at(s) + 0.02), r)); } g.visible = false; this.wood.add(g); this.bays.push(g); }
     const p = w.at(b.s0 - 5, 3.6); this.pile = new THREE.Group(); this.pileAt = { x: p.x, z: p.z, s: b.s0 - 5, d: 3.6 }; this.poles = [];
-    for (let i = 0; i < 6; i++) { const g = new THREE.Group(); for (let k = 0; k < 6; k++) { const y = w.height(p.x, p.z) + 0.07 + Math.floor((i * 6 + k) / 9) * 0.12, d = ((i * 6 + k) % 9) * 0.125; g.add(log(A(b.s0 - 6.7, 3.1 + d, y), A(b.s0 - 3.3, 3.12 + d, y + 0.02), 0.058)); } this.pile.add(g); this.poles.push(g); } this.group.add(this.pile);
+    for (let i = 0; i < 6; i++) { const g = new THREE.Group(); for (let k = 0; k < 6; k++) { const y = w.height(p.x, p.z) + 0.07 + Math.floor((i * 6 + k) / 9) * 0.12, d = ((i * 6 + k) % 9) * 0.125; g.add(log(A(b.s0 - 6.7, 3.1 + d, y), A(b.s0 - 3.3, 3.12 + d, y + 0.02), 0.058)); } this.pile.add(g); this.poles.push(g); } this.wood.add(this.pile);
   }
   setBridge(laid, left) { this.bays.forEach((g, i) => { g.visible = i < laid; }); this.poles.forEach((g, i) => { g.visible = i < left; }); }
 
@@ -219,4 +381,3 @@ export class Ground {
       }` })); this.sky.frustumCulled = false; this.sky.renderOrder = LAST + 3; this.group.add(this.sky);
   }
 }
-void RIVER;

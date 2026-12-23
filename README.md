@@ -18,7 +18,14 @@ cd camel-trophy
 python3 tools/serve.py
 ```
 
-Then open <http://localhost:8093>. So far it has only been tested in Chrome on an Apple M2.
+Then open <http://localhost:8093>. So far it has only been tested on an Apple M2, in Chrome and briefly in Safari's
+engine.
+
+To get the whole game as one file that opens with a double-click, without a server or the internet:
+
+```bash
+python3 tools/pack.py "Sabah 93.html"
+```
 
 ## The day
 
@@ -105,6 +112,7 @@ Like my other projects, this is built by directing AI coding agents. It is plain
 | `src/voices.js`, `src/voices/` | The sound thread, one file per family of sounds |
 | `assets/engine/` | The engine recording, and a list of where each piece starts |
 | `vendor/sim.js` | The engine model from the pump project |
+| `tools/pack.py` | Packs the game into one HTML file |
 | `tools/make_dem.py` | Cuts the elevation tiles down to the piece the game uses |
 | `tools/truck.html` | The truck on its own, for laying it over photographs |
 

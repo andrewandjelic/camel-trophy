@@ -3,32 +3,62 @@ import * as THREE from 'three';
 import { clamp, lerp, smooth, noise, ROUTE } from './world.js';
 import { canvas } from './defender.js';
 
-const PUFFS = 420, CLODS = 700, V = (x, y, z) => new THREE.Vector3(x, y, z);
+const PUFFS = 700, THROWS = 12288, HAND = 12, V = (x, y, z) => new THREE.Vector3(x, y, z);
+/** The light at a point in the air. L: the sky and a tenth of the sun. S: the sun, which only counts where the shadow map lets it through. */
+const LIT = `uniform highp sampler2DShadow sm; uniform mat4 sM; uniform vec3 L, S;
+  vec3 lit(vec3 p){ vec3 c = (sM*vec4(p,1.)).xyz; return L + S*((all(lessThan(abs(c-.5), vec3(.5))) ? texture(sm, c-vec3(0.,0.,.002)) : 1.)-.6); }`;
 
-/** Camera-facing squares, moved by the CPU: soft = drifting puffs, solid = lumps of mud that fall. */
+/** Drifting puffs: camera-facing squares, moved by the CPU. They fade out just in front of the camera. */
 class Pool {
-  constructor(n, soft, light) {
+  constructor(n, light) {
     this.n = n; this.i = 0; this.p = Array.from({ length: n }, () => ({ life: 0 }));
     const g = this.g = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(1, 1); g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv);
     this.a = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); this.c = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); this.d = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); for (const k of [this.a, this.c, this.d]) k.setUsage(THREE.DynamicDrawUsage);
     g.setAttribute('a', this.a); g.setAttribute('c', this.c); g.setAttribute('d', this.d);
     const tex = canvas(128, 128, (x, w) => {
       const im = x.createImageData(w, w), D = im.data;
-      for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) { const u = i / w * 2 - 1, v = j / w * 2 - 1, r = Math.hypot(u, v), f = noise(i / 9, j / 9) * 0.5 + noise(i / 21, j / 21) * 0.6, k = (j * w + i) * 4; D[k] = D[k + 1] = D[k + 2] = 200 + 50 * f; D[k + 3] = 255 * (soft ? smooth(1, 0.15, r + f * 0.35 * r) ** 1.5 : r + f * 0.35 < 0.72 ? 1 : 0); }
+      for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) { const u = i / w * 2 - 1, v = j / w * 2 - 1, r = Math.hypot(u, v), f = noise(i / 9, j / 9) * 0.5 + noise(i / 21, j / 21) * 0.6, k = (j * w + i) * 4; D[k] = D[k + 1] = D[k + 2] = 200 + 50 * f; D[k + 3] = 255 * smooth(1, 0.15, r + f * 0.35 * r) ** 1.5; }
       x.putImageData(im, 0, 0);
     });
-    const m = new THREE.ShaderMaterial({ transparent: soft, depthWrite: !soft, uniforms: { t: { value: tex }, L: light, fogC: { value: new THREE.Color() }, fogD: { value: 0.01 } },
-      vertexShader: `attribute vec4 a, c; attribute vec3 d; varying vec2 vUv; varying vec4 vC; varying float vF; void main(){ vUv = uv; vC = c; vec4 p = viewMatrix*vec4(a.xyz,1.); vec3 dv = mat3(viewMatrix)*d; float l = length(dv.xy); vec2 e = l > .001 ? dv.xy/l : vec2(0.,1.); vec2 q = position.xy*a.w; ${soft ? 'float s = sin(d.x), k = cos(d.x); p.xy += mat2(k,s,-s,k)*q;' : 'p.xy += e*q.y*(1.+min(l*.16,2.2)) + vec2(-e.y,e.x)*q.x;'} vF = -p.z; gl_Position = projectionMatrix*p; }`,
-      fragmentShader: `uniform sampler2D t; uniform vec3 L, fogC; uniform float fogD; varying vec2 vUv; varying vec4 vC; varying float vF; void main(){ vec4 k = texture2D(t, vUv); ${soft ? 'float al = k.a*vC.a*smoothstep(.3,1.6,vF); if (al < .004) discard;' : 'if (k.a < .5) discard; float al = 1.;'} vec3 q = k.rgb*vC.rgb*L*(.75+.5*vUv.y); q = mix(fogC, q, exp(-fogD*fogD*vF*vF)); gl_FragColor = vec4(q, al); }` });
-    this.u = m.uniforms; this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = soft ? 5 : 0;
+    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: { value: tex }, ...light },
+      vertexShader: `attribute vec4 a, c; attribute vec3 d; varying vec2 vUv; varying vec4 vC; varying float vF; ${LIT} void main(){ vUv = uv; vC = vec4(c.rgb*lit(a.xyz), c.a); vec4 p = viewMatrix*vec4(a.xyz,1.); float s = sin(d.x), k = cos(d.x); p.xy += mat2(k,s,-s,k)*position.xy*a.w; vF = -p.z; gl_Position = projectionMatrix*p; }`,
+      fragmentShader: `uniform sampler2D t; uniform vec3 fogC; uniform float fogD; varying vec2 vUv; varying vec4 vC; varying float vF; void main(){ vec4 k = texture2D(t, vUv); float al = k.a*vC.a*smoothstep(.8,2.,vF); if (al < .004) discard; vec3 q = k.rgb*vC.rgb*(.75+.5*vUv.y); q = mix(fogC, q, exp(-fogD*fogD*vF*vF)); gl_FragColor = vec4(q, al); }` });
+    this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 5;
   }
   add(o) { const p = this.p[this.i = (this.i + 1) % this.n]; Object.assign(p, o); p.t = 0; }
 }
 
+/** Flying mud and water, by the handful: a lump, crumbs that spread away from it, and a veil of spray too fine to see the drops. Each handful is thrown once; from then on the graphics card works out where every drop is, and draws it as the streak a camera sees. They end well under the ground, and fade just in front of the camera. */
+class Drops {
+  constructor(n, light) {
+    this.n = n; this.i = this.sent = this.end = 0; this.A = new Float32Array(n * 12).fill(-99); this.b = new THREE.InstancedInterleavedBuffer(this.A, 12).setUsage(THREE.DynamicDrawUsage);
+    const g = this.g = new THREE.InstancedBufferGeometry(), P = [], I = []; for (let k = 0; k < HAND; k++) { P.push(-1, -1, k, 1, -1, k, 1, 1, k, -1, 1, k); I.push(...[0, 1, 2, 0, 2, 3].map((j) => k * 4 + j)); }
+    g.setIndex(I); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.instanceCount = n; ['a', 'b', 'c'].forEach((k, i) => g.setAttribute(k, new THREE.InterleavedBufferAttribute(this.b, 4, i * 4)));
+    const tex = canvas(64, 64, (x, w) => { const im = x.createImageData(w, w); for (let k = 0; k < w * w; k++) im.data.set([128 + 90 * noise(k % w / 7, (k / w | 0) / 7) + 38 * noise(k % w / 2.5, (k / w | 0) / 2.5), 0, 0, 255], k * 4); x.putImageData(im, 0, 0); }, false); tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: { value: tex }, T: { value: 0 }, cam: { value: V(0, 0, 0) }, ...light },
+      vertexShader: `attribute vec4 a, b, c; uniform float T; uniform vec3 cam; varying vec3 vQ; varying vec4 vR, vC; varying float vF; ${LIT}
+        void main(){                                                             // thrown from a.xyz at the time a.w with the speed b.xyz. b.w: the size of the lump. c: mud 0 or water 1, how light, how fast the crumbs spread, chance
+          float t = T-a.w, veil = step(10.5, position.z); if (t > (veil > .5 ? .75*step(fract(c.w*7.), .4) : (b.y+sqrt(b.y*b.y+90.))/9.81)) { gl_Position = vec4(0.,0.,2.,1.); return; }      // only some handfuls have a veil, and not for long: they are large, and drawing many of them is slow
+          vec3 r = fract(sin((c.w*89.+position.z)*vec3(12.9898,78.233,39.425))*43758.5453); float s = position.z < .5 ? b.w : .003+.7*b.w*r.x*r.x, k = mix(clamp(.008/s, .05, 2.5), 1.4, veil), e = exp(-k*t);      // the air slows small ones more
+          vec3 g = vec3(0.,9.81/k,0.), u = b.xyz+(r-.5)*c.z+g, v = u*e-g, p = a.xyz+u*(1.-e)/k-g*t; vec4 q = viewMatrix*vec4(p,1.); vec3 w = mat3(viewMatrix)*(v-cam);
+          vec2 m = w.xy-q.xy/q.z*w.z, d; float l = length(m), D = length(q.xyz), W = mix(max(s*(.5+r.y), D*.0010), .10+.45*t, veil), N = W*(1.+veil)+l*(.005+.009*r.z); d = l > .01 ? m/l : vec2(0.,1.);      // m: how it crosses the picture. N: how far it gets while the shutter is open
+          vC = vec4(mix(vec3(.050,.024,.012), vec3(.62,.50,.38), c.x)*c.y*lit(p), mix(min(1., 1.8*s/W*pow(W/N,.4)), .9*pow(1.-min(1., t/.75), 2.)*smoothstep(1.5,5.,D), veil)); vQ = vec3(position.xy, d.y*position.y-d.x*position.x); vF = D; vR = vec4(r.xy*9.+t*(c.w-.5)*3., mix(.8*smoothstep(.008,.03,s), min(.25, t*.4), veil), veil);      // vR.z: how ragged a lump is, how far the veil has torn
+          q.xy += (d*position.y*N + vec2(d.y,-d.x)*position.x*W)*.5*smoothstep(.8,1.4,D); gl_Position = projectionMatrix*q; }`,
+      fragmentShader: `uniform sampler2D t; uniform vec3 fogC; uniform float fogD; varying vec3 vQ; varying vec4 vR, vC; varying float vF;
+        void main(){ float r = length(vQ.xy*vec2(1.2-.4*vQ.y,1.)), n = texture2D(t, vQ.xy*mix(vec2(.2), vec2(.30,.06), vR.w)+vR.xy).r, h = 1.-r-vR.z*n, al = vC.a*mix(clamp(h/fwidth(h)+.5, 0., 1.), smoothstep(1.,.2,r)*smoothstep(.35+vR.z,.75+vR.z*.5,n), vR.w); if (al < .01) discard;
+          gl_FragColor = vec4(mix(fogC, vC.rgb*(.95+.6*vQ.z+.6*n-.7*r*r), exp(-fogD*fogD*vF*vF)), al); }` });      // lit from above
+    this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 4;
+  }
+  /** x, y, z, time; vx, vy, vz, size; water, light, spread, chance */
+  add(...q) { this.A.set(q, this.i * 12); this.i = (this.i + 1) % this.n; this.end = q[3] + 3; }
+  send(T) { const { i, sent: j, n, b } = this; if (i !== j) { if (i > j) b.addUpdateRange(j * 12, (i - j) * 12); else { b.addUpdateRange(j * 12, (n - j) * 12); b.addUpdateRange(0, i * 12); } b.needsUpdate = true; this.sent = i; } this.mesh.visible = T < this.end; }
+}
+
 export class Fx {
   constructor(scene, world, ladder) {
-    this.w = world; this.scene = scene; this.light = { value: new THREE.Color(1, 1, 1) }; this.acc = [0, 0, 0, 0, 0];
-    this.puff = new Pool(PUFFS, true, this.light); this.clod = new Pool(CLODS, false, this.light); scene.add(this.puff.mesh, this.clod.mesh);
+    this.w = world; this.scene = scene; this.light = { value: new THREE.Color(1, 1, 1) }; this.acc = [0, 0, 0, 0, 0]; this.T = 0; this.eye = V(0, 0, 0);
+    const sun = this.sun = scene.children.find((o) => o.isDirectionalLight), air = this.air = { L: this.light, S: { value: new THREE.Color() }, sm: { value: null }, sM: { value: sun.shadow.matrix }, fogC: { value: new THREE.Color() }, fogD: { value: 0.01 } };
+    this.puff = new Pool(PUFFS, air); this.clod = new Drops(THROWS, air); scene.add(this.puff.mesh, this.clod.mesh);
     // ----- rain: streaks in a box that travels with the camera -----
     { const n = 2600, P = new Float32Array(n * 6), E = new Float32Array(n * 2); for (let i = 0; i < n; i++) { const x = Math.random(), y = Math.random(), z = Math.random(); for (let k = 0; k < 2; k++) { P.set([x, y, z], (i * 2 + k) * 3); E[i * 2 + k] = k; } }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('e', new THREE.BufferAttribute(E, 1));
@@ -71,13 +101,24 @@ export class Fx {
 
   // ---------- a truck throwing things about ----------
   truck(t, dt, wet) {
-    const fwd = [t.R[2], t.R[5], t.R[8]], left = [t.R[0], t.R[3], t.R[6]], R = () => Math.random() - 0.5;
+    const fwd = [t.R[2], t.R[5], t.R[8]], left = [t.R[0], t.R[3], t.R[6]], up = [t.R[1], t.R[4], t.R[7]], R = () => Math.random() - 0.5, now = this.T + dt;
     t.wheel.forEach((W, i) => {
-      const spin = Math.abs(W.spin || 0), soft = W.soft || 0, inW = W.wade > 0.05, v = Math.hypot(t.v[0], t.v[2]); let rate = 0;
-      if (W.contact && !inW) rate = Math.min(120, (spin > 0.8 ? spin * 16 : 0) * (0.25 + 6 * soft) + v * v * 0.5 * (soft > 0.03 ? 1 : 0.1) * (0.4 + wet));
-      this.acc[i] += rate * dt; const s = Math.sign(W.om) || 1, c = [W.c[0], W.c[1] - 0.36, W.c[2]];
-      while (this.acc[i] > 1) { this.acc[i]--; const k = 0.8 + Math.random() * Math.min(7, spin * 0.7 + v * 0.45), up = 0.8 + Math.random() * Math.min(4.5, 1.2 + spin * 0.5), g = 0.55 + Math.random() * 0.5; this.clod.add({ x: c[0] - fwd[0] * 0.25 * s + left[0] * R() * 0.18, y: c[1] + 0.05, z: c[2] - fwd[2] * 0.25 * s + left[2] * R() * 0.18, vx: -fwd[0] * k * s + left[0] * R() * 1.6 + t.v[0] * 0.5, vy: up, vz: -fwd[2] * k * s + left[2] * R() * 1.6 + t.v[2] * 0.5, sz: 0.012 + Math.random() ** 3 * 0.075, life: 1.6, r: 0.30 * g, g: 0.135 * g, b: 0.062 * g }); }
-      if (inW && v + spin > 0.5 && Math.random() < dt * 26 * Math.min(1.5, v * 0.5 + spin * 0.15)) { const y = this.w.waterY(c[0], c[2]); for (let k = 0; k < 4; k++) this.clod.add({ x: c[0] + left[0] * W.side * 0.2 + R() * 0.4, y: y + 0.02, z: c[2] + left[2] * W.side * 0.2 + R() * 0.4, vx: left[0] * W.side * (0.6 + Math.random()) + t.v[0] * 0.8, vy: 0.8 + Math.random() * 1.7, vz: left[2] * W.side * (0.6 + Math.random()) + t.v[2] * 0.8, sz: 0.010 + Math.random() * 0.02, life: 1, r: 0.62, g: 0.5, b: 0.38 }); this.puff.add({ x: c[0] + left[0] * W.side * 0.3, y: y + 0.08, z: c[2] + left[2] * W.side * 0.3, vx: left[0] * W.side * 0.6 + t.v[0] * 0.6, vy: 0.35, vz: left[2] * W.side * 0.6 + t.v[2] * 0.6, sz: 0.28, gr: 0.9, life: 0.8, r: 0.75, g: 0.64, b: 0.52, al: 0.28 }); }
+      const spin = Math.abs(W.spin || 0), soft = W.soft || 0, inW = W.wade > 0.05, v = Math.hypot(t.v[0], t.v[2]), c = [W.c[0], W.c[1] - 0.36, W.c[2]], tread = Math.abs(W.om) * 0.405;
+      // rooster tails: soft ground sticks to the tread, and leaves it along the tangent of the tyre once the wheel turns fast enough
+      const much = W.contact && !inW ? smooth(0.03, 0.12, soft) * smooth(2.2, 8, tread) * (0.3 + 0.7 * smooth(0.5, 4, spin)) * (0.6 + 0.4 * wet) : 0, s = Math.sign(W.om), open = i > 1 === s > 0;      // open: nothing of the truck behind this wheel but its flap
+      const N = (this.acc[i] = much && this.acc[i] + (open ? 2600 : 1500) * much * dt) | 0; this.acc[i] -= N;
+      const cs = Math.cos(W.steer || 0) * s, sn = Math.sin(W.steer || 0) * s, h = [0, 1, 2].map((d) => fwd[d] * cs + left[d] * sn);      // the way the tread rolls
+      for (let j = 0; j < N; j++) {
+        // two strands fly past the outside of the flap, and three more pass under it where the way is open. Angle, sway and strength of each wander slowly, so the mud flies in ropes
+        const q = (j + Math.random()) / N * dt, T = now - q, k = Math.random() * (open ? 5 : 2) | 0, out = k < 2, z = i * 13.7 + k * 29.3;
+        if (smooth(-1, 0.2, noise(T * 2.7, z + 7)) < Math.random()) continue;
+        const n = clamp(1.3 * noise(T * 1.5, z) + 0.5 * noise(T * 6, z + 3), -1, 1), y = noise(T * 1.1, z + 11), a = out ? 0.75 + 0.40 * n : s > 0 ? 0.44 + 0.18 * n : 0.52 + 0.24 * n; if (!out && s > 0 && a > 0.40 && Math.random() < 0.4) continue;      // ponytail: the flap stops some by chance, and the strands are aimed past the bodywork; test them against boxes if mud is ever seen coming through it
+        const e = Math.random(), sz = e < 0.90 ? 0.010 + 0.020 * e * Math.random() : e < 0.985 ? 0.03 + 0.03 * Math.random() : 0.06 + 0.06 * Math.random(), slop = Math.random() < 0.25, f = tread * (slop ? 0.25 + 0.5 * Math.random() : 0.90 + 0.14 * Math.random()) * (1 - 1.5 * sz), sa = Math.sin(a), ca = Math.cos(a);
+        const lat = (out ? W.side * (0.25 + 0.09 * y) : 0.10 * y) * tread, off = (out ? W.side * 0.10 : 0.07 * y) + 0.05 * R(), V = [0, 1, 2].map((d) => f * (sa * up[d] - ca * h[d]) + lat * left[d] + t.v[d]), P = V.map((_, d) => W.c[d] - t.v[d] * q - 0.405 * (sa * h[d] + ca * up[d]) + off * left[d]);
+        this.clod.add(P[0], Math.max(P[1], W.c[1] - 0.385 + W.sink), P[2], T, ...V, sz, 0, 0.7 + 0.6 * Math.random(), tread * (slop ? 0.16 : 0.05), Math.random());
+        if (Math.random() < 0.05) this.puff.add({ x: P[0], y: P[1] + 0.1, z: P[2], vx: V[0] * 0.4 + t.v[0] * 0.3, vy: V[1] * 0.4, vz: V[2] * 0.4 + t.v[2] * 0.3, sz: 0.2, gr: 0.8, life: 0.8 + 0.8 * Math.random(), r: 0.20, g: 0.11, b: 0.06, al: 0.17 });      // and a fine mist that hangs a moment
+      }
+      if (inW && v + spin > 0.5 && Math.random() < dt * 26 * Math.min(1.5, v * 0.5 + spin * 0.15)) { const y = this.w.waterY(c[0], c[2]); for (let k = 0; k < 2; k++) this.clod.add(c[0] + left[0] * W.side * 0.2 + R() * 0.4, y + 0.02, c[2] + left[2] * W.side * 0.2 + R() * 0.4, now, left[0] * W.side * (0.6 + Math.random()) + t.v[0] * 0.8, 0.8 + Math.random() * 1.7, left[2] * W.side * (0.6 + Math.random()) + t.v[2] * 0.8, 0.010 + Math.random() * 0.02, 1, 1, 1.5, Math.random()); this.puff.add({ x: c[0] + left[0] * W.side * 0.3, y: y + 0.08, z: c[2] + left[2] * W.side * 0.3, vx: left[0] * W.side * 0.6 + t.v[0] * 0.6, vy: 0.35, vz: left[2] * W.side * 0.6 + t.v[2] * 0.6, sz: 0.28, gr: 0.9, life: 0.8, r: 0.75, g: 0.64, b: 0.52, al: 0.28 }); }
       if (wet < 0.3 && W.contact && !inW && v > 4 && soft < 0.06 && Math.random() < dt * v * 1.6) this.puff.add({ x: c[0], y: c[1] + 0.1, z: c[2], vx: t.v[0] * 0.25 + R(), vy: 0.35, vz: t.v[2] * 0.25 + R(), sz: 0.4, gr: 1.3, life: 1.8, r: 0.66, g: 0.44, b: 0.28, al: 0.16 });
     });
     // exhaust, under the right rear corner: near clear at idle, sooty when the pump over-fuels
@@ -85,15 +126,15 @@ export class Fx {
     while (this.acc[4] > 1) { this.acc[4]--; const o = clamp(t.eng.opacity || 0, 0, 1), under = this.w.waterY(e[0], e[2]) > e[1]; this.puff.add({ x: e[0], y: Math.max(e[1], this.w.waterY(e[0], e[2])), z: e[2], vx: -left[0] * 0.7 - fwd[0] * 0.5 + t.v[0] * 0.4 + R() * 0.3, vy: 0.15 + Math.random() * 0.3, vz: -left[2] * 0.7 - fwd[2] * 0.5 + t.v[2] * 0.4 + R() * 0.3, sz: 0.10, gr: 0.55 + o * 0.7, life: 1.1 + o, r: under ? 0.8 : 0.26, g: under ? 0.75 : 0.25, b: under ? 0.7 : 0.24, al: 0.05 + 0.5 * o + (under ? 0.3 : 0) }); }
   }
   update(dt, cam, wet, rainK, fog) {
-    const w = this.w; for (const P of [this.puff, this.clod]) {
-      const A = P.a.array, C = P.c.array, D = P.d.array, soft = P === this.puff; P.u.fogC.value.copy(fog.color); P.u.fogD.value = fog.density; let n = 0;
-      for (const p of P.p) {
-        if (p.life <= 0) continue; p.t += dt; if (p.t > p.life) { p.life = 0; continue; }
-        if (soft) { const q = Math.exp(-dt * 1.3); p.vx = p.vx * q + 0.25 * dt; p.vz *= q; p.vy *= q; p.vy += 0.12 * dt; p.sz += p.gr * dt; p.rot = (p.rot ?? Math.random() * 6) + dt * 0.3; } else { p.vy -= 9.81 * dt; if (p.y < w.height(p.x, p.z) + 0.005 && p.t > 0.08) { p.life = 0; continue; } }
-        p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; A.set([p.x, p.y, p.z, p.sz], n * 4); C.set([p.r, p.g, p.b, soft ? p.al * (1 - p.t / p.life) * Math.min(1, p.t * 8) : 1], n * 4); D.set(soft ? [p.rot, 0, 0] : [p.vx, p.vy, p.vz], n * 3); n++;
-      }
-      P.g.instanceCount = n; for (const k of [P.a, P.c, P.d]) { k.clearUpdateRanges(); k.addUpdateRange(0, n * k.itemSize); k.needsUpdate = true; }
+    const P = this.puff, A = P.a.array, C = P.c.array, D = P.d.array, q = Math.exp(-dt * 1.3), e = this.air, u = this.clod.mesh.material.uniforms; let n = 0;
+    for (const p of P.p) {
+      if (p.life <= 0) continue; p.t += dt; if (p.t > p.life) { p.life = 0; continue; }
+      p.vx = p.vx * q + 0.25 * dt; p.vz *= q; p.vy = p.vy * q + 0.12 * dt; p.sz += p.gr * dt; p.rot = (p.rot ?? Math.random() * 6) + dt * 0.3;
+      p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; A.set([p.x, p.y, p.z, p.sz], n * 4); C.set([p.r, p.g, p.b, p.al * (1 - p.t / p.life) * Math.min(1, p.t * 8)], n * 4); D[n * 3] = p.rot; n++;
     }
+    P.g.instanceCount = n; for (const k of [P.a, P.c, P.d]) { k.clearUpdateRanges(); k.addUpdateRange(0, n * k.itemSize); k.needsUpdate = true; }
+    e.fogC.value.copy(fog.color); e.fogD.value = fog.density; e.S.value.copy(this.sun.color).multiplyScalar(this.sun.intensity * 0.16); e.sm.value = this.sun.shadow.map?.depthTexture ?? null;
+    if (dt) { const w = this.eye.negate().add(cam.position).divideScalar(dt); if (w.length() > 40) w.set(0, 0, 0); u.cam.value.lerp(w, 0.3); } this.eye.copy(cam.position); u.T.value = this.T += dt; this.clod.send(this.T);      // a jump of the camera is no speed
     this.rain.visible = rainK > 0.02; this.rain.material.uniforms.T.value = (this.rain.material.uniforms.T.value + dt) % 1000; this.rain.material.uniforms.k.value = rainK;
   }
 }
