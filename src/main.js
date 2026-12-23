@@ -79,12 +79,14 @@ addEventListener('resize', () => { S.still = 0; resize(); });
 function adapt(dt) {                                                          // drop resolution before dropping frames
   frames.sum += dt; if (++frames.n < 45) return; const f = frames.sum / frames.n; frames.sum = frames.n = 0; frames.hold--;      // one long stall is not a slow computer
   if (f > 0.0195 && f > frames.cap * 1.12 && scale > 0.55) {
-    if (scale === 1) frames.from = f; frames.hold = 130; scale = Math.max(0.55, scale * 0.9); if (scale < 0.7 && f > frames.from * 0.93) { frames.cap = f; scale = 1; } resize();      // half the pixels and no faster: it is not the picture. Browsers draw 30 a second to save the battery, some monitors 50
+    if (scale === 1) frames.from = f; frames.hold = 130; scale = Math.max(0.55, scale * 0.9); if (scale < 0.85 && MAP > 1536) coarse(); if (scale < 0.7 && f > frames.from * 0.93) { frames.cap = f; scale = 1; } resize();      // half the pixels and no faster: it is not the picture. Browsers draw 30 a second to save the battery, some monitors 50
   } else if (f < 0.0172 && scale < 1 && frames.hold < 0) { scale = Math.min(1, scale * 1.08); frames.hold = 12; resize(); }
 }
 
 const sun = new THREE.DirectionalLight('#fff', 4), sky = new THREE.HemisphereLight('#dfe8f0', '#5b4028', 1.2), beam = new THREE.SpotLight('#ffe9c2', 0, 70, 0.62, 0.65, 1.6); scene.add(sun, sun.target, sky, beam, beam.target);
-const SHADE = 24, MAP = 3072; sun.castShadow = true; sun.shadow.mapSize.set(MAP, MAP); Object.assign(sun.shadow.camera, { left: -SHADE, right: SHADE, top: SHADE, bottom: -SHADE, near: 1, far: 110 }); sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.035;      // SHADE: half the width of the square that has real shadows
+const SHADE = 24; let MAP = 3072; sun.castShadow = true; sun.shadow.mapSize.set(MAP, MAP); Object.assign(sun.shadow.camera, { left: -SHADE, right: SHADE, top: SHADE, bottom: -SHADE, near: 1, far: 110 }); sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.035;      // SHADE: half the width of the square that has real shadows
+/** Coarser shadows, for a graphics chip like the one in a Steam Deck: they take half of its time. Not back again, or the edges would jump. */
+function coarse() { const s = sun.shadow; MAP = 1536; s.mapSize.set(MAP, MAP); s.normalBias = 0.06; s.map?.dispose(); s.map = null; }
 const sunDir = V(0, 1, 0);
 
 // ---------- game state ----------
