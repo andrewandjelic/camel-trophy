@@ -23,7 +23,7 @@ const DAY = [
   { s: 840, h: 15.4, el: 48, az: 72, I: 2.4, sun: [1, 0.92, 0.82], A: 1.15, sky: [0.80, 0.84, 0.88], fog: [0.21, 0.23, 0.22], d: 0.009, rain: 0, wet: 0.42, gust: 0.8, haze: 0.8 },
   { s: 905, h: 16.1, el: 48, az: 72, I: 0.4, sun: [0.9, 0.95, 1], A: 0.95, sky: [0.74, 0.80, 0.84], fog: [0.19, 0.21, 0.21], d: 0.017, rain: 0.9, wet: 0.8, gust: 1.5, haze: 1 },
   { s: 1060, h: 16.9, el: 14, az: 289, I: 0.3, sun: [0.9, 0.95, 1], A: 0.85, sky: [0.72, 0.78, 0.82], fog: [0.18, 0.20, 0.20], d: 0.018, rain: 1, wet: 1, gust: 1.1, haze: 1 },
-  { s: 1200, h: 17.7, el: 14, az: 289, I: 1.7, sun: [1, 0.62, 0.34], A: 0.66, sky: [0.74, 0.70, 0.72], fog: [0.24, 0.20, 0.175], d: 0.019, rain: 0.25, wet: 0.95, gust: 0.4, haze: 1 },
+  { s: 1184, h: 17.7, el: 14, az: 289, I: 1.7, sun: [1, 0.62, 0.34], A: 0.66, sky: [0.74, 0.70, 0.72], fog: [0.24, 0.20, 0.175], d: 0.019, rain: 0.25, wet: 0.95, gust: 0.4, haze: 1 },
   { s: 1325, h: 18.4, el: 14, az: 289, I: 0.5, sun: [1, 0.50, 0.28], A: 0.30, sky: [0.46, 0.50, 0.66], fog: [0.10, 0.10, 0.12], d: 0.021, rain: 0, wet: 0.9, gust: 0.15, haze: 1 },
 ];
 function dayAt(s) {
@@ -41,8 +41,8 @@ const STAGES = [
   { id: 'side', n: 4, from: 684, to: 800, at: 672, par: 95, name: 'The side slope', brief: 'Six gates across a fifteen-degree bank. Every pole you touch costs ten points. If she starts to go over, steer down the hill.' },
   { id: 'river', n: 5, from: 866, to: 934, at: 852, par: 95, name: 'The river crossing', brief: 'Walk it first if you want to know the depth. Low first, a steady throttle, and keep the bow wave in front of you.' },
   { id: 'rescue', spirit: 1, from: 984, to: 1034, at: 972, par: 210, name: 'Truck over', brief: 'The Dutch are on their side across the track. Run your cable to the high side of their roof cage and pull them back on to their wheels.' },
-  { id: 'climb', n: 6, from: 1088, to: 1214, at: 1078, par: 420, name: 'The escarpment', brief: 'Twenty-three degrees of wet clay with three steps in it. Take a run, then winch what is left.' },
-  { id: 'camp', from: 1214, to: 1e9, at: 1224, name: 'The last mile', brief: 'Camp is over the rise. Bring her in.' },
+  { id: 'climb', n: 6, from: 1088, to: 1198, at: 1078, par: 330, name: 'The escarpment', brief: 'Twenty-three degrees of wet clay with two steps in it. Take a run, then winch what is left.' },
+  { id: 'camp', from: 1198, to: 1e9, at: 1208, name: 'The last mile', brief: 'Camp is over the rise. Bring her in.' },
 ];
 const GATES = [[702, 0.55], [716, -0.3], [731, 0.5], [746, -0.1], [760, 0.65], [775, 0.1]], GW = 1.22;
 const KEYS = { KeyE: 'E', KeyF: 'F', KeyR: 'R', KeyQ: 'Q', KeyT: 'T', KeyG: 'G', KeyB: 'B' };
@@ -277,7 +277,7 @@ function progress(dt) {
   if (st !== S.stage) { S.stage = st; }
   const b = STAGES.find((x) => pos.s > x.from - 12 && pos.s < x.to - 8 && !S.said.has(x.id) && !(x.id in S.score)); if (b) { S.said.add(b.id); brief(b); }
   for (const [s, t] of [[372, 'If the wheels only spin, stop. Press Q and a cable goes to a tree.'], [578, 'Stop here. E to get out and carry, or B to wait for the convoy crew.'], [842, 'Rain coming. Smell it?'], [1146, 'That is the steep part. Q for the cable, then T.'], [1296, 'I can see lamps.']]) if (pos.s > s && pos.s < s + 14 && !S.said.has(s)) { S.said.add(s); if (s === 578 && world.bridge.laid === 6) continue; say(t); if (s === 842) noise('thunder', 0.35, null, { g: 1 }); }
-  if (S.far > 1140 && S.far < 1214 && pos.s < S.far - 4 && !truck.lineSet && !S.said.has('slid')) { S.said.add('slid'); say('The brake will not hold her here. Next time, sand ladders under the wheels (B) before the cable comes off.', 9); }
+  if (S.far > 1140 && S.far < 1198 && pos.s < S.far - 4 && !truck.lineSet && !S.said.has('slid')) { S.said.add('slid'); say('The brake will not hold her here. Next time, sand ladders under the wheels (B) before the cable comes off.', 9); }
   // gates on the side slope
   for (const g of gates) { if (!g.down && Math.abs(g.s - pos.s) < 6) { const b2 = truck.toBody([g.x - truck.p[0], 0, g.z - truck.p[2]]); if (Math.abs(b2[0]) < 0.9 && b2[2] < 2.32 && b2[2] > -2.42) { g.down = 1e-3; g.a = Math.atan2(truck.v[0], truck.v[2]); if (S.task) S.task.pen += 10; noise('lash', 0.25, [g.x, truck.p[1], g.z]); say('Touched a pole. Ten points.', 2.5); } } if (g.down && g.down < 1) { g.down = Math.min(1, g.down + dt * 2.2); const k = g.down * g.down * 1.45; g.m.rotation.set(Math.cos(g.a) * k, 0, -Math.sin(g.a) * k); } }
   // the Dutch truck comes over

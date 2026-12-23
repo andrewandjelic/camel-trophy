@@ -40,7 +40,7 @@ section can be practised on its own from the menu.
 | **4. The side slope** | Six gates across a bank that wants to roll you. |
 | **5. The river** | Walk it first if you want to know the depth. |
 | **Team spirit** | The Dutch crew is on its side across the track. Pull them back on to their wheels. |
-| **6. The escarpment** | Twenty-three degrees of wet clay with three steps in it. |
+| **6. The escarpment** | Twenty-three degrees of wet clay with two steps in it. |
 
 The last climb is meant to be hard. Take a run at it, then winch. When the wheels only dig, have the
 sand ladders laid (`B`), pull yourself on to them (`T`), then move the cable to the next tree.
