@@ -73,8 +73,8 @@ export default class Water {
       if (q.left && (q.next -= dt) < 0) { q.left--; q.next = 0.02 + 0.07 * R(); q.pitch *= 0.9 + 0.25 * R(); this.bubble(q.pitch, 0.05 * g * (0.3 + R()), q.pan, 6, 0.12, R() * m, 0); }
     }
     if (near && (this.lap -= dt) < 0) { this.lap = 0.7 + 2.5 * R(); this.once(near * (0.4 + 0.6 * R()), 0, 0.04, 0.08 + 0.1 * R(), 800, 420, 3600, 0.04, 0.02, 2300, this.rpan + (R() - R()) * 0.9, 0.15); }                 // a wavelet folding at the edge
-    // ----- each wheel. The river's own 1.3 m/s keeps it gurgling even when the truck stands still, and as the truck rocks all its water surges together -----
-    const cur = 1.3 * g; if (R() < dt / 0.6) this.heave = 0.65 + 0.65 * R(); this.surge += (this.heave - this.surge) * dt / 0.15;
+    // ----- each wheel. The river's own 1.4 m/s keeps it gurgling even when the truck stands still, and as the truck rocks all its water surges together -----
+    const cur = 1.4 * g; if (R() < dt / 0.6) this.heave = 0.65 + 0.65 * R(); this.surge += (this.heave - this.surge) * dt / 0.15;
     for (let i = 0; i < 4; i++) {
       const w = p.w[i], W = this.wheel[i], { wash, spill, arch } = W, old = W.wade, u = W.wade = ease(old, w.wade, k), deep = clamp(u / 0.5), vf = Math.abs(w.vf);
       W.s = ease(W.s, Math.hypot(vf, u > 0.02 ? cur : 0, 0.45 * w.slip), k); W.om = ease(W.om, Math.abs(w.om), k); W.g = ease(W.g, w.g, k); W.pan = ease(W.pan, p.mid.pan + 2.2 * (w.pan - p.mid.pan), k);                          // the wash spreads wider than the wheels

@@ -334,6 +334,8 @@ function progress(dt) {
 }
 function trouble(dt) {
   S.roll = truck.up < 0.35 ? S.roll + dt : 0; if (S.roll > 1.5 && S.roll - dt <= 1.5) say('Over on her side. Hold R and the support crew will right you.', 7); if (truck.swamp > 0.3 && !truck.stalled && !S.saidWave) { S.saidWave = 1; say('Too fast. The river is coming over the bonnet: ease off.', 4); } if (truck.swamp < 0.05) S.saidWave = 0;
+  // the current: once it has carried her half a metre sideways, measured at the wheels that do not steer, your co-driver says what to do about it
+  if (truck.depth > 0.3) { const v = truck.velAt([0, 0, truck.S.zR]), k = S.shove = (S.shove || 0) + (v[0] * truck.R[0] + v[2] * truck.R[6]) * dt; if (Math.abs(k) > 0.5 && !S.saidFlow && !S.saidWave && !truck.stalled) { S.saidFlow = 1; say(`The current is pushing you to the ${k > 0 ? 'left' : 'right'}. Steer ${k > 0 ? 'right' : 'left'}, into it.`, 5); } } else S.shove = S.saidFlow = 0;
   if (truck.stalled && !S.saidStall) { S.saidStall = 1; say(truck.depth > 1.5 ? 'Water in the snorkel. Winch out, or hold R for the support crew.' : truck.swamp > 0.45 ? 'Drowned: too much water over the bonnet. Give it a few seconds to drain, then hold W.' : 'Stalled. Hold W to restart.', 6); } if (!truck.stalled) S.saidStall = 0;
 }
 function points(t) { return Math.round(clamp(100 - Math.max(0, t.t - t.stage.par) / t.stage.par * 50 - t.pen, 10, 100)); }

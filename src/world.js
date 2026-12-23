@@ -28,7 +28,7 @@ export const ROUTE = TRIAL ? { start: 66, finish: 1e9, ruts: [96, 214], bog: [30
   start: 34, finish: 1322,
   ruts: [150, 292], bog: [352, 402], bridge: 596, side: [690, 790], river: 900, rescue: 1010, climb: [1096, 1188],
 };
-export const RIVER = TRIAL ? { half: 4, reach: 14, bed: 0.8, drop: 1.9, flow: 0.5 } : { reach: 34, half: 13, bed: 1.45, drop: 3.4, flow: 1.3 };       // half width, depth off the ford, bank height, current m/s; reach: how far from its middle there can be water
+export const RIVER = TRIAL ? { half: 4, reach: 14, bed: 0.8, drop: 1.9, flow: 0.5 } : { reach: 34, half: 13, bed: 1.45, drop: 3.4, flow: 1.4 };       // half width, depth off the ford, bank height, current m/s; reach: how far from its middle there can be water
 export const GULLY = { half: 4.6, depth: 5.2 };
 const PX = 9.52, N = 512, ORG = [430 - 300, 1195 - 1000];                 // DEM pixel under the start of the route
 const CTRL = [[-2, -3], [6, 2], [15, 12], [29, 17], [40, 27], [54, 32], [65, 45], [80, 49], [92, 61], [103, 72], [112, 86], [119, 93]];

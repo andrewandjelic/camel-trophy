@@ -38,7 +38,7 @@ export const SPEC = {
   lid: [1.17, 1.95, 0.86, 0.74],                   // what lands on her lies on: the bonnet, the roof (heights), and how wide the body and the cab are
   prow: [0.55, 2.1, 1.26, 1.55],                   // where the water meets her: height and place of the nose, and of the bonnet it washes over
   float: [0.55, 1.5, -1.6, 0.62],                  // the six places that water lifts her at: how far out, front, rear, height
-  boat: [0.34, 0.07],                              // how well she floats, dry and with the water in
+  boat: [0.34, 0.07], catch: 1, seal: 1,                              // how well she floats, dry and with the water in; how much of the current she catches; and how fast a wave over the bonnet drowns the engine
   frail: 1,                                        // how much of a knock does damage
   pipe: [0.675, 0.545, -2.40],                     // the end of the exhaust
   exit: [1.35, 0.1], clip: [0.53, 0.62, 2.09],     // where the driver stands when he has got out; the shackle that takes the end of a doubled cable
@@ -86,11 +86,11 @@ export const KINDS = {
   90: kind({ kind: '90', name: 'Defender 90', mass: 2050, axleMass: 215, I: SPEC.I.map((q, i) => q * [0.81, 0.62, 0.62][i]), Iroll: 980, zF: 1.20, zR: -1.16, coil: [28000, 33000], roll: [24000, 19000], door: [0.806, 0.637, 1.770], rack: [2.055, 1.93] }, [[0, 0], [1.48, 1.48], [2.01, 1.576], [2.96, 2.526], [3.70, 2.984], [4.70, 3.984]]),
   // the Discovery: published wheelbase 2.54 m, track as the 110's, high range 1.22; a softer ride. Weight and spread ASSUMED
   disco: kind({ kind: 'disco', name: 'Discovery', mass: 2360, axleMass: 215, I: SPEC.I.map((q, i) => q * [0.94, 0.84, 0.84][i]), Iroll: 1130, zF: 1.30, zR: -1.24, coil: [28500, 35000], roll: [30000, 20000], high: 1.22, chin: 0.10, seat: 0.07, sit: [0.07, 0.08], hood: [1.04, 0.05], head: [0.609, 0.484, -0.73], door: [0.872, 0.508, 1.787, 0.012, 0.106], rack: [2.075, 2.42] }, [[-1.5, -1.6], [-0.5, -0.6], [0, 0], [1.48, 1.48], [2.01, 1.756], [3.50, 3.246], [3.70, 3.40], [4.70, 4.40]], 0.05, 0.02),
-  // One that nobody drove here: the Bowler Wildcat, a desert racer on Land Rover axles. Published: wheelbase 2.692 m, about 1,450 kg, a 5.0 litre Rover V8 of 333 bhp at 5,000 rpm. With two people, fuel and spares ASSUMED 1,750 kg, half of it on either axle; long soft springs, limited-slip diffs. Its shape is measured from photographs, see wildcat.js
+  // One that nobody drove here: the Bowler Wildcat, a desert racer on Land Rover axles. Published: wheelbase 2.692 m, about 1,450 kg, a 5.0 litre Rover V8 of 333 bhp at 5,000 rpm. With two people, fuel and spares ASSUMED 1,750 kg, half of it on either axle; long soft springs, limited-slip diffs. A frame of tubes with a shell over it: the river runs in at once, so it lifts her only half as much and finds less to push against, and the engine is sealed for a rally (ASSUMED). Its shape is measured from photographs, see wildcat.js
   wildcat: kind({ kind: 'wildcat', name: 'Bowler Wildcat', secret: true, mass: 1320, axleMass: 215, I: [0, 1750, 1800], Iroll: 480, zF: 1.34, zR: -1.352, cg: 0.74, track: 1.60, width: 0.13, base: 1.02, coil: [19000, 21000], bump: 0.140, droop: 0.190, limit: [0.208, -0.285], roll: [16000, 11000], damp: 1.35, Iwheel: 2.1,
     gears: [3.321, 2.132, 1.397, 1.0, 0.732], high: 1.222, Iengine: 0.22, clutch: 720, steer: 0.60, quick: 1.7, side: 0.96, slip: 420, change: 0.32, tread: 1.28, fly: 1, air: 0.62 * 2.6 * 0.62,
     motor: { voice: 'v8', peak: 505, pull: [[500, 300], [1500, 415], [2500, 465], [3500, 498], [4200, 505], [5000, 474], [5500, 425], [6200, 330]], drag: [22, 9], cut: 5800 }, revs: { idle: 800, span: 4400, top: 6200, launch: [100, 190, 95], free: 98, easy: 2900, up: 5300, down: 1900, lug: 2300, low: 1100, dial: 6500 },
-    hub: 0.410, wide: 1.2, door: [0.800, 0.600, 1.585, 0, 0.0795], sill: [[0.7255, 0.208], [0.849, 0.221], [1.089, 0.282], [1.329, 0.348], [1.547, 0.426], [1.630, 0.465], [1.666, 0.523]], seat: 0.14, sit: [0.14, 0.10], hood: [0.99, 0.02], head: [0.571, 0.492, -0.47], cab: [0.655, 1.17, 0.42, -0.98, 0.75, 1.53], rack: [1.385, 2.42, 0.768, -0.27, 0.036], tall: [0.64, 1.08, 1.19, 1.72, 1.79, 0], brow: 0.58, lid: [1.20, 1.80, 0.84, 0.62], prow: [0.55, 2.1, 1.20, 1.55], float: [0.60, 1.45, -1.55, 0.56], pipe: [0.85, 0.50, -0.60],
+    hub: 0.410, wide: 1.2, door: [0.800, 0.600, 1.585, 0, 0.0795], sill: [[0.7255, 0.208], [0.849, 0.221], [1.089, 0.282], [1.329, 0.348], [1.547, 0.426], [1.630, 0.465], [1.666, 0.523]], seat: 0.14, sit: [0.14, 0.10], hood: [0.99, 0.02], head: [0.571, 0.492, -0.47], cab: [0.655, 1.17, 0.42, -0.98, 0.75, 1.53], rack: [1.385, 2.42, 0.768, -0.27, 0.036], tall: [0.64, 1.08, 1.19, 1.72, 1.79, 0], brow: 0.58, lid: [1.20, 1.80, 0.84, 0.62], prow: [0.55, 2.1, 1.20, 1.55], float: [0.60, 1.45, -1.55, 0.56], boat: [0.17, 0.05], catch: 0.55, seal: 0.25, pipe: [0.85, 0.50, -0.60],
     own: { hull: [[0.34, 0.50, 0.55, 1], [0.34, 0.50, -0.35, 1], [0.30, 0.47, 1.80, 1], [0.62, 0.56, 1.76, 1], [0.84, 0.94, 1.68, 2], [0.78, 0.555, 0.55, 2], [0.78, 0.555, -0.72, 2], [0.62, 0.62, -1.80, 1], [0.82, 1.06, -1.78, 2], [0.56, 1.76, 0.42, 2], [0.60, 1.60, -1.55, 2], [0, 1.80, -0.20, 2], [0.62, 1.76, -1.68, 2]],
       beams: [[-0.68, 0.68, 0, 0, 0.045, 0], [-0.68, 0.68, 0, 0, 0.045, 1], [-0.32, -0.12, -0.055, 0, 0.13, 0], [-0.15, 0.05, -0.055, 0, 0.13, 1], [-0.65, 0.65, 0.60, 1.80, 0.05], [-0.78, 0.78, 0.60, 0.45, 0.04], [-0.78, 0.78, 0.60, -0.72, 0.04], [-0.66, 0.66, 0.66, -1.82, 0.05]],
       lead: [0, 0.585, 1.93], snorkel: [0, 1.74, 0.46], boxes: [[0.90, 0.50, 1.18, -1.92, 1.90], [0.70, 1.18, 1.80, -1.72, 0.60], [0.86, 0.24, 0.50, -1.54, 1.53], [0.44, 0.62, 1.42, -2.04, -1.90]] } },
@@ -366,7 +366,7 @@ export class Truck {
       const fl = w.at(ROUTE_RIVER).yaw, fw = w.flowAt(this.p[0], this.p[2]), cur = [-Math.cos(fl) * fw, 0, Math.sin(fl) * fw]; let under = 0;
       const [fx, zA, zB, fy] = S.float; for (const [x, z] of [[fx, zA], [-fx, zA], [fx, 0], [-fx, 0], [fx, zB], [-fx, zB]]) {
         const r = [x, fy - S.cg, z], pw = this.point(r), sub = clamp(yW - pw[1], 0, 1.35); if (sub <= 0) continue; under += sub / 6;
-        const v = this.velAt(r), rx = v[0] - cur[0], rz = v[2] - cur[2], fb = 1000 * G * sub * 1.15 * lerp(S.boat[0], S.boat[1], this.wetIn), q = 330 * sub * Math.hypot(rx, rz), sl = rx * R[0] + rz * R[6], qs = 620 * sub * Math.abs(sl);       // her side catches three times as much of the current as her nose: wheels, sills and doors against a bonnet
+        const v = this.velAt(r), rx = v[0] - cur[0], rz = v[2] - cur[2], fb = 1000 * G * sub * 1.15 * lerp(S.boat[0], S.boat[1], this.wetIn), q = 330 * S.catch * sub * Math.hypot(rx, rz), sl = rx * R[0] + rz * R[6], qs = 620 * S.catch * sub * Math.abs(sl);       // her side catches three times as much of the current as her nose: wheels, sills and doors against a bonnet
         addW([-rx * q - R[0] * sl * qs, fb - v[1] * 900 * sub, -rz * q - R[6] * sl * qs], r);
       }
       this.bow(dt, yW, cur, addW);
@@ -442,7 +442,7 @@ export class Truck {
     const S = this.S, R = this.R, [n0, n1, b0, b1] = S.prow, n = [0, n0 - S.cg, S.bend(n1)], b = [0, b0 - S.cg, S.bend(b1)], v = this.velAt(n), sp = Math.max(0, (v[0] - cur[0]) * R[2] + v[1] * R[5] + (v[2] - cur[2]) * R[8]), dip = clamp((yW - this.point(n)[1]) / 0.3, 0, 1);
     const over = clamp(yW + dip * 0.026 * sp * sp - this.point(b)[1], 0, 1.2); this.wash = dip * sp > 0.5 ? over : 0;
     if (over > 0 && dip > 0) {
-      this.swamp = Math.min(1, this.swamp + dt * over * 1.9); addW([0, -9000 * over, 0], b);
+      this.swamp = Math.min(1, this.swamp + dt * over * 1.9 * S.seal); addW([0, -9000 * over, 0], b);
       if (sp > 5) this.hurt((sp - 5) * over * dt * 9);
       if (this.swamp >= 1 && !this.stalled) this.stalled = true;
     } else this.swamp = Math.max(0, this.swamp - dt * 0.14);
