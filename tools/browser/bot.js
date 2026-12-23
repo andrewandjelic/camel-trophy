@@ -4,7 +4,7 @@
   const B = window.B = { log: [], t: 0, ROUTE, SPEC }; let say0 = ''; S.stop = true;
   const said = () => { const t = document.getElementById('say').textContent, b = document.getElementById('bName').textContent, on = document.getElementById('brief').classList.contains('on'); const k = t + '|' + (on ? b : ''); if (k !== say0) { say0 = k; B.log.push(`  ${B.t.toFixed(0)}s s=${pos.s.toFixed(0)} "${t}"${on ? ' [' + b + ']' : ''}`); } };
   /** one tick; waits in real time through the black-outs */
-  const tick = async () => { sim(1 / 60); B.t += 1 / 60; if (S.mode === 'cut') { key.clear(); said(); while (S.mode === 'cut') { await rest(60); } said(); } if (Math.round(B.t * 60) % 12 === 0) said(); if (Math.round(B.t * 60) % 1800 === 0) { S.stop = false; await rest(40); S.stop = true; } };
+  const tick = async () => { sim(1 / 60); if (T.marks.length) G.model.update(T, W.wet); B.t += 1 / 60; if (S.mode === 'cut') { key.clear(); said(); while (S.mode === 'cut') { await rest(60); } said(); } if (Math.round(B.t * 60) % 12 === 0) said(); if (Math.round(B.t * 60) % 1800 === 0) { S.stop = false; await rest(40); S.stop = true; } };
   B.wait = async (secs, f) => { for (let i = 0; i < secs * 60; i++) { if (f?.()) return true; await tick(); } return !f; };
   const K = (k, on) => { if (on) key.add(k); else key.delete(k); };
   /** Drive with the keyboard: o = {to, kmh, d (number or f(s)), secs, winch, stuck: give up after this many still seconds} */

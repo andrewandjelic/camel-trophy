@@ -19,17 +19,41 @@ export const grow = (L, e) => shift(L, area(L) > 0 ? -e : e);
 /** n points evenly spread along a line of points. */
 export const spread = (P, n) => { const d = [0]; for (let i = 1; i < P.length; i++) d.push(d[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); return Array.from({ length: n }, (_, j) => { const t = d.at(-1) * j / (n - 1); let i = 1; while (i < P.length - 1 && d[i] < t) i++; const k = (t - d[i - 1]) / (d[i] - d[i - 1]); return [P[i - 1][0] + (P[i][0] - P[i - 1][0]) * k, P[i - 1][1] + (P[i][1] - P[i - 1][1]) * k]; }); };
 
+/** Halves the edges longer than L, wherever zone(x, y, z) says so, until there are none: a flat panel needs corners in its middle to take a dent. Both triangles at an edge halve it alike, so no gap opens. */
+function refine(g, L, zone) {
+  const A = Object.entries(g.attributes).map(([k, a]) => [k, a.itemSize, Array.from(a.array)]), P = A.find((a) => a[0] === 'position')[2]; let T = Array.from(g.index.array);
+  for (let cut = true, turn = 0; cut && turn < 5; turn++) {      // five halvings are enough for five metres; without an end it would cut ever thinner slivers along the border of the zone
+    cut = false; const M = new Map(), N = [], mid = (a, b) => {
+      const q = a < b ? a * 1e6 + b : b * 1e6 + a; let i = M.get(q); if (i !== undefined) return i; i = -1; const x = [0, 1, 2].map((c) => (P[3 * a + c] + P[3 * b + c]) / 2);
+      if (Math.hypot(P[3 * a] - P[3 * b], P[3 * a + 1] - P[3 * b + 1], P[3 * a + 2] - P[3 * b + 2]) > L && zone(...x)) { i = P.length / 3; for (const [, n, D] of A) for (let c = 0; c < n; c++) D.push((D[n * a + c] + D[n * b + c]) / 2); cut = true; } M.set(q, i); return i; };
+    for (let i = 0; i < T.length; i += 3) {
+      const v = [T[i], T[i + 1], T[i + 2]], e = [mid(v[0], v[1]), mid(v[1], v[2]), mid(v[2], v[0])], n = e.filter((x) => x >= 0).length;
+      if (!n) N.push(...v); else if (n === 3) N.push(v[0], e[0], e[2], e[0], v[1], e[1], e[2], e[1], v[2], ...e);
+      else { const k = n === 1 ? e.findIndex((x) => x >= 0) : e.findIndex((x) => x < 0), a = v[k], b = v[(k + 1) % 3], c = v[(k + 2) % 3]; if (n === 1) N.push(a, e[k], c, e[k], b, c); else { const bc = e[(k + 1) % 3], ca = e[(k + 2) % 3]; N.push(a, b, bc, a, bc, ca, ca, bc, c); } }
+    }
+    T = N;
+  }
+  const o = new THREE.BufferGeometry(); for (const [k, n, D] of A) o.setAttribute(k, new THREE.Float32BufferAttribute(D, n)); o.setIndex(T); return o;
+}
+export const OWNER = new WeakMap();
 export class Kit {
   /** pos: from the coordinates the parts are given in to those of the finished model (which may shift and mirror axes, not scale). */
-  constructor(pos = (x, y, z) => [x, y, z]) { this.g = {}; this.pos = pos; }
+  constructor(pos = (x, y, z) => [x, y, z]) { this.g = {}; this.off = []; this.pos = pos; }
   push(mat, geo) { geo = geo.index ? geo.toNonIndexed() : geo; for (const k of Object.keys(geo.attributes)) if (!['position', 'normal', 'uv'].includes(k)) geo.deleteAttribute(k); (this.g[mat] ||= []).push(geo); return this; }
   add(mat, geo, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) { return this.push(mat, geo.applyMatrix4(new THREE.Matrix4().compose(V(...this.pos(x, y, z)), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), V(1, 1, 1)))); }
   box(m, w, h, d, x, y, z, r = 0.012, rx = 0, ry = 0, rz = 0) { return this.add(m, r ? new RoundedBoxGeometry(w, h, d, Math.max(w, h, d) > 0.3 && r > 0.012 ? 2 : 1, Math.min(r, w / 2.1, h / 2.1, d / 2.1)) : new THREE.BoxGeometry(w, h, d), x, y, z, rx, ry, rz); }
   cyl(m, r, l, x, y, z, axis = 'x', seg = 16, r2 = r) { return this.add(m, new THREE.CylinderGeometry(r2, r, l, seg), x, y, z, axis === 'z' ? PI / 2 : 0, 0, axis === 'x' ? -PI / 2 : 0); }
   /** Whatever f draws on the left, on the right as well. */
   mirror(f) {
-    const k = new Kit(this.pos); f(k); for (const m in k.g) for (const g of k.g[m]) { this.push(m, g); const q = g.clone(); for (const n of ['position', 'normal', 'uv']) { const A = q.attributes[n], s = A.itemSize, a = A.array; if (s === 3) for (let i = 0; i < a.length; i += 3) a[i] *= -1; for (let i = 0; i < a.length; i += s * 3) for (let j = 0; j < s; j++) { const t = a[i + s + j]; a[i + s + j] = a[i + 2 * s + j]; a[i + 2 * s + j] = t; } } this.push(m, q); } return this;
+    const k = new Kit(this.pos), flip = (g) => { const q = g.clone(); for (const n of ['position', 'normal', 'uv']) { const A = q.attributes[n], s = A.itemSize, a = A.array; if (s === 3) for (let i = 0; i < a.length; i += 3) a[i] *= -1; for (let i = 0; i < a.length; i += s * 3) for (let j = 0; j < s; j++) { const t = a[i + s + j]; a[i + s + j] = a[i + 2 * s + j]; a[i + 2 * s + j] = t; } } return q; };
+    f(k); for (const m in k.g) for (const g of k.g[m]) { this.push(m, g); this.push(m, flip(g)); }
+    for (const p of k.off) { this.part(p, p.g); this.part({ ...p, id: p.id + 'R' }, Object.fromEntries(Object.entries(p.g).map(([m, L]) => [m, L.map(flip)]))); } return this;
   }
+  /** A part that can come off the truck. f draws it; o says what it is and how well it holds: see loose.js. Drawn in several places, it is one part as long as its id is the same. */
+  piece(o, f) { const k = new Kit(this.pos); f(k); return this.part(o, k.g); }
+  part({ g: _, ...o }, g) { let p = this.off.find((q) => q.id === o.id); if (p) Object.assign(p, o); else this.off.push(p = { ...o, g: {} }); for (const m in g) (p.g[m] ||= []).push(...g[m]); return this; }
+  /** Everything another kit has drawn. */
+  take(k) { for (const m in k.g) for (const g of k.g[m]) this.push(m, g); for (const p of k.off) this.part(p, p.g); return this; }
   /** Bent tube through the points: straight runs with bends of radius ~b, as a tube bender makes it. */
   tube(m, pts, r = 0.02, seg = 8, b = 0.06, closed = false) {
     let P = pts.map((q) => V(...this.pos(...q))); const n = P.length, out = []; if (closed) P = [P[n - 1], ...P, P[0]];
@@ -64,8 +88,16 @@ export class Kit {
         if (back && e) { const m1 = n1.clone().negate(), m2 = n2.clone().negate(), Q = [P(a, d, m1), P(b, d, m2), P(q, d, m2), P(p, d, m1)]; tri([Q[0], Q[1], Q[2]], pb, nb, ub); tri([Q[0], Q[2], Q[3]], pb, nb, ub); } }); });                 // the inner face out to the folded edge, or daylight shows beside it
     const put = (mm, P, N, U) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); this.push(mm, g); }; put(m, pos, nor, uv); if (back) put(back, pb, nb, ub); return this;
   }
+  /** One geometry for each material. Those that hold parts which can come off keep a list of whose each corner is (OWNER): 0 the truck's own, 1 the first part's, and so on. */
+  finish() {
+    const V3 = (g) => { g.computeBoundingBox(); return g.boundingBox; }; this.pieces = this.off.map(({ g, ...p }) => { const b = new THREE.Box3(); for (const m in g) for (const q of g[m]) b.union(V3(q)); const c = b.getCenter(V(0, 0, 0)), h = b.getSize(V(0, 0, 0)).multiplyScalar(0.5); return { ...p, c: [c.x, c.y, c.z], h: [h.x, h.y, h.z] }; });
+    const tag = (n) => (g) => { g.setAttribute('piece', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count).fill(n), 1)); return g; };
+    return Object.fromEntries([...new Set([this, ...this.off].flatMap((p) => Object.keys(p.g)))].map((k) => {
+      let g = mergeVertices(mergeGeometries([...(this.g[k] || []).map(tag(0)), ...this.off.flatMap((p, i) => (p.g[k] || []).map(tag(i + 1)))]), 1e-5); const s = this.supple?.(k); if (s) g = refine(g, ...s);
+      const who = Uint8Array.from(g.attributes.piece.array); g.deleteAttribute('piece'); if (who.some((n) => n)) OWNER.set(g.attributes.position, who); if (who.some((n) => this.off[n - 1]?.stiff)) g.setAttribute('stiff', new THREE.BufferAttribute(Float32Array.from(who, (n) => this.off[n - 1]?.stiff || 0), 1)); return [k, g]; }));
+  }
   build(mats, shadow = true) {
-    this.done ||= Object.fromEntries(Object.entries(this.g).map(([k, L]) => [k, mergeVertices(mergeGeometries(L), 1e-5)])); const o = new THREE.Group();
+    this.done ||= this.finish(); const o = new THREE.Group();
     for (const k in this.done) { if (!mats[k]) throw new Error(`no material called ${k}`); const mm = new THREE.Mesh(this.done[k], mats[k]); mm.name = k; mm.castShadow = shadow && !['glass', 'dirt', 'screen', 'lens', 'mesh', 'crew', 'badge', 'names', 'flag', 'tdi', 'oval', 'strip', 'plate', 'plate2', 'defender', 'gauges', 'inner'].includes(k); mm.receiveShadow = k !== 'dirt'; o.add(mm); } return o;
   }
 }

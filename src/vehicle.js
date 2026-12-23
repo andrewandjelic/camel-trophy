@@ -64,13 +64,22 @@ export const KINDS = {
   // the Discovery: published wheelbase 2.54 m, track as the 110's, high range 1.22; a softer ride. Weight and spread ASSUMED
   disco: kind({ kind: 'disco', name: 'Discovery', mass: 2360, axleMass: 215, I: SPEC.I.map((q, i) => q * [0.94, 0.84, 0.84][i]), Iroll: 1130, zF: 1.30, zR: -1.24, coil: [28500, 35000], roll: [30000, 20000], high: 1.22, chin: 0.10, seat: 0.07, door: [0.872, 0.508, 1.787, 0.012, 0.106], rack: [2.075, 2.42] }, [[-1.5, -1.6], [-0.5, -0.6], [0, 0], [1.48, 1.48], [2.01, 1.756], [3.50, 3.246], [3.70, 3.40], [4.70, 4.40]], 0.05, 0.02),
 };
-const v3 = () => new Float64Array(3);
+const v3 = () => new Float64Array(3); let TICK = 0;
+/** Where a standing trunk marks the bodywork that it touches at r: at the waist, where that is widest. */
+const waist = (r) => (r[1] < 0.3 ? [r[0], 0.05, r[2]] : r);
 /** How far a point (body axes) would have to go to be out of the truck: to the left, right, up, down, front, back. No way out leads from one box into the next. Null if it is outside. */
 export function inside(S, m, pad = 0) {
   const BOXES = S.boxes, i = BOXES.findIndex(([x, a, b, c, d]) => Math.abs(m[0]) < x + pad && m[1] > a - pad && m[1] < b + pad && m[2] > c - pad && m[2] < d + pad); if (i < 0) return null;
   const [x, a, b, c, d] = BOXES[i], q = [x - m[0], x + m[0], b - m[1], m[1] - a, d - m[2], m[2] - c].map((e) => e + pad);
   if (i === 1 || (i === 0 && m[2] > BOXES[2][3] && m[2] < BOXES[2][4])) q[3] = 9; if (i === 2 || (i === 0 && m[2] < BOXES[1][4])) q[2] = 9; if (i === 3) q[4] = 9; return q;
 }
+
+/** What the ground meets when she rolls: points along the flanks, the edges of bonnet and roof, the rail of the rack and the roof itself (body axes). They only take marks; the forces act on the hull. */
+const outline = (S) => {
+  const [W, , , b, f] = S.boxes[0], [, , , c, d] = S.boxes[1], L = [], up = S.hull.reduce((y, h) => Math.max(y, h[1]), 0) > 2.1, run = (a, e, step, F) => { const n = Math.max(1, Math.round((e - a) / step)); for (let i = 0; i <= n; i++) F(a + (e - a) * i / n); };
+  for (const s of [1, -1]) { run(b + 0.15, f - 0.35, 0.3, (z) => L.push([s * (W - 0.05), 1.10, z], [s * (W - 0.07), 0.72, z])); run(d + 0.2, f - 0.4, 0.3, (z) => L.push([s * 0.70, 1.15, z])); run(c + 0.05, d - 0.1, 0.3, (z) => L.push([s * 0.70, 1.86, z])); if (up) run(c + 0.05, d - 0.05, 0.4, (z) => L.push([s * 0.73, 2.17, z])); run(c + 0.1, d - 0.15, 0.45, (z) => L.push([s * 0.30, 1.94, z])); }
+  return L.map(([x, y, z]) => [x, y - S.cg, z]);
+};
 
 /** The engine speed the crawl lever holds, 0 to 1. */
 export const leverRpm = (k) => 733 + k * 3917;
@@ -84,7 +93,7 @@ export class Truck {
     this.steer = 0; this.input = { throttle: 0, brake: 0, steer: 0, clutch: 0, hand: 1, hold: 0, lever: 0 };
     this.gear = 0; this.low = true; this.lock = this.dog = true; this.wind = 0; this.engineOn = true; this.stalled = false; this.wantGear = 0; this.shiftT = 0;
     this.lineSet = null; this.winch = { out: 0, tension: 0, heat: 0, power: 0, motor: 0, broken: 0 };
-    this.damage = 0; this.knock = 0; this.scrape = 0; this.wetIn = 0; this.depth = 0; this.wash = this.swamp = 0; this.mud = 0.15; this.fresh = 0; this.t = 0; this.airT = 0; this.gForce = 0; this.accUp = 0; this.hits = [];
+    this.damage = 0; this.knock = 0; this.scrape = 0; this.wetIn = 0; this.depth = 0; this.wash = this.swamp = 0; this.mud = 0.15; this.fresh = 0; this.t = 0; this.airT = 0; this.gForce = 0; this.accUp = 0; this.hits = []; this.marks = []; this.mended = false;
     if (VESim) {
       const W = new VESim.World(); this.rig = new VESim.Rig('mech', W); W.cfg.env.altitude = 280; W.cfg.env.seaLevelC = 31;
       this.eng = { torque: 0, boost: 0, opacity: 0 }; this.engT = 0;
@@ -92,11 +101,11 @@ export class Truck {
     this.rpm = 760; this.pedal = 0;                                       // pedal: foot or crawl lever, whichever asks for more
   }
   /** Another vehicle under the same driver. */
-  become(kind) { const S = this.S = KINDS[kind]; this.axle.forEach((a, i) => { a.z = i ? S.zR : S.zF; }); this.hull = S.hull.map(([x, y, z, k]) => ({ r: [x, y - S.cg, z], k, hit: 0 })); }
+  become(kind) { const S = this.S = KINDS[kind]; this.axle.forEach((a, i) => { a.z = i ? S.zR : S.zF; }); this.hull = S.hull.map(([x, y, z, k]) => ({ r: [x, y - S.cg, z], k, hit: 0 })); this.skin = outline(S); this.lies = []; this.lain = -9; }
   place(s, d = 0, yaw = 0, y = 0) {
     const a = this.w.at(s, d); this.placeAt(a.x, a.z, a.yaw + yaw, y);
   }
-  placeAt(x, z, yaw, lift = 0) {
+  placeAt(x, z, yaw, lift = 0) { this.puts = (this.puts || 0) + 1;
     const S = this.S, F = S.zF, B = Math.round(S.zR * 100) / 100, f = [Math.sin(yaw), Math.cos(yaw)], h = (a, b) => this.w.ground(x + f[0] * a + f[1] * b, z + f[1] * a - f[0] * b, 1e9, {}).h;
     const hf = (h(F, 0.7) + h(F, -0.7)) / 2, hr = (h(B, 0.7) + h(B, -0.7)) / 2, hl = (h(F, 0.7) + h(B, 0.7)) / 2, hR = (h(F, -0.7) + h(B, -0.7)) / 2;
     const pitch = -Math.atan2(hf - hr, Math.round(S.wheelbase * 100) / 100), roll = Math.atan2(hl - hR, 1.4);
@@ -143,7 +152,7 @@ export class Truck {
 
   step(dt) {
     const S = this.S, w = this.w, R = this.R, I = this.input, F = [0, -(S.mass) * G, 0], T = [0, 0, 0];     // force (world), torque (body)
-    this.t += dt;
+    this.t += dt; TICK++;
     const up = [R[1], R[4], R[7]], fwd = [R[2], R[5], R[8]], left = [R[0], R[3], R[6]];
     const om = this.om, vb = this.toBody(this.v);
     const addW = (f, r) => { F[0] += f[0]; F[1] += f[1]; F[2] += f[2]; const b = this.toBody(f, TB); T[0] += r[1] * b[2] - r[2] * b[1]; T[1] += r[2] * b[0] - r[0] * b[2]; T[2] += r[0] * b[1] - r[1] * b[0]; };
@@ -275,19 +284,29 @@ export class Truck {
         const o = c, pen = c.pen, v = this.velAt(h.r), mud = Math.min(pen, o.soft || 0), hard = pen - mud, vn = v[0] * o.nx + v[1] * o.ny + v[2] * o.nz;
         const n = clamp(38000 * mud + 150000 * hard - 5200 * vn, 0, 90000), tx = v[0] - vn * o.nx, ty = v[1] - vn * o.ny, tz = v[2] - vn * o.nz, vt = Math.hypot(tx, ty, tz) + 1e-6, fr = -(h.k === 1 ? 0.4 : 0.55) * n * Math.tanh(vt / 0.12) / vt;
         addW([o.nx * n + tx * fr, o.ny * n + ty * fr, o.nz * n + tz * fr], h.r); this.scrape = Math.max(this.scrape, clamp(n * vt / 9000, 0, 1));
-        if (vn < -0.35 && !h.hit) this.bump(h.k === 1 ? 'belly' : 'body', -vn / 3, h.r); h.hit = 0.25;
+        if (vn < -0.35 && !h.hit) { this.bump(h.k === 1 ? 'belly' : 'body', -vn / 3, h.r); if (h.k === 2) this.mark(h.r, (-vn - 0.5) * 0.2 * (1 - clamp((o.soft || 0) * 5, 0, 0.6)), 0, 0, [o.nx, o.ny, o.nz]); if (h.k === 2 && R[4] < 0.8 && vn < -0.5) this.lie(); } h.hit = 0.25; if (h.k === 2) this.rub(h, vt * n * dt * (o.deck ? 1 : 0.4), this.lies.length && R[4] < 0.8 ? this.lies[TICK % this.lies.length] : h.r);
         if (vn < -1.1) { this.hurt((-vn - 1.1) * (h.k === 1 ? 1.2 : 3.2) * dt * 22); this.knock = Math.max(this.knock, Math.min(1, -vn / 4)); }
         if (h.k === 2 && h.r[1] > 0.5) this.hurt(dt * 1.2);
       }
-      // trees and posts
-      if (h.k === 2 || h.r[2] > 1.9) for (const t of w.near2 || w.trunks) {
+      // trees and posts: the ends of the front bumper, and the roof. While she stands upright the outline below sees to the rest
+      if (h.k === 1 ? h.r[2] > S.boxes[0][4] - 0.35 : h.r[1] > 0.5 || R[4] < 0.6) for (const t of w.near2 || w.trunks) {
         if (t.solid) continue;                                              // stands for a parked truck: see meet()
         const dx = pw[0] - t.x, dz = pw[2] - t.z, D = Math.hypot(dx, dz), e = t.r + 0.06 - D;
         if (e > 0 && D > 1e-3) {
           const v = this.velAt(h.r), ax = dx / D, az = dz / D, vn = v[0] * ax + v[2] * az, n = clamp(90000 * e - 5000 * vn, 0, 70000), vs = v[0] * -az + v[2] * ax, fr = -0.35 * n * Math.tanh(vs / 0.2);
-          addW([ax * n - az * fr, 0, az * n + ax * fr], h.r); if (vn < -0.25 && !h.hit) this.bump('tree', -vn / 2.5, h.r); h.hit = 0.25; if (vn < -0.8) { this.hurt((-vn - 0.8) * 60 * dt); this.knock = Math.max(this.knock, Math.min(1, -vn / 3)); }
+          addW([ax * n - az * fr, 0, az * n + ax * fr], h.r); if (vn < -0.25 && !h.hit) { this.bump('tree', -vn / 2.5, h.r); this.mark(waist(h.r), (-vn - 0.3) * (h.k === 1 ? 0.14 : 0.22), 0, 1, [ax, 0, az]); } h.hit = 0.25; this.rub(h, Math.abs(vs) * n * dt, waist(h.r), 1); if (vn < -0.8) { this.hurt((-vn - 0.8) * 60 * dt); this.knock = Math.max(this.knock, Math.min(1, -vn / 3)); }
         }
       }
+    }
+    // the outline of the bodywork at waist height, all the way round
+    if (R[4] > 0.6) for (const t of w.near2 || w.trunks) {
+      if (t.solid || Math.abs(t.x - this.p[0]) > 4 || Math.abs(t.z - this.p[2]) > 4) continue;
+      const m = this.toBody([t.x - this.p[0], 0, t.z - this.p[2]]), k = (0.05 - m[1]) / R[4], x = m[0] + R[3] * k, z = m[2] + R[5] * k, [W, , , back, front] = S.boxes[0], a = W - 0.10, b = back + 0.13, c = front - 0.21;
+      const r = [clamp(x, -a, a), 0.05, clamp(z, b, c)]; let nx = r[0] - x, nz = r[2] - z, D = Math.hypot(nx, nz), e = t.r + 0.06 - D; if (e <= 0) continue;
+      if (D < 1e-3) { const o = [a - x, a + x, c - z, z - b], i = o.indexOf(Math.min(...o)); nx = i > 1 ? 0 : i ? 1 : -1; nz = i < 2 ? 0 : i > 2 ? 1 : -1; e = t.r + 0.06 + o[i]; D = 1; }      // rammed in to its middle: out over the nearest side
+      let ax = R[0] * nx + R[2] * nz, az = R[6] * nx + R[8] * nz; const l = Math.hypot(ax, az) || 1; ax /= l; az /= l;
+      const v = this.velAt(r), vn = v[0] * ax + v[2] * az, n = clamp(90000 * e - 5000 * vn, 0, 70000), vs = v[0] * -az + v[2] * ax, fr = -0.35 * n * Math.tanh(vs / 0.2), hit = t.last > TICK - 60; t.last = TICK;
+      addW([ax * n - az * fr, 0, az * n + ax * fr], r); if (vn < -0.25 && !hit) { this.bump('tree', -vn / 2.5, r); this.mark(r, (-vn - 0.3) * 0.22, 0, 1, [ax, 0, az]); } this.rub(t, Math.abs(vs) * n * dt, r, 1); if (vn < -0.8) { this.hurt((-vn - 0.8) * 60 * dt); this.knock = Math.max(this.knock, Math.min(1, -vn / 3)); }
     }
     // ----- water: lift, drag, and the current -----
     this.depth = Math.max(0, yW - (this.p[1] - S.cg));
@@ -355,7 +374,7 @@ export class Truck {
         if (f >> 1 !== 1 && q[x] < RND && q[z] < RND) { const e = RND - q[x], g = RND - q[z], l = Math.hypot(e, g); if (l >= RND) continue; deep = RND - l; out(x, e / l); out(z, g / l); face[c] = e > g ? x : z; } else out(f, 1);
         const vn = v[0] * n[0] + v[1] * n[1] + v[2] * n[2], N = clamp(320000 * deep - 14000 * vn, 0, 200000), t = [0, 1, 2].map((k) => v[k] - vn * n[k]), vt = Math.hypot(...t) + 1e-6, fr = 0.25 * N * Math.tanh(vt / 0.12) / vt; if (N > 2500 && o.still && o.awake === 0) { o.awake = 0.6; o.still = false; }
         const F = [0, 1, 2].map((k) => (n[k] * N - t[k] * fr) * (a === this ? 1 : -1)), mine = a === this ? h.r : m; addW(F, mine); if (!o.still) (o.extra = o.extra || []).push({ f: F.map((x) => -x), r: a === this ? m : h.r });
-        this.scrape = Math.max(this.scrape, clamp(N * vt / 9000, 0, 1)); if (vn < -0.3 && !(this.metT > 0)) { this.bump('body', -vn / 3, mine); this.metT = 0.25; } if (vn < -0.8) { this.hurt((-vn - 0.8) * 60 * dt); this.knock = Math.max(this.knock, Math.min(1, -vn / 3)); }
+        this.scrape = Math.max(this.scrape, clamp(N * vt / 9000, 0, 1)); if (vn < -0.3 && !(this.metT > 0)) { this.bump('body', -vn / 3, mine); this.metT = 0.25; const q = (-vn - 0.3) * 0.2; const w = n.map((x) => (a === this ? x : -x)); this.mark(mine, q, 0, 0, w); o.mark(a === this ? m : h.r, q, 0, 0, w.map((x) => -x)); } if (N * vt > 400) { h.rub = (h.rub || 0) + N * vt * dt; if (h.rub > 500) { this.mark(mine, 0, h.rub / 5000); o.mark(a === this ? m : h.r, 0, h.rub / 5000); h.rub = 0; } } if (vn < -0.8) { this.hurt((-vn - 0.8) * 60 * dt); this.knock = Math.max(this.knock, Math.min(1, -vn / 3)); }
       }
     }
     this.metT -= dt;
@@ -372,6 +391,16 @@ export class Truck {
       if (sp > 5) this.hurt((sp - 5) * over * dt * 9);
       if (this.swamp >= 1 && !this.stalled) this.stalled = true;
     } else this.swamp = Math.max(0, this.swamp - dt * 0.14);
+  }
+  /** Rubbing along something: work, collected until it shows. */
+  rub(h, work, r = h.r, tall = 0) { h.rub = (h.rub || 0) + work; if (h.rub > 500) { this.mark(r, 0, h.rub / 5000, tall); h.rub = 0; } }
+  /** A mark on the bodywork at r: dent, how hard it was hit; rub, how much scraped along; tall, whether it was a trunk, which leaves an upright one; way: which way she was pushed there (in the world). The model draws it (dents.js). */
+  mark(r, dent, rub, tall = 0, way = [0, 0, 0]) { if (Math.max(0, dent) + rub > 0.015 && this.marks.length < 48) this.marks.push([r[0], r[1], r[2], clamp(dent, 0, 0.9), clamp(rub, 0, 1), tall, ...this.toBody(way)]); }
+  /** She comes down on her side or her roof: everything along her that touches the ground is pressed in, not just the corners that carry her. */
+  lie() {
+    if (this.t - this.lain < 0.1) return; this.lain = this.t; const o = {}, L = [];
+    for (const r of this.skin) { const p = this.point(r); this.w.ground(p[0], p[2], p[1], o); if (o.h - p[1] < -0.12) continue; L.push(r); const v = this.velAt(r), vn = v[0] * o.nx + v[1] * o.ny + v[2] * o.nz; if (vn < -0.5) this.mark(r, (-vn - 0.4) * 0.19 * (1 - clamp((o.soft || 0) * 3, 0, 0.35)), 0.12 * Math.min(1, Math.hypot(v[0], v[2]) / 3), 0, [o.nx, o.ny, o.nz]); }
+    if (L.length) this.lies = L;
   }
   hurt(x) { this.damage = clamp(this.damage + x, 0, 100); }
   velAt(r) {

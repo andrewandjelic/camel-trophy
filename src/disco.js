@@ -1,7 +1,7 @@
 /* The bodywork of a Camel Trophy Discovery (200Tdi, five doors, 1993). Wheelbase 2.540, length 4.538, height 1.919 m from a dimensioned drawing; doors, windows, pillars and arches measured from two photographs of the side (about 4 cm); fittings follow photographs of the event's trucks.
  * Coordinates as in body.js: y to the left, h up from the front hub, a back from the front axle. Winch, rack, cab and crew are the ones of the 110, moved to where they belong here. */
 import * as THREE from 'three'; import { Kit, lin, round, grow, spread } from './kit.js'; import { KINDS } from './vehicle.js'; import { frame } from './under.js';
-import { LIFT, FLAPS, lamp, disc, cap, blunt, LOOK, off, ring, pictures, winchAndBumper, rackAndLoad, cabin } from './body.js';
+import { MIRROR, BARLAMP, SPARE, HEAD, PLATE, LIFT, FLAPS, lamp, disc, cap, blunt, LOOK, off, ring, pictures, winchAndBumper, rackAndLoad, cabin } from './body.js';
 const chin = (h) => 0.09 * Math.min(1, Math.max(0, (0.19 - h) / 0.09));                 // the bumper is cut away below, or the long nose would dig into every ledge
 const PI = Math.PI, Q = KINDS.disco, REAR = Q.wheelbase, at = (y, h, a) => [y, LIFT + h, Q.zF - a], clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
@@ -14,7 +14,7 @@ const ARCH = [[-0.430, 0.045], [-0.428, 0.16], [-0.405, 0.28], [-0.345, 0.385], 
 
 export function discoKit(tyre) {
   const k = new Kit(at), low = (y, h, a) => at(y, h - 0.07, a + 0.08), { print } = pictures(k, at);                                                                                                           // low: the cab of the 110 sits so much lower and further back in here
-  const part = (pos, f) => { const q = new Kit(pos); f(q); for (const m in q.g) for (const g of q.g[m]) k.push(m, g); };
+  const part = (pos, f) => { const q = new Kit(pos); f(q); k.take(q); };
   // ---------- both sides alike ----------
   k.mirror((k) => {
     const paint = (loop, holes = [], o = {}, map = L) => k.sheet('paint', loop, holes, map, { ...SIDE, ...o });
@@ -37,7 +37,7 @@ export function discoKit(tyre) {
     k.box('amber', 0.060, 0.205, 0.125, 0.779, 0.482, -0.640, 0.018, 0, -0.10); k.box('amber', 0.012, 0.028, 0.055, side(0.56, 0.42) + 0.002, 0.585, 0.40, 0.005);
     // handles, mirrors, washers
     for (const a of [1.545, 2.385]) { k.box('panel', 0.010, 0.056, 0.138, side(0.70) - 0.0005, 0.690, a, 0.004); k.box('black', 0.016, 0.022, 0.120, side(0.70) + 0.010, 0.694, a, 0.006); }
-    k.tube('black', [[0.815, 0.88, 0.835], [0.865, 0.888, 0.850]], 0.026, 8);
+    k.piece(MIRROR, (k) => k.tube('black', [[0.815, 0.88, 0.835], [0.865, 0.888, 0.850]], 0.026, 8));
     // rear lamps, taking up the whole corner
     { const y = side(0.66, 3.385) - 0.051, e = y + 0.0625; for (const [m, h0, h1] of [['red', 0.672, 0.798], ['amber', 0.635, 0.671], ['back', 0.596, 0.634], ['red', 0.513, 0.595]]) k.box(m, 0.124, h1 - h0, 0.092, y, (h0 + h1) / 2, 3.352, 0.008); k.box('panel', 0.112, 0.292, 0.080, y - 0.002, 0.6555, 3.350, 0.004);
       for (const h of [0.545, 0.612, 0.680, 0.748]) k.tube('black', [[y - 0.070, h, 3.392], [y - 0.066, h, 3.414], [e + 0.012, h, 3.414], [e + 0.012, h, 3.300], [e - 0.006, h, 3.290]], 0.0028, 5, 0.02); }      // a wire guard round them
@@ -45,7 +45,7 @@ export function discoKit(tyre) {
     // bull bar: two stout uprights beside the winch, and before each lamp a loop with bars across it
     k.tube('black', [[0.385, 0.130, -0.900], [0.385, 0.300, -0.968], [0.385, 0.722, -0.968], [0.385, 0.752, -0.860]], 0.0290, 12, 0.07); k.add('black', new THREE.SphereGeometry(0.0290, 12, 8), 0.385, 0.752, -0.860); k.tube('black', [[0.385, 0.700, -0.965], [0.700, 0.700, -0.950], [0.852, 0.690, -0.890], [0.852, 0.365, -0.890], [0.700, 0.355, -0.950], [0.385, 0.355, -0.965]], 0.0200, 10, 0.10); k.tube('black', [[0, 0.700, -0.965], [0.385, 0.700, -0.965]], 0.0200, 10);
     for (const h of [0.424, 0.493, 0.562, 0.631]) k.tube('black', [[0.385, h, -0.965], [0.700, h, -0.950], [0.850, h, -0.892]], 0.0075, 7, 0.10); k.tube('black', [[0.385, 0.600, -0.950], [0.385, 0.600, -0.740]], 0.0150, 8);
-    k.box('black', 0.195, 0.096, 0.05, 0.225, 0.600, -0.985, 0.018); k.add('spot', lamp(round([[-0.0965, -0.047], [0.0965, -0.047], [0.0965, 0.047], [-0.0965, 0.047]], 0.014, 3), 0.004, 0.5, 0.5), 0.225, 0.600, -1.0115);
+    k.piece(BARLAMP, (k) => { k.box('black', 0.195, 0.096, 0.05, 0.225, 0.600, -0.985, 0.018); k.add('spot', lamp(round([[-0.0965, -0.047], [0.0965, -0.047], [0.0965, 0.047], [-0.0965, 0.047]], 0.014, 3), 0.004, 0.5, 0.5), 0.225, 0.600, -1.0115); });
     k.skin('black', [[0.10, -0.92 + chin(0.10)], [0.19, -0.945], [0.27, -0.945], [0.315, -0.915]].map(([h, a]) => [[0.60, h, a], [0.800, h, a + 0.02], [0.872, h, a + 0.10], [0.888, h, a + 0.20], [0.882, h, -0.440]]), [0.3, 0.2, -0.5]); k.skin('black', [[0.60, 0.315, -0.915], [0.800, 0.315, -0.895], [0.872, 0.315, -0.815], [0.888, 0.315, -0.715], [0.882, 0.315, -0.440]].map((p) => [p, [0.62, 0.312, -0.60]]), [0.7, -1, -0.7]);      // ends of the bumper
     k.tube('rope', [[0.385, 0.775, -0.890], [0.700, 1.63, 1.09]], 0.0032, 5);                                                                                                                                            // bush wire
     // feet of the rack in the gutter
@@ -65,7 +65,7 @@ export function discoKit(tyre) {
   // front: grille, valance
   k.sheet('panel', round([[-0.460, 0.365], [0.460, 0.365], [0.460, 0.598], [-0.460, 0.598]], 0.014), [round([[-0.446, 0.380], [0.446, 0.380], [0.446, 0.584], [-0.446, 0.584]], 0.010)], off(F, -0.004), { d: 0.04, e: 0.003, cu: [-0.3, -0.1, 0.1, 0.3] }); for (let i = 0; i < 5; i++) k.box('panel', 0.90, 0.016, 0.026, 0, 0.402 + i * 0.040, nose(0.2) + 0.008, 0.004, 0.25); k.box('dark', 1.50, 0.26, 0.02, 0, 0.48, -0.655, 0); k.box('black', 0.70, 0.40, 0.04, 0, 0.42, -0.58, 0.01);
   k.sheet('paint', [[-0.77, 0.590], [0.77, 0.590], [0.77, 0.612], [-0.77, 0.612]], [], F, { cu: [-0.5, -0.25, 0, 0.25, 0.5], e: 0.002 }); k.sheet('black', [[-0.80, 0.12], [0.80, 0.12], [0.80, 0.372], [-0.80, 0.372]], [], off(F, 0.004), { cu: [-0.5, -0.25, 0, 0.25, 0.5], e: 0 }); k.quad('oval', [0.30, 0.545, -0.758], [0.38, 0.545, -0.758], [0.38, 0.585, -0.758], [0.30, 0.585, -0.758]);
-  part((y, h, a) => at(y, h, a - 0.10 + chin(h)), (k) => winchAndBumper(k, false)); k.box('black', 0.40, 0.095, 0.006, -0.625, 0.215, -0.950, 0.002); k.quad('plate', [-0.820, 0.170, -0.9545], [-0.430, 0.170, -0.9545], [-0.430, 0.256, -0.9545], [-0.820, 0.256, -0.9545]); { const G = (y, s, d) => [y, 0.108 - 0.4645 * s + 0.887 * d, -0.72 + 0.887 * s + 0.4645 * d]; k.sheet('alloy', [[-0.45, 0.36], [-0.45, 0.02], [0.45, 0.02], [0.45, 0.36]], [], G, { d: 0.006, e: 0.001, back: 'alloy' }); }      // steering guard
+  part((y, h, a) => at(y, h, a - 0.10 + chin(h)), (k) => winchAndBumper(k, false)); k.piece(PLATE, (k) => { k.box('black', 0.40, 0.095, 0.006, -0.625, 0.215, -0.950, 0.002); k.quad('plate', [-0.820, 0.170, -0.9545], [-0.430, 0.170, -0.9545], [-0.430, 0.256, -0.9545], [-0.820, 0.256, -0.9545]); }); { const G = (y, s, d) => [y, 0.108 - 0.4645 * s + 0.887 * d, -0.72 + 0.887 * s + 0.4645 * d]; k.sheet('alloy', [[-0.45, 0.36], [-0.45, 0.02], [0.45, 0.02], [0.45, 0.36]], [], G, { d: 0.006, e: 0.001, back: 'alloy' }); }      // steering guard
 
   // ---------- windscreen ----------
   const both = (P) => [...P, ...P.map(([y, ...p]) => [-y, ...p]).reverse()], J = [[0.726, 0.695], [0.712, 0.717], [0.690, 0.737], [0.655, 0.751], [0.60, 0.759]], W = round([[-0.772, 0.040, 0.06], [0.772, 0.040, 0.06], [0.668, 0.700, 0.08], [-0.668, 0.700, 0.08]]), qd = (d) => [S(-0.76, 0.045, d), S(0.76, 0.045, d), S(0.660, 0.695, d), S(-0.660, 0.695, d)];
@@ -89,7 +89,7 @@ export function discoKit(tyre) {
   for (const h of [0.46, 0.86]) { k.box('panel', 0.050, 0.070, 0.014, -0.690, h, back(h) + 0.006, 0.004); k.cyl('panel', 0.008, 0.085, -0.690, h, back(h) + 0.014, 'y', 8); }
   k.box('panel', 0.350, 0.112, 0.050, 0.485, 0.745, 3.402, 0.012); k.quad('oval', [0.560, 0.728, 3.4285], [0.478, 0.728, 3.4285], [0.478, 0.768, 3.4285], [0.560, 0.768, 3.4285]); k.quad('flag', [0.625, 0.520, 3.3895], [0.475, 0.520, 3.3895], [0.475, 0.600, 3.3895], [0.625, 0.600, 3.3895]);      // the block with the handle
   { const W = (m, y0, y1, h0, h1) => k.quad(m, [y0, h0, back(h0) + 0.005], [y1, h0, back(h0) + 0.005], [y1, h1, back(h1) + 0.005], [y0, h1, back(h1) + 0.005]); W('plate2', 0.545, 0.300, 0.880, 1.055); W('strip', 0.300, -0.140, 1.352, 1.402); } k.box('scr', 0.42, 0.010, 0.014, 0.28, 0.858, back(0.858) + 0.012, 0.003, 0, 0, 0.05);      // number plate and name in the window, wiper
-  tyre(k, 'rubber', 'rim', -0.194, 0.725, 3.590, [-PI / 2, 0, 0], [0, 2, 3]); k.box('black', 0.40, 0.34, 0.06, -0.194, 0.725, 3.430, 0.02);
+  k.piece({ ...SPARE, id: 'spare2' }, (k) => tyre(k, 'rubber', 'rim', -0.194, 0.725, 3.590, [-PI / 2, 0, 0], [0, 2, 3])); k.box('black', 0.40, 0.34, 0.06, -0.194, 0.725, 3.430, 0.02);
   // bumper: a cap on each corner, a lower bar with a step between them
   k.mirror((k) => { const O = (h, i) => [[0.830, 3.285], [0.885 - i, 3.285], [0.905 - i, 3.330], [0.905 - i, 3.490], [0.886 - i, 3.555], [0.835 - i / 2, 3.600 - i], [0.700, 3.610 - i], [0.685, 3.600 - i], [0.685, 3.380]].map(([y, a]) => [y, h, a]), R = [O(0.190, 0.014), O(0.206, 0), O(0.384, 0), O(0.410, 0.018)], mid = (h) => O(h, 0).map(() => [0.79, h, 3.42]);
     k.skin('black', R, [0.79, 0.30, 3.44]); k.skin('black', [R[3], mid(0.411)], [0.79, 0, 3.42]); k.skin('black', [R[0], mid(0.189)], [0.79, 1, 3.42]); k.box('amber', 0.105, 0.040, 0.012, 0.762, 0.345, 3.606, 0.003); k.box('amber', 0.118, 0.058, 0.014, 0.600, 0.253, 3.589, 0.003); k.box('red', 0.085, 0.058, 0.014, 0.498, 0.253, 3.589, 0.003); });
@@ -98,17 +98,17 @@ export function discoKit(tyre) {
   { const R = (u, h, d) => [d - side(h, -u), h, -u], flap = round([[-3.21, 0.640], [-3.07, 0.640], [-3.07, 0.780], [-3.21, 0.780]], 0.03), o = { cv: [0.66, 0.70, 0.76] }; k.sheet('dark', grow(flap, 0.005), [], off(R, -0.0025), { ...o, d: 0, e: 0 }); k.sheet('paint', flap, [], off(R, -0.004), { ...o, d: 0.003, e: 0.002 }); }                                                                                                                                        // fuel flap, on the right
 
   // ---------- snorkel, up the left pillar ----------
-  k.tube('snork', [[0.790, 0.745, 0.520], [0.828, 0.810, 0.610], [0.846, 0.880, 0.700], [0.766, 1.330, 1.062], [0.760, 1.440, 1.090]], 0.034, 14, 0.07); for (const [y, h, a] of [[0.832, 0.960, 0.764], [0.798, 1.150, 0.917]]) k.add('scr', new THREE.TorusGeometry(0.0345, 0.004, 6, 18), y, h, a, PI / 2 - 0.68); k.cyl('panel', 0.050, 0.014, 0.796, 0.758, 0.532, 'y', 18); k.add('black', new THREE.LatheGeometry([[0.030, 0.045], [0.068, 0.006], [0.0735, 0], [0.0755, 0.004], [0.072, 0.022], [0.056, 0.080], [0.046, 0.112], [0.036, 0.125], [0, 0.130]].map(([r, h]) => new THREE.Vector2(r, h)), 22), 0.760, 1.425, 1.090);
+  k.tube('snork', [[0.790, 0.745, 0.520], [0.828, 0.810, 0.610], [0.846, 0.880, 0.700], [0.766, 1.330, 1.062], [0.760, 1.440, 1.090]], 0.034, 14, 0.07); for (const [y, h, a] of [[0.832, 0.960, 0.764], [0.798, 1.150, 0.917]]) k.add('scr', new THREE.TorusGeometry(0.0345, 0.004, 6, 18), y, h, a, PI / 2 - 0.68); k.cyl('panel', 0.050, 0.014, 0.796, 0.758, 0.532, 'y', 18); k.piece(HEAD, (k) => k.add('black', new THREE.LatheGeometry([[0.030, 0.045], [0.068, 0.006], [0.0735, 0], [0.0755, 0.004], [0.072, 0.022], [0.056, 0.080], [0.046, 0.112], [0.036, 0.125], [0, 0.130]].map(([r, h]) => new THREE.Vector2(r, h)), 22), 0.760, 1.425, 1.090));
 
   // ---------- rack, underneath, inside ----------
   const deck = lin([[0.796, 0.970], [0.922, 1.095], [1.48, 1.525], [2.14, 2.040], [2.86, 2.630], [3.17, 2.870], [3.69, 3.345]]); part((y, h, a) => at(y, h + 0.02, deck(a)), (k) => rackAndLoad(k, false, undefined, [2.114, 3.105]));
-  k.box('dark', 0.29, 0.13, 0.006, 0, 1.695, 3.362, 0); k.quad('badge', [0.155, 1.618, 3.367], [-0.155, 1.618, 3.367], [-0.155, 1.775, 3.367], [0.155, 1.775, 3.367]); k.tube('wood', [[0.46, 1.800, 3.366], [-0.34, 1.800, 3.366]], 0.0165, 8); k.box('steel', 0.035, 0.17, 0.045, 0.47, 1.775, 3.366, 0.006);      // the sign and an axe across the back
+  k.piece({ id: 'signB', what: 'the rear Camel sign', mass: 1, hold: 17, weak: 0.40, noise: 'can' }, (k) => { k.box('dark', 0.29, 0.13, 0.006, 0, 1.695, 3.362, 0); k.quad('badge', [0.155, 1.618, 3.367], [-0.155, 1.618, 3.367], [-0.155, 1.775, 3.367], [0.155, 1.775, 3.367]); }); k.piece({ id: 'axeB', what: 'axe', mass: 2, hold: 9.5, weak: 0.40, light: 0.5, noise: 'shovel' }, (k) => { k.tube('wood', [[0.46, 1.800, 3.366], [-0.34, 1.800, 3.366]], 0.0165, 8); k.box('steel', 0.035, 0.17, 0.045, 0.47, 1.775, 3.366, 0.006); });      // the sign and an axe across the back
   { const u = new Kit(); frame(u, Q); for (const m in u.g) for (const g of u.g[m]) k.push(m, g); } const step = REAR - 0.49;
   k.skin('dark', [[-0.44, 0.02], [-0.44, 0.60], [0.44, 0.60], [0.44, 0.02]].map(([y, h]) => [-0.62, 0.68].map((a) => [y, h, a])), [0, 0.4, 0.1], true); k.skin('under', [0.29, 0.56].map((h) => [-0.80, 0.80].map((y) => [y, h, step])), [0, 0.5, 1]);
   for (const [h, a0, a1] of [[0.29, 0.68, step], [0.56, step, 3.36]]) for (const [m, c] of [['dark', -3], ['under', 3]]) k.skin(m, [-0.80, 0.80].map((y) => [a0, a1].map((a) => [y, h, a])), [0, c, 2]);
   for (const inside of [false, true]) k.skin('dark', [0.06, 0.55, 0.66, 0.78].map((h) => [-1, 1].map((s) => [s * (side(h) - 0.02), h, 0.69])), [0, 0.5, 2], inside);
   k.skin('dash', [[0.795, 0.655], [0.862, 0.680], [0.880, 0.75], [0.888, 0.86], [0.875, 0.93]].map(([h, a]) => [-0.79, -0.60, 0.60, 0.79].map((y) => [y, h, a])), [0, 0.6, 0.8]); k.mirror((k) => k.box('dash', 0.20, 0.235, 0.20, 0.698, 0.765, 0.885, 0.02));      // the deep shelf under the windscreen
-  part(low, (k) => { cabin(k, low, { box: 2.73, end: 3.18 }); k.mirror((k) => { k.box('black', 0.138, 0.205, 0.05, 0.922, 0.98, 0.78, 0.024, 0, -0.16); const c = Math.cos(0.16), t = Math.sin(0.16); k.sheet('black', grow(LOOK, 0.008), [LOOK], (x, y, d) => [0.922 - x * c + (0.0275 - d) * t, 0.98 + y, 0.78 + x * t + (0.0275 - d) * c], { d: 0.010, e: 0.0025 }); }); });
+  part(low, (k) => { cabin(k, low, { box: 2.73, end: 3.18 }); k.mirror((k) => k.piece(MIRROR, (k) => { k.box('black', 0.138, 0.205, 0.05, 0.922, 0.98, 0.78, 0.024, 0, -0.16); const c = Math.cos(0.16), t = Math.sin(0.16); k.sheet('black', grow(LOOK, 0.008), [LOOK], (x, y, d) => [0.922 - x * c + (0.0275 - d) * t, 0.98 + y, 0.78 + x * t + (0.0275 - d) * c], { d: 0.010, e: 0.0025 }); })); });
 
   // ---------- what is painted on ----------
   const decal = (m, s, a0, a1, h0, h1) => k.skin(m, spread([[0, h0], [0, h1]], 8).map(([, h]) => (s > 0 ? [a0, a1] : [a1, a0]).map((a) => [s * (side(h, a) + 0.0035), h, a])), [0, 0.5, 2]);
