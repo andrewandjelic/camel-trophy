@@ -47,7 +47,7 @@ sand ladders laid (`B`), pull yourself on to them (`T`), then move the cable to 
 
 <p>
   <img src="docs/river.jpg" width="49%" alt="The Defender wading a brown river in the rain with its headlights on">
-  <img src="docs/climb.jpg" width="49%" alt="The Defender at the foot of the escarpment in heavy rain at dusk">
+  <img src="docs/climb.jpg" width="49%" alt="The Defender pulling itself up the escarpment on the winch cable, mud flying, the co-driver standing clear">
 </p>
 
 ## Controls
@@ -107,7 +107,7 @@ Like my other projects, this is built by directing AI coding agents. It is plain
 | `src/world.js` | The land and the track: a fine grid that the tyres feel, dig into and that you see |
 | `src/vehicle.js` | The truck as a moving thing: body, axles, tyres, gears, winch, 240 steps a second |
 | `src/main.js` | The day: sections, scoring, cameras, keys |
-| `src/crew.js` | The co-driver: his body, his walk and the work he does |
+| `src/crew.js` | The co-driver: the figure, the way it walks and the work it does |
 | `src/body.js`, `kit.js`, `defender.js` | The Defender's bodywork, running gear and mud |
 | `src/ground.js`, `jungle.js`, `fx.js` | Mud, water, plants and trees, rain, smoke and spray |
 | `src/voices.js`, `src/voices/` | The sound thread, one file per family of sounds |

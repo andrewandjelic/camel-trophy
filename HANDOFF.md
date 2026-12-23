@@ -3,8 +3,8 @@
 State on 22 December 2026. So far the game was built on a Mac (Apple M2, 16 GB). This file is what a new session on
 another computer needs: how to start, what is where, what comes next and how to check it.
 
-**In short:** the game is playable from start to camp. `main` is what players have now. `next` is newer and better, and only
-waits to be released. Unfinished work sits on branches of its own.
+**In short:** the game is playable from start to camp. `main` is the newest finished version. The public game page may still run an older
+upload: the owner puts new files there. Unfinished work sits on branches of its own.
 
 ## 1. Start on a Windows PC
 
@@ -13,7 +13,6 @@ You need Git, Python 3, Node 22 or newer, and Chrome or Edge. There is nothing t
 ```
 git clone -c core.autocrlf=false https://github.com/andrewandjelic/camel-trophy.git
 cd camel-trophy
-git switch next
 py tools/serve.py
 ```
 
@@ -38,7 +37,7 @@ else running. The M2 needs about 18, 16, 12 and 15.
   the checks start with an empty browser every time, so they wait longer on Windows
 - the ground reads textures inside `if`. Direct3D may do that work anyway, so look at the ground first if a frame takes long:
   `node tools/browser/costs.mjs 8093 "1,200,0" nothing track ground`
-- popping and sparkling (`flick.mjs`) were measured on the Mac. Measure `next` on the PC before you change anything, and use those numbers
+- popping and sparkling (`flick.mjs`) were measured on the Mac. Measure `main` on the PC before you change anything, and use those numbers
 - `serve.py` stops with an error if the port is taken. Then give it another one: `py tools/serve.py 8100`
 - hidden browsers may stand still while the PC is locked
 - on a PC with two graphics chips, Windows may give Chrome the slow one: Settings, Display, Graphics, add Chrome, "High
@@ -50,26 +49,26 @@ else running. The M2 needs about 18, 16, 12 and 15.
 
 | Branch | What is in it | State |
 |---|---|---|
-| `main` | What GitHub showed on 22 December, and what the public game page runs | Old |
-| `next` | Measured truck body, mud that is dark when fresh and dries lighter, rooster tails, new ground and jungle, a winch that keeps running, a shorter last climb and a driver who keeps a foot on the brake there, trucks that are solid, lamps that get dirty, a co-driver who gets out and does the work, a progress bar for every job, points for the last climb, one-file download, these checks | Release it, then make it `main` |
+| `main` | Measured truck body, mud that is dark when fresh and dries lighter, rooster tails, new ground and jungle, a winch that keeps running, a shorter last climb and a driver who keeps a foot on the brake there, trucks that are solid, lamps that get dirty, a co-driver who gets out and does the work, a progress bar for every job, points for the last climb, one-file download, these checks | Finished, start here |
+| `next` | The same as `main`. The first start message names it | Delete it when nobody uses it any more |
 | `mud-and-water-sound` | New water and mud sounds, and the bench they were measured on (`tools/sound/`) | Runs. Somebody has to listen and choose |
 | `truck-underside` | Measurements for everything below the floor | Numbers only, no code yet |
 | `better-graphics` | More picture quality at the same speed, light worked out once instead of every frame | Being built on the Mac |
 | `ink-notebook-ui` | The interface as an ink-drawn field notebook, faint until the mouse is over it | Being built on the Mac |
 
-The last two are not on GitHub yet. Do not start them again: they arrive as branches when they are done. Both were cut off before the latest changes in `next`. When
-you merge `better-graphics`, take its `pace.js` in place of `adapt()` in `main.js`, but keep three things from `next`: whole physics steps in
+The last two are not on GitHub yet. Do not start them again: they arrive as branches when they are done. Both were cut off before the latest changes in `main`. When
+you merge `better-graphics`, take its `pace.js` in place of `adapt()` in `main.js`, but keep three things from `main`: whole physics steps in
 `sim()`, `compileAsync` with the render target set (without it every shader is made twice), and the redrawing after `webglcontextrestored`,
 to which its stored light has to be added.
 
-To work on several pieces at once, give each its own folder: `git worktree add ../ct-free-roam -b free-roam next`, and its own
+To work on several pieces at once, give each its own folder: `git worktree add ../ct-free-roam -b free-roam main`, and its own
 port for `serve.py`. Free roam and better graphics both change
 `ground.js` and `jungle.js`: merge one before starting the other. The underside stays in `body.js`, `kit.js` and `defender.js`,
 plus one line in `main.js`, and can run beside anything.
 
 ## 3. What comes next
 
-Release `next` first, because players still have the old version. All of this was asked for by the owner after playing. The
+All of this was asked for by the owner after playing. The
 numbers are decisions already thought through against the code, not yet tried.
 
 ### 3.1 The co-driver: small flaws left
@@ -87,7 +86,7 @@ He works in every job (`src/crew.js`), all lessons and the whole day pass with h
 
 ### 3.2 A detailed underside (`truck-underside`)
 
-Asked for twice. On `main` one can look right through a truck that lies on its side. On `next` the floor, the bulkhead and the engine
+Asked for twice. The floor, the bulkhead and the engine
 bay are closed, but what hangs below is still plain: boxes for gearbox, sump and tank, tubes for the rest.
 
 - Parts to build: chassis, axles with the differential off centre, radius arms, A-frame, springs and shock absorbers, steering,
