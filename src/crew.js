@@ -322,7 +322,7 @@ export class Crew {
   board(model) { this.model = model; if (!model.gate) this.hinge(); this.gate = model.gate; }
   /** His door, cut out of the body so that it can swing. */
   hinge() {
-    const { shell, S } = this.model, [out, y0, y1, w = 0] = S.door, D = this.model.gate = new THREE.Group(), H = [-out, 0, 0.638 + S.fore], e = 0.004, z0 = S.fore - 0.2265 + w - 0.002 * !!w, z1 = S.fore + 0.6385 + w;
+    const { shell, S } = this.model, [out, y0, y1, w = 0, long = 0] = S.door, D = this.model.gate = new THREE.Group(), H = [-out, 0, 0.638 + S.fore], e = 0.004, z0 = S.fore - 0.2265 - long + w - 0.002 * !!w, z1 = S.fore + 0.6385 + w;
     for (const m of [...shell.children]) {
       if (!m.isMesh || !m.geometry.index) continue; const g = m.geometry, p = g.attributes.position, I = g.index.array, a = [], b = [], his = (i) => p.getX(i) < -0.65 && p.getZ(i) > z0 - e && p.getZ(i) < z1 + e && p.getY(i) > y0 - e && p.getY(i) < y1 + e;
       for (let i = 0; i < I.length; i += 3) (his(I[i]) && his(I[i + 1]) && his(I[i + 2]) ? b : a).push(I[i], I[i + 1], I[i + 2]); if (!b.length) continue;

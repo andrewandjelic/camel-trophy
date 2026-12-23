@@ -35,7 +35,7 @@ const cap = (P, n = 20) => new THREE.LatheGeometry(P.map((p) => new THREE.Vector
 
 /** The mud flaps, front and rear: how far behind the axle, middle and width across, middle and height above the hubs. fx.js throws mud against them. */
 const FLAP = [{ a: 0.545, y: 0.70, w: 0.24, h: -0.045, t: 0.43 }, { a: 0.715, y: 0.7125, w: 0.295, h: -0.055, t: 0.42 }];
-export const FLAPS = { 110: FLAP, 90: [FLAP[0], { ...FLAP[1], a: 0.604 }], disco: [{ ...FLAP[0], a: 0.50, y: 0.745, w: 0.26 }, { ...FLAP[1], a: 0.63, y: 0.745, w: 0.30 }] };
+export const FLAPS = { 110: FLAP, 90: [FLAP[0], { ...FLAP[1], a: 0.604 }], disco: [{ ...FLAP[0], a: 0.475, y: 0.745, w: 0.26 }, { ...FLAP[1], a: 0.63, y: 0.745, w: 0.30 }] };
 export { LIFT, SIDE, lamp, disc, dome, cap, blunt, LOOK, off, ring };
 /** Which part of the material's picture the last part of k shows; and a looking glass. */
 export const pictures = (k, at) => {
