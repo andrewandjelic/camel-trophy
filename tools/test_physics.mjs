@@ -18,7 +18,7 @@ export function drive(t, w, secs, kmh, o = {}) {
       if (o.until && q.s > o.until) break;
       if (i % (240 * (o.every || 2)) === 0) log.push(`${(i * H).toFixed(0)}s s=${q.s.toFixed(0)} d=${q.d.toFixed(1)} ${(t.speed * 3.6).toFixed(1)}km/h rpm${t.rpm.toFixed(0)} p${t.pitchDeg.toFixed(0)} r${t.rollDeg.toFixed(0)} N${t.wheel.map((x) => (x.N / 1000).toFixed(1)).join('/')} sink${Math.max(...t.wheel.map((x) => x.sink)).toFixed(2)} dmg${t.damage.toFixed(0)}`);
     }
-    t.step(H); if (!Number.isFinite(t.p[1]) || Math.abs(t.v[1]) > 30) { bad = 1; break; }
+    t.step(H); o.with?.step(H); if (!Number.isFinite(t.p[1]) || Math.abs(t.v[1]) > 30) { bad = 1; break; }
   }
   w.locate(t.p[0], t.p[2], q); return { s: q.s, d: q.d, log, bad };
 }
@@ -46,5 +46,13 @@ if (process.argv[1].endsWith('test_physics.mjs')) {
     t.place(ROUTE.rescue - 12); t.input.hand = 1; t.input.brake = 1; for (let i = 0; i < 400; i++) t.step(H); assert(t.hook({ truck: n, r: hook }, 1), 'cable too short'); t.winch.power = 1; let peak = 0, k = 0;
     for (; k < 60 / H && !(n.up > 0.86 && Math.hypot(...n.om) < 0.6); k++) { t.step(H); n.step(H); peak = Math.max(peak, t.winch.tension); if (show && k % 480 === 0) console.log((k * H).toFixed(0), 'up', n.up.toFixed(2), 'pull', (t.winch.tension / 1000).toFixed(1), 'line', t.lineLen().toFixed(1)); }
     assert(n.up > 0.86, 'still over: up ' + n.up.toFixed(2)); return `up ${lay.toFixed(2)} -> ${n.up.toFixed(2)} in ${(k * H).toFixed(0)} s, ${(peak / 1000).toFixed(0)} kN, our truck up ${t.up.toFixed(2)}`; });
+  const dutch = (w) => { const n = new Truck(w, VESim), a = w.at(ROUTE.rescue + 2, 0.2); n.placeAt(a.x, a.z, a.yaw + Math.PI / 2, 0); n.engineOn = false; n.rpm = 0; n.input.hand = 1; n.layOver(); return n; }, apart = (a, b) => Math.hypot(a.p[0] - b.p[0], a.p[2] - b.p[2]);
+  T('solid', () => {                                                       // she cannot drive through another truck: one on its side, a parked one from behind, a parked one's flank
+    const say = [];
+    for (const kmh of [8, 25]) { const w = world(), n = dutch(w), t = new Truck(w, VESim); t.others = [n]; t.place(ROUTE.rescue - 12); let near = 99, r = { bad: 0 }; for (let i = 0; i < 90 && !r.bad; i++) { r = drive(t, w, 0.1, kmh, { gear: 2, with: n }); near = Math.min(near, apart(t, n)); }
+      assert(!r.bad && Number.isFinite(n.p[1]) && Math.hypot(...n.v) < 3, 'blew up'); assert(near > 2.6, `${kmh} km/h: into the truck on its side, centres ${near.toFixed(2)} m apart`); say.push(near.toFixed(1)); }
+    for (const [kmh, d, least] of [[10, 0, 4.4], [35, 0, 4.1], [12, 1.2, 1.7]]) { const w = world(), n = new Truck(w, VESim), t = new Truck(w, VESim); n.place(75, 0); n.input.hand = 1; for (let i = 0; i < 300; i++) n.step(H); n.still = true; const at = [...n.p]; t.others = [n]; t.place(58, d); let near = 99, r; for (let i = 0; i < 60; i++) { r = drive(t, w, 0.1, kmh, { gear: 2, d }); near = Math.min(near, apart(t, n)); if (r.bad) break; }
+      assert(!r.bad && t.up > 0.5, `${kmh} km/h: up ${t.up.toFixed(2)}`); assert(near > least, `${kmh} km/h, ${d} m to the side: through a parked truck, centres ${near.toFixed(2)} m apart`); assert.deepEqual([...n.p], at, 'the parked one moved'); say.push(near.toFixed(1)); }
+    return `centres stay ${say.join(', ')} m apart`; });
   T('rollover', () => { const w = world(), t = new Truck(w, VESim); t.place(60, 0, 0, 0.6); t.om[2] = 4.2; for (let i = 0; i < 1200; i++) t.step(H); assert(Number.isFinite(t.p[1])); return `up ${t.up.toFixed(2)}`; });
 }
