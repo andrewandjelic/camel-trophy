@@ -74,15 +74,15 @@ sand ladders laid (`B`), pull yourself on to them (`T`), then move the cable to 
   the engine and its fuel pump from
   [digital-boost-compensator](https://github.com/andrewandjelic/digital-boost-compensator).
 - **The sound.** Rain, mud, water, gears, metal and animals are worked out as they happen, from how such
-  sounds are made. The engine is cut from a recording of my own truck. That recording is not in this
-  repository, so a copy from here plays everything except the engine.
+  sounds are made. The engine is a recording of my own truck, cut into short pieces that follow the
+  engine speed.
 
 ## What it is not
 
 - **Not a training tool.** How tyres sink, dig and grip in clay is an estimate, set so that the truck
   behaves believably.
 - **Not finished.** One truck and one route. The rest of the convoy only stands and watches. Gamepads are
-  in the code but have not been tried.
+  in the code but have only been tried with a simulated one.
 - **Not official.** Land Rover, Defender and Discovery are trademarks of JLR, and the Camel Trophy name and
   badge belong to their owners. This is a fan project and has no connection with either.
 
@@ -99,6 +99,7 @@ Like my other projects, this is built by directing AI coding agents. It is plain
 | `src/body.js`, `kit.js`, `defender.js` | The Defender's bodywork, running gear and mud |
 | `src/ground.js`, `jungle.js`, `fx.js` | Mud, water, plants and trees, rain, smoke and spray |
 | `src/voices.js`, `src/voices/` | The sound thread, one file per family of sounds |
+| `assets/engine/` | The engine recording, and a list of where each piece starts |
 | `vendor/sim.js` | The engine model from the pump project |
 | `tools/make_dem.py` | Cuts the elevation tiles down to the piece the game uses |
 | `tools/truck.html` | The truck on its own, for laying it over photographs |
@@ -117,4 +118,4 @@ node tools/test_sound.mjs     # throws random driving at the sound thread
 - Elevation from [Terrain Tiles on AWS](https://registry.opendata.aws/terrain-tiles/): GMTED2010 and SRTM
   terrain data courtesy of the U.S. Geological Survey
 
-No licence has been chosen for the game's own code yet.
+No licence has been chosen for the game's own code or the engine recording yet.
