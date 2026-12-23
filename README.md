@@ -1,7 +1,7 @@
 # Sabah '93
 
 A driving game that runs in the browser: one day of the 1993 Camel Trophy in Borneo, in a Land Rover
-Defender 110. You get a winch, four sand ladders and a co-driver. The track is deep clay, and it keeps
+of your choice: Defender 110, Defender 90 or Discovery. You get a winch, four sand ladders and a co-driver. The track is deep clay, and it keeps
 every mark you leave in it.
 
 ![The Defender in knee-deep red ruts, with rainforest on both sides](docs/ruts.jpg)
@@ -79,7 +79,8 @@ The keys also stay on screen while you drive; `Tab` hides them.
 - **The event.** Team USA, Tim Hensley and Michael Hussey, won in Sabah in 1993, the only American win
   ([Camel Trophy Club](https://www.cameltrophyclub.com/history/sabah-malaysia-1993),
   [Wikipedia](https://en.wikipedia.org/wiki/Camel_Trophy)). The teams drove Discoverys that year and the
-  Defender 110s carried the support crews. This story gives Team USA the 110.
+  Defender 110s carried the support crews. You can choose
+  either of them, or a Defender 90, which ran in 1985 and 1986.
 - **The truck.** Drawn from published dimensions and from measurements taken off photographs. The springs,
   dampers and axle travel come from [oleo-suspension](https://github.com/andrewandjelic/oleo-suspension),
   the engine and its fuel pump from
@@ -92,7 +93,7 @@ The keys also stay on screen while you drive; `Tab` hides them.
 
 - **Not a training tool.** How tyres sink, dig and grip in clay is an estimate, set so that the truck
   behaves believably.
-- **Not finished.** One truck and one route. The rest of the convoy only stands and watches. Gamepads are
+- **Not finished.** Three trucks and one route. The rest of the convoy only stands and watches. Gamepads are
   in the code but have only been tried with a simulated one.
 - **Not official.** Land Rover, Defender and Discovery are trademarks of JLR, and the Camel Trophy name and
   badge belong to their owners. This is a fan project and has no connection with either.
@@ -108,7 +109,7 @@ Like my other projects, this is built by directing AI coding agents. It is plain
 | `src/vehicle.js` | The truck as a moving thing: body, axles, tyres, gears, winch, 240 steps a second |
 | `src/main.js` | The day: sections, scoring, cameras, keys |
 | `src/crew.js` | The co-driver: the figure, the way it walks and the work it does |
-| `src/body.js`, `kit.js`, `defender.js` | The Defender's bodywork, running gear and mud |
+| `src/body.js`, `disco.js`, `under.js`, `kit.js`, `defender.js` | The bodywork of the Defenders and the Discovery, the underside, running gear and mud |
 | `src/ground.js`, `jungle.js`, `fx.js` | Mud, water, plants and trees, rain, smoke and spray |
 | `src/voices.js`, `src/voices/` | The sound thread, one file per family of sounds |
 | `assets/engine/` | The engine recording, and a list of where each piece starts |

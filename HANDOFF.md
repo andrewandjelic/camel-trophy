@@ -57,6 +57,7 @@ else running. The M2 needs about 18, 16, 12 and 15.
 | `mud-spray` | Lumps of mud hit the wheel wells and the flaps (`FLAPS` in `body.js`) and fly 2 m high at most | Done, in `all-together` |
 | `free-roam` | A second map, a clearing to play in: `#trial` in the address, a button on the menu | Done, in `all-together` |
 | `pause-and-finish` | The camera goes round her while paused; slow motion over the finish line | Done, in `all-together` |
+| `vehicles` | `all-together` plus a choice of three trucks on the menu: 110, 90 and Discovery | Finished, not on itch.io yet |
 | `better-graphics` | More picture quality at the same speed, light worked out once instead of every frame | Being built on the Mac |
 | `ink-notebook-ui` | The interface as an ink-drawn field notebook, faint until the mouse is over it | Being built on the Mac |
 
@@ -97,6 +98,14 @@ Built, see `docs/UNDERSIDE.md` for the measurements and `node tools/browser/unde
 Built. `yard()` and `plot()` in `world.js` shape the clearing, `TRIAL` switches everything that differs from the day. `node tools/test_trial.mjs` drives
 over every obstacle without a browser, `node tools/browser/trial.mjs <port>` plays it with real clicks. The bog holds her because of its holes, not
 because it is soft: over a smooth floor she ploughs through at full throttle. The grid of the ground takes its width from `ND`.
+
+### 3.3b Three trucks (`vehicles`)
+
+`KINDS` in `vehicle.js` holds what differs: weight, axles, springs, gearing, door, rack. `bend(z)` carries a place measured on the 110 over to the
+other two, and `truck.on(x, y, z)` gives it in the world. `body.js` builds the 110 and the 90, `disco.js` the Discovery. Pages and tests take the
+truck from the menu (`ct-truck` in localStorage), `KIND=disco node tools/browser/...` or `tools/truck.html?kind=disco`.
+`node tools/browser/vehicles.mjs <port>` drives all three and puts the co-driver to work on each. Weight and springs of the 90 and the Discovery
+are ASSUMED. The Dutch truck stays a 110, so the rescue is the same for every truck. The French trucks in the convoy are Discoverys.
 
 ### 3.4 Sound (`mud-and-water-sound`)
 
