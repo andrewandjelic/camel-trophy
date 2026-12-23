@@ -135,7 +135,7 @@ The last climb with the test driver (22 December 2026): 110 up in 15 of 17 runs,
   sideways than lengthways on dirt (`side`), less extra grip for a heavily loaded tyre, and a driver who gives her no more lock than the front tyres can use (`hands.js`). Measured on a real
   110: Cronje and Els, Journal of Terramechanics 47, 2010. On her side the shoulders of the tyres dig in (`side` in `step()`), or the Dutch truck slides along instead of coming up.
 - **The bog** gets deeper and thinner for its first 34 m (`mire()` in `world.js`), and the soup in the middle slows her down (`thin` in `step()`). Speed takes her further in, never through: the three trucks stick at metre 385 to 390. The
-  cable gets them out in about 8 of 9 tries, two or three trees, two minutes. Do not make deep mud carry less than it does: then the wheels in the middle sink, those on the firm edge do not, and she rolls over on the cable. The tank crosses, the Wildcat from 57 km/h on.
+  cable gets them out with two or three trees in two to four minutes, from the middle and from either side. Do not make deep mud carry less than it does: then the wheels in the middle sink, those on the firm edge do not, and she rolls over on the cable. The tank crosses, the Wildcat from about 30 km/h on.
 - **Sand ladders** are planks with two ends (`lay`, `rung`, `press` in `world.js`). The tyre finds the edge before its hub is over it, bites there, and her weight presses that end down. Before, a sunk wheel got
   nothing from a ladder until its hub had passed the edge.
 - **Ladders get dirty and never get lost.** `truck.caked` is the mud on them: it grows while they lie on the ground, fast when a wheel stands on one, and stays for the day (`caked()` in `defender.js`; those
@@ -149,6 +149,7 @@ The last climb with the test driver (22 December 2026): 110 up in 15 of 17 runs,
 
 - `J`, or L1 without a cable: he climbs on to the front wing on her high side and hangs out (`perch`, `flank` in `crew.js`, `balance()` in `vehicle.js`). 85 kg at 1 m are worth about two degrees of slope, no more.
   Stuck and on the throttle, he swings in time and the mud holds her wheels less (`LOOSE`, ASSUMED): 10 to 24 m in 12 seconds, and in a minute and a half through the whole bog, without the winch. The owner knows and wants it so: rocking and winching both get you through.
+  Once she has stood on one spot for a few seconds, the mud in front of her wheels caves in as well (`stood`, `slump`): their own holes held her like solid ground, always at metre 390.
 - Orders (`ORDERS` in `main.js`) are done one after the other, and you can give them on foot too. While he works you may take the hook, winch, dig or carry; only your own jobs hold you.
 
 ### 3.3f Damage
@@ -184,9 +185,10 @@ They played and read everything before build .8. What was wrong is fixed; this i
 - **The bridge.** Ladders laid on it lie on the poles (`deck()` in `world.js`). There is no room to get out on it: `onBridge()` refuses his orders. He crosses the gully only on the bridge (the boxes from `GULLY` in `web()`), and waits at its end while she stands on it. The same goes for the last bit before and behind it: 0.7 m, for the tank 3.2 m (`berth` in `KINDS`).
 - **The way back to her.** He gets in while she creeps along (up to 1.2 m/s) and keeps 4 m away when she lies on her side. 
 - **Which tree he takes.** `bestTree()` looks along the trail, not along her nose, which may point anywhere once she has slid: about 17 m away, close to the trail, no other tree beside it or in the way. Before, he often went up the bank, and she tipped over on the
-  last climb every time.
-- **The sides of the bog.** Its muddy floor is 1.3 m wider on each side than the trail (`out` in `world.js`), because she used to climb the bank with one side and go over, and the deep soup takes a quarter of the tyres' grip (`soup`; not from the Wildcat, she is there for
-  fun). Without that there was a way through along the right edge. While he rocks her the grip is all there.
+  last climb every time. A tree whose bank would lean her more than 22 degrees on the last metres (`leans()`) he only takes when there is no other. Do not let smaller slopes count: on the last climb that sent her to worse trees, and she went over again.
+  If you hook on to such a tree yourself, he shouts at 26 degrees; stop there, and she stays on her wheels.
+- **The sides of the bog.** Its muddy floor is 1.3 m wider on each side than the trail (`out` in `world.js`), because she used to climb the bank with one side and go over, and the deep soup takes a third of the tyres' grip (`soup`; not from the Wildcat, she is there for
+  fun). Without that there was a way through along the right edge, and with a quarter the 90 still slipped through 0.8 m left of the middle. While he rocks her the grip is all there.
 - **Steam Deck.** Its right trigger arrives as a mouse button. A pointer that jumps to a new place and presses within 150 ms is a finger; one that lies still or came in small steps is the trigger (`deck.js`). While a finger lies there its trembling does not count. When one trigger is held already, the browser reports the other one, or a finger, only as a `pointermove`.
 - **Keys that are still held** when a menu or the result sheet opens do nothing until they are pressed again.
 

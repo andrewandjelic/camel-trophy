@@ -30,7 +30,7 @@ export function fingers({ view, hud, real, on, code, press, release, nudge, look
   addEventListener('pointermove', (e) => {
     if (e.pointerType !== 'mouse') return;
     if (!e.button) { if (e.buttons & 1) { judge(e); if (!gas && hud.contains(e.target)) finger(e); } else up(e.pointerId); }      // the other trigger is held: then the browser sends no pointerdown for this one, nor a pointerup
-    else if (e.buttons) { x = e.clientX; y = e.clientY; } else step(e);        // a finger that lies there trembles: those are no steps
+    else if (e.buttons & 1) { x = e.clientX; y = e.clientY; } else step(e);        // a finger that lies there trembles: those are no steps
   }, true);
   addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') { touch = true; gas = false; } else if (!e.button) judge(e); }, true);
   const up = (id) => { const d = down.get(id); if (!d) return; down.delete(id); d.b.classList.remove('down'); clearInterval(timer); if (![...down.values()].some((o) => o.c === d.c)) release(d.c); };

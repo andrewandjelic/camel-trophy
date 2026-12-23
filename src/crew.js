@@ -519,7 +519,7 @@ export class Crew {
       const v = Math.hypot(T.v[0], T.v[2]), G = this.spot(...this.step), d = Math.hypot(G.x - this.m.x, G.z - this.m.z), creep = v > 0.2 && v < 1.2;
       if (T.up < 0.6) {                                                       // she has gone over on her side: he keeps clear of her, and waits there
         const g = this.walk ? this.walk.G : this.m, a = Math.atan2(this.m.x - T.p[0], this.m.z - T.p[2]), L = v > 0.5 ? 6 : 4, low = this.world.height(T.p[0], T.p[2]) - 1.5;
-        if (this.t > next && Math.hypot(g.x - T.p[0], g.z - T.p[2]) < L - 0.6) { const P = [0, 0.7, -0.7, 1.4, -1.4, 2.1, -2.1].map((k) => ({ x: T.p[0] + Math.sin(a + k) * L, z: T.p[2] + Math.cos(a + k) * L })), G = P.find((q) => this.floor(q.x, q.z) > low) || P[0]; next = this.t + 0.30; this.go({ ...G, yaw: Math.atan2(T.p[0] - G.x, T.p[2] - G.z) }, { v: 3.4 }); }      // straight away from her, but not down into the gully
+        if (this.t > next && Math.hypot(g.x - T.p[0], g.z - T.p[2]) < L - 0.6) { const P = [0, 0.7, -0.7, 1.4, -1.4, 2.1, -2.1].map((k) => ({ x: T.p[0] + Math.sin(a + k) * L, z: T.p[2] + Math.cos(a + k) * L })), G = P.find((q) => [[0, 0], [0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5]].every(([u, w]) => this.floor(q.x + u, q.z + w) > low)) || P[0]; next = this.t + 0.30; this.go({ ...G, yaw: Math.atan2(T.p[0] - G.x, T.p[2] - G.z) }, { v: 3.4 }); }      // straight away from her, but not down into the gully, nor on to the edge of it
         was = null; yield; continue;
       }
       const w = this.world, B = w.bridge, q = TRIAL ? null : w.locate(T.p[0], T.p[2], {});
@@ -575,7 +575,7 @@ export class Crew {
   weigh(dt) {
     const T = this.truck, u = this.out[PERCH], e = this.out[FLANK]; if (!(u > 0)) { T.man = null; return; } if (T.up < (e * T.R[3] < 0 ? 0.80 : 0.72)) { T.man = null; return this.leap(); }
     const m = (T.man ||= { out: 0.3, rock: 0, push: 0 }), tilt = Math.asin(e * T.R[3]) * 57.3, v = Math.abs(T.speed), tree = this.world.near2.some((t) => { const b = T.toBody([t.x - T.p[0], 0, t.z - T.p[2]]), gap = e * b[0] - t.r; return gap > 0.4 && gap < 1.8 && b[2] > 0.2 && b[2] < 1.7 + v; });
-    m.e = e; m.on = smooth(0.35, 0.85, u); m.push = u === 1 && Math.max(T.input.throttle, T.input.lever || 0) > 0.2 && v < (m.rock ? 0.9 : 0.3) ? m.push + dt : 0; m.rock = +(m.push > 1); m.out = tree ? -0.6 : u < 1 ? 0.3 : m.rock && tilt > -12 ? Math.max(0.6, smooth(4, 14, tilt)) : tilt < -3 ? 0 : lerp(0.35, 1, smooth(4, 14, tilt));
+    m.e = e; m.on = smooth(0.35, 0.85, u); m.push = u === 1 && Math.max(T.input.throttle, T.input.lever || 0) > 0.2 && v < (m.rock ? 0.9 : 0.3) ? m.push + dt : 0; m.rock = +(m.push > 1); m.stood = clamp((m.stood || 0) + (m.rock && v < 0.15 ? dt : -0.3 * dt), 0, 14); m.out = tree ? -0.6 : u < 1 ? 0.3 : m.rock && tilt > -12 ? Math.max(0.6, smooth(4, 14, tilt)) : tilt < -3 ? 0 : lerp(0.35, 1, smooth(4, 14, tilt));
   }
 
   // ---------- small moves the jobs are made of ----------
