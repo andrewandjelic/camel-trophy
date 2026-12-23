@@ -4,7 +4,7 @@ const [, , file, pic] = process.argv, t0 = Date.now(), href = pathToFileURL(file
 const say = (n, ok, more = '') => console.log(`${ok ? 'ok ' : 'BAD'} ${n} ${more}`);
 try {
   console.log('address', await c.ev('location.href'), '| server in between:', (await c.ev('location.protocol')) !== 'file:');
-  for (let i = 0; !(await c.ev('window.ready===true')); i++) { if (i > 150 || c.logs.some((l) => /^\[(error|exception)/.test(l))) throw new Error('the game did not get ready'); await c.sleep(200); } say('start screen up', true, `after ${((Date.now() - t0) / 1000).toFixed(1)} s, browser start included`);
+  for (let i = 0; !(await c.ev('window.ready===true')); i++) { if (i > 600 || c.logs.some((l) => /^\[(error|exception)/.test(l))) throw new Error('the game did not get ready'); await c.sleep(200); } say('start screen up', true, `after ${((Date.now() - t0) / 1000).toFixed(1)} s, browser start included`);
   say('nothing fetched from the internet', (await c.ev(`performance.getEntriesByType('resource').filter((e) => /^https?:/.test(e.name)).length`)) === 0);
   say('packed text is gone from the page', (await c.ev(`document.querySelectorAll('script[data-file]').length`)) === 0);
   const at = await c.ev(`(() => { const r = document.getElementById('try').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);

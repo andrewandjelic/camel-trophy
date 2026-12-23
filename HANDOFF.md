@@ -11,15 +11,16 @@ waits to be released. Unfinished work sits on branches of its own.
 You need Git, Python 3, Node 22 or newer, and Chrome or Edge. There is nothing to install in the project.
 
 ```
-git clone https://github.com/andrewandjelic/camel-trophy.git
+git clone -c core.autocrlf=false https://github.com/andrewandjelic/camel-trophy.git
 cd camel-trophy
-git fetch ../sabah93-handoff.bundle "refs/heads/*:refs/heads/*"
+git fetch "$HOME/Downloads/sabah93-handoff.bundle" "refs/heads/*:refs/heads/*"
 git switch next
 py tools/serve.py
 ```
 
-The `git fetch` line brings the branches from the handoff file. Leave it out if GitHub already has a branch called `next`
-(then `git switch next` finds it by itself). The game is at <http://localhost:8093>. In a second terminal:
+The `git fetch` line brings the branches from the handoff file, wherever that was saved. Leave it out if GitHub already has a branch
+called `next` (then `git switch next` finds it by itself). It refuses to run a second time while you are on `next`: name the branches you
+want from a newer file, for example `git fetch <file> better-graphics:better-graphics`. The game is at <http://localhost:8093>. In a second terminal:
 
 ```
 node tools/test_physics.mjs
@@ -33,8 +34,16 @@ The last one says which graphics card draws the game and how many milliseconds a
 **Nothing here has run on Windows yet.** These things were prepared for it, so look there first if something fails:
 
 - file types: `serve.py` and `pack.py` do not trust the Windows registry, where `.js` can be plain text
-- line endings: `.gitattributes` keeps every text file as it is in the repository
+- line endings: without `core.autocrlf=false` Git gives half of the files Windows line endings. The game does not mind, but searching and
+  replacing over several lines does
 - `tools/browser/cdp.mjs` looks for Chrome, then Edge, in the usual folders. `CHROME=<path>` overrides it
+- the first start takes longer than on the Mac, because Direct3D first has to make the shaders ready. Chrome keeps them for the next time, but
+  the checks start with an empty browser every time, so they wait longer on Windows
+- the ground reads textures inside `if`. Direct3D may do that work anyway, so look at the ground first if a frame takes long:
+  `node tools/browser/costs.mjs 8093 1,200,0 nothing track ground`
+- popping and sparkling (`flick.mjs`) were measured on the Mac. Measure `next` on the PC before you change anything, and use those numbers
+- `serve.py` stops with an error if the port is taken. Then give it another one: `py tools/serve.py 8100`
+- hidden browsers may stand still while the PC is locked
 - on a PC with two graphics chips, Windows may give Chrome the slow one: Settings, Display, Graphics, add Chrome, "High
   performance". `cost.mjs` shows which one is in use
 
@@ -107,7 +116,8 @@ to open once the day is finished, and stay open. In this version it is on the st
 ### 3.4 Sound (`mud-and-water-sound`)
 
 The levels are within 3 dB of today's sounds. Which ones are better is a question for ears: switch to the branch, drive the bog and the
-river, and choose. `tools/sound/CONTRACT.md` explains how a sound file is built and measured.
+river, and choose. `tools/sound/CONTRACT.md` explains how a sound file is built and measured. Measuring needs `py -m pip install numpy scipy
+pillow`; type `py` where it says `python3`.
 
 ### 3.5 Seen but not fixed
 

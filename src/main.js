@@ -76,7 +76,7 @@ function resize() {
 }
 addEventListener('resize', () => { S.still = 0; resize(); });
 function adapt(dt) {                                                          // drop resolution before dropping frames
-  frames.sum += Math.min(dt, 0.05); if (++frames.n < 45) return; const f = frames.sum / frames.n; frames.sum = frames.n = 0; frames.hold--;      // one long stall is not a slow computer
+  frames.sum += dt; if (++frames.n < 45) return; const f = frames.sum / frames.n; frames.sum = frames.n = 0; frames.hold--;      // one long stall is not a slow computer
   if (f > 0.0195 && f > frames.cap * 1.12 && scale > 0.55) {
     if (scale === 1) frames.from = f; frames.hold = 130; scale = Math.max(0.55, scale * 0.9); if (scale < 0.7 && f > frames.from * 0.93) { frames.cap = f; scale = 1; } resize();      // half the pixels and no faster: it is not the picture. Browsers draw 30 a second to save the battery, some monitors 50
   } else if (f < 0.0172 && scale < 1 && frames.hold < 0) { scale = Math.min(1, scale * 1.08); frames.hold = 12; resize(); }
@@ -179,7 +179,7 @@ function coDriver() {
   if (truck.lineSet) { if (slack()) job('Your co-driver is bringing the cable in', crew.start('stow', unhook), unhook); return; }
   if (!S.saved && Math.hypot(ned.p[0] - truck.p[0], ned.p[2] - truck.p[2]) < 24 && pos.s < ROUTE.rescue) return close() || job('Your co-driver is taking the hook to the Dutch truck', crew.start('dutch', HOOKNED), () => { if (!truck.hook({ truck: ned, r: HOOKNED }, 1)) { truck.unhook(); say('Closer. The cable does not reach.', 4); } else { noise('clank', 0.9, ned.p); say('Hooked on. Hold T and pull steadily.'); } });
   const t = bestTree(); if (!t) return say('Nothing to winch from here. Try a few metres further on.', 4);
-  const L = Math.hypot(t.x - truck.p[0], t.z - truck.p[2]) - 2.6; job(`Your co-driver is running the cable to a tree ${Math.round(L)} m ahead`, crew.start('cable', { t, double: L * 2 < LINE - 1.5 }), () => { if (hookTree(t, L * 2 < LINE - 1.5) || hookTree(t, false)) say('Cable is on. Hold T to winch in, or tap it twice to keep it running.'); });
+  const L = Math.hypot(t.x - truck.p[0], t.z - truck.p[2]) - 2.6; job(`Your co-driver is running the cable to a tree ${Math.round(L)} m ahead`, crew.start('cable', { t, double: L * 2 < LINE - 1.5 }), () => { if (hookTree(t, L * 2 < LINE - 1.5) || hookTree(t, false)) say('Cable is on. Hold T to winch in, or tap it twice.'); });
 }
 const onLogs = () => truck.wheel.some((W) => { const q = world.locate(W.c[0], W.c[2], {}); return q.s > world.bridge.s0 + 0.3 && q.s < world.bridge.s1 - 0.3; });
 function ladders() {
@@ -375,8 +375,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) sound
 // ---------- the loop ----------
 let last = 0, nearT = 0;
 function sim(dt) {
-  drive(dt); const rescue = !S.saved && Math.abs(pos.s - ROUTE.rescue) < 60, e = Math.min(dt, 0.05), n = Math.max(1, Math.ceil(e / H - 0.05));
-  for (let i = 0; i < n; i++) { truck.step(e / n); if (rescue) ned.step(e / n); }      // about 240 steps a second, and always whole ones: a remainder left for the next picture is seen as judder on fast monitors
+  drive(dt); const rescue = !S.saved && Math.abs(pos.s - ROUTE.rescue) < 60, n = Math.max(1, Math.ceil(dt / H - 0.05));
+  for (let i = 0; i < n; i++) { truck.step(dt / n); if (rescue) ned.step(dt / n); }      // about 240 steps a second, and always whole ones: a remainder left for the next picture is seen as judder on fast monitors
   world.locate(truck.p[0], truck.p[2], pos);
   if ((nearT -= dt) < 0) { nearT = 0.3; const x = S.mode === 'foot' ? foot.x : truck.p[0], z = S.mode === 'foot' ? foot.z : truck.p[2]; world.near2 = world.trunks.filter((t) => (Math.abs(t.x - x) < 26 && Math.abs(t.z - z) < 26) || (Math.abs(t.x - truck.p[0]) < 12 && Math.abs(t.z - truck.p[2]) < 12)); }
   if (S.mode === 'foot') walk(dt); if (S.job) { const j = S.job; j.t -= dt; if (Math.hypot(truck.p[0] - j.at[0], truck.p[2] - j.at[1]) > 2) { S.job = null; say('Hold still while the crew is working.', 3); } else if (j.t <= 0) { S.job = null; j.done(); } } crew.update(dt);
@@ -399,7 +399,7 @@ function frame(dt) {
   hud(dt); listen(dt); finish.material.uniforms.T.value = (finish.material.uniforms.T.value + dt) % 7; renderer.setRenderTarget(rt); renderer.render(scene, cam); S.tris = renderer.info.render.triangles; S.calls = renderer.info.render.calls; renderer.setRenderTarget(null); finish.render(renderer);
 }
 const camP = {};
-function loop(t) { requestAnimationFrame(loop); const dt = Math.min(0.1, (t - last) / 1000 || 0.016); last = t; if (S.mode === 'load' || S.stop) return; if (S.mode === 'pause' && S.still > 1) return; S.still = S.mode === 'pause' ? (S.still || 0) + 1 : 0; if (!document.hidden) adapt(dt); frame(dt); }      // paused: one picture is enough
+function loop(t) { requestAnimationFrame(loop); const dt = Math.min(0.05, (t - last) / 1000 || 0.016); last = t; if (S.mode === 'load' || S.stop) return; if (S.mode === 'pause' && S.still > 1) return; S.still = S.mode === 'pause' ? (S.still || 0) + 1 : 0; if (!document.hidden) adapt(dt); frame(dt); }      // paused: one picture is enough
 
 // ---------- menus and input ----------
 { const k = $('keys').cloneNode(true); k.removeAttribute('id'); $('pause').append(k); }      // the same list of controls in the pause menu
@@ -411,7 +411,7 @@ function begin(i) { show(null); $('view').focus(); reset(i); S.mode = 'drive'; S
 const vol = $('vol'), level = () => sound?.level(S.mute ? 0 : vol.value ** 2); vol.value = store('ct-vol') ?? 1; vol.oninput = () => { S.mute = false; level(); store('ct-vol', vol.value); }; $('hud').classList.toggle('bare', !!store('ct-bare'));
 async function startSound() { try { sound = new Sound(); await sound.start(await tapes.catch((e) => { console.warn(e.message, 'so the engine is silent'); return null; })); level(); } catch (e) { console.error(e); sound = null; say('The sound could not start. The game runs without it.', 5); } }
 addEventListener('keydown', (e) => { if (e.metaKey || e.ctrlKey || e.altKey) return; if (S.mode === 'cut' && !e.repeat) key.add(e.code);      // pressed while the screen is black: it counts when she can drive again
-  if (S.mode === 'drive' || S.mode === 'foot') { if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault(); const n = { Equal: 1, NumpadAdd: 1, Minus: -1, NumpadSubtract: -1 }[e.code]; if (n && S.mode === 'drive') { e.preventDefault(); nudge(n); } else if (!e.repeat) { key.add(e.code); tap(e.code); } if (S.lesson) for (const b of $('lText').querySelectorAll('kbd')) if (b.dataset.key.split(' ').includes(e.code)) b.classList.add('hit'); } else if (S.mode === 'pause' && !e.repeat && (e.code === 'KeyP' || e.code === 'Escape')) resume(); });
+  if (S.mode === 'drive' || S.mode === 'foot') { if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault(); const n = { Equal: 1, NumpadAdd: 1, Minus: -1, NumpadSubtract: -1 }[e.code] ?? { '+': 1, '-': -1 }[e.key]; if (n && S.mode === 'drive') { e.preventDefault(); nudge(n); } else if (!e.repeat) { key.add(e.code); tap(e.code); } if (S.lesson) for (const b of $('lText').querySelectorAll('kbd')) if (b.dataset.key.split(' ').includes(e.code)) b.classList.add('hit'); } else if (S.mode === 'pause' && !e.repeat && (e.code === 'KeyP' || e.code === 'Escape')) resume(); });
 addEventListener('beforeunload', (e) => { if (!['load', 'menu', 'end'].includes(S.mode)) e.preventDefault(); });      // Shift+W is gentle throttle, and on Windows Ctrl+W closes the tab: ask before a day is lost
 // the graphics driver has started anew (an update, sleep): what was drawn once and kept has to be drawn again
 renderer.domElement.addEventListener('webglcontextlost', () => { if (S.mode !== 'pause') pause(); });
