@@ -1,7 +1,7 @@
 /* The Camel Trophy Defender 110: materials, mud, running gear and the object the game moves about. The bodywork itself is in body.js.
  * Truck space: x left, y up from the ground, z forward from the centre of gravity. */
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'; import { rng } from './world.js'; import { SPEC } from './vehicle.js'; import { Kit, round } from './kit.js'; import { bodyKit, spot } from './body.js';
+import { rng } from './world.js'; import { SPEC } from './vehicle.js'; import { Kit, round } from './kit.js'; import { bodyKit, spot } from './body.js'; import { axle, small, Links } from './under.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI;
 
 // ---------- drawing surfaces: badges, plates, flags ----------
@@ -63,9 +63,9 @@ export const MUD_GLSL = `
 let trucks = 0;
 function mudify(m, U, wheel = false) {
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uMud: U.mud, uWet: U.wet, uFresh: U.fresh, uSeed: U.seed, uGrain: { value: grain } });
+    Object.assign(s.uniforms, { uMud: U.mud, uWet: U.wet, uFresh: U.fresh, uSeed: U.seed, uTip: U.tip, uGrain: { value: grain } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMP; varying vec3 vMN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMP = position; vMN = normal;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMP; varying vec3 vMN; uniform float uMud, uWet, uFresh, uSeed; float mudK, mudW, mudH;' + MUD_GLSL)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMP; varying vec3 vMN; uniform float uMud, uWet, uFresh, uSeed, uTip; float mudK, mudW, mudH;' + MUD_GLSL)
       .replace('#include <color_fragment>', `#include <color_fragment>
         vec3 mp = vMP, ma = abs(vMN), at; float px = length(fwidth(mp)), h = mp.y, coat, film, wetK, run = 0.;
         vec4 A = mg(mR*mp*.43+uSeed*.37, px*.43), B = mg(mp*mR*5.5+A.rga*.6, px*5.5), C = vec4(.5);
@@ -83,7 +83,7 @@ function mudify(m, U, wheel = false) {
           film = uMud*(.95*smoothstep(line+.9,line-.4,h) + .5*top + .3*tail + .4*fan)*(.6+.45*A.g+.3*B.r+run) + .8*smoothstep(line+.55,line+.05,h)*smoothstep(.14,.03,diffuseColor.r);      // rubber and black plastic never look clean
           wetK = (mix(.1,1.2,uFresh)-h)*2. + .9*smoothstep(.95+.5*uFresh,.5,near)*smoothstep(0.,.25,uFresh) + run*1.5;
           at = ma.x > max(ma.y,ma.z) ? vec3(atan(h-.2, abs(zw)+.05)*4., near*1.7, mp.x) : ma.z > ma.y ? vec3(mp.x*4., h*2., mp.z) : mp*3.;      // splashes are drawn out along their flight: away from the wheels, up the front and the back
-          if (max(abs(mp.x)-.725, max(abs(h-1.34)-.60, max(mp.z+.85*h-1.72, -2.27-mp.z))) < 0.) { coat = -9.; film = 0.; }      // none inside the cab
+          if (max(abs(mp.x)-.725, max(abs(h-1.34)-.60, max(mp.z+.85*h-1.72, -2.27-mp.z))) < 0. && !(vMN.y < -.9 && h < 1.07)) { coat = -9.; film = 0.; }      // none inside the cab, but on the floor from below
         }
         vec4 S = mg(at, px*6.); float lump = B.r*.42+B.g*.34+C.r*.24, d = clamp(.5+.55*coat+.5*(A.r-.5), 0., 1.), rise = max(S.b-1.+d*d, (B.b-1.+d*.7)*.6), thick = clamp(coat*.6+(lump-.5)*.8, 0., 1.);
         mudK = 1.-(1.-lay(S.b, d*d, px*6.))*(1.-lay(B.b, d*.7, px*5.5))*(1.-lay(C.b, d*.5, px*13.)); film = clamp(film, 0., .75);
@@ -127,15 +127,13 @@ let shared = null;
 function parts() {
   if (shared) return shared;
   const w = new Kit(); tyre(w, 'rubber', 'rim', 0, 0, 0);
-  const ax = (front) => { const k = new Kit(), o = front ? -0.19 : -0.17; k.cyl('under', 0.042, 1.24, 0, 0, 0, 'x', 14); k.add('under', new THREE.SphereGeometry(front ? 0.145 : 0.165, 18, 12), o, 0, 0); k.cyl('under', 0.075, 0.24, o, 0.02, front ? -0.17 : 0.17, 'z', 12, 0.05); k.mirror((k) => { if (front) { k.add('under', new THREE.SphereGeometry(0.0875, 16, 10), 0.545, 0, 0); k.cyl('under', 0.093, 0.07, 0.60, 0, 0, 'x', 16, 0.099); } else k.cyl('under', 0.095, 0.1, 0.56, 0, 0, 'x', 16); k.cyl('under', 0.07, 0.04, SPEC.base / 2, 0.10, 0, 'y', 16); k.tube('under', front ? [[0.42, -0.02, 0.05], [0.40, -0.05, -0.78]] : [[0.42, -0.07, -0.05], [0.40, -0.05, 0.79]], 0.028); }); if (front) { k.tube('under', [[0.60, 0.0, 0.17], [-0.60, 0.0, 0.17]], 0.016); k.tube('under', [[0.55, 0.02, -0.15], [-0.5, 0.12, -0.13]], 0.016); } return k; };
-  const spring = (() => { const C = new THREE.Curve(); C.getPoint = (t) => V(Math.cos(t * 16 * PI) * 0.062, t, Math.sin(t * 16 * PI) * 0.062); const damper = new THREE.CylinderGeometry(0.026, 0.026, 1, 10); damper.translate(0, 0.5, 0); return mergeGeometries([new THREE.TubeGeometry(C, 104, 0.0085, 5), damper]); })();
   const ladder = new Kit();                                                                        // a pierced steel plank, 1.5 x 0.4 m
   ladder.box('psp', 0.40, 0.004, 1.5, 0, 0, 0, 0); for (const x of [-0.10, 0.10]) for (const y of [-0.008, 0.008]) ladder.box('psp', 0.05, 0.014, 1.5, x, y, 0, 0.006); ladder.mirror((k) => k.box('psp', 0.006, 0.034, 1.5, 0.20, 0, 0, 0)); for (let i = 0; i < 15; i++) for (const x of [-0.155, 0, 0.155]) { const s0 = Math.abs(x) > 0.1 ? 0.002 : 0.0025; for (const s of [1, -1]) { ladder.add('dark', new THREE.CircleGeometry(0.0235, 12), x, s * (s0 + 0.0005), -0.70 + i * 0.1, -s * PI / 2); ladder.add('psp', new THREE.LatheGeometry([[0.0325, 0], [0.027, 0.0065], [0.0225, 0.004], [0.0225, 0]].map((p) => new THREE.Vector2(...p)), 12), x, s * s0, -0.70 + i * 0.1, s > 0 ? 0 : PI); } }
   const hook = new Kit(spot); hook.tube('rope', [[0.03, 0.232, -0.80], [-0.026, 0.231, -0.852], [-0.12, 0.222, -0.843], [-0.345, 0.206, -0.797], [-0.455, 0.200, -0.733]], 0.0048, 6, 0.03); hook.tube('rope', [[-0.44, 0.201, -0.742], [-0.475, 0.198, -0.722]], 0.0085, 7); hook.tube('rope', [[-0.47, 0.214, -0.722], [-0.505, 0.214, -0.708], [-0.538, 0.196, -0.700], [-0.530, 0.166, -0.700], [-0.505, 0.160, -0.705], [-0.500, 0.178, -0.708]], 0.0075, 6, 0.02);   // the free end of the winch cable, hooked to a tow pin
   // the steering wheel: a round rim, and one moulding for the pad and the two spokes, which swell into the rim at a quarter to four and lie a little deeper in the middle
   const steer = new Kit(), arm = [[0, .052], [.052, .052, .012], [.078, .030, .03], [.125, -.006, .04], [.170, .004, .03], [.197, .034], [.2035, -.020], [.196, -.062], [.176, -.103], [.158, -.127], [.146, -.088, .03], [.112, -.052, .04], [.066, -.052, .02], [.050, -.060, .012], [0, -.060]]; steer.add('dash', new THREE.TorusGeometry(0.205, 0.013, 12, 64));
   steer.sheet('dash', round([...arm, ...arm.slice(1, -1).map(([x, y, r]) => [-x, y, r]).reverse()], 0, 3), [], (x, y, d) => [x, y, 0.005 - 0.030 * Math.max(0, 1 - (x / 0.19) ** 2) - d], { d: 0.013, e: 0.005, cu: [-.15, -.10, -.05, .05, .10, .15], back: 'dash' }); steer.box('dash', 0.150, 0.096, 0.034, 0, -0.004, -0.016, 0.014); steer.cyl('dash', 0.027, 0.004, 0, -0.004, 0.002, 'z', 18, 0.024); steer.cyl('dash', 0.024, 0.10, 0, 0, -0.07, 'z', 12);
-  return (shared = { body: bodyKit(tyre), wheel: w, front: ax(true), rear: ax(false), spring, ladder, steer, hook });
+  return (shared = { body: bodyKit(tyre), wheel: w, front: axle(true), rear: axle(false), small: small(), ladder, steer, hook });
 }
 
 /** The pictures inside the cab. They are the same in every truck, so they are drawn once. */
@@ -169,7 +167,7 @@ function pictures() {
 
 const SAND = '#c39550';                                                                                    // Sandglow, as photographed in overcast light
 export function materials(team) {
-  const U = { mud: { value: 0.2 }, fresh: { value: 0 }, seed: { value: trucks++ }, wet: { value: 0.3 } }, S = (color, rough, metal = 0, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, ...o }), M = (...a) => mudify(S(...a), U);
+  const U = { mud: { value: 0.2 }, fresh: { value: 0 }, seed: { value: trucks++ }, wet: { value: 0.3 }, tip: { value: 0 } }, S = (color, rough, metal = 0, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, ...o }), M = (...a) => mudify(S(...a), U);
   const cut = (map) => M('#ffffff', 0.5, 0, { map, alphaTest: 0.5 }), heavy = (g, x, y, h, wide, t, fat) => { g.save(); g.translate(x, 0); g.scale(wide, 1); word(g, 'DEFENDER', 0, y, h, t, BOLD, .09, fat); g.restore(); };
   // lamps from the front: a pale glass rim round a silver bowl, with the bulb's cap in the middle, or behind fluted glass the maker's blue square
   const bowl = (g, x, w, h, n, square) => {
@@ -211,7 +209,8 @@ export function materials(team) {
     gauges: S('#ffffff', 0.90, 0, { map: panel, emissive: '#ffffff', emissiveIntensity: 0 }),
   };
   const shade = (m, k) => { const f = m.onBeforeCompile, c = m.customProgramCacheKey(); m.onBeforeCompile = (s) => { f(s); s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `outgoingLight *= ${k};\n#include <opaque_fragment>`); }; m.customProgramCacheKey = () => c + k; return m; };   // places little light gets to
-  shade(m.rubber, 'mix(0.2, 1.0, vUv.x)').defines.USE_UV = ''; m.rubber.color.set('#201e1c'); m.under = shade(M('#1b1714', 0.8), '0.3'); m.alloy.color.set('#8f8f86'); m.alloy.roughness = 0.55; shade(m.crew, '0.55');
+  shade(m.rubber, 'mix(0.2, 1.0, vUv.x)').defines.USE_UV = ''; m.rubber.color.set('#201e1c'); for (const k of ['under', 'link']) m[k] = shade(M('#1b1714', 0.8), 'mix(.3, .85, uTip)');      // on her side, the light gets in
+  m.alloy.color.set('#8f8f86'); m.alloy.roughness = 0.55; shade(m.crew, '0.55');
   // Inside the cab light comes only through the windows: greyer than the red ground outside, strongest on what lies flat below them, and mirrored by smooth black plastic, most of all along its upper edges. It does not fade with the weather, as an eye gets used to it: the exposure, which rises as the day darkens, is divided out. A little dust lies on everything flat.
   const cabin = (m) => { m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vIn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvIn = position;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
     varying vec3 vIn;
@@ -239,7 +238,7 @@ export class Defender {
     const b = P.body.build(m); b.position.y = -SPEC.cg; this.body.add(b); this.shell = b;
     this.wheels = [0, 1, 2, 3].map((i) => { const pivot = new THREE.Group(), w = P.wheel.build(m); const spin = new THREE.Group(); if (i & 1) w.rotation.y = PI; spin.add(w); pivot.add(spin); this.body.add(pivot); return { pivot, spin }; });
     this.axles = [P.front, P.rear].map((k) => { const g = k.build(m); this.body.add(g); return g; });
-    this.springs = [0, 1, 2, 3].map(() => { const s = new THREE.Mesh(P.spring, m.under); this.body.add(s); return s; });
+    this.links = new Links(m.link); this.near = new THREE.Group(); this.near.add(P.small.build(m, false), this.links.mesh); this.near.position.y = -SPEC.cg; this.body.add(this.near);      // near: what is left out on trucks far away
     this.ladders = [0, 1, 2, 3].map((i) => { const l = P.ladder.build(m), s = i & 1 ? 1 : -1; l.rotation.set(0, 0, PI / 2 - s * 0.07); l.position.set(...spot(s * (0.768 + (i >> 1) * 0.045), 1.62, 2.02 + (i >> 1) * 0.04)); this.body.add(l); return l; });
     this.steer = P.steer.build(m); this.steer.position.set(...spot(0.40, 0.898, 1.083)); this.steer.rotation.order = 'YXZ'; this.steer.rotation.set(-0.49, PI, 0); this.body.add(this.steer);
     this.hook = P.hook.build(m); this.body.add(this.hook);
@@ -252,7 +251,7 @@ export class Defender {
     const y0 = SPEC.R - SPEC.cg;
     t.axle.forEach((a, i) => { this.axles[i].position.set(0, y0 + a.y, a.z); this.axles[i].rotation.z = a.a; });
     this.wheels.forEach((o, i) => { const w = t.wheel[i], a = t.axle[i >> 1], s = w.side * SPEC.track / 2; o.pivot.position.set(s * Math.cos(a.a), y0 + a.y + s * Math.sin(a.a), a.z); o.pivot.rotation.set(0, w.steer || 0, a.a, 'ZYX'); o.spin.rotation.x = w.rot; });
-    this.springs.forEach((o, i) => { const a = t.axle[i >> 1], s = (i & 1 ? -1 : 1) * SPEC.base / 2, y = y0 + a.y + s * a.a + 0.11; o.position.set(s, y, a.z); o.scale.y = Math.max(0.1, 0.80 - SPEC.cg + 0.13 - y); });
+    this.links.update(t); const lies = 1 - 2 * (t.q[0] ** 2 + t.q[2] ** 2); this.U.tip.value = Math.min(1, Math.max(0, (0.8 - lies) / 0.6));
     this.dial.x = 2.36 + Math.min(150, Math.abs(t.speed || 0) * 3.6) / 140 * 4.71; this.dial.y = 2.36 + (t.rpm || 0) / 6000 * 4.71; this.steer.rotation.z = t.steer * 6; this.hook.visible = !t.lineSet; this.m.back.emissiveIntensity = t.gear < 0 ? 1.6 : 0;
   }
 }
