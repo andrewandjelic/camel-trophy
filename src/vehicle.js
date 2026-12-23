@@ -1,6 +1,6 @@
 /* A Defender 110 200Tdi as a moving thing. Pure arithmetic (no three.js), so it also runs in Node.
  *
- * Built on two earlier projects (github.com/andrewandjelic/digital-boost-compensator and /oleo-suspension):
+ * Built on two earlier projects, digital-boost-compensator and oleo-suspension (see README.md):
  *   vendor/sim.js   the Tdi engine and Bosch VE pump (265 N m at 1800, 83 kW at 4000: also the published
  *                   Discovery 200Tdi figures), the LT230 ratios and the flywheel's inertia
  *   oleo-suspension the 110's coil rates, 72 mm of bump and 148 mm of droop, bump stops, tyre rate,
