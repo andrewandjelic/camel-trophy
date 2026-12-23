@@ -33,6 +33,8 @@ export const GULLY = { half: 4.6, depth: 5.2 };
 const PX = 9.52, N = 512, ORG = [430 - 300, 1195 - 1000];                 // DEM pixel under the start of the route
 const CTRL = [[-2, -3], [6, 2], [15, 12], [29, 17], [40, 27], [54, 32], [65, 45], [80, 49], [92, 61], [103, 72], [112, 86], [119, 93]];
 
+/** How bad the trail's bog has become: 0 where it begins, 1 at its deepest, just before the way out. */
+export const mire = (s) => smooth(ROUTE.bog[0], ROUTE.bog[0] + 34, s);
 export const DS = 0.2, DD = 0.16, ND = TRIAL ? 625 : 161, HALF = (ND - 1) / 2 * DD;    // grid spacing, and its half width: 12.8 m on the trail, 50 in the clearing
 
 // what stands in the clearing. LANES: bare ground [middle, half width, from, to]; YARD: trees to winch from [s, d]
@@ -186,10 +188,10 @@ export class World {
     const bog = between(...R.bog, 4, s) * between(-43, -15, 3, d), ruts = box(...R.ruts, 5, 12, 2.6), twist = box(100, 146, 3, 26, 2), jump = box(163, 202, 1, -14, 4), wet = 1 - smooth(RIVER.half, RIVER.half + 6, Math.abs(s - R.river - 5 * noise(d / 40, 5.5) - 0.0022 * d * Math.abs(d)));
     y -= 0.6 * bog * Math.max(0, noise(s / 3, d / 3 + 5) + 0.25);      // holes that others dug: over a smooth floor she ploughs right through at full throttle, however soft it is
     // axle twisters: heaps in turn under the left and the right wheels, a wheelbase apart, so that opposite corners go up together
-    const q = s / 2.794 * Math.PI / 2, up = 0.36 * twist; y += up * (hump(d, 26.74, 0.62) * Math.sin(q) ** 2 + hump(d, 25.26, 0.62) * Math.cos(q) ** 2);
+    const mid = smooth(0, 14, Math.min(s - R.bog[0], R.bog[1] - s, d + 43, -15 - d)), q = s / 2.794 * Math.PI / 2, up = 0.36 * twist;      // mid: it gets worse towards the middle, from whichever side you come y += up * (hump(d, 26.74, 0.62) * Math.sin(q) ** 2 + hump(d, 25.26, 0.62) * Math.cos(q) ** 2);
     const c = 12 + 0.34 * noise(s / 13, 0.5), L = hump(d, c + 0.76, 0.36) + hump(d, c - 0.76, 0.36), cross = 0.5 * noise(s / 8.5, 2.2) * Math.sign(d - c); y -= ruts * 0.19 * L * (1 + cross); y += ruts * 0.06 * (hump(d, c + 1.32, 0.3) + hump(d, c - 1.32, 0.3));
     y += (1 - 0.8 * jump) * (1 - 0.6 * wet) * ((0.012 + 0.09 * bog + 0.02 * ruts) * (noise(x * 1.7, z * 1.7) + 0.7 * noise(x * 3.9, z * 3.9)) + 0.05 * noise(x / 2.3, z / 2.3)) + 0.10 * (1 - bare) * (1 - bog) * noise(x * 0.6, z * 0.6);
-    this.h[k] = y; this.bare[k] = 255 * bare; this.soft[k] = (0.02 + 0.03 * patch * bare + ruts * (0.05 + 0.07 * patch) + bog * (0.50 + 0.14 * patch)) * (1 - 0.8 * jump) * (1 - 0.8 * wet);
+    this.h[k] = y; this.bare[k] = 255 * bare; this.soft[k] = (0.02 + 0.03 * patch * bare + ruts * (0.05 + 0.07 * patch) + bog * (0.24 + 0.42 * mid + 0.08 * patch)) * (1 - 0.8 * jump) * (1 - 0.8 * wet);
     this.slick[k] = clamp(0.35 + 0.4 * ruts + 0.65 * bog - 0.2 * jump - 0.2 * wet, 0, 1); this.churn[k] = clamp(0.95 * bog + ruts * (0.35 + 0.4 * L) + bare * 0.35 * patch, 0, 1);
   }
 
@@ -200,7 +202,7 @@ export class World {
     const rut = (d, c, w) => hump(d, c, w);
     if (!TRIAL) for (let i = 0; i < this.ns; i++) {
       const s = i * DS, road = 1 - smooth(110, 165, s);
-      const ruts = between(R.ruts[0], R.ruts[1], 12, s), bog = between(R.bog[0] + 4, R.bog[1] - 4, 5, s);
+      const ruts = between(R.ruts[0], R.ruts[1], 12, s), bog = between(R.bog[0] + 4, R.bog[1] - 4, 5, s), sink = mire(s);
       const side = between(R.side[0] + 8, R.side[1] - 8, 11, s), climb = between(R.climb[0], R.climb[1] - 6, 9, s);
       const wander = 0.34 * noise(s / 13, 0.5) + 0.12 * noise(s / 4, 9.5);
       const deep = 0.05 + 0.135 * ruts + 0.12 * bog + 0.08 * climb + 0.06 * hump(s, 480, 60) + 0.05 * (1 - road) * (1 - 0.5 * side);
@@ -227,7 +229,7 @@ export class World {
         if (riverNear > 0) { const c = Math.max(0, noise(x * 0.62 + 40, z * 0.62) - 0.34); y += riverNear * c * lerp(0.35, 1.7, smooth(1.4, 4, ad)); }
         // how deep the soft mud goes
         const patch = clamp(0.5 + 0.5 * noise(s / 6, d / 3 + 11), 0, 1);
-        let D = on * calm * ((0.03 + 0.07 * patch) * (1 - road) + ruts * (0.04 + 0.06 * patch) + bog * (0.40 + 0.12 * patch) + climb * 0.03 + side * 0.02) * (1 - 0.7 * side) + 0.05 * smooth(3, 5, ad);
+        let D = on * calm * ((0.03 + 0.07 * patch) * (1 - road) + ruts * (0.04 + 0.06 * patch) + bog * (0.22 + 0.44 * sink + 0.08 * patch) + climb * 0.03 + side * 0.02) * (1 - 0.7 * side) + 0.05 * smooth(3, 5, ad);
         D *= 1 - 0.9 * smooth(0.5, 1, riverNear);
         this.h[k] = y; this.soft[k] = D;
         this.slick[k] = clamp(0.25 + 0.55 * (1 - road) + 0.3 * climb + 0.25 * bog - 0.55 * riverNear - 0.3 * side, 0, 1);

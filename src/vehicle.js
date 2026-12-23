@@ -256,9 +256,9 @@ export class Truck {
       W.contact = gap < 0; W.sink = 0; W.F.fill(0); W.wade = clamp((w.waterY(c[0], c[2]) - (c[1] - S.R)) / (2 * S.R), 0, 1.6);
       const ease = Math.min(1, dt * 50); if (!W.contact) { W.flat -= W.flat * ease; W.lean -= W.lean * ease; W.N = 0; W.ux *= 0.9; W.uy *= 0.9; W.slip = 0; W.soft = 0; W.Fx = 0; continue; }
       onGround++;
-      // soft mud carries the tyre a little for every centimetre it sinks; the firm ground beneath carries the rest
+      // soft mud carries the tyre a little for every centimetre it sinks; the firm ground beneath carries the rest. The deeper the mud, the thinner it is: past knee-deep it is soup
       const pen = -gap, inMud = Math.min(pen, soft), firm = Math.max(0, pen - soft); W.sink = inMud; W.soft = soft;
-      const Km = S.tread * lerp(40000, 25000, wet) * (0.5 + 4.2 * inMud), Nm = Km * inMud, Nf = firm * S.tyreK + 1.6e6 * Math.max(0, firm - 0.11);      // past 11 cm the rim itself comes down on the tyre
+      const thin = smooth(0.30, 0.64, soft), Km = S.tread * lerp(40000, 25000, wet) * (0.5 + 4.2 * inMud) * lerp(1, 0.3, thin), Nm = Km * inMud, Nf = firm * S.tyreK + 1.6e6 * Math.max(0, firm - 0.11);      // past 11 cm the rim itself comes down on the tyre
       { const mm = Rw < S.R - 0.03 ? 0 : Math.min(0.12, firm + 0.4 * Nm / S.tyreK); W.flat += (mm - W.flat) * ease; W.hit[0] += (nx - W.hit[0]) * ease; W.hit[1] += (ny - W.hit[1]) * ease; W.hit[2] += (nz - W.hit[2]) * ease; }
       let Nn = Math.max(0, Nm + Nf - vn * (firm > 0 ? S.tyreC + 1600 : 2600 * clamp(inMud / 0.04, 0, 1)));
       Nn = Math.min(Nn, 60000); W.N = Nn; const share = Nf / (Nm + Nf + 1);
@@ -281,8 +281,8 @@ export class Truck {
       let Fx = -K * W.ux - 600 * clamp(slipV, -0.4, 0.4), Fy = -K * W.uy - 900 * clamp(vl, -0.4, 0.4);
       const mm = Math.hypot(Fx, Fy / S.side); if (mm > lim) { Fx *= lim / mm; Fy *= lim / mm; }
       W.Fx = Fx; W.lean += (clamp(-W.uy, -0.035, 0.035) - W.lean) * ease;
-      // pushing a bow wave of mud, plus the tyre's own rolling drag
-      const push = 6000 * inMud * (1 + 3 * inMud) * lerp(1, 0.8, wet) + 0.02 * Nn, dragF = -push * Math.tanh(vf / 0.22), dragL = -9000 * inMud * Math.tanh(vl / 0.3);
+      // pushing a bow wave of mud, plus the tyre's own rolling drag. Soup has to be thrown aside, and that takes the speed out of her: half its density times the front of the tyre in it times speed squared
+      const push = 6000 * inMud * (1 + 3 * inMud) * lerp(1, 0.8, wet) + 0.02 * Nn + 110 * thin * inMud * vf * vf, dragF = -push * Math.tanh(vf / 0.22), dragL = -9000 * inMud * Math.tanh(vl / 0.3);
       const Wx = fx * (Fx + dragF) + lx * (Fy + dragL) + nx * Nn, Wy = fy * (Fx + dragF) + ly * (Fy + dragL) + ny * Nn, Wz = fz * (Fx + dragF) + lz * (Fy + dragL) + nz * Nn;
       W.F[0] = Wx; W.F[1] = Wy; W.F[2] = Wz;
       // Along the axle's own freedom (body up) the force goes to the axle; the rest reaches the body through the links.

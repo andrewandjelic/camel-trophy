@@ -1,6 +1,6 @@
 /* Everything underfoot: the deformable track, the land around it, the far escarpment, the river, the log bridge, the sky. */
 import * as THREE from 'three';
-import { clamp, lerp, smooth, noise, rng, DS, DD, ND, HALF, CHUNK, ROUTE, RIVER, TRIAL } from './world.js';
+import { clamp, lerp, smooth, noise, rng, DS, DD, ND, HALF, CHUNK, ROUTE, mire, RIVER, TRIAL } from './world.js';
 
 /** Sun this weak is behind cloud: an even light, no shadows, no flecks. Above the second figure it casts both in full. */
 export const CLOUD = [0.45, 1.2], SUNLIT = 0.36;      // SUNLIT: how much of the sun's figure in DAY (main.js) falls on things
@@ -244,12 +244,12 @@ export class Ground {
   /** Where water stands: along the bottom of the ruts, in pools with dry places between, less of it where the road is steep; and all over the bog. */
   pools() {
     const w = this.w, W = new Float32Array(w.h.length), n = w.ns, h = w.h; for (let k = 0; k < W.length; k++) W[k] = h[k] - 0.2;
-    if (TRIAL) { const [a, b] = ROUTE.bog; for (let i = Math.round((a - 4) / DS); i < (b + 4) / DS; i++) for (let j = MID - 280; j <= MID - 80; j++) { let m = 0; for (let p = -5; p <= 5; p += 2) for (let q = -4; q <= 4; q += 2) m += h[(i + p) * ND + j + q] / 30; const s = i * DS, d = (j - MID) * DD; W[i * ND + j] = Math.max(W[i * ND + j], m - 0.035 + 0.09 * noise(s / 3.1, d / 2.4) - 0.3 * Math.max(smooth(a + 4, a, s), smooth(b - 4, b, s), smooth(-18, -15, d), smooth(-40, -43, d))); } return W; }      // the bog of the clearing
+    if (TRIAL) { const [a, b] = ROUTE.bog; for (let i = Math.round((a - 4) / DS); i < (b + 4) / DS; i++) for (let j = MID - 280; j <= MID - 80; j++) { let m = 0; for (let p = -5; p <= 5; p += 2) for (let q = -4; q <= 4; q += 2) m += h[(i + p) * ND + j + q] / 30; const s = i * DS, d = (j - MID) * DD; W[i * ND + j] = Math.max(W[i * ND + j], m - 0.035 + 0.09 * noise(s / 3.1, d / 2.4) - 0.085 * (1 - smooth(0, 14, Math.min(s - a, b - s, d + 43, -15 - d))) - 0.3 * Math.max(smooth(a + 4, a, s), smooth(b - 4, b, s), smooth(-18, -15, d), smooth(-40, -43, d))); } return W; }      // the bog of the clearing
     [[AXLE, 0], [-AXLE, 0], [AXLE, 1], [-AXLE, 1]].forEach(([c, old], q) => {
       const col = (i) => (c + wander(i * DS) + old * older(i * DS)) / DD + MID, low = new Float32Array(n); for (let i = 0; i < n; i++) { const j = Math.round(col(i)); let v = 1e9; for (let b = -2; b <= 2; b++) v = Math.min(v, h[i * ND + j + b]); low[i] = v; }
       for (let i = 9; i < n - 9; i++) { let m = 0; for (let b = -9; b <= 9; b++) m += low[i + b] / 19; const s = i * DS, g = Math.abs(w.py[i + 6] - w.py[i - 6]) / (12 * DS), L = m + lerp(-0.07, 0.075, smooth(-0.35, 0.45, noise(s / 2.9, q * 7 + 0.5) + 0.35 * noise(s / 1.1, q * 5 + 40))) - 0.02 * old - 0.045 * (1 - smooth(100, 165, s)) - 0.7 * Math.max(0, g - 0.125), c0 = col(i), j0 = Math.round(c0); for (let j = j0 - 7; j <= j0 + 7; j++) W[i * ND + j] = Math.max(W[i * ND + j], L - 0.11 * smooth(1.5, 7, Math.abs(j - c0)) + 0.02 * noise(s / 0.7, j * DD / 0.5 + q * 9)); }
     });
-    for (let i = Math.round(348 / DS); i < 406 / DS; i++) for (let j = MID - 28; j <= MID + 28; j++) { let m = 0; for (let a = -5; a <= 5; a++) for (let b = -4; b <= 4; b++) m += h[(i + a) * ND + j + b] / 99; const s = i * DS, d = (j - MID) * DD; W[i * ND + j] = Math.max(W[i * ND + j], m - 0.25 * (1 - smooth(348, 358, s) * (1 - smooth(396, 406, s))) - 0.2 * smooth(3, 4.4, Math.abs(d)) + 0.05 * noise(s / 2.3, d / 1.5) - 0.035); }
+    for (let i = Math.round(348 / DS); i < 406 / DS; i++) for (let j = MID - 28; j <= MID + 28; j++) { let m = 0; for (let a = -5; a <= 5; a++) for (let b = -4; b <= 4; b++) m += h[(i + a) * ND + j + b] / 99; const s = i * DS, d = (j - MID) * DD; W[i * ND + j] = Math.max(W[i * ND + j], m - 0.25 * (1 - smooth(348, 358, s) * (1 - smooth(396, 406, s))) - 0.2 * smooth(3, 4.4, Math.abs(d)) + 0.05 * noise(s / 2.3, d / 1.5) - 0.035 - 0.085 * (1 - mire(s))); }      // the deeper it gets, the less of the clay looks out of the water
     return W;
   }
   /** One row of the textures, from what the world says now. */
