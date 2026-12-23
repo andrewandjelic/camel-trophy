@@ -218,6 +218,10 @@ function drive(dt) {
   // with no pedal pressed the driver holds it on the brake at a standstill, stays on it if she slips, and catches her when she rolls the wrong way
   const idle = !go && !stop && !S.lever && (Math.abs(T.speed) < 0.35 || S.held > 0.25 || T.speed < 0 !== back) && (!T.lineSet || !pull || T.lineSet.target.truck); S.held = idle ? S.held + dt : 0; i.hand = !on || K('Space') || S.held > 0.25 ? 1 : 0;
   if (T.stalled) { const wet = T.depth > 1.5; if (go && !wet) { S.crank += dt; if (S.crank > 1.1) { T.stalled = false; T.rpm = 700; S.crank = 0; } } else S.crank = 0; }
+  if (S.mode === 'finish' || S.mode === 'end') {                              // nobody steers her now: along the road, no faster than she came, and to a stop before the road ends
+    const a = world.at(Math.min(pos.s + 6, world.len - 0.5), 0), f = T.toBody([a.x - T.p[0], 0, a.z - T.p[2]]), left = world.len - 3.5 - pos.s, v = T.speed, want = Math.min(S.pace, Math.sqrt(Math.max(0, 2 * 3 * left)));
+    i.steer = clamp(Math.atan2(2 * 2.794 * f[0], f[0] ** 2 + f[2] ** 2) / SPEC.steer, -1, 1); i.throttle = clamp((want - v) * 0.5, 0, 0.6); i.brake = clamp((v - want) * 0.35, 0, 1); i.hand = left < 0.3 || (want < 0.3 && v < 0.3) ? 1 : 0; if (T.gear < 1 && !(T.shiftT > 0) && !i.hand) T.shift(T.low ? 2 : 1); S.held = 0;
+  }
   if (!on) return;
   // the driver's left foot and left hand
   const r = T.rpm, first = T.low && !S.lever ? 2 : 1, lug = S.lever ? Math.min(1350, 0.8 * leverRpm(S.lever)) : 1350, still = Math.abs(T.speed) < 0.5; if (T.shiftT > 0) return;
@@ -262,8 +266,13 @@ function walk(dt) {
 
 // ---------- cameras ----------
 function camera(dt) {
-  const p = V(...truck.p), y = world.height.bind(world); look.t += dt; let fov = 50;
-  if (S.mode === 'foot') { cam.position.set(foot.x, foot.y + 1.68 + Math.sin(foot.walk * 8.05) * 0.018, foot.z); cam.rotation.set(foot.pitch, foot.yaw + Math.PI, 0, 'YXZ'); fov = 64; } else if (S.mode === 'menu') {
+  const p = V(...truck.p), y = world.height.bind(world); look.t += dt; let fov = 50; const mode = S.mode === 'pause' ? S.back : S.mode;
+  if (S.mode === 'pause' && mode === 'drive') {                               // paused: the picture stays as it was until you turn it, then the camera goes round her
+    const o = S.orbit; if (!o) return; const tgt = p.clone().add(V(0, 0.45, 0)), q = V(); for (let D = o.D; ; D -= 0.3) { q.set(Math.sin(o.a) * Math.cos(o.up), Math.sin(o.up), Math.cos(o.a) * Math.cos(o.up)).multiplyScalar(D).add(tgt); if (D < 3.4 || !world.near2.some((t) => Math.hypot(t.x - q.x, t.z - q.z) < t.r + 0.3)) break; }
+    q.y = Math.max(q.y, Math.max(y(q.x, q.z), world.waterY(q.x, q.z)) + 0.3); cam.position.lerp(q, 1 - Math.exp(-dt * 10)); o.rest = cam.position.distanceTo(q) < 0.004; cam.lookAt(tgt); fov = 46;
+  } else if (S.mode === 'finish' || S.mode === 'end') {                       // over the line: from low beside the road, a little ahead of her, with the banner behind. With the sheet: she rolls away into the camp
+    const over = S.mode === 'end', a = world.at(ROUTE.finish + (over ? -1.5 : 9), over ? 3 : 3.3); cam.position.set(a.x, y(a.x, a.z) + (over ? 1.5 : 0.75), a.z); cam.lookAt(p.clone().add(V(0, 0.35, 0)).addScaledVector(V(Math.cos(heading()), 0, -Math.sin(heading())), over && innerWidth > 800 ? 1.6 : 0)); fov = 52;
+  } else if (mode === 'foot') { cam.position.set(foot.x, foot.y + 1.68 + Math.sin(foot.walk * 8.05) * 0.018, foot.z); cam.rotation.set(foot.pitch, foot.yaw + Math.PI, 0, 'YXZ'); fov = 64; } else if (S.mode === 'menu') {
     const a = S.menuT = (S.menuT || 0.5) + dt * 0.03, h = heading() + 0.55 + Math.sin(a) * 0.5; const q = p.clone().add(V(Math.sin(h) * 6.8, 0, Math.cos(h) * 6.8)); q.y = Math.max(y(q.x, q.z) + 0.75, p.y + 0.05); cam.position.copy(q); cam.lookAt(p.clone().add(V(0, 0.32, 0)).addScaledVector(V(Math.cos(h), 0, -Math.sin(h)), innerWidth > 800 ? -1.45 : 0)); fov = 40;
   } else if (S.cam === 1 || S.cam === 2) {
     const v = S.cam === 1 ? VIEW.bonnet : VIEW.cab; const o = truck.point(v); cam.position.set(o[0], o[1], o[2]); if (look.t > 3 && Math.abs(truck.speed) > 1) { look.x *= 1 - dt * 1.5; look.y *= 1 - dt * 1.5; }
@@ -291,7 +300,7 @@ function progress(dt) {
   for (const g of gates) { if (!g.down && Math.abs(g.s - pos.s) < 6) { const b2 = truck.toBody([g.x - truck.p[0], 0, g.z - truck.p[2]]); if (Math.abs(b2[0]) < 0.9 && b2[2] < 2.32 && b2[2] > -2.42) { g.down = 1e-3; g.a = Math.atan2(truck.v[0], truck.v[2]); if (S.task) S.task.pen += 10; noise('lash', 0.25, [g.x, truck.p[1], g.z]); say('Touched a pole. Ten points.', 2.5); } } if (g.down && g.down < 1) { g.down = Math.min(1, g.down + dt * 2.2); const k = g.down * g.down * 1.45; g.m.rotation.set(Math.cos(g.a) * k, 0, -Math.sin(g.a) * k); } }
   // the Dutch truck comes over
   if (!S.saved && Math.abs(pos.s - ROUTE.rescue) < 60) { if (ned.up > 0.86 && Math.hypot(...ned.om) < 0.6) { S.upT = (S.upT || 0) + dt; if (S.upT > 1.6) { S.upT = 0; cut(() => { unhook(); park(); say('They are running. The Dutch pull over and wave you through.'); }, 'Up on her wheels.'); } } else S.upT = 0; }
-  if (pos.s > ROUTE.finish && S.mode === 'drive') end();
+  if (pos.s > ROUTE.finish && S.mode === 'drive') cross();
 }
 function trouble(dt) {
   S.roll = truck.up < 0.35 ? S.roll + dt : 0; if (S.roll > 1.5 && S.roll - dt <= 1.5) say('Over on her side. Hold R and the support crew will right you.', 7); if (truck.stalled && !S.saidStall) { S.saidStall = 1; say(truck.depth > 1.5 ? 'Water in the snorkel. Winch out, or hold R for the support crew.' : 'Stalled. Hold W to restart.', 5); } if (!truck.stalled) S.saidStall = 0;
@@ -300,11 +309,15 @@ function points(t) { return Math.round(clamp(100 - Math.max(0, t.t - t.stage.par
 function finishTask() { const t = S.task, p = points(t); S.score[t.stage.id] = p; S.task = null; say(`${t.stage.name}: ${p} of 100, in ${mmss(t.t)}.`, 6); }
 const mmss = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 function brief(q) { $('bTask').textContent = q.n ? `Special task ${q.n} of 6` : q.spirit ? 'Team spirit' : 'Transit'; $('bName').textContent = q.name; $('bText').textContent = q.brief; $('brief').classList.add('on'); S.briefT = 9; }
-function end() {
-  if (S.task) finishTask(); S.mode = 'end'; const rows = STAGES.filter((q) => q.par), v = Math.round(Math.max(0, 100 - truck.damage - S.penalty)); let sum = v; const tb = $('sheet'); tb.replaceChildren();
+/** Over the line. The points are counted here and now; then she rolls on in slow motion, and the sheet comes up over that. */
+function cross() { if (truck.lineSet) unhook(); S.carry = null; sheet(); S.mode = 'finish'; S.slow = 0; S.pace = clamp(truck.speed, 1.5, 7);      // m/s
+  S.lever = 0; look.x = look.y = 0; $('hud').hidden = true; document.exitPointerLock?.(); }
+function end() { if (S.mode !== 'finish') return; S.mode = 'end'; show('end'); }
+function sheet() {
+  if (S.task) finishTask(); const rows = STAGES.filter((q) => q.par), v = Math.round(Math.max(0, 100 - truck.damage - S.penalty)); let sum = v; const tb = $('sheet'); tb.replaceChildren();
   const row = (a, b, c) => { const r = tb.insertRow(); for (const t of [a, b]) r.insertCell().textContent = t; if (c) r.className = c; }; for (const q of rows) { const p = S.score[q.id]; row(q.spirit ? 'Team spirit: righting the Dutch truck' : q.name, p ?? 'not driven'); sum += p || 0; } row('Condition of the vehicle', v); row('Total of 800', sum, 'sum'); row('Time on the track', mmss(S.clock));
   $('verdict').textContent = S.practice ? 'A practice run: it does not count towards your best.' : sum >= 700 ? 'Good enough to win. In 1993 Team USA did exactly that, here in Sabah: their only victory.' : sum >= 560 ? 'A strong run. The Trophy went to the crew that did everything well, not one thing fast.' : 'You brought her in. Most of the job is that.';
-  if (!S.practice && sum > S.best) { S.best = sum; store('ct-best', sum); } show('end');
+  if (!S.practice && sum > S.best) { S.best = sum; store('ct-best', sum); }
 }
 
 // ---------- the practice drive ----------
@@ -367,7 +380,8 @@ const noise = (name, a = 1, at = null, o = {}) => sound?.hit(name, a, { ...(at ?
 function listen(dt) {
   if (!sound) return; sound.run(S.mode !== 'pause' && !document.hidden); if (S.mode === 'pause') return;
   const T = truck, e = cam.matrixWorld.elements, l = Math.hypot(e[0], e[2]) || 1, D = S.day; Object.assign(ear, { x: cam.position.x, y: cam.position.y, z: cam.position.z, rx: e[0] / l, rz: e[2] / l, cab: S.mode === 'drive' && (S.cam === 1 || S.cam === 2), foot: S.mode === 'foot' });
-  const p = hear(T, world, ear, { rain: D.rain, gust: D.gust, hour: D.h, day: (1 - D.rain) * clamp(D.A, 0.4, 1) }, S.crank > 0 ? 1 : 0); if (S.mode === 'end') { Object.assign(p, { on: 0, v: 0, prop: 0, tq: 0, jolt: 0, scrape: 0, winch: 0 }); for (const w of p.w) w.om = w.vf = w.slip = 0; } sound.update(p);
+  const p = hear(T, world, ear, { rain: D.rain, gust: D.gust, hour: D.h, day: (1 - D.rain) * clamp(D.A, 0.4, 1) }, S.crank > 0 ? 1 : 0); if (S.mode === 'finish' || S.mode === 'end') { const k = lerp(0.55, 1, (SLOW() - 0.25) / 0.75); p.rpm *= k; p.v *= k; p.prop *= k; for (const w of p.w) { w.om *= k; w.vf *= k; w.slip *= k; } }      // slowed down, everything sounds deeper
+  sound.update(p);
   for (const [k, a, x, y, z] of T.hits) noise(k, a, T.point([x, y, z]), { x, y, z }); T.hits.length = 0;
   if (D.rain > 0.6 && (S.bolt = (S.bolt ?? 6) - dt) < 0) { S.bolt = 14 + 34 * Math.random(); noise('thunder', 0.2 + 0.8 * Math.random() ** 2, null, { g: 1, pan: Math.random() * 1.4 - 0.7 }); }
   const j = S.job, n = j ? Math.ceil(j.t / 0.95) : 0; if (j && n !== j.n) { j.n = n; if (j.text === 'Digging') noise('dig', 0.6 + 0.4 * Math.random()); else if (/poles/.test(j.text) && n % 2) noise('lash', 0.35); }
@@ -392,36 +406,46 @@ function shade() {
   const T = truck, f = V(...T.p), X = V(0, 1, 0).cross(sunDir).normalize(), Y = sunDir.clone().cross(X), tx = 2 * SHADE / MAP; if (S.mode === 'foot' || cam.position.distanceTo(f) < 16) { const y = f.y; cam.getWorldDirection(f).setY(0).normalize().multiplyScalar(SHADE * 0.62).add(cam.position); f.y = y; }
   const x = Math.round(f.dot(X) / tx) * tx, y = Math.round(f.dot(Y) / tx) * tx; sun.target.position.set(0, 0, 0).addScaledVector(X, x).addScaledVector(Y, y).addScaledVector(sunDir, f.dot(sunDir)); sun.position.copy(sun.target.position).addScaledVector(sunDir, 60); return { X, Y, x, y, R: SHADE };
 }
+/** How fast time runs past the finish line: down to a quarter within half a second, and back to normal once the sheet is up. */
+const SLOW = () => lerp(1, 0.25, smooth(0, 0.5, S.slow) * (1 - smooth(5, 6.5, S.slow)));
 function frame(dt) {
-  const play = S.mode !== 'pause' && S.mode !== 'end' && S.mode !== 'load'; if (play && S.mode !== 'menu') sim(dt); weather(dt); model.update(truck, world.wet); if (!S.saved) nedModel.update(ned, world.wet); else if (nedModel.at !== S.saved) { nedModel.update(ned, world.wet); }
+  const real = dt; if (S.mode === 'finish' || S.mode === 'end') { S.slow += dt; dt *= SLOW(); if (S.slow > 5 && S.mode === 'finish') end(); } else if (S.mode === 'pause') dt = 0;
+  const play = S.mode !== 'pause' && S.mode !== 'load'; if (play && S.mode !== 'menu') sim(dt); weather(dt); model.update(truck, world.wet); if (!S.saved) nedModel.update(ned, world.wet); else if (nedModel.at !== S.saved) { nedModel.update(ned, world.wet); }
   const T = truck, night = S.lights || (S.day.A < 0.75 || S.day.rain > 0.5 ? 1 : 0); model.lights(night, T.input.brake > 0.05); const dirt = smooth(0.3, 0.9, T.mud); beam.intensity = (night ? (night > 1 ? 420 : 200) : 0) * (1 - 0.55 * dirt); beam.color.setRGB(1, lerp(0.81, 0.62, dirt), lerp(0.54, 0.30, dirt)); const bp = T.point([0, 0.95 - SPEC.cg, 2.0]), bt = T.point([0, 0.2 - SPEC.cg, 16]); beam.position.set(...bp); beam.target.position.set(...bt);
-  camera(dt); world.locate(cam.position.x, cam.position.z, camP); const cs = camP.far ? pos.s : camP.s; ground.U.uTruck.value[0].set(T.p[0], T.p[2], T.R[2], T.R[8]); ground.U.uTruck.value[1].set(ned.p[0], ned.p[2], ned.R[2], ned.R[8]); const sight = 1.8 / S.day.d; ground.update(cs, dt, cam.position, sight); ground.strew(cam.position, cs, T); jungle.update(cam, cs, dt, S.day.gust, T.p, shade(), sight);      // sight: past it, the haze leaves 4 parts in 100
+  camera(real); world.locate(cam.position.x, cam.position.z, camP); const cs = camP.far ? pos.s : camP.s; ground.U.uTruck.value[0].set(T.p[0], T.p[2], T.R[2], T.R[8]); ground.U.uTruck.value[1].set(ned.p[0], ned.p[2], ned.R[2], ned.R[8]); const sight = 1.8 / S.day.d; ground.update(cs, dt, cam.position, sight); ground.strew(cam.position, cs, T); jungle.update(cam, cs, dt, S.day.gust, T.p, shade(), sight);      // sight: past it, the haze leaves 4 parts in 100
   for (const c of convoy) c.root.visible = Math.abs(c.s - cs) < 130; nedModel.root.visible = Math.abs(ROUTE.rescue - cs) < 130;
   if (play && S.mode !== 'menu') { fx.truck(T, dt, world.wet); cables(); crew.draw(); } fx.update(play ? dt : 0, cam, world.wet, S.day.rain, scene.fog);
-  hud(dt); listen(dt); finish.material.uniforms.T.value = (finish.material.uniforms.T.value + dt) % 7; renderer.setRenderTarget(rt); renderer.render(scene, cam); S.tris = renderer.info.render.triangles; S.calls = renderer.info.render.calls; renderer.setRenderTarget(null); finish.render(renderer);
+  hud(real); listen(real); finish.material.uniforms.T.value = (finish.material.uniforms.T.value + dt) % 7; renderer.setRenderTarget(rt); renderer.render(scene, cam); S.tris = renderer.info.render.triangles; S.calls = renderer.info.render.calls; renderer.setRenderTarget(null); finish.render(renderer);
 }
 const camP = {};
-function loop(t) { requestAnimationFrame(loop); const dt = Math.min(0.05, (t - last) / 1000 || 0.016); last = t; if (S.mode === 'load' || S.stop) return; if (S.mode === 'pause' && S.still > 1) return; S.still = S.mode === 'pause' ? (S.still || 0) + 1 : 0; if (!document.hidden) adapt(dt); frame(dt); }      // paused: one picture is enough
+function loop(t) { requestAnimationFrame(loop); const dt = Math.min(0.05, (t - last) / 1000 || 0.016); last = t; if (S.mode === 'load' || S.stop) return; if (S.mode === 'pause' && S.still > 1 && (!S.orbit || S.orbit.rest)) return; S.still = S.mode === 'pause' ? (S.still || 0) + 1 : 0; if (!document.hidden) adapt(dt); frame(dt); }      // paused: one picture is enough, until the camera is turned
 
 // ---------- menus and input ----------
 { const k = $('keys').cloneNode(true); k.removeAttribute('id'); $('pause').append(k); }      // the same list of controls in the pause menu
 function show(id) { if (id) document.exitPointerLock?.(); for (const n of ['menu', 'pause', 'end', 'load']) $(n).hidden = n !== id; $('hud').hidden = !!id; const b = id && $(id).querySelector('.main'); b?.focus({ preventScroll: true }); }
-function pause() { if (S.mode === 'pause') return resume(); if (S.mode !== 'drive' && S.mode !== 'foot') return; S.back = S.mode; S.mode = 'pause'; show('pause'); }
-function resume() { if (S.mode !== 'pause') return; S.mode = S.back; show(null); $('view').focus(); }
+function pause() { if (S.mode === 'pause') return resume(); if (S.mode !== 'drive' && S.mode !== 'foot') return; S.back = S.mode; S.mode = 'pause'; S.orbit = null; show('pause'); }
+function resume() { if (S.mode !== 'pause') return; S.mode = S.back; if (S.orbit) S.snap = 1; S.orbit = null; $('pause').classList.remove('aside'); show(null); $('view').focus(); }
 function menu() { S.mode = 'menu'; S.practice = false; reset(0); $('best').textContent = S.best ? `Your best day: ${S.best} of 800` : ''; const done = S.best || store('ct-learned'); $('go').classList.toggle('main', !!done); $('learn').classList.toggle('main', !done); show('menu'); }      // new here: the practice drive first
 function begin(i) { show(null); $('view').focus(); reset(i); S.mode = 'drive'; S.snap = 1; if (!sound) startSound(); }
 const vol = $('vol'), level = () => sound?.level(S.mute ? 0 : vol.value ** 2); vol.value = store('ct-vol') ?? 1; vol.oninput = () => { S.mute = false; level(); store('ct-vol', vol.value); }; $('hud').classList.toggle('bare', !!store('ct-bare'));
 async function startSound() { try { sound = new Sound(); await sound.start(await tapes.catch((e) => { console.warn(e.message, 'so the engine is silent'); return null; })); level(); } catch (e) { console.error(e); sound = null; say('The sound could not start. The game runs without it.', 5); } }
 addEventListener('keydown', (e) => { if (e.metaKey || e.ctrlKey || e.altKey) return; if (S.mode === 'cut' && !e.repeat) key.add(e.code);      // pressed while the screen is black: it counts when she can drive again
   if (S.mode === 'drive' || S.mode === 'foot') { if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault(); const n = { Equal: 1, NumpadAdd: 1, Minus: -1, NumpadSubtract: -1 }[e.code] ?? { '+': 1, '-': -1 }[e.key]; if (n && S.mode === 'drive') { e.preventDefault(); nudge(n); } else if (!e.repeat) { key.add(e.code); tap(e.code); } if (S.lesson) for (const b of $('lText').querySelectorAll('kbd')) if (b.dataset.key.split(' ').includes(e.code)) b.classList.add('hit'); } else if (S.mode === 'pause' && !e.repeat && (e.code === 'KeyP' || e.code === 'Escape')) resume(); });
-addEventListener('beforeunload', (e) => { if (!['load', 'menu', 'end'].includes(S.mode)) e.preventDefault(); });      // Shift+W is gentle throttle, and on Windows Ctrl+W closes the tab: ask before a day is lost
+addEventListener('keydown', (e) => { if (S.mode === 'finish' && S.slow > 0.6 && !e.repeat && ['Enter', 'Space', 'Escape'].includes(e.code)) { e.preventDefault(); end(); } });      // straight to the sheet
+addEventListener('beforeunload', (e) => { if (!['load', 'menu', 'finish', 'end'].includes(S.mode)) e.preventDefault(); });      // Shift+W is gentle throttle, and on Windows Ctrl+W closes the tab: ask before a day is lost
 // the graphics driver has started anew (an update, sleep): what was drawn once and kept has to be drawn again
 renderer.domElement.addEventListener('webglcontextlost', () => { if (S.mode !== 'pause') pause(); });
 renderer.domElement.addEventListener('webglcontextrestored', () => { if (!window.ready) return location.reload(); ground.refresh(); jungle.again(renderer); capture(); S.still = 0; });
 addEventListener('keyup', (e) => key.delete(e.code)); addEventListener('blur', () => { key.clear(); pause(); });
-const turn = (dx, dy) => { if (S.mode === 'foot') { foot.yaw -= dx * 0.0024; foot.pitch = clamp(foot.pitch - dy * 0.0024, -1.35, 1.2); } else if (S.mode === 'drive') { look.t = 0; if (S.cam === 0) { look.x -= dx * 0.004; look.y = clamp(look.y + dy * 0.003, -0.36, 1.06); } else { look.x = clamp(look.x - dx * 0.0026, -2.6, 2.6); look.y = clamp(look.y - dy * 0.0026, -0.9, 0.7); } } };
+/** Paused, the camera goes round the truck from where it is. From inside the cab it starts behind her. */
+const orbit = () => { S.still = 0; if (S.orbit || S.back !== 'drive') return S.orbit; const v = cam.position.clone().sub(V(...truck.p)).sub(V(0, 0.45, 0)), D = v.length(), out = D > 3; return S.orbit = { a: out ? Math.atan2(v.x, v.z) : heading() + Math.PI, up: out ? Math.asin(v.y / D) : 0.25, D: out ? clamp(D, 3.4, 16) : 6.5 }; };
+const turn = (dx, dy) => { if (S.mode === 'pause') { const o = orbit(); if (o) { o.rest = false; o.a -= dx * 0.005; o.up = clamp(o.up + dy * 0.004, -0.15, 1.5); } } if (S.mode === 'foot' || (S.mode === 'pause' && S.back === 'foot')) { foot.yaw -= dx * 0.0024; foot.pitch = clamp(foot.pitch - dy * 0.0024, -1.35, 1.2); } else if (S.mode === 'drive') { look.t = 0; if (S.cam === 0) { look.x -= dx * 0.004; look.y = clamp(look.y + dy * 0.003, -0.36, 1.06); } else { look.x = clamp(look.x - dx * 0.0026, -2.6, 2.6); look.y = clamp(look.y - dy * 0.0026, -0.9, 0.7); } } };
 $('view').addEventListener('pointerdown', () => { if (S.mode === 'drive' || S.mode === 'foot') $('view').requestPointerLock?.()?.catch?.(() => {}); });
-addEventListener('pointermove', (e) => { if (document.pointerLockElement || e.buttons & 1) turn(e.movementX, e.movementY); });
+// a drag counts while paused if it began on the picture or on the empty part of the menu, not on a button or the slider; the menu makes room as long as it lasts
+let held = false; const aside = (on) => $('pause').classList.toggle('aside', on);
+addEventListener('pointerdown', (e) => { held = e.target === $('view') || e.target === $('pause'); if (held && S.mode === 'pause') { e.preventDefault(); aside(true); } }); for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, () => aside(false));
+$('view').addEventListener('wheel', (e) => { if (S.mode !== 'pause') return; const o = orbit(); if (o) { o.rest = false; o.D = clamp(o.D * Math.exp(clamp(e.deltaY, -100, 100) * 0.0015), 3.4, 16); } }, { passive: true });
+addEventListener('pointermove', (e) => { if (document.pointerLockElement || (e.buttons & 1 && (S.mode !== 'pause' || held))) turn(e.movementX, e.movementY); });
 const padWas = {}; setInterval(() => { const p = navigator.getGamepads?.()[0]; if (!p) return; const M = { 0: 'KeyE', 1: 'KeyF', 2: 'KeyB', 3: 'KeyC', 8: 'KeyQ', 9: 'KeyP', 12: 'KeyL', 13: 'KeyK', 14: 'KeyH' }; for (const b in M) { const d = p.buttons[b]?.pressed; if (d && !padWas[b] && (S.mode === 'drive' || S.mode === 'foot')) tap(M[b]); padWas[b] = d; } if (Math.abs(p.axes[2]) > 0.12 || Math.abs(p.axes[3]) > 0.12) turn(p.axes[2] * 9, p.axes[3] * 6); }, 16);
 $('go').onclick = () => begin(0); $('learn').onclick = () => learn(); $('resume').onclick = resume; $('restart').onclick = () => S.lesson ? learn(S.lesson.i) : begin(STAGES.findIndex((q) => q.id === STAGES[S.stage].id)); $('quit').onclick = menu; $('again').onclick = () => begin(0); $('home').onclick = menu;
 for (const q of STAGES.slice(1)) { const o = document.createElement('option'); o.value = q.id; o.textContent = q.name; $('pick').append(o); } $('try').onclick = () => begin(STAGES.findIndex((q) => q.id === $('pick').value));
@@ -444,7 +468,8 @@ function furniture() {                                                        //
   const pole = new THREE.CylinderGeometry(0.018, 0.024, 2.1, 8); pole.translate(0, 1.0, 0); const band = new THREE.CylinderGeometry(0.026, 0.026, 0.5, 8); band.translate(0, 1.7, 0);
   for (const [s, c] of GATES) for (const e of [GW, -GW]) { const a = world.at(s, c + e), m = new THREE.Group(); m.add(new THREE.Mesh(pole, cane), new THREE.Mesh(band, tape)); m.children.forEach((q) => { q.castShadow = true; }); m.position.set(a.x, world.height(a.x, a.z), a.z); scene.add(m); gates.push({ s, x: a.x, z: a.z, m, down: 0 }); }
   const cloth = (txt) => new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.85, map: canvas(2048, 256, (g, w, h) => { g.fillStyle = '#e3a51a'; g.fillRect(0, 0, w, h); g.save(); g.translate(40, 18); g.scale(1, 1); badge(g, 380, 220); g.restore(); g.fillStyle = '#17224a'; g.font = `800 ${h * 0.46}px "Rockwell","Superclarendon",Georgia,serif`; g.textBaseline = 'middle'; g.fillText(txt, 480, h * 0.54, w - 540); }) });
-  for (const [s, t] of [[72, 'SABAH  MALAYSIA  1993'], [1317, 'LOST WORLD CAMP']]) { const l = world.at(s, 5.0), r = world.at(s, -5.0), yl = world.height(l.x, l.z), yr = world.height(r.x, r.z), big = new THREE.CylinderGeometry(0.045, 0.06, 6.2, 8); big.translate(0, 2.7, 0); for (const [p, y] of [[l, yl], [r, yr]]) { const m = new THREE.Mesh(big, cane); m.position.set(p.x, y, p.z); m.castShadow = true; scene.add(m); } const g = new THREE.PlaneGeometry(10, 1.15, 40, 4), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const u = P.getX(i) / 10 + 0.5; P.setY(i, P.getY(i) - 0.28 * 4 * u * (1 - u)); P.setZ(i, 0.05 * Math.sin(u * 19) * Math.sin(u * Math.PI)); } g.computeVertexNormals(); const m = new THREE.Mesh(g, cloth(t)); shiny.push(m.material); m.position.set((l.x + r.x) / 2, (yl + yr) / 2 + 4.9, (l.z + r.z) / 2); m.rotation.y = l.yaw + Math.PI; m.castShadow = true; scene.add(m); }
+  for (const [s, t] of [[72, 'SABAH  MALAYSIA  1993'], [1317, 'LOST WORLD CAMP']]) { const l = world.at(s, 5.0), r = world.at(s, -5.0), yl = world.height(l.x, l.z), yr = world.height(r.x, r.z), big = new THREE.CylinderGeometry(0.045, 0.06, 6.2, 8); big.translate(0, 2.7, 0); for (const [p, y] of [[l, yl], [r, yr]]) { const m = new THREE.Mesh(big, cane); m.position.set(p.x, y, p.z); m.castShadow = true; scene.add(m); } const g = new THREE.PlaneGeometry(10, 1.15, 40, 4), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const u = P.getX(i) / 10 + 0.5; P.setY(i, P.getY(i) - 0.28 * 4 * u * (1 - u)); P.setZ(i, 0.05 * Math.sin(u * 19) * Math.sin(u * Math.PI)); } g.computeVertexNormals(); const m = new THREE.Mesh(g, cloth(t)); shiny.push(m.material); m.position.set((l.x + r.x) / 2, (yl + yr) / 2 + 4.9, (l.z + r.z) / 2); m.rotation.y = l.yaw + Math.PI; m.castShadow = true; scene.add(m);
+    const G = g.clone(), U = G.attributes.uv; for (let i = 0; i < U.count; i++) U.setX(i, 1 - U.getX(i)); const n = new THREE.Mesh(G, m.material.clone()); m.material.side = THREE.FrontSide; n.material.side = THREE.BackSide; shiny.push(n.material); n.position.copy(m.position); n.rotation.copy(m.rotation); scene.add(n); }      // the back, so that it does not read backwards
 }
 /** For testing: drive the clock by hand and jump about. */
 window.G = { S, scene, cam, renderer, begin, sim, get world() { return world; }, get truck() { return truck; }, get model() { return model; }, get ned() { return ned; }, get sound() { return sound; }, ground: () => ground, jungle: () => jungle, fx: () => fx, crew: () => crew, key, tap, foot, pos, look, weather, run(secs, dt = 1 / 60) { S.stop = true; for (let t = 0; t < secs; t += dt) sim(dt); frame(dt); S.stop = false; }, draw() { frame(1 / 60); } };
