@@ -137,6 +137,9 @@ The last climb with the test driver (22 December 2026): 110 up in 15 of 17 runs,
 - **The bog** gets deeper and thinner for its first 34 m (`mire()` in `world.js`). Speed takes her further in, never through: 8 km/h to about metre 362, 40 to 378, 80 to 395. Only the hidden vehicles cross it.
 - **Sand ladders** are planks with two ends (`lay`, `rung`, `press` in `world.js`). The tyre finds the edge before its hub is over it, bites there, and her weight presses that end down. Before, a sunk wheel got
   nothing from a ladder until its hub had passed the edge.
+- **Ladders get dirty and never get lost.** `truck.caked` is the mud on them: it grows while they lie on the ground, fast when a wheel stands on one, and stays for the day (`caked()` in `defender.js`; those
+  that hang low, on the Wildcat and the tank, also catch what flies up). Lying more than `FETCH` = 30 m away, they come back with the support crew for a minute and a half: he used to plan the whole walk back, and
+  the picture stood still for up to 50 s. If the support crew steps in while he carries some, all four are back on the rack.
 - **The river** pushes at 1.4 m/s, sideways more than from the front, and he says so. Faster than walking pace a bow wave comes over the bonnet: at 18 km/h she coughs, at 23 she drowns (`bow()`).
 - **The gates** stand where a truck can go, 65 cm wider than she is on either side, on ruts shallow enough to steer out of.
 - **Behind the finish** there are 84 m of road, because she may cross the line at 70 km/h. `sow()` in `jungle.js` draws the trees of that last part from a random row of their own: otherwise every tree of the day would move.
@@ -151,6 +154,7 @@ The last climb with the test driver (22 December 2026): 110 up in 15 of 17 runs,
 
 - `dents.js`: every truck carries a coarse picture of itself in three dimensions, 6 cm a cell; a blow pushes the metal there, rubbing takes the paint off, and the shaders look it up. Any number of blows costs the same.
 - `loose.js`: whatever is made with `Kit.piece({ what, mass, hold, weak })` can come off: `hold` in g, `weak` is how deep a dent beside it breaks it off. It falls, rolls, floats and stays until the next start.
+  Whatever sits on a part that can come off belongs inside the same `piece`, or it stays behind in the air. The places of the turret's parts (`p.c`) turn with the turret, so what has fallen keeps its own copy.
 - 11 km/h into a tree costs nothing, 25 km/h five to seven things, a roll about twenty. The numbers are ASSUMED, the folds are after photographs of rolled Land Rovers.
 
 ### 3.3g Two hidden vehicles
@@ -159,7 +163,7 @@ The old code of ten keys on the start menu (up, up, down, down, left, right, lef
 
 - **Bowler Wildcat** (`wildcat.js`): her own body, a V8 put together in `voices/motor.js`, long travel, and more grip in mud on purpose: the owner wants her to be fun. A hand holds her level in the air (`fly`), which nothing real does.
 - **FV107 Scimitar** (`scimitar.js`, `tracks.js`, `gun.js`, `voices/armour.js`): ten road wheels on torsion bars, belts, steering by the difference of the belts, a turret that follows the view, a gun (`F`, mouse button) that makes craters. It never fires
-  at people or while somebody is outside. ASSUMED: the winch, how fast the turret turns, inertia, every sound.
+  at people or while somebody is outside. She sinks in much less than a car, but her tracks carry the mud up, so she collects three times what the sinking says. ASSUMED: that, the winch, how fast the turret turns, inertia, every sound.
 
 ### 3.3h Gamepads and the Steam Deck
 
