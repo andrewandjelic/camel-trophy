@@ -50,11 +50,11 @@ const LEAD = [0.108, 0.67 - SPEC.cg, 2.21], SNORKEL = [0.75, 1.80 - SPEC.cg, 0.6
 // the truck as something solid for another one, or for somebody on foot: [half width, lowest and highest above the ground at rest, rear, front]
 const BOXES = [[0.92, 0.50, 1.18, -2.45, 2.25], [0.80, 1.18, 2.20, -2.36, 0.48], [0.80, 0.24, 0.50, -1.62, 1.55], [0.42, 0.74, 1.56, -2.66, -2.36]].map(([x, a, b, c, d]) => [x, a - SPEC.cg, b - SPEC.cg, c, d]);     // body and bonnet, cab, axles, spare wheel
 /** The three trucks one can drive. A shape measured on the 110 is carried over to the others by bend(z): the front end moves with the front axle, the rear end with the rear one, and what is lost goes out of the middle.
- * T: pairs of distances behind the front axle, on the 110 and on this one. fore: how far the front end moves. door: his side of the front door, how far out its hinge is, lowest and highest point, how much wider its gaps are cut than on the 110. seat: how much lower and further back the seats are. rack: height and middle of the sand ladders. */
+ * T: pairs of distances behind the front axle, on the 110 and on this one. fore: how far the front end moves. door: his side of the front door, how far out its hinge is, lowest and highest point, how much wider its gaps are cut than on the 110. chin: how far the lower edge of the front bumper is cut back, so that a longer nose climbs the same ledges. seat: how much lower and further back the seats are. rack: height and middle of the sand ladders. */
 const line = (T) => (x) => { let i = 1; while (i < T.length - 1 && x > T[i][0]) i++; const a = T[i - 1], b = T[i]; return a[1] + (x - a[0]) * (b[1] - a[1]) / (b[0] - a[0]); };
 const kind = (o, T, w = 0, up = 0) => {
-  const S = { ...SPEC, ...o }, W = line(T); S.fore = S.zF - SPEC.zF; S.wheelbase = S.zF - S.zR; S.bend = (z) => S.zF - W(SPEC.zF - z); const out = (x) => (Math.abs(x) > 0.7 ? x + Math.sign(x) * w : x), hi = (y) => (y > 1.85 ? y + up : y);
-  S.hull = HULL.map(([x, y, z, k]) => [y > 1.85 ? x : out(x), hi(y), S.bend(z), k]); S.beams = BEAMS.map(([a, b, y, z, r, k]) => [a, b, y, k === undefined ? S.bend(z) : z, r, k]);
+  const S = { ...SPEC, ...o }, W = line(T); S.fore = S.zF - SPEC.zF; S.wheelbase = S.zF - S.zR; S.bend = (z) => S.zF - W(SPEC.zF - z); const out = (x) => (Math.abs(x) > 0.7 ? x + Math.sign(x) * w : x), hi = (y) => (y > 1.85 ? y + up : y), Z = (y, z) => S.bend(z) - (y < 0.7 && z > 1.9 ? S.chin || 0 : 0);
+  S.hull = HULL.map(([x, y, z, k]) => [y > 1.85 ? x : out(x), hi(y), Z(y, z), k]); S.beams = BEAMS.map(([a, b, y, z, r, k]) => [a, b, y, k === undefined ? Z(y, z) : z, r, k]);
   S.lead = [LEAD[0], LEAD[1], S.bend(LEAD[2])]; S.snorkel = [SNORKEL[0], SNORKEL[1], S.bend(SNORKEL[2])]; S.boxes = BOXES.map(([x, a, b, c, d], i) => [i < 2 ? x + w : x, a, i === 1 ? b + up : b, S.bend(c), S.bend(d)]); return S;
 };
 export const KINDS = {
@@ -62,7 +62,7 @@ export const KINDS = {
   // the 90: published wheelbase 2.36 m and length 3.883 m; the weight, its spread and the springs are ASSUMED: a tonne and three quarters of truck with less of a load, its axles a little nearer to each other in what they carry
   90: kind({ kind: '90', name: 'Defender 90', mass: 2050, axleMass: 215, I: SPEC.I.map((q, i) => q * [0.81, 0.62, 0.62][i]), Iroll: 980, zF: 1.20, zR: -1.16, coil: [28000, 33000], roll: [24000, 19000], door: [0.806, 0.637, 1.770], rack: [2.055, 1.93] }, [[0, 0], [1.48, 1.48], [2.01, 1.576], [2.96, 2.526], [3.70, 2.984], [4.70, 3.984]]),
   // the Discovery: published wheelbase 2.54 m, track as the 110's, high range 1.22; a softer ride. Weight and spread ASSUMED
-  disco: kind({ kind: 'disco', name: 'Discovery', mass: 2360, axleMass: 215, I: SPEC.I.map((q, i) => q * [0.94, 0.84, 0.84][i]), Iroll: 1130, zF: 1.30, zR: -1.24, coil: [28500, 35000], roll: [30000, 20000], high: 1.22, seat: 0.07, door: [0.872, 0.508, 1.787, 0.012], rack: [2.105, 2.02] }, [[-1.5, -1.6], [-0.5, -0.6], [0, 0], [1.48, 1.48], [2.01, 1.756], [3.50, 3.246], [3.70, 3.40], [4.70, 4.40]], 0.05, 0.05),
+  disco: kind({ kind: 'disco', name: 'Discovery', mass: 2360, axleMass: 215, I: SPEC.I.map((q, i) => q * [0.94, 0.84, 0.84][i]), Iroll: 1130, zF: 1.30, zR: -1.24, coil: [28500, 35000], roll: [30000, 20000], high: 1.22, chin: 0.10, seat: 0.07, door: [0.872, 0.508, 1.787, 0.012], rack: [2.105, 2.02] }, [[-1.5, -1.6], [-0.5, -0.6], [0, 0], [1.48, 1.48], [2.01, 1.756], [3.50, 3.246], [3.70, 3.40], [4.70, 4.40]], 0.05, 0.05),
 };
 const v3 = () => new Float64Array(3);
 /** How far a point (body axes) would have to go to be out of the truck: to the left, right, up, down, front, back. No way out leads from one box into the next. Null if it is outside. */

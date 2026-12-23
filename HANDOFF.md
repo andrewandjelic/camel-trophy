@@ -107,6 +107,9 @@ truck from the menu (`ct-truck` in localStorage), `KIND=disco node tools/browser
 `node tools/browser/vehicles.mjs <port>` drives all three and puts the co-driver to work on each. Weight and springs of the 90 and the Discovery
 are ASSUMED. The Dutch truck stays a 110, so the rescue is the same for every truck. The French trucks in the convoy are Discoverys.
 
+The last climb with the test driver (22 December 2026): 110 up in 15 of 17 runs, 90 in 7 of 7, Discovery in 13 of 18. Most failures are the ledge at
+1175.5 m, where the bumper digs in. `chin` in `KINDS` is how far the Discovery's bumper is cut back for it.
+
 ### 3.4 Sound (`mud-and-water-sound`)
 
 Outside, the levels are within 3 dB of today's sounds. In the cab, mud is 6 to 10 dB quieter, so compare from outside first. Which ones are
