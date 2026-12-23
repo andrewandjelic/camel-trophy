@@ -72,7 +72,7 @@ numbers are decisions already thought through against the code, not yet tried.
   5.6 s). The 6 to 8 cm at the edge of a tyre in the other cases last two or three frames and cannot be seen. Run every case afterwards, a few at
   a time; without a name it runs all.
 - `node tools/browser/crew/film.mjs lay "at(2,330,0)" "G.tap('KeyB')" 12 1.0 side` makes a sheet of pictures. Look at one.
-- Ladder jobs now take 12 to 13 s instead of 5 to 6. Run `learn.mjs` again, and see if that is still fun.
+- Ladder jobs now take 12 to 13 s instead of 5 to 6. All 14 lessons still pass. Play it, and see if that is still fun.
 - Not done: the convoy crew lashing the poles at the bridge, and what the driver does on foot. Both only show the bar.
 
 ### 3.2 A detailed underside (`truck-underside`)
