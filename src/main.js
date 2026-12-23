@@ -86,7 +86,7 @@ const sunDir = V(0, 1, 0);
 
 // ---------- game state ----------
 let world, truck, model, ground, jungle, fx, ned, nedModel, sound = null, tapes, pmrem, envRT = null, envS = -1e9, soft0, churn0;
-const S = { mode: 'load', cam: 0, stage: 0, clock: 0, best: 0, lever: 0 }, pos = { s: 0, d: 0 }, foot = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, walk: 0 }, look = { x: 0, y: 0, t: 9 }, camYaw = { v: 0 }, gates = [], convoy = [];
+const S = { mode: 'load', cam: 0, stage: 0, clock: 0, best: 0, lever: 0, wind: { run: 0, hand: 0, last: 0, t: 0, off: false } }, pos = { s: 0, d: 0 }, foot = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, walk: 0 }, look = { x: 0, y: 0, t: 9 }, camYaw = { v: 0 }, gates = [], convoy = [];
 resize();
 const key = new Set(), I = { throttle: 0, brake: 0, steer: 0 };
 
@@ -165,7 +165,7 @@ function job(text, secs, done) { S.job = { text, t: secs, all: secs, done, at: [
 /** A door of the truck, 1 = the driver's: the latch, then the slam. */
 const slam = (side) => { const at = body(truck, side * 0.85, 1.1, 0.1); noise('latch', 0.7, at); setTimeout(() => noise('door', 0.8, at), 650); };
 function getIn() { S.mode = 'drive'; camYaw.v = heading(); look.x = look.y = 0; truck.input.hand = 1; S.held = 0; slam(1); }
-function getOut() { if (Math.abs(truck.speed) > 0.4) return say('Stop first.', 2); const p = body(truck, 1.35, 1, 0.1); S.mode = 'foot'; foot.x = p[0]; foot.z = p[2]; foot.y = world.height(p[0], p[2]); foot.yaw = heading(); foot.pitch = -0.08; truck.input.throttle = truck.input.brake = 0; truck.input.hand = 1; slam(1); }
+function getOut() { if (Math.abs(truck.speed) > 0.4) return say('Stop first.', 2); const p = body(truck, 1.35, 1, 0.1); S.mode = 'foot'; S.wind.run = 0; foot.x = p[0]; foot.z = p[2]; foot.y = world.height(p[0], p[2]); foot.yaw = heading(); foot.pitch = -0.08; truck.input.throttle = truck.input.brake = 0; truck.input.hand = 1; slam(1); }
 /** The co-driver's choice of tree: ahead, close to the line you want to go, and stout. */
 function bestTree() {
   let b = null, c0 = 1e9; for (const t of world.trunks) { if (t.solid || t.r < 0.18) continue; const f = truck.toBody([t.x - truck.p[0], 0, t.z - truck.p[2]]), L = Math.hypot(f[0], f[2]) - 2.1; if (f[2] < 7 || L > LINE - 1.5 || Math.abs(f[0]) > f[2] * 0.75) continue; const c = Math.abs(L - 17) * 0.35 + Math.abs(f[0]) * 1.1 + (t.r < 0.25 ? 3 : 0); if (c < c0) { c0 = c; b = t; } } return b;
@@ -192,6 +192,15 @@ function recover() {                                                          //
 }
 
 // ---------- driving ----------
+/** The winch switch: in (1), out (-1) or nothing. It works while T or G is held. Two quick taps, or holding on for a second, and it keeps running until the next press. */
+function winding(dt, pad, brake) {
+  const W = S.wind, T = truck, was = W.run, can = T.lineSet && (S.mode === 'drive' || (S.mode === 'foot' && near(T.p[0], T.p[2], 7)));
+  const hand = !can ? 0 : key.has('KeyT') || pad?.buttons[5]?.pressed ? 1 : key.has('KeyG') || pad?.buttons[4]?.pressed ? -1 : 0; W.t += dt; if (!hand) W.off = false;
+  if (hand && hand !== W.hand) { const twice = !W.run && hand === W.last && W.t < 0.4; W.off = hand === W.run; W.last = W.off ? 0 : hand; W.run = twice ? hand : 0; W.t = 0; }
+  else if (hand && !W.off && W.t > 1) W.run = hand;
+  if (W.run && (!can || brake || (W.run > 0 ? T.lineLen() < 1.5 : T.winch.out > LINE - 0.1))) { W.run = 0; W.off = true; }      // let go: on the brake, too far away, or no more cable to move
+  if (W.run && !was) say(W.run > 0 ? 'Winch running. Tap T to stop.' : 'Paying out. Tap G to stop.', 3.5); W.hand = hand; return W.run || (W.off ? 0 : hand);
+}
 function drive(dt) {
   const T = truck, i = T.input, pad = navigator.getGamepads?.()[0], on = S.mode === 'drive', K = (...c) => on && c.some((q) => key.has(q)); let up = K('KeyW', 'ArrowUp') ? 1 : 0, dn = K('KeyS', 'ArrowDown') ? 1 : 0, st = (K('KeyA', 'ArrowLeft') ? 1 : 0) - (K('KeyD', 'ArrowRight') ? 1 : 0), an = false;
   if (pad && on) { const r = pad.buttons[7]?.value || 0, l = pad.buttons[6]?.value || 0, x = pad.axes[0]; if (r > 0.04) { up = r; an = true; } if (l > 0.04) { dn = l; an = true; } if (Math.abs(x) > 0.1) st = -Math.sign(x) * ((Math.abs(x) - 0.1) / 0.9) ** 1.4; }
@@ -199,7 +208,7 @@ function drive(dt) {
   I.throttle = an ? go : go ? Math.min(lift, Math.max(I.throttle, 0.22) + dt * 0.75) : Math.max(0, I.throttle - dt * 3.5); I.brake = an ? stop : stop ? Math.min(1, I.brake + dt * 2.6) : Math.max(0, I.brake - dt * 6);
   I.steer = an || Math.abs(st) % 1 ? st : st ? clamp(I.steer + st * dt * (Math.sign(I.steer) === st ? 1.5 : 3.2), -1, 1) : I.steer - clamp(I.steer, -dt * 2.4, dt * 2.4);
   if (stop || T.stalled || !on || K('Space')) S.lever = 0; i.lever = S.lever; i.throttle = I.throttle; i.brake = I.brake; i.steer = I.steer * lerp(1, 0.45, smooth(4, 14, Math.abs(T.speed)));
-  const pull = K('KeyT') || pad?.buttons[5]?.pressed || (S.mode === 'foot' && key.has('KeyT') && near(T.p[0], T.p[2], 7)), out = K('KeyG') || pad?.buttons[4]?.pressed || (S.mode === 'foot' && key.has('KeyG') && near(T.p[0], T.p[2], 7)); T.winch.power = T.lineSet ? (pull ? 1 : out ? -1 : 0) : 0;
+  const pull = (T.winch.power = winding(dt, pad, dn || K('Space'))) > 0;
   // with no pedal pressed at a standstill the driver holds it on the brake
   const idle = !go && !stop && !S.lever && Math.abs(T.speed) < 0.35 && (!T.lineSet || !pull || T.lineSet.target.truck); S.held = idle ? S.held + dt : 0; i.hand = !on || K('Space') || S.held > 0.25 ? 1 : 0;
   if (T.stalled) { const wet = T.depth > 1.5; if (go && !wet) { S.crank += dt; if (S.crank > 1.1) { T.stalled = false; T.rpm = 700; S.crank = 0; } } else S.crank = 0; }
@@ -300,7 +309,7 @@ const LESSONS = [
   { name: 'Let it go', lamp: 'crawl', text: '[−] eases the crawl throttle back. [S] or [Space] lets it go at once. Bring her to a stop.', done: () => !S.lever && Math.abs(truck.speed) < 0.3 },
   { name: 'Stuck', at: 374, there: 'Now the bog.', text: 'Hold [W] and watch. Once the wheels only spin, she is digging herself in. Let go.', done: (L) => (L.spin > 1.2 && !I.throttle) || L.way > 14 },
   { name: 'The winch', text: 'Press [Q]. Your co-driver takes the cable to a tree and hooks on.', done: () => truck.lineSet },
-  { name: 'Wind in', need: () => truck.lineSet, text: 'Hold [T] to winch, and help with a little [W]. The load shows bottom right. When it turns red, the winch is at its limit.', done: (L) => L.way > 4 || !truck.lineSet || truck.lineLen() < 4 },
+  { name: 'Wind in', need: () => truck.lineSet, text: 'Hold [T] to winch. After a second it keeps running, and a tap on [T] stops it. Help with a little [W]. The load shows bottom right: red means the winch is at its limit.', done: (L) => L.way > 4 || !truck.lineSet || truck.lineLen() < 4 },
   { name: 'Unhook', need: () => truck.lineSet, text: 'Hold [G] for a moment to take the weight off the cable. Then press [Q] to bring it in.', done: () => !truck.lineSet && !S.job },
   { name: 'Sand ladders', text: 'Press [B]. The ladders go down in front of the wheels. Then climb on to them gently: [Shift] with [W] is half throttle.', done: (L) => L.on > 0.8 },
   { name: 'Take them with you', need: () => world.items.length, text: 'Stop, and press [B] again. Your co-driver digs them out and hangs them back on the rack.', done: () => !world.items.length && !S.job },
@@ -338,7 +347,7 @@ function hud(dt) {
   $('speed').textContent = Math.abs(T.speed * 3.6).toFixed(0); $('gear').textContent = T.stalled ? 'Stalled' : T.gear < 0 ? 'R' : T.gear || 'N'; $('range').textContent = T.low ? 'Low range' : 'High range'; $('crawl').textContent = S.lever ? `Crawl ${Math.round(S.lever * 100)} %` : 'Crawl'; for (const [id, on] of [['range', T.low], ['lock', T.lock], ['hand', T.input.hand], ['manual', !S.auto], ['crawl', S.lever]]) { const c = $(id).parentNode.classList; c.toggle('lit', !!on); c.toggle('now', !!S.lesson && LESSONS[S.lesson.i].lamp === id); } $('set').hidden = !S.lever; $('set').style.left = `${leverRpm(S.lever) / 45}%`; $('tilt').textContent = `${Math.abs(T.rollDeg).toFixed(0)}°`; $('clino').classList.toggle('warn', Math.abs(T.rollDeg) > 24); $('dash').classList.toggle('dim', foots); $('helpD').hidden = foots; $('helpF').hidden = !foots; $('lesson').classList.toggle('on', !!S.lesson);
   const L = T.lineSet; $('winch').classList.toggle('on', !!L); if (L) { $('pull').style.transform = `scaleX(${clamp(T.winch.tension / SPEC.winch.pull, 0, 1).toFixed(2)})`; $('pull').className = T.winch.tension > SPEC.winch.pull * 0.92 ? 'hot' : ''; $('line').textContent = `${(T.winch.tension * L.parts / 9810).toFixed(1)} t on ${L.parts > 1 ? 'a double' : 'a single'} line, ${T.lineLen().toFixed(0)} m out`; }
   // what can be done here
-  let list = []; if (S.job) list = [['', `${S.job.text}…`]]; else if (foots) { list = actions().map((a) => [a[0], a[1]]); if (S.wade > 0.05) list.push(['', `${S.wade.toFixed(1)} m deep`]); if (truck.lineSet && near(T.p[0], T.p[2], 7)) list.push(['T', 'Winch in'], ['G', 'Pay out']); if (!list.length && S.carry) list = [['', { hook: 'Take the hook to a stout tree', ladder: 'Carrying a sand ladder', poles: 'Take the poles to the bridge' }[S.carry]]]; } else if (S.mode === 'drive') { const stuck = Math.abs(T.speed) < 0.3 && T.wheelSlip > 1; if (L) list = [['T', 'Winch in'], ['G', 'Pay out'], ['Q', 'Unhook']]; else if (stuck) list = [['Q', 'Winch from a tree'], ['B', world.items.length ? 'Collect sand ladders' : 'Sand ladders'], ['R', 'Hold for the support crew']]; else if (world.items.length && Math.abs(T.speed) < 0.4) list = [['B', 'Collect the sand ladders']]; else if (!S.saved && pos.s > ROUTE.rescue - 24 && pos.s < ROUTE.rescue && Math.abs(T.speed) < 0.4) list = [['Q', 'Send the cable across'], ['E', 'Get out']]; }
+  let list = []; if (S.job) list = [['', `${S.job.text}…`]]; else if (foots) { list = actions().map((a) => [a[0], a[1]]); if (S.wade > 0.05) list.push(['', `${S.wade.toFixed(1)} m deep`]); if (truck.lineSet && near(T.p[0], T.p[2], 7)) list.push(...(S.wind.run ? [[S.wind.run > 0 ? 'T' : 'G', 'Stop the winch']] : [['T', 'Winch in'], ['G', 'Pay out']])); if (!list.length && S.carry) list = [['', { hook: 'Take the hook to a stout tree', ladder: 'Carrying a sand ladder', poles: 'Take the poles to the bridge' }[S.carry]]]; } else if (S.mode === 'drive') { const stuck = Math.abs(T.speed) < 0.3 && T.wheelSlip > 1; if (L) list = S.wind.run ? [[S.wind.run > 0 ? 'T' : 'G', 'Stop the winch'], ['Q', 'Unhook']] : [['T', 'Winch in'], ['G', 'Pay out'], ['Q', 'Unhook']]; else if (stuck) list = [['Q', 'Winch from a tree'], ['B', world.items.length ? 'Collect sand ladders' : 'Sand ladders'], ['R', 'Hold for the support crew']]; else if (world.items.length && Math.abs(T.speed) < 0.4) list = [['B', 'Collect the sand ladders']]; else if (!S.saved && pos.s > ROUTE.rescue - 24 && pos.s < ROUTE.rescue && Math.abs(T.speed) < 0.4) list = [['Q', 'Send the cable across'], ['E', 'Get out']]; }
   const txt = JSON.stringify(list); if (txt !== S.prompt) { S.prompt = txt; $('prompt').replaceChildren(...list.map(([k, t]) => { const s = document.createElement('span'); if (k) s.append(cap(k)); s.append(t); return s; })); }
 }
 

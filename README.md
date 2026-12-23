@@ -64,7 +64,7 @@ The keys also stay on screen while you drive; `Tab` hides them.
 | `L` / `K` | Low range / centre diff lock |
 | `,` `.` / `X` | Gear down, gear up / manual or automatic |
 | `Q` | Co-driver rigs or brings in the winch cable |
-| `T` / `G` | Winch in / pay out |
+| `T` / `G` | Winch in / pay out. Hold for a second or tap twice, and it keeps running until the next tap |
 | `B` | Co-driver lays or collects the sand ladders |
 | `E` | Get out or in, and use what is in front of you |
 | Hold `R` | The support crew puts you back on the track, for points |
