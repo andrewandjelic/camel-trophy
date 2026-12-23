@@ -31,7 +31,7 @@ export function discoKit(tyre) {
     paint([[0.7135, top(0.7135)], [0.7135, 0.045], ...arch(0).filter(([a, h]) => a > 0 || h > 0.15).reverse(), [-0.45, 0.15], [-0.690, 0.15], [-0.690, top(-0.69)], ...[-0.55, -0.40, -0.25, -0.10, 0.10, 0.30, 0.53].map((a) => [a, top(a)])], [], { e: 0.001 });
     for (const x of [0, REAR]) { const A = arch(x).filter(([a, h]) => (x ? a < x || h > 0.18 : a > 0 || h > 0.15)), row = (o, s) => A.map(([a, h]) => { const c = 0.10, H = c + (h - c) * s, X = x + (a - x) * s; return [side(clamp(H, 0.05, 1), X) + o, H, X]; }); k.skin('paint', [row(-0.003, 1.19), row(0.009, 1.15), row(0.015, 1.10), row(0.016, 1.03), row(0.013, 1.0), row(0.006, 0.985), row(-0.03, 0.985)], [0.3, 0.1, x]); k.skin('dark', [row(-0.028, 0.985), row(-0.42, 0.985)], [0.6, 0, x], true); }      // the raised rim round the arch, and the well behind it
     k.sheet('flare', [[0.440, 0.010], [2.095, 0.010], [2.095, 0.084], [0.440, 0.084]], [], (a, h, d) => [0.852 - d, h, a], { d: 0.012, e: 0.003 });      // black sill
-    k.tube('dark', [[0.7135, 1.349, 1.08], [0.7135, 1.349, 3.285]], 0.0075, 6); k.tube('dark', spread([-0.66, -0.3, 0.1, 0.58].map((a) => [a, 0]), 9).map(([a]) => [edge(a) - 0.052, crown(edge(a) - 0.052, a) + 0.001, a]), 0.0022, 4);      // gutter; the joint of the bonnet
+    k.tube('dark', [[0.7135, 1.349, 1.08], [0.7135, 1.349, 3.285]], 0.0075, 6);      // gutter
     // lamps: oblong, an amber one round the corner
     k.sheet('panel', round([[0.462, 0.365], [0.765, 0.365], [0.765, 0.598], [0.462, 0.598]], 0.02), [round([[0.484, 0.388], [0.735, 0.388], [0.735, 0.580], [0.484, 0.580]], 0.02)], off(F, -0.004), { d: 0.05, e: 0.004 }); k.add('lens', lamp(round([[-0.123, -0.094], [0.123, -0.094], [0.123, 0.094], [-0.123, 0.094]], 0.02, 3), 0.010), 0.609, 0.484, nose(0.609) + 0.006, 0, 0.09); k.box('dark', 0.26, 0.20, 0.03, 0.609, 0.484, nose(0.609) + 0.045, 0, 0, 0.09);
     k.box('amber', 0.060, 0.205, 0.125, 0.779, 0.482, -0.640, 0.018, 0, -0.10); k.box('amber', 0.012, 0.028, 0.055, side(0.56, 0.42) + 0.002, 0.585, 0.40, 0.005);
@@ -56,9 +56,10 @@ export function discoKit(tyre) {
     for (const [h0, h1, a0, a1] of [[0.06, 0.29, 0.68, REAR - 0.5], [0.16, 0.56, REAR + 0.5, 3.36]]) k.skin('under', [h0, h1].map((h) => [a0, a1].map((a) => [0.79, h, a])), [0, 0.3, 2], true);
   });
 
-  // ---------- bonnet: low, long and nearly flat, all in body colour ----------
-  const A = [-0.744, -0.738, -0.715, -0.66, -0.55, -0.40, -0.20, 0, 0.20, 0.40, 0.59], half = (a) => { const w = edge(a); return [[w + 0.0005, top(a) - 0.004, a], ...[0.9935, 0.98, 0.955, 0.90, 0.80, 0.62, 0.42, 0.20].map((t) => [w * t, crown(w * t, a), a]), [0, crown(0, a), a]]; };
+  // ---------- bonnet: a raised middle with sharp edges, falling away to the grille and to the wings; the gap runs on top, and the wing's round shoulder lies outside it ----------
+  const A = [-0.744, -0.738, -0.715, -0.66, -0.55, -0.408, -0.392, -0.20, 0, 0.20, 0.40, 0.59], half = (a) => { const e = edge(a), g = gap(a), c = ridge(a); return [e + 0.0005, e - 0.006, lerp(g, e, 0.85), lerp(g, e, 0.6), lerp(g, e, 0.3), g + 0.005, g, g - 0.005, lerp(c, g, 0.8), lerp(c, g, 0.4), c + 0.008, c - 0.008, c * 0.8, c * 0.45, 0].map((y) => [y, crown(y, a) - (y > e ? 0.004 : y === g ? 0.012 : 0), a]); };
   k.skin('paint', A.map((a) => { const b = (y) => (a < -0.60 ? 0.055 * (y / 0.8) ** 2 * clamp((-0.60 - a) / 0.14, 0, 1) : 0), P = half(a).map(([y, h, x]) => [y, h, x + b(y)]); return [...P, ...P.slice(0, -1).map(([y, h, x]) => [-y, h, x]).reverse()]; }), [0, 0, 0.1]);
+  for (const s of [1, -1]) k.tube('dark', A.map((a) => [s * gap(a), crown(gap(a), a) - 0.001, a + (a < -0.60 ? 0.055 * (gap(a) / 0.8) ** 2 * clamp((-0.60 - a) / 0.14, 0, 1) : 0)]), 0.0045, 4);
   // no black panel on it: the teams' Discoverys were yellow all over
   k.skin('dark', [[0.806, 0.575], [0.834, 0.590], [0.842, 0.612], [0.806, 0.655]].map(([h, a]) => [-1, 1].map((s) => [s * 0.80, h, a])), [0, 0, 0.8]);                                                               // the scuttle under the wipers
   // front: grille, valance
@@ -114,5 +115,12 @@ export function discoKit(tyre) {
   for (const s of [1, -1]) { decal('badge', s, 0.915, 1.495, 0.364, 0.669); decal('names', s, 0.110, 0.470, 0.682, 0.710); decal('flag', s, 0.560, 0.700, 0.668, 0.742); decal('oval', s, 3.010, 3.275, 0.450, 0.585); decal('badge', s, 2.700, 2.930, 0.872, 0.993); }
   return k;
 }
-/** Where the wing ends and the bonnet begins: height, and distance from the middle. crown: the height of the bonnet itself. */
-const top = lin([[-0.75, 0.588], [-0.715, 0.604], [-0.66, 0.622], [-0.40, 0.672], [-0.10, 0.717], [0.20, 0.753], [0.53, 0.786], [0.75, 0.800]]), edge = (a) => side(top(a), a), mid = lin([[-0.746, 0.600], [-0.738, 0.622], [-0.715, 0.640], [-0.66, 0.662], [-0.55, 0.691], [-0.40, 0.722], [-0.20, 0.754], [0, 0.780], [0.20, 0.801], [0.40, 0.818], [0.59, 0.830]]), crown = (y, a) => { const t = Math.min(1, y / edge(a)); return top(a) + (mid(a) - top(a)) * (1 - t ** 5) + 0.006 * Math.sqrt(1 - t ** 8); };
+/** The front, from above. top, edge: where the flank of the wing ends, height and distance from the middle. gap: the joint of the bonnet. ridge: the edge of its raised middle, which starts 0.35 m behind the grille and widens to the corners of the windscreen.
+ * mid, rim, top: heights in the middle, along that edge and along the wing, read off Land Rover's own photograph of the side from 1989 (about 1 cm); the widths come from two other photographs (ASSUMED to 3 cm). crown: the height of it all. */
+const lerp = (a, b, t) => a + (b - a) * t, top = lin([[-0.75, 0.592], [-0.715, 0.611], [-0.66, 0.631], [-0.57, 0.655], [-0.40, 0.692], [-0.20, 0.720], [0, 0.739], [0.20, 0.755], [0.40, 0.772], [0.53, 0.783], [0.75, 0.800]]), edge = (a) => side(top(a), a), gap = (a) => edge(a) - lerp(0.092, 0.048, clamp((a + 0.7) / 1.3, 0, 1));
+const mid = lin([[-0.746, 0.602], [-0.738, 0.624], [-0.715, 0.651], [-0.66, 0.692], [-0.55, 0.739], [-0.408, 0.786], [-0.392, 0.788], [-0.20, 0.815], [0, 0.842], [0.20, 0.863], [0.40, 0.880], [0.50, 0.884], [0.59, 0.870]]), rim = lin([[-0.746, 0.600], [-0.738, 0.620], [-0.715, 0.643], [-0.66, 0.676], [-0.55, 0.720], [-0.408, 0.768], [-0.392, 0.770], [-0.20, 0.790], [0, 0.809], [0.20, 0.825], [0.40, 0.837], [0.59, 0.837]]);
+const ridge = (a) => (a < -0.40 ? lerp(0.70, 0.50, clamp((a + 0.745) / 0.345, 0, 1)) : lerp(0.50, gap(0.59) - 0.03, clamp((a + 0.40) / 0.99, 0, 1))), lift = lin([[-0.75, 0.002], [-0.70, 0.012], [-0.60, 0.020], [0.20, 0.020], [0.59, 0.014]]);
+const crown = (y, a) => {
+  const e = edge(a), g = gap(a), c = ridge(a), T = top(a), G = T + lift(a), M = mid(a), C = Math.max(rim(a), G); y = Math.abs(y);
+  return y >= g ? T + lift(a) * Math.sqrt(Math.max(0, 1 - (Math.min(1, (y - g) / (e - g))) ** 2.2)) : y >= c ? lerp(C, G, ((y - c) / (g - c)) ** 0.9) : M - (M - C) * (y / c) ** 1.4;
+};
