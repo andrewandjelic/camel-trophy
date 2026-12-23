@@ -13,14 +13,11 @@ You need Git, Python 3, Node 22 or newer, and Chrome or Edge. There is nothing t
 ```
 git clone -c core.autocrlf=false https://github.com/andrewandjelic/camel-trophy.git
 cd camel-trophy
-git fetch "$HOME/Downloads/sabah93-handoff.bundle" "refs/heads/*:refs/heads/*"
 git switch next
 py tools/serve.py
 ```
 
-The `git fetch` line brings the branches from the handoff file, wherever that was saved. Leave it out if GitHub already has a branch
-called `next` (then `git switch next` finds it by itself). It refuses to run a second time while you are on `next`: name the branches you
-want from a newer file, for example `git fetch <file> better-graphics:better-graphics`. The game is at <http://localhost:8093>. In a second terminal:
+The game is at <http://localhost:8093>. In a second terminal:
 
 ```
 node tools/test_physics.mjs
@@ -60,7 +57,7 @@ else running. The M2 needs about 18, 16, 12 and 15.
 | `better-graphics` | More picture quality at the same speed, light worked out once instead of every frame | Being built on the Mac |
 | `ink-notebook-ui` | The interface as an ink-drawn field notebook, faint until the mouse is over it | Being built on the Mac |
 
-Do not start the last two again: they arrive as branches when they are done. Both were cut off before the latest changes in `next`. When
+The last two are not on GitHub yet. Do not start them again: they arrive as branches when they are done. Both were cut off before the latest changes in `next`. When
 you merge `better-graphics`, take its `pace.js` in place of `adapt()` in `main.js`, but keep three things from `next`: whole physics steps in
 `sim()`, `compileAsync` with the render target set (without it every shader is made twice), and the redrawing after `webglcontextrestored`,
 to which its stored light has to be added.
