@@ -169,6 +169,12 @@ The old code of ten keys on the start menu (up, up, down, down, left, right, lef
 
 ### 3.3h Gamepads and the Steam Deck
 
+- **The Scimitar's engine and sound.** She has the Cummins diesel that the army put into the later ones, not the Jaguar: at 4,000 rpm that droned at 200 Hz, higher than the Defender, and the owner said "It doesn't sound like a tank" and
+  "It should be beefier". Gears, torque and flywheel are scaled together (half the revs, twice the torque), so she drives as before: 0 to 48 km/h in 16 s, a quarter turn on the spot in 3.7 s. If you change one of them, change all three.
+  The voice is `six` in `voices/motor.js`: six pulses into a split manifold (the growl an octave below the firing), the block that rings under every firing, and the turbo. Films of the real Mk 2 have their firing tone between 88 and 129 Hz while
+  driving, so does she now. Nobody has compared the two by ear yet. `bare`, `gulp` and `CLACK` are measured, not chosen: they make the loudness come out as `db`, `suck` and `clack` say, and have to be measured again after any other change to a voice: `node tools/motor_levels.mjs six`.
+  The belts (`voices/armour.js`) rumble, clatter and squeal, the squeal mostly at a crawl and when she turns. On the crawl throttle the clutch bites the lower, the less the lever asks for (`set` in `tracks.js`); with one speed for
+  every setting she stood still on the steep part of the last climb.
 - `pad.js` gives each button the key that does the same, so a new key needs one entry there and one in `AT_WHEEL`, the name on the screen.
 - `deck.js` is for a Deck that sends keys and mouse clicks instead: that is what it does until somebody switches it over. Triggers are the mouse buttons there, the stick is the arrow keys, the rest are buttons on the screen.
 - Browsers show a gamepad only after a press on it. Chrome from Flathub needs one permission before it sees any: `flatpak --user override --filesystem=/run/udev:ro com.google.Chrome`.

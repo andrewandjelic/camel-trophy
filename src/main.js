@@ -292,7 +292,7 @@ function drive(dt) {
 }
 /** Crawl, as on the pump bench: plus and minus move a throttle that stays where you leave it, 1 % at a time up to 20 %, then 5 %. The first touch takes the speed the engine has now. */
 function nudge(dir) {
-  const T = truck, soon = T.shiftT > 0 && T.wantGear > 0, rpm = soon ? Math.abs(T.speed) / T.S.R * T.S.gears[T.wantGear - 1] * (T.low ? T.S.low : T.S.high) * T.S.axle * 9.55 : T.rpm;      // while she changes gear, what the engine will turn at in the next one
+  const T = truck, soon = T.shiftT > 0 && T.wantGear > 0, rpm = soon ? Math.abs(T.speed) / (T.S.tracks?.r || T.S.R) * T.S.gears[T.wantGear - 1] * (T.low ? T.S.low : T.S.high) * T.S.axle * 9.55 : T.rpm;      // while she changes gear, what the engine will turn at in the next one
   const now = T.gear > 0 || soon ? clamp((rpm - T.S.revs.idle) / T.S.revs.span, 0, 1) : 0, l = S.lever, step = (dir > 0 ? l < 0.199 : l <= 0.201) ? 0.01 : 0.05; if (T.stalled) return;
   S.lever = clamp(Math.round((l ? l + dir * step : now > 0.02 ? now : dir > 0 ? 0.01 : 0) * 100) / 100, 0, 1); say(S.lever ? `Crawl throttle ${Math.round(S.lever * 100)} %. [S] or [Space] lets it go.` : 'Crawl throttle closed.', 2.5);
 }
@@ -582,7 +582,7 @@ if (TRIAL) { $('learn').hidden = $('pickrow').hidden = true; $('land').textConte
   $('go').textContent = 'Drive'; $('roam').textContent = 'Back to the trail'; $('lead').textContent = 'A clearing beside the trail with everything in it: ruts, a deep bog, axle twisters, a side slope, a stream with a bridge and fords, a hill and a jump. No tasks, no points.'; $('restart').textContent = 'Start again'; }
 
 // ---------- which truck ----------
-const fleet = {}, ABOUT = { 110: 'The long one. Carries the most, and turns the widest.', 90: 'Short and light. Turns tightest and clears humps the others scrape on.', disco: 'What the teams really drove here in 1993. Soft springs, and quicker in high range.', wildcat: 'A desert racer that took a wrong turn on the way to Dakar. V8, long legs, no patience.', scimitar: 'Not a truck at all: tracks, a Jaguar engine and a 30 mm gun. She turns on the spot. Look where you want to shoot, then press [F].' }, SECRET = Object.keys(KINDS).filter((k) => KINDS[k].secret);
+const fleet = {}, ABOUT = { 110: 'The long one. Carries the most, and turns the widest.', 90: 'Short and light. Turns tightest and clears humps the others scrape on.', disco: 'What the teams really drove here in 1993. Soft springs, and quicker in high range.', wildcat: 'A desert racer that took a wrong turn on the way to Dakar. V8, long legs, no patience.', scimitar: 'Not a truck at all: tracks, a big slow diesel and a 30 mm gun. She turns on the spot. Look where you want to shoot, then press [F].' }, SECRET = Object.keys(KINDS).filter((k) => KINDS[k].secret);
 /** The row of buttons on the first page. */
 function garage(list = ['110', '90', 'disco', ...(store('ct-secret') ? SECRET : [])]) {
   const row = $('trucks'); for (const k of list) { const b = document.createElement('button'); b.className = 'btn'; b.dataset.kind = k; b.textContent = KINDS[k].name; b.onclick = () => board(k); row.append(b); } marked();

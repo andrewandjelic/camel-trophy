@@ -9,7 +9,7 @@ import { Bodies, Body, panel } from './metal.js';
 const TAU = Math.PI * 2, PITCH = 0.11588, LINKS = 77, TEETH = 13;            // the belt of scimitar.js
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), K = (dt, t) => 1 - Math.exp(-dt / t), ramp = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 // where along the belt a link meets something, in links from the sprocket; what rings there, how hard, for how long (ms). The wheels stand 0.6 m apart
-const PLACES = [[0, 'link', 1, 0.75], [9.3, 'pad', 0.75, 1.2], [14.1, 'hull', 0.24, 3.2], [19.3, 'hull', 0.2, 3.2], [24.5, 'hull', 0.2, 3.2], [29.7, 'hull', 0.2, 3.2], [34.8, 'hull', 0.24, 3.2], [42.6, 'back', 0.8, 0.8]];
+const PLACES = [[0, 'link', 1, 0.75], [9.3, 'pad', 0.75, 1.2], [14.1, 'hull', 0.75, 7], [19.3, 'hull', 0.6, 7], [24.5, 'hull', 0.6, 7], [29.7, 'hull', 0.6, 7], [34.8, 'hull', 0.75, 7], [42.6, 'back', 0.8, 0.8]];
 
 export default class Armour extends Bodies {
   constructor(sr, rnd) {
@@ -20,7 +20,7 @@ export default class Armour extends Bodies {
       wood: B('mid', [92, 133, 171, 236, 311, 402, 540, 717, 960, 1310, 1820], 0.06, 0.8, 1, 0, 0.6),
     }); this.list = Object.values(b); b.linkL.side = b.backL.side = 1; b.linkR.side = b.backR.side = -1; b.brass.side = 0.6;
     this.belts = [0, 1].map((s) => ({ s, u: 0, x: mine() * LINKS, flap: 1, wear: Float32Array.from({ length: LINKS }, () => 0.7 + 0.45 * mine() + 1.5 * mine() ** 12), dry: Array.from({ length: 4 }, () => mine() * LINKS | 0), note: [0, 0, 0, 0].map(() => 1350 + 1500 * mine()) }));
-    const spot = () => ({ g: 1, pan: 0 }); this.at = { mid: spot(), nose: spot(), tail: spot(), rack: spot() }; this.fresh = true; this.jl = this.crank = 0;
+    const spot = () => ({ g: 1, pan: 0 }); this.at = { mid: spot(), nose: spot(), tail: spot(), rack: spot() }; this.fresh = true; this.jl = this.crank = 0; this.gear = 0;
     this.squeaks = Array.from({ length: 6 }, () => ({ T: 0, t: 0, f: 0, a: 0, ph: 0, l: 0, r: 0, rise: 0 })); this.wob = 0;
     this.mesh = [0, 1, 2, 3].map(() => ({ ph: 0, f: 0, a: 0, z: 0 }));      // engine to gearbox, steering, the two final drives
     this.bangs = Array.from({ length: 24 }, () => ({ on: false, wait: 0, t: 0, a: 0, l: 0, r: 0, hard: 0, dur: 0, tail: 0, f0: 0, f1: 0, fall: 0, z1: 0, z2: 0, h: 0 })); this.loud = false;
@@ -47,17 +47,17 @@ export default class Armour extends Bodies {
   /** One belt, for n samples. ground: 1 hard, 0 deep clay. drag: how much it is pulled sideways. */
   belt(B, u, n, p, ground, drag) {
     const { b, rnd, at } = this, dt = n / this.sr, s = B.s ? 'R' : 'L'; B.u += (u - B.u) * K(dt, 0.025); const v = Math.abs(B.u), go = v * dt / PITCH; if (v < 0.01) return;
-    const loud = 0.19 * (1 - Math.exp(-v / 0.6)), hard = clamp(1.25 * v ** -0.2, 0.62, 1.7), wet = 1 - 0.6 * p.wet * (1 - 0.5 * ground), near = { g: at.tail.g, pan: at.tail.pan + (B.s ? -1 : 1) * this.wide };
+    const loud = 0.25 * (1 - Math.exp(-v / 0.6)), hard = clamp(1.25 * v ** -0.2, 0.62, 1.7), wet = 1 - 0.4 * p.wet * (1 - 0.5 * ground), near = { g: at.tail.g, pan: at.tail.pan + (B.s ? -1 : 1) * this.wide };
     for (const [off, name, J, ms] of PLACES) {
       const a = B.x + off, body = name === 'hull' ? b.hull : name === 'back' ? b['back' + s] : b['link' + s], f = name === 'pad' ? ground : name === 'link' || name === 'back' ? 0.55 + 0.45 * ground : 1;      // clay between the links takes the edge off them
       for (let k = Math.floor(a) + 1; k <= a + go; k++) {
         const l = ((k % LINKS) + LINKS) % LINKS, w = B.wear[l], when = ((k - a) + 0.07 * rnd()) / go * dt; this.push(body, loud * J * f * w * (0.82 + 0.36 * rnd()), ms * hard * (name === 'pad' ? 1.9 - 0.9 * ground : 1), when, 0, rnd() < 0.85); if (name === 'pad') this.push(b.hull, loud * 0.4 * w, 5, when, 0, true);
-        if (name === 'back' && v < 9) { const d = B.dry.indexOf(l); if (d >= 0 && rnd() < 0.85 * wet) this.squeak(near, B.note[d] * (0.97 + 0.06 * rnd()), clamp(0.16 / (0.6 + v), 0.03, 0.2), 0.020 * wet * (0.5 + rnd()) * ramp(0.15, 0.9, v) * (1 - 0.6 * ramp(5, 9, v)), 0.12); }
+        if (name === 'back' && v < 9) { const d = B.dry.indexOf(l); if (d >= 0 && rnd() < 0.85 * wet) this.squeak(near, B.note[d] * (0.97 + 0.06 * rnd()), clamp(0.22 / (0.6 + v), 0.04, 0.26), 0.045 * wet * (0.5 + rnd()) * ramp(0.15, 0.9, v) * (1 - 0.6 * ramp(5, 9, v)), 0.12); }
       }
     }
     B.x = (B.x + go) % LINKS;
     if ((B.flap -= v * dt) < 0) { B.flap = 0.12 + 0.7 * rnd(); const J = loud * (0.4 + 0.9 * rnd() ** 2), t = dt * rnd(); this.push(b.hull, 0.55 * J, 5, t); this.push(b['back' + s], 0.7 * J, 0.8, t); this.push(b['link' + s], 0.4 * J, 0.7, t + 0.004 * rnd()); }      // the slack on top
-    if (drag > 0.1 && rnd() < 3 * drag * dt * wet) this.squeak({ g: at.mid.g, pan: near.pan }, 480 + 900 * rnd() ** 1.5, 0.08 + 0.3 * rnd(), 0.017 * drag * (0.4 + rnd()) * wet, 0.18 * (rnd() - 0.3));
+    if (drag > 0.1 && rnd() < 4 * drag * dt * wet) this.squeak({ g: at.mid.g, pan: near.pan }, 430 + 900 * rnd() ** 1.5, 0.10 + 0.45 * rnd(), 0.040 * drag * (0.4 + rnd()) * wet, 0.18 * (rnd() - 0.3));
   }
   render(o, c, n, p) {
     const { b, at, rnd, sr, N, D } = this, t = p.track, dt = n / sr; let busy = !!t || this.np > 0 || this.loud; for (const B of this.list) busy = busy || B.live; if (!busy) { this.fresh = true; return; }
@@ -66,9 +66,10 @@ export default class Armour extends Bodies {
       const w = p.w, apart = Math.abs(t.l - t.r), v = (Math.abs(t.l) + Math.abs(t.r)) / 2, drag = clamp(apart / (0.5 + 0.35 * v), 0, 1.5) * (1 - 0.5 * ramp(0.02, 0.1, w[0].soft + w[1].soft));
       for (const B of this.belts) { const F = w[B.s], R = w[B.s + 2]; this.belt(B, B.s ? t.r : t.l, n, p, 1 - ramp(0.004, 0.07, (F.sink + R.sink) / 2), F.air && R.air ? 0 : drag); }
       const jump = Math.abs(p.jolt - this.jl); this.jl += (p.jolt - this.jl) * K(dt, 0.06); if (jump > 3 && rnd() < Math.min(60, 4 * jump) * dt) { const J = 0.05 * Math.min(jump, 14) * (0.3 + rnd()), S = rnd() < 0.5 ? 'L' : 'R'; this.push(b['back' + S], J, 0.5, 0); this.push(b['link' + S], J * rnd(), 0.6, 0.02 * rnd()); }      // knocked about, everything on her rattles
+      if (p.gear !== this.gear) { this.gear = p.gear; if (p.gear) { this.push(b.hull, 1.5, 9, 0.02); this.push(b.linkL, 0.16, 1.4, 0.025); this.push(b.linkR, 0.16, 1.4, 0.035); } }      // the next gear takes hold, and the slack in the belts goes with it
       if (t.turret > 0.02 && (this.crank -= t.turret * 40 * dt) < 0) { this.crank += 1; const J = 0.05 + 0.05 * rnd(); this.push(b.turret, 1.3 * J, 1.5, dt * rnd()); this.push(b.breech, 0.6 * J, 0.4, dt * rnd()); }      // two men at the cranks, tooth after tooth
       // the gears. How many teeth is ASSUMED; that the final drives sing in step with the belts is not
-      const load = Math.min(1.2, Math.abs(p.tq)), e = p.rpm / 60, G = [[e * 23, (p.on ? 0.0024 : 0) * (0.25 + load) * (e / 40) ** 1.2], [apart / PITCH / TEETH * 118, 0.010 * ramp(0.2, 1.6, apart)], ...[t.l, t.r].map((u) => [Math.abs(u) / PITCH / TEETH * 57, 0.016 * (0.35 + 0.65 * load) * Math.min(1.4, (Math.abs(u) / 10) ** 0.9)])];
+      const load = Math.min(1.2, Math.abs(p.tq)), e = p.rpm / 60, G = [[e * 23, (p.on ? 0.0024 : 0) * (0.25 + load) * (e / 40) ** 1.2], [apart / PITCH / TEETH * 118, 0.010 * ramp(0.2, 1.6, apart)], ...[t.l, t.r].map((u) => [Math.abs(u) / PITCH / TEETH * 57, 0.024 * (0.35 + 0.65 * load) * Math.min(1.4, (Math.abs(u) / 10) ** 0.9)])];
       G.forEach(([f, a], i) => {
         const m = this.mesh[i], x = (clamp(at.mid.pan + (i < 2 ? 0 : i === 2 ? 1 : -1) * this.wide, -1, 1) + 1) * Math.PI / 4, g = 1.414 * at.mid.g, l = g * Math.cos(x), r = g * Math.sin(x), z = i === 1 ? 118 : i ? 57 : 23, df = (f - m.f) / n, da = (Math.min(1, f / 60) * a - m.a) / n; if (m.a < 1e-6 && a < 1e-6) { m.f = f; return; }
         for (let j = 0; j < n; j++) { m.f += df; m.a += da; m.ph += m.f / sr; if (m.ph >= z) m.ph -= z; const q = TAU * m.ph, y = m.a * (Math.sin(q) + 0.5 * Math.sin(2 * q + 1) + 0.24 * Math.sin(3 * q)) * (1 + 0.28 * Math.cos(q / z) + 0.16 * Math.cos(3 * q / z + 1) + 0.6 * D[j]); o[0][j] += y * l; o[1][j] += y * r; }

@@ -1,4 +1,4 @@
-/* The FV107 Scimitar: a reconnaissance vehicle of the British army from 1971 on, seven and a half tonnes of aluminium armour, a Jaguar engine and a 30 mm gun. It never came to Sabah.
+/* The FV107 Scimitar: a reconnaissance vehicle of the British army from 1971 on, seven and a half tonnes of aluminium armour, a 30 mm gun, and first a Jaguar engine, later the Cummins diesel she has here. It never came to Sabah.
  * Its shape is measured on a four-view scale drawing of the early model (within 2 cm), and what the crews added since then on photographs of one in sand and green: boxes across the nose, bins along the sides, a net over the turret.
  * Coordinates: x left, y up from the ground, z forward from the middle road wheel. The turret and the gun are drawn as they stand when they point straight ahead. */
 import * as THREE from 'three';

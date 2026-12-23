@@ -79,10 +79,10 @@ export class Tracks {
     if (T.shiftT > 0) { T.shiftT -= dt; if (T.shiftT <= 0) T.gear = T.wantGear; }
     const own = (s) => s.u - dt * (s.F + Math.tanh(s.u / 0.1) * (700 + 12 * Math.abs(s.u))) / m, a = own(L), b = own(R); let mean = (a + b) / 2, diff = (a - b) / 2;
     // on the spot the driver gives her gas to turn; under way the belts differ by as much as the bend asks for, and more, because they slip
-    const spot = turn * (alive ? 1 - smooth(0.4, 2.8, Math.abs(mean)) : 0); this.dir += clamp((T.gear < 0 || (T.wantGear < 0 && T.shiftT > 0) ? -1 : 1) - this.dir, -4 * dt, 4 * dt); T.gas = Math.abs(spot) * clamp((2500 - T.rpm) / 700, 0, 0.95); T.engine(dt);
+    const spot = turn * (alive ? 1 - smooth(0.4, 2.8, Math.abs(mean)) : 0); this.dir += clamp((T.gear < 0 || (T.wantGear < 0 && T.shiftT > 0) ? -1 : 1) - this.dir, -4 * dt, 4 * dt); T.gas = Math.abs(spot) * clamp((S.revs.pivot - T.rpm) / 380, 0, 0.95); T.engine(dt);
     const ratio = T.ratio(), wE = T.rpm * Math.PI / 30, IE = S.Iengine, B = 1 / (2 * m * K.r * K.r); let Tc = 0;
     if (ratio && !T.stalled) {
-      const kin = ratio * mean / K.r, [slow, more, rest] = S.revs.launch, launch = Math.abs(T.gear) <= 2 ? slow + more * clamp((I.throttle - 0.1) / 0.9, 0, 1) : rest, go = I.throttle > 0.03 || I.lever > 0;
+      const go = I.throttle > 0.03 || I.lever > 0, kin = ratio * mean / K.r, [slow, more, rest] = S.revs.launch, set = I.lever > 0 && I.throttle <= 0.03 ? Math.max(62, (S.revs.idle + I.lever * S.revs.span - 0.9 * S.revs.band * (1 + I.lever)) * Math.PI / 30) : 0, low = Math.abs(T.gear) <= 2, launch = set ? (low ? set : Math.min(set, rest)) : low ? slow + more * clamp((I.throttle - 0.1) / 0.9, 0, 1) : rest;      // set: on the crawl throttle the clutch lets the engine come up until its governor gives all the fuel. With one speed for every setting she stood still on the last climb
       const cap = S.clutch * ((I.brake > 0.25 && I.throttle < 0.05 && kin < S.revs.free) || (!go && kin < launch) ? 0 : 1), k = 38;
       Tc = kin < launch ? clamp(T.eng.torque + 4 * (wE - launch), 0, cap) : clamp(k * (wE + dt * T.eng.torque / IE - kin) / (1 + k * dt * (1 / IE + ratio * ratio * S.eff * B)), -cap, cap);
     }
@@ -91,7 +91,7 @@ export class Tracks {
     // how fast she should come round, and by how much the belts have to differ for it: more than the bend itself asks for, as they slip; less, or the other way round, once her tail slides out
     const bend = K.lean / Math.max(1, mean * mean), ask = mean * clamp(Math.tan(T.steer) / S.wheelbase, -bend, bend) + this.dir * K.pivot * spot, want = -K.x * (ask + (alive || Math.abs(mean) > 0.5 ? K.over * (ask - T.om[1]) : 0));
     // the power for it comes from the engine, which has to pick up first, and from her own way
-    const eng = alive ? 0.8 * wE * 270 * lerp(0.15, 0.95, smooth(900, 2300, T.rpm)) : 0, way = 14000 * Math.abs(mean), most = Math.min(K.steer, (eng + way) / (2 * Math.abs(diff) + 0.05)) * dt / m, j = clamp(want - diff, -most, most); diff += j; this.push = j * m / dt;
+    const eng = alive ? 0.8 * wE * 0.77 * S.motor.peak * lerp(0.15, 0.95, smooth(700, 1350, T.rpm)) : 0, way = 14000 * Math.abs(mean), most = Math.min(K.steer, (eng + way) / (2 * Math.abs(diff) + 0.05)) * dt / m, j = clamp(want - diff, -most, most); diff += j; this.push = j * m / dt;
     const need = Math.max(0, this.push * 2 * diff), mine = Math.min(need, eng), slow = dt * (need - mine) / Math.max(1, Math.abs(mean)) / (2 * m); mean = Math.abs(mean) <= slow ? 0 : mean - Math.sign(mean) * slow;
     const e = wE + dt * (T.eng.torque - Tc - mine / 0.8 / Math.max(wE, 40)) / IE; if (alive && e < 38) { T.stalled = true; T.eng.torque = 0; } T.rpm = clamp(e * 30 / Math.PI, 0, S.revs.top); if (T.stalled || !T.engineOn) T.rpm *= Math.exp(-dt * 3);
     L.u = clamp(mean + diff, -26, 26); R.u = clamp(mean - diff, -26, 26); for (const s of this.side) s.way += s.u * dt;

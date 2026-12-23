@@ -132,8 +132,8 @@ export class Fx {
       if (wet < 0.3 && W.contact && !inW && v > 4 && soft < 0.06 && Math.random() < dt * v * 1.6) this.puff.add({ x: c[0], y: c[1] + 0.1, z: c[2], vx: t.v[0] * 0.25 + R(), vy: 0.35, vz: t.v[2] * 0.25 + R(), sz: 0.4, gr: 1.3, life: 1.8, r: 0.66, g: 0.44, b: 0.28, al: 0.16 });
     });
     // exhaust, under the left rear corner: near clear at idle, sooty when the pump over-fuels
-    this.acc[4] += dt * (t.engineOn && !t.stalled ? 9 + t.rpm * 0.006 : 0); const e = t.on(...t.S.pipe), ex = t.track ? 0.15 : 0.7;      // ex: how far it blows to the side, and not straight back
-    while (this.acc[4] > 1) { this.acc[4]--; const o = clamp(t.eng.opacity || 0, 0, 1), under = this.w.waterY(e[0], e[2]) > e[1]; this.puff.add({ x: e[0], y: Math.max(e[1], this.w.waterY(e[0], e[2])), z: e[2], vx: -left[0] * ex - fwd[0] * (1.2 - ex) + t.v[0] * 0.4 + R() * 0.3, vy: 0.15 + Math.random() * 0.3, vz: -left[2] * ex - fwd[2] * (1.2 - ex) + t.v[2] * 0.4 + R() * 0.3, sz: 0.10, gr: 0.55 + o * 0.7, life: 1.1 + o, r: under ? 0.8 : 0.26, g: under ? 0.75 : 0.25, b: under ? 0.7 : 0.24, al: 0.05 + 0.5 * o + (under ? 0.3 : 0) }); }
+    this.acc[4] += dt * (t.engineOn && !t.stalled ? 9 + t.rpm * 0.006 : 0); const e = t.on(...t.S.pipe), ex = t.track ? 0.15 : 0.7, big = t.S.motor?.turbo ? 2 : 1;      // ex: how far it blows to the side, and not straight back. big: how much comes out of it
+    while (this.acc[4] > 1) { this.acc[4]--; const o = clamp(t.eng.opacity || 0, 0, 1), under = this.w.waterY(e[0], e[2]) > e[1]; this.puff.add({ x: e[0], y: Math.max(e[1], this.w.waterY(e[0], e[2])), z: e[2], vx: -left[0] * ex - fwd[0] * (1.2 - ex) + t.v[0] * 0.4 + R() * 0.3, vy: 0.15 + Math.random() * 0.3, vz: -left[2] * ex - fwd[2] * (1.2 - ex) + t.v[2] * 0.4 + R() * 0.3, sz: 0.10 * big, gr: (0.55 + o * 0.7) * big, life: 1.1 + o, r: under ? 0.8 : 0.26, g: under ? 0.75 : 0.25, b: under ? 0.7 : 0.24, al: 0.05 + 0.5 * o + (under ? 0.3 : 0) }); }
   }
   update(dt, cam, wet, rainK, fog) {
     const P = this.puff, A = P.a.array, C = P.c.array, D = P.d.array, q = Math.exp(-dt * 1.3), e = this.air, u = this.clod.mesh.material.uniforms; let n = 0;

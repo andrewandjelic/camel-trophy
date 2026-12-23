@@ -29,7 +29,7 @@ export const SPEC = {
   winch: { pull: 36000, speed: 0.48, load: 0.13, max: 38 },       // 8,000 lb drum winch: m/s at the drum with no load, and at full pull
   limit: [0.14, -0.24], Iaxle: 95, damp: 1,        // how far an axle can move up and down at all; its inertia when it tilts; its shock absorbers against the 110's
   air: 0.62 * 2.8 * 0.75,                          // air drag: half the air's density times frontal area times drag coefficient
-  // engine speeds. idle and span: what the crawl lever asks for, from closed to open; top: no faster; launch: where the driver slips the clutch in 1st and 2nd with little and with all the pedal, and in the others (rad/s); free: below this the clutch is open while braking (rad/s); easy, up, down: where the automatic changes up with little and with all the pedal, and where it changes down; lug: where it changes down with the brake on; dial: the end of the rev counter
+  // engine speeds. idle and span: what the crawl lever asks for, from closed to open; top: no faster; launch: where the driver slips the clutch in 1st and 2nd with little and with all the pedal, and in the others (rad/s); free: below this the clutch is open while braking (rad/s); easy, up, down: where the automatic changes up with little and with all the pedal, and where it changes down; lug: where it changes down with the brake on; dial: the end of the rev counter; band: how far the engine drops below what the crawl lever asks for until it gets all the fuel, 250 if nothing is said; pivot: the engine speed for turning on the spot
   revs: { idle: 733, span: 3917, top: 5200, launch: [72, 105, 62], free: 88, easy: 3150, up: 3150, down: 1350, lug: 1500, low: 900, dial: 4500 },
   quick: 1,                                        // how fast the steering is against the 110's
   side: 0.86,                                      // how much of their grip the tyres have sideways, on dirt (ASSUMED)
@@ -99,11 +99,11 @@ export const KINDS = {
       beams: [[-0.68, 0.68, 0, 0, 0.045, 0], [-0.68, 0.68, 0, 0, 0.045, 1], [-0.32, -0.12, -0.055, 0, 0.13, 0], [-0.15, 0.05, -0.055, 0, 0.13, 1], [-0.65, 0.65, 0.60, 1.80, 0.05], [-0.78, 0.78, 0.60, 0.45, 0.04], [-0.78, 0.78, 0.60, -0.72, 0.04], [-0.66, 0.66, 0.66, -1.82, 0.05]],
       lead: [0, 0.585, 1.93], snorkel: [0, 1.74, 0.46], boxes: [[0.90, 0.50, 1.18, -1.92, 1.90], [0.70, 1.18, 1.80, -1.72, 0.60], [0.86, 0.24, 0.50, -1.54, 1.53], [0.44, 0.62, 1.42, -2.04, -1.90]] } },
   [[-1.5, -1.18], [-0.89, -0.57], [-0.50, -0.40], [0, 0], [1.48, 1.48], [2.01, 1.908], [2.794, 2.692], [3.70, 3.26], [4.70, 4.26]]),
-  // And one that has no business here at all: the FV107 Scimitar, a British reconnaissance vehicle on tracks. Published: 7.8 t, the Jaguar's 4.2 litre six detuned to 190 bhp, seven gears that change under power, 80 km/h. The rest is measured from a scale drawing or ASSUMED, see tracks.js and scimitar.js.
+  // And one that has no business here at all: the FV107 Scimitar, a British reconnaissance vehicle on tracks. Published: 7.8 t, seven gears that change under power, 80 km/h, and 190 bhp from the Jaguar's 4.2 litre six; the army later put in a Cummins diesel, 5.9 litres and as strong, and that is what she has here: at 4,000 rpm she sounded like a car. It pulls at half the speed, so the gears are half as long (torque curve, gears and flywheel ASSUMED). The rest is measured from a scale drawing or ASSUMED, see tracks.js and scimitar.js.
   // Its axles stand for the first and the last road wheels, for what the rest of the game wants to know of an axle. The winch is borrowed from the Samson, the recovery vehicle of the same family
   scimitar: kind({ kind: 'scimitar', name: 'FV107 Scimitar', secret: true, clear: 5, berth: 3.2, mass: 7200, axleMass: 300, I: [0, 12800, 15500], Iroll: 4200, zF: 1.2, zR: -1.2, fore: 0, cg: 0.85, track: 1.70, R: 0.34, width: 0.216, base: 1.7, hub: 0.34, frail: 0.3,
-    gears: [56, 36, 24.5, 17, 12, 8.2, 5.4], reverse: 42, high: 1, low: 1, axle: 1, eff: 0.84, Iengine: 0.34, clutch: 620, change: 0.22, air: 0.62 * 3.9,
-    motor: { voice: 'six', peak: 318, pull: [[500, 190], [1000, 250], [2000, 298], [3000, 318], [3500, 316], [4200, 300], [4750, 285], [5200, 245]], drag: [20, 9], cut: 5000 }, revs: { idle: 750, span: 3900, top: 5300, launch: [125, 160, 110], free: 100, easy: 2900, up: 4550, down: 1900, lug: 2100, low: 1000, dial: 6000 },
+    gears: [30.6, 19.7, 13.4, 9.3, 6.56, 4.48, 2.95], reverse: 23, high: 1, low: 1, axle: 1, eff: 0.84, Iengine: 1.5, clutch: 1150, change: 0.22, air: 0.62 * 3.9,
+    motor: { voice: 'six', turbo: 1, peak: 650, pull: [[400, 310], [700, 430], [1000, 545], [1300, 630], [1500, 650], [1800, 640], [2200, 590], [2600, 520], [2750, 170], [2830, 0]], drag: [36, 30] }, revs: { idle: 700, span: 1950, top: 2900, launch: [84, 78, 84], free: 84, easy: 1580, up: 2480, down: 1040, lug: 1150, low: 800, dial: 3000, pivot: 1650, band: 130 },
     // x: how far out the middle of a belt is. h, R, z: the road wheels: height, radius, places. spring: N/m for each torsion bar; shock, rub: its damper, N s/m, and its friction. bump, droop, limit: travel. tyre: how stiff rubber and belt are. float: how much more of the mud holds a wheel up, with the belt spreading its load, than a tyre. belt: what moves with one, kg. r: the sprocket. brake, steer: N on each belt. over: how hard the driver corrects what she does against what he wants. pivot: how fast she turns on the spot, rad/s. lean: m/s2, how hard her driver dares to take a bend. wide: how much of their grip the links have sideways. slope: points of the belt where it rises to the sprocket and the idler: height, place, and which way is in
     tracks: { x: 0.85, h: 0.34, R: 0.34, z: [1.2, 0.6, 0, -0.6, -1.2], spring: 50000, shock: 7400, rub: 420, bump: 0.13, droop: 0.14, limit: [0.19, -0.19], tyre: 600000, float: 5, belt: 350, r: 0.24, brake: 30000, steer: 42000, over: 1, pivot: 0.65, lean: 3.6, wide: 0.72,
       slope: [[0.107, 1.50, 0.903, -0.43], [0.212, 1.72, 0.903, -0.43], [0.317, 1.94, 0.903, -0.43], [0.472, 2.146, 0.5, -0.866], [0.617, 2.185, 0, -1], [0.125, -1.50, 0.852, 0.524], [0.248, -1.70, 0.852, 0.524], [0.456, -1.976, 0.5, 0.866]] },
@@ -131,6 +131,11 @@ const outline = (S) => {
 
 /** The engine speed the crawl lever holds, 0 to 1. */
 export const leverRpm = (k, S = SPEC) => S.revs.idle + k * S.revs.span;
+/** A turbo diesel, as simple as it can be: without boost the pump gives less than two thirds of the fuel, the turbo takes half a second to come up, and what it cannot burn until then is smoke. The governor closes the pump by itself above 2,600 (motor.pull). */
+const diesel = (S, rpm, pedal, dt, boost) => {
+  const { pull, drag } = S.motor, full = line(pull)(Math.max(rpm, pull[0][0])), loss = drag[0] + drag[1] * rpm / 1000, ask = Math.max(pedal ** 0.85, rpm < S.revs.idle * 1.4 ? clamp((S.revs.idle - rpm) / 120 + loss / (full + loss), 0, 1) : 0), most = 0.62 + 0.38 * boost, fuel = Math.min(ask, most);
+  const to = clamp(1.1 * fuel, 0, 1) * smooth(650, 1600, rpm); return { torque: fuel * (full + loss) - loss, boost: boost + (to - boost) * (1 - Math.exp(-dt / (to > boost ? 0.45 : 1.6))), opacity: clamp(0.06 * fuel + 3 * (ask - most) * smooth(0.3, 0.9, pedal), 0, 0.9) };
+};
 /** A petrol engine, as simple as it can be: what it pulls with the throttle open (motor.pull, over rpm), its own friction and pumping, a governor for idling, and a limiter that cuts the sparks. There is no turbo and no smoke. */
 const petrol = (S, rpm, pedal, t) => { const { pull, drag, cut } = S.motor, full = line(pull)(Math.max(rpm, pull[0][0])), loss = drag[0] + drag[1] * rpm / 1000, open = Math.max(pedal ** 0.85, clamp((S.revs.idle - rpm) / 260 + loss / (full + loss) * 0.9, 0, 1) * (rpm < S.revs.idle * 1.4 ? 1 : 0)); return rpm > cut && Math.sin(t * 95) > -0.4 ? -loss : open * (full + loss) - loss; };
 
@@ -194,8 +199,8 @@ export class Truck {
     this.engT += dt;
     if (this.engT >= 0.01) {
       // the crawl lever asks for an engine speed, and the pump finds the fuel to hold it: the all-speed governor of the bench. The foot can always give more
-      const set = I.lever ? clamp((leverRpm(I.lever, this.S) - this.rpm) / (250 + I.lever * 250), 0, 1) : 0;
-      this.pedal = this.shiftT > 0 ? 0 : Math.max(set, I.throttle, this.gas); this.rig.gear = 0; const o = this.S.motor ? { torque: petrol(this.S, this.rpm, this.pedal, this.t), boost: 0, opacity: 0 } : this.rig.step(this.pedal, this.engT, clamp(this.rpm, 420, 5200)); this.engT = 0;
+      const set = I.lever ? clamp((leverRpm(I.lever, this.S) - this.rpm) / ((this.S.revs.band || 250) * (1 + I.lever)), 0, 1) : 0;
+      this.pedal = this.shiftT > 0 ? 0 : Math.max(set, I.throttle, this.gas); this.rig.gear = 0; const o = this.S.motor?.turbo ? diesel(this.S, this.rpm, this.pedal, this.engT, this.eng.boost || 0) : this.S.motor ? { torque: petrol(this.S, this.rpm, this.pedal, this.t), boost: 0, opacity: 0 } : this.rig.step(this.pedal, this.engT, clamp(this.rpm, 420, 5200)); this.engT = 0;
       this.eng.torque = o.torque - (this.swamp > 0.25 ? Math.max(0, o.torque) * Math.min(0.9, this.swamp * (0.55 + 0.45 * Math.sin(this.t * 23) * Math.sin(this.t * 7.3))) : 0); this.eng.boost = o.boost; this.eng.opacity = o.opacity;
     }
   }
