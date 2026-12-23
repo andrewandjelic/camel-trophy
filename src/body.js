@@ -199,10 +199,10 @@ export function winchAndBumper(k, plate = true) {
   for (const h of [0.2035, 0.2605]) k.cyl('alloy', 0.0175, 0.205, 0.108, h, -0.818, 'x', 14); for (const [y, s] of [[-0.008, -1], [0.224, 1]]) { k.cyl('alloy', 0.0175, 0.121, y, 0.232, -0.842, 'y', 14); for (const h of [0.208, 0.256]) k.cyl('alloy', 0.0075, 0.008, y + s * 0.021, h, -0.798, 'z', 6); }
 }
 /** The roof rack with everything on it. short: the 90 leaves a box at home. */
-export function rackAndLoad(k, short = false, U = (a) => a) {
+export function rackAndLoad(k, short = false, U = (a) => a, plates = [1.76, 2.56]) {
   k.mirror((k) => {
     for (const a of [0.922, 1.365, 1.804, 2.261, 2.717, 3.197, 3.625, 3.69]) k.tube('black', [[0.714, 1.60, a], [0.714, 1.745, a]], 0.0105, 7); k.tube('black', [[0.714, 1.415, 3.50], [0.714, 1.60, 3.64]], 0.0095, 6); k.tube('black', [[0.714, 1.60, 3.33], [0.714, 1.745, 3.60]], 0.0085, 6);
-    for (const a of [1.76, 2.56]) { k.cyl('black', 0.007, 0.20, 0.79, 1.62, a, 'x', 8); k.cyl('black', 0.085, 0.010, 0.846, 1.62, a, 'x', 24); k.cyl('steel', 0.016, 0.022, 0.86, 1.62, a, 'x', 8); k.box('steel', 0.010, 0.012, 0.075, 0.868, 1.62, a, 0.003, 0.5); }   // round plates with wing nuts hold the ladders
+    for (const a of plates) { k.cyl('black', 0.007, 0.20, 0.79, 1.62, a, 'x', 8); k.cyl('black', 0.085, 0.010, 0.846, 1.62, a, 'x', 24); k.cyl('steel', 0.016, 0.022, 0.86, 1.62, a, 'x', 8); k.box('steel', 0.010, 0.012, 0.075, 0.868, 1.62, a, 0.003, 0.5); }   // round plates with wing nuts hold the ladders
     k.sheet('black', [[0.297, 1.555], [0.718, 1.555], [0.718, 1.776], [0.297, 1.776]], [[[0.305, 1.563], [0.710, 1.563], [0.710, 1.768], [0.305, 1.768]]], (y, h, d) => [y, h, 0.80 + d], { e: 0, d: 0.10 });
     for (const y of [0.41, 0.605]) { k.cyl('black', 0.055, 0.055, y, 1.665, 0.868, 'z', 24, 0.088); k.cyl('panel', 0.0925, 0.014, y, 1.665, 0.833, 'z', 28); k.add('spot', lamp(disc(0.091), 0.012, 0, 0.5), y, 1.665, 0.823); }
   });

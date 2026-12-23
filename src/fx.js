@@ -93,6 +93,8 @@ export class Fx {
   }
   clearGear() { for (const o of [...this.gear.children]) { this.gear.remove(o); o.geometry.dispose(); } }
 
+  /** Every copy of a sand ladder takes the metal of the ones on this truck's rack. */
+  metal(ladder, others) { this.ladder = ladder; for (const m of [...this.flat, ...others]) m.children.forEach((c, i) => { c.material = ladder.children[i].material; }); }
   /** Sand ladders on the ground follow world.items, tilted with the mud they lie on. */
   ladders() {
     const L = this.w.items; while (this.flat.length < L.length) { const m = this.ladder.clone(); m.visible = true; this.scene.add(m); this.flat.push(m); }

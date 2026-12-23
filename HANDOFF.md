@@ -105,7 +105,7 @@ because it is soft: over a smooth floor she ploughs through at full throttle. Th
 other two, and `truck.on(x, y, z)` gives it in the world. `body.js` builds the 110 and the 90, `disco.js` the Discovery. Pages and tests take the
 truck from the menu (`ct-truck` in localStorage), `KIND=disco node tools/browser/...` or `tools/truck.html?kind=disco`.
 `node tools/browser/vehicles.mjs <port>` drives all three and puts the co-driver to work on each. Weight and springs of the 90 and the Discovery
-are ASSUMED. The Discovery's doors, windows, pillars, arches, bull bar and rear end were measured from Wikimedia Commons photographs (one of a 1993 event truck). The Dutch truck stays a 110, so the rescue is the same for every truck. The French trucks in the convoy are Discoverys.
+are ASSUMED. The Discovery's doors, windows, pillars, arches, bull bar and rear end were measured from photographs: Wikimedia Commons (one of a 1993 event truck) and five of the rear that Andrew supplied, two of them from the event. The Dutch truck stays a 110, so the rescue is the same for every truck. The French trucks in the convoy are Discoverys.
 
 The last climb with the test driver (22 December 2026): 110 up in 15 of 17 runs, 90 in 7 of 7, Discovery in 13 of 18. Most failures are the ledge at
 1175.5 m, where the bumper digs in. `chin` in `KINDS` is how far the Discovery's bumper is cut back for it.

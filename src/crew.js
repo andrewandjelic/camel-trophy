@@ -319,7 +319,7 @@ export class Crew {
     for (const k of ['row', 'was', 'out', 'show']) this[k] = new Float32Array(ROW); this.boneIndex = BONE; this.board(model); this.reset();
   }
   /** Another truck for the crew. */
-  board(model) { this.model = model; if (!model.gate) this.hinge(); this.gate = model.gate; }
+  board(model) { this.model = model; if (!model.gate) this.hinge(); this.gate = model.gate; this.fx.metal(model.ladders[0], this.planks); }
   /** His door, cut out of the body so that it can swing. */
   hinge() {
     const { shell, S } = this.model, [out, y0, y1, w = 0, long = 0] = S.door, D = this.model.gate = new THREE.Group(), H = [-out, 0, 0.638 + S.fore], e = 0.004, z0 = S.fore - 0.2265 - long + w - 0.002 * !!w, z1 = S.fore + 0.6385 + w;
