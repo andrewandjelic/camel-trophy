@@ -3,9 +3,9 @@
 <script type="module">
 import * as THREE from 'three'; import { Defender, VIEW } from '../src/defender.js'; import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'; import { SPEC } from '../src/vehicle.js';
 const q = new URLSearchParams(location.search), r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(innerWidth, innerHeight); r.setPixelRatio(devicePixelRatio); r.shadowMap.enabled = true; r.toneMapping = THREE.ACESFilmicToneMapping; document.body.append(r.domElement);
-const s = new THREE.Scene(); s.background = new THREE.Color('#b9c2c0'); const c = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 0.05, 100);
+const s = window.scene = new THREE.Scene(); s.background = new THREE.Color('#b9c2c0'); const c = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 0.05, 100);
 const l = new THREE.DirectionalLight('#fff1dc', 2.4); l.position.set(4, 8, 6); l.castShadow = true; Object.assign(l.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4 }); l.shadow.mapSize.set(2048, 2048); s.add(l);
-const f = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshStandardMaterial({ color: '#7a4a30', roughness: 1 })); f.rotation.x = -Math.PI / 2; f.receiveShadow = true; s.add(f);
+const f = window.ground = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshStandardMaterial({ color: '#7a4a30', roughness: 1 })); f.rotation.x = -Math.PI / 2; f.receiveShadow = true; s.add(f);
 const d = new Defender(q.get('team') || 'USA'); s.add(d.root); window.d = d;
 const t = { p: [0, SPEC.cg, 0], q: [0, 0, 0, 1], mud: +(q.get('mud') || 0.35), depth: 0, steer: 0.3, axle: [{ y: 0, a: 0, z: SPEC.zF }, { y: 0, a: 0, z: SPEC.zR }], wheel: [0, 1, 2, 3].map((i) => ({ side: i & 1 ? -1 : 1, rot: 0, steer: i < 2 ? 0.3 : 0 })) }; d.update(t, 0.3);
 window.view = (a, h, dist, y = 1.1) => { c.position.set(Math.sin(a) * dist, h, Math.cos(a) * dist); c.lookAt(0, y, 0); c.updateMatrixWorld(); r.render(s, c); }; /** From one point to another, metres in truck axes from the ground below its centre of gravity. */
