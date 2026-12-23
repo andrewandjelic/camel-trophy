@@ -27,7 +27,7 @@ node tools/browser/cost.mjs 8093 pc "1,200" "2,370" "5,890" "7,1120"
 The last one says which graphics card draws the game and how many milliseconds a frame takes at 2367 x 1200. Read `best`, with nothing
 else running. The M2 needs about 18, 16, 12 and 15.
 
-**Nothing here has run on Windows yet.** These things were prepared for it, so look there first if something fails:
+**It runs on Windows (checked 2026-12-22, RTX 2080 Super, no change was needed).** Two numbers sit on the edge there: `still` at 700 m reads 2.0 to 2.2 %, and one last climb in seven sometimes fails. If something fails on another PC, look here first:
 
 - file types: `serve.py` and `pack.py` do not trust the Windows registry, where `.js` can be plain text
 - line endings: without `core.autocrlf=false` Git gives half of the files Windows line endings. The game does not mind, but searching and
@@ -52,7 +52,11 @@ else running. The M2 needs about 18, 16, 12 and 15.
 | `main` | Measured truck body, mud that is dark when fresh and dries lighter, rooster tails, new ground and jungle, a winch that keeps running, a shorter last climb and a driver who keeps a foot on the brake there, trucks that are solid, lamps that get dirty, a co-driver who gets out and does the work, a progress bar for every job, points for the last climb, one-file download, these checks | Finished, start here |
 | `next` | The same as `main`. The first start message names it | Delete it when nobody uses it any more |
 | `mud-and-water-sound` | New water and mud sounds, and the bench they were measured on (`tools/sound/`) | Runs. Somebody has to listen and choose |
-| `truck-underside` | Measurements for everything below the floor | Numbers only, no code yet |
+| `all-together` | `main` plus the four branches below, merged and tested as one | This is the version on itch.io |
+| `truck-underside` | Chassis, axles, links that move, drive line, exhaust, tank (`src/under.js`) | Done, in `all-together` |
+| `mud-spray` | Lumps of mud hit the wheel wells and the flaps (`FLAPS` in `body.js`) and fly 2 m high at most | Done, in `all-together` |
+| `free-roam` | A second map, a clearing to play in: `#trial` in the address, a button on the menu | Done, in `all-together` |
+| `pause-and-finish` | The camera goes round her while paused; slow motion over the finish line | Done, in `all-together` |
 | `better-graphics` | More picture quality at the same speed, light worked out once instead of every frame | Being built on the Mac |
 | `ink-notebook-ui` | The interface as an ink-drawn field notebook, faint until the mouse is over it | Being built on the Mac |
 
@@ -84,36 +88,15 @@ He works in every job (`src/crew.js`), all lessons and the whole day pass with h
 - Ladder jobs now take 10 to 17 s instead of 5 to 6. Ask the owner if that is still fun.
 - Not done: the convoy crew lashing the poles at the bridge (a black screen with a sentence), and what the driver does on foot (only the bar).
 
-### 3.2 A detailed underside (`truck-underside`)
+### 3.2 A detailed underside
 
-Asked for twice. The floor, the bulkhead and the engine
-bay are closed, but what hangs below is still plain: boxes for gearbox, sump and tank, tubes for the rest.
+Built, see `docs/UNDERSIDE.md` for the measurements and `node tools/browser/under.mjs <port>` for pictures. The small parts are drawn within 40 m only.
 
-- Parts to build: chassis, axles with the differential off centre, radius arms, A-frame, springs and shock absorbers, steering,
-  propshafts, gearbox, sump, exhaust, tank. `docs/UNDERSIDE.md` on that branch has the positions, sizes and how sure each one is.
-  They replace "chassis rails and outriggers" and the section "underneath", both in `body.js`, and the axles in `defender.js`.
-- Behind each front wheel, between the mud flap and the first outrigger, one can still see through her.
-- `tools/truck.html` shows the truck alone; `look(x, y, z, X, Y, Z)` in the console looks from one point to another.
-- Watch the cost: there are up to six trucks. Draw the small parts of the others only when they are near or tipped over (in `main.js`,
-  where `c.root.visible` is set).
+### 3.3 A place to try things: free roam
 
-### 3.3 Free roam
-
-Asked for: a trial ground with normal dirt, deep mud, water crossings, axle twisters, bridges and maybe a jump. Later it is meant
-to open once the day is finished, and stay open. In this version it is on the start menu for everybody.
-
-- A second map, not a second game. The button sets `location.hash = 'trial'` and reloads; `world.js` picks the map when it loads. This
-  also works in the one-file version and in Node (`globalThis.location?.hash`).
-- The map is the same kind of grid as the trail, but straight and wide: about 300 x 100 m in a clearing. The grid width is written as
-  fixed numbers in many places of `ground.js`: in the shaders `160`, `159.99`, `159.`, `80.` and `161.`, in the code `80`, `52` to `108`,
-  `12.5` and `[-16, 48, 112]`. Make them follow `ND` first, as a change of its own that alters nothing.
-- Three traps: the track is drawn with at most 1200 squares and leaves out the rest without a word; the forest starts 3.5 m plus
-  `wide(s)` from the middle (`jungle.js`), so the clearing needs that changed too; and the page asks before it is left during a drive, so
-  call `menu()` before you reload it.
-- Things in it: dirt, a deep bog, a stream with fords of different depth, axle twisters, one or two bridges (`world.js` knows exactly
-  one today), a side slope, a small hill, and a jump: a ramp about 12 m long and 1.8 m high with a landing. Try it at 50 to 60 km/h.
-- No score, no tasks. The display says "Free roam". Winch, ladders, getting out and the rescue key work as on the trail. Fixed dry weather.
-- Tyre prints keep only two tracks for each row of the grid, so they go wrong when driving across it. Switch the prints off there.
+Built. `yard()` and `plot()` in `world.js` shape the clearing, `TRIAL` switches everything that differs from the day. `node tools/test_trial.mjs` drives
+over every obstacle without a browser, `node tools/browser/trial.mjs <port>` plays it with real clicks. The bog holds her because of its holes, not
+because it is soft: over a smooth floor she ploughs through at full throttle. The grid of the ground takes its width from `ND`.
 
 ### 3.4 Sound (`mud-and-water-sound`)
 
@@ -172,6 +155,8 @@ Each stops after 110 s (300 s on Windows) unless `LIMIT` says otherwise. Run one
 | `node B/climbs.mjs 8093` | The last climb, seven times | Up nearly every time, rolled back 0 m. About 95 points in 7 minutes if she stays upright, 25 if she tips over twice |
 | `PORT=8093 node B/play.mjs bog river` | Single sections; the names are in the file | |
 | `PORT=8093 node B/g3.mjs name "ruts=at(1,200)"` | A picture from anywhere: section, metre | |
+| `node B/trial.mjs 8093` | The free roam from the menu and back: bog, ladders, winch, rescue, bridge, jump | "all good" |
+| `node B/finish.mjs 8093` | Turning the camera while paused, slow motion over the line | "all good" |
 | `node B/one.mjs "Sabah 93.html" one.jpg` | The one-file version, opened like a double-click | All ok |
 
 The game has a door for tests, `window.G`: `G.begin(2)` starts a section (0 road to 8 camp), `G.truck.place(s, d)` puts her on metre `s`, `d` to the
