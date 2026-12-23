@@ -149,7 +149,7 @@ The last climb with the test driver (22 December 2026): 110 up in 15 of 17 runs,
 
 - `J`, or L1 without a cable: he climbs on to the front wing on her high side and hangs out (`perch`, `flank` in `crew.js`, `balance()` in `vehicle.js`). 85 kg at 1 m are worth about two degrees of slope, no more.
   Stuck and on the throttle, he swings in time and the mud holds her wheels less (`LOOSE`, ASSUMED): 10 to 24 m in 12 seconds, and in a minute and a half through the whole bog, without the winch. The owner knows and wants it so: rocking and winching both get you through.
-  Once she has stood on one spot for a few seconds, the mud in front of her wheels caves in as well (`stood`, `slump`): their own holes held her like solid ground, always at metre 390. Only what they dug themselves gives way (`built()` in `world.js` still knows the slope as it was), and hardly any of it while she leans and her wheels are turned uphill: with the bank caving in as well, she climbed it and went over.
+  Once she has stood on one spot for a few seconds, the mud in front of her wheels caves in as well (`stood`, `slump`): their own holes held her like solid ground, always at metre 390. Not while she leans with her wheels turned uphill, though: with the bank caving in as well, she climbed it and went over. Limits tried and dropped: by her lean alone (then she stood still at metre 392 again), and only what her own wheels had dug (then he could not get her out of the bog in the free roam, whose holes are part of the ground).
 - Orders (`ORDERS` in `main.js`) are done one after the other, and you can give them on foot too. While he works you may take the hook, winch, dig or carry; only your own jobs hold you.
 
 ### 3.3f Damage

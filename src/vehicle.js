@@ -134,7 +134,6 @@ export const leverRpm = (k, S = SPEC) => S.revs.idle + k * S.revs.span;
 /** A petrol engine, as simple as it can be: what it pulls with the throttle open (motor.pull, over rpm), its own friction and pumping, a governor for idling, and a limiter that cuts the sparks. There is no turbo and no smoke. */
 const petrol = (S, rpm, pedal, t) => { const { pull, drag, cut } = S.motor, full = line(pull)(Math.max(rpm, pull[0][0])), loss = drag[0] + drag[1] * rpm / 1000, open = Math.max(pedal ** 0.85, clamp((S.revs.idle - rpm) / 260 + loss / (full + loss) * 0.9, 0, 1) * (rpm < S.revs.idle * 1.4 ? 1 : 0)); return rpm > cut && Math.sin(t * 95) > -0.4 ? -loss : open * (full + loss) - loss; };
 
-const BT = {};
 export class Truck {
   constructor(world, VESim, kind = '110') {
     this.w = world; this.p = v3(); this.v = v3(); this.om = v3(); this.q = [0, 0, 0, 1]; this.R = new Float64Array(9);
@@ -270,7 +269,7 @@ export class Truck {
       let Nn = Math.max(0, Nm + Nf - vn * (firm > 0 ? S.tyreC + 1600 : 2600 * clamp(inMud / 0.04, 0, 1)));
       Nn = Math.min(Nn, 60000); W.N = Nn; const share = Nf / (Nm + Nf + 1);
       if (rung) { const e = rung.k * rung.e / Rw, m = rung.m; nx = lerp(nx, m.fx * e, share); nz = lerp(nz, m.fz * e, share); ny = Math.sqrt(Math.max(0.05, 1 - nx * nx - nz * nz)); }      // the weight on that end pushes the tyre back, away from it
-      if (slump && Math.abs(g.d) < 7) { const o = w.built(g.s, g.d, BT), a = (nx - o.nx) * hx + (nz - o.nz) * hz, k = a * W.om < 0 ? a * slump * (1 - share) : 0; nx -= hx * k; nz -= hz * k; ny = Math.sqrt(Math.max(0.05, 1 - nx * nx - nz * nz)); }      // hung up in the holes her own wheels have dug: he rocks her until the mud in front of them caves in. Only in front: the bank beside her has to hold, or she climbs it and goes over
+      if (slump) { const k = 1 - slump * (1 - share); nx *= k; nz *= k; ny = Math.sqrt(Math.max(0.05, 1 - nx * nx - nz * nz)); }      // hung up in the holes her own wheels have dug: he rocks her until the mud in front of them caves in. Not while she leans with her wheels turned uphill: with the bank caving in as well, she climbed it and went over
       // directions along the ground
       const hn = hx * nx + hy * ny + hz * nz; let fx = hx - hn * nx, fy = hy - hn * ny, fz = hz - hn * nz; const fl = 1 / Math.hypot(fx, fy, fz); fx *= fl; fy *= fl; fz *= fl;
       const lx = ny * fz - nz * fy, ly = nz * fx - nx * fz, lz = nx * fy - ny * fx;                    // n x f = left

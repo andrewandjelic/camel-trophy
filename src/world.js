@@ -249,11 +249,6 @@ export class World {
     return (A[k] * (1 - b) + A[k + 1] * b) * (1 - a) + (A[k + ND] * (1 - b) + A[k + ND + 1] * b) * a;
   }
   gridH(s, d) { return this.bil(this.h, s, d); }
-  /** The slope there as built, before anybody dug: nx and nz as in ground(). */
-  built(s, d, o) {
-    const e = 0.18, hs = (this.bil(this.h0, s + e, d) - this.bil(this.h0, s - e, d)) / (2 * e), hd = (this.bil(this.h0, s, d + e) - this.bil(this.h0, s, d - e)) / (2 * e), i = clamp(Math.round(s / DS), 0, this.ns - 1), l = 1 / Math.hypot(hs, 1, hd);
-    o.nx = -(hs * this.tx[i] + hd * this.tz[i]) * l; o.nz = -(hs * this.tz[i] - hd * this.tx[i]) * l; return o;
-  }
   height(x, z) {
     const q = this.locate(x, z, TMP);
     if (q.far) return this.demAt(x, z);
