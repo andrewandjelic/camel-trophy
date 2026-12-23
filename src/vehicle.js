@@ -12,7 +12,7 @@
  * Body axes: x left, y up, z forward. Wheels: 0 front left, 1 front right, 2 rear left, 3 rear right.
  */
 import { clamp, lerp, smooth, ROUTE } from './world.js'; import { Tracks } from './tracks.js';
-const G = 9.81;
+const G = 9.81, MAN = 85, SWAY = 4.4, ROCK = 0.22, LOOSE = 0.6;           // the co-driver, kg; how he rocks her: rad/s, and how far out and in of his middle, m; and how much less the mud holds her wheels while he does (ASSUMED)
 export const SPEC = {
   mass: 2520, axleMass: 229,                       // kg: loaded 110 less its axles; each axle with its wheels (oleo: 114.5 a corner)
   I: [1150, 4550, 4250],                           // pitch (x), yaw (y), roll is index 2 below (ASSUMED from the size of the truck)
@@ -44,6 +44,7 @@ export const SPEC = {
   exit: [1.35, 0.1], clip: [0.53, 0.62, 2.09],     // where the driver stands when he has got out; the shackle that takes the end of a doubled cable
   hub: 0.435,                                      // how high the bodywork stands over the ground: where the front hub is in its own measurements
   rack: [2.055, 2.02, 0.768, 0.07, 0],             // the sand ladders: height, how far behind the front axle, how far out, how far they lean out at the top, how far they turn in at the back
+  perch: [0.80, 1.14, 1.72, 0.94],                 // where a man stands when he hangs out on her side: on the front wing, by the windscreen (how far out, how high), how high his weight is there, and its place
   sit: [0, 0],                                     // how much lower and further back the seats and the dash are than in the 110
   hood: [0.93, -0.30], head: [0.533, 0.51, -0.514],      // height and place of the camera on the bonnet; the left headlamp
   cab: [0.725, 1.34, 0.60, -2.27, 0.85, 1.72],     // where no mud gets in: half width, middle and half height, rear, and the raked front: its slope, and how far forward it is at the ground
@@ -230,7 +231,7 @@ export class Truck {
 
     // ----- tyres on the ground -----
     const rest = (S.mass + 2 * S.axleMass) * G / 4; let crawl = 0; this.scrape *= Math.exp(-dt * 6); this.knock *= Math.exp(-dt * 8);
-    const wet = w.wet, delta = this.steer; let onGround = 0;
+    const wet = w.wet, delta = this.steer, free = this.man ? 1 - (this.man.f ?? LOOSE) * (this.man.swing || 0) : 1; let onGround = 0;
     for (const W of tyres) {
       const a = this.axle[W.ax], sx = W.side * S.track / 2, cx = sx * Math.cos(a.a), cy = y0 + a.y + sx * Math.sin(a.a), r = RB; r[0] = cx; r[1] = cy; r[2] = a.z;
       const c = this.toWorld(r, W.c); c[0] += this.p[0]; c[1] += this.p[1]; c[2] += this.p[2];
@@ -287,7 +288,7 @@ export class Truck {
       const mm = Math.hypot(Fx, Fy / S.side); if (mm > lim) { Fx *= lim / mm; Fy *= lim / mm; }
       W.Fx = Fx; W.lean += (clamp(-W.uy, -0.035, 0.035) - W.lean) * ease;
       // pushing a bow wave of mud, plus the tyre's own rolling drag. Soup has to be thrown aside, and that takes the speed out of her: half its density times the front of the tyre in it times speed squared
-      const push = 6000 * inMud * (1 + 3 * inMud) * lerp(1, 0.8, wet) + 0.02 * Nn + 110 * thin * inMud * vf * vf, dragF = -push * Math.tanh(vf / 0.22), dragL = -9000 * inMud * Math.tanh(vl / 0.3);
+      const push = 6000 * inMud * (1 + 3 * inMud) * lerp(1, 0.8, wet) * free + 0.02 * Nn + 110 * thin * inMud * vf * vf, dragF = -push * Math.tanh(vf / 0.22), dragL = -9000 * inMud * Math.tanh(vl / 0.3);
       const Wx = fx * (Fx + dragF) + lx * (Fy + dragL) + nx * Nn, Wy = fy * (Fx + dragF) + ly * (Fy + dragL) + ny * Nn, Wz = fz * (Fx + dragF) + lz * (Fy + dragL) + nz * Nn;
       W.F[0] = Wx; W.F[1] = Wy; W.F[2] = Wz;
       // Along the axle's own freedom (body up) the force goes to the axle; the rest reaches the body through the links.
@@ -308,12 +309,12 @@ export class Truck {
     if (this.track) [onGround, crawl] = this.track.stand(dt, F, T, addW, up, fwd, left, onLogs, press);
     this.airT = onGround ? 0 : this.airT + dt;
 
-    // ----- the diff housings plough when the ruts are deeper than the wheels are tall -----
+    // ----- the diff housings plough when the ruts are deeper than the wheels are tall: then she rests on them, and the wheels turn with little weight on them -----
     for (const a of axles) for (const [ox, oy] of [[a.i ? -0.05 : -0.22, -0.185], [a.i ? 0.35 : 0.3, -0.1]]) {
       const r = [ox, y0 + a.y + ox * a.a + oy, a.z], pw = this.point(r), o = w.ground(pw[0], pw[2], pw[1], GT), pen = o.h - pw[1];
       if (pen > 0 && o.deck === 0) {
-        const mud = Math.min(pen, o.soft), hard = pen - mud, f = 26000 * mud + 160000 * hard, v = this.velAt(r), n = Math.max(0, f - 3500 * v[1]);
-        const vp = Math.hypot(v[0], v[2]) + 1e-6, fr = (0.42 * n + 7000 * mud) * Math.tanh(vp / 0.12);
+        const mud = Math.min(pen, o.soft), hard = pen - mud, f = 26000 * mud * free + 160000 * hard, v = this.velAt(r), n = Math.max(0, f - 3500 * v[1]);
+        const vp = Math.hypot(v[0], v[2]) + 1e-6, fr = (0.42 * n + 7000 * mud * free) * Math.tanh(vp / 0.12);
         if (vp > 0.05) { a.plough = (a.plough || 0) + Math.min(pen, 0.2) * vp * dt * 0.9; if (a.plough > 0.004) { w.deform(o.s, o.d, a.plough, a.plough * 0.5, 0.42); a.plough = 0; } }
         Fax[a.i][0] += n * up[1]; addW([-v[0] / vp * fr, 0, -v[2] / vp * fr], r); this.scrape = Math.max(this.scrape, hard > 0 ? 0.6 : 0.2);
         if (hard > 0.02 && vp > 1.8) this.hurt((vp - 1.8) * dt * 1.6);
@@ -376,7 +377,7 @@ export class Truck {
     } else { this.wetIn = Math.max(0, this.wetIn - dt * 0.03); this.wash = 0; this.swamp = Math.max(0, this.swamp - dt * 0.14); }
 
     if (this.others) for (const o of this.others) if (Math.hypot(o.p[0] - this.p[0], o.p[2] - this.p[2]) < 5.6) this.meet(o, addW, dt);
-    this.winchStep(dt, addW);
+    this.winchStep(dt, addW); if (this.man) this.balance(dt, addW);
     if (this.extra) for (const e of this.extra) { addW(e.f, e.r); } this.extra = null;       // what another truck does to it, by cable or by contact
 
     // ----- air -----
@@ -515,6 +516,11 @@ export class Truck {
   fairlead() { return this.point(this.S.lead); }
   anchor() { const t = this.lineSet.target; return t.truck ? t.truck.point(t.r) : [t.x, t.y, t.z]; }
   lineLen() { const a = this.fairlead(), b = this.anchor(); return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); }
+  balance(dt, addW) {
+    const m = this.man, [x, , y, z] = this.S.perch, k = 1 - Math.exp(-dt * 3); m.lean = (m.lean ?? 0.5) + (m.out - (m.lean ?? 0.5)) * k; m.swing = (m.swing || 0) + ((m.rock || 0) - (m.swing || 0)) * k; m.t = (m.t || 0) + dt * (m.w || SWAY);
+    const s = ROCK * m.swing * Math.sin(m.t), w2 = (m.w || SWAY) ** 2, r = [m.e * (x + 0.12 + 0.30 * m.lean + s), y - this.S.cg, z + this.S.zF - 1.36], a = m.e * MAN * w2 * s; m.s = s;      // he pulls her out with him where he turns round out there, and pushes her back at the other end
+    addW([this.R[0] * a, this.R[3] * a - MAN * G, this.R[6] * a], r); addW([0, MAN * G, 0], [-0.40, 1.05 - this.S.cg, 0.1]);
+  }
   winchStep(dt, addW) {
     const W = this.winch, S = this.S.winch; W.motor = 0; W.heat = Math.max(0, W.heat - dt * 0.012);
     if (!this.lineSet) { W.tension = 0; return; }
