@@ -9,7 +9,7 @@
   :root { --sand: #e2aa52; --ink: #17224a; --paper: #f4e9d2; --dim: rgb(244 233 210 / .72); --red: #d4482c; --slab: "Rockwell", "Superclarendon", "Roboto Slab", Cambria, Georgia, serif; --text: "Avenir Next", "Segoe UI", system-ui, sans-serif; }
   * { box-sizing: border-box; margin: 0; }
   html, body { height: 100%; overflow: hidden; background: #14120d; color: var(--paper); font: 500 16px/1.45 var(--text); }
-  #view { position: fixed; inset: 0; width: 100%; height: 100%; outline: none; }
+  #view { position: fixed; inset: 0; width: 100%; height: 100%; outline: none; touch-action: none; }
   [hidden] { display: none !important; }
   button, select { font: inherit; color: inherit; }
   kbd { display: inline-block; min-width: 1.7em; padding: .05em .4em; margin-right: .5em; border-radius: 4px; background: var(--paper); color: #221d14; font: 700 .86em/1.5 var(--text); text-align: center; }
@@ -31,7 +31,8 @@
   .btn.main { background: var(--sand); color: #221a0c; text-shadow: none; }
   .btn.main:hover { background: #f0bd6a; }
   .btn:focus-visible, select:focus-visible, summary:focus-visible, .pad .panel :focus { outline: 3px solid var(--paper); outline-offset: 2px; }
-  .pad #pause { gap: .8rem; } .pad #pause .keys { gap: .22rem .9rem; font-size: .9rem; } .pad #pause .keys h3 { margin-top: .3rem; }
+  .pad #pause { padding-block: 1rem .8rem; gap: .7rem; } .pad #pause .keys { gap: .22rem .9rem; font-size: .9rem; } .pad #pause .keys h3 { margin-top: .3rem; }
+  @media (max-width: 1360px) and (min-height: 760px) { html:has(.pad), .pad { font-size: 17.5px; } }      /* the whole screen of a Steam Deck: seven inches wide */
   @media (max-height: 760px) { .pad #pause { padding-block: .9rem .7rem; gap: .6rem; } .pad #pause > p { display: none; } .pad #pause .keys { gap: .1rem .9rem; } }
   .gp, .pad .kb { display: none; } .pad .gp { display: revert; }      /* for the gamepad, for the keyboard */
   select { padding: .68rem .8rem; border: 0; border-radius: 6px; background: rgb(244 233 210 / .14); max-width: 14rem; }

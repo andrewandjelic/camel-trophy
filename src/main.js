@@ -49,7 +49,7 @@ const GATES = [[702, 0.55], [716, -0.3], [731, 0.5], [746, -0.1], [760, 0.65], [
 const KEYS = { KeyE: 'E', KeyF: 'F', KeyR: 'R', KeyQ: 'Q', KeyT: 'T', KeyG: 'G', KeyB: 'B' };
 
 // ---------- renderer: the scene goes to a high-range picture, then through one finishing pass ----------
-const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: false, powerPreference: 'high-performance' });
+let renderer; try { renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: false, powerPreference: 'high-performance' }); } catch (e) { $('what').textContent = 'This browser cannot draw in 3D at the moment. Switch on graphics acceleration in its settings, under System, and start it again.'; throw e; }
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 THREE.ShaderChunk.opaque_fragment = 'outgoingLight = min(outgoingLight, vec3(8.));\n' + THREE.ShaderChunk.opaque_fragment;      // a headlight mirrored in water is thousands of times white, and the glow pass would smear it into boxes
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(50, 1, 0.08, 6000); scene.fog = new THREE.FogExp2('#888', 0.01);
@@ -79,14 +79,15 @@ addEventListener('resize', () => { S.still = 0; resize(); });
 function adapt(dt) {                                                          // drop resolution before dropping frames
   frames.sum += dt; if (++frames.n < 45) return; const f = frames.sum / frames.n; frames.sum = frames.n = 0; frames.hold--;      // one long stall is not a slow computer
   if (f > 0.0195 && f > frames.cap * 1.12 && scale > 0.55) {
-    if (scale === 1) frames.from = f; frames.hold = 130; scale = Math.max(0.55, scale * 0.9); if (scale < 0.85 && MAP > 1536) coarse(); if (scale < 0.7 && f > frames.from * 0.93) { frames.cap = f; scale = 1; } resize();      // half the pixels and no faster: it is not the picture. Browsers draw 30 a second to save the battery, some monitors 50
+    if (scale === 1) frames.from = f; frames.hold = 130; scale = Math.max(0.55, scale * 0.9); if (scale < 0.85) coarse(); if (scale < 0.56 && f > frames.from * 0.93) { frames.cap = f; scale = 1; } resize();      // a third of the pixels and no faster: it is not the picture. (Not sooner: a browser that waits for the screen shows 24 and 32 ms alike as two of its beats.) Browsers draw 30 a second to save the battery, some monitors 50
   } else if (f < 0.0172 && scale < 1 && frames.hold < 0) { scale = Math.min(1, scale * 1.08); frames.hold = 12; resize(); }
 }
 
 const sun = new THREE.DirectionalLight('#fff', 4), sky = new THREE.HemisphereLight('#dfe8f0', '#5b4028', 1.2), beam = new THREE.SpotLight('#ffe9c2', 0, 70, 0.62, 0.65, 1.6); scene.add(sun, sun.target, sky, beam, beam.target);
 const SHADE = 24; let MAP = 3072; sun.castShadow = true; sun.shadow.mapSize.set(MAP, MAP); Object.assign(sun.shadow.camera, { left: -SHADE, right: SHADE, top: SHADE, bottom: -SHADE, near: 1, far: 110 }); sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.035;      // SHADE: half the width of the square that has real shadows
 /** Coarser shadows, for a graphics chip like the one in a Steam Deck: they take half of its time. Not back again, or the edges would jump. */
-function coarse() { const s = sun.shadow; MAP = 1536; s.mapSize.set(MAP, MAP); s.normalBias = 0.06; s.map?.dispose(); s.map = null; }
+function coarse() { if (MAP < 3072) return; const s = sun.shadow; MAP = 1536; s.mapSize.set(MAP, MAP); s.normalBias = 0.06; s.map?.dispose(); s.map = null; }
+{ const gl = renderer.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'); if (/vangogh|sephiroth|Custom GPU 0(405|932)/i.test(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER))) coarse(); }      // a Steam Deck, the first one or the OLED: no need to find out
 const sunDir = V(0, 1, 0);
 
 // ---------- game state ----------
@@ -442,7 +443,7 @@ function frame(dt) {
   hud(real); listen(real); finish.material.uniforms.T.value = (finish.material.uniforms.T.value + dt) % 7; renderer.setRenderTarget(rt); renderer.render(scene, cam); S.tris = renderer.info.render.triangles; S.calls = renderer.info.render.calls; renderer.setRenderTarget(null); finish.render(renderer);
 }
 const camP = {};
-function loop(t) { requestAnimationFrame(loop); const dt = Math.min(0.05, (t - last) / 1000 || 0.016); last = t; if (S.mode === 'load' || S.stop) return; if (S.mode === 'pause' && S.still > 1 && (!S.orbit || S.orbit.rest)) return; S.still = S.mode === 'pause' ? (S.still || 0) + 1 : 0; if (!document.hidden) adapt(dt); frame(dt); }      // paused: one picture is enough, until the camera is turned
+function loop(t) { requestAnimationFrame(loop); const real = (t - last) / 1000 || 0.016, dt = Math.min(0.05, real); last = t; if (S.mode === 'load' || S.stop) return; if (S.mode === 'pause' && S.still > 1 && (!S.orbit || S.orbit.rest)) return; S.still = S.mode === 'pause' ? (S.still || 0) + 1 : 0; if (!document.hidden) adapt(Math.min(0.12, real)); frame(dt); }      // paused: one picture is enough, until the camera is turned
 
 // ---------- menus and input ----------
 { const k = $('keys').cloneNode(true); k.removeAttribute('id'); for (const e of k.querySelectorAll('.once')) e.remove(); $('pause').append(k); }      // the same list of controls in the pause menu
@@ -466,7 +467,8 @@ addEventListener('keyup', (e) => key.delete(e.code)); addEventListener('blur', (
 /** Paused, the camera goes round the truck from where it is. From inside the cab it starts behind her. */
 const orbit = () => { S.still = 0; if (S.orbit || S.back !== 'drive') return S.orbit; const v = cam.position.clone().sub(V(...truck.p)).sub(V(0, 0.45, 0)), D = v.length(), out = D > 3; return S.orbit = { a: out ? Math.atan2(v.x, v.z) : heading() + Math.PI, up: out ? Math.asin(v.y / D) : 0.25, D: out ? clamp(D, 3.4, 16) : 6.5 }; };
 const turn = (dx, dy) => { if (S.mode === 'pause') { const o = orbit(); if (o) { o.rest = false; o.a -= dx * 0.005; o.up = clamp(o.up + dy * 0.004, -0.15, 1.5); } } if (S.mode === 'foot' || (S.mode === 'pause' && S.back === 'foot')) { foot.yaw -= dx * 0.0024; foot.pitch = clamp(foot.pitch - dy * 0.0024, -1.35, 1.2); } else if (S.mode === 'drive') { look.t = 0; if (S.cam === 0) { look.x -= dx * 0.004; look.y = clamp(look.y + dy * 0.003, -0.36, 1.06); } else { look.x = clamp(look.x - dx * 0.0026, -2.6, 2.6); look.y = clamp(look.y - dy * 0.0026, -0.9, 0.7); } } };
-$('view').addEventListener('pointerdown', () => { if (S.mode === 'drive' || S.mode === 'foot') $('view').requestPointerLock?.()?.catch?.(() => {}); });
+$('view').addEventListener('contextmenu', (e) => e.preventDefault());
+$('view').addEventListener('pointerdown', () => { if ((S.mode === 'drive' || S.mode === 'foot') && !document.body.classList.contains('pad')) $('view').requestPointerLock?.()?.catch?.(() => {}); });
 // a drag counts while paused if it began on the picture or on the empty part of the menu, not on a button or the slider; the menu makes room as long as it lasts
 let held = false; const aside = (on) => $('pause').classList.toggle('aside', on);
 addEventListener('pointerdown', (e) => { held = e.target === $('view') || e.target === $('pause'); if (held && S.mode === 'pause') { e.preventDefault(); aside(true); } }); for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, () => aside(false));
