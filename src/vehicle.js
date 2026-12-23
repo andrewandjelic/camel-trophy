@@ -49,23 +49,38 @@ const BEAMS = [
 const LEAD = [0.108, 0.67 - SPEC.cg, 2.21], SNORKEL = [0.75, 1.80 - SPEC.cg, 0.61];                                    // where the cable leaves the winch; the snorkel's mouth
 // the truck as something solid for another one, or for somebody on foot: [half width, lowest and highest above the ground at rest, rear, front]
 const BOXES = [[0.92, 0.50, 1.18, -2.45, 2.25], [0.80, 1.18, 2.20, -2.36, 0.48], [0.80, 0.24, 0.50, -1.62, 1.55], [0.42, 0.74, 1.56, -2.66, -2.36]].map(([x, a, b, c, d]) => [x, a - SPEC.cg, b - SPEC.cg, c, d]);     // body and bonnet, cab, axles, spare wheel
+/** The three trucks one can drive. A shape measured on the 110 is carried over to the others by bend(z): the front end moves with the front axle, the rear end with the rear one, and what is lost goes out of the middle.
+ * T: pairs of distances behind the front axle, on the 110 and on this one. fore: how far the front end moves. door: his side of the front door, how far out its hinge is, lowest and highest point. rack: height and middle of the sand ladders. */
+const line = (T) => (x) => { let i = 1; while (i < T.length - 1 && x > T[i][0]) i++; const a = T[i - 1], b = T[i]; return a[1] + (x - a[0]) * (b[1] - a[1]) / (b[0] - a[0]); };
+const kind = (o, T, w = 0, up = 0) => {
+  const S = { ...SPEC, ...o }, W = line(T); S.fore = S.zF - SPEC.zF; S.wheelbase = S.zF - S.zR; S.bend = (z) => S.zF - W(SPEC.zF - z); const out = (x) => (Math.abs(x) > 0.7 ? x + Math.sign(x) * w : x), hi = (y) => (y > 1.85 ? y + up : y);
+  S.hull = HULL.map(([x, y, z, k]) => [y > 1.85 ? x : out(x), hi(y), S.bend(z), k]); S.beams = BEAMS.map(([a, b, y, z, r, k]) => [a, b, y, k === undefined ? S.bend(z) : z, r, k]);
+  S.lead = [LEAD[0], LEAD[1], S.bend(LEAD[2])]; S.snorkel = [SNORKEL[0], SNORKEL[1], S.bend(SNORKEL[2])]; S.boxes = BOXES.map(([x, a, b, c, d], i) => [i < 2 ? x + w : x, a, i === 1 ? b + up : b, S.bend(c), S.bend(d)]); return S;
+};
+export const KINDS = {
+  110: kind({ kind: '110', name: 'Defender 110', door: [0.806, 0.637, 1.770], rack: [2.055, 2.02] }, [[0, 0], [1, 1]]),
+  // the 90: published wheelbase 2.36 m and length 3.883 m; the weight, its spread and the springs are ASSUMED: a tonne and three quarters of truck with less of a load, its axles a little nearer to each other in what they carry
+  90: kind({ kind: '90', name: 'Defender 90', mass: 2050, axleMass: 215, I: SPEC.I.map((q, i) => q * [0.81, 0.62, 0.62][i]), Iroll: 980, zF: 1.20, zR: -1.16, coil: [28000, 33000], roll: [24000, 19000], door: [0.806, 0.637, 1.770], rack: [2.055, 1.93] }, [[0, 0], [1.48, 1.48], [2.01, 1.576], [2.96, 2.526], [3.70, 2.984], [4.70, 3.984]]),
+  // the Discovery: published wheelbase 2.54 m, track as the 110's, high range 1.22; a softer ride. Weight and spread ASSUMED
+  disco: kind({ kind: 'disco', name: 'Discovery', mass: 2360, axleMass: 215, I: SPEC.I.map((q, i) => q * [0.94, 0.84, 0.84][i]), Iroll: 1130, zF: 1.30, zR: -1.24, coil: [28500, 35000], roll: [30000, 20000], high: 1.22, door: [0.872, 0.530, 1.785], rack: [2.105, 2.02] }, [[0, 0], [1.48, 1.48], [2.01, 1.756], [3.50, 3.246], [3.70, 3.40], [4.70, 4.40]], 0.05, 0.05),
+};
 const v3 = () => new Float64Array(3);
 /** How far a point (body axes) would have to go to be out of the truck: to the left, right, up, down, front, back. No way out leads from one box into the next. Null if it is outside. */
-export function inside(m, pad = 0) {
-  const i = BOXES.findIndex(([x, a, b, c, d]) => Math.abs(m[0]) < x + pad && m[1] > a - pad && m[1] < b + pad && m[2] > c - pad && m[2] < d + pad); if (i < 0) return null;
+export function inside(S, m, pad = 0) {
+  const BOXES = S.boxes, i = BOXES.findIndex(([x, a, b, c, d]) => Math.abs(m[0]) < x + pad && m[1] > a - pad && m[1] < b + pad && m[2] > c - pad && m[2] < d + pad); if (i < 0) return null;
   const [x, a, b, c, d] = BOXES[i], q = [x - m[0], x + m[0], b - m[1], m[1] - a, d - m[2], m[2] - c].map((e) => e + pad);
-  if (i === 1 || (i === 0 && m[2] > -1.62 && m[2] < 1.55)) q[3] = 9; if (i === 2 || (i === 0 && m[2] < 0.48)) q[2] = 9; if (i === 3) q[4] = 9; return q;
+  if (i === 1 || (i === 0 && m[2] > BOXES[2][3] && m[2] < BOXES[2][4])) q[3] = 9; if (i === 2 || (i === 0 && m[2] < BOXES[1][4])) q[2] = 9; if (i === 3) q[4] = 9; return q;
 }
 
 /** The engine speed the crawl lever holds, 0 to 1. */
 export const leverRpm = (k) => 733 + k * 3917;
 
 export class Truck {
-  constructor(world, VESim) {
+  constructor(world, VESim, kind = '110') {
     this.w = world; this.p = v3(); this.v = v3(); this.om = v3(); this.q = [0, 0, 0, 1]; this.R = new Float64Array(9);
-    this.axle = [0, 1].map((i) => ({ i, z: i ? SPEC.zR : SPEC.zF, y: 0, vy: 0, a: 0, va: 0, comp: [0, 0] }));
+    this.S = KINDS[kind]; this.axle = [0, 1].map((i) => ({ i, z: 0, y: 0, vy: 0, a: 0, va: 0, comp: [0, 0] }));
     this.wheel = [0, 1, 2, 3].map((i) => ({ i, ax: i >> 1, side: i & 1 ? -1 : 1, om: 0, rot: 0, ux: 0, uy: 0, N: 0, slip: 0, spin: 0, sink: 0, clog: 0.3, wade: 0, c: v3(), g: {}, F: v3(), soft: 0, contact: false }));
-    this.hull = HULL.map(([x, y, z, k]) => ({ r: [x, y - SPEC.cg, z], k, hit: 0 }));
+    this.become(kind);
     this.steer = 0; this.input = { throttle: 0, brake: 0, steer: 0, clutch: 0, hand: 1, lever: 0 };
     this.gear = 0; this.low = true; this.lock = true; this.engineOn = true; this.stalled = false; this.wantGear = 0; this.shiftT = 0;
     this.lineSet = null; this.winch = { out: 0, tension: 0, heat: 0, power: 0, motor: 0, broken: 0 };
@@ -76,16 +91,18 @@ export class Truck {
     }
     this.rpm = 760; this.pedal = 0;                                       // pedal: foot or crawl lever, whichever asks for more
   }
+  /** Another vehicle under the same driver. */
+  become(kind) { const S = this.S = KINDS[kind]; this.axle.forEach((a, i) => { a.z = i ? S.zR : S.zF; }); this.hull = S.hull.map(([x, y, z, k]) => ({ r: [x, y - S.cg, z], k, hit: 0 })); }
   place(s, d = 0, yaw = 0, y = 0) {
     const a = this.w.at(s, d); this.placeAt(a.x, a.z, a.yaw + yaw, y);
   }
   placeAt(x, z, yaw, lift = 0) {
-    const f = [Math.sin(yaw), Math.cos(yaw)], h = (a, b) => this.w.ground(x + f[0] * a + f[1] * b, z + f[1] * a - f[0] * b, 1e9, {}).h;
-    const hf = (h(1.36, 0.7) + h(1.36, -0.7)) / 2, hr = (h(-1.43, 0.7) + h(-1.43, -0.7)) / 2, hl = (h(1.36, 0.7) + h(-1.43, 0.7)) / 2, hR = (h(1.36, -0.7) + h(-1.43, -0.7)) / 2;
-    const pitch = -Math.atan2(hf - hr, 2.79), roll = Math.atan2(hl - hR, 1.4);
+    const S = this.S, F = S.zF, B = Math.round(S.zR * 100) / 100, f = [Math.sin(yaw), Math.cos(yaw)], h = (a, b) => this.w.ground(x + f[0] * a + f[1] * b, z + f[1] * a - f[0] * b, 1e9, {}).h;
+    const hf = (h(F, 0.7) + h(F, -0.7)) / 2, hr = (h(B, 0.7) + h(B, -0.7)) / 2, hl = (h(F, 0.7) + h(B, 0.7)) / 2, hR = (h(F, -0.7) + h(B, -0.7)) / 2;
+    const pitch = -Math.atan2(hf - hr, Math.round(S.wheelbase * 100) / 100), roll = Math.atan2(hl - hR, 1.4);
     const qm = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
     this.q = qm(qm([0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)], [Math.sin(pitch / 2), 0, 0, Math.cos(pitch / 2)]), [0, 0, Math.sin(roll / 2), Math.cos(roll / 2)]);
-    this.p.set([x, (hf + hr) / 2 + SPEC.cg + 0.03 + lift, z]); this.v.fill(0); this.om.fill(0);
+    this.p.set([x, (hf + hr) / 2 + S.cg + 0.03 + lift, z]); this.v.fill(0); this.om.fill(0);
     for (const a of this.axle) { a.y = a.vy = a.a = a.va = 0; } for (const w of this.wheel) { w.om = 0; w.ux = w.uy = 0; }
     this.rot();
   }
@@ -107,7 +124,7 @@ export class Truck {
   get up() { return this.R[4]; }                                            // 1 upright, 0 on its side
   get pitchDeg() { return Math.asin(clamp(this.R[5], -1, 1)) * 180 / Math.PI; }
   get rollDeg() { return Math.atan2(this.R[3], this.R[4]) * 180 / Math.PI; }
-  ratio() { return (this.gear < 0 ? -SPEC.reverse : this.gear ? SPEC.gears[this.gear - 1] : 0) * (this.low ? SPEC.low : SPEC.high) * SPEC.axle; }
+  ratio() { return (this.gear < 0 ? -this.S.reverse : this.gear ? this.S.gears[this.gear - 1] : 0) * (this.low ? this.S.low : this.S.high) * this.S.axle; }
 
   shift(g) { if (g !== this.gear && this.shiftT <= 0) { this.wantGear = g; this.shiftT = 0.55; this.gear = 0; } }
 
@@ -125,7 +142,7 @@ export class Truck {
   }
 
   step(dt) {
-    const S = SPEC, w = this.w, R = this.R, I = this.input, F = [0, -(S.mass) * G, 0], T = [0, 0, 0];     // force (world), torque (body)
+    const S = this.S, w = this.w, R = this.R, I = this.input, F = [0, -(S.mass) * G, 0], T = [0, 0, 0];     // force (world), torque (body)
     this.t += dt;
     const up = [R[1], R[4], R[7]], fwd = [R[2], R[5], R[8]], left = [R[0], R[3], R[6]];
     const om = this.om, vb = this.toBody(this.v);
@@ -241,7 +258,7 @@ export class Truck {
       }
     }
     // ----- with a wheel dropped between the logs of the bridge, whatever runs across the truck comes to lie on them -----
-    if (onLogs) for (const [x0, x1, y, z, rad, k] of BEAMS) {
+    if (onLogs) for (const [x0, x1, y, z, rad, k] of this.S.beams) {
       const a = this.axle[k], r = [(x0 + x1) / 2, a ? y0 + a.y + y : y - S.cg, a ? a.z : z], m = this.point(r), q = w.locate(m[0], m[2], LQ), t = w.at(q.s, 0), x = r[0], cs = left[0] * t.tz - left[2] * t.tx;
       for (const c of w.bridge.logs) {
         r[0] = clamp(x + (c - q.d) / cs, x0, x1); if (a) r[1] = y0 + a.y + r[0] * a.a + y; const pw = this.point(r), l = w.logs(pw[0], pw[2], pw[1], pw[1], rad, LOGS).find((o) => o.c === c); if (!l) continue;
@@ -282,7 +299,7 @@ export class Truck {
       }
       this.wetIn = clamp(this.wetIn + dt * (under > 0.35 ? 0.03 * under : -0.02), 0, 1);
       this.mud = Math.max(0.12, this.mud - dt * 0.05 * under); this.fresh = Math.min(1, this.fresh + dt * under);       // the river washes it off, and leaves the rest wet
-      if (this.point(SNORKEL)[1] < yW) { if (!this.stalled) this.hurt(25); this.stalled = true; }        // the snorkel went under
+      if (this.point(this.S.snorkel)[1] < yW) { if (!this.stalled) this.hurt(25); this.stalled = true; }        // the snorkel went under
     } else this.wetIn = Math.max(0, this.wetIn - dt * 0.03);
 
     if (this.others) for (const o of this.others) if (Math.hypot(o.p[0] - this.p[0], o.p[2] - this.p[2]) < 5.6) this.meet(o, addW, dt);
@@ -320,7 +337,7 @@ export class Truck {
   /** This truck and another one touching: the corners of each in the body of the other. Both are pushed apart; one that is parked (still) stays where it is. */
   meet(o, addW, dt) {
     for (const [a, b] of [[this, o], [o, this]]) for (const h of a.hull) {
-      const pw = a.point(h.r), m = b.toBody([pw[0] - b.p[0], pw[1] - b.p[1], pw[2] - b.p[2]]), q = inside(m); if (!q) { h.face = -1; continue; }
+      const pw = a.point(h.r), m = b.toBody([pw[0] - b.p[0], pw[1] - b.p[1], pw[2] - b.p[2]]), q = inside(b.S, m); if (!q) { h.face = -1; continue; }
       if (!(h.face >= 0) || q[h.face] === 9) h.face = q.indexOf(Math.min(...q));                    // out the way it came in, however deep it got
       const f = h.face, s = f & 1 ? -1 : 1, i = f >> 1, n = [s * b.R[i], s * b.R[3 + i], s * b.R[6 + i]], v = a.velAt(h.r); if (!b.still) { const u = b.velAt(m); for (let k = 0; k < 3; k++) v[k] -= u[k]; }
       const vn = v[0] * n[0] + v[1] * n[1] + v[2] * n[2], N = clamp(150000 * q[f] - 6000 * vn, 0, 120000), t = [0, 1, 2].map((k) => v[k] - vn * n[k]), vt = Math.hypot(...t) + 1e-6, fr = 0.35 * N * Math.tanh(vt / 0.12) / vt;
@@ -338,7 +355,7 @@ export class Truck {
   }
 
   driveline(dt) {
-    const S = SPEC, I = this.input, W = this.wheel; this.engine(dt);
+    const S = this.S, I = this.input, W = this.wheel; this.engine(dt);
     if (this.shiftT > 0) { this.shiftT -= dt; if (this.shiftT <= 0) this.gear = this.wantGear; }
     const ratio = this.ratio();
     // each wheel with the ground pulling on it, before the engine has its say
@@ -374,13 +391,13 @@ export class Truck {
 
   // ---------- winch ----------
   /** Hook the cable to something: {x, y, z} or {truck, r}. parts = 2 through a snatch block: twice the pull, half the speed. */
-  hook(target, parts = 1) { this.lineSet = { target, parts }; const L = this.lineLen(); this.winch.out = L * parts + 0.15; return L * parts <= SPEC.winch.max; }
+  hook(target, parts = 1) { this.lineSet = { target, parts }; const L = this.lineLen(); this.winch.out = L * parts + 0.15; return L * parts <= this.S.winch.max; }
   unhook() { this.lineSet = null; this.winch.tension = 0; }
-  fairlead() { return this.point(LEAD); }
+  fairlead() { return this.point(this.S.lead); }
   anchor() { const t = this.lineSet.target; return t.truck ? t.truck.point(t.r) : [t.x, t.y, t.z]; }
   lineLen() { const a = this.fairlead(), b = this.anchor(); return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); }
   winchStep(dt, addW) {
-    const W = this.winch, S = SPEC.winch; W.motor = 0; W.heat = Math.max(0, W.heat - dt * 0.012);
+    const W = this.winch, S = this.S.winch; W.motor = 0; W.heat = Math.max(0, W.heat - dt * 0.012);
     if (!this.lineSet) { W.tension = 0; return; }
     const n = this.lineSet.parts, L = this.lineLen(), stretch = L * n - W.out;
     let f = stretch > 0 ? Math.min(stretch * 26000 / n * 2, 62000) : 0;            // pull in one part of the cable
@@ -388,7 +405,7 @@ export class Truck {
       const load = clamp(f / S.pull, 0, 1); if (f < S.pull) { W.out = Math.max(1.2 * n, W.out - dt * lerp(S.speed, S.load, Math.sqrt(load))); W.motor = 1; W.heat += dt * (0.004 + 0.05 * load * load); }
     } else if (W.power < 0) { W.out = Math.min(S.max, W.out + dt * 0.5); W.motor = -1; }
     if (f > S.pull * 1.25) { W.out += dt * 0.6; }                                 // the drum brake slips before the cable parts
-    const a = this.fairlead(), b = this.anchor(), l = Math.max(L, 0.01), d = [(b[0] - a[0]) / l, (b[1] - a[1]) / l, (b[2] - a[2]) / l], r = LEAD, v = this.velAt(r);
+    const a = this.fairlead(), b = this.anchor(), l = Math.max(L, 0.01), d = [(b[0] - a[0]) / l, (b[1] - a[1]) / l, (b[2] - a[2]) / l], r = this.S.lead, v = this.velAt(r);
     if (f > 0) { const c = -(v[0] * d[0] + v[1] * d[1] + v[2] * d[2]); f = Math.max(0, f + 2200 * clamp(c, -1.5, 1.5)); }
     W.tension = lerp(W.tension, f, 0.15);
     if (f > 0) {

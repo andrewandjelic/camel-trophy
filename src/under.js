@@ -3,7 +3,7 @@
  * Three pieces: frame() is always drawn. small() (bolts, brackets, castings) and the links are only drawn when somebody is near enough to see them.
  * The links join the body to the axles, so they are aimed anew for every picture. They are the bones of a single mesh: one draw call for all of them. */
 import * as THREE from 'three'; import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { Kit, round } from './kit.js'; import { SPEC } from './vehicle.js';
+import { Kit, round } from './kit.js'; import { SPEC, KINDS } from './vehicle.js';
 const PI = Math.PI, V = (x, y, z) => new THREE.Vector3(x, y, z), M = 'under', { zF, zR, R: AXLE } = SPEC, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
 // ---------- shapes ----------
@@ -33,7 +33,10 @@ const TOP = [[-.566, .236], [-.493, .237], [-.364, .256], [-.213, .272], [-.093,
 const LOW = [[-.566, .152], [-.381, .152], [-.257, .164], [-.123, .175], [.071, .181], [.124, .168], [.205, .128], [.305, .073], [.355, .047], [.422, .021], [.489, 0], [.556, -.017], [.69, -.033], [.924, -.046], [1.242, -.06], [1.593, -.059], [1.961, -.041], [2.161, -.033], [2.228, -.026], [2.295, -.006], [2.362, .016], [2.429, .044], [2.563, .107], [2.63, .132], [2.697, .145], [2.871, .146], [2.964, .129], [3.031, .105], [3.118, .062], [3.205, .03], [3.299, .009], [3.366, .006], [3.459, .019], [3.54, .046], [3.632, .092]];
 const IN = 0.318, OUT = 0.396;                                              // the rails' faces
 
-export function frame(k) {
+/** Everything here is drawn on the 110. For a shorter truck its corners are moved: see bend(z) in vehicle.js. */
+const bent = (k, S) => { if (S.kind !== '110') for (const g of Object.values(k.g).flat()) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, S.bend(p.getZ(i))); if (g.attributes.normal) g.computeVertexNormals(); } return k; };
+export function frame(k, S = KINDS[110]) {
+  const short = S.kind === '90';                                             // no room for the tank behind the axle, nor for the first silencer
   k.mirror((k) => {
     k.sheet(M, [...TOP, ...[...LOW].reverse()], [[1.034, .126, .010], [1.136, .123, .010], [1.605, .058, .010], [1.605, -.009, .010], [3.048, .224, .010], [3.115, .197, .010]].map(([a, h, r]) => hole(a, h, r, 6)), (a, h, d) => at(OUT - d, h, a), { d: OUT - IN, e: 0.003, back: M });
     loft(k, [inX(OUT, 0.516, 0.622, 0.704, 0.882), inX(0.55, 0.545, 0.622, 0.722, 0.834), inX(0.77, 0.570, 0.622, 0.724, 0.802)]);                       // to the foot of the bulkhead
@@ -56,8 +59,8 @@ export function frame(k) {
   loft(k, [[-1, 1], [-0.72, 1], [0.72, 1], [1, 1]].map(([s]) => { const x = s * OUT, low = Math.abs(s) === 1 ? 0.60 : 0.585; return [[x, low, -0.861], [x, 0.709, -0.861], [x, 0.725, -1.017], [x, 0.63, -1.017]]; })); loft(k, [inX(-OUT, 0.717, 0.725, -1.054, -1.017), inX(OUT, 0.717, 0.725, -1.054, -1.017)]);      // carries the A-frame
   k.box(M, 0.64, 0.14, 0.117, 0, 0.660, -1.5645, 0.006);
   // tank: between the rails, a seam all round, one corner cut off
-  { const P = [[-0.29, -1.64], [0.19, -1.64], [0.29, -1.75], [0.29, -2.24], [-0.29, -2.24]], ring = (y, e, r = 0.045) => round(P.map(([x, z]) => [x * (1 + e / 0.29), -1.94 + (z + 1.94) * (1 + e / 0.30)]), r, 4).map(([x, z]) => [x, y, z]), rows = [ring(0.515, -0.03), ring(0.522, -0.008), ring(0.54, 0), ring(0.655, 0)]; k.skin(M, rows.map((r) => [...r, r[0]]), [0, 0.7, -1.94]); loft(k, [ring(0.5145, -0.03), ring(0.516, -0.03)]); loft(k, [ring(0.655, 0.015), ring(0.661, 0.015)]); const top = [ring(0.661, 0), ring(0.752, -0.004)]; loft(k, top); }
-  k.tube(M, [[-0.24, 0.685, -2.07], [-0.55, 0.700, -2.07], [-0.735, 0.90, -2.055], [-0.775, 0.935, -2.053]], 0.036, 10, 0.09);                                       // its filler, to the right
+  if (short) { k.box(M, 0.40, 0.24, 0.62, -0.60, 0.66, 0.02, 0.05); k.box(M, 0.42, 0.012, 0.64, -0.60, 0.665, 0.02, 0.004); } else { const P = [[-0.29, -1.64], [0.19, -1.64], [0.29, -1.75], [0.29, -2.24], [-0.29, -2.24]], ring = (y, e, r = 0.045) => round(P.map(([x, z]) => [x * (1 + e / 0.29), -1.94 + (z + 1.94) * (1 + e / 0.30)]), r, 4).map(([x, z]) => [x, y, z]), rows = [ring(0.515, -0.03), ring(0.522, -0.008), ring(0.54, 0), ring(0.655, 0)]; k.skin(M, rows.map((r) => [...r, r[0]]), [0, 0.7, -1.94]); loft(k, [ring(0.5145, -0.03), ring(0.516, -0.03)]); loft(k, [ring(0.655, 0.015), ring(0.661, 0.015)]); const top = [ring(0.661, 0), ring(0.752, -0.004)]; loft(k, top); }
+  if (!short) k.tube(M, [[-0.24, 0.685, -2.07], [-0.55, 0.700, -2.07], [-0.735, 0.90, -2.055], [-0.775, 0.935, -2.053]], 0.036, 10, 0.09);                                       // its filler, to the right
   // engine, clutch, gearbox, transfer box
   k.box(M, 0.32, 0.44, 0.60, 0.055, 0.86, 1.13, 0.05); cast(k, [[1.27, 0.055, 0.607, 0.215, 0.075, 0.03], [1.20, 0.055, 0.590, 0.215, 0.11, 0.035], [1.17, 0.055, 0.545, 0.21, 0.19, 0.045], [0.96, 0.055, 0.545, 0.21, 0.19, 0.045], [0.93, 0.055, 0.600, 0.215, 0.09, 0.03], [0.82, 0.055, 0.607, 0.215, 0.075, 0.03]]); k.box(M, 0.264, 0.012, 0.50, 0.055, 0.640, 1.05, 0.004);
   cast(k, [[0.84, 0.045, 0.705, 0.37, 0.27, 0.12], [0.775, 0.045, 0.705, 0.37, 0.27, 0.12], [0.69, 0.050, 0.690, 0.24, 0.20, 0.07]]); cast(k, [[0.70, 0.055, 0.665, 0.175, 0.200, 0.05], [0.56, 0.055, 0.665, 0.165, 0.200, 0.045], [0.54, 0.055, 0.665, 0.160, 0.195, 0.045], [0.29, 0.055, 0.660, 0.150, 0.180, 0.045], [0.19, 0.035, 0.650, 0.120, 0.150, 0.04]]);
@@ -66,11 +69,12 @@ export function frame(k) {
   // exhaust, on the left: under the transfer box side, over the rear axle, out behind the wheel
   k.tube(M, [[0.215, 0.80, 1.05], [0.235, 0.62, 1.02], [0.24, 0.50, 0.90], [0.24, 0.49, 0.26], [0.19, 0.485, 0.06], [0.19, 0.480, -0.34]], 0.025, 10, 0.07); k.tube(M, [[0.125, 0.470, -0.69], [0.125, 0.465, -0.84]], 0.025, 10); k.tube(M, [[0.135, 0.465, -1.09], [0.137, 0.475, -1.17], [0.137, 0.556, -1.33], [0.19, 0.557, -1.48], [0.26, 0.556, -1.54], [0.40, 0.553, -1.61], [0.485, 0.53, -1.74], [0.50, 0.515, -1.83]], 0.0235, 10, 0.06);
   k.tube(M, [[0.50, 0.515, -2.07], [0.515, 0.520, -2.14], [0.64, 0.540, -2.22], [0.675, 0.545, -2.28], [0.675, 0.545, -2.375]], 0.0235, 10, 0.05); for (const [r, m, z] of [[0.0285, 'steel', -2.375], [0.026, 'dark', -2.374]]) k.skin(m, [-2.30, z].map((q) => Array.from({ length: 15 }, (_, i) => [0.675 + r * Math.cos(i / 14 * 2 * PI), 0.545 + r * Math.sin(i / 14 * 2 * PI), q])), [0.675, 0.545, -2.34], m === 'dark'); k.cyl('dark', 0.025, 0.004, 0.675, 0.545, -2.34, 'z', 12);
-  const can = (x, y, w, h, z0, z1) => { cast(k, [[z0, x, y, w * 0.72, h * 0.72, h * 0.34], [z0 - 0.018, x, y, w, h, h * 0.48], [z1 + 0.018, x, y, w, h, h * 0.48], [z1, x, y, w * 0.72, h * 0.72, h * 0.34]], M, 5); }; can(0.104, 0.472, 0.300, 0.120, -0.33, -0.70); can(0.130, 0.467, 0.190, 0.110, -0.83, -1.10); can(0.500, 0.515, 0.110, 0.110, -1.81, -2.08);
+  const can = (x, y, w, h, z0, z1) => { cast(k, [[z0, x, y, w * 0.72, h * 0.72, h * 0.34], [z0 - 0.018, x, y, w, h, h * 0.48], [z1 + 0.018, x, y, w, h, h * 0.48], [z1, x, y, w * 0.72, h * 0.72, h * 0.34]], M, 5); }; if (!short) can(0.104, 0.472, 0.300, 0.120, -0.33, -0.70); can(0.130, 0.467, 0.190, 0.110, -0.83, -1.10); can(0.500, 0.515, 0.110, 0.110, -1.81, -2.08);
+  return bent(k, S);
 }
 
 /** Small things nobody sees from thirty metres away. */
-export function small() {
+export function small(S = KINDS[110]) {
   const k = new Kit(), T = (P, r, b = 0.03, s = 5) => k.tube(M, P, r, s, b);
   k.mirror((k) => {
     // braces and bolts
@@ -103,11 +107,11 @@ export function small() {
   for (const [x, y, z] of [[0.24, 0.49, 0.80], [0.19, 0.482, -0.12], [0.137, 0.480, -1.165]]) { k.cyl(M, 0.043, 0.014, x, y, z, 'z', 12); for (const s of [1, -1]) bolt(k, x + s * 0.034, y, z, 'z', 0.007, 0.034); }
   for (const [x, y, w, h, A] of [[0.104, 0.472, 0.306, 0.126, [-0.36, -0.67]], [0.130, 0.467, 0.196, 0.116, [-0.86, -1.07]], [0.500, 0.515, 0.116, 0.116, [-1.84, -2.05]]]) for (const z of A) cast(k, [[z + 0.004, x, y, w, h, h * 0.48], [z - 0.004, x, y, w, h, h * 0.48]], M, 4);
   for (const [x, y, z, Y] of [[0.19, 0.505, -0.27, 0.54], [0.130, 0.52, -0.90, 0.59], [0.50, 0.57, -1.95, 0.70], [0.675, 0.565, -2.27, 0.63]]) k.box('black', 0.022, Y - y, 0.010, x, (Y + y) / 2, z, 0.003);
-  return k;
+  return bent(k, S);
 }
 
 // ---------- the axles ----------
-export function axle(front) {
+export function axle(front, S110 = true) {
   const k = new Kit(), S = (P, x, axis, n = 20, y = 0, z = 0) => turned(k, P, x, y, z, axis, n);
   if (front) {
     k.cyl(M, 0.040, 1.12, 0, 0, 0, 'x', 14); k.mirror((k) => { k.cyl(M, 0.0685, 0.030, 0.562, 0, 0, 'x', 18); turned(k, [[0.045, -0.02], [0.060, 0], [0.069, 0.030], [0.069, 0.050], [0.055, 0.080], [0, 0.09]], 0.585, 0, 0, 'x', 18); for (let i = 0; i < 6; i++) bolt(k, 0.545, 0.055 * Math.cos(i * 1.047), 0.055 * Math.sin(i * 1.047), 'x', 0.007); turned(k, [[0, 0], [0.080, 0], [0.090, -0.006], [0.090, 0.012], [0, 0.012]], 0.485, 0.083, -0.007, 'y', 18); k.box(M, 0.06, 0.09, 0.09, 0.480, 0.040, -0.004, 0.012); for (const z of [0.085, -0.080]) k.box(M, 0.075, 0.075, 0.035, 0.435, 0, z, 0.006); });
@@ -117,8 +121,11 @@ export function axle(front) {
     k.tube(M, [[0.52, 0.045, -0.03], [0.10, 0.045, -0.03], [-0.04, 0.10, -0.05], [-0.185, 0.150, -0.03], [-0.33, 0.06, -0.03], [-0.52, 0.045, -0.03]], 0.0035, 4, 0.05);
   } else {
     k.cyl(M, 0.0465, 1.18, 0, 0, 0, 'x', 16); k.mirror((k) => { turned(k, [[0, 0], [0.142, 0], [0.148, 0.004], [0.148, 0.012], [0.140, 0.016], [0.140, 0.055], [0.130, 0.062], [0, 0.062]], 0.592, 0, 0, 'x', 24); k.cyl(M, 0.075, 0.022, 0.575, 0, 0, 'x', 18); turned(k, [[0, 0], [0.085, 0], [0.100, -0.006], [0.100, 0.010], [0, 0.010]], 0.4975, 0.040, 0.018, 'y', 20); k.box(M, 0.07, 0.075, 0.09, 0.4975, 0.012, 0.008, 0.012); k.box(M, 0.075, 0.075, 0.075, 0.44, -0.045, 0.010, 0.010); k.box(M, 0.050, 0.055, 0.060, 0.575, -0.02, 0.045, 0.008); });      // drums on their back plates, spring seats, link and shock absorber brackets
+    if (!S110) {                                                                // the lighter Rover axle: the one from the front, turned round
+      S([[0, 0.112], [0.040, 0.108], [0.085, 0.085], [0.110, 0.050], [0.116, 0.020], [0.142, 0.018], [0.142, -0.020], [0.120, -0.060], [0.085, -0.105], [0.060, -0.130], [0.052, -0.190], [0.056, -0.212], [0.050, -0.232], [0, -0.232]].reverse(), -0.17, '-z', 26); k.mirror((k) => k.cyl(M, 0.062, 0.16, 0, 0, 0, 'x', 14, 0.046)); for (let i = 0; i < 10; i++) bolt(k, -0.17 + 0.130 * Math.cos(i * 0.628), 0.130 * Math.sin(i * 0.628), 0.024, 'z', 0.007); bolt(k, -0.115, -0.02, -0.105, 'z', 0.013, 0.02);
+    } else {
     cast(k, [[0.085, -0.13, -0.010, 0.20, 0.20, 0.09], [0.065, -0.13, -0.012, 0.30, 0.28, 0.12], [0.02, -0.13, -0.015, 0.385, 0.325, 0.14], [-0.040, -0.13, -0.015, 0.385, 0.325, 0.14], [-0.052, -0.13, -0.015, 0.365, 0.31, 0.13]], M, 5); cast(k, [[-0.052, -0.13, -0.015, 0.345, 0.30, 0.13], [-0.062, -0.13, -0.015, 0.345, 0.30, 0.13], [-0.072, -0.13, -0.015, 0.28, 0.24, 0.11], [-0.108, -0.14, -0.015, 0.21, 0.19, 0.09], [-0.120, -0.14, -0.015, 0.13, 0.12, 0.05]], M, 5);      // Salisbury: one big casting, a pressed cover behind
-    turned(k, [[0.095, 0], [0.072, 0.07], [0.056, 0.15], [0.054, 0.20], [0.060, 0.212], [0.052, 0.231], [0, 0.231]], -0.17, -0.015, 0.075, 'z', 20); for (const s of [1, -1]) k.cyl(M, 0.070, 0.09, -0.13 + s * 0.215, 0, 0, 'x', 14, s > 0 ? 0.050 : 0.070); for (let i = 0; i < 10; i++) { const a = i * 0.628 + 0.3; bolt(k, -0.13 + 0.158 * Math.cos(a), -0.015 + 0.136 * Math.sin(a), -0.066, 'z', 0.008); } bolt(k, -0.13, -0.015, -0.123, 'z', 0.013, 0.012);
+    turned(k, [[0.095, 0], [0.072, 0.07], [0.056, 0.15], [0.054, 0.20], [0.060, 0.212], [0.052, 0.231], [0, 0.231]], -0.17, -0.015, 0.075, 'z', 20); for (const s of [1, -1]) k.cyl(M, 0.070, 0.09, -0.13 + s * 0.215, 0, 0, 'x', 14, s > 0 ? 0.050 : 0.070); for (let i = 0; i < 10; i++) { const a = i * 0.628 + 0.3; bolt(k, -0.13 + 0.158 * Math.cos(a), -0.015 + 0.136 * Math.sin(a), -0.066, 'z', 0.008); } bolt(k, -0.13, -0.015, -0.123, 'z', 0.013, 0.012); }
     loft(k, [inY(0.03, -0.055, 0.055, -0.03, 0.06), inY(0.125, -0.030, 0.030, 0.050, 0.110)]); k.cyl(M, 0.034, 0.030, 0, 0.128, 0.095, 'y', 14);                                                                 // the A-frame's ball sits on this
     k.tube(M, [[0.56, 0.050, -0.02], [0.12, 0.052, -0.02], [0.02, 0.165, -0.02], [-0.28, 0.165, -0.02], [-0.37, 0.055, -0.02], [-0.56, 0.050, -0.02]], 0.0035, 4, 0.05);
   }
@@ -128,42 +135,43 @@ export function axle(front) {
 // ---------- the links ----------
 /* Each: where it starts and ends for the state q of the axles, and what it looks like, drawn along z from 0 to its length L at rest. stretch: a spring. half: the start or the end of something that slides into itself; both ends stay where they belong. */
 const KING = 0.66, ARM = 0.21, DROP = 0.165, PIVOT = [0.300, 0.415, 1.495];     // where the front wheels turn; steering arm; drop arm and the shaft it sits on
-const LINKS = (() => {
+const linksOf = (S) => {
+  const B = (x, y, z) => [x, y, S.bend(z)], flange = S.kind === '110' ? 0.306 : 0.232;                                   // B: a place on the body, given for the 110
   const L = [], add = (a, b, draw, o = {}) => L.push({ a, b, draw, ...o }), both = (f) => { f(1); f(-1); }, eye = (k, r, w, z, axis = 'x') => { k.cyl(M, r, w, 0, 0, z, axis, 14); k.cyl('black', r * 0.72, w + 0.006, 0, 0, z, axis, 10); k.cyl(M, r * 0.3, w + 0.03, 0, 0, z, axis, 6); };
   const flat = (k, z0, z1, w, h, W = w, H = h, y = 0) => loft(k, [inZ(z0, -w / 2, w / 2, y - h / 2, y + h / 2), inZ(z1, -W / 2, W / 2, y - H / 2, y + H / 2)]), ibeam = (k, z0, z1, h, H, w) => { flat(k, z0, z1, 0.012, h, 0.012, H); for (const s of [1, -1]) loft(k, [inZ(z0, -w / 2, w / 2, s * h / 2 - 0.005, s * h / 2 + 0.005), inZ(z1, -w / 2, w / 2, s * H / 2 - 0.005, s * H / 2 + 0.005)]); };
-  both((s) => add((q) => q.on(0, s * 0.435, 0, 0), () => [s * 0.438, 0.428, 0.525], (k, l) => {                                                          // radius arms: a fork round the axle, a forged I behind it, a thread through two rubbers
+  both((s) => add((q) => q.on(0, s * 0.435, 0, 0), () => B(s * 0.438, 0.428, 0.525), (k, l) => {                                                          // radius arms: a fork round the axle, a forged I behind it, a thread through two rubbers
     for (const e of [1, -1]) { flat(k, -0.120, 0.105, 0.012, 0.078, 0.012, 0.078); loft(k, [inX(e * 0.032 - 0.006, -0.046, 0.046, -0.125, 0.110), inX(e * 0.032 + 0.006, -0.046, 0.046, -0.125, 0.110)]); for (const z of [-0.085, 0.080]) k.cyl(M, 0.026, 0.02, e * 0.042, 0, z, 'x', 12); } for (const z of [-0.085, 0.080]) k.cyl(M, 0.011, 0.115, 0, 0, z, 'x', 6);
     flat(k, 0.105, 0.150, 0.074, 0.070, 0.040, 0.066); ibeam(k, 0.150, 0.40, 0.060, 0.058, 0.040); ibeam(k, 0.40, l - 0.08, 0.058, 0.030, 0.038); k.cyl(M, 0.012, 0.15, 0, 0, l, 'z', 8); for (const z of [l - 0.026, l + 0.026]) k.cyl('black', 0.034, 0.032, 0, 0, z, 'z', 14); for (const z of [l - 0.046, l + 0.046]) k.cyl(M, 0.036, 0.006, 0, 0, z, 'z', 14); }));
-  both((s) => add((q) => q.on(1, s * 0.44, -0.070, 0.010), () => [s * 0.44, 0.428, -0.690], (k, l) => { eye(k, 0.034, 0.058, 0); k.cyl(M, 0.0195, l - 0.07, 0, 0, (l - 0.01) / 2, 'z', 12); k.cyl('black', 0.034, 0.040, 0, 0, l - 0.022, 'z', 14); }));      // lower links
-  add(() => [0, 0.555, -0.885], (q) => q.on(1, 0, 0.170, 0.095), (k, l) => {                                                                               // A-frame
+  both((s) => add((q) => q.on(1, s * 0.44, -0.070, 0.010), () => B(s * 0.44, 0.428, -0.690), (k, l) => { eye(k, 0.034, 0.058, 0); k.cyl(M, 0.0195, l - 0.07, 0, 0, (l - 0.01) / 2, 'z', 12); k.cyl('black', 0.034, 0.040, 0, 0, l - 0.022, 'z', 14); }));      // lower links
+  add(() => B(0, 0.555, -0.885), (q) => q.on(1, 0, 0.170, 0.095), (k, l) => {                                                                               // A-frame
     for (const s of [1, -1]) { const x = s * 0.2875, c = [[x, 0], [s * 0.028, l - 0.045]], n = Math.hypot(c[1][0] - c[0][0], c[1][1]), u = [c[1][1] / n * 0.018, -(c[1][0] - c[0][0]) / n * 0.018], bar = (y0, y1, f) => loft(k, c.map(([X, Z]) => [[X - u[0] * f, y0, Z - u[1] * f], [X + u[0] * f, y0, Z + u[1] * f], [X + u[0] * f, y1, Z + u[1] * f], [X - u[0] * f, y1, Z - u[1] * f]])); bar(-0.024, -0.015, 1); bar(0.015, 0.024, 1); bar(-0.016, 0.016, 0.3); k.cyl(M, 0.032, 0.036, x, 0, 0, 'x', 14); k.cyl('black', 0.022, 0.042, x, 0, 0, 'x', 10); }
     loft(k, [inZ(l - 0.13, -0.070, 0.070, -0.022, 0.022), inZ(l + 0.02, -0.040, 0.040, -0.022, 0.022)]); k.cyl(M, 0.036, 0.062, 0, 0, l, 'y', 16); k.cyl(M, 0.044, 0.010, 0, 0.034, l, 'y', 6); k.cyl(M, 0.014, 0.06, 0, -0.05, l, 'y', 8); }, { across: 1 });
   const cross = (k, z, d) => { k.cyl(M, 0.046, 0.012, 0, 0, z + d * 0.006, 'z', 14); for (const e of [1, -1]) { k.box(M, 0.012, 0.040, 0.055, e * 0.033, 0, z + d * 0.034, 0.003); k.box(M, 0.040, 0.012, 0.050, 0, e * 0.031, z + d * 0.070, 0.003); } for (const x of ['x', 'y']) k.cyl(M, 0.013, 0.076, 0, 0, z + d * 0.052, x, 8); k.cyl(M, 0.030, 0.022, 0, 0, z + d * 0.097, 'z', 12); for (let i = 0; i < 4; i++) k.cyl(M, 0.007, 0.024, 0.034 * Math.cos(i * PI / 2 + PI / 4), 0.034 * Math.sin(i * PI / 2 + PI / 4), z + d * 0.004, 'z', 6); };
-  for (const [a, b, j, r] of [[[-0.13, 0.54, 0.392], (q) => q.on(0, -0.17, -0.010, -0.232), 0.52, 0.0245], [[-0.13, 0.54, -0.085], (q) => q.on(1, -0.17, -0.020, 0.306), 0.20, 0.0260]]) {      // propeller shafts turn, and slide in themselves
+  for (const [a, b, j, r] of [[B(-0.13, 0.54, 0.392), (q) => q.on(0, -0.17, -0.010, -0.232), 0.52, 0.0245], [B(-0.13, 0.54, -0.085), (q) => q.on(1, -0.17, -0.020, flange), 0.20, 0.0260]]) {      // propeller shafts turn, and slide in themselves
     add(() => a, b, (k) => { cross(k, 0, 1); k.cyl(M, r * 0.74, j + 0.05 - 0.10, 0, 0, (j + 0.15) / 2, 'z', 10); }, { spin: 1 });
     add(() => a, b, (k, l) => { cross(k, l, -1); k.cyl(M, r, l - 0.10 - j, 0, 0, (l - 0.10 + j) / 2, 'z', 14); k.cyl(M, r * 1.22, 0.10, 0, 0, j + 0.05, 'z', 14); k.cyl(M, r * 1.30, 0.012, 0, 0, j + 0.004, 'z', 14); }, { spin: 1, half: 1 });
   }
-  add((q) => q.on(0, -0.375, 0.030, 0.150), () => [0.521, 0.447, 1.504], (k, l) => { k.tube(M, [[0, 0, 0.02], [0, 0.014, 0.10], [0, 0.014, 0.36], [0, 0, 0.46], [0, 0, l - 0.02]], 0.0150, 10, 0.06); eye(k, 0.026, 0.040, 0); eye(k, 0.026, 0.040, l); });      // Panhard rod
+  add((q) => q.on(0, -0.375, 0.030, 0.150), () => B(0.521, 0.447, 1.504), (k, l) => { k.tube(M, [[0, 0, 0.02], [0, 0.014, 0.10], [0, 0.014, 0.36], [0, 0, 0.46], [0, 0, l - 0.02]], 0.0150, 10, 0.06); eye(k, 0.026, 0.040, 0); eye(k, 0.026, 0.040, l); });      // Panhard rod
   const joint = (k, z) => { k.add(M, new THREE.SphereGeometry(0.021, 10, 7), 0, 0, z); k.cyl(M, 0.011, 0.055, 0, 0.022, z, 'y', 8); k.cyl('black', 0.022, 0.014, 0, 0.018, z, 'y', 10); }, clamps = (k, l) => { for (const z of [0.07, l - 0.07]) { k.cyl(M, 0.0195, 0.024, 0, 0, z, 'z', 10); k.cyl(M, 0.006, 0.045, 0, -0.016, z, 'x', 6); } };
   add((q) => q.arm, (q) => q.ball, (k, l) => { k.tube(M, [[0, 0, 0], [0, -0.012, 0.30], [0, -0.018, l - 0.16], [0, 0, l - 0.05], [0, 0, l]], 0.0140, 10, 0.05); joint(k, 0); joint(k, l); clamps(k, l); });      // drag link
   add((q) => q.back(1), (q) => q.back(-1), (k, l) => { k.cyl(M, 0.0145, l, 0, 0, l / 2, 'z', 10); joint(k, 0); joint(k, l); clamps(k, l); });      // track rod
-  const damp = [() => [-0.300, 0.530, 1.605], (q) => { const t = 0.84; return [0, 1, 2].map((i) => q.arm[i] + (q.ball[i] - q.arm[i]) * t + (i === 1 ? 0.040 : 0)); }];
+  const damp = [() => B(-0.300, 0.530, 1.605), (q) => { const t = 0.84; return [0, 1, 2].map((i) => q.arm[i] + (q.ball[i] - q.arm[i]) * t + (i === 1 ? 0.040 : 0)); }];
   add(...damp, (k) => { eye(k, 0.018, 0.024, 0, 'y'); k.cyl(M, 0.024, 0.32, 0, 0, 0.18, 'z', 14); }); add(...damp, (k, l) => { eye(k, 0.018, 0.024, l, 'y'); k.cyl(M, 0.0075, l - 0.30, 0, 0, l - (l - 0.30) / 2, 'z', 8); k.cyl(M, 0.0275, 0.20, 0, 0, l - 0.16, 'z', 14); k.box(M, 0.030, 0.050, 0.030, 0, -0.022, l, 0.004); }, { half: 1 });      // steering damper
-  both((s) => { const e = [(q) => q.on(1, s * 0.608, -0.020, 0.045), () => [s * 0.476, 0.735, -1.16]]; add(...e, (k) => { eye(k, 0.021, 0.034, 0); k.cyl(M, 0.0265, 0.235, 0, 0, 0.140, 'z', 14); }); add(...e, (k, l) => { eye(k, 0.021, 0.034, l); k.cyl(M, 0.0305, 0.215, 0, 0, l - 0.130, 'z', 14); }, { half: 1 }); });      // rear shock absorbers, ahead of the axle and leaning in
+  both((s) => { const e = [(q) => q.on(1, s * 0.608, -0.020, 0.045), () => B(s * 0.476, 0.735, -1.16)]; add(...e, (k) => { eye(k, 0.021, 0.034, 0); k.cyl(M, 0.0265, 0.235, 0, 0, 0.140, 'z', 14); }); add(...e, (k, l) => { eye(k, 0.021, 0.034, l); k.cyl(M, 0.0305, 0.215, 0, 0, l - 0.130, 'z', 14); }, { half: 1 }); });      // rear shock absorbers, ahead of the axle and leaning in
   const coil = (k, l, r, w, n) => { const C = new THREE.Curve(), N = n * 14; C.getPoint = (t) => { const e = clamp((t - 0.06) / 0.88, 0, 1); return V(Math.cos(t * n * 2 * PI) * r, Math.sin(t * n * 2 * PI) * r, w + e * (l - 2 * w)); }; k.push(M, new THREE.TubeGeometry(C, N, w, 6)); };
-  both((s) => add((q) => q.on(0, s * 0.485, 0.094, -0.007), () => [s * 0.485, 0.750, 1.353], (k, l) => { coil(k, l, 0.0684, 0.0076, 9); k.cyl(M, 0.027, l * 0.62, 0, 0, l * 0.31, 'z', 12); k.cyl(M, 0.010, l + 0.05, 0, 0, l / 2, 'z', 8); }, { stretch: 1 })); both((s) => add((q) => q.on(1, s * 0.4975, 0.050, 0.018), () => [s * 0.4975, 0.703, -1.416], (k, l) => coil(k, l, 0.0805, 0.0085, 8), { stretch: 1 }));
+  both((s) => add((q) => q.on(0, s * 0.485, 0.094, -0.007), () => B(s * 0.485, 0.750, 1.353), (k, l) => { coil(k, l, 0.0684, 0.0076, 9); k.cyl(M, 0.027, l * 0.62, 0, 0, l * 0.31, 'z', 12); k.cyl(M, 0.010, l + 0.05, 0, 0, l / 2, 'z', 8); }, { stretch: 1 })); both((s) => add((q) => q.on(1, s * 0.4975, 0.050, 0.018), () => [s * 0.4975, 0.703, S.zR + 0.018], (k, l) => coil(k, l, 0.0805, 0.0085, 8), { stretch: 1 }));
   // what turns with the front wheels: the housing over the ball, brake, arms. And the drop arm. They have a direction of their own
   both((s) => add((q) => q.on(0, s * KING, 0, 0), null, (k) => { const X = (x) => s * x, ax = s > 0 ? 'x' : '-x'; turned(k, [[0.071, -0.050], [0.088, -0.045], [0.092, -0.02], [0.092, 0.012], [0.080, 0.022], [0.050, 0.028], [0.050, 0.05]], 0, 0, 0, ax, 20); for (const e of [1, -1]) { k.cyl(M, 0.034, 0.022, 0, e * 0.094, 0, 'y', 14); for (let i = 0; i < 4; i++) k.cyl(M, 0.006, 0.01, 0.024 * Math.cos(i * PI / 2 + 0.78), e * 0.108, 0.024 * Math.sin(i * PI / 2 + 0.78), 'y', 6); }
     turned(k, [[0.06, 0.018], [0.149, 0.018], [0.149, 0.030], [0.06, 0.030]], 0, 0, 0, ax, 26); cast(k, [[-0.150, X(0.022), 0, 0.095, 0.120, 0.025], [-0.135, X(0.022), 0, 0.105, 0.145, 0.03], [-0.095, X(0.022), 0, 0.105, 0.135, 0.03], [-0.080, X(0.022), 0, 0.095, 0.110, 0.025]]); for (const y of [0.034, -0.034]) for (const x of [-0.032, 0.076]) k.cyl(M, 0.018, 0.012, X(x), y, -0.115, 'x', 12);      // disc and calliper
     loft(k, [inZ(-0.05, X(-0.045), X(-0.010), -0.070, -0.045), inZ(-0.167, X(-0.075), X(-0.045), -0.030, -0.014)]); if (s < 0) loft(k, [inZ(0.05, X(-0.060), X(-0.020), 0.030, 0.060), inZ(ARM + 0.015, X(-0.122), X(-0.084), 0.032, 0.048)]); }, { turn: (q) => q.steer }));
-  add(() => PIVOT, null, (k) => { loft(k, [inZ(-0.028, -0.026, 0.026, 0.020, 0.050), inZ(0.03, -0.026, 0.026, 0.020, 0.050), inZ(DROP + 0.012, -0.015, 0.015, 0.018, 0.036)]); k.cyl(M, 0.032, 0.045, 0, 0.035, 0, 'y', 14); k.cyl(M, 0.018, 0.022, 0, 0.008, 0, 'y', 6); }, { turn: (q) => q.drop });
+  add(() => B(...PIVOT), null, (k) => { loft(k, [inZ(-0.028, -0.026, 0.026, 0.020, 0.050), inZ(0.03, -0.026, 0.026, 0.020, 0.050), inZ(DROP + 0.012, -0.015, 0.015, 0.018, 0.036)]); k.cyl(M, 0.032, 0.045, 0, 0.035, 0, 'y', 14); k.cyl(M, 0.018, 0.022, 0, 0.008, 0, 'y', 6); }, { turn: (q) => q.drop });
   return L;
-})();
+};
 
 /** Where the ends of the links are, for axles [{ y, a, z }, ...] and the angle of the front wheels. */
-function state(axles, steer) {
+function state(axles, steer, S) {
   const on = (i, x, y, z) => { const t = axles[i], c = Math.cos(t.a), s = Math.sin(t.a); return [x * c - y * s, AXLE + t.y + x * s + y * c, t.z + z]; }, sn = Math.sin(steer), cs = Math.cos(steer), swing = (s, x, y, z) => on(0, s * KING + x * cs + z * sn, y, z * cs - x * sn);
-  const q = { on, steer, arm: swing(-1, 0.103, 0.022, ARM), back: (s) => swing(s, s * -0.060, -0.040, -0.167) }; q.drop = Math.asin(clamp(ARM * sn / DROP, -0.98, 0.98)) + 0.25; q.ball = [PIVOT[0] + DROP * Math.sin(q.drop), PIVOT[1] + 0.005, PIVOT[2] + DROP * Math.cos(q.drop)]; return q;
+  const q = { on, steer, arm: swing(-1, 0.103, 0.022, ARM), back: (s) => swing(s, s * -0.060, -0.040, -0.167) }; q.drop = Math.asin(clamp(ARM * sn / DROP, -0.98, 0.98)) + 0.25; q.ball = [PIVOT[0] + DROP * Math.sin(q.drop), PIVOT[1] + 0.005, S.bend(PIVOT[2]) + DROP * Math.cos(q.drop)]; return q;
 }
 const A = V(0, 0, 0), B = V(0, 0, 0), X = V(0, 0, 0), Y = V(0, 0, 0), Z = V(0, 0, 0);
 function aim(l, q, out, spin = 0) {
@@ -173,15 +181,15 @@ function aim(l, q, out, spin = 0) {
   if (l.half) A.copy(B).addScaledVector(Z, -l.L); if (l.stretch) Z.multiplyScalar(n / l.L); return out.makeBasis(X, Y, Z).setPosition(A);
 }
 
-let shared = null;
+const shared = {};
 /** The one mesh of all links, drawn where they are at rest, and for each corner the link it belongs to. The mesh is always seen as a whole, so nothing has to find out where its edges are. */
-function mesh() {
-  if (shared) return shared; const q = state([{ y: 0, a: 0, z: zF }, { y: 0, a: 0, z: zR }], 0), G = [], back = [];
+function mesh(S) {
+  if (shared[S.kind]) return shared[S.kind]; const LINKS = linksOf(S), q = state([{ y: 0, a: 0, z: S.zF }, { y: 0, a: 0, z: S.zR }], 0, S), G = [], back = [];
   LINKS.forEach((l, i) => { if (l.b) l.L = V(...l.b(q)).distanceTo(V(...l.a(q))); const k = new Kit(), m = aim(l, q, new THREE.Matrix4()); l.draw(k, l.L); back.push(m.clone().invert()); for (const g of Object.values(k.g).flat()) { const n = g.attributes.position.count, id = new Uint8Array(n * 4), w = new Float32Array(n * 4); for (let j = 0; j < n; j++) { id[j * 4] = i; w[j * 4] = 1; } g.applyMatrix4(m); g.setAttribute('skinIndex', new THREE.BufferAttribute(id, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(w, 4)); G.push(g); } });
-  const g = mergeVertices(mergeGeometries(G), 1e-5); g.boundingSphere = new THREE.Sphere(V(0, 0.5, 0), 3); return (shared = { g, back });
+  const g = mergeVertices(mergeGeometries(G), 1e-5); g.boundingSphere = new THREE.Sphere(V(0, 0.5, 0), 3); return (shared[S.kind] = { g, back, LINKS });
 }
 export class Links {
-  constructor(mat) { const { g, back } = mesh(); this.bones = back.map(() => { const b = new THREE.Bone(); b.matrixAutoUpdate = false; return b; }); this.mesh = new THREE.SkinnedMesh(g, mat); this.mesh.bindMode = 'detached'; this.mesh.boundingSphere = g.boundingSphere; this.mesh.bind(new THREE.Skeleton(this.bones, back), new THREE.Matrix4()); this.mesh.receiveShadow = this.mesh.castShadow = true; }
+  constructor(mat, S = KINDS[110]) { const { g, back, LINKS } = mesh(S); this.S = S; this.links = LINKS; this.bones = back.map(() => { const b = new THREE.Bone(); b.matrixAutoUpdate = false; return b; }); this.mesh = new THREE.SkinnedMesh(g, mat); this.mesh.bindMode = 'detached'; this.mesh.boundingSphere = g.boundingSphere; this.mesh.bind(new THREE.Skeleton(this.bones, back), new THREE.Matrix4()); this.mesh.receiveShadow = this.mesh.castShadow = true; }
   /** t: the truck. */
-  update(t) { const q = state(t.axle, t.wheel[0].steer || 0), turn = [0, 1].map((i) => ((t.wheel[i * 2].rot + t.wheel[i * 2 + 1].rot) / 2 * SPEC.axle) % (2 * PI)); q.tilt = t.axle[0].a; let shaft = 0; LINKS.forEach((l, i) => { aim(l, q, this.bones[i].matrixWorld, l.spin ? turn[shaft++ >> 1] : 0); }); }
+  update(t) { const q = state(t.axle, t.wheel[0].steer || 0, this.S), turn = [0, 1].map((i) => ((t.wheel[i * 2].rot + t.wheel[i * 2 + 1].rot) / 2 * SPEC.axle) % (2 * PI)); q.tilt = t.axle[0].a; let shaft = 0; this.links.forEach((l, i) => { aim(l, q, this.bones[i].matrixWorld, l.spin ? turn[shaft++ >> 1] : 0); }); }
 }
