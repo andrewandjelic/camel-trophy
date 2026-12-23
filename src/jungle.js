@@ -34,7 +34,7 @@ function plant(m, leaf) {
       #endif
       if (vK < .999) { float t = there(vPl, vK); if (t < .5) discard; diffuseColor.a *= t; }
       #include <alphatest_fragment>`);
-    if (leaf) s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n#if NUM_DIR_LIGHTS > 0\n reflectedLight.directDiffuse += directionalLights[0].color*diffuseColor.rgb*vec3(.55,.75,.25)*pow(max(dot(-normal, directionalLights[0].direction),0.),1.)*.16*dapple(vViewPosition, directionalLights[0].direction);\n#endif');
+    if (leaf) s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n#if NUM_DIR_LIGHTS > 0\n reflectedLight.directDiffuse += directionalLights[0].color*diffuseColor.rgb*vec3(.55,.75,.25)*pow(max(dot(-normal, directionalLights[0].direction),0.),1.)*.16*dapple(vViewPosition, directionalLights[0].direction, directionalLights[0].color);\n#endif');
   }; m.customProgramCacheKey = () => 'plant' + !!leaf; return m;
 }
 

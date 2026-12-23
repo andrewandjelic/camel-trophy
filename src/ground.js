@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import { clamp, lerp, smooth, noise, rng, DS, DD, ND, HALF, CHUNK, ROUTE, RIVER } from './world.js';
 
+/** Sun this weak is behind cloud: an even light, no shadows, no flecks. Above the second figure it casts both in full. */
+export const CLOUD = [0.45, 1.2];
 // Sunlight reaches the track through gaps in the canopy. Every lit material gets it, by patching three's own light loop.
 const K = THREE.ShaderChunk;
 K.lights_pars_begin += `
@@ -10,9 +12,9 @@ K.lights_pars_begin += `
   vec2 rings(vec2 p, float t, float rain){                               // where raindrops land on water: small rings that spread and fade
     vec2 g = vec2(0.); for (int l = 0; l < 2; l++) { vec2 q = p*(l == 0 ? 3.1 : 4.7) + float(l)*17.3, i = floor(q); float ph = t*(1.7+dH(i+9.)) + dH(i)*7., n = floor(ph), k = ph-n; if (dH(i+n*3.1) > rain) continue;
       vec2 d = q - i - .5 - (vec2(dH(i+n*1.7), dH(i+n*2.3+5.))-.5)*.34; float r = length(d), a = (r-k*.30)*34.; g += d/max(r,.02)*sin(a)*exp(-a*a*.07)*(1.-k); } return g; }
-  float dapple(vec3 vp, vec3 l){ vec3 w = cameraPosition - vp*mat3(viewMatrix), L = l*mat3(viewMatrix); vec2 q = w.xz - L.xz*(w.y/max(.2,L.y));
-    float n = dN(q*.11)*.6 + dN(q*.55+7.)*.28 + dN(q*1.9+3.)*.12; return smoothstep(.40,.60,n); }`;
-K.lights_fragment_begin = K.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= dapple(vViewPosition, directLight.direction);');
+  float dapple(vec3 vp, vec3 l, vec3 c){ vec3 w = cameraPosition - vp*mat3(viewMatrix), L = l*mat3(viewMatrix); vec2 q = w.xz - L.xz*(w.y/max(.2,L.y));
+    float n = dN(q*.11)*.6 + dN(q*.55+7.)*.28 + dN(q*1.9+3.)*.12; return mix(.5, smoothstep(.40,.60,n), smoothstep(${CLOUD.map((v) => v.toFixed(2))}, max(c.r,c.b))); }`;
+K.lights_fragment_begin = K.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= dapple(vViewPosition, directLight.direction, directLight.color);');
 K.lights_fragment_begin = K.lights_fragment_begin.replace(/(getSpotLightInfo\([\s\S]*?)(RE_Direct\()/, '$1if (directLight.visible) $2');      // no work for the headlights where they do not shine
 // Shadow edges. Three's own filter scatters its samples differently for every pixel of the screen, so edges boil when the camera moves. This one is a smooth 5 x 5 tent that stays put
 // on the ground (Castano's nine samples), and shadows fade out before the border of the map instead of ending there.

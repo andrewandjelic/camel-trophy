@@ -6,23 +6,25 @@ import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { World, ROUTE, HALF, clamp, lerp, smooth } from './world.js';
 import { Truck, SPEC, leverRpm } from './vehicle.js';
 import { Defender, VIEW, canvas, badge } from './defender.js';
-import { Ground } from './ground.js';
+import { Ground, CLOUD } from './ground.js';
 import { Jungle } from './jungle.js';
 import { Fx } from './fx.js'; import { Sound, recording } from './sound.js'; import { hear, from } from './hear.js';
 const $ = (id) => document.getElementById(id), V = (x, y, z) => new THREE.Vector3(x, y, z), RAD = Math.PI / 180, H = 1 / 240, LINE = SPEC.winch.max;
 
 // ---------- the day: the hour and the weather belong to places along the route ----------
 // el, az: height and compass bearing of the sun. A: strength of the light from the sky. d: thickness of the haze.
+// el, az: the sun stands still for as long as it throws shadows, because the day follows the truck and any turn of the sun would drag every shadow over the ground as you drive.
+// It goes round to the evening side behind the rain clouds, when CLOUD has taken the shadows away.
 const DAY = [
-  { s: 0, h: 6.6, el: 19, az: 76, I: 4.4, sun: [1, 0.74, 0.46], A: 1.0, sky: [0.86, 0.84, 0.80], fog: [0.72, 0.62, 0.46], d: 0.0105, rain: 0, wet: 0.32, gust: 0.15, haze: 0.8 },
-  { s: 180, h: 8.4, el: 36, az: 74, I: 5.0, sun: [1, 0.87, 0.68], A: 1.15, sky: [0.88, 0.92, 0.96], fog: [0.66, 0.66, 0.60], d: 0.0075, rain: 0, wet: 0.36, gust: 0.25, haze: 0.55 },
-  { s: 420, h: 10.7, el: 62, az: 60, I: 5.6, sun: [1, 0.95, 0.86], A: 1.25, sky: [0.88, 0.95, 1.0], fog: [0.64, 0.69, 0.69], d: 0.0055, rain: 0, wet: 0.34, gust: 0.35, haze: 0.4 },
-  { s: 640, h: 13.0, el: 74, az: 330, I: 5.2, sun: [1, 0.95, 0.87], A: 1.25, sky: [0.88, 0.94, 1.0], fog: [0.66, 0.70, 0.71], d: 0.006, rain: 0, wet: 0.36, gust: 0.4, haze: 0.45 },
-  { s: 840, h: 15.4, el: 48, az: 294, I: 2.4, sun: [1, 0.92, 0.82], A: 1.15, sky: [0.80, 0.84, 0.88], fog: [0.52, 0.55, 0.56], d: 0.009, rain: 0, wet: 0.42, gust: 0.8, haze: 0.8 },
-  { s: 905, h: 16.1, el: 40, az: 292, I: 0.4, sun: [0.9, 0.95, 1], A: 0.95, sky: [0.74, 0.80, 0.84], fog: [0.40, 0.44, 0.45], d: 0.017, rain: 0.9, wet: 0.8, gust: 1.5, haze: 1 },
-  { s: 1060, h: 16.9, el: 30, az: 290, I: 0.3, sun: [0.9, 0.95, 1], A: 0.85, sky: [0.72, 0.78, 0.82], fog: [0.36, 0.40, 0.40], d: 0.018, rain: 1, wet: 1, gust: 1.1, haze: 1 },
+  { s: 0, h: 6.6, el: 48, az: 72, I: 4.4, sun: [1, 0.74, 0.46], A: 1.0, sky: [0.86, 0.84, 0.80], fog: [0.72, 0.62, 0.46], d: 0.0105, rain: 0, wet: 0.32, gust: 0.15, haze: 0.8 },
+  { s: 180, h: 8.4, el: 48, az: 72, I: 5.0, sun: [1, 0.87, 0.68], A: 1.15, sky: [0.88, 0.92, 0.96], fog: [0.66, 0.66, 0.60], d: 0.0075, rain: 0, wet: 0.36, gust: 0.25, haze: 0.55 },
+  { s: 420, h: 10.7, el: 48, az: 72, I: 5.6, sun: [1, 0.95, 0.86], A: 1.25, sky: [0.88, 0.95, 1.0], fog: [0.64, 0.69, 0.69], d: 0.0055, rain: 0, wet: 0.34, gust: 0.35, haze: 0.4 },
+  { s: 640, h: 13.0, el: 48, az: 72, I: 5.2, sun: [1, 0.95, 0.87], A: 1.25, sky: [0.88, 0.94, 1.0], fog: [0.66, 0.70, 0.71], d: 0.006, rain: 0, wet: 0.36, gust: 0.4, haze: 0.45 },
+  { s: 840, h: 15.4, el: 48, az: 72, I: 2.4, sun: [1, 0.92, 0.82], A: 1.15, sky: [0.80, 0.84, 0.88], fog: [0.52, 0.55, 0.56], d: 0.009, rain: 0, wet: 0.42, gust: 0.8, haze: 0.8 },
+  { s: 905, h: 16.1, el: 48, az: 72, I: 0.4, sun: [0.9, 0.95, 1], A: 0.95, sky: [0.74, 0.80, 0.84], fog: [0.40, 0.44, 0.45], d: 0.017, rain: 0.9, wet: 0.8, gust: 1.5, haze: 1 },
+  { s: 1060, h: 16.9, el: 14, az: 289, I: 0.3, sun: [0.9, 0.95, 1], A: 0.85, sky: [0.72, 0.78, 0.82], fog: [0.36, 0.40, 0.40], d: 0.018, rain: 1, wet: 1, gust: 1.1, haze: 1 },
   { s: 1200, h: 17.7, el: 14, az: 289, I: 1.7, sun: [1, 0.62, 0.34], A: 0.66, sky: [0.74, 0.70, 0.72], fog: [0.44, 0.36, 0.31], d: 0.019, rain: 0.25, wet: 0.95, gust: 0.4, haze: 1 },
-  { s: 1325, h: 18.4, el: 5, az: 288, I: 0.5, sun: [1, 0.50, 0.28], A: 0.30, sky: [0.46, 0.50, 0.66], fog: [0.15, 0.15, 0.18], d: 0.021, rain: 0, wet: 0.9, gust: 0.15, haze: 1 },
+  { s: 1325, h: 18.4, el: 14, az: 289, I: 0.5, sun: [1, 0.50, 0.28], A: 0.30, sky: [0.46, 0.50, 0.66], fog: [0.15, 0.15, 0.18], d: 0.021, rain: 0, wet: 0.9, gust: 0.15, haze: 1 },
 ];
 function dayAt(s) {
   let i = 0; while (i < DAY.length - 2 && s > DAY[i + 1].s) i++; const a = DAY[i], b = DAY[i + 1], t = clamp((s - a.s) / (b.s - a.s), 0, 1), o = {};
@@ -110,7 +112,7 @@ function park() {                                                             //
 // ---------- weather ----------
 function weather(dt, now) {
   const D = S.day = dayAt(S.far); world.wet = D.wet;
-  const el = D.el * RAD, az = D.az * RAD, to = V(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)); if (now || to.angleTo(sunDir) > 0.0015) sunDir.copy(to);      // steps too small to see: larger ones made every shadow jump
+  const el = D.el * RAD, az = D.az * RAD; sunDir.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)); sun.shadow.intensity = smooth(CLOUD[0], CLOUD[1], D.I);
   sun.color.setRGB(...D.sun); sun.intensity = D.I; sky.color.setRGB(...D.sky); sky.groundColor.setRGB(0.30 * D.sky[0], 0.20 * D.sky[1], 0.12 * D.sky[2]); sky.intensity = D.A * 1.25;
   scene.fog.color.setRGB(...D.fog); scene.fog.density = D.d; const U = ground.U; U.uWet.value = D.wet; U.uRain.value = D.rain; U.uFog.value.setRGB(...D.fog); U.uSun.value.copy(sunDir); const u = ground.sky.material.uniforms; u.k.value.setRGB(...D.sky).multiplyScalar(D.A * 0.95); u.haze.value = D.haze;
   fx.light.value.setRGB(...D.sky).multiplyScalar(D.A * 0.85).add(new THREE.Color(...D.sun).multiplyScalar(D.I * 0.10)); renderer.toneMappingExposure = lerp(1.0, 1.7, smooth(1, 0.3, D.A));
