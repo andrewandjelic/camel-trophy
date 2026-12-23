@@ -478,7 +478,7 @@ export class Crew {
   }
   tick() {
     this.t += DT; for (const j of [...this.jobs]) if (j.next().done) this.jobs.splice(this.jobs.indexOf(j), 1);
-    this.stride(); for (const l of this.load) l.tick(); for (const h of this.hands) h.tick(); this.hook?.tick(); this.posture(); this.fill();
+    this.stride(); for (const l of this.load) { l.tick(); if (l.held === 1) l.v = { ...l.v, f: this.past(l.v.E, l.v.f) }; } for (const h of this.hands) h.tick(); this.hook?.tick(); this.posture(); this.fill();
   }
 
   // ---------- in and out of the truck ----------
@@ -523,6 +523,11 @@ export class Crew {
   /** Upright in front of him as he stands now: it keeps its direction if he turns, as far as his arms allow. */
   front(y = -0.17, z = 0.38, yaw = this.m.yaw) { return () => { const a = this.m.yaw + clamp(wrap(yaw - this.m.yaw), -0.9, 0.9), n = [Math.sin(a), 0, Math.cos(a)]; return { E: add(this.my(0, this.b.up + y, 0), n, z), f: [n[2], 0, -n[0]], w: unit([n[0] * 0.08, -1, n[2] * 0.08]) }; }; }
   aside(h) { const o = h ? -1 : 1; return () => ({ E: this.my(o * 0.335, this.b.up - 0.125 + 0.012 * Math.cos(TAU * (this.g.x || 0)) * this.g.a, 0.03), f: this.along(), w: unit(this.dir(o * 0.07, -1, 0)) }); }
+  /** Beside the truck a ladder in his hands turns only as far as its end stays out of the wheels. Round the corners of the truck, and lying on the ground, it is free. */
+  past(E, f) {
+    const T = this.truck, e = T.toBody(sub(E, T.p)), g = T.toBody(f), k = e[0] * g[0] > 0 ? -0.75 : 0.75, z = e[2] + k * g[2], most = Math.max(0, Math.abs(e[0]) - 0.96) / 0.75 + smooth(0.5, -0.4, Math.min(2.3 - z, z + 2.5)) + smooth(-0.60, -0.75, e[1]);
+    if (Math.abs(g[0]) <= most) return f; const x = Math.sign(g[0]) * most; return [...T.toWorld([x, g[1], (g[2] < 0 ? -1 : 1) * Math.sqrt(Math.max(0, 1 - g[1] * g[1] - x * x))])];
+  }
   clear(h) { return () => this.dir(h ? -0.14 : 0.14, 0.10, 0.06); }                                          // of the knee that comes up
   along() { const a = this.walk ? this.walk.dir : this.m.yaw; return [Math.sin(a), 0.03, Math.cos(a)]; }
   /** The second of two, flat against the first, on the side of n. */
