@@ -16,7 +16,7 @@ export function pad() {
 
 const seen = (box) => [...box.querySelectorAll('button, select, summary, input')].filter((e) => !e.disabled && e.offsetParent);
 /** From the button that has the focus to the next one in that direction. A list and a slider change sideways. */
-function move(box, dx, dy) {
+export function move(box, dx, dy) {
   const all = seen(box), a = document.activeElement; if (!all.includes(a)) return (box.querySelector('.main') || all[0])?.focus();
   if (dx && a.tagName === 'SELECT') { a.selectedIndex = (a.selectedIndex + dx + a.options.length) % a.options.length; return; }
   if (dx && a.type === 'range') { a.value = +a.value + dx * a.step; a.dispatchEvent(new Event('input')); return; }
