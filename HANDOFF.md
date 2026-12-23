@@ -45,8 +45,7 @@ The last one says which graphics card draws the game and how many milliseconds a
 | Branch | What is in it | State |
 |---|---|---|
 | `main` | What GitHub showed on 22 December, and what the public game page runs | Old |
-| `next` | Measured truck body, mud that is dark when fresh and dries lighter, rooster tails, new ground and jungle, a winch that keeps running, a shorter last climb, trucks that are solid, lamps that get dirty, a progress bar for every job, points for the last climb, one-file download, these checks | Release it, then make it `main` |
-| `co-driver-at-work` | The co-driver gets out, carries the ladders, runs the cable, walks back and gets in | Works in all three jobs. Two flaws left, see 3.1 |
+| `next` | Measured truck body, mud that is dark when fresh and dries lighter, rooster tails, new ground and jungle, a winch that keeps running, a shorter last climb, trucks that are solid, lamps that get dirty, a co-driver who gets out and does the work, a progress bar for every job, points for the last climb, one-file download, these checks | Release it, then make it `main` |
 | `mud-and-water-sound` | New water and mud sounds, and the bench they were measured on (`tools/sound/`) | Runs. Somebody has to listen and choose |
 | `truck-underside` | Measurements for everything below the floor | Numbers only, no code yet |
 | `better-graphics` | More picture quality at the same speed, light worked out once instead of every frame | Being built on the Mac |
@@ -56,23 +55,24 @@ Do not start the last two again: they arrive as branches when they are done.
 
 To work on several pieces at once, give each its own folder: `git worktree add ../ct-free-roam -b free-roam next`, and its own
 port for `serve.py`. Free roam and better graphics both change
-`ground.js` and `jungle.js`: merge one before starting the other. The co-driver and the notebook both change `main.js`, in different
-places. The underside stays in `body.js`, `kit.js` and `defender.js` and can run beside anything.
+`ground.js` and `jungle.js`: merge one before starting the other. The underside stays in `body.js`, `kit.js` and `defender.js` and can run beside anything.
 
 ## 3. What comes next
 
 Release `next` first, because players still have the old version. All of this was asked for by the owner after playing. The
 numbers are decisions already thought through against the code, not yet tried.
 
-### 3.1 The co-driver at work (`co-driver-at-work`)
+### 3.1 The co-driver: small flaws left
 
-- `node tools/browser/crew/check.mjs lay collectHere cableDouble` measures him frame by frame. Its limits are strict, so the ladder cases
-  still say `BAD`. What is left to fix: when he crouches, the ladder in his hands goes through his thigh, once through his hip
-  (`collectFar`, 7.3 s); and when a wheel stands on a ladder he picks up, the one he carries goes 0.3 m into that wheel (`collectBog`,
-  5.6 s). The 6 to 8 cm at the edge of a tyre in the other cases last two or three frames and cannot be seen. Run every case afterwards, a few at
-  a time; without a name it runs all.
+He works in every job (`src/crew.js`), all lessons and the whole day pass with him.
+
+- `PORT=8093 node tools/browser/crew/check.mjs lay collectHere cableDouble` measures him frame by frame. Its limits are strict, so the
+  ladder cases still say `BAD`: when he crouches, the ladder in his hands goes through his thigh, once through his hip (`collectFar`,
+  7.3 s); and when a wheel stands on a ladder he picks up, the one he carries goes 0.3 m into that wheel (`collectBog`, 5.6 s). The 6 to
+  8 cm at the edge of a tyre in the other cases last two or three frames and cannot be seen. Run every case afterwards, a few at a time;
+  without a name it runs all.
 - `node tools/browser/crew/film.mjs lay "at(2,330,0)" "G.tap('KeyB')" 12 1.0 side` makes a sheet of pictures. Look at one.
-- Ladder jobs now take 12 to 13 s instead of 5 to 6. All 14 lessons still pass. Play it, and see if that is still fun.
+- Ladder jobs now take 12 to 13 s instead of 5 to 6. Ask the owner if that is still fun.
 - Not done: the convoy crew lashing the poles at the bridge, and what the driver does on foot. Both only show the bar.
 
 ### 3.2 A detailed underside (`truck-underside`)
