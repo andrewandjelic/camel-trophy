@@ -205,14 +205,14 @@ export class World {
       const ruts = between(R.ruts[0], R.ruts[1], 12, s), bog = between(R.bog[0] + 4, R.bog[1] - 4, 5, s), sink = mire(s);
       const side = between(R.side[0] + 8, R.side[1] - 8, 11, s), climb = between(R.climb[0], R.climb[1] - 6, 9, s);
       const wander = 0.34 * noise(s / 13, 0.5) + 0.12 * noise(s / 4, 9.5);
-      const deep = 0.05 + 0.135 * ruts + 0.12 * bog + 0.08 * climb + 0.06 * hump(s, 480, 60) + 0.05 * (1 - road) * (1 - 0.5 * side);
+      const deep = 0.05 * (1 - 0.5 * side) + 0.135 * ruts + 0.12 * bog + 0.08 * climb + 0.06 * hump(s, 480, 60) + 0.05 * (1 - road) * (1 - side);
       const cross = 0.34 * noise(s / 8.5, 2.2) * ruts;                     // the ruts deepen in turn: the axles cross up
       const riverNear = 1 - smooth(RIVER.half + 2, RIVER.half + 16, Math.abs(s - R.river)), rx = 1 - smooth(GULLY.half + 1, GULLY.half + 5, Math.abs(s - R.bridge));
       for (let j = 0; j < ND; j++) {
         const d = (j - (ND - 1) / 2) * DD, k = i * ND + j, x = this.px[i] + this.tz[i] * d, z = this.pz[i] - this.tx[i] * d, ad = Math.abs(d);
         let y = this.shape(s, d, x, z);
         const on = 1 - smooth(2.6, 4.6, ad);
-        // side slope: the whole track tilts to the right, 15 degrees, with one rut that tips it further. Rain runs off a bank, so it is firmer and less greasy than the rest: slow and a little uphill of the line clears every gate
+        // side slope: the whole track tilts to the right, 15 degrees, with one rut that tips it further. Rain runs off a bank, so it is firmer and less greasy than the rest, and its ruts are shallow enough to steer out of: deep ones hold a truck wherever they lie, and no gate beside them can be cleared
         y += side * Math.tan(15.5 * Math.PI / 180) * clamp(d, -5, 5);
         const calm = (1 - 0.85 * rx) * (1 - 0.7 * riverNear);
         // ruts worn by the trucks ahead, and an older set beside them
@@ -220,7 +220,7 @@ export class World {
         const old = rut(d, 0.76 + wander + w2, 0.42) + rut(d, -0.76 + wander + w2, 0.42);
         y -= calm * on * (L * deep * (1 + cross * 1.6) + Rr * deep * (1 - cross * 1.6) + 0.42 * old * deep * (1 - bog));
         y += calm * on * 0.32 * deep * (rut(d, wander + 1.32, 0.3) + rut(d, wander - 1.32, 0.3));      // squeezed-up berms
-        y -= side * 0.05 * rut(d, -0.95 + wander * 0.4, 0.5);
+        y -= side * 0.02 * rut(d, -0.95 + wander * 0.4, 0.5);
         // lumps: fist to boulder size, growing off the track and in the worked mud
         const rough = 0.012 + 0.030 * (1 - road) + 0.045 * bog + 0.03 * ruts + 0.05 * climb;
         y += calm * (rough * (noise(x * 1.7, z * 1.7) + 0.7 * noise(x * 3.9, z * 3.9)) + 0.055 * (1 - road) * noise(x / 2.3, z / 2.3));

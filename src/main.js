@@ -38,13 +38,13 @@ const STAGES = [
   { id: 'ruts', n: 1, from: 146, to: 300, at: 136, par: 80, name: 'The ruts', brief: 'The trucks ahead have cut the clay knee deep. Low range, diff locked. Keep a wheel up on the ridges, or the axles hang up on the middle.' },
   { id: 'bog', n: 2, from: 334, to: 428, at: 322, par: 200, name: 'The bog', brief: 'Forty metres of mud, and deeper with every metre. Speed takes you further in, but not through. When she stops digging and starts sinking, put a cable on a tree.' },
   { id: 'bridge', n: 3, from: 556, to: 612, at: 545, par: 300, name: 'The log bridge', brief: 'Four trunks over a five-metre gully, and gaps a wheel drops straight through. Carry poles from the pile on the left and lash them across.' },
-  { id: 'side', n: 4, from: 684, to: 800, at: 672, par: 95, name: 'The side slope', brief: 'Six gates across a fifteen-degree bank. Every pole you touch costs ten points. If she starts to go over, steer down the hill.' },
+  { id: 'side', n: 4, from: 684, to: 800, at: 672, par: 95, name: 'The side slope', brief: 'Six gates across a fifteen-degree bank. She slips downhill all the way, so aim a little above the middle of each. Every pole you touch costs ten points. If she starts to go over, steer down the hill.' },
   { id: 'river', n: 5, from: 866, to: 934, at: 852, par: 95, name: 'The river crossing', brief: 'Walk it first if you want to know the depth. Low first, walking pace, and keep the bow wave in front of you. The current pushes to the right: steer against it.' },
   { id: 'rescue', spirit: 1, from: 984, to: 1034, at: 972, par: 210, name: 'Truck over', brief: 'The Dutch are on their side across the track. Run your cable to the high side of their roof cage and pull them back on to their wheels.' },
   { id: 'climb', n: 6, from: 1088, to: 1198, at: 1078, par: 390, name: 'The escarpment', brief: 'Twenty-three degrees of wet clay with two steps in it. Take a run, then winch what is left.' },
   { id: 'camp', from: 1198, to: 1e9, at: 1208, name: 'The last mile', brief: 'Camp is over the rise. Bring her in.' },
 ];
-const GATES = [[702, 0.55], [716, -0.3], [731, 0.5], [746, -0.1], [760, 0.65], [775, 0.1]], GW = 1.22;
+const GATES = [[702, 0], [716, -0.25], [731, -0.1], [746, -0.3], [760, -0.05], [775, 0.05]], GW = 1.55;      // where along the road, how far to the left, and half the way between the poles: 65 cm to spare on either side of a truck that is 1.8 m wide
 const KEYS = { KeyE: 'E', KeyF: 'F', KeyR: 'R', KeyQ: 'Q', KeyT: 'T', KeyG: 'G', KeyB: 'B' };
 
 // ---------- renderer: the scene goes to a high-range picture, then through one finishing pass ----------
