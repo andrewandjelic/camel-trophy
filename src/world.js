@@ -223,6 +223,7 @@ export class World {
         const top = y + b.r + (b.turn ? 0 : 0.07) - 0.01, i0 = Math.round((b.turn ? b.s : end) / DS), j0 = Math.round((b.turn ? end : 0) / DD) + (ND - 1) / 2;
         for (let i = i0 - 18; i <= i0 + 18; i++) for (let j = j0 - 22; j <= j0 + 22; j++) { const k = i * ND + j, s = i * DS, d = (j - (ND - 1) / 2) * DD, a = ((b.turn ? d : s) - end) * out, v = Math.abs(b.turn ? s - b.s : d), f = (1 - smooth(0.9, 3.1, a)) * smooth(-0.75, -0.35, a) * (1 - smooth(1.6, 2.8, v)); this.h[k] = lerp(this.h[k], top, f); this.soft[k] *= 1 - 0.9 * f; }
       } }      // air: nothing but a tyre feels it as one of these, for all else see logs(). The one over the cut: no floor, and somebody else may be driving under it
+    for (const b of this.bridges) b.bars = b.logs.map((c) => { const p = b.turn ? this.at(b.s - c, b.s0) : this.at(b.s0, c), q = b.turn ? this.at(b.s - c, b.s1) : this.at(b.s1, c), a = [p.x, b.y0, p.z], e = [q.x, b.y1, q.z], L = Math.hypot(...a.map((v, i) => e[i] - v)); return { a, L, r: b.r, u: a.map((v, i) => (e[i] - v) / L) }; });      // the trunks as round bars, for the body of a truck
     // the shape as built, to measure how much the trucks have dug out of it
     this.h0 = this.h.slice();
   }

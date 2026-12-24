@@ -8,6 +8,16 @@ const H = 1 / 240;
 /** A plain tilted plane for checks with a known answer: left side high. */
 const plane = (k) => ({ wet: 0, flow: 0, trunks: [], items: [], waterY: () => -1e9, deform() {}, at: () => ({ yaw: 0 }), ground(x, z, y, o) { const n = 1 / Math.hypot(1, k()); o.h = k() * x; o.soft = o.slick = o.deck = o.s = o.d = 0; o.fixed = true; o.nx = -k() * n; o.nz = 0; o.ny = n; return o; } });
 /** A plain driver: follows the line `d`, holds a speed. */
+/** Crooked over a bridge of bare logs, n times, and off it: she has to come down. Counts how often a trunk ends up running through her body (its middle line, in the boxes that another truck feels), and how often one holds her while she lies on her side or her roof. */
+export function falls(w, kind, b, n) {
+  const h = w.h.slice(), soft = w.soft.slice(), sum = { runs: n, fell: 0, through: 0, hangs: 0 }; let q = 77; const R = () => (q = (q * 48271) % 2147483647) / 2147483647;
+  for (let k = 0; k < n; k++) {
+    w.h.set(h); w.soft.set(soft); const e = R() < 0.5 ? 1 : -1, off = (R() - 0.5) * 2.6, yaw = (R() - 0.5) * 0.5, v = 1.2 + 4.5 * R(), t = new Truck(w, VESim, kind), i = t.input; if (b.turn) t.place(b.s + off, e > 0 ? b.s0 - 4 : b.s1 + 4, e * Math.PI / 2 + yaw); else t.place(e > 0 ? b.s0 - 4 : b.s1 + 4, off, (e > 0 ? 0 : Math.PI) + yaw);
+    t.low = t.lock = t.dog = !t.track; for (let j = 0; j < 60; j++) t.step(H); i.hand = 0; for (let j = 0, still = 0; j < 240 * 24 && still < 360; j++) { const go = j < 240 * 12; i.throttle = go && t.speed < v ? 0.7 : 0; i.brake = go ? 0 : 0.6; const a = Math.sin(j / 300 + k); i.steer = go && Math.abs(a) > 0.7 ? 0.6 * Math.sign(a) : 0; if (t.gear < 1 && !(t.shiftT > 0)) t.shift(1); t.step(H); const f = Math.hypot(...t.v); assert(f < 25, `flung away at ${f.toFixed(0)} m/s`); still = !go && f < 0.12 ? still + 1 : 0; }
+    if (t.up < 0.6) sum.fell++; if (t.hung > 0 && t.up < 0.6) sum.hangs++; if (b.bars.some(({ a, u, L }) => { for (let l = 0; l < L; l += 0.08) { const m = t.toBody([0, 1, 2].map((c) => a[c] + u[c] * l - t.p[c])); if (t.S.boxes.some(([x, lo, hi, z0, z1], c) => c !== 2 && Math.abs(m[0]) < x - 0.04 && m[1] > lo + 0.04 && m[1] < hi - 0.04 && m[2] > z0 + 0.04 && m[2] < z1 - 0.04)) return true; } return false; })) sum.through++;
+  }
+  w.h.set(h); w.soft.set(soft); assert(!sum.through && !sum.hangs, JSON.stringify(sum)); return `${n} times crooked: ${sum.fell} on their side or roof, no trunk through the body, none hanging from one`;
+}
 export function drive(t, w, secs, kmh, o = {}) {
   const q = {}, log = []; t.input.hand = 0; let gear = o.gear || 2; t.gear = gear; let bad = 0;
   for (let i = 0; i < secs / H; i++) {
@@ -81,6 +91,7 @@ if (process.argv[1].endsWith('test_physics.mjs')) {
   T('bog slow', () => { const w = world(), t = new Truck(w, VESim); t.place(338); const r = out(drive(t, w, 40, 8, { gear: 2, until: 420, every: 4 })); return `reached ${r.s.toFixed(0)}`; });
   T('bog winch', () => { const w = world(), t = new Truck(w, VESim); t.place(338); let r = out(drive(t, w, 25, 7, { gear: 2, until: 420, every: 5 })); const a = w.at(r.s + 24, 5); t.lock = true; t.hook({ x: a.x, y: w.height(a.x, a.z) + 0.9, z: a.z }, 1); t.winch.power = 1; r = out(drive(t, w, 45, 4, { gear: 1, every: 5, until: r.s + 17 })); return `winched to ${r.s.toFixed(0)}, line ${(t.winch.tension / 1000).toFixed(0)} kN`; });
   T('bridge', () => { const w = world(), t = new Truck(w, VESim); w.bridge.laid = 6; t.place(578); const r = out(drive(t, w, 30, 6, { gear: 1, until: 612, every: 1 })); assert(r.s > 608 && t.up > 0.9, `s=${r.s}`); return `crossed, dmg ${t.damage.toFixed(1)}`; });
+  T('off the bare logs', () => { const w = world(); return falls(w, '110', w.bridge, 24); });
   T('no bridge', () => { const w = world(), t = new Truck(w, VESim); t.place(580); const r = out(drive(t, w, 30, 6, { gear: 1, until: 612, every: 1 })); assert(r.s < 606, 'should not get across bare logs driven down the middle'); return `stopped at ${r.s.toFixed(0)}`; });
   T('side', () => { const w = world(), t = new Truck(w, VESim); t.place(680); const r = out(drive(t, w, 60, 8, { gear: 1, until: 800, d: 0.3, every: 5 })); return `reached ${r.s.toFixed(0)} up ${t.up.toFixed(2)}`; });
   T('river', () => { const w = world(), t = new Truck(w, VESim); t.place(870); const r = out(drive(t, w, 50, 7, { gear: 1, until: 930, d: 0.7, every: 4 })); return `reached ${r.s.toFixed(0)} depth ${t.depth.toFixed(2)}`; });

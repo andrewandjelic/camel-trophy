@@ -152,7 +152,7 @@ export class Truck {
     this.steer = 0; this.input = { throttle: 0, brake: 0, steer: 0, clutch: 0, hand: 1, hold: 0, lever: 0 };
     this.gear = 0; this.low = true; this.lock = this.dog = true; this.wind = 0; this.engineOn = true; this.stalled = false; this.wantGear = 0; this.shiftT = 0;
     this.lineSet = null; this.winch = { out: 0, tension: 0, heat: 0, power: 0, motor: 0, broken: 0 };
-    this.damage = 0; this.knock = 0; this.scrape = 0; this.wetIn = 0; this.depth = 0; this.wash = this.swamp = 0; this.mud = 0.15; this.fresh = this.caked = 0; this.t = 0; this.airT = 0; this.gForce = 0; this.accUp = 0; this.hits = []; this.marks = []; this.mended = false;
+    this.damage = 0; this.knock = 0; this.scrape = 0; this.wetIn = 0; this.depth = 0; this.wash = this.swamp = 0; this.mud = 0.15; this.fresh = this.caked = 0; this.t = 0; this.airT = 0; this.hung = this.barT = 0; this.gForce = 0; this.accUp = 0; this.hits = []; this.marks = []; this.mended = false;
     if (VESim) {
       const W = new VESim.World(); this.rig = new VESim.Rig('mech', W); W.cfg.env.altitude = 280; W.cfg.env.seaLevelC = 31;
       this.eng = { torque: 0, boost: 0, opacity: 0 }; this.engT = 0;
@@ -219,7 +219,7 @@ export class Truck {
     const om = this.om, vb = this.toBody(this.v);
     const addW = (f, r) => { F[0] += f[0]; F[1] += f[1]; F[2] += f[2]; const b = this.toBody(f, TB); T[0] += r[1] * b[2] - r[2] * b[1]; T[1] += r[2] * b[0] - r[0] * b[2]; T[2] += r[0] * b[1] - r[1] * b[0]; };
     const turn = (this.track ? 1.15 : S.quick * lerp(1.15, 0.55, smooth(3, 9, Math.abs(vb[2])))) * dt; this.steer += clamp(I.steer * S.steer - this.steer, -turn, turn);      // at speed the wheel is heavy: about one and a half turns of it a second
-    const onLogs = w.bridges?.find((b) => Math.abs(this.p[0] - b.x) < 10 && Math.abs(this.p[2] - b.z) < 10), beams = w.beams?.length ? w.beams : null;
+    const onLogs = w.bridges?.find((b) => Math.abs(this.p[0] - b.x) < 10 && Math.abs(this.p[2] - b.z) < 10), beams = w.beams?.length ? w.beams : null, tipped = !!onLogs && up[1] < 0.6, grasp = tipped ? 1 - smooth(0.4, 1.3, this.hung) : 1; let hung = false;      // hung: something of her that is higher than her middle lies on a trunk while she is on her side or her roof. No round log holds a truck like that for long: its grasp lets go
     /** Something solid at r (body), moving at v, pressed l.pen deep into a log: pushed out, and rubbed. Returns the push. */
     const press = (l, r, v, k, c, lift = 1) => { const vn = v[0] * l.nx + v[1] * l.ny + v[2] * l.nz, n = clamp(k * l.pen - c * vn, 0, 80000), tx = v[0] - vn * l.nx, ty = v[1] - vn * l.ny, tz = v[2] - vn * l.nz, vt = Math.hypot(tx, ty, tz) + 1e-6, fr = -0.35 * n * Math.tanh(vt / 0.12) / vt; addW([l.nx * n + tx * fr, (l.ny * n + ty * fr) * lift, l.nz * n + tz * fr], r); this.scrape = Math.max(this.scrape, clamp(n * vt / 9000, 0, 0.8));
       if (vn < -0.5 && !(this.logT > 0)) { this.bump('belly', Math.min(1, -vn / 3), r); this.logT = 0.25; } if (vn < -1.2) this.hurt((-vn - 1.2) * dt * 26); return n; }; this.logT -= dt;
@@ -279,7 +279,7 @@ export class Truck {
         if (TOUCH.length) { TOUCH.sort((p, q) => q.pen - p.pen); if (!W.contact) { W.flat -= W.flat * ease; W.lean -= W.lean * ease; W.N = W.slip = W.soft = W.Fx = 0; } let n = 0, slip = 0, load = 0;
           for (const l of TOUCH) {
             const vn = vx * l.nx + vy * l.ny + vz * l.nz, N = clamp(l.pen * S.tyreK * 0.9 + 1.4e6 * Math.max(0, l.pen - 0.10) - vn * (S.tyreC + 1400), 0, 60000), q = l.t, vf = vx * q[0] + vy * q[1] + vz * q[2], ll = [l.ny * q[2] - l.nz * q[1], l.nz * q[0] - l.nx * q[2], l.nx * q[1] - l.ny * q[0]], vl = vx * ll[0] + vy * ll[1] + vz * ll[2], Re = Rw - 0.4 * Math.min(l.pen, 0.08), sv = vf - W.om * Re, slide = Math.hypot(sv, vl);
-            const mu = lerp(0.88, 0.62, wet) * (1 - 0.15 * W.clog), lim = mu * N * (1 - 0.16 * smooth(0.4, 3.5, slide)) + 20; let fx, fy;      // bark, with the lugs of a mud tyre hooked over it: more than on the peeled poles of the bridge (ASSUMED)
+            const above = tipped && c[1] > this.p[1] + 0.2; if (above) hung = true; const mu = lerp(0.88, 0.62, wet) * (1 - 0.15 * W.clog) * (above ? grasp : 1), lim = mu * N * (1 - 0.16 * smooth(0.4, 3.5, slide)) + 20; let fx, fy;      // bark, with the lugs of a mud tyre hooked over it: more than on the peeled poles of the bridge (ASSUMED)
             if (!n) { const C = W.contact ? (W.bark ||= { ux: 0, uy: 0 }) : W, K = 26 * N + 20000, relax = Math.exp(-dt * Math.abs(W.om * Re) / 0.32); C.ux = (C.ux + sv * dt) * relax; C.uy = (C.uy + vl * dt) * relax; const m = Math.hypot(C.ux, C.uy) * K; if (m > lim) { C.ux *= lim / m; C.uy *= lim / m; } if (m >= lim * 0.98) slip = Math.max(slip, slide); fx = -K * C.ux - 600 * clamp(sv, -0.4, 0.4); fy = -K * C.uy - 900 * clamp(vl, -0.4, 0.4); const e = Math.hypot(fx, fy); if (e > lim) { fx *= lim / e; fy *= lim / e; } }
             else { const f = -lim * Math.tanh(slide / 0.12) / (slide + 1e-6); fx = f * sv; fy = f * vl; if (slide > 0.4) slip = Math.max(slip, slide * 0.7); } n++;
             wood += fx * Re / S.R; load += N; const f = [q[0] * fx + ll[0] * fy, q[1] * fx + ll[1] * fy, q[2] * fx + ll[2] * fy], U = f[0] * up[0] + f[1] * up[1] + f[2] * up[2] + N * (l.nx * up[0] + l.ny * up[1] + l.nz * up[2]), a1 = this.toBody(f, TB), f0 = a1[0], f1 = a1[1], f2 = a1[2], a2 = this.toBody([l.nx * N, l.ny * N, l.nz * N], TB), n0 = a2[0], n2 = a2[2], b0 = f0 + n0, b2 = f2 + n2, h = this.toBody([-l.nx * Re, -l.ny * Re, -l.nz * Re], TB);
@@ -354,11 +354,11 @@ export class Truck {
         if (hard > 0.02 && vp > 1.8) this.hurt((vp - 1.8) * dt * 1.6);
       }
     }
-    // ----- with a wheel dropped between the logs of the bridge, whatever runs across the truck comes to lie on them -----
-    if (onLogs) for (const [x0, x1, y, z, rad, k] of this.S.beams) {
+    // ----- with a wheel dropped between the logs of the bridge, whatever runs across the truck comes to lie on them. Only on a log that is under her: tipped over, she would hang from it by her frame like a coat from a hook -----
+    if (onLogs && up[1] > 0.4) for (const [x0, x1, y, z, rad, k] of this.S.beams) {
       const a = this.axle[k], r = [(x0 + x1) / 2, a ? y0 + a.y + y : y - S.cg, a ? a.z : z], m = this.point(r), q = w.locate(m[0], m[2], LQ), t = w.at(q.s, 0), x = r[0], b = onLogs, tx = b.turn ? t.tz : t.tx, tz = b.turn ? -t.tx : t.tz, off = b.turn ? b.s - q.s : q.d, cs = left[0] * tz - left[2] * tx;
       for (const c of b.logs) {
-        r[0] = clamp(x + (c - off) / cs, x0, x1); if (a) r[1] = y0 + a.y + r[0] * a.a + y; const pw = this.point(r), l = w.logs(pw[0], pw[2], pw[1], pw[1], rad, LOGS).find((o) => o.c === c); if (!l) continue;
+        r[0] = clamp(x + (c - off) / cs, x0, x1); if (a) r[1] = y0 + a.y + r[0] * a.a + y; const pw = this.point(r), l = w.logs(pw[0], pw[2], pw[1], pw[1], rad, LOGS).find((o) => o.c === c); if (!l || l.nx * up[0] + l.ny * up[1] + l.nz * up[2] < 0.1) continue;
         const v = this.velAt(r); if (!a) { press(l, r, v, 150000, 5200); continue; }
         const u = a.vy + r[0] * a.va; for (let n = 0; n < 3; n++) v[n] += up[n] * u; const n = press(l, r, v, 180000, 5000, 0) * l.ny; Fax[k][0] += n; Fax[k][1] += r[0] * n;      // the springs feel an axle being held up
       }
@@ -367,8 +367,8 @@ export class Truck {
     const yW = w.waterY(this.p[0], this.p[2]);
     for (const h of this.hull) {
       h.hit = Math.max(0, h.hit - dt); const pw = this.point(h.r), o = w.ground(pw[0], pw[2], pw[1], GT); o.pen = o.h - pw[1];
-      for (const c of onLogs && h.r[1] > 0.1 ? [o, ...w.logs(pw[0], pw[2], pw[1], pw[1], 0.02, LOGS)] : [o]) if (c.pen > 0) {
-        const o = c, pen = c.pen, v = this.velAt(h.r), mud = Math.min(pen, o.soft || 0), hard = pen - mud, vn = v[0] * o.nx + v[1] * o.ny + v[2] * o.nz;
+      if (o.pen > 0) {
+        const pen = o.pen, v = this.velAt(h.r), mud = Math.min(pen, o.soft || 0), hard = pen - mud, vn = v[0] * o.nx + v[1] * o.ny + v[2] * o.nz;
         const n = clamp(38000 * mud + 150000 * hard - 5200 * vn, 0, 90000), tx = v[0] - vn * o.nx, ty = v[1] - vn * o.ny, tz = v[2] - vn * o.nz, vt = Math.hypot(tx, ty, tz) + 1e-6, fr = -(h.k === 1 ? 0.4 : 0.55) * n * Math.tanh(vt / 0.12) / vt;
         addW([o.nx * n + tx * fr, o.ny * n + ty * fr, o.nz * n + tz * fr], h.r); this.scrape = Math.max(this.scrape, clamp(n * vt / 9000, 0, 1));
         if (vn < -0.35 && !h.hit) { this.bump(h.k === 1 ? 'belly' : 'body', -vn / 3, h.r); if (h.k === 2) this.mark(h.r, (-vn - 0.5) * 0.2 * (1 - clamp((o.soft || 0) * 5, 0, 0.6)), 0, 0, [o.nx, o.ny, o.nz]); if (h.k === 2 && R[4] < 0.8 && vn < -0.5) this.lie(); } h.hit = 0.25; if (h.k === 2) this.rub(h, vt * n * dt * (o.deck ? 1 : 0.4), this.lies.length && R[4] < 0.8 ? this.lies[TICK % this.lies.length] : h.r);
@@ -417,6 +417,9 @@ export class Truck {
       if (!S.dry && this.point(this.S.snorkel)[1] < yW) { if (!this.stalled) this.hurt(25); this.stalled = true; }        // the snorkel went under
     } else { this.wetIn = Math.max(0, this.wetIn - dt * 0.03); this.wash = 0; this.swamp = Math.max(0, this.swamp - dt * 0.14); }
 
+    if (onLogs && this.barred(onLogs.bars, up, grasp, dt, addW)) hung = true;
+    this.hung = hung ? this.hung + dt : Math.max(0, this.hung - dt); if (hung && this.hung > 0.8) {      // and she tips off it, away from the bridge
+      const b = onLogs, q = w.locate(this.p[0], this.p[2], LQ), t = w.at(q.s, 0), ax = b.turn ? t.tz : t.tx, az = b.turn ? -t.tx : t.tz, x = this.p[0] - b.x, z = this.p[2] - b.z, e = Math.sign(x * az - z * ax) || 1, f = e * S.mass * 1.6 * smooth(0.8, 2, this.hung); F[0] += az * f; F[2] -= ax * f; }
     if (this.others) for (const o of this.others) if (Math.hypot(o.p[0] - this.p[0], o.p[2] - this.p[2]) < 5.6) this.meet(o, addW, dt);
     this.winchStep(dt, addW); if (this.man) this.balance(dt, addW);
     if (this.extra) for (const e of this.extra) { addW(e.f, e.r); } this.extra = null;       // what another truck does to it, by cable or by contact
@@ -499,6 +502,22 @@ export class Truck {
   high() { return [this.R[3] < 0 ? -0.72 : 0.72, 1.80 - this.S.cg, -0.1]; }
   /** Whether a pull from x, z can do that: she lies on her side with her wheels that way, give or take 40 degrees. With her roof that way or end on she would only slide, or roll on over her roof. */
   eased(x, z) { const R = this.R, a = -R[1], b = -R[7], c = x - this.p[0], d = z - this.p[2]; return Math.abs(R[4]) < 0.7 && (a * c + b * d) / (Math.hypot(a, b) * Math.hypot(c, d) || 1) > 0.77; }
+  /** The bare trunks of a bridge against her body, which is made of the same boxes that another truck feels. Her corners alone will not do: a trunk went in between them, through the panels, and then held her. For a round bar and a box, whatever way they lie, one of three directions square to the bar is the shortest way out. True if one of them holds her from above while she lies on her side or her roof. */
+  barred(bars, up, grasp, dt, addW) {
+    let held = false; this.barT -= dt; for (const { a, u, L, r } of bars) {
+      const A = this.toBody([a[0] - this.p[0], a[1] - this.p[1], a[2] - this.p[2]]), U = this.toBody(u); for (let k = 0; k < this.S.boxes.length; k++) { if (k === 2) continue;      // not the axles: tyres and frame feel the trunks for themselves
+        const [x, y0, y1, z0, z1] = this.S.boxes[k], H = [x, (y1 - y0) / 2, (z1 - z0) / 2], C = [0, (y0 + y1) / 2, (z0 + z1) / 2]; let t0 = 0, t1 = L;
+        for (let i = 0; i < 3 && t0 < t1; i++) { const d = C[i] - A[i], e = H[i] + r; if (Math.abs(U[i]) < 1e-5) { if (Math.abs(d) > e) t1 = -1; } else { const p = (d - e) / U[i], q = (d + e) / U[i]; t0 = Math.max(t0, Math.min(p, q)); t1 = Math.min(t1, Math.max(p, q)); } } if (t0 >= t1) continue;
+        let pen = 1e9, N = null; for (const n of [[0, U[2], -U[1]], [-U[2], 0, U[0]], [U[1], -U[0], 0]]) { const l = Math.hypot(...n); if (l < 0.05) continue; const s = ((C[0] - A[0]) * n[0] + (C[1] - A[1]) * n[1] + (C[2] - A[2]) * n[2]) / l, e = (Math.abs(n[0]) * H[0] + Math.abs(n[1]) * H[1] + Math.abs(n[2]) * H[2]) / l + r - Math.abs(s); if (e < pen) { pen = e; const f = (s < 0 ? -1 : 1) / l; N = [n[0] * f, n[1] * f, n[2] * f]; } }
+        if (!N || pen <= 0 || (N[1] > 0.6 && up[1] > 0.4)) continue; const nw = this.toWorld(N);      // a trunk under her while she stands upright: then the frame rests on it, see above
+        for (const q of [0.15, 0.85]) {
+          const t = t0 + (t1 - t0) * q, P = [0, 1, 2].map((i) => A[i] + U[i] * t + N[i] * r), v = this.velAt(P), vn = v[0] * nw[0] + v[1] * nw[1] + v[2] * nw[2], n = clamp(170000 * Math.min(pen, 0.3) - 4200 * vn, 0, 60000), h = this.point(P)[1] > this.p[1] + 0.2 && up[1] < 0.6; if (h && n > 0) held = true;
+          const s = [0, 1, 2].map((i) => v[i] - vn * nw[i]), vt = Math.hypot(...s) + 1e-6, f = -0.3 * (h ? grasp : 1) * n * Math.tanh(vt / 0.12) / vt; addW([0, 1, 2].map((i) => nw[i] * n + s[i] * f), P); this.scrape = Math.max(this.scrape, clamp(n * vt / 9000, 0, 1));
+          if (vn < -0.5 && !(this.barT > 0)) { this.barT = 0.25; this.bump('body', Math.min(1, -vn / 3), P); this.mark(P, (-vn - 0.4) * 0.16, 0, 0, nw); } if (vn < -1.1) this.hurt((-vn - 1.1) * dt * 30);
+        }
+      }
+    } return held;
+  }
   /** She comes down on her side or her roof: everything along her that touches the ground is pressed in, not just the corners that carry her. */
   lie() {
     if (this.t - this.lain < 0.1) return; this.lain = this.t; const o = {}, L = [];

@@ -109,6 +109,9 @@ whoops, holes, the logs with the soil that has gathered above them. Where two wa
 The trail has no beams and drives as before, to the last bit. **The bare bridge**: two pairs of trunks, each with a thin pole in its groove, or a tyre is squeezed down between them. At a crawl the driver is waved on to it (`waved()` in `hands.js`):
 he keeps her in the grooves by himself unless one pulls the wheel hard the other way. `world.bridges` holds both bridges; `turn` is one that runs across the route.
 
+**The bare trunks against her body** (`barred()` in `vehicle.js`, `bars` in `world.js`): until 24 December only her corners felt the trunks of a bridge, so one could slide in through the panels between two corners and then hold her: the owner's picture showed her hanging upside down from a log by her rear cross-member. Now each trunk is a round bar against the same boxes that another truck feels. The frame (`S.beams`) only rests on a trunk that is under her while she stands upright.
+What lies on a trunk higher than her middle while she is tipped over loses its grip after about a second (`hung`), and she slides off. `falls()` in `test_physics.mjs` drives crooked over both bridges and checks that no trunk runs through her and none holds her.
+
 **The three climbs**, driven with keys, low range and diff lock (12 to 40 runs each): "easy" works 12 times out of 12 for all three trucks up to 14 km/h, and 34 to 37 out of 40 with W simply held; "logs" 9 to 12 out of 12; "steep" is for the tank (11 of 12) or the winch,
 the Bowler makes it only now and then. Every line in `LOGS` has a number of its own for the dice at its end, so a change to one climb leaves the others as they are. In front of a log the rain has washed out a hollow: it grows with how far the log stands out, or on the easy climb a log 3 cm high was a step of 20.
 A Defender has no locks in its axles: with one wheel in the air on either axle she stops, as the real one does.
