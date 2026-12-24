@@ -19,10 +19,10 @@ const $ = (id) => document.getElementById(id), V = (x, y, z) => new THREE.Vector
 // It goes round to the evening side behind the rain clouds, when CLOUD has taken the shadows away.
 // The sun is about three times as strong as the shade, as on the slides of the real event: with less of it slopes, trunks and trucks look flat. ev: how the picture is exposed. dark: the lamps are on.
 const DAY = [
-  { s: 0, h: 6.6, el: 48, az: 72, I: 9.0, sun: [1, 0.74, 0.46], A: 0.62, sky: [0.86, 0.84, 0.80], fog: [0.29, 0.25, 0.18], d: 0.0085, rain: 0, wet: 0.32, gust: 0.15, haze: 0.8, ev: 1.25, dark: 0 },
-  { s: 180, h: 8.4, el: 48, az: 72, I: 10.4, sun: [1, 0.87, 0.68], A: 0.68, sky: [0.88, 0.92, 0.96], fog: [0.195, 0.215, 0.18], d: 0.0056, rain: 0, wet: 0.36, gust: 0.25, haze: 0.55, ev: 1.22, dark: 0 },
-  { s: 420, h: 10.7, el: 48, az: 72, I: 11.6, sun: [1, 0.95, 0.86], A: 0.72, sky: [0.88, 0.95, 1.0], fog: [0.175, 0.205, 0.19], d: 0.0040, rain: 0, wet: 0.34, gust: 0.35, haze: 0.4, ev: 1.18, dark: 0 },
-  { s: 640, h: 13.0, el: 48, az: 72, I: 11.0, sun: [1, 0.95, 0.87], A: 0.72, sky: [0.88, 0.94, 1.0], fog: [0.18, 0.21, 0.195], d: 0.0044, rain: 0, wet: 0.36, gust: 0.4, haze: 0.45, ev: 1.18, dark: 0 },
+  { s: 0, h: 6.6, el: 48, az: 72, I: 9.0, sun: [1, 0.74, 0.46], A: 0.68, sky: [0.86, 0.84, 0.80], fog: [0.29, 0.25, 0.18], d: 0.0085, rain: 0, wet: 0.32, gust: 0.15, haze: 0.8, ev: 1.25, dark: 0 },
+  { s: 180, h: 8.4, el: 48, az: 72, I: 10.4, sun: [1, 0.87, 0.68], A: 0.76, sky: [0.88, 0.92, 0.96], fog: [0.195, 0.215, 0.18], d: 0.0056, rain: 0, wet: 0.36, gust: 0.25, haze: 0.55, ev: 1.22, dark: 0 },
+  { s: 420, h: 10.7, el: 48, az: 72, I: 11.6, sun: [1, 0.95, 0.86], A: 0.81, sky: [0.88, 0.95, 1.0], fog: [0.175, 0.205, 0.19], d: 0.0040, rain: 0, wet: 0.34, gust: 0.35, haze: 0.4, ev: 1.18, dark: 0 },
+  { s: 640, h: 13.0, el: 48, az: 72, I: 11.0, sun: [1, 0.95, 0.87], A: 0.81, sky: [0.88, 0.94, 1.0], fog: [0.18, 0.21, 0.195], d: 0.0044, rain: 0, wet: 0.36, gust: 0.4, haze: 0.45, ev: 1.18, dark: 0 },
   { s: 840, h: 15.4, el: 48, az: 72, I: 4.2, sun: [1, 0.92, 0.82], A: 0.90, sky: [0.80, 0.84, 0.88], fog: [0.20, 0.22, 0.21], d: 0.0082, rain: 0, wet: 0.42, gust: 0.8, haze: 0.8, ev: 1.06, dark: 0 },
   { s: 905, h: 16.1, el: 48, az: 72, I: 0.4, sun: [0.9, 0.95, 1], A: 0.92, sky: [0.74, 0.80, 0.84], fog: [0.185, 0.205, 0.205], d: 0.0165, rain: 0.9, wet: 0.8, gust: 1.5, haze: 1, ev: 1.03, dark: 1 },
   { s: 1060, h: 16.9, el: 14, az: 289, I: 0.3, sun: [0.9, 0.95, 1], A: 0.82, sky: [0.72, 0.78, 0.82], fog: [0.175, 0.195, 0.195], d: 0.0175, rain: 1, wet: 1, gust: 1.1, haze: 1, ev: 1.12, dark: 1 },
