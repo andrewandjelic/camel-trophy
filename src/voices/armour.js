@@ -1,7 +1,8 @@
 /* What only the Scimitar sounds like: belts of steel links, the gears that drive and steer them, the turret, the gun, and boots on armour plate.
  *
- * A belt is a heavy chain, and it hops: a link comes down on the sprocket, the idler or the wheels, steel on steel, the blow throws the belt off again, and it is back after some 40 to 100 ms. So what is heard is blow after blow, and hardly more of them at speed than at a walk, however many links go by. Films of a clattering Stuart say so too: 17 to 29 a second, slow or fast.
- * No two links are worn alike, so each turn of a belt brings back the same limp. Between the blows the pins chatter, and in a bend the links grind sideways over the ground and along the wheels. Nothing squeaks: dry pins do in some films, but the owner only heard a squeak that did not belong there.
+ * A belt is a heavy chain, and it hops: a link comes down on the sprocket, the idler or the wheels, steel on steel, the blow throws the belt off again, and it takes 130 to 240 ms to come back. So what is heard is blow after blow, and hardly more of them at speed than at a walk, however many links go by.
+ * What makes it heavy steel: low notes that ring longer than the high ones, and knocks that differ. The version before had quick knocks round 2000 Hz, all much alike and dying evenly, and the owner heard glass. No two links are worn alike either, so each turn of a belt brings back the same limp.
+ * Between the blows the pins chatter, and in a bend the links grind sideways over the ground and along the wheels. Nothing squeaks: dry pins do in some films, but the owner only heard a squeak that did not belong there.
  * The real Scimitar runs on rubber, pads, tyres and bushes, and hardly clanks at all. A tank has to, so this one has the bare steel belts of an older one.
  * The gun is a blast wave, the gases roaring after it, and the hills throwing it back; then the barrel running out again, and the empty case falling on the deck.
  * None of it comes from a recording: how loud everything is, is ASSUMED. The belts hit about as hard at a walk as flat out, and harder the more the engine pulls on them, so that they are heard over it. */
@@ -9,18 +10,20 @@ import { Bodies, Body, panel } from './metal.js';
 
 const TAU = Math.PI * 2, PITCH = 0.11588, LINKS = 77, TEETH = 13;            // the belt of scimitar.js
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), K = (dt, t) => 1 - Math.exp(-dt / t), ramp = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
-// the notes of a link: many, close together and dying fast. With few of them that ring on, a clank turns into a little bell, and a row of bells squeaks. Strongest where the films have it, round 2 kHz
-const LINK = panel(660, 9400, 28), WHEEL = [212, 297, 387, 505, 650, 790, 930, 1130], CRACK = [1500, 2600, 4800];
+// what a link strikes and what rings with it: four sizes of steel, from the idler wheel down to a single link, so that two knocks in a row hardly ever have the same pitch. Size 1 rings strongest round 600 Hz: tracks and heavy steel do so between 250 and 1000 in the films, bottles from 2000 up
+const SIZE = [0.45, 0.68, 1.00, 1.50], CRACK = [900, 2300, 4800];
 
 export default class Armour extends Bodies {
   constructor(sr, rnd) {
-    super(sr, rnd); const dice = (own) => () => (own = (own * 16807) % 2147483647) / 2147483647, mine = dice(107), plate = dice(1116749332), B = (...a) => new Body(sr, mine, ...a), P = (...a) => new Body(sr, plate, ...a), steel = (at, q) => { const s = B(at, LINK.map((f) => f * q * (0.97 + 0.06 * mine())), 0.02, 0.3, 1, 0, 1); CRACK.forEach((f, k) => { const r = Math.exp(-Math.PI * f / 2 / sr); s.h.set([2 * r * Math.cos(TAU * f / sr), -r * r, 0.23, Math.exp(-80 / sr)], 4 * k); }); s.f = LINK.map((f, k) => { s.w[k] *= 0.45 + 0.85 * Math.exp(-(Math.log2(f / 2150) ** 2) / 0.9); return f * q * (0.97 + 0.06 * mine()); }); return s; }, wheel = (q) => B('mid', WHEEL.map((f) => f * q), 0.045, 0.55, 1);      // this one's own belts and plates, the same every day
+    super(sr, rnd); const dice = (own) => () => (own = (own * 16807) % 2147483647) / 2147483647, mine = dice(107), plate = dice(1116749332), B = (...a) => new Body(sr, mine, ...a), P = (...a) => new Body(sr, plate, ...a);      // this one's own belts and plates, the same every day
     const b = (this.b = {
-      linkL: steel('nose', 1), linkR: steel('nose', 0.97), backL: steel('tail', 0.88), backR: steel('tail', 0.92), wheelL: wheel(1), wheelR: wheel(1.05),
       hull: P('mid', panel(46, 860, 13), 0.08, 1.8, 1, 0, 0.35), turret: P('rack', panel(112, 2700, 12), 0.035, 1, 1, 0, 0.4), breech: P('rack', panel(330, 5600, 11), 0.022, 0.35, 1, 0, 0.3), brass: P('nose', [1630, 2390, 3420, 4370, 5950], 0.011, 0.16, 1),
       wood: P('mid', [92, 133, 171, 236, 311, 402, 540, 717, 960, 1310, 1820], 0.06, 0.8, 1, 0, 0.6),
-    }); this.list = Object.values(b); this.steel = this.list.slice(0, 6); this.steel.forEach((B, i) => (B.side = i & 1 ? -1 : 1)); b.brass.side = 0.6;
-    this.belts = [0, 1].map((s) => ({ s, u: 0, x: mine() * LINKS, hop: 0, wear: Float32Array.from({ length: LINKS }, () => 0.55 + 0.6 * mine() + 0.85 * mine() ** 9), tone: Float32Array.from({ length: LINKS }, () => 0.91 + 0.18 * mine()) })); this.pull = this.calm = 0;
+    }); this.steel = [1, -1].map((side) => SIZE.map((q, i) => {
+      let f = 215 * q; const F = Array.from({ length: 20 }, () => (f += (60 + 190 * mine()) * q ** 0.25)), s = B(['tail', 'mid', 'nose', 'mid'][i], F, 0.02, 0.6, 1, 0, 1); s.side = side; s.f = F; F.forEach((f, k) => (s.w[k] *= 0.16 + 0.9 * Math.exp(-(Math.log2(f / 600 / q) ** 2) / 1.2)));
+      CRACK.forEach((f, k) => { const r = Math.exp(-Math.PI * f * q / 2 / sr); s.h.set([2 * r * Math.cos(TAU * f * q / sr), -r * r, 0.30, Math.exp(-85 / sr)], 4 * k); }); return s;
+    })); this.list = [...Object.values(b), ...this.steel.flat()]; b.brass.side = 0.6;
+    this.belts = [0, 1].map((s) => ({ s, u: 0, x: mine() * LINKS, hop: 0, wear: Float32Array.from({ length: LINKS }, () => 0.55 + 0.6 * mine() + 0.85 * mine() ** 9), tone: Float32Array.from({ length: LINKS }, () => 0.92 + 0.16 * mine()), kind: Uint8Array.from({ length: LINKS }, () => 4 * mine()) })); this.pull = this.calm = 0;
     const spot = () => ({ g: 1, pan: 0 }); this.at = { mid: spot(), nose: spot(), tail: spot(), rack: spot() }; this.fresh = true; this.jl = this.crank = 0; this.gear = 0;
     this.mesh = [0, 1, 2, 3].map(() => ({ ph: 0, f: 0, a: 0, z: 0 }));      // engine to gearbox, steering, the two final drives
     this.bangs = Array.from({ length: 24 }, () => ({ on: false, wait: 0, t: 0, a: 0, l: 0, r: 0, hard: 0, dur: 0, tail: 0, f0: 0, f1: 0, fall: 0, z1: 0, z2: 0, h: 0 })); this.loud = false;
@@ -42,32 +45,32 @@ export default class Armour extends Bodies {
     if (name === 'hatch') { P(b.breech, 0.3, 0.5); P(b.turret, 0.3, 60, 0.02, 0.06); P(b.turret, 2.2, 2.2, 0.42); P(b.hull, 2, 8, 0.422); P(b.turret, 0.7, 1.8, 0.47); P(b.breech, 0.4, 0.5, 0.60 + 0.05 * r()); }
     if (name === 'boot') { P(b.turret, 1.8, 6); P(b.hull, 2.6, 13, 0.001); P(b.turret, 0.4, 40, 0.01, 0.12); }
   }
-  /** One blow of a link: a hard click, the ring of the steel, something heavy under it, and the neighbours rattling after. */
-  blow(B, l, J, soft, t, q = this.rnd()) {
-    const { b, rnd } = this, s = B.s ? 'R' : 'L', m = b[(q < 0.45 ? 'link' : 'back') + s]; const die = (66 + 42 * Math.exp(-3 * J)) / this.sr; for (let k = 0; k < m.n; k++) { const f = m.f[k] * B.tone[l], r = Math.exp(-die * (f / 2000) ** 0.25); m.a1[k] = 2 * r * Math.cos(TAU * f / this.sr); m.a2[k] = -r * r; } this.push(m, J, 0.13 + 0.1 * rnd() + 1.1 * soft, t); this.push(b['wheel' + s], 2.2 * J * (0.6 + 0.8 * rnd()), 1.3 + 4 * soft, t);
-    for (let k = 1 + 2 * rnd() | 0, d = t; k > 0; k--) this.push(b[(rnd() < 0.5 ? 'link' : 'back') + s], J * (0.12 + 0.3 * rnd()), 0.14 + 0.1 * rnd() + soft, d += 0.004 + 0.018 * rnd());
+  /** One blow of a link: the steel rings, the low notes for a third of a second and the high ones a tenth, the hull thuds under it, and a lighter piece rattles after. */
+  blow(B, l, J, soft, t, i = B.kind[l]) {
+    const { rnd } = this, m = this.steel[B.s][i], q = SIZE[i]; for (let k = 0; k < m.n; k++) { const f = m.f[k] * B.tone[l], r = Math.exp(-(6 + 0.56 * Math.sqrt(f)) / this.sr); m.a1[k] = 2 * r * Math.cos(TAU * f / this.sr); m.a2[k] = -r * r; }
+    J *= q ** -0.4; this.push(m, J, (0.24 + 0.26 * rnd()) * q ** -0.7 + 1.5 * soft, t); this.push(this.b.hull, 1.5 * J, 3, t);
+    if (rnd() < 0.35) this.push(this.steel[B.s][(i + 1 + 3 * rnd() | 0) % 4], J * (0.12 + 0.25 * rnd()), 0.3 + soft, t + 0.012 + 0.03 * rnd());
   }
   /** One belt, for n samples. ground: 1 hard, 0 deep clay or under water. drag: how much it is pulled sideways, which twists the links and makes them strike harder. */
   belt(B, u, n, p, ground, drag) {
-    const { b, rnd } = this, dt = n / this.sr, s = B.s ? 'R' : 'L'; B.u += (u - B.u) * K(dt, 0.025); const v = Math.abs(B.u), go = v * dt / PITCH; if (v < 0.01) return;
-    const loud = 0.38 * (1 - Math.exp(-(v + 0.8 * drag) / 1.1)) * (1 + 0.9 * Math.min(1, Math.max(Math.abs(p.tq), 0.7 * drag))) * (0.7 + 0.3 * ground), soft = 0.12 * (1 - ground), chat = 0.10 / (1 + v / 9); B.hop -= dt;
+    const { rnd } = this, dt = n / this.sr; B.u += (u - B.u) * K(dt, 0.025); const v = Math.abs(B.u), go = v * dt / PITCH; if (v < 0.01) return;
+    const loud = 0.54 * (1 - Math.exp(-(v + 0.5 * drag) / 1.1)) * (1 + 0.9 * Math.min(1, Math.max(Math.abs(p.tq), 0.5 * drag))) * (0.75 + 0.25 * ground), soft = 0.12 * (1 - ground), chat = 0.05 / (1 + v / 9); B.hop -= dt;
     for (let k = Math.floor(B.x) + 1; k <= B.x + go; k++) {
-      const l = ((k % LINKS) + LINKS) % LINKS, when = (k - B.x) / go * dt; this.push(b[(k & 1 ? 'link' : 'back') + s], loud * chat * B.wear[l] * (0.5 + rnd()), 0.16 + soft, when + 0.002 * rnd());
-      if (B.hop <= 0) { this.blow(B, l, loud * B.wear[l] * (0.7 + 0.6 * rnd()), soft, when + Math.min(0.03, 0.25 * PITCH / v) * rnd()); B.hop = rnd() < 0.2 ? 0.020 + 0.015 * rnd() : 0.045 + 0.045 * rnd(); }
+      const l = ((k % LINKS) + LINKS) % LINKS, when = (k - B.x) / go * dt; this.push(this.steel[B.s][k & 3], loud * chat * B.wear[l] * (0.5 + rnd()), 0.3 + soft, when + 0.002 * rnd());
+      if (B.hop <= 0) { this.blow(B, l, loud * B.wear[l] * (0.7 + 0.6 * rnd()), soft, when + 0.5 * rnd() * PITCH / Math.max(v, 1)); B.hop = rnd() < 0.22 ? 0.040 + 0.030 * rnd() : 0.13 + 0.11 * rnd(); }
     }
     B.x = (B.x + go) % LINKS;
-    if (drag > 0.1) {      // dragged sideways, the horns grind along the wheels
-      if (rnd() < 15 * drag * dt) this.push(b[(rnd() < 0.5 ? 'link' : 'back') + s], loud * 0.9 * drag * (0.3 + rnd() ** 2), 14 + 70 * rnd() ** 2, dt * rnd(), 0.6);
-    }
+    // dragged sideways, the horns grind along the wheels: a run of small knocks close together. One long push whistles in the links' own notes
+    if (drag > 0.1 && rnd() < 5 * drag * dt) for (let k = 4 + 8 * rnd() | 0, d = dt * rnd(), a = loud * 0.17 * drag * (0.4 + rnd()); k > 0; k--, d += 0.003 + 0.009 * rnd()) this.push(this.steel[B.s][4 * rnd() | 0], a * (0.5 + rnd()), 0.25 + 0.2 * rnd(), d);
   }
   /** The slack runs through the belts from front to back, faster and faster, until the last link is snatched tight. */
   run(J) {
     const { rnd } = this; if (this.calm > 0) return; this.calm = 0.4;
-    for (const B of this.belts) for (let k = 0, m = 5 + 2 * rnd() | 0, t = 0.015 * rnd(); k < m; k++) { this.blow(B, (B.x + k | 0) % LINKS, J * (k === m - 1 ? 1.3 : 0.4 + 0.5 * k / m) * (0.8 + 0.4 * rnd()), 0, t, k / m); t += (0.055 - 0.035 * k / m) * (0.75 + 0.5 * rnd()); }
+    for (const B of this.belts) for (let k = 0, m = 5 + 2 * rnd() | 0, t = 0.015 * rnd(); k < m; k++) { this.blow(B, (B.x + k | 0) % LINKS, J * (k === m - 1 ? 1.3 : 0.4 + 0.5 * k / m) * (0.8 + 0.4 * rnd()), 0, t); t += (0.055 - 0.035 * k / m) * (0.75 + 0.5 * rnd()); }
   }
   render(o, c, n, p) {
     const { b, at, rnd, sr, D } = this, t = p.track, dt = n / sr; let busy = !!t || this.np > 0 || this.loud; for (const B of this.list) busy = busy || B.live; if (!busy) { this.fresh = true; return; }
-    for (const q in at) { const a = at[q], z = p[q], f = this.fresh ? 1 : K(dt, 0.02); a.g += (z.g - a.g) * f; a.pan += (z.pan - a.pan) * f; } if (this.fresh) this.jl = p.jolt; this.fresh = false; this.noise(n); this.wide = (p.w[0].pan - p.w[1].pan) / 2; { const near = 1 - 0.45 * ramp(1.2, 2.4, at.mid.g); for (const B of this.steel) B.out = near; }      // with your head out of the hatch they are right below you
+    for (const q in at) { const a = at[q], z = p[q], f = this.fresh ? 1 : K(dt, 0.02); a.g += (z.g - a.g) * f; a.pan += (z.pan - a.pan) * f; } if (this.fresh) this.jl = p.jolt; this.fresh = false; this.noise(n); this.wide = (p.w[0].pan - p.w[1].pan) / 2; { const near = 1 - 0.45 * ramp(1.2, 2.4, at.mid.g); for (const s of this.steel) for (const B of s) B.out = near; }      // with your head out of the hatch they are right below you
     if (t) {
       const w = p.w, apart = Math.abs(t.l - t.r), v = (Math.abs(t.l) + Math.abs(t.r)) / 2, drag = clamp(apart / (0.5 + 0.35 * v), 0, 1.5) * (1 - 0.5 * ramp(0.02, 0.1, w[0].soft + w[1].soft));
       for (const B of this.belts) { const F = w[B.s], R = w[B.s + 2]; this.belt(B, B.s ? t.r : t.l, n, p, (1 - ramp(0.004, 0.07, (F.sink + R.sink) / 2)) * (1 - ramp(0.2, 0.9, p.depth)), F.air && R.air ? 0 : drag); }

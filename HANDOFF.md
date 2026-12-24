@@ -175,10 +175,10 @@ The old code of ten keys on the start menu (up, up, down, down, left, right, lef
   driving, so does she now. Nobody has compared the two by ear yet. `bare`, `gulp` and `CLACK` are measured, not chosen: they make the loudness come out as `db`, `suck` and `clack` say, and have to be measured again after any other change to a voice: `node tools/motor_levels.mjs six`.
   On the crawl throttle the clutch bites the lower, the less the lever asks for (`set` in `tracks.js`); with one speed for
   every setting she stood still on the steep part of the last climb.
-- **Her belts** (`voices/armour.js`) clank. The first version played every link at every wheel; that was a dull rush with bird calls in it, and the owner said: "the track noise sounds weird. should be metallic and clanky". Now a belt hops: after a blow of steel on
-  steel it takes 45 to 90 ms to come down again (`hop`), so there are 15 to 25 blows a second at any speed. The numbers are those of films of an M5A1 Stuart: a knock is strongest round 2 kHz, stands 10 dB over the rest, and is 10 dB down again after some 20 ms.
-  A real Scimitar runs on rubber and only rushes, so do not "correct" this. Dry pins that squeal are out again ("What is that squeaking in the recording?"), and so are clanks made of a few clean notes: they rang like little bells. The Stuart has next to no
-  tone that lasts 45 ms, so each link has 28 notes close together and a crack of noise. To tune it: `loud` in `belt` (how loud, and how much harder under load and when she turns), `hop` (how many blows), `die` in `blow` (how fast they die away), `LINK`, `WHEEL` and `CRACK` (what rings). `tools/test_sound.mjs` fails if they rush, ring on or fall silent.
+- **Her belts** (`voices/armour.js`) clank. The owner's words, version by version: "sounds weird. should be metallic and clanky" (every link at every wheel: a dull rush with bird calls in it), "What is that squeaking in the recording?" (dry pins, and clanks of a few clean notes),
+  "the tracks sound very much like glass. I guess their tones are too similar?" and "maybe 30% less loud" (20 to 25 quick knocks a second round 2 kHz, two half tones apart, all notes dying alike). Now a belt hops: after a blow it takes 130 to 240 ms to come down again (`hop`),
+  so there are 12 to 15 heavy blows a second at any speed, on four sizes of steel (`SIZE`) four half tones and more apart, strongest at 500 to 1000 Hz, the low notes ringing longest. That is what bulldozers, an M41 and a hammer on a steel tank measure; bottles have their strongest from 2 kHz up.
+  A real Scimitar runs on rubber and only rushes, so do not "correct" this. To tune it: `loud` in `belt` (how loud, and how much harder under load and when she turns), `hop` (how many blows), `SIZE` (how high), the `Math.sqrt(f)` line in `blow` (how long they ring), `CRACK` (the hard edge). `tools/test_sound.mjs` fails if they rush, ring on or fall silent.
 - `pad.js` gives each button the key that does the same, so a new key needs one entry there and one in `AT_WHEEL`, the name on the screen.
 - `deck.js` is for a Deck that sends keys and mouse clicks instead: that is what it does until somebody switches it over. Triggers are the mouse buttons there, the stick is the arrow keys, the rest are buttons on the screen.
 - Browsers show a gamepad only after a press on it. Chrome from Flathub needs one permission before it sees any: `flatpak --user override --filesystem=/run/udev:ro com.google.Chrome`.
@@ -243,7 +243,7 @@ Each stops after 110 s (300 s on Windows) unless `LIMIT` says otherwise. Run one
 |---|---|---|
 | `node tools/test_physics.mjs` | The truck in every section, without a browser | 18 times ok |
 | `node tools/test_trial.mjs` | The same over every obstacle of the free roam | 14 times ok |
-| `node tools/test_sound.mjs` | Random driving through the sound thread | 4 times ok |
+| `node tools/test_sound.mjs` | Random driving through the sound thread, and the tank's belts | 5 times ok |
 | `node B/cost.mjs 8093 pc "1,200" "2,370" "5,890" "7,1120"` | Time for a frame, graphics card included | No slower than before your change |
 | `node B/costs.mjs 8093 "1,200,0"` | What each part of a frame costs | |
 | `node B/still.mjs 8093 x "1,200" "4,700"` | Light on the ground stands still while driving | Under 2 % differ clearly, under 0.5 % strongly |
