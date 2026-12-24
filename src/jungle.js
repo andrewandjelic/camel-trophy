@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
-import { clamp, lerp, smooth, noise, rng, ROUTE, TRIAL, YARD, ND, DD } from './world.js'; import { CLOUD, SUNLIT } from './ground.js'; import { Timber, clump } from './timber.js';
+import { clamp, lerp, smooth, noise, rng, ROUTE, TRIAL, ND, DD, across } from './world.js'; import { TREES, edge } from './yard.js'; import { CLOUD, SUNLIT } from './ground.js'; import { Timber, clump } from './timber.js';
 
 const NEAR = 26, ATLAS = 4096;
 // name, node letters, how much bigger than the potted specimen it grows here
@@ -179,23 +179,23 @@ export class Jungle {
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { w.locate(w.gx0 + (i + 0.5) / n * X, w.gz0 + (j + 0.5) / n * Z, q); D[j * n + i] = 255 * this.open(q.s, q.d); } OPEN.needsUpdate = true;
   }
   /** How far the forest stands back from the track, beyond the usual 3.5 m. */
-  wide(s) { if (TRIAL) return 43 * smooth(14, 44, s) * (1 - smooth(this.w.len - 40, this.w.len - 12, s)) + 2 * noise(s / 9, 8); return 2.4 * (1 - smooth(60, 150, s)) + 2.6 * smooth(1296, 1312, s) + 1.8 * (1 - smooth(8, 16, Math.abs(s - ROUTE.rescue - 4))) + 1.2 * (1 - smooth(8, 16, Math.abs(s - ROUTE.bridge + 8))); }
+  wide(s, sd) { if (TRIAL) return edge(s, sd); return 2.4 * (1 - smooth(60, 150, s)) + 2.6 * smooth(1296, 1312, s) + 1.8 * (1 - smooth(8, 16, Math.abs(s - ROUTE.rescue - 4))) + 1.2 * (1 - smooth(8, 16, Math.abs(s - ROUTE.bridge + 8))); }
   /** How far from the middle of the river. */
-  river(s, d) { return Math.abs(s - ROUTE.river - 5 * noise(d / 40, 5.5)); }
+  river(s, d) { return Math.abs(across(s, d)); }
   /** The part of the sky the leaves leave free: less over the soil of the verge, little in the forest. Beyond the forest that is planted it is all free again. */
-  open(s, d) { const a = Math.abs(d), e = this.wide(s), x = a + 0.6 * noise(s / 3, d / 3); return Math.max(lerp(1, 0.3, Math.max(0.6 * smooth(2, 4.2, TRIAL ? x - e : x), smooth(3 + e, 8.5 + e, x), smooth(-2, -9, s))), lerp(1, 0.3, smooth(12, 22, this.river(s, d))), smooth(95, 125, a)); }
+  open(s, d) { const a = Math.abs(d), e = this.wide(s, Math.sign(d)), x = a + 0.6 * noise(s / 3, d / 3); return Math.max(lerp(1, 0.3, Math.max(0.6 * smooth(2, 4.2, TRIAL ? x - e : x), smooth(3 + e, 8.5 + e, x), smooth(-2, -9, s))), lerp(1, 0.3, smooth(12, 22, this.river(s, d))), smooth(95, 125, a)); }
 
   // ---------- where everything grows ----------
   sow() {
     const w = this.w, n = Math.ceil(w.len / 10), q = {}, OLD = TRIAL ? n : 134, first = rng(1993), late = rng(1994); let rnd = first, end = w.len + 2; const R = () => rnd(); this.rows = [];      // the road behind the finish came later: its rows have random numbers of their own, so that every tree before it stayed where it was
     const low = this.kinds.filter((k) => k.kind === 'low'), fern = this.kinds.filter((k) => k.kind === 'fern'), leaf = this.kinds.filter((k) => k.kind === 'leaf'), big = this.kinds.filter((k) => k.kind === 'big'), pick = (a) => a[Math.floor(R() * a.length)];
-    const ok = this.ok = (s, d, x, z, m) => { if (s < -2 || s > end) return false; if (this.river(s, d) < (TRIAL ? 10 : 17) + m) return false; if (Math.abs(s - ROUTE.bridge) < 5.5 + Math.abs(d) * 0.16) return false; w.locate(x, z, q); return !q.far && Math.abs(Math.abs(q.d) - Math.abs(d)) < 2; };
+    const ok = this.ok = (s, d, x, z, m) => { if (s < -2 || s > end) return false; if (this.river(s, d) < (TRIAL ? 10 : 17) + m) return false; if (!TRIAL && Math.abs(s - ROUTE.bridge) < 5.5 + Math.abs(d) * 0.16) return false; w.locate(x, z, q); return !q.far && Math.abs(Math.abs(q.d) - Math.abs(d)) < 2; };
     for (let i = 0; i < n; i++) {
       const row = { plants: [], cards: [], fixed: [] }; this.rows.push(row); rnd = i < OLD ? first : late; end = i < OLD && !TRIAL ? 1336 : w.len + 2;
       const card = (x, y, z, sc, pic, up = 0, near = 0) => row.cards.push([x, y, z, sc, pic, 1, up, near, R()]);
       const put = (k, d, sc) => { const s = i * 10 + R() * 10, p = w.at(s, d); if (!ok(s, d, p.x, p.z, 0)) return; const y = w.height(p.x, p.z) - 0.05; row.plants.push({ k, x: p.x, y, z: p.z, r: R() * 6.28, sc, tilt: (R() - 0.5) * 0.25, sh: 1 + 0.2 * noise(p.x * 3, p.z * 3) }); card(p.x, y, p.z, sc, k.pic, 0, 1); };
       for (const sd of [1, -1]) {
-        const e = 3.5 + this.wide(i * 10 + 5), D = (a, b, pw = 1) => sd * (e + a + (b - a) * R() ** pw);
+        const e = 3.5 + this.wide(i * 10 + 5, sd), D = (a, b, pw = 1) => sd * (e + a + (b - a) * R() ** pw);
         for (let k = 0; k < 11; k++) put(pick(low), D(-0.3, 4), 0.8 + R() * 0.7); for (let k = 0; k < 7; k++) put(pick(fern), D(0.5, 9), 0.7 + R() * 0.7); for (let k = 0; k < 5; k++) put(pick(leaf), D(0.7, 8), 0.8 + R() * 0.7); for (let k = 0; k < 7; k++) put(pick(big), D(1.1, 9), 0.7 + R() * 0.9);
         const spot = (d, m) => { const s = i * 10 + R() * 10, p = w.at(s, d); return ok(s, d, p.x, p.z, m) ? { x: p.x, y: w.height(p.x, p.z), z: p.z, s, d } : null; };
         for (let k = 0; k < 9; k++) { const p = spot(D(4.6, 22, 1.4), 1); if (p) { const o = Math.abs(p.d) < e + 6 ? w.at(p.s, p.d + sd * 1.6) : p; card(o.x, w.height(o.x, o.z) - 0.5, o.z, (5 + R() * 4) / 6.4, pick(this.thicket)); } }          // a picture this big shows how flat it is from close by: behind the leafy edge with it
@@ -217,7 +217,7 @@ export class Jungle {
         const t = { x, y, z, s: s0, d, h: 22 + R3() * 16, r: 0.24 + R3() * 0.4, row: i, lean: (R3() - 0.5) * 0.09, yaw: R3() * 6.28, but: k % 3 === 0 }; this.trees.push(t); this.crowns(row, t, 12, 4.8, R3); w.trunks.push({ x, z, r: t.r * 1.15, s: s0 + u, d, tree: t, deep: Math.abs(d) > 14 });
       } } }
     // the bog, the climb and the river must always have something to winch from; in the river itself nothing stands. (The spare R() keep the row of random numbers in step: every tree stays where it was.)
-    if (TRIAL) { const R2 = rng(400); for (const [s, d] of YARD) { const p = w.at(s, d), t = { x: p.x, y: w.height(p.x, p.z), z: p.z, s, d, h: 20 + R2() * 12, r: 0.28 + R2() * 0.14, row: Math.floor(s / 10), lean: (R2() - 0.5) * 0.08, yaw: R2() * 6, but: true }; this.crowns(this.rows[t.row], t, 12, 4.2, R2); this.trees.push(t); w.trunks.push({ x: p.x, z: p.z, r: 0.42, s, d, tree: t }); } return; }      // what they left standing when they cleared it
+    if (TRIAL) { const R2 = rng(400); for (const [s, d] of TREES) { const p = w.at(s, d), t = { x: p.x, y: w.height(p.x, p.z), z: p.z, s, d, h: 20 + R2() * 12, r: 0.28 + R2() * 0.14, row: Math.floor(s / 10), lean: (R2() - 0.5) * 0.08, yaw: R2() * 6, but: true }; this.crowns(this.rows[t.row], t, 12, 4.2, R2); this.trees.push(t); w.trunks.push({ x: p.x, z: p.z, r: 0.42, s, d, tree: t }); } return; }      // what they left standing when they cleared it
     for (const [a, b] of [[356, 428], [1100, 1216], [908, 926], [560, 570], [1015, 1030], [700, 800], [160, 300]]) for (let s = a; s <= b; s += 11) for (const sd of [1, -1]) if (!w.trunks.some((t) => Math.abs(t.s - s) < 7 && Math.sign(t.d) === sd && Math.abs(t.d) < 8 && t.r > 0.2)) {
       const i = clamp(Math.floor(s / 10), 0, n - 1), d = sd * (4.6 + R() * 1.6), p = w.at(s, d), dry = this.river(s, d) > 14, t = { x: p.x, y: w.height(p.x, p.z), z: p.z, s, d, h: 26 + R() * 10, r: 0.32 + R() * 0.12, row: i, lean: (R() - 0.5) * 0.05, yaw: R() * 6, but: true }; this.crowns(dry ? this.rows[i] : { cards: [] }, t, 12, 4.5, R); for (let k = 0; k < 12; k++) R(); if (dry) { this.trees.push(t); w.trunks.push({ x: p.x, z: p.z, r: 0.42, s, d, tree: t }); } }
   }
@@ -232,11 +232,11 @@ export class Jungle {
     const eyes = []; for (let k = 0; k * 26 + 3 < L; k++) eyes.push(w.at(k * 26 + 3, k % 2 ? 4.4 : -4.1)); const lens = (x, z) => eyes.some((e) => Math.hypot(x - e.x, z - e.z) < 2.3);      // the cameras beside the road: nothing tall right in front of them
     for (const r of this.rows) { r.plants = r.plants.filter((k) => !lens(k.x, k.z)); r.cards = r.cards.filter((c) => !c[7] || c[6] || !lens(c[0], c[2])); }
     const fix = (s, x, y, z, sc, pic, shade, far, up, yaw, pitch, roll, of = null) => { Q.setFromEuler(E.set(pitch, yaw, roll, 'YXZ')); const k = [x, y, z, sc, pic, shade, far, up, Q.x, Q.y, Q.z, Q.w]; if (of) k.of = of; row(s).fixed.push(k); };      // of: the tree it grows on
-    const kept = [[47, 3.55], [55.5, 3.5], [1303, 3.5], [1311, -3.5], [ROUTE.rescue + 9, 4.7], [ROUTE.bridge - 11, 3.7]], taken = (s, d, m = 0) => this.river(s, d) < 15 + m || Math.abs(s - ROUTE.bridge) < 5.5 + Math.abs(d) * 0.16 || kept.some(([a, b]) => Math.abs(s - a) < 3 && Math.abs(d - b) < 1.6);      // parked trucks, the pile of poles
+    const kept = [[47, 3.55], [55.5, 3.5], [1303, 3.5], [1311, -3.5], [ROUTE.rescue + 9, 4.7], [ROUTE.bridge - 11, 3.7]], taken = (s, d, m = 0) => this.river(s, d) < (TRIAL ? 5 : 15) + m || (!TRIAL && Math.abs(s - ROUTE.bridge) < 5.5 + Math.abs(d) * 0.16) || kept.some(([a, b]) => Math.abs(s - a) < 3 && Math.abs(d - b) < 1.6);      // parked trucks, the pile of poles
     for (let i = -6; i < n; i++) for (const sd of [1, -1]) {
-      const wild = i < 0, e = wild ? 1 : 3.5 + this.wide(i * 10 + 5), S = () => i * 10 + R() * 10;
+      const wild = i < 0, e = wild ? 1 : 3.5 + this.wide(i * 10 + 5, sd), S = () => i * 10 + R() * 10;
       // tufts: a closed carpet with a wavy edge half a metre to a metre and a half outside the ruts, none in churned mud, a few small ones in front of it
-      for (let k = 0, m = wild ? 150 : TRIAL ? 900 : 56 * (e + 0.45); k < m; k++) {
+      for (let k = 0, m = wild ? 150 : TRIAL ? 1900 : 56 * (e + 0.45); k < m; k++) {
         const s = S(), a = lerp(wild ? 0 : 1.95, e + (wild ? 11 : 2.4), R() ** 0.7), d = sd * a, bare = R(), far = 24 + 40 * R(), yaw = R() * 6.28, edge = 2.45 + 0.7 * noise(s * 0.4, sd * 20) + 0.25 * noise(s * 1.7, sd * 31), out = !wild && a < edge; if (s > L || (wild && s > -3) || taken(s, d) || (TRIAL && w.bare[Math.round(clamp(s / 0.2, 0, w.ns - 1)) * ND + Math.round(clamp(d / DD + (ND - 1) / 2, 0, ND - 1))] > 90) || (out && bare < 0.9) || (!wild && bare < smooth(0.12, 0.55, w.bil(w.churn, s, d)) + 2 * w.bil(w.soft, s, d) - 0.1)) continue;
         const p = at(s, d), sc = (out ? 0.35 : lerp(0.55, 1, smooth(0, 1.6, a - edge))) * (0.7 + 0.6 * R()), pic = R() < 0.2 ? pick(this.creep) : pick(this.tuft), y = w.height(p.x, p.z) - 0.04, gx = (w.height(p.x + 0.3, p.z) - w.height(p.x - 0.3, p.z)) / 0.6, gz = (w.height(p.x, p.z + 0.3) - w.height(p.x, p.z - 0.3)) / 0.6;
         for (const t of [yaw, yaw + 1.4]) fix(s, p.x, y, p.z, sc, pic, 0.6 + 0.3 * R(), far, 1, t, any(0.3), Math.atan(gx * Math.cos(t) - gz * Math.sin(t)));      // its foot lies along the slope
@@ -248,12 +248,12 @@ export class Jungle {
       }
       for (let k = 0; k < 2; k++) { const s = S(), d = sd * (e + 1.2 + 1.2 * R()), h = 3.1 + 3 * R(), sc = 0.65 + 0.35 * R(), a = any(1.3), pic = pick(this.branch); if (wild || s > L || taken(s, d, 2)) continue; const p = at(s, d); fix(s, p.x, w.height(p.x, p.z) + h, p.z, sc, pic, 1, 95, 0.4, Math.atan2(-sd * p.tx, -sd * p.tz) + a, any(0.5), any(0.4)); }
     }
-    for (const t of this.trees) if (!t.tf && Math.abs(t.d) < 16 + (TRIAL ? 46 : 0) && R() < (t.r > 0.2 ? 0.8 : 0.4)) for (let y = 0.2, H = t.r > 0.2 ? 3 + 7 * R() : 2 + 3 * R(); y < H; y += 0.24 + 0.2 * R()) {
+    for (const t of this.trees) if (!t.tf && Math.abs(t.d) < 16 + (TRIAL ? 66 : 0) && R() < (t.r > 0.2 ? 0.8 : 0.4)) for (let y = 0.2, H = t.r > 0.2 ? 3 + 7 * R() : 2 + 3 * R(); y < H; y += 0.24 + 0.2 * R()) {
       const a = R() * 6.28, r = t.r * lerp(1, 0.6, y / t.h) * (1 + (t.but ? 1.1 : 0) * Math.exp(-14 * y / t.h)) + 0.05, k = y * Math.sin(t.lean), x = t.x + Math.sin(t.yaw) * k + Math.cos(a) * r, z = t.z + Math.cos(t.yaw) * k + Math.sin(a) * r; fix(t.s, x, t.y + y, z, (0.45 + 0.5 * R()) * (t.r > 0.2 ? 1 : 0.6), pick(this.climb), 1, 60 + 35 * R(), 0.25 + 0.5 * smooth(0, 6, y), Math.atan2(Math.cos(a), Math.sin(a)), -0.2 + any(0.3), any(0.8), t);
     }
     // whole rows of trees, staggered, wherever they do not stand in another bend of the route
     for (const [D, o] of [[32, 0], [54, 7]]) for (let s = -60; s < L + 60; s += 13) for (const sd of [1, -1]) {
-      const u = s + o + any(4), d = sd * (D + (TRIAL ? 46 : 0) + any(7)), p = at(u, d), sc = 0.8 + 0.4 * R(), pic = pick(this.wall), m = R(); w.locate(p.x, p.z, q); if (this.river(u, d) < 26 || Math.abs(u - ROUTE.bridge) < 13 || (!q.far && Math.abs(q.d) < D - 8 + (TRIAL ? 46 : 0))) continue; row(u).cards.push([p.x, w.height(p.x, p.z) - 0.8, p.z, sc, pic, 1, 0, 0, m]);
+      const u = s + o + any(4), d = sd * (D + (TRIAL ? 66 : 0) + any(7)), p = at(u, d), sc = 0.8 + 0.4 * R(), pic = pick(this.wall), m = R(); w.locate(p.x, p.z, q); if (this.river(u, d) < 26 || Math.abs(u - ROUTE.bridge) < 13 || (!q.far && Math.abs(q.d) < D - 8 + (TRIAL ? 66 : 0))) continue; row(u).cards.push([p.x, w.height(p.x, p.z) - 0.8, p.z, sc, pic, 1, 0, 0, m]);
     }
     // behind the start: a bank grown over from side to side, plants that one can walk up to, rows of trees across, and no way through
     for (let k = 0; k < 190; k++) { const s = -2.4 - 4 * R(), d = any(24), p = at(s, d), h = 0.5 * R(), sc = 0.8 + 0.6 * R(); fix(s, p.x, w.height(p.x, p.z) + h, p.z, sc, pick(this.bough), 1, 70 + 30 * R(), 0.45, Math.atan2(p.tx, p.tz) + any(2), 0.1 + any(0.9), any(1.2)); }

@@ -8,6 +8,7 @@
  * h    height of the surface            soft  thickness of soft mud on top of the firm ground (firm = h - soft)
  * slick 0..1, how greasy the clay gets  churn 0..1, freshly worked mud (drawn wetter and darker)
  */
+import { SIZE, creek, raise, WATER, BOG } from './yard.js';
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -22,28 +23,26 @@ export function noise(x, z) {
 export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
 // ---------- the route, stage by stage (metres along it) ----------
-/** The second map: a clearing to play in, 400 m long and 100 m wide. The menu puts #trial into the address and loads the page again. s runs along its road, d to the left of it, as on the trail. */
+/** The second map: the old log yard, to play in (yard.js). The menu puts #trial into the address and loads the page again. s runs along it, d to the left, as on the trail. */
 export const TRIAL = globalThis.location?.hash === '#trial';
-export const ROUTE = TRIAL ? { start: 66, finish: 1e9, ruts: [96, 214], bog: [300, 350], bridge: 275 + 5 * noise(0, 5.5), side: [85, 165], river: 275, rescue: 43, climb: [1e6, 1e6] } : {
+export const ROUTE = TRIAL ? { start: 78, finish: 1e9, ruts: [1e6, 1e6], bog: [BOG.s - BOG.a, BOG.s + BOG.a], bridge: creek(0), side: [1e6, 1e6], river: creek(0), rescue: 62, climb: [1e6, 1e6] } : {
   start: 34, finish: 1322,
   ruts: [150, 292], bog: [352, 402], bridge: 596, side: [690, 790], river: 900, rescue: 1010, climb: [1096, 1188],
 };
-export const RIVER = TRIAL ? { half: 4, reach: 14, bed: 0.8, drop: 1.9, flow: 0.5 } : { reach: 34, half: 13, bed: 1.45, drop: 3.4, flow: 1.4 };       // half width, depth off the ford, bank height, current m/s; reach: how far from its middle there can be water
+export const RIVER = TRIAL ? { half: 4, reach: 13, bed: 0.8, drop: 1 - WATER, flow: 0.5 } : { reach: 34, half: 13, bed: 1.45, drop: 3.4, flow: 1.4 };       // half width, depth off the ford, bank height, current m/s; reach: how far from its middle there can be water
+/** How far past the middle of the water a place is, along the route. */
+export const across = (s, d) => s - (TRIAL ? creek(d) : ROUTE.river + 5 * noise(d / 40, 5.5));
 export const GULLY = { half: 4.6, depth: 5.2, at: (d) => ROUTE.bridge + 1.5 * noise(d / 9, 1.3) + 0.12 * d, wide: (d) => GULLY.half + 0.16 * Math.max(0, Math.abs(d) - 3) };      // where its middle is, d metres to the left of the track, and how far from there to either edge
 const PX = 9.52, N = 512, ORG = [430 - 300, 1195 - 1000];                 // DEM pixel under the start of the route
 const CTRL = [[-2, -3], [6, 2], [15, 12], [29, 17], [40, 27], [54, 32], [65, 45], [80, 49], [92, 61], [103, 72], [112, 86], [119, 93], [126, 100]];
 
 /** How bad the trail's bog has become: 0 where it begins, 1 at its deepest, just before the way out. */
 export const mire = (s) => smooth(ROUTE.bog[0], ROUTE.bog[0] + 34, s);
-export const DS = 0.2, DD = 0.16, ND = TRIAL ? 625 : 161, HALF = (ND - 1) / 2 * DD;    // grid spacing, and its half width: 12.8 m on the trail, 50 in the clearing
-
-// what stands in the clearing. LANES: bare ground [middle, half width, from, to]; YARD: trees to winch from [s, d]
-const LANES = [[0, 4.5, 0, 400], [-14, 4.5, 70, 262], [12, 3.5, 88, 222], [26, 3.5, 88, 158], [-36, 9, 80, 170], [12, 4, 222, 300], [-15, 5, 255, 300], [-32, 5, 225, 300], [30, 5, 225, 310], [-29, 17, 296, 354], [28, 5, 300, 350]], ACROSS = [[78, 6], [228, 6], [298, 5], [360, 5]];
-export const YARD = TRIAL ? [[306, -9.5], [332, -9], [357, -31], [355, -17], [297, -48], [340, 9], [352, 45], [126, -25], [100, 18.5], [150, 18], [190, 19], [218, 6.5], [236, -44], [246, 42], [178, 40], [60, 34], [58, -30], [205, -36]] : [];
+export const DS = 0.2, DD = 0.16, ND = TRIAL ? 2 * Math.round(SIZE.half / 0.16) + 1 : 161, HALF = (ND - 1) / 2 * DD;    // grid spacing, and its half width: 12.8 m on the trail, 76 in the yard
 
 export class World {
-  constructor(demBuffer) {
-    this.dem = new Uint16Array(demBuffer);
+  constructor(demBuffer, yard) {
+    this.dem = new Uint16Array(demBuffer); this.bin = yard;
     this.flow = RIVER.flow; this.wet = 0.35;                       // 0 dry .. 1 pouring rain
     this.items = [];                       // sand ladders lying on the ground
     this.trunks = [];                      // {x, z, r}: trees the truck can hit and a winch can use
@@ -66,7 +65,7 @@ export class World {
   }
 
   buildPath() {
-    const P = CTRL.map((p) => [p[0] * PX, p[1] * PX]), fine = TRIAL ? [[1200, -638], [1600, -638]] : [];      // the clearing: the flattest straight 400 m near the trail
+    const P = CTRL.map((p) => [p[0] * PX, p[1] * PX]), fine = TRIAL ? [[1160, -638], [1160 + SIZE.len, -638]] : [];      // the yard: the flattest place near the trail, and straight, so that s and d are plain metres there
     if (!TRIAL) for (let i = 1; i < P.length - 2; i++) for (let k = 0; k < (i < P.length - 3 ? 60 : 44); k++) {      // the last bit is only half used: room behind the finish for somebody who arrives in a hurry
       const t = k / 60, a = P[i - 1], b = P[i], c = P[i + 1], d = P[i + 2];
       fine.push([0, 1].map((q) => 0.5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t * t + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t * t * t)));
@@ -172,39 +171,15 @@ export class World {
     return y;
   }
 
-  /** The clearing: level but for what was heaped up in it, and running out into the forest floor all round. */
-  yard(s, d, x, z) {
-    const ad = Math.abs(d), R = ROUTE, L = this.len, k = (1 - smooth(52, 95, ad)) * smooth(2, 30, s) * (1 - smooth(L - 30, L - 2, s)); let y = this.py[0];
-    y += 4 * between(R.side[0] + 8, R.side[1] - 8, 10, s) * clamp(Math.min((-d - 29) / 12, (56 + d) / 13), 0, 1);      // a ridge to drive along the side of: 18 degrees towards the middle, steeper behind
-    y += 5 * hump(Math.hypot(s - 325, d - 28), 0, 19);                                                       // the hill: 22 degrees at its steepest
-    y -= 1.7 * between(...R.bog, 5, s) * between(-43, -15, 4, d);                                            // the bog lies in a hollow, steep to climb out of
-    // the jump: 12 m up, steeper towards the lip at 1.8 m, then a flat top lower down, so that a short one does no harm, and 14 m of slope to land on
-    const lane = 1 - smooth(3, 4.6, Math.abs(d + 14)), ramp = s < 177 ? 1.8 * clamp((s - 165) / 12, 0, 1) ** 1.6 : lerp(1.8, 0.95, smooth(177, 177.6, s)) * (1 - clamp((s - 186) / 14, 0, 1)); y += lane * ramp;
-    y = lerp(this.demAt(x, z) + 1.3 * noise(x / 37, z / 37) + 0.45 * noise(x / 11, z / 11), y, k);
-    // the stream: steep banks under the bridge, gentle ones everywhere else. Left it is shallow, right it gets deep
-    const rt = Math.abs(s - R.river - 5 * noise(d / 40, 5.5) - 0.0022 * d * ad), near = 1 - smooth(110, 125, ad), left = lerp(0.35, 0.60, smooth(20, 28, d)), right = lerp(0.55, 0.95, smooth(20, 28, -d));
-    y = lerp(y, Math.max(y, this.riverY + 0.5 + 0.03 * rt), near * (1 - smooth(12, 20, rt)));
-    const bed = this.riverY - lerp(lerp(right, left, smooth(-3, 3, d)), RIVER.bed, 1 - smooth(2, 4, ad)) + 0.08 * noise(s / 1.3, d / 1.3);
-    return lerp(y, bed, (1 - smooth(RIVER.half - 1, RIVER.half + lerp(1.2, 7, smooth(3, 7, ad)), rt)) * near);
-  }
-  /** One point of the clearing's grid: the small shapes, and what the ground is made of. */
-  plot(s, d, x, z, k) {
-    const R = ROUTE, box = (a, b, e, c, w) => between(a, b, e, s) * (1 - smooth(w, w + 1, Math.abs(d - c))), n = noise(s / 9, d / 9) * 0.8 + noise(s / 2.7, d / 2.7) * 0.4, patch = clamp(0.5 + 0.5 * noise(s / 6, d / 3 + 11), 0, 1); let y = this.shape(s, d, x, z), bare = 0.8 * smooth(0.25, 0.6, n);
-    for (const [c, w, a, b] of LANES) bare = Math.max(bare, between(a, b, 2, s) * (1 - smooth(w - 0.6, w + 0.8, Math.abs(d - c) + n))); for (const [c, w] of ACROSS) bare = Math.max(bare, (1 - smooth(w - 0.6, w + 0.8, Math.abs(s - c) + n)) * (1 - smooth(43, 46, Math.abs(d))));
-    const bog = between(...R.bog, 4, s) * between(-43, -15, 3, d), ruts = box(...R.ruts, 5, 12, 2.6), twist = box(100, 146, 3, 26, 2), jump = box(163, 202, 1, -14, 4), wet = 1 - smooth(RIVER.half, RIVER.half + 6, Math.abs(s - R.river - 5 * noise(d / 40, 5.5) - 0.0022 * d * Math.abs(d)));
-    y -= 0.6 * bog * Math.max(0, noise(s / 3, d / 3 + 5) + 0.25);      // holes that others dug: over a smooth floor she ploughs right through at full throttle, however soft it is
-    // axle twisters: heaps in turn under the left and the right wheels, a wheelbase apart, so that opposite corners go up together
-    const mid = smooth(0, 14, Math.min(s - R.bog[0], R.bog[1] - s, d + 43, -15 - d)), q = s / 2.794 * Math.PI / 2, up = 0.36 * twist; y += up * (hump(d, 26.74, 0.62) * Math.sin(q) ** 2 + hump(d, 25.26, 0.62) * Math.cos(q) ** 2);      // mid: the bog gets worse towards the middle, from whichever side you come
-    const c = 12 + 0.34 * noise(s / 13, 0.5), L = hump(d, c + 0.76, 0.36) + hump(d, c - 0.76, 0.36), cross = 0.5 * noise(s / 8.5, 2.2) * Math.sign(d - c); y -= ruts * 0.19 * L * (1 + cross); y += ruts * 0.06 * (hump(d, c + 1.32, 0.3) + hump(d, c - 1.32, 0.3));
-    y += (1 - 0.8 * jump) * (1 - 0.6 * wet) * ((0.012 + 0.09 * bog + 0.02 * ruts) * (noise(x * 1.7, z * 1.7) + 0.7 * noise(x * 3.9, z * 3.9)) + 0.05 * noise(x / 2.3, z / 2.3)) + 0.10 * (1 - bare) * (1 - bog) * noise(x * 0.6, z * 0.6);
-    this.h[k] = y; this.bare[k] = 255 * bare; this.soft[k] = (0.02 + 0.03 * patch * bare + ruts * (0.05 + 0.07 * patch) + bog * (0.24 + 0.27 * mid + 0.055 * patch)) * (1 - 0.8 * jump) * (1 - 0.8 * wet);
-    this.slick[k] = clamp(0.35 + 0.4 * ruts + 0.65 * bog - 0.2 * jump - 0.2 * wet, 0, 1); this.churn[k] = clamp(0.95 * bog + ruts * (0.35 + 0.4 * L) + bare * 0.35 * patch, 0, 1);
-  }
+  /** Where the yard ends: from the forest inwards the real land turns into what yard.js has heaped up. */
+  yard(s, d, x, z) { const y = this.demAt(x, z) + 1.3 * noise(x / 37, z / 37) + 0.45 * noise(x / 11, z / 11), c = across(s, d), near = 1 - smooth(110, 125, Math.abs(d)); return lerp(y, Math.min(y, this.riverY - 0.5 + 0.9 * smooth(3, 7, Math.abs(c)) + 0.12 * Math.max(0, Math.abs(c) - 5)), near * (1 - smooth(9, 26, Math.abs(c)))); }
 
   buildGrid() {
     const n = this.ns * ND, R = ROUTE;
     this.h = new Float32Array(n); this.soft = new Float32Array(n); this.slick = new Float32Array(n); this.churn = new Float32Array(n); this.tread = new Float32Array(n);      // tread: how clear a tyre's print is, 0..1
-    if (TRIAL) { this.bare = new Uint8Array(n); for (let k = 0; k < n; k++) { const i = k / ND | 0, d = (k % ND - (ND - 1) / 2) * DD; this.plot(i * DS, d, this.px[i] + this.tz[i] * d, this.pz[i] - this.tx[i] * d, k); } }      // bare: clay (255) or the floor of the forest (0)
+    if (TRIAL) {                                                            // bare: clay (255) or the floor of the forest (0)
+      this.bare = new Uint8Array(n); raise(this, this.bin, { ND, DS, DD, base: this.py[0] }); for (let i = 0; i < this.ns; i++) { const s = i * DS, e = 1 - smooth(4, 22, Math.min(s, this.len - s)); for (let j = 0; j < ND; j++) { const d = (j - (ND - 1) / 2) * DD, k = Math.max(e, smooth(HALF - 11, HALF - 1, Math.abs(d))); if (k > 0) { const q = i * ND + j; this.h[q] = lerp(this.h[q], this.yard(s, d, this.px[i], this.pz[i] - d), k); this.bare[q] *= 1 - smooth(0.2, 0.7, k); } } }
+    }
     const rut = (d, c, w) => hump(d, c, w);
     if (!TRIAL) for (let i = 0; i < this.ns; i++) {
       const s = i * DS, road = 1 - smooth(110, 165, s);
@@ -261,10 +236,10 @@ export class World {
     return Math.abs(q.d) < HALF - 0.2 ? this.bil(this.h, q.s, q.d) : this.shape(q.s, q.d, x, z);
   }
   /** The current there, m/s: fastest in the middle of the river, slack along its banks. */
-  flowAt(x, z) { const q = this.locate(x, z, TMP), k = (q.s - ROUTE.river - (TRIAL ? 0.0022 * q.d * Math.abs(q.d) : 0)) / (RIVER.half + 1); return this.flow * lerp(1.65, 0.45, clamp(k * k, 0, 1)); }
+  flowAt(x, z) { const q = this.locate(x, z, TMP), k = (TRIAL ? across(q.s, q.d) : q.s - ROUTE.river) / (RIVER.half + 1); return this.flow * lerp(1.65, 0.45, clamp(k * k, 0, 1)); }
   waterY(x, z) {
     const q = this.locate(x, z, TMP);
-    return !q.far && Math.abs(q.s - ROUTE.river - (TRIAL ? 0.0022 * q.d * Math.abs(q.d) : 0)) < RIVER.reach && Math.abs(q.d) < 115 ? this.riverY : -1e9;
+    return !q.far && Math.abs(TRIAL ? across(q.s, q.d) : q.s - ROUTE.river) < RIVER.reach && Math.abs(q.d) < 115 ? this.riverY : -1e9;
   }
 
   /** The bare logs of the bridge are round timber, solid from every side. For something at (x, z) that reaches from lo to hi and is 2w thick: one {pen, nx, ny, nz, y} for each log it is inside of. */

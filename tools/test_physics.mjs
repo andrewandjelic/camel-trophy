@@ -1,9 +1,9 @@
 /* Drives the truck in Node and checks it behaves. Run: node tools/test_physics.mjs */
 import fs from 'fs'; import vm from 'vm'; import assert from 'assert';
-import { World, ROUTE, clamp } from '../src/world.js'; import { Truck, KINDS, SPEC, inside } from '../src/vehicle.js';
-const url = (p) => new URL('../' + p, import.meta.url), b = fs.readFileSync(url('assets/dem.bin'));
+import { World, ROUTE, TRIAL, clamp } from '../src/world.js'; import { Truck, KINDS, SPEC, inside } from '../src/vehicle.js';
+const url = (p) => new URL('../' + p, import.meta.url), b = fs.readFileSync(url('assets/dem.bin')), own = (q) => q.buffer.slice(q.byteOffset, q.byteOffset + q.byteLength), yard = TRIAL && own(fs.readFileSync(url('assets/yard.bin')));
 const ctx = vm.createContext({ console }); vm.runInContext(fs.readFileSync(url('vendor/sim.js'), 'utf8'), ctx); export const VESim = vm.runInContext('VESim', ctx);
-export const world = () => new World(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
+export const world = () => new World(own(b), yard);
 const H = 1 / 240;
 /** A plain tilted plane for checks with a known answer: left side high. */
 const plane = (k) => ({ wet: 0, flow: 0, trunks: [], items: [], waterY: () => -1e9, deform() {}, at: () => ({ yaw: 0 }), ground(x, z, y, o) { const n = 1 / Math.hypot(1, k()); o.h = k() * x; o.soft = o.slick = o.deck = o.s = o.d = 0; o.fixed = true; o.nx = -k() * n; o.nz = 0; o.ny = n; return o; } });
