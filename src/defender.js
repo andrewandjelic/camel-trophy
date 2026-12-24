@@ -176,7 +176,7 @@ function parts(kind) {
   steer.sheet('dash', round([...arm, ...arm.slice(1, -1).map(([x, y, r]) => [-x, y, r]).reverse()], 0, 3), [], (x, y, d) => [x, y, 0.005 - 0.030 * Math.max(0, 1 - (x / 0.19) ** 2) - d], { d: 0.013, e: 0.005, cu: [-.15, -.10, -.05, .05, .10, .15], back: 'dash' }); steer.box('dash', 0.150, 0.096, 0.034, 0, -0.004, -0.016, 0.014); steer.cyl('dash', 0.027, 0.004, 0, -0.004, 0.002, 'z', 18, 0.024); steer.cyl('dash', 0.024, 0.10, 0, 0, -0.07, 'z', 12);
   const skin = kind === 'disco' ? discoKit(tyre) : wild ? wildKit(tyre) : bodyKit(tyre, kind); skin.panes = panes(skin.g.glass);
   skin.supple = (m) => (STIFF.includes(m) ? null : [PICTURE.includes(m) ? 0.09 : m === 'black' || m === 'seat' ? 0.28 : 0.16, wild ? (x, y, z) => y > 0.5 && (Math.abs(x) > 0.62 || y > 1.60 || z < -1.5 || (z > 0.5 && y > 0.95) || z > 1.6) : (x, y, z) => y > 0.5 && (Math.abs(x) > 0.62 || y > 1.85 || z < -2 || (z > 0.6 && y > 0.9) || z > 1.5)]);      // where a tree or the ground can reach
-  return (shared[kind] = { body: skin, wheel: w, front: axle(true), rear: axle(false, kind === '110'), small: small(Q), ladder, steer, hook });
+  return (shared[kind] = { body: skin, wheel: w, front: axle(true), rear: axle(false, kind === '110'), small: skin.near ? small(Q).take(skin.near) : small(Q), ladder, steer, hook });
 }
 
 /** The pictures inside the cab. They are the same in every truck, so they are drawn once. */
@@ -212,7 +212,7 @@ const WILD = { paint: '#a81a1c', rim: '#a6aaad', psp: '#b9bbb6', cream: '#e4dcc4
 const SAND = '#bd9357';                                                                                    // Sandglow, as photographed in overcast light
 export function materials(team, kind = '110') {
   const Q = KINDS[kind], wild = kind === 'wildcat', low = wild ? 0.165 : 0;      // low: how much lower one sits than in the 110
-  const U = { mud: { value: 0.2 }, fresh: { value: 0 }, plank: { value: 0 }, seed: { value: trucks++ }, wet: { value: 0.3 }, tip: { value: 0 }, dent: { value: NONE }, hurt: { value: 0 }, grain: { value: grain }, axles: { value: new THREE.Vector4(Q.zF, Q.zR, Q.bend(-2.1), kind === 'wildcat' ? -0.33 : Q.zR + 1.156) }, cab: { value: new THREE.Vector4(Q.cab[0], Q.cab[1], Q.cab[2], kind === 'wildcat' ? Q.cab[3] : Q.bend(-2.1) - 0.17) }, pane: { value: new THREE.Vector2(Q.cab[4], Q.cab[5] + Q.fore) } }, S = (color, rough, metal = 0, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, ...o }), M = (...a) => mudify(S(...a), U), A = (...a) => mudify(S(...a), U, false, true);      // A: a lamp, which can break
+  const U = { mud: { value: 0.2 }, fresh: { value: 0 }, plank: { value: 0 }, seed: { value: trucks++ }, wet: { value: 0.3 }, tip: { value: 0 }, dent: { value: NONE }, hurt: { value: 0 }, grain: { value: grain }, axles: { value: new THREE.Vector4(Q.zF, Q.zR, Q.bend(-2.1), kind === 'wildcat' ? -0.33 : Q.zR + 1.156) }, cab: { value: new THREE.Vector4(Q.cab[0], Q.cab[1], Q.cab[2], kind === 'wildcat' ? Q.cab[3] : Q.bend(-2.1) - (kind === '90' ? 0.13 : 0.17)) }, pane: { value: new THREE.Vector2(Q.cab[4], Q.cab[5] + Q.fore) } }, S = (color, rough, metal = 0, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, ...o }), M = (...a) => mudify(S(...a), U), A = (...a) => mudify(S(...a), U, false, true);      // A: a lamp, which can break. cab: where no mud gets in; on the 90 it ends 4 cm further forward, or her rear wall would lie within it
   const cut = (map) => M('#ffffff', 0.5, 0, { map, alphaTest: 0.5 }), heavy = (g, x, y, h, wide, t, fat) => { g.save(); g.translate(x, 0); g.scale(wide, 1); word(g, kind === 'disco' ? 'DISCOVERY' : 'DEFENDER', 0, y, h, t, BOLD, .09, fat); g.restore(); };
   // lamps from the front: a pale glass rim round a silver bowl, with the bulb's cap in the middle, or behind fluted glass the maker's blue square
   const bowl = (g, x, w, h, n, square) => {
@@ -241,7 +241,7 @@ export function materials(team, kind = '110') {
     dead: S('#8d8a82', 0.24, 0.5, { map: extra }),      // a lamp that lies on the ground
     badge: cut(canvas(512, 300, badge)), flag: M('#ffffff', 0.5, 0, { map: canvas(256, 136, flags[team] || flags.SUPPORT) }),
     defender: M('#ffffff', 0.5, 0, { map: canvas(512, 74, (g, w, h) => { g.fillStyle = '#b9b6a8'; g.fillRect(0, 0, w, h); g.fillStyle = '#23282a'; g.fillRect(4, 4, w - 8, h - 8); g.fillStyle = '#d3d5d2'; heavy(g, w / 2, h * 0.21, h * 0.58, 1.44, .20, .85); }) }), oval: cut(canvas(384, 200, (g, w) => maker(g, 0, 0, w))),
-    strip: cut(canvas(1024, 116, (g, w, h) => { g.fillStyle = '#eceee8'; heavy(g, w / 2, 5, h - 10, 0.87, .26, 1.05); for (const x of [0, w - 178]) maker(g, x, 11, 178); })), tdi: cut(canvas(128, 64, (g, w, h) => { g.fillStyle = '#3a2c1a'; word(g, 'Tdi', w / 2, h * 0.14, h * 0.72, .20, BOLD, .12, 1.2, .2); })),
+    strip: cut(canvas(1024, 116, (g, w, h) => { g.fillStyle = '#eceee8'; heavy(g, w / 2, 5, h - 10, 0.87, .26, 1.05); for (const x of [0, w - 178]) maker(g, x, 11, 178); })), tdi: cut(canvas(128, 192, (g, w) => { g.fillStyle = '#3a2c1a'; word(g, 'Tdi', w / 2, 9, 46, .20, BOLD, .12, 1.2, .2); g.fillStyle = '#e6e2d8'; g.beginPath(); g.arc(64, 128, 62, 0, 7); g.fill(); g.strokeStyle = '#b3201d'; g.lineWidth = 12; g.beginPath(); g.arc(64, 128, 49, 0, 7); g.moveTo(31, 95); g.lineTo(97, 161); g.stroke(); })),      // below it a round sign
     names: M('#ffffff', 0.5, 0, { map: canvas(512, 54, (g, w, h) => { g.fillStyle = '#e9ab18'; g.fillRect(0, 0, w, h); g.lineWidth = 3; g.strokeStyle = g.fillStyle = '#1a1a1c'; g.strokeRect(4, 4, w - 8, h - 8); g.font = `bold ${h * 0.82}px "Times New Roman",Times,serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(wild ? 'SABAH - MALAYSIA 93' : { USA: 'T. HENSLEY   M. HUSSEY', NED: 'NETHERLANDS', FRA: 'FRANCE' }[team] || 'SABAH - MALAYSIA 93', w / 2, h / 2 + 2, w * 0.94); }) }),
     plate: cut(canvas(512, 110, (g, w, h) => { g.fillStyle = '#dedbcf'; g.beginPath(); g.roundRect(0, 0, w, h, 10); g.fill(); g.fillStyle = '#121212'; word(g, reg, w / 2, 16, 78, .177, .722, .139); for (const x of [24, w - 24]) { g.fillStyle = '#77756c'; g.beginPath(); g.arc(x, h / 2, 6, 0, 7); g.fill(); g.fillStyle = '#efeee6'; g.beginPath(); g.arc(x, h / 2, 4.5, 0, 7); g.fill(); } })),
     plate2: cut(canvas(256, 186, (g, w, h) => { g.fillStyle = '#d9b52a'; g.beginPath(); g.roundRect(0, 0, w, h, 10); g.fill(); g.fillStyle = '#121212'; reg.split(' ').forEach((s, i) => word(g, s, w / 2, 12 + i * 90, 72, .177, .722, .139)); })),
@@ -258,6 +258,7 @@ export function materials(team, kind = '110') {
     gauges: S('#ffffff', 0.90, 0, { map: panel, emissive: '#ffffff', emissiveIntensity: 0 }),
   };
   for (const [k, g] of Object.entries({ paint: 0.62, cream: 0.62, snork: 0.6, black: 0.7, beam: 0.6, panel: 0.7, blue: 0.8, can: 0.5, olive: 0.35, pelican: 0.4, flare: 0.25 })) if (m[k]) (m[k].defines ||= {}).GLOSS = g.toFixed(2);      // how much of her surroundings shows in it
+  for (const k of PICTURE) if (m[k]) Object.assign(m[k], { polygonOffset: true, polygonOffsetUnits: -4 });      // drawn four steps of the depth buffer nearer than it is, or from forty metres on it would flicker with what it is stuck on
   const shade = (m, k) => { const f = m.onBeforeCompile, c = m.customProgramCacheKey(); m.onBeforeCompile = (s) => { f(s); s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `outgoingLight *= ${k};\n#include <opaque_fragment>`); }; m.customProgramCacheKey = () => c + k; return m; };   // places little light gets to
   const rub = (m) => { shade(m, 'mix(0.2, 1.0, vUv.x)').defines.USE_UV = ''; m.color.set('#201e1c'); return m; }; rub(m.rubber); for (let i = 0; i < 4; i++) m['tyre' + i] = squash(rub(mudify(S('#17171a', 0.88), U, true)));      // the wheels on the ground each have their own
   for (const k of ['under', 'link']) m[k] = shade(M('#121315', 0.55), 'mix(.42, .95, uTip)');      // on her side, the light gets in
@@ -317,6 +318,8 @@ export class Defender {
   press() {
     this.bent = this.dents.n; this.ladders.forEach((l, i) => { const s = i & 1 ? 1 : -1, p = l.position, x = (l.userData.x ??= p.x); let out = 0; for (let z = -0.70; z < 0.71; z += 0.10) for (const y of [-0.15, -0.05, 0.05, 0.15]) out = Math.max(out, this.dents.bulge(x - s * 0.04, p.y + y + this.S.cg, p.z + z, s)); p.x = x + s * out; });
   }
+  /** What is stuck on a window goes with the glass, as soon as that falls out of its frame (brittle and shards in dents.js). */
+  peel() { this.pieces.forEach((p, i) => { if (!p.pane || p.gone) return; const far = ([x, z]) => Math.hypot(x - p.c[0], z - p.c[2]), [x, z] = this.dents.panes.reduce((a, b) => (far(b) < far(a) ? b : a)); if (Math.max(this.dents.at(x, 1.5, z), 0.6 * this.dents.at(x, 1.8, z)) > 0.10) this.shed([i]); }); }
   /** Who sits behind the glass. Whoever is outside is not in his seat as well. */
   seat(mate, driver) {
     const q = (this.sitters ??= this.shell.children.find((c) => c.name === 'crew') || 0), n = mate + 2 * driver; if (!q || (q.userData.n ?? 3) === n) return; q.userData.n = n;
@@ -332,7 +335,7 @@ export class Defender {
   muddy(t) { const U = this.U; U.mud.value = t.mud; U.fresh.value = t.fresh || 0; U.plank.value = Math.max(t.caked || 0, t.mud * Math.min(1, Math.max(0, 2 * (1.75 - this.S.rack[0])))); }
   update(t, wet = 0.3) {
     this.root.position.set(t.p[0], t.p[1], t.p[2]); this.root.quaternion.set(...t.q); this.muddy(t); this.m.dirt.opacity = Math.min(0.9, 0.12 + t.mud * 1.1); this.U.wet.value = Math.max(wet, Math.min(0.9, (t.depth || 0) * 3));
-    if (t.mended) { this.dents.clear(); this.whole(); t.mended = false; } for (const q of t.marks) { q[1] += this.S.cg; this.dents.add(q); } t.marks.length = 0; if (this.S.rack[0] < 1.75 && this.dents.n !== (this.bent || 0)) this.press();
+    if (t.mended) { this.dents.clear(); this.whole(); t.mended = false; } for (const q of t.marks) { q[1] += this.S.cg; this.dents.add(q); } if (t.marks.length) this.peel(); t.marks.length = 0; if (this.S.rack[0] < 1.75 && this.dents.n !== (this.bent || 0)) this.press();
     const Q = this.S, y0 = Q.R - Q.cg;
     t.axle.forEach((a, i) => { this.axles[i].position.set(0, y0 + a.y, a.z); this.axles[i].rotation.z = a.a; });
     this.wheels.forEach((o, i) => { const w = t.wheel[i], a = t.axle[i >> 1], s = w.side * Q.track / 2; o.pivot.position.set(s * Math.cos(a.a), y0 + a.y + s * Math.sin(a.a), a.z); o.pivot.rotation.set(0, w.steer || 0, a.a, 'ZYX'); o.spin.rotation.x = w.rot;
