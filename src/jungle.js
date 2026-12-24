@@ -27,7 +27,8 @@ K.lights_pars_begin = K.lights_pars_begin.replace('float dapple(', 'float dapple
   uniform sampler2D uSuns, uOpen; uniform vec4 uBox;
   float open(vec3 w){ return texture2D(uOpen, (w.xz - uBox.xy)*uBox.zw).r; }
   float dapple(vec3 vp, vec3 l, vec3 c){ vec3 w = cameraPosition - vp*mat3(viewMatrix), L = l*mat3(viewMatrix); float o = open(w); return mix(.5, mix(texture2D(uSuns, (w.xz - L.xz*(w.y/max(.2,L.y)))/64.).r, 1., ${TRIAL ? 'smoothstep(.6, 1., o)' : '0.'}), smoothstep(${CLOUD.map((v) => (v * SUNLIT).toFixed(3))}, max(c.r,c.b)))*o; }`;      // in the clearing no leaves are overhead, so no flecks either
-K.lights_fragment_end = `float free = open(cameraPosition - vViewPosition*mat3(viewMatrix));
+K.lights_fragment_end = `#define FREE
+  float free = open(cameraPosition - vViewPosition*mat3(viewMatrix));
   #ifdef LIFT
     free = mix(free, 1., LIFT);
   #endif

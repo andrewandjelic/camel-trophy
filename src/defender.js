@@ -80,12 +80,15 @@ export function mudify(m, U, wheel = false, lamp = false) {
           if (px < .02) C = mg(mR*mp.yzx*13., px*13.);
           float fan = (h-.40-.42*back)/.34; fan = exp(-fan*fan)*smoothstep(.4,.7,back)*smoothstep(1.9,.8,back);                    // what the wheels throw climbs backwards
           if (rain > 0.) { vec4 W = mg(vec3(mp.x*3.3+A.g*.2, h*.3, mp.z*3.3), px*3.3); run = rain*(W.g-.45)*smoothstep(.3,.75,W.r); }      // it washes down in runs
-          coat = (line-h)/.75 + some*(.95*arch*some + .65*fan + tail*(.10+.40*smoothstep(.2,.7,abs(mp.x)))) + .5*top*smoothstep(1.,.6,h) - (1.-some)*.5 + run*1.8;
-          film = uMud*(.95*smoothstep(line+.9,line-.4,h) + .5*top + .3*tail + .4*fan)*(.6+.45*A.g+.3*B.r+run) + .8*smoothstep(line+.55,line+.05,h)*smoothstep(.14,.03,diffuseColor.r);      // rubber and black plastic never look clean
+          coat = (line-h)/.75 + some*(.95*arch*some + .65*fan + tail*(.10+.40*smoothstep(.2,.7,abs(mp.x)))) + .5*top*smoothstep(1.,.6,h) - (1.-some)*1.7 + run*1.8;      // she starts out washed: frame, axles and flaps are black, and only what she drives through covers them, from below
+          film = uMud*(.95*smoothstep(line+.9,line-.4,h) + .5*top + .3*tail + .4*fan)*(.6+.45*A.g+.3*B.r+run) ; { float black = smoothstep(.14,.03,diffuseColor.r); film *= mix(1., smoothstep(.10,.75,uMud), black); film += .8*smoothstep(line+.55,line+.05,h)*black*smoothstep(.30,.90,uMud); }      // rubber and black plastic never come clean again, once they have been in it
           wetK = (mix(.1,1.2,uFresh)-h)*2. + .9*smoothstep(.95+.5*uFresh,.5,near)*smoothstep(0.,.25,uFresh) + run*1.5;
           at = ma.x > max(ma.y,ma.z) ? vec3(atan(h-.2, abs(zw)+.05)*4., near*1.7, mp.x) : ma.z > ma.y ? vec3(mp.x*4., h*2., mp.z) : mp*3.;      // splashes are drawn out along their flight: away from the wheels, up the front and the back
           if (max(abs(mp.x)-uCab.x, max(abs(h-uCab.y)-uCab.z, max(mp.z+uPane.x*h-uPane.y, uCab.w-mp.z))) < 0. && !(vMN.y < -.9 && h < uCab.y-.27)) { coat = -9.; film = 0.; }      // none inside the cab, but on the floor from below
         }
+        #ifdef GLOSS
+          vec4 wv = mg(mp*vec3(.9,1.3,.9)+uSeed*.21, px*.9); diffuseColor.rgb *= 1. + .16*(wv.g-.5) + .10*(wv.r-.5); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(dot(diffuseColor.rgb, vec3(.3,.6,.1))), diffuseColor.rgb, .86)*1.04, .75*smoothstep(.45,.95,vMN.y));      // no two panels have aged alike, and roof and bonnet have bleached in the sun
+        #endif
         ${wheel ? '' : DENT.paint(lamp)}
         vec4 S = mg(at, px*6.); float lump = B.r*.42+B.g*.34+C.r*.24, d = clamp(.5+.55*coat+.5*(A.r-.5), 0., 1.), rise = max(S.b-1.+d*d, (B.b-1.+d*.7)*.6), thick = clamp(coat*.6+(lump-.5)*.8, 0., 1.);
         mudK = 1.-(1.-lay(S.b, d*d, px*6.))*(1.-lay(B.b, d*.7, px*5.5))*(1.-lay(C.b, d*.5, px*13.)); film = clamp(film, 0., .75);
@@ -93,6 +96,15 @@ export function mudify(m, U, wheel = false, lamp = false) {
         vec3 mc = mix(vec3(0.235,0.098,0.045), vec3(0.40,0.205,0.11), clamp((A.g*.4+lump*.6-.5)*1.8+.5,0.,1.)) * mix(1.0, 0.62, uWet); mc *= mix(vec3(1.), vec3(.40,.28,.19), mudW);
         diffuseColor.rgb = mix(diffuseColor.rgb, mc, film); diffuseColor.rgb = mix(diffuseColor.rgb, mc*mix(1., .6+.8*lump, thick), mudK*.97); mudK = 1.-(1.-film)*(1.-mudK);
         mudH = mudK*(thick*(.4+lump)*.0060 + .0025*clamp(rise,0.,.5) + .0004 + C.g*.0005)${wheel ? '' : ' + foldH'};`)
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        #ifdef GLOSS
+        { vec3 Vw = inverseTransformDirection(geometryViewDir, viewMatrix), Nw = normalize(inverseTransformDirection(normal, viewMatrix) + (wv.rga-.5)*vec3(.10,.07,.10)), Rw = reflect(-Vw, Nw); float f = .05 + .95*pow(1.-saturate(dot(Nw, Vw)), 5.), up = Rw.y + (wv.g-.5)*.16, lit = 1.;      // what stands round her, in the lacquer: the ground, the dark line of the forest, and over it the bright sky. The metal is never quite flat, so the line wavers
+          #ifdef FREE
+            lit = free;
+          #endif
+          vec3 sky = hemisphereLights[0].skyColor*(1.1+1.0*smoothstep(.1,.8,up)), soil = hemisphereLights[0].groundColor*.55 + directionalLights[0].color*vec3(.075,.034,.020), wood = hemisphereLights[0].skyColor*vec3(.10,.13,.08);
+          reflectedLight.indirectSpecular += mix(soil, mix(wood, sky*lit, smoothstep(.12,.40,up)), smoothstep(-.20,.03,up))*f*float(GLOSS)*(1.-mudK); }
+        #endif`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= mix(vec3(1.), vec3(.50,.26,.11)*(1.-.75*thick), mudK)' + (lamp ? '*whole' : '') + ';')      // a lamp shines through its mud, weaker and browner
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(' + (wheel ? 'roughnessFactor' : 'mix(roughnessFactor, .42, bareK)') + '*mix(1.0,0.75,uWet), mix(mix(0.93,0.42,uWet), .22+.22*lump, mudW), mudK);')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + (wheel ? '' : 'metalnessFactor = mix(metalnessFactor, .55, bareK); ') + 'metalnessFactor *= 1.0-mudK;')
@@ -197,7 +209,7 @@ function pictures() {
 }
 
 const WILD = { paint: '#a81a1c', rim: '#a6aaad', psp: '#b9bbb6', cream: '#e4dcc4' };                             // the Wildcat's: after one that ran the 2007 Dakar
-const SAND = '#c39550';                                                                                    // Sandglow, as photographed in overcast light
+const SAND = '#bd9357';                                                                                    // Sandglow, as photographed in overcast light
 export function materials(team, kind = '110') {
   const Q = KINDS[kind], wild = kind === 'wildcat', low = wild ? 0.165 : 0;      // low: how much lower one sits than in the 110
   const U = { mud: { value: 0.2 }, fresh: { value: 0 }, plank: { value: 0 }, seed: { value: trucks++ }, wet: { value: 0.3 }, tip: { value: 0 }, dent: { value: NONE }, hurt: { value: 0 }, grain: { value: grain }, axles: { value: new THREE.Vector4(Q.zF, Q.zR, Q.bend(-2.1), kind === 'wildcat' ? -0.33 : Q.zR + 1.156) }, cab: { value: new THREE.Vector4(Q.cab[0], Q.cab[1], Q.cab[2], kind === 'wildcat' ? Q.cab[3] : Q.bend(-2.1) - 0.17) }, pane: { value: new THREE.Vector2(Q.cab[4], Q.cab[5] + Q.fore) } }, S = (color, rough, metal = 0, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, ...o }), M = (...a) => mudify(S(...a), U), A = (...a) => mudify(S(...a), U, false, true);      // A: a lamp, which can break
@@ -245,9 +257,10 @@ export function materials(team, kind = '110') {
       g.globalCompositeOperation = 'destination-out'; for (const y of Y) { fan(y, 0.37, 1.04, 1.76); g.ellipse((y + 0.70) / 1.40 * w, h * 1.0655, 0.10 * w / 1.40, 0.10 * h / 0.412, 0, 1.76 * PI, 1.04 * PI, true); g.closePath(); g.fillStyle = 'rgba(0,0,0,0.96)'; g.fill(); } }) }),
     gauges: S('#ffffff', 0.90, 0, { map: panel, emissive: '#ffffff', emissiveIntensity: 0 }),
   };
+  for (const [k, g] of Object.entries({ paint: 0.62, cream: 0.62, snork: 0.6, black: 0.7, beam: 0.6, panel: 0.7, blue: 0.8, can: 0.5, olive: 0.35, pelican: 0.4, flare: 0.25 })) if (m[k]) (m[k].defines ||= {}).GLOSS = g.toFixed(2);      // how much of her surroundings shows in it
   const shade = (m, k) => { const f = m.onBeforeCompile, c = m.customProgramCacheKey(); m.onBeforeCompile = (s) => { f(s); s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `outgoingLight *= ${k};\n#include <opaque_fragment>`); }; m.customProgramCacheKey = () => c + k; return m; };   // places little light gets to
   const rub = (m) => { shade(m, 'mix(0.2, 1.0, vUv.x)').defines.USE_UV = ''; m.color.set('#201e1c'); return m; }; rub(m.rubber); for (let i = 0; i < 4; i++) m['tyre' + i] = squash(rub(mudify(S('#17171a', 0.88), U, true)));      // the wheels on the ground each have their own
-  for (const k of ['under', 'link']) m[k] = shade(M('#1b1714', 0.8), 'mix(.3, .85, uTip)');      // on her side, the light gets in
+  for (const k of ['under', 'link']) m[k] = shade(M('#121315', 0.55), 'mix(.42, .95, uTip)');      // on her side, the light gets in
   m.alloy.color.set('#8f8f86'); m.alloy.roughness = 0.55; shade(m.crew, '0.55');
   // Inside the cab light comes only through the windows: greyer than the red ground outside, strongest on what lies flat below them, and mirrored by smooth black plastic, most of all along its upper edges. It does not fade with the weather, as an eye gets used to it: the exposure, which rises as the day darkens, is divided out. A little dust lies on everything flat.
   const cabin = (m) => { m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vIn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvIn = position;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
