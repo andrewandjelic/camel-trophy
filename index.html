@@ -54,6 +54,8 @@
   .track i { display: block; height: 100%; background: var(--sand); transform: scaleX(0); transform-origin: left; transition: transform .3s; }
 
   /* ----- while driving ----- */
+  #dayhud { display: flex; align-items: center; gap: .5rem; width: min(15rem, 40vw); margin-top: .25rem; pointer-events: auto; opacity: .55; transition: opacity .2s; } #dayhud:hover, #dayhud:focus-within { opacity: 1; } .day[hidden], .bare #dayhud { display: none !important; }
+  #dayhud input { flex: 1; min-width: 0; accent-color: var(--sand); height: 1.4rem; margin: 0; } #dayhud button { font: 600 .8rem/1 var(--text); color: var(--paper); background: rgb(12 11 8 / .55); border: 1px solid rgb(244 233 210 / .35); border-radius: .3rem; padding: .3rem .5rem; min-width: 3.1rem; cursor: pointer; } #daybar output { min-width: 3.2rem; font-variant-numeric: tabular-nums; } #daybar .btn { min-width: 6.4rem; }
   #hud { position: fixed; inset: 0; pointer-events: none; padding: clamp(.8rem, 2.4vw, 1.7rem); text-shadow: 0 1px 3px rgb(0 0 0 / .7); }
   .top { display: flex; justify-content: space-between; align-items: baseline; font-variant-numeric: tabular-nums; }
   #time { font: 700 1.5rem/1 var(--slab); }
@@ -125,6 +127,7 @@
 <div id="hud" hidden>
   <i id="aim" hidden></i>
   <div class="top"><span id="time"></span><span id="task"></span></div>
+  <div class="day" id="dayhud" hidden><input type="range" id="hour" min="0" max="24" step="0.1" aria-label="Time of day"><button type="button" id="flow"></button></div>
   <div id="brief" class="card" role="status"><small id="bTask"></small><h4 id="bName"></h4><p id="bText"></p></div>
   <div id="lesson" class="card" role="status"><small id="lNo"></small><h4 id="lName"></h4><p id="lText"></p><footer><kbd>N</kbd> <span class="kb">Skip this lesson &nbsp; </span><kbd>P</kbd> <span class="kb">Pause or leave</span><span class="gp">Pause, skip or leave</span></footer></div>
   <div id="dash">
@@ -195,7 +198,7 @@
   <p id="land">The ground is the real shape of the land at the foot of the escarpment. In 1993 the teams drove Discoverys here, and 110s carried the support crews. The 90 had its turn in 1985 and 1986.</p>
 </section>
 
-<section class="panel" id="pause" hidden><h2>Paused</h2><p><span class="kb">Drag the picture to look around her. The wheel goes closer.</span><span class="gp">The right stick looks around her. R2 goes closer, L2 further away.</span><span class="dk">Drag the picture to look around her.</span></p><div class="row"><button class="btn main" id="resume">Carry on</button><span class="gp"><button class="btn" id="skip" hidden>Skip this lesson</button></span><button class="btn" id="restart">Restart this section</button><button class="btn" id="quit">Back to the start</button><span class="gp dk"><button class="btn full">Full screen</button></span></div><label class="vol">Sound <input type="range" id="vol" min="0" max="1" step="0.05" value="1"></label></section>
+<section class="panel" id="pause" hidden><h2>Paused</h2><p><span class="kb">Drag the picture to look around her. The wheel goes closer.</span><span class="gp">The right stick looks around her. R2 goes closer, L2 further away.</span><span class="dk">Drag the picture to look around her.</span></p><div class="row"><button class="btn main" id="resume">Carry on</button><span class="gp"><button class="btn" id="skip" hidden>Skip this lesson</button></span><button class="btn" id="restart">Restart this section</button><button class="btn" id="quit">Back to the start</button><span class="gp dk"><button class="btn full">Full screen</button></span></div><label class="vol">Sound <input type="range" id="vol" min="0" max="1" step="0.05" value="1"></label><div class="vol day" id="daybar" hidden><span>Time of day</span><input type="range" id="hour2" min="0" max="24" step="0.25" aria-label="Time of day"><output id="clock2"></output><button class="btn" type="button" id="flow2"></button></div></section>
 
 <section class="panel" id="end" hidden><h2>Camp, 18:30</h2><table><tbody id="sheet"></tbody></table><p class="lead" id="verdict"></p><div class="row"><button class="btn main" id="again">Drive it again</button><button class="btn" id="home">Back to the start</button></div></section>
 

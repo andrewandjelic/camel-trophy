@@ -16,6 +16,15 @@ K.lights_pars_begin += `
     float n = dN(q*.11)*.6 + dN(q*.55+7.)*.28 + dN(q*1.9+3.)*.12; return mix(.5, smoothstep(.40,.60,n), smoothstep(${CLOUD.map((v) => (v * SUNLIT).toFixed(3))}, max(c.r,c.b))); }`;
 K.lights_fragment_begin = K.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= dapple(vViewPosition, directLight.direction, directLight.color);\n#ifdef GROUND\ndirectLight.color *= gSun;\n#endif\n');
 K.lights_fragment_begin = K.lights_fragment_begin.replace(/(getSpotLightInfo\([\s\S]*?)(RE_Direct\()/, '$1if (directLight.visible) $2');      // no work for the headlights where they do not shine
+// The light from the sky leans towards the sun (weather() in main.js), and that shapes whatever is lit by it. What mirrors the sky must not lean with it, or a window would show sky where the forest stands.
+K.lights_pars_begin = K.lights_pars_begin.replace(/(vec3 getHemisphereLightRadiance\([\s\S]*?\n\s*\})/, (f) => f.replaceAll('hemiLight.direction', 'normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz)'));
+// Haze is brighter towards the sun: the drops in it throw the light on forwards. Low in the morning or the evening it turns golden there, and the forest stands dark before it.
+K.lights_pars_begin += '\n#define SUNHAZE\n';
+K.fog_fragment = K.fog_fragment.replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );', `vec3 hazed = fogColor;
+  #if defined( SUNHAZE ) && NUM_DIR_LIGHTS > 0
+    { float q = max(dot(-normalize(vViewPosition), directionalLights[0].direction), 0.); hazed += directionalLights[0].color*(.045*pow(q, 8.) + .10*pow(q, 64.)); }
+  #endif
+  gl_FragColor.rgb = mix( gl_FragColor.rgb, hazed, fogFactor );`);
 // The lamps light the ground and the water but leave no glare on them, and clay close in front of them does not burn out to white: no eye or film would let it.
 K.lights_fragment_begin = K.lights_fragment_begin.replace('#if ( NUM_SUN_LIGHTS > 0 )', `#ifdef GROUND
   reflectedLight.directSpecular = vec3(0.); { vec3 d = reflectedLight.directDiffuse; reflectedLight.directDiffuse = mix(vec3(dot(d, vec3(.3,.6,.1))), d, .62)/(1. + d.r/LAMPLIT); }
@@ -391,10 +400,16 @@ export class Ground {
   setBridge(laid, left) { this.bays.forEach((g, i) => { g.visible = i < laid; }); this.poles.forEach((g, i) => { g.visible = i < left; }); }
 
   skyDome(tex) {
-    this.sky = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { t: { value: tex }, uFog: this.U.uFog, uSun: this.U.uSun, k: { value: new THREE.Color(1, 1, 1) }, haze: { value: 0.5 } },
+    this.sky = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, defines: TRIAL ? { DAYS: '' } : {}, uniforms: { t: { value: tex }, uFog: this.U.uFog, uSun: this.U.uSun, k: { value: new THREE.Color(1, 1, 1) }, haze: { value: 0.5 }, uDisc: { value: new THREE.Color(0, 0, 0) }, uGlow: { value: new THREE.Color(0, 0, 0) }, uDusk: { value: new THREE.Vector3(1, 0, 0) }, uRed: { value: new THREE.Color(0, 0, 0) }, uStars: { value: 0 } },
       vertexShader: 'varying vec3 v; void main(){ v = position; gl_Position = projectionMatrix*vec4(mat3(viewMatrix)*position*50., 1.); gl_Position.z = gl_Position.w; }',
-      fragmentShader: `varying vec3 v; uniform sampler2D t; uniform vec3 uFog, k, uSun; uniform float haze; void main(){ vec3 d = normalize(v); vec2 uv = vec2(atan(d.z,d.x)/6.2831853+.5, asin(clamp(d.y,-1.,1.))/3.14159265+.5); vec3 c = min(textureLod(t, uv, 0.).rgb, 6.)*k;
-        float h = exp(-max(d.y,0.)*mix(9., 2.2, haze)); c = mix(c, uFog, clamp(h*1.05,0.,1.)); c += k*pow(max(dot(d,uSun),0.),24.)*.5*(1.-haze); gl_FragColor = vec4(c,1.);
+      fragmentShader: `varying vec3 v; uniform sampler2D t; uniform vec3 uFog, k, uSun, uDisc, uGlow, uDusk, uRed; uniform float haze, uStars; float hash(vec3 p){ return fract(sin(dot(p, vec3(127.1,311.7,74.7)))*43758.5453); } void main(){ vec3 d = normalize(v); vec2 uv = vec2(atan(d.z,d.x)/6.2831853+.5, asin(clamp(d.y,-1.,1.))/3.14159265+.5); vec3 c = min(textureLod(t, uv, 0.).rgb, 6.)*k;
+        float h = exp(-max(d.y,0.)*mix(9., 2.2, haze)); c = mix(c, uFog, clamp(h*1.05,0.,1.)); c += k*pow(max(dot(d,uSun),0.),24.)*.5*(1.-haze);
+        #ifdef DAYS
+        { float q = dot(d,uSun), air = clamp(h*1.05,0.,1.); c += uDisc*smoothstep(.99990,.99995,q)*(1.-.5*air) + uGlow*(.045*pow(max(q,0.),8.) + .10*pow(max(q,0.),64.) + .16*pow(max(q,0.),900.))*mix(.4,1.,air);      // the sun or the moon, and its glow: the same as in the haze before the trees
+          c += uRed*pow(max(dot(normalize(vec3(d.x,.0001,d.z)),uDusk),0.),2.)*exp(-abs(d.y)*5.);                                          // the red over the horizon, before the sun is up and after it has gone
+          if (uStars > 0.) { vec3 p = d*85., i = floor(p), f = fract(p)-.5; float r = hash(i); if (r > .982) { vec3 o = (vec3(hash(i+3.),hash(i+5.),hash(i+7.))-.5)*.6; c += uStars*(1.-air)*smoothstep(.13,.02,length(f-o))*pow((r-.982)/.018,2.)*vec3(.55,.62,.75); } } }
+        #endif
+        gl_FragColor = vec4(c,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }` })); this.sky.frustumCulled = false; this.sky.renderOrder = LAST + 3; this.group.add(this.sky);

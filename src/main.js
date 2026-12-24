@@ -10,23 +10,24 @@ import { gamepad, pad, padName, move } from './pad.js';
 import { isDeck, DECK_KEYS, deckName, deckSays, fingers } from './deck.js';
 import { Ground, CLOUD, SUNLIT } from './ground.js';
 import { Jungle } from './jungle.js';
-import { Fx } from './fx.js'; import { hands } from './hands.js'; import { Sound, recording } from './sound.js'; import { hear, from } from './hear.js'; import { Crew } from './crew.js'; import { Loose, names } from './loose.js'; import { Gun } from './gun.js'; import { Race } from './race.js'; import { loaded } from './map.js'; import { Trackside } from './trackside.js';
+import { Fx } from './fx.js'; import { hands } from './hands.js'; import { Sound, recording } from './sound.js'; import { hear, from } from './hear.js'; import { Crew } from './crew.js'; import { Loose, names } from './loose.js'; import { Gun } from './gun.js'; import { Race } from './race.js'; import { hourAt, PACE, clockOf } from './hours.js'; import { loaded } from './map.js'; import { Trackside } from './trackside.js';
 const $ = (id) => document.getElementById(id), V = (x, y, z) => new THREE.Vector3(x, y, z), RAD = Math.PI / 180, H = 1 / 240, LINE = SPEC.winch.max;
 
 // ---------- the day: the hour and the weather belong to places along the route ----------
 // el, az: height and compass bearing of the sun. A: strength of the light from the sky. d: thickness of the haze.
 // el, az: the sun stands still for as long as it throws shadows, because the day follows the truck and any turn of the sun would drag every shadow over the ground as you drive.
 // It goes round to the evening side behind the rain clouds, when CLOUD has taken the shadows away.
+// The sun is about three times as strong as the shade, as on the slides of the real event: with less of it slopes, trunks and trucks look flat. ev: how the picture is exposed. dark: the lamps are on.
 const DAY = [
-  { s: 0, h: 6.6, el: 48, az: 72, I: 4.4, sun: [1, 0.74, 0.46], A: 1.0, sky: [0.86, 0.84, 0.80], fog: [0.34, 0.30, 0.23], d: 0.0105, rain: 0, wet: 0.32, gust: 0.15, haze: 0.8 },
-  { s: 180, h: 8.4, el: 48, az: 72, I: 5.0, sun: [1, 0.87, 0.68], A: 1.15, sky: [0.88, 0.92, 0.96], fog: [0.24, 0.26, 0.22], d: 0.0075, rain: 0, wet: 0.36, gust: 0.25, haze: 0.55 },
-  { s: 420, h: 10.7, el: 48, az: 72, I: 5.6, sun: [1, 0.95, 0.86], A: 1.25, sky: [0.88, 0.95, 1.0], fog: [0.22, 0.25, 0.23], d: 0.0055, rain: 0, wet: 0.34, gust: 0.35, haze: 0.4 },
-  { s: 640, h: 13.0, el: 48, az: 72, I: 5.2, sun: [1, 0.95, 0.87], A: 1.25, sky: [0.88, 0.94, 1.0], fog: [0.23, 0.26, 0.24], d: 0.006, rain: 0, wet: 0.36, gust: 0.4, haze: 0.45 },
-  { s: 840, h: 15.4, el: 48, az: 72, I: 2.4, sun: [1, 0.92, 0.82], A: 1.15, sky: [0.80, 0.84, 0.88], fog: [0.21, 0.23, 0.22], d: 0.009, rain: 0, wet: 0.42, gust: 0.8, haze: 0.8 },
-  { s: 905, h: 16.1, el: 48, az: 72, I: 0.4, sun: [0.9, 0.95, 1], A: 0.95, sky: [0.74, 0.80, 0.84], fog: [0.19, 0.21, 0.21], d: 0.017, rain: 0.9, wet: 0.8, gust: 1.5, haze: 1 },
-  { s: 1060, h: 16.9, el: 14, az: 289, I: 0.3, sun: [0.9, 0.95, 1], A: 0.85, sky: [0.72, 0.78, 0.82], fog: [0.18, 0.20, 0.20], d: 0.018, rain: 1, wet: 1, gust: 1.1, haze: 1 },
-  { s: 1184, h: 17.7, el: 14, az: 289, I: 1.7, sun: [1, 0.62, 0.34], A: 0.66, sky: [0.74, 0.70, 0.72], fog: [0.24, 0.20, 0.175], d: 0.019, rain: 0.25, wet: 0.95, gust: 0.4, haze: 1 },
-  { s: 1325, h: 18.4, el: 14, az: 289, I: 0.5, sun: [1, 0.50, 0.28], A: 0.30, sky: [0.46, 0.50, 0.66], fog: [0.10, 0.10, 0.12], d: 0.021, rain: 0, wet: 0.9, gust: 0.15, haze: 1 },
+  { s: 0, h: 6.6, el: 48, az: 72, I: 9.0, sun: [1, 0.74, 0.46], A: 0.62, sky: [0.86, 0.84, 0.80], fog: [0.29, 0.25, 0.18], d: 0.0085, rain: 0, wet: 0.32, gust: 0.15, haze: 0.8, ev: 1.25, dark: 0 },
+  { s: 180, h: 8.4, el: 48, az: 72, I: 10.4, sun: [1, 0.87, 0.68], A: 0.68, sky: [0.88, 0.92, 0.96], fog: [0.195, 0.215, 0.18], d: 0.0056, rain: 0, wet: 0.36, gust: 0.25, haze: 0.55, ev: 1.22, dark: 0 },
+  { s: 420, h: 10.7, el: 48, az: 72, I: 11.6, sun: [1, 0.95, 0.86], A: 0.72, sky: [0.88, 0.95, 1.0], fog: [0.175, 0.205, 0.19], d: 0.0040, rain: 0, wet: 0.34, gust: 0.35, haze: 0.4, ev: 1.18, dark: 0 },
+  { s: 640, h: 13.0, el: 48, az: 72, I: 11.0, sun: [1, 0.95, 0.87], A: 0.72, sky: [0.88, 0.94, 1.0], fog: [0.18, 0.21, 0.195], d: 0.0044, rain: 0, wet: 0.36, gust: 0.4, haze: 0.45, ev: 1.18, dark: 0 },
+  { s: 840, h: 15.4, el: 48, az: 72, I: 4.2, sun: [1, 0.92, 0.82], A: 0.90, sky: [0.80, 0.84, 0.88], fog: [0.20, 0.22, 0.21], d: 0.0082, rain: 0, wet: 0.42, gust: 0.8, haze: 0.8, ev: 1.06, dark: 0 },
+  { s: 905, h: 16.1, el: 48, az: 72, I: 0.4, sun: [0.9, 0.95, 1], A: 0.92, sky: [0.74, 0.80, 0.84], fog: [0.185, 0.205, 0.205], d: 0.0165, rain: 0.9, wet: 0.8, gust: 1.5, haze: 1, ev: 1.03, dark: 1 },
+  { s: 1060, h: 16.9, el: 14, az: 289, I: 0.3, sun: [0.9, 0.95, 1], A: 0.82, sky: [0.72, 0.78, 0.82], fog: [0.175, 0.195, 0.195], d: 0.0175, rain: 1, wet: 1, gust: 1.1, haze: 1, ev: 1.12, dark: 1 },
+  { s: 1184, h: 17.7, el: 14, az: 289, I: 3.4, sun: [1, 0.62, 0.34], A: 0.52, sky: [0.74, 0.70, 0.72], fog: [0.23, 0.185, 0.155], d: 0.017, rain: 0.25, wet: 0.95, gust: 0.4, haze: 1, ev: 1.38, dark: 1 },
+  { s: 1325, h: 18.4, el: 14, az: 289, I: 0.7, sun: [1, 0.50, 0.28], A: 0.29, sky: [0.46, 0.50, 0.66], fog: [0.10, 0.10, 0.12], d: 0.021, rain: 0, wet: 0.9, gust: 0.15, haze: 1, ev: 1.7, dark: 1 },
 ];
 function dayAt(s) {
   let i = 0; while (i < DAY.length - 2 && s > DAY[i + 1].s) i++; const a = DAY[i], b = DAY[i + 1], t = clamp((s - a.s) / (b.s - a.s), 0, 1), o = {};
@@ -55,18 +56,18 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled =
 THREE.ShaderChunk.opaque_fragment = 'outgoingLight = min(outgoingLight, vec3(8.));\n' + THREE.ShaderChunk.opaque_fragment;      // a headlight mirrored in water is thousands of times white, and the glow pass would smear it into boxes
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(50, 1, 0.08, 6000); scene.fog = new THREE.FogExp2('#888', 0.01);
 const rt = new THREE.WebGLRenderTarget(8, 8, { format: THREE.RGBFormat, type: THREE.UnsignedInt101111Type, samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });      // 4 bytes a pixel, half of what half-floats take
-const finish = new FullScreenQuad(new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: rt.texture }, px: { value: new THREE.Vector2() }, T: { value: 0 }, drop: { value: 0 } },
+const finish = new FullScreenQuad(new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: rt.texture }, px: { value: new THREE.Vector2() }, T: { value: 0 }, drop: { value: 0 }, punch: { value: 0.34 }, rich: { value: 1.15 }, crisp: { value: 0.14 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
-  fragmentShader: `uniform sampler2D t; uniform vec2 px; uniform float T, drop; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D t; uniform vec2 px; uniform float T, drop, punch, rich, crisp; varying vec2 vUv;
     float h(vec2 p){ return fract(sin(dot(p, vec2(12.99,78.23)))*43758.5); }
     vec3 soft(float l, float r){ vec2 o = px*exp2(l)*r; return .25*(textureLod(t,vUv+o,l).rgb+textureLod(t,vUv-o,l).rgb+textureLod(t,vUv+vec2(o.x,-o.y),l).rgb+textureLod(t,vUv+vec2(-o.x,o.y),l).rgb); }
     void main(){ vec3 c = textureLod(t, vUv, 0.).rgb, n = .25*(textureLod(t,vUv+vec2(px.x,0.),0.).rgb+textureLod(t,vUv-vec2(px.x,0.),0.).rgb+textureLod(t,vUv+vec2(0.,px.y),0.).rgb+textureLod(t,vUv-vec2(0.,px.y),0.).rgb);
       c = clamp(c+(c-n)*.22, min(c,n)*.6, max(c,n)*1.35);                                   // a little edge back after the soft resolve
-      vec3 g = min(soft(3.,.5),vec3(6.))*.40+min(soft(4.5,.6),vec3(6.))*.34+min(soft(6.,.6),vec3(6.))*.26; c = mix(c, g, .085);     // light spilling in the lens
+      vec3 g = min(soft(3.,.5),vec3(6.))*.40+min(soft(4.5,.6),vec3(6.))*.34+min(soft(6.,.6),vec3(6.))*.26; { const vec3 w = vec3(.2126,.7152,.0722); float a = dot(c, w), b = dot(soft(5.5,.6), w); c *= pow(clamp((a+.015)/(b+.015), .25, 4.), crisp); } c = mix(c, g, .085);     // crisp: what is darker than its surroundings gets a little darker, what is brighter a little brighter; light spilling in the lens
       gl_FragColor = vec4(c, 1.);
       #include <tonemapping_fragment>
       vec3 k = gl_FragColor.rgb; float l = dot(k, vec3(.2126,.7152,.0722));
-      k = mix(vec3(l), k, 1.10); k = mix(k, k*k*(3.-2.*k), .22); k *= mix(vec3(.985,1.,1.03), vec3(1.025,1.,.955), smoothstep(.05,.7,l));      // slide film: a touch of contrast, cool shadows, warm lights
+      k = mix(vec3(l), k, rich); k = mix(k, k*k*(3.-2.*k), punch); k *= mix(vec3(.985,1.,1.03), vec3(1.025,1.,.955), smoothstep(.05,.7,l));      // slide film: a touch of contrast, cool shadows, warm lights
       vec2 q = vUv-.5; k *= 1.-dot(q,q)*.62; k += (h(gl_FragCoord.xy+T*61.)-.5)*.010;
       gl_FragColor = vec4(max(k,0.), 1.);
       #include <colorspace_fragment>
@@ -122,16 +123,20 @@ function park() {                                                             //
 }
 
 // ---------- weather ----------
+/** The sky is brighter on the side of the sun, also when it is behind clouds. So the light from it leans that way, or everything upright gets the same light all round and looks flat. */
+const LEAN = 0.75;
 function weather(dt, now) {
-  const D = S.day = dayAt(TRIAL ? 420 : S.far); world.wet = D.wet;
-  const el = D.el * RAD, az = D.az * RAD; sunDir.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)); sun.shadow.intensity = smooth(CLOUD[0], CLOUD[1], D.I);
-  sun.color.setRGB(...D.sun); sun.intensity = D.I * SUNLIT; sky.color.setRGB(...D.sky); sky.groundColor.setRGB(0.30 * D.sky[0], 0.20 * D.sky[1], 0.12 * D.sky[2]); sky.intensity = D.A * 2.5;
-  scene.fog.color.setRGB(...D.fog); scene.fog.density = D.d; const U = ground.U; U.uWet.value = D.wet; U.uRain.value = D.rain; U.uFog.value.setRGB(...D.fog); U.uSun.value.copy(sunDir); const u = ground.sky.material.uniforms; u.k.value.setRGB(...D.sky).multiplyScalar(D.A * 0.95); u.haze.value = D.haze;
-  fx.light.value.setRGB(...D.sky).multiplyScalar(D.A * 0.85).add(new THREE.Color(...D.sun).multiplyScalar(D.I * 0.10)); renderer.toneMappingExposure = lerp(1.0, 1.7, smooth(1, 0.3, D.A));
+  if (TRIAL && S.flow && !S.grab && (S.mode === 'drive' || S.mode === 'foot')) S.hour = (S.hour + dt * PACE(S.hour)) % 24; const D = S.day = TRIAL ? hourAt(S.hour) : dayAt(S.far); world.wet = D.wet;
+  const el = D.el * RAD, az = D.az * RAD; sunDir.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)); sun.shadow.intensity = D.shade ?? smooth(CLOUD[0], CLOUD[1], D.I);
+  sun.color.setRGB(...D.sun); sun.intensity = D.I * SUNLIT; sky.color.setRGB(...D.sky); sky.groundColor.setRGB(0.30 * D.sky[0], 0.20 * D.sky[1], 0.12 * D.sky[2]); sky.intensity = D.A * 2.5; { const k = LEAN * (0.45 + 0.55 * smooth(0.3, 2.5, D.I)); sky.position.set(sunDir.x * k, 1, sunDir.z * k); }
+  scene.fog.color.setRGB(...D.fog); scene.fog.density = D.d; const U = ground.U; U.uWet.value = D.wet; U.uRain.value = D.rain; U.uFog.value.setRGB(...D.fog); U.uSun.value.copy(sunDir); const u = ground.sky.material.uniforms; u.k.value.setRGB(...D.sky).multiplyScalar(D.A * 0.95); u.haze.value = D.haze; if (TRIAL) { const e = D.dusk; u.uDisc.value.setRGB(...D.disc); u.uGlow.value.setRGB(...D.sun).multiplyScalar(D.I * SUNLIT); u.uStars.value = D.stars; u.uDusk.value.set(Math.sin(e.az * RAD), 0, -Math.cos(e.az * RAD)); u.uRed.value.setRGB(...e.red); }
+  fx.light.value.setRGB(...D.sky).multiplyScalar(D.A * 0.85).add(new THREE.Color(...D.sun).multiplyScalar(D.I * 0.10)); renderer.toneMappingExposure = D.ev;
+  if (TRIAL && S.envL) { const k = 0.9 * shine(D) / S.envL; for (const q of [...shiny, ground.mat, ground.soil, ground.clod.material, ground.river.material]) q.envMapIntensity = k; }      // the reflections were taken at another hour: as bright as it is now
   if (Math.abs(pos.s - envS) > 110 && (now || truck.speed < 6)) capture();
 }
+const shine = (D) => D.A + 0.05 * D.I;
 function capture() {                                                          // what the paint, glass and puddles reflect: the forest round the truck, as it is here
-  envS = pos.s; const a = world.at(pos.s + 4, 0), hide = [model.root, nedModel.root, fx.puff.mesh, fx.clod.mesh, fx.rain, ...convoy.map((c) => c.root)], was = hide.map((o) => o.visible); hide.forEach((o) => { o.visible = false; });
+  envS = pos.s; S.envL = shine(S.day); const a = world.at(pos.s + 4, 0), hide = [model.root, nedModel.root, fx.puff.mesh, fx.clod.mesh, fx.rain, ...convoy.map((c) => c.root)], was = hide.map((o) => o.visible); hide.forEach((o) => { o.visible = false; });
   const y = world.height(a.x, a.z) + 1.7; const eye = V(a.x, y, a.z); ground.update(pos.s, 0, eye, 160); jungle.around(eye, pos.s, 160); const e = pmrem.fromScene(scene, 0.02, 0.3, 3000, { size: 128, position: eye }); hide.forEach((o, i) => { o.visible = was[i]; });
   for (const m of [...shiny, ground.mat, ground.river.material]) { m.envMap = e.texture; m.envMapIntensity = 0.9; m.needsUpdate = !envRT; } envRT?.dispose(); envRT = e;
 }
@@ -497,7 +502,7 @@ function hud(dt) {
   if ((S.sayT -= dt) < 0) $('say').classList.remove('on'); if ((S.briefT -= dt) < 0) $('brief').classList.remove('on');
   $('horizon').style.transform = `rotate(${-truck.rollDeg.toFixed(1)}deg)`; $('needleP').style.transform = `rotate(${truck.pitchDeg.toFixed(1)}deg)`; $('rpm').style.transform = `scaleX(${clamp(truck.rpm / truck.S.revs.dial, 0, 1).toFixed(3)})`;
   if ((hudT -= dt) > 0) return; hudT = 0.1; const T = truck, D = S.day, h = D.h, foots = S.mode === 'foot';
-  $('time').textContent = `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor(h % 1 * 60)).padStart(2, '0')}`; $('task').textContent = S.lesson ? 'Practice drive' : S.task ? `${S.task.stage.name}  ${mmss(S.task.t)}` : TRIAL ? 'Free roam' : `${Math.max(0, Math.round(ROUTE.finish - pos.s))} m to camp`;
+  $('time').textContent = `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor(h % 1 * 60)).padStart(2, '0')}`; if (TRIAL) showHour(); $('task').textContent = S.lesson ? 'Practice drive' : S.task ? `${S.task.stage.name}  ${mmss(S.task.t)}` : TRIAL ? 'Free roam' : `${Math.max(0, Math.round(ROUTE.finish - pos.s))} m to camp`;
   $('speed').textContent = Math.abs(T.speed * 3.6).toFixed(0); $('gear').textContent = T.stalled ? 'Stalled' : T.gear < 0 ? 'R' : T.gear || 'N'; $('range').textContent = T.low ? 'Low range' : 'High range'; $('crawl').textContent = S.lever ? `Crawl ${Math.round(S.lever * 100)} %` : 'Crawl'; for (const [id, on] of [['range', T.low], ['lock', T.dog], ['hand', T.input.hand], ['manual', !S.auto], ['crawl', S.lever]]) { const c = $(id).parentNode.classList; c.toggle('lit', !!on); c.toggle('now', !!S.lesson && LESSONS[S.lesson.i].lamp === id); } $('lock').parentNode.classList.toggle('wait', T.lock !== T.dog); $('range').parentNode.hidden = $('lock').parentNode.hidden = !!T.track; $('shot').parentNode.hidden = $('helpG').hidden = !T.gun; $('helpJ').hidden = $('footJ').hidden = !!T.track; $('tank').toggleAttribute('hidden', !T.track); $('truck').toggleAttribute('hidden', !!T.track); if (T.gun) { $('shot').textContent = gun.load > 0 ? 'Loading' : `${gun.left} round${gun.left === 1 ? '' : 's'}`; $('shot').parentNode.classList.toggle('lit', gun.load <= 0 && !gun.friend); } S.dogT = T.lock === T.dog ? 0 : (S.dogT || 0) + 0.1; if (S.dogT > 0.9 && !S.said.has(`dog${T.lock}`)) { S.said.add(`dog${T.lock}`); say(T.lock ? 'Lift off. The diff lock only goes in when no wheel is spinning.' : 'The diff lock is still wound up. Drive straight, or back up a little, and it lets go.', 6); } $('set').hidden = !S.lever; $('set').style.left = `${leverRpm(S.lever, T.S) / T.S.revs.dial * 100}%`; $('tilt').textContent = `${Math.abs(T.rollDeg).toFixed(0)}°`; $('clino').classList.toggle('warn', Math.abs(T.rollDeg) > 24); $('dash').classList.toggle('dim', foots); $('helpD').hidden = foots; $('helpF').hidden = !foots; $('lesson').classList.toggle('on', !!S.lesson);
   const L = T.lineSet; $('winch').classList.toggle('on', !!L); if (L) { $('pull').style.transform = `scaleX(${clamp(T.winch.tension / T.S.winch.pull, 0, 1).toFixed(2)})`; $('pull').className = T.winch.tension > T.S.winch.pull * 0.92 ? 'hot' : ''; $('line').textContent = `${(T.winch.tension * L.parts / 9810).toFixed(1)} t on ${L.parts > 1 ? 'a double' : 'a single'} line, ${T.lineLen().toFixed(0)} m out`; }
   // what can be done here
@@ -518,7 +523,7 @@ const noise = (name, a = 1, at = null, o = {}) => sound?.hit(name, a, { ...(at ?
 function listen(dt) {
   if (!sound) return; sound.run(S.mode !== 'pause' && !document.hidden); if (S.mode === 'pause') return;
   const T = truck, e = cam.matrixWorld.elements, l = Math.hypot(e[0], e[2]) || 1, D = S.day; Object.assign(ear, { x: cam.position.x, y: cam.position.y, z: cam.position.z, rx: e[0] / l, rz: e[2] / l, cab: S.mode === 'drive' && (S.cam === 1 || S.cam === 2), foot: S.mode === 'foot' }); if (T.track) ear.cab = 0;      // heads out of the hatches
-  const p = hear(T, world, ear, { rain: D.rain, gust: D.gust, hour: D.h, day: (1 - D.rain) * clamp(D.A, 0.4, 1) }, S.crank > 0 ? 1 : 0); if (S.mode === 'finish' || S.mode === 'end') { const k = lerp(0.55, 1, (SLOW() - 0.25) / 0.75); p.rpm *= k; p.v *= k; p.prop *= k; if (p.track) { p.track.l *= k; p.track.r *= k; } for (const w of p.w) { w.om *= k; w.vf *= k; w.slip *= k; } }      // slowed down, everything sounds deeper
+  const p = hear(T, world, ear, { rain: D.rain, gust: D.gust, hour: D.h, day: (1 - D.rain) * clamp(D.A * 1.6, 0.4, 1) }, S.crank > 0 ? 1 : 0); if (S.mode === 'finish' || S.mode === 'end') { const k = lerp(0.55, 1, (SLOW() - 0.25) / 0.75); p.rpm *= k; p.v *= k; p.prop *= k; if (p.track) { p.track.l *= k; p.track.r *= k; } for (const w of p.w) { w.om *= k; w.vf *= k; w.slip *= k; } }      // slowed down, everything sounds deeper
   sound.update(p);
   for (const [k, a, x, y, z] of T.hits) noise(k, a, T.point([x, y, z]), { x, y, z }); T.hits.length = 0; for (const [k, a, p] of loose.hits) noise(k, a, p); loose.hits.length = 0; for (const [x, z] of model.dents.shards()) noise('glass', 1, T.point([x, 1.4 - T.S.cg, z]));
   if (D.rain > 0.6 && (S.bolt = (S.bolt ?? 6) - dt) < 0) { S.bolt = 14 + 34 * Math.random(); noise('thunder', 0.2 + 0.8 * Math.random() ** 2, null, { g: 1, pan: Math.random() * 1.4 - 0.7 }); }
@@ -568,7 +573,7 @@ const SLOW = () => lerp(1, 0.25, smooth(0, 0.5, S.slow) * (1 - smooth(5, 6.5, S.
 function frame(dt) {
   const real = dt; if (S.mode === 'finish' || S.mode === 'end') { S.slow += dt; dt *= SLOW(); if (S.slow > 5 && S.mode === 'finish') end(); } else if (S.mode === 'pause' && S.back) dt = 0;      // paused, time stands still. The flicker checks set the mode by hand, without S.back: they need the wind
   const play = S.mode !== 'pause' && S.mode !== 'load'; if (play && S.mode !== 'menu') sim(dt); weather(dt); model.update(truck, world.wet); if (!S.saved) nedModel.update(ned, world.wet); else if (nedModel.at !== S.saved) { nedModel.update(ned, world.wet); }
-  const T = truck, night = S.lights || (S.day.A < 0.75 || S.day.rain > 0.5 ? 1 : 0); model.lights(night, T.input.brake > 0.05); const dirt = smooth(0.3, 0.9, T.mud); const [head, spots] = night ? model.lit() : [0, 0]; beam.intensity = (200 * head + (night > 1 ? 220 * spots : 0)) * (1 - 0.55 * dirt); beam.color.setRGB(1, lerp(0.81, 0.62, dirt), lerp(0.54, 0.30, dirt)); const bp = T.track ? T.on(0, 1.12, 2.2) : T.on(0, 0.95, 2.0), bt = T.on(0, 0.2, 16); beam.position.set(...bp); beam.target.position.set(...bt);
+  const T = truck, night = S.lights || (S.day.dark > 0.5 ? 1 : 0); model.lights(night, T.input.brake > 0.05); const dirt = smooth(0.3, 0.9, T.mud); const [head, spots] = night ? model.lit() : [0, 0]; beam.intensity = (200 * head + (night > 1 ? 220 * spots : 0)) * (1 - 0.55 * dirt) * (TRIAL ? lerp(1, 3.2, smooth(0.30, 0.11, S.day.A)) : 1); beam.color.setRGB(1, lerp(0.81, 0.62, dirt), lerp(0.54, 0.30, dirt)); const bp = T.track ? T.on(0, 1.12, 2.2) : T.on(0, 0.95, 2.0), bt = T.on(0, 0.2, 16); beam.position.set(...bp); beam.target.position.set(...bt);
   camera(real); aim(); world.locate(cam.position.x, cam.position.z, camP); const cs = camP.far ? pos.s : camP.s; ground.U.uTruck.value[0].set(T.p[0], T.p[2], T.R[2], T.R[8]); ground.U.uTruck.value[1].set(ned.p[0], ned.p[2], ned.R[2], ned.R[8]); const sight = 1.8 / S.day.d; ground.update(cs, dt, cam.position, sight); ground.strew(cam.position, cs, T); jungle.update(cam, cs, dt, S.day.gust, T.p, shade(), sight);      // sight: past it, the haze leaves 4 parts in 100
   for (const c of convoy) { const p = c.t.p, q = c.root.position; if (p[0] !== q.x || p[1] !== q.y || p[2] !== q.z) { c.t.moved = true; c.update(c.t, 0.4); } }      // somebody ran into it
   for (const c of convoy) c.root.visible = Math.abs(c.s - cs) < 130; nedModel.root.visible = nedModel.root.position.distanceTo(cam.position) < 130; for (const c of [model, ...convoy, nedModel]) c.near.visible = c.root.position.distanceToSquared(cam.position) < 1600;      // forty metres off, a shock absorber is one pixel wide
@@ -585,6 +590,12 @@ function pause() { if (S.mode === 'pause') return resume(); if (S.mode !== 'driv
 function resume() { if (S.mode !== 'pause') return; S.mode = S.back; S.back = null; if (S.orbit) S.snap = 1; S.orbit = null; $('pause').classList.remove('aside'); show(null); $('view').focus(); }
 function menu() { S.mode = 'menu'; S.back = null; S.practice = false; reset(0); $('best').textContent = !TRIAL && S.best ? `Your best day: ${S.best} of 800` : ''; const done = TRIAL || S.best || store('ct-learned'); $('go').classList.toggle('main', !!done); $('learn').classList.toggle('main', !done); show('menu'); }      // new here: the practice drive first
 function begin(i) { show(null); $('view').focus(); reset(i); S.mode = 'drive'; S.back = null; S.snap = 1; if (!sound) startSound(); if (S.who === 'deck' && !S.told) { S.told = 1; say('R2 drives, L2 brakes, the left stick steers. Everything else: tap it on the screen.', 9); } else if (TRIAL && !S.told) { S.told = 1; say('Hill climbs straight on, the circuit to the right. [P] shows the map.', 8); } }
+/** The time of day in the free roam: it runs by itself, or stands where one of the two sliders was put, the small one under the clock or the one in the pause menu. */
+const HOURS = [$('hour'), $('hour2')], FLOWS = [$('flow'), $('flow2')], showHour = () => { for (const q of HOURS) if (S.grab !== q) q.value = S.hour; $('clock2').textContent = clockOf(S.hour); FLOWS[0].textContent = S.flow ? 'Hold' : 'Run'; FLOWS[1].textContent = S.flow ? 'Hold it there' : 'Let it run'; };
+{ const h = parseFloat(store('ct-hour')); S.hour = h >= 0 && h <= 24 ? h : 7; }      // the first time: early in the morning, with long shadows and mist
+ S.flow = store('ct-flow') !== '0'; if (TRIAL) {
+  for (const q of HOURS) { q.oninput = () => { S.grab = q; S.hour = q.value % 24; S.still = 0; showHour(); }; q.onchange = () => { S.grab = null; S.hour = q.value % 24; S.still = 0; store('ct-hour', S.hour.toFixed(2)); if (q === HOURS[0]) $('view').focus(); }; }
+  for (const b of FLOWS) b.onclick = () => { S.flow = !S.flow; store('ct-flow', S.flow ? '1' : '0'); store('ct-hour', S.hour.toFixed(2)); S.still = 0; showHour(); if (b === FLOWS[0]) $('view').focus(); }; $('dayhud').hidden = $('daybar').hidden = false; showHour(); }
 const vol = $('vol'), level = () => sound?.level(S.mute ? 0 : vol.value ** 2); vol.value = store('ct-vol') ?? 1; vol.oninput = () => { S.mute = false; level(); store('ct-vol', vol.value); }; $('hud').classList.toggle('bare', !!store('ct-bare'));
 async function startSound() { try { sound = new Sound(); await sound.start(await tapes.catch((e) => { console.warn(e.message, 'so the engine is silent'); return null; })); level(); } catch (e) { console.error(e); sound = null; say('The sound could not start. The game runs without it.', 5); } }
 /** L1 and R1 of a pad wind the cable. While none is out, they are free for something else. */
