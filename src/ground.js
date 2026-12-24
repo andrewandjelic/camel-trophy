@@ -191,7 +191,7 @@ export class Ground {
           #endif
           float d = vA.y - h.x, rim = smoothstep(-.045, 0., d); gP = smoothstep(0., .005+min(fwidth(d), .02), d); c *= 1.-.55*rim*(1.-gP); ro = mix(ro, .36, rim);
           if (gP > .01) { vec2 w = (vec2(gn(vW.xz*5.+uT*.3), gn(vW.xz*5.+20.-uT*.25))-.5)*.035; if (uRain > .02 && vViewPosition.z < 18.) w += rings(vW.xz*1.3, uT, uRain)*.5*(1.-smoothstep(7.,18.,vViewPosition.z)); c = mix(c, mix(c, vec3(.062,.032,.019), 1.-exp(-max(d,0.)*60.)), gP); sl = mix(sl, w, gP); N = normalize(mix(N, vec3(0.,1.,0.), gP)); ro = mix(ro, .05, gP); }
-          c *= 1.-.66*vA.w; gA *= (1.-.45*clamp(vD.z,0.,1.)*(1.-gP))*(1.-.4*vA.w); ro = mix(ro, .3, vA.w*.7);
+          c *= 1.-.66*vA.w; gA *= mix(1., (1.-.45*clamp(vD.z,0.,1.)*(1.-gP))*(1.-.4*vA.w), road); ro = mix(ro, .3, vA.w*.7);
         }
         #endif
         if (road < .99) {                                                     // cut banks of bare clay, leaves where they can lie
@@ -286,7 +286,7 @@ export class Ground {
     for (const c of w.dirty) for (let r = Math.max(0, c * CHUNK - 1); r <= Math.min(w.ns - 1, (c + 1) * CHUNK); r++) { let j = 0; const i = r + EXT; while (j < ND && H[2 * (i * ND + j)] === w.h[r * ND + j]) j++; if (j === ND) continue; this.row(i); if (!this.whole) for (const t of [tH, tS]) { t.value.addUpdateRange(i * ND * 4, ND * 4); t.value.needsUpdate = true; } } w.dirty.clear();      // three.js counts in fours, whatever the texture holds
     if (!this.whole) for (const i of this.marks) { tP.value.addUpdateRange(i * 8 + 4, 4); tP.value.needsUpdate = true; } this.marks.clear();
     // which squares to draw, and how fine: by their distance from the camera, whichever way it looks
-    w.locate(eye.x, eye.z, Q); const d = Q.far ? 0 : Q.d, up = Math.max(0.3, eye.y - w.height(eye.x, eye.z)), c = this.cam, F = c && c.position === eye, A = this.at.array, P = this.P; this.U.uEye.value.set(s, d, up); if (F) VIEW.setFromProjectionMatrix(MAT.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); let n = 0; far = Math.min(170, far + 12);
+    w.locate(eye.x, eye.z, Q); const d = Q.far ? 0 : Q.d, up = Math.max(0.3, eye.y - w.height(eye.x, eye.z)), c = this.cam, F = c && c.position === eye, A = this.at.array, P = this.P; this.U.uEye.value.set(s, d, up); if (F) VIEW.setFromProjectionMatrix(MAT.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); let n = 0; far = Math.min(TRIAL ? 300 : 170, far + 12);
     const put = (l, i, j) => {
       const q = 2 ** (l - 2), z = 16 * q, a = z / 2 * DS, b = z / 2 * DD; if (j >= ND - 1 || j + z <= 0 || i >= this.rows - 1 || i + z <= 0) return; const ms = (i + z / 2 - EXT) * DS, md = (j + z / 2 - MID) * DD, e = Math.hypot(Math.max(0, Math.abs(ms - s) - a), Math.max(0, Math.abs(md - d) - b), up); if (e > far) return;
       if (F) { const r = clamp(Math.round(i + z / 2), 0, this.rows - 1); BALL.center.set(P[r * 8] + P[r * 8 + 3] * md, H[2 * (r * ND + clamp(Math.round(j + z / 2), 0, ND - 1))], P[r * 8 + 1] - P[r * 8 + 2] * md); BALL.radius = Math.hypot(a, b) + 0.3 + z * 0.06; if (!VIEW.intersectsSphere(BALL)) return; }

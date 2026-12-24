@@ -52,7 +52,7 @@ function sample(a) { const o = []; for (let i = 0; i < a.length; i += 7) o.push(
 
 /** Single drops: each runs downhill, takes soil along while it is fast and drops it where it slows. They cut the fine rills and leave fans of mud at the foot of a slope. */
 function drops(count, seed, cut, where) {
-  const R = rng(seed), BR = [], r = 2; for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) { const l = Math.hypot(a, b); if (l < r) BR.push([a * ND + b, 1 - l / r]); } const sum = BR.reduce((q, [, w]) => q + w, 0); for (const q of BR) q[1] /= sum;
+  const R = rng(seed), BR = [], r = 2, was = h.slice(); for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) { const l = Math.hypot(a, b); if (l < r) BR.push([a * ND + b, 1 - l / r]); } const sum = BR.reduce((q, [, w]) => q + w, 0); for (const q of BR) q[1] /= sum;
   for (let n = 0; n < count; n++) {
     let x = 3 + R() * (NS - 7), y = 3 + R() * (ND - 7), dx = 0, dy = 0, v = 1, w = 1, mud = 0; if (where && !where(x * C, D0 + y * C, R)) continue;
     for (let t = 0; t < 72; t++) {
@@ -64,6 +64,7 @@ function drops(count, seed, cut, where) {
       v = Math.sqrt(Math.max(0, v * v - dh * 5)); w *= 0.975; x = nx; y = ny; if (w < 0.1) break;
     }
   }
+  for (let k = 0; k < N; k++) h[k] = clamp(h[k], was[k] - 0.9, was[k] + 0.9);      // at the edge of the yard the drops once ran away and dug a shaft of 700 m
 }
 drops(260000, 11, 0.24); river(); log('the fine rills');
 
@@ -111,5 +112,5 @@ const bare = new Uint8Array(N), wet = new Uint8Array(N); each((k, s, d, i, j) =>
   const way = 1 - smooth(0.2, 2.6, near[k] + 1.5 * n), steep = smooth(0.36, 0.72, slope + 0.16 * n), rill = smooth(1.05, 2.1, run + 0.45 * n) * smooth(0.05, 0.16, slope), patch = smooth(0.30, 0.52, n + 0.12 * noise(s / 31, d / 31)), shore = 1 - smooth(4, 8.5, Math.abs(s - creek(d)) + 2 * n), yard = 1 - smooth(0.7, 1.15, Math.hypot((s - PADDOCK.s) / PADDOCK.a, (d - PADDOCK.d) / PADDOCK.b) + 0.3 * n);
   bare[k] = 255 * clamp(Math.max(way, steep, rill, 0.85 * patch, shore, yard), 0, 1); wet[k] = 255 * clamp(Math.max(0.9 * smooth(1.5, 3.1, run) * (1 - smooth(0.25, 0.6, slope)), smooth(0.02, 0.22, W[k] - h[k]), 1 - smooth(3.5, 7, Math.abs(s - creek(d)))), 0, 1);
 });
-const H = new Uint16Array(N); for (let k = 0; k < N; k++) H[k] = clamp(Math.round((h[k] + 20) * 200), 0, 65535); fs.writeFileSync(new URL('../assets/yard.bin', import.meta.url), Buffer.concat([Buffer.from(new Uint32Array([mark(), NS, ND, 0]).buffer), Buffer.from(H.buffer), Buffer.from(bare.buffer), Buffer.from(wet.buffer)])); log('written', ((16 + 4 * N) / 1e6).toFixed(1), 'MB');
+const H = new Uint16Array(N); for (let k = 0; k < N; k++) H[k] = clamp(Math.round((h[k] + 20) * 200), 0, 65535); fs.writeFileSync(new URL('../assets/yard.bin', import.meta.url), Buffer.concat([Buffer.from(new Uint32Array([mark(), NS, ND, 0]).buffer), Buffer.from(H.buffer), Buffer.from(bare.buffer), Buffer.from(wet.buffer)])); { let a = 1e9, b = 0; each((k, s, d) => { if (h[k] < a) { a = h[k]; b = [s, d]; } }); log('lowest place', a.toFixed(1), 'm at', b.map((v) => v.toFixed(0)).join(' ')); if (a < -5) console.error('There is a hole in the yard.'); } log('written', ((16 + 4 * N) / 1e6).toFixed(1), 'MB');
 if (process.argv[2]) for (const [n, a] of Object.entries({ h, bare: Float32Array.from(bare), wet: Float32Array.from(wet), near })) fs.writeFileSync(`${process.argv[2]}/yard-${n}.f32`, Buffer.from(a.buffer)); void CUT; void SPAN;

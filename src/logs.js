@@ -8,7 +8,7 @@ function trunk({ a, u, r, L }, seed, tint, taper = 0.05) {
   const lump = (t, k) => 1 + 0.055 * noise(t * 1.4 + seed * 9, Math.cos(k) * 1.6 + 5) * Math.sin(k + seed) + 0.035 * noise(t * 4 + seed, k * 1.3) + taper * (0.5 - t / L);
   for (let i = 0; i <= n; i++) for (let j = 0; j <= M; j++) {
     const t = i / n * L, k = (j % M) / M * Math.PI * 2, c = Math.cos(k), s = Math.sin(k), R = r * lump(t, k), sag = 0.03 * r / 0.2 * Math.sin(t / L * 5 + seed * 3), x = a[0] + u[0] * t + p.x * (c * R + sag) + q.x * s * R, y = a[1] + u[1] * t + q.y * s * R, z = a[2] + u[2] * t + p.z * (c * R + sag) + q.z * s * R;
-    P.push(x, y, z); N.push(p.x * c + q.x * s, q.y * s, p.z * c + q.z * s); T.push(j / M, t / 1.7 + seed); C.push(...tint(x, y, z, t, s)); if (i < n && j < M) { const v = i * (M + 1) + j; I.push(v, v + 1, v + M + 1, v + 1, v + M + 2, v + M + 1); }
+    P.push(x, y, z); N.push(p.x * c + q.x * s, q.y * s, p.z * c + q.z * s); T.push(j / M, t / 1.7 + seed); C.push(...tint(x, y, z, t, s)); if (i < n && j < M) { const v = i * (M + 1) + j; I.push(v, v + M + 1, v + 1, v + 1, v + M + 1, v + M + 2); }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I);
   // the sawn ends

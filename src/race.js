@@ -105,6 +105,7 @@ export class Race {
     const T = this.truck, o = this.at; if (this.S.mode !== 'drive' || T.puts !== this.puts) { this.quit(); this.puts = T.puts; this.fresh = true; if (this.S.mode !== 'drive') return; }      // getting out, being set down by the crew and starting again end the lap
     const u = o.u, was = o.along; this.find(o); [this.now, this.was] = [this.was, this.now]; look(T, this.O, this.now, this.was); if (this.fresh) { this.fresh = false; return; }
     const over = was < 0 && o.along >= 0 && o.along - was < 5 && o.off < OFF && o.nose > 0.3, late = over ? dt * o.along / (o.along - was) : 0; if (this.lap) { this.lap.t += dt; this.record(dt); this.follow(this.lap, o, u, dt); }
+    if (was >= 0 && o.along < 0 && was - o.along < 5 && o.off < OFF && o.nose < -0.3 && !this.S.said.has('wrong')) { this.S.said.add('wrong'); this.say('Wrong way round. The clock only runs the other way.', 4); }
     if (over) { const lap = this.lap; if (lap && !lap.void && lap.next === this.posts.length) this.finish(lap, lap.t - late); this.lap = { t: late, run: o.along, far: 0, next: 0, away: 0, splits: [], rec: new Int16Array(4096), n: 0, best: this.best() }; this.record(dt); }      // late: how long ago in this step she crossed the line
   }
   /** Writes down where she is, on the beat: between two steps it is worked out where she was. */

@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
-import { clamp, lerp, smooth, noise, rng, ROUTE, TRIAL, ND, DD, across } from './world.js'; import { TREES, edge } from './yard.js'; import { CLOUD, SUNLIT } from './ground.js'; import { Timber, clump } from './timber.js';
+import { clamp, lerp, smooth, noise, rng, ROUTE, TRIAL, ND, DD, across } from './world.js'; import { TREES, edge, creek } from './yard.js'; import { CLOUD, SUNLIT } from './ground.js'; import { Timber, clump } from './timber.js';
 
 const NEAR = 26, ATLAS = 4096;
 // name, node letters, how much bigger than the potted specimen it grows here
@@ -217,6 +217,8 @@ export class Jungle {
         const t = { x, y, z, s: s0, d, h: 22 + R3() * 16, r: 0.24 + R3() * 0.4, row: i, lean: (R3() - 0.5) * 0.09, yaw: R3() * 6.28, but: k % 3 === 0 }; this.trees.push(t); this.crowns(row, t, 12, 4.8, R3); w.trunks.push({ x, z, r: t.r * 1.15, s: s0 + u, d, tree: t, deep: Math.abs(d) > 14 });
       } } }
     // the bog, the climb and the river must always have something to winch from; in the river itself nothing stands. (The spare R() keep the row of random numbers in step: every tree stays where it was.)
+    if (TRIAL) { const R4 = rng(88); for (const e of [1, -1]) for (let k = 0; k < 64; k++) {      // where the creek comes out of the forest and goes back into it one would look straight through the gap at the bare hills
+      const tall = k > 45, d = e * (tall ? 100 + 16 * R4() : 84 + 30 * R4()), s = creek(d) + (tall ? (k - 54.5) * 3.2 + R4() * 3 : (R4() - 0.5) * 36), p = w.at(s, d), y = w.height(p.x, p.z), row = this.rows[clamp(Math.floor(s / 10), 0, n - 1)]; if (k < 30 || tall) { row.cards.push([p.x, y - 0.6, p.z, ((tall ? 13 : 5) + R4() * 6) / 6.4, this.thicket[k % 6], 1, 0, 0, R4()]); continue; } const t = { x: p.x, y, z: p.z, s, d, h: 18 + R4() * 14, r: 0.2 + R4() * 0.3, row: Math.floor(s / 10), lean: (R4() - 0.5) * 0.09, yaw: R4() * 6.28, but: k % 2 === 0 }; this.trees.push(t); this.crowns(row, t, 12, 4.8, R4); } }
     if (TRIAL) { const R2 = rng(400); for (const [s, d] of TREES) { const p = w.at(s, d), t = { x: p.x, y: w.height(p.x, p.z), z: p.z, s, d, h: 20 + R2() * 12, r: 0.28 + R2() * 0.14, row: Math.floor(s / 10), lean: (R2() - 0.5) * 0.08, yaw: R2() * 6, but: true }; this.crowns(this.rows[t.row], t, 12, 4.2, R2); this.trees.push(t); w.trunks.push({ x: p.x, z: p.z, r: 0.42, s, d, tree: t }); } return; }      // what they left standing when they cleared it
     for (const [a, b] of [[356, 428], [1100, 1216], [908, 926], [560, 570], [1015, 1030], [700, 800], [160, 300]]) for (let s = a; s <= b; s += 11) for (const sd of [1, -1]) if (!w.trunks.some((t) => Math.abs(t.s - s) < 7 && Math.sign(t.d) === sd && Math.abs(t.d) < 8 && t.r > 0.2)) {
       const i = clamp(Math.floor(s / 10), 0, n - 1), d = sd * (4.6 + R() * 1.6), p = w.at(s, d), dry = this.river(s, d) > 14, t = { x: p.x, y: w.height(p.x, p.z), z: p.z, s, d, h: 26 + R() * 10, r: 0.32 + R() * 0.12, row: i, lean: (R() - 0.5) * 0.05, yaw: R() * 6, but: true }; this.crowns(dry ? this.rows[i] : { cards: [] }, t, 12, 4.5, R); for (let k = 0; k < 12; k++) R(); if (dry) { this.trees.push(t); w.trunks.push({ x: p.x, z: p.z, r: 0.42, s, d, tree: t }); } }

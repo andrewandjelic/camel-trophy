@@ -304,7 +304,9 @@ export class World {
     m.top = []; m.mud = []; m.y = [-0.7, 0.7].map((a, i) => {
       const x = m.x + m.fx * a, z = m.z + m.fz * a, q = this.locate(x, z, {}), out = q.far || Math.abs(q.d) > HALF - 0.4, deck = out ? -1e9 : this.deck(q.s, q.d), h = m.top[i] = Math.max(this.height(x, z), deck) + 0.045, mud = m.mud[i] = deck > -1e8 ? 0 : out ? 0.05 : this.bil(this.soft, q.s, q.d); let y = this.pool && !out ? Math.max(h, this.bil(this.pool, q.s, q.d) + 0.02 * this.wet + 0.05) : h;
       for (const W of wheels) if (Math.hypot(W.c[0] - x, W.c[2] - z) < 0.6) y = Math.min(y, W.c[1] - R + 0.05); return Math.max(y, h - mud - 0.03);
-    }); return m;
+    });
+    if (this.beams.length) { let up = 0; for (let a = -0.75; a <= 0.76; a += 0.15) { const x = m.x + m.fx * a, z = m.z + m.fz * a; for (const B of this.beamsAt(x, z)) if (!B.air) { const dx = x - B.a[0], dz = z - B.a[2], k = B.u[0] ** 2 + B.u[2] ** 2, t = (dx * B.u[0] + dz * B.u[2]) / k, e = (dx * B.u[2] - dz * B.u[0]) / Math.sqrt(k); if (t > 0 && t < B.L && Math.abs(e) < B.r) up = Math.max(up, B.a[1] + B.u[1] * t + Math.sqrt(B.r * B.r - e * e) + 0.03 - lerp(m.y[0], m.y[1], a / 1.4 + 0.5)); } } if (up > 0) for (const i of [0, 1]) { m.y[i] += up; m.top[i] += up; m.mud[i] = 0; } }      // over a log it lies on the log
+    return m;
   }
   /** The end of a ladder that a tyre of radius R at x, z has under it, though its hub is not over the ladder yet. e: how far the hub is short of it, h: how low the tyre would sit on it. */
   rung(x, z, R, o) {

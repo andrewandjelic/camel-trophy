@@ -169,7 +169,7 @@ function hookTree(t, double) {
 function actions() {
   const a = [], T = truck, busy = S.job?.uses, L = T.track ? body(T, 0, 1.2, -2.95) : body(T, -1.35, 1.2, -1), nose = body(T, 0, 0.7, NOSE + 0.35), c = S.carry;
   if (!c) {
-    for (const e of [1, -1]) { const p = body(T, e * (T.S.exit[0] - 0.05), 1, T.S.exit[1]); if (near(p[0], p[2], 1.15)) a.push(['E', 'Get in', getIn]); }
+    for (const e of [1, -1]) { const p = body(T, e * (T.S.exit[0] - 0.05), 1, T.S.exit[1]); if (near(p[0], p[2], 1.15) && Math.abs(p[1] - 1 - foot.y) < 1.8) a.push(['E', 'Get in', getIn]); }
     if (near(nose[0], nose[2], 1.1) && !T.lineSet && busy !== 'hook') a.push(['E', 'Take the winch hook', () => { S.carry = 'hook'; noise('clank', 0.5); }]);
     if (T.lineSet && busy !== 'hook') { const p = T.anchor(); if (near(p[0], p[2], 2.0) || near(nose[0], nose[2], 1.1)) a.push(['E', 'Unhook the cable', () => { if (slack()) unhook(); }]); }
     if (busy !== 'ladders') world.items.forEach((q, i) => { if (near(q.x, q.z, 1.05)) a.push(['E', 'Pick up the sand ladder', () => { world.items.splice(i, 1); fx.ladders(); S.carry = 'ladder'; noise('ladder', 0.5); }]); });
@@ -207,7 +207,7 @@ const strayed = (j) => Math.hypot(truck.p[0] - j.at[0], truck.p[2] - j.at[1]) > 
 /** A door of the truck, 1 = the driver's: the latch, then the slam. A tank has a hatch. */
 const slam = (side) => { if (truck.track) return noise('hatch', 0.8, body(truck, 0.40, 1.4, 0.7)); const at = body(truck, side * 0.85, 1.1, 0.1); noise('latch', 0.7, at); setTimeout(() => noise('door', 0.8, at), 650); };
 function getIn() { S.mode = 'drive'; camYaw.v = heading(); look.x = look.y = 0; truck.input.hand = S.held = 1; slam(1); }
-function getOut() { if (Math.abs(truck.speed) > 0.4) return say('Stop first.', 2); const p = body(truck, truck.S.exit[0], 1, truck.S.exit[1]); S.mode = 'foot'; S.wind.run = 0; foot.x = p[0]; foot.z = p[2]; foot.y = world.height(p[0], p[2]); foot.yaw = heading(); foot.pitch = -0.08; truck.input.throttle = truck.input.brake = 0; truck.input.hand = 1; slam(1); }
+function getOut() { if (Math.abs(truck.speed) > 0.4) return say('Stop first.', 2); if (over(0)) return say('Nothing to step on to out there. Get her off the logs first.', 4); const p = body(truck, truck.S.exit[0], 1, truck.S.exit[1]); S.mode = 'foot'; S.wind.run = 0; foot.x = p[0]; foot.z = p[2]; foot.y = world.height(p[0], p[2]); foot.yaw = heading(); foot.pitch = -0.08; truck.input.throttle = truck.input.brake = 0; truck.input.hand = 1; slam(1); }
 /** The co-driver's choice of tree: ahead, close to the line you want to go, and stout. Not the one that has just failed to move her, nor one with another right beside it: he has to get round it, nor one she would be pulled to through another tree: she would go over on it.
     Ahead is where the trail goes, unless she points somewhere else altogether: a cable to one side leaves her nose askew. If there is none, one to the side has to do. */
 const inWay = (t) => { const x = truck.p[0], z = truck.p[2], dx = t.x - x, dz = t.z - z, L = Math.hypot(dx, dz); return world.trunks.some((q) => { const a = q === t ? 0 : ((q.x - x) * dx + (q.z - z) * dz) / L; return a > 1 && a < L - 3 && Math.abs((q.x - x) * dz - (q.z - z) * dx) / L < q.r + 1.2; }); };
@@ -267,14 +267,14 @@ const AGAIN = { bog: [336, ROUTE.bog[0], ROUTE.bog[1], 360], bridge: [572, ROUTE
 const enough = () => (!S.lesson && S.again && S.tries[S.again] > 1 && !(S.again in S.score) && Math.abs(pos.s - AGAIN[S.again][0]) < 8 ? S.again : null);
 /** The convoy's support truck puts you back on the track, for a price. Whoever has failed the bog, the bridge or the river is set down in front of it and tries again (she used to be put down behind it). */
 function recover() {
-  const lies = (s) => (TRIAL ? null : Object.keys(AGAIN).find((id) => s > AGAIN[id][1] && s < AGAIN[id][2] && !(id in S.score))), soon = lies(pos.s + truck.speed * 0.55), over = !soon && enough();
+  const lap = race?.lap; const lies = (s) => (TRIAL ? null : Object.keys(AGAIN).find((id) => s > AGAIN[id][1] && s < AGAIN[id][2] && !(id in S.score))), soon = lies(pos.s + truck.speed * 0.55), over = !soon && enough();
   cut(() => {
     const failed = lies(pos.s); tidy(); if (S.lesson) S.lesson.saved = true; if (S.task) S.task.pen += over ? 1e3 : 30; else S.penalty += 10; let s = clamp(pos.s, TRIAL ? 30 : 4, Math.min(ROUTE.finish - 8, world.len - 30));      // she may have rolled on until the picture was black
     if (!TRIAL) for (const [, a, b] of Object.values(AGAIN)) if (s > a && s < b) s = b + 3;      // rolled back into one that is behind her
     if (over) { s = AGAIN[over][2] + 3; S.again = null; } else if (failed) { const [at, , , hint] = AGAIN[failed]; s = at; S.again = failed; S.tries[failed] = (S.tries[failed] || 0) + 1; S.said.delete(failed); S.said.delete(hint); if (S.tries[failed] > 1 && !S.lesson) say('Try again. Or hold [R] right here, and the crew takes you across. That leaves you 10 points for it.', 10); }
     if (astray() && nedOff() < 30) layNed(); { const a = world.at(s, 0); if (!S.saved && Math.hypot(a.x - ned.p[0], a.z - ned.p[2]) < 8) s = nedAt() - 14; }
-    Object.assign(truck, { stalled: false, gear: 0, shiftT: 0, steer: 0, swamp: 0, wetIn: 0 }); truck.rpm = 760; if (TRIAL) { const q = S.trace.findLast((q) => Math.hypot(q.s - pos.s, q.d - pos.d) > 9) || home(world, pos.s, pos.d); truck.place(q.s, q.d, q.yaw); } else truck.place(s, 0); settle(truck, 150); S.held = 1; camYaw.v = heading();
-  }, soon ? 'The support crew pulls you out. Try it again.' : over ? 'The support crew takes you across.' : TRIAL ? 'The support crew takes you back to where you came from.' : 'The support crew sets you back on the track.', 'drive');
+    Object.assign(truck, { stalled: false, gear: 0, shiftT: 0, steer: 0, swamp: 0, wetIn: 0 }); truck.rpm = 760; if (TRIAL) { const i = S.trace.findLastIndex((q) => Math.hypot(q.s - pos.s, q.d - pos.d) > 9), q = S.trace[i] || home(world, pos.s, pos.d); S.trace.length = i + 1; truck.place(q.s, q.d, q.yaw); }      // and if that was no good either, the next time further back else truck.place(s, 0); settle(truck, 150); S.held = 1; camYaw.v = heading();
+  }, soon ? 'The support crew pulls you out. Try it again.' : over ? 'The support crew takes you across.' : TRIAL ? `The support crew takes you back to where you came from.${lap ? ' That ends the lap: the clock starts again at the line.' : ''}` : 'The support crew sets you back on the track.', 'drive');
 }
 
 // ---------- driving ----------
@@ -314,11 +314,11 @@ function drive(dt) {
   // load: what holds her back, up a hill or in the mud: the push she has, less what makes her faster. Uphill the next gear has to be able to hold that, at the speed that is left after the change, or she would only change back again. And if this one cannot hold it any more, he takes the one below, in low range the first as well
   const M = T.S.mass + 2 * T.S.axleMass, a = clamp((T.speed - (S.v0 ?? T.speed)) / Math.max(dt, 1e-3), -12, 12); S.load = (S.load || 0) + (F - M * a - (S.load || 0)) * (1 - Math.exp(-dt / 0.4)); S.v0 = T.speed; S.since = (S.since ?? 9) + dt;
   if (S.auto && T.gear > 0) {
-    const more = T.gear < high.length, pulls = !loose || (more && Math.abs(T.speed) / rim * high[T.gear] * q * 9.55 > (R.pulls?.[+(T.gear > first)] || R.down * 1.2) && (S.bang > (T.gear === first ? 0.55 : 0.2))), holds = more && T.push(T.gear + 1, Math.max(0, Math.abs(T.speed) - (T.S.hot ? 0 : Math.max(0, S.load) / M * T.S.change))) > 1.12 * S.load;
+    const more = T.gear < high.length, pulls = !loose || (more && Math.abs(T.speed) / rim * high[T.gear] * q * 9.55 > (R.pulls?.[+(T.gear > first)] || R.down * 1.2) && (S.bang > (T.gear === first ? 0.55 : 0.2))), holds = more && T.push(T.gear + 1, Math.max(0, Math.abs(T.speed) - (T.S.hot ? 0 : Math.max(0, S.load) / M * T.S.change))) * clamp(I.throttle ** 0.85, 0.3, 1) > 1.12 * S.load;
     S.weak = T.gear > 1 && I.throttle > 0.6 && r < (R.tired || 0) && !S.lever && S.load > T.push(T.gear) * 0.97 ? (S.weak || 0) + dt : 0; const tired = S.weak > (T.S.hot ? 0 : 0.3);
     if (r > lerp(R.easy, R.up, I.throttle) && more && I.throttle > (S.lever ? 0.99 : 0.2) && pulls && holds) { S.lever = 0; S.since = 0; T.shift(T.gear + 1); }
     else if (((r < lug && !(S.since < 1.5 && T.speed > 3 && I.brake < 0.1)) && T.gear > first || tired) && !loose) {      // since: she has only just changed up, and is still picking up speed
-      let g = T.gear - 1; if (I.brake > 0.2) while (g > first && r * high[g - 1] / high[T.gear - 1] < R.lug) g--; if (tired) while (g > 1 && T.push(g) < 1.15 * S.load) g--; S.weak = 0; T.shift(g); }
+      let g = T.gear - 1; if (I.brake > 0.2) while (g > first && r * high[g - 1] / high[T.gear - 1] < R.lug) g--; if (tired) while (g > 1 && T.push(g) < 1.15 * S.load && Math.abs(T.speed) / rim * high[g - 2] * q * 9.55 < R.up) g--; S.weak = 0; T.shift(g); }
     else if (r < R.low && T.gear === 2 && I.throttle > 0.8 && T.low && T.speed < 0.6 && T.lineSet) T.shift(1);
   }
 }
@@ -387,7 +387,7 @@ function camera(dt) {
     const v = viewOf(truck.S)[S.cam === 1 ? 'bonnet' : 'cab']; if (truck.gun && S.cam === 2) { [v[0], v[1], v[2]] = model.spun(v); } const o = truck.point(v); cam.position.set(o[0], o[1], o[2]); if (look.t > 3 && Math.abs(truck.speed) > 1) { look.x *= 1 - dt * 1.5; look.y *= 1 - dt * 1.5; }
     cam.quaternion.set(...truck.q).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(look.y - (S.cam === 1 ? 0.06 : 0.05), look.x + Math.PI, 0, 'YXZ'))); fov = S.cam === 1 ? 62 : 68;
   } else if (S.cam === 3) {
-    if (TRIAL && (!S.lens || Math.hypot(S.lens.s - pos.s, S.lens.d - pos.d) > 24)) S.lens = lens(world, pos.s, pos.d, Math.sin(heading() - world.at(pos.s, 0).yaw + Math.PI / 2), Math.sin(heading() - world.at(pos.s, 0).yaw)) || S.lens || { s: pos.s + 8, d: pos.d + 5, up: 2 };
+    if (TRIAL && (!S.lens || Math.hypot(S.lens.s - pos.s, S.lens.d - pos.d) > 24)) S.lens = lens(world, pos.s, pos.d, Math.sin(heading() - world.at(pos.s, 0).yaw + Math.PI / 2), Math.sin(heading() - world.at(pos.s, 0).yaw)) || { s: pos.s + 8, d: pos.d + 5, up: 2 };
     const k = Math.round((pos.s + 6) / 26), q = TRIAL ? S.lens : { s: k * 26 + 3, d: k % 2 ? 4.4 : -4.1, up: k % 3 ? 0.75 : 2.3 }, a = world.at(q.s, q.d), g = Math.max(y(a.x, a.z), world.waterY(a.x, a.z)); cam.position.set(a.x, g + q.up, a.z); const D = cam.position.distanceTo(p); cam.lookAt(p.clone().add(V(0, 0.15, 0))); fov = clamp(2 * Math.atan(3.0 / D) / RAD, 17, 62);
   } else {
     const h = heading(), e = ((h - camYaw.v + Math.PI * 5) % (Math.PI * 2)) - Math.PI; if (look.t > 2.5 && Math.abs(truck.speed) > 0.8) { look.x *= 1 - Math.min(1, dt * 1.6); look.y *= 1 - Math.min(1, dt * 1.6); } camYaw.v += e * (1 - Math.exp(-dt * 2.4));
@@ -583,7 +583,7 @@ function show(id) { if (id) document.exitPointerLock?.(); for (const n of ['menu
 function pause() { if (S.mode === 'pause') return resume(); if (S.mode !== 'drive' && S.mode !== 'foot') return; S.back = S.mode; S.mode = 'pause'; S.orbit = null; $('skip').hidden = !S.lesson; show('pause'); }
 function resume() { if (S.mode !== 'pause') return; S.mode = S.back; S.back = null; if (S.orbit) S.snap = 1; S.orbit = null; $('pause').classList.remove('aside'); show(null); $('view').focus(); }
 function menu() { S.mode = 'menu'; S.back = null; S.practice = false; reset(0); $('best').textContent = !TRIAL && S.best ? `Your best day: ${S.best} of 800` : ''; const done = TRIAL || S.best || store('ct-learned'); $('go').classList.toggle('main', !!done); $('learn').classList.toggle('main', !done); show('menu'); }      // new here: the practice drive first
-function begin(i) { show(null); $('view').focus(); reset(i); S.mode = 'drive'; S.back = null; S.snap = 1; if (!sound) startSound(); if (S.who === 'deck' && !S.told) { S.told = 1; say('R2 drives, L2 brakes, the left stick steers. Everything else: tap it on the screen.', 9); } }
+function begin(i) { show(null); $('view').focus(); reset(i); S.mode = 'drive'; S.back = null; S.snap = 1; if (!sound) startSound(); if (S.who === 'deck' && !S.told) { S.told = 1; say('R2 drives, L2 brakes, the left stick steers. Everything else: tap it on the screen.', 9); } else if (TRIAL && !S.told) { S.told = 1; say('Hill climbs straight on, the circuit to the right. [P] shows the map.', 8); } }
 const vol = $('vol'), level = () => sound?.level(S.mute ? 0 : vol.value ** 2); vol.value = store('ct-vol') ?? 1; vol.oninput = () => { S.mute = false; level(); store('ct-vol', vol.value); }; $('hud').classList.toggle('bare', !!store('ct-bare'));
 async function startSound() { try { sound = new Sound(); await sound.start(await tapes.catch((e) => { console.warn(e.message, 'so the engine is silent'); return null; })); level(); } catch (e) { console.error(e); sound = null; say('The sound could not start. The game runs without it.', 5); } }
 /** L1 and R1 of a pad wind the cable. While none is out, they are free for something else. */
@@ -628,7 +628,7 @@ for (const q of STAGES.slice(1)) { const o = document.createElement('option'); o
 
 // the other map: the address says which one, and the page loads again
 $('roam').onclick = () => { S.mode = 'menu'; location.hash = TRIAL ? '' : 'trial'; location.reload(); };
-if (TRIAL) { $('learn').hidden = $('pickrow').hidden = true; $('land').textContent = '';      // empty, not hidden: the last line of a panel keeps it centred
+if (TRIAL) { for (const q of document.querySelectorAll('#pause span, #menu span')) if (!q.children.length) q.textContent = q.textContent.replace(' (costs points)', ''); $('learn').hidden = $('pickrow').hidden = true; $('land').textContent = '';      // empty, not hidden: the last line of a panel keeps it centred
   $('go').textContent = 'Drive'; $('roam').textContent = 'Back to the trail'; $('lead').textContent = 'An old log yard beside the trail, cut to pieces by years of rain. Three hill climbs over half-buried logs, a bridge of bare trunks, ruts, a bog and two fords. And a circuit round it all: cross the line, and the clock runs.'; $('restart').textContent = 'Start again'; }
 
 // ---------- which truck ----------
