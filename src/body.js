@@ -1,7 +1,7 @@
 /* The bodywork of a Camel Trophy Defender 110 (200Tdi, 1993), built from measurements.
  * Outlines were traced on photographs whose cameras were solved from published dimensions (wheelbase 2.794, body 1.626, track 1.486, door 0.865 m), so the numbers below are metres on the real truck.
  * Coordinates here: y to the left, h up from the front hub, a back from the front axle. LIFT is the hub's height with the truck standing loaded on its springs. */
-import * as THREE from 'three'; import { Kit, lin, round, grow, spread } from './kit.js'; import { SPEC, KINDS } from './vehicle.js'; import { frame } from './under.js';
+import * as THREE from 'three'; import { Kit, lin, round, grow, spread } from './kit.js'; import { SPEC, KINDS } from './vehicle.js'; import { frame } from './under.js'; import { wipers } from './pane.js';
 const PI = Math.PI, LIFT = 0.435;
 /** The same point in the axes of the truck S (origin at the centre of gravity), for the rest of the game. */
 export const spots = (S) => (y, h, a) => [y, S.hub + h - S.cg, S.zF - a];
@@ -136,7 +136,7 @@ export function bodyKit(tyre, kind = '110') {
   k.sheet('paint', both([[0.7469, 0.02], [0.714, 0.546], ...J]), [W], S, { d: 0.04, back: 'dash' }); k.sheet('belt', grow(W, 0.022), [grow(W, -0.006)], (y, q, d) => S(y, q, 0.047 - d), { d: 0.049, e: 0.006 }); k.skin('dark', [both(J), grow(both(J), 0.012)].map((r, i) => r.map(([y, q]) => S(y, q - (i ? 0 : 0.002), -0.0006))), [0, 1, 2]); k.sheet('scr', grow(W, 0.012), [grow(W, -0.012)], off(S, -0.004), { d: 0.02 }); k.quad('screen', ...qd(0.012)); k.quad('dirt', ...qd(0.004));
   for (const s of [1, -1]) { const flap = round([[s * 0.022, 0.003, 0.006], [s * 0.67, 0.003, 0.027], [s * 0.67, 0.118], [s * 0.022, 0.118]]); k.sheet('scr', grow(flap, 0.0085), [grow(flap, -0.004)], off(S, -0.003), { d: 0.004, e: 0.001 }); k.sheet('paint', flap, [], off(S, -0.009)); }                             // vent flaps with their seal
   k.quad('strip', S(-0.2665, 0.482, 0.008), S(0.2665, 0.482, 0.008), S(0.2665, 0.542, 0.008), S(-0.2665, 0.542, 0.008)); k.tube('black', [[-0.768, 0.928, 0.655], [0.768, 0.928, 0.655]], 0.0212, 10);
-  for (const y of [0.389, -0.164]) { k.cyl('scr', 0.014, 0.03, ...S(y, 0.128, -0.01), 'z', 10); k.tube('scr', [S(y, 0.13, -0.020), S(y - 0.10, 0.158, -0.024), S(y - 0.29, 0.2035, -0.020)], 0.0045, 5); k.box('scr', 0.325, 0.007, 0.018, ...S(y - 0.30, 0.205, -0.010), 0.002, -0.458); }
+  wipers(k, S, 0.155, '110');
 
   // ---------- roof ----------
   const edge = lin([[.913, 1.363], [.925, 1.379], [.943, 1.396], [.965, 1.408], [.990, 1.417], [1.098, 1.428], [1.283, 1.448], [1.469, 1.468], [1.656, 1.487], [1.748, 1.4965], [3.69, 1.498]]);

@@ -1,7 +1,7 @@
 /* The Camel Trophy Defender 110: materials, mud, running gear and the object the game moves about. The bodywork itself is in body.js.
  * Truck space: x left, y up from the ground, z forward from the centre of gravity. */
 import * as THREE from 'three';
-import { rng } from './world.js'; import { SPEC, KINDS } from './vehicle.js'; import { Kit, round, OWNER } from './kit.js'; import { bodyKit, spots, LIFT } from './body.js'; import { discoKit } from './disco.js'; import { wildKit, wildWheel } from './wildcat.js'; import { axle, small, Links } from './under.js'; import { DENT, NONE, Dents, brittle, follow, panes, shadowOf } from './dents.js';
+import { rng } from './world.js'; import { SPEC, KINDS } from './vehicle.js'; import { Kit, round, OWNER } from './kit.js'; import { bodyKit, spots, LIFT } from './body.js'; import { discoKit } from './disco.js'; import { wildKit, wildWheel } from './wildcat.js'; import { axle, small, Links } from './under.js'; import { DENT, NONE, Dents, brittle, follow, panes, shadowOf } from './dents.js'; import { still, swing } from './pane.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI;
 
 // ---------- drawing surfaces: badges, plates, flags ----------
@@ -165,7 +165,7 @@ export function plank() {
   const k = new Kit(); k.box('psp', 0.40, 0.004, 1.5, 0, 0, 0, 0); for (const x of [-0.10, 0.10]) for (const y of [-0.008, 0.008]) k.box('psp', 0.05, 0.014, 1.5, x, y, 0, 0.006); k.mirror((k) => k.box('psp', 0.006, 0.034, 1.5, 0.20, 0, 0, 0)); for (let i = 0; i < 15; i++) for (const x of [-0.155, 0, 0.155]) { const s0 = Math.abs(x) > 0.1 ? 0.002 : 0.0025; for (const s of [1, -1]) { k.add('hole', new THREE.CircleGeometry(0.0235, 12), x, s * (s0 + 0.0005), -0.70 + i * 0.1, -s * PI / 2); k.add('psp', new THREE.LatheGeometry([[0.0325, 0], [0.027, 0.0065], [0.0225, 0.004], [0.0225, 0]].map((p) => new THREE.Vector2(...p)), 12), x, s * s0, -0.70 + i * 0.1, s > 0 ? 0 : PI); } }
   return k;
 }
-const shared = {}, STIFF = ['rubber', 'rim', 'crew', 'dash', 'gauges', 'under', 'link', 'steel', 'rope', 'winch', 'mirror', 'pelican'], PICTURE = ['badge', 'names', 'flag', 'oval', 'tdi', 'strip', 'plate', 'plate2', 'defender', 'number'];      // what never bends; pictures, which have to follow every fold
+const shared = {}, STIFF = ['rubber', 'rim', 'crew', 'dash', 'gauges', 'under', 'link', 'steel', 'rope', 'winch', 'mirror', 'pelican', 'wiper'], PICTURE = ['badge', 'names', 'flag', 'oval', 'tdi', 'strip', 'plate', 'plate2', 'defender', 'number'];      // what never bends; pictures, which have to follow every fold
 function parts(kind) {
   if (shared[kind]) return shared[kind]; const Q = KINDS[kind], spot = spots(Q);
   const wild = kind === 'wildcat', w = wild ? wildWheel(tyre) : new Kit(); if (!wild) tyre(w, 'rubber', 'rim', 0, 0, 0);
@@ -210,9 +210,11 @@ function pictures() {
 
 const WILD = { paint: '#a81a1c', rim: '#a6aaad', psp: '#b9bbb6', cream: '#e4dcc4' };                             // the Wildcat's: after one that ran the 2007 Dakar
 const SAND = '#bd9357';                                                                                    // Sandglow, as photographed in overcast light
+/** How bright it is inside the trucks: 1 by day. */
+export const DIM = { value: 1 };
 export function materials(team, kind = '110') {
   const Q = KINDS[kind], wild = kind === 'wildcat', low = wild ? 0.165 : 0;      // low: how much lower one sits than in the 110
-  const U = { mud: { value: 0.2 }, fresh: { value: 0 }, plank: { value: 0 }, seed: { value: trucks++ }, wet: { value: 0.3 }, tip: { value: 0 }, dent: { value: NONE }, hurt: { value: 0 }, grain: { value: grain }, axles: { value: new THREE.Vector4(Q.zF, Q.zR, Q.bend(-2.1), kind === 'wildcat' ? -0.33 : Q.zR + 1.156) }, cab: { value: new THREE.Vector4(Q.cab[0], Q.cab[1], Q.cab[2], kind === 'wildcat' ? Q.cab[3] : Q.bend(-2.1) - 0.17) }, pane: { value: new THREE.Vector2(Q.cab[4], Q.cab[5] + Q.fore) } }, S = (color, rough, metal = 0, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, ...o }), M = (...a) => mudify(S(...a), U), A = (...a) => mudify(S(...a), U, false, true);      // A: a lamp, which can break
+  const U = { mud: { value: 0.2 }, fresh: { value: 0 }, plank: { value: 0 }, seed: { value: trucks++ }, wet: { value: 0.3 }, tip: { value: 0 }, dent: { value: NONE }, hurt: { value: 0 }, wipe: still(), grain: { value: grain }, axles: { value: new THREE.Vector4(Q.zF, Q.zR, Q.bend(-2.1), kind === 'wildcat' ? -0.33 : Q.zR + 1.156) }, cab: { value: new THREE.Vector4(Q.cab[0], Q.cab[1], Q.cab[2], kind === 'wildcat' ? Q.cab[3] : Q.bend(-2.1) - 0.17) }, pane: { value: new THREE.Vector2(Q.cab[4], Q.cab[5] + Q.fore) } }, S = (color, rough, metal = 0, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, ...o }), M = (...a) => mudify(S(...a), U), A = (...a) => mudify(S(...a), U, false, true);      // A: a lamp, which can break
   const cut = (map) => M('#ffffff', 0.5, 0, { map, alphaTest: 0.5 }), heavy = (g, x, y, h, wide, t, fat) => { g.save(); g.translate(x, 0); g.scale(wide, 1); word(g, kind === 'disco' ? 'DISCOVERY' : 'DEFENDER', 0, y, h, t, BOLD, .09, fat); g.restore(); };
   // lamps from the front: a pale glass rim round a silver bowl, with the bulb's cap in the middle, or behind fluted glass the maker's blue square
   const bowl = (g, x, w, h, n, square) => {
@@ -234,7 +236,7 @@ export function materials(team, kind = '110') {
   const { cloth, vinyl, glasses, panel } = inside ||= pictures();
   const m = {
     paint: M(wild ? WILD.paint : SAND, wild ? 0.27 : 0.38), cream: M(WILD.cream, 0.34), black: M('#141518', 0.5), beam: M('#16171a', 0.45), panel: M('#0f1012', 0.42), flare: M('#2a2b2e', 0.72), trim: S('#84816f', 0.82), inner: S('#9b763f', 0.80), lining: S('#ffffff', 0.95, 0, { map: cloth }), blue: M('#1d3a6b', 0.55), can: M('#c2912c', 0.6), winch: M('#8f1a18', 0.45), mirror: S('#b9bfc1', 0.04, 1, { map: glasses }), crew, psp: caked(kind === 'disco' || wild ? S('#b9bbb6', 0.45, 0.6) : S('#5f5e57', 0.55, 0.55), U), hole: caked(S('#0b0b0c', 0.9), U, '.6'), dark: S('#0b0b0c', 0.9), alloy: M('#a9adb0', 0.42, 0.75), steel: M('#3a3b3e', 0.5, 0.5), chrome: S('#dfe3e6', 0.16, 0.95), rope: M('#8f8878', 0.7, 0.2), rubber: mudify(S('#17171a', 0.88), U, true), rim: wild ? mudify(S(WILD.rim, 0.34, 0.8), U, true) : mudify(S(SAND, 0.5), U, true), snork: M(SAND, 0.42),
-    olive: M('#33382a', 0.7), pelican: M('#1c1d20', 0.6), strap: M('#d07a1c', 0.8), tarp: M('#6a6448', 0.9), wood: M('#8a6238', 0.7), scr: M('#17181a', 0.6), dash: S('#363639', 0.62), seat: S('#6b6963', 0.70, 0, { map: vinyl }), belt: S('#1c1c1e', 0.75),
+    olive: M('#33382a', 0.7), pelican: M('#1c1d20', 0.6), strap: M('#d07a1c', 0.8), tarp: M('#6a6448', 0.9), wood: M('#8a6238', 0.7), scr: M('#17181a', 0.6), wiper: swing(M('#17181a', 0.6), U.wipe), dash: S('#363639', 0.62), seat: S('#6b6963', 0.70, 0, { map: vinyl }), belt: S('#1c1c1e', 0.75),
     glass: pane('#1b2624', 0.60), screen: pane('#1d2826', 0.56), glassd: S('#56686a', 0.08),
     lens: A('#dedcd6', 0.13, 0.86, { map: head, emissive: '#ffe2a8', emissiveMap: head, emissiveIntensity: 0 }), spot: A('#d6d3ca', 0.16, 0.80, { map: extra, emissive: '#fff0cc', emissiveMap: extra, emissiveIntensity: 0 }),
     clear: A('#c9cac4', 0.18, 0.15, { map: ribs, emissive: '#fff0cc', emissiveIntensity: 0 }), amber: A('#e2700f', 0.2, 0, { map: ribs }), red: A('#a5120c', 0.2, 0, { map: ribs, emissive: '#ff1408', emissiveIntensity: 0 }), fog: A('#a5120c', 0.2, 0, { map: ribs }), back: A('#c9cac4', 0.18, 0.15, { map: ribs, emissive: '#fff6e2', emissiveIntensity: 0 }),
@@ -262,9 +264,9 @@ export function materials(team, kind = '110') {
   const rub = (m) => { shade(m, 'mix(0.2, 1.0, vUv.x)').defines.USE_UV = ''; m.color.set('#201e1c'); return m; }; rub(m.rubber); for (let i = 0; i < 4; i++) m['tyre' + i] = squash(rub(mudify(S('#17171a', 0.88), U, true)));      // the wheels on the ground each have their own
   for (const k of ['under', 'link']) m[k] = shade(M('#121315', 0.55), 'mix(.42, .95, uTip)');      // on her side, the light gets in
   m.alloy.color.set('#8f8f86'); m.alloy.roughness = 0.55; shade(m.crew, '0.55');
-  // Inside the cab light comes only through the windows: greyer than the red ground outside, strongest on what lies flat below them, and mirrored by smooth black plastic, most of all along its upper edges. It does not fade with the weather, as an eye gets used to it: the exposure, which rises as the day darkens, is divided out. A little dust lies on everything flat.
-  const cabin = (m) => { m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vIn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvIn = position;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-    varying vec3 vIn;
+  // Inside the cab light comes only through the windows: greyer than the red ground outside, strongest on what lies flat below them, and mirrored by smooth black plastic, most of all along its upper edges. It does not fade with the weather, as an eye gets used to it: the exposure, which rises as the day darkens, is divided out. Only at dusk and at night it does: DIM. A little dust lies on everything flat.
+  const cabin = (m) => { m.onBeforeCompile = (s) => { s.uniforms.uDim = DIM; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vIn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvIn = position;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+    varying vec3 vIn; uniform float uDim;
     #ifndef TONE_MAPPING
     uniform float toneMappingExposure;
     #endif
@@ -272,7 +274,7 @@ export function materials(team, kind = '110') {
     float dust(vec2 p) { vec2 i = floor(p), f = fract(p); f *= f*(3. - 2.*f); return mix(mix(speck(i), speck(i + vec2(1., 0.)), f.x), mix(speck(i + vec2(0., 1.)), speck(i + 1.), f.x), f.y); }`).replace('#include <opaque_fragment>', `{ vec3 N = inverseTransformDirection(normal, viewMatrix), E = inverseTransformDirection(geometryViewDir, viewMatrix), I = reflectedLight.indirectDiffuse + reflectedLight.indirectSpecular;
     float up = smoothstep(0., .8, reflect(-E, N).y), level = max(N.y, 0.)*(1. - smoothstep(1.5, 1.8, vIn.y + ${low.toFixed(3)})), deep = vIn.y < .5 ? 1. : mix(.30, 1., smoothstep(.82, 1.38, vIn.y + ${low.toFixed(3)}));      // deep: darker down to the floor, 0.78 m up; the steering wheel counts from its own middle
     vec3 C = mix(diffuseColor.rgb, vec3(.26, .17, .11), smoothstep(.3, .9, N.y)*level*dust(vIn.xz*27.)*dust(vIn.xz*85.));
-    outgoingLight = reflectedLight.directDiffuse + reflectedLight.directSpecular + totalEmissiveRadiance + deep*(0.4*mix(vec3(dot(I, vec3(.2126,.7152,.0722))), I, .35) + (C*(.20 + .03*N.y + .20*level) + .16*(1. - roughnessFactor)*(.45 + .35*up + .8*up*pow(max(0., 1. - abs(dot(N, E))), 3.))) / toneMappingExposure); }
+    outgoingLight = reflectedLight.directDiffuse + reflectedLight.directSpecular + totalEmissiveRadiance + deep*(0.4*mix(vec3(dot(I, vec3(.2126,.7152,.0722))), I, .35) + (C*(.20 + .03*N.y + .20*level) + .16*(1. - roughnessFactor)*(.45 + .35*up + .8*up*pow(max(0., 1. - abs(dot(N, E))), 3.)))*uDim / toneMappingExposure); }
     #include <opaque_fragment>`); }; m.customProgramCacheKey = () => 'cabin' + low; return m; };
   for (const k of ['trim', 'lining', 'inner', 'dash', 'seat', 'belt', 'gauges']) cabin(m[k]);
   for (const k of ['trim', 'lining', 'inner', 'seat', 'dark', 'glassd', 'mesh', 'dirt', 'chrome', 'belt']) follow(m[k], U, ['trim', 'lining', 'inner', 'seat'].includes(k)); brittle(m.glass, U, false); brittle(m.screen, U, true); if (wild) follow(m.banner, U);      // what sits behind and in the metal goes with it

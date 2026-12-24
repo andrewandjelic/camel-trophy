@@ -1,6 +1,6 @@
 /* The bodywork of a Camel Trophy Discovery (200Tdi, five doors, 1993). Wheelbase 2.540, length 4.538, height 1.919 m from a dimensioned drawing; doors, windows, pillars and arches measured from two photographs of the side (about 4 cm); fittings follow photographs of the event's trucks.
  * Coordinates as in body.js: y to the left, h up from the front hub, a back from the front axle. Winch, rack, cab and crew are the ones of the 110, moved to where they belong here. */
-import * as THREE from 'three'; import { Kit, lin, round, grow, spread } from './kit.js'; import { KINDS } from './vehicle.js'; import { frame } from './under.js';
+import * as THREE from 'three'; import { Kit, lin, round, grow, spread } from './kit.js'; import { KINDS } from './vehicle.js'; import { frame } from './under.js'; import { wipers } from './pane.js';
 import { MIRROR, BARLAMP, SPARE, HEAD, PLATE, LIFT, FLAPS, lamp, disc, cap, blunt, LOOK, off, ring, pictures, winchAndBumper, rackAndLoad, cabin } from './body.js';
 const chin = (h) => 0.09 * Math.min(1, Math.max(0, (0.19 - h) / 0.09));                 // the bumper is cut away below, or the long nose would dig into every ledge
 const PI = Math.PI, Q = KINDS.disco, REAR = Q.wheelbase, at = (y, h, a) => [y, LIFT + h, Q.zF - a], clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -70,7 +70,7 @@ export function discoKit(tyre) {
   // ---------- windscreen ----------
   const both = (P) => [...P, ...P.map(([y, ...p]) => [-y, ...p]).reverse()], J = [[0.726, 0.695], [0.712, 0.717], [0.690, 0.737], [0.655, 0.751], [0.60, 0.759]], W = round([[-0.772, 0.040, 0.06], [0.772, 0.040, 0.06], [0.668, 0.700, 0.08], [-0.668, 0.700, 0.08]]), qd = (d) => [S(-0.76, 0.045, d), S(0.76, 0.045, d), S(0.660, 0.695, d), S(-0.660, 0.695, d)];
   k.sheet('panel', both([[0.826, -0.004], ...J]), [W], S, { d: 0.04, back: 'dash' }); k.sheet('scr', grow(W, 0.012), [grow(W, -0.014)], off(S, -0.003), { d: 0.03 }); k.quad('screen', ...qd(0.012)); k.quad('dirt', ...qd(0.004)); k.quad('strip', S(-0.300, 0.632, 0.008), S(0.300, 0.632, 0.008), S(0.300, 0.692, 0.008), S(-0.300, 0.692, 0.008));
-  for (const y of [0.430, -0.180]) { k.cyl('scr', 0.014, 0.03, ...S(y, 0.010, -0.01), 'z', 10); k.tube('scr', [S(y, 0.012, -0.020), S(y - 0.14, 0.045, -0.024), S(y - 0.34, 0.078, -0.020)], 0.0045, 5); k.box('scr', 0.44, 0.007, 0.018, ...S(y - 0.33, 0.080, -0.010), 0.002, -0.838); }
+  wipers(k, S, 0.045, 'disco');
 
   // ---------- roof: it steps up behind the front seats ----------
   const high = lin([[1.12, 1.397], [1.16, 1.415], [1.22, 1.432], [1.37, 1.450], [1.70, 1.466], [2.04, 1.476], [2.18, 1.486], [2.26, 1.506], [2.34, 1.535], [2.42, 1.551], [2.52, 1.556], [3.13, 1.556], [3.235, 1.553], [3.27, 1.546], [3.285, 1.536], [3.292, 1.522]]), P = [[1, 0], [0.993, 0.22], [0.978, 0.45], [0.950, 0.68], [0.905, 0.85], [0.83, 0.95], [0.70, 0.985], [0.40, 0.997], [0, 1]];

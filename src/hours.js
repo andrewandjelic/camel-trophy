@@ -32,6 +32,11 @@ export function hourAt(h) {
   { const k = smooth(-9, -1, sun.el) * smooth(16, 3, sun.el); o.dusk = { az: sun.az, red: mix([0.16, 0.05, 0.06], [0.95, 0.42, 0.13], smooth(-7, 3, sun.el)).map((v) => v * k) }; }      // where the sun has gone down, or will come up
   return o;
 }
+/** Rain over the free roam. k: 0 a clear sky, 1 a downpour under low clouds. damp: how wet the ground has become. The same record as on the trail at the river, only as bright as the hour allows. */
+export function storm(D, k, damp) {
+  if (k > 0) { const a = Math.min(1, D.A * 1.5 / 0.92); Object.assign(D, { rain: 0.95 * smooth(0.25, 1, k), I: D.I * (1 - 0.96 * smooth(0, 0.7, k)), sun: mix(D.sun, [0.9, 0.95, 1], k), A: lerp(D.A, D.A * 1.38, k), sky: mix(D.sky, [0.74, 0.80, 0.84], k), fog: mix(D.fog, [0.185 * a, 0.205 * a, 0.205 * a], k), d: lerp(D.d, 0.0150, k), haze: lerp(D.haze, 1, k), ev: lerp(D.ev, D.ev * 1.02, k), gust: lerp(D.gust, 1.3, k), shade: D.shade * (1 - k), stars: D.stars * (1 - k), disc: D.disc.map((v) => v * (1 - k) ** 2), dark: k > 0.5 ? 1 : D.dark }); D.dusk.red = D.dusk.red.map((v) => v * (1 - 0.92 * k)); }
+  D.wet = lerp(D.wet, 1, damp); return D;
+}
 /** How many hours go by in a second: a whole day in four minutes. The golden hours after sunrise and before sunset go by slowly, three quarters of a minute each; the night is over in a good minute. */
 export const PACE = (h) => { const gold = smooth(5.8, 6.1, h) * smooth(7.6, 7.3, h) + smooth(16.7, 17.0, h) * smooth(18.5, 18.2, h); return lerp(h > 5.8 && h < 18.4 ? 0.116 : 0.172, 0.033, gold); };
 export const clockOf = (h) => { const m = Math.floor((((h % 24) + 24) % 24) * 60 + 1e-6); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };

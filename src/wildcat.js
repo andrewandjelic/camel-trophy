@@ -1,6 +1,6 @@
 /* The bodywork of a Bowler Wildcat, a desert racer on Land Rover axles that never came to Sabah. Shape measured from photographs of a road-going one, square from the side and from the front (about 2 cm); colours after one that ran the 2007 Dakar.
  * Coordinates as in body.js: y to the left, h up from the front hub, a back from the front axle. */
-import * as THREE from 'three'; import { Kit, lin, round, grow, spread } from './kit.js'; import { KINDS } from './vehicle.js'; import { frame } from './under.js';
+import * as THREE from 'three'; import { Kit, lin, round, grow, spread } from './kit.js'; import { KINDS } from './vehicle.js'; import { frame } from './under.js'; import { wipers } from './pane.js';
 import { MIRROR, BARLAMP, SPARE, lamp, disc, LOOK, off, ring, pictures, cabin } from './body.js';
 const PI = Math.PI, Q = KINDS.wildcat, at = (y, h, a) => [y, Q.hub + h, Q.zF - a], clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, soft = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 
@@ -101,7 +101,7 @@ export function wildKit(tyre) {
   k.sheet('paint', both([[0.790, -0.020], [0.782, 0.03], [0.690, 0.535], [0.60, 0.560]]), [W], S, { d: 0.04, back: 'dash', e: 0.004 }); k.sheet('scr', grow(W, 0.010), [grow(W, -0.014)], off(S, -0.002), { d: 0.03 }); k.quad('screen', ...qd(0.010)); k.quad('dirt', ...qd(0.004));
   { const P = (y, q) => S(y, q, 0.001), e = (q) => lerp(0.735, 0.668, (q - 0.03) / 0.44) - 0.010; k.quad('banner', P(-e(0.392), 0.392), P(e(0.392), 0.392), P(e(0.462), 0.462), P(-e(0.462), 0.462)); }
   k.skin('dark', [[0.782, 0.560], [0.800, 0.600], [0.806, 0.655], [0.776, 0.700]].map(([h, a]) => [-1, 1].map((s) => [s * 0.53, h, a])), [0, 0, 0.7]);                                                          // scuttle
-  for (const [y, t] of [[0.235, -0.26], [-0.355, 0.24]]) { k.cyl('scr', 0.014, 0.03, ...S(y, 0.004, -0.012), 'z', 10); k.tube('scr', [S(y, 0.004, -0.024), S(y + t * 0.45, 0.17, -0.024), S(y + t, 0.35, -0.018)], 0.005, 5); k.tube('scr', [S(y + t * 0.35, 0.08, -0.013), S(y + t * 1.05, 0.40, -0.010)], 0.0065, 4); }
+  wipers(k, S, 0.032, 'wildcat');
 
   // ---------- bonnet: the raised middle, a flatter lid on top ----------
   const BA = [[-0.512, 0.628], [-0.516, 0.650], [-0.506, 0.682], [-0.475, 0.712], [-0.42, 0.738], [-0.36, 0.760], [-0.26, 0.786], [-0.13, 0.809], [0, 0.828], [0.15, 0.841], [0.30, 0.844], [0.45, 0.843], [0.58, 0.836], [0.65, 0.812]];

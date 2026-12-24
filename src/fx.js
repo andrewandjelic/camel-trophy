@@ -63,8 +63,8 @@ export class Fx {
     // ----- rain: streaks in a box that travels with the camera -----
     { const n = 2600, P = new Float32Array(n * 6), E = new Float32Array(n * 2); for (let i = 0; i < n; i++) { const x = Math.random(), y = Math.random(), z = Math.random(); for (let k = 0; k < 2; k++) { P.set([x, y, z], (i * 2 + k) * 3); E[i * 2 + k] = k; } }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('e', new THREE.BufferAttribute(E, 1));
-      this.rain = new THREE.LineSegments(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { T: { value: 0 }, k: { value: 0 }, L: this.light, v: { value: V(0, 0, 0) } },
-        vertexShader: 'attribute float e; uniform float T, k; uniform vec3 v; varying float a; void main(){ vec3 B = vec3(22.,13.,22.); vec3 p = position*B; p.y -= T*(8.5+position.x*2.); p.x += T*1.1; p = mod(p-cameraPosition, B) - B*.5 + cameraPosition; p += e*vec3(-.035,.30,0.); float d = distance(p,cameraPosition); a = (position.z < k ? 1. : 0.)*(1.-e*.8)*smoothstep(.5,2.5,d)*smoothstep(11.,6.,d); gl_Position = projectionMatrix*viewMatrix*vec4(p,1.); }',
+      this.rain = new THREE.LineSegments(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { T: { value: 0 }, k: { value: 0 }, L: this.light, v: { value: V(0, 0, 0) }, tP: { value: V(0, 0, 0) }, tR: { value: new THREE.Matrix3() }, tB: { value: new THREE.Vector4() }, tF: { value: V(0, 0, 0) } },      // tP, tR: the truck; tB, tF: her cab, as long as one sits in it. It does not rain in there
+        vertexShader: 'attribute float e; uniform float T, k; uniform vec3 v, tP, tF; uniform mat3 tR; uniform vec4 tB; varying float a; void main(){ vec3 B = vec3(22.,13.,22.); vec3 p = position*B; p.y -= T*(8.5+position.x*2.); p.x += T*1.1; p = mod(p-cameraPosition, B) - B*.5 + cameraPosition; vec3 c = (p-tP)*tR; bool dry = tF.z > 0. && abs(c.x) < tB.x+.10 && abs(c.y-tB.y) < tB.z+.08 && c.z > tB.w && c.z < tF.y-tF.x*c.y; p += e*vec3(-.035,.30,0.); float d = distance(p,cameraPosition); a = (position.z < k && !dry ? 1. : 0.)*(1.-e*.8)*smoothstep(.5,2.5,d)*smoothstep(11.,6.,d); gl_Position = projectionMatrix*viewMatrix*vec4(p,1.); }',
         fragmentShader: 'uniform vec3 L; varying float a; void main(){ if (a < .01) discard; gl_FragColor = vec4(L*vec3(.72,.76,.78), a*.34); }' })); this.rain.frustumCulled = false; this.rain.renderOrder = 6; scene.add(this.rain); }
     // ----- the cable, up to three lengths of it, and whatever it is made fast to -----
     this.steel = new THREE.MeshStandardMaterial({ color: '#8b8a84', metalness: 0.75, roughness: 0.48 }); this.lines = [0, 1].map(() => this.tube(30, 0.0065)); this.gear = new THREE.Group(); scene.add(this.gear);
@@ -138,7 +138,8 @@ export class Fx {
       if (big > 1 && !under) { const q = Math.random(), k = 0.6 + 0.8 * q, s = lerp(0.20, 0.018 + 0.035 * Math.random(), smooth(0.08, 0.5, o)), out = 0.5 + 2.6 * o * Math.random(); this.puff.add({ x: e[0] + R() * 0.05, y: e[1] + 0.05, z: e[2] + R() * 0.05, vx: -left[0] * ex - fwd[0] * out + t.v[0] * 0.6 + R() * (0.3 + 0.7 * o), vy: 0.5 + (0.6 + 2.6 * o) * Math.random(), vz: -left[2] * ex - fwd[2] * out + t.v[2] * 0.6 + R() * (0.3 + 0.7 * o), sz: 0.13 * k, gr: (0.55 + 0.75 * o) * k, life: 0.9 + 2.3 * o * k, r: s, g: s * 0.96, b: s * 0.90, al: (0.06 + 0.60 * smooth(0, 0.7, o)) * (1.15 - 0.5 * q) }); continue; }      // the old six: black as soot when she works
       this.puff.add({ x: e[0], y: Math.max(e[1], this.w.waterY(e[0], e[2])), z: e[2], vx: -left[0] * ex - fwd[0] * (1.2 - ex) + t.v[0] * 0.4 + R() * 0.3, vy: 0.15 + Math.random() * 0.3, vz: -left[2] * ex - fwd[2] * (1.2 - ex) + t.v[2] * 0.4 + R() * 0.3, sz: 0.10 * big, gr: (0.55 + o * 0.7) * big, life: 1.1 + o, r: under ? 0.8 : lerp(0.26, 0.07, smooth(0.2, 0.8, o)), g: under ? 0.75 : lerp(0.25, 0.065, smooth(0.2, 0.8, o)), b: under ? 0.7 : lerp(0.24, 0.06, smooth(0.2, 0.8, o)), al: 0.05 + 0.5 * o + (under ? 0.3 : 0) }); }
   }
-  update(dt, cam, wet, rainK, fog) {
+  /** cab: the truck one sits in. */
+  update(dt, cam, wet, rainK, fog, cab = null) {
     const P = this.puff, A = P.a.array, C = P.c.array, D = P.d.array, q = Math.exp(-dt * 1.3), e = this.air, u = this.clod.mesh.material.uniforms; let n = 0;
     for (const p of P.p) {
       if (p.life <= 0) continue; p.t += dt; if (p.t > p.life) { p.life = 0; continue; }
@@ -148,6 +149,6 @@ export class Fx {
     P.g.instanceCount = n; for (const k of [P.a, P.c, P.d]) { k.clearUpdateRanges(); k.addUpdateRange(0, n * k.itemSize); k.needsUpdate = true; }
     e.fogC.value.copy(fog.color); e.fogD.value = fog.density; e.S.value.copy(this.sun.color).multiplyScalar(this.sun.intensity * 0.16); e.sm.value = this.sun.shadow.map?.depthTexture ?? null;
     if (dt) { const w = this.eye.negate().add(cam.position).divideScalar(dt); if (w.length() > 40) w.set(0, 0, 0); u.cam.value.lerp(w, 0.3); } this.eye.copy(cam.position); u.T.value = this.T += dt; this.clod.send(this.T);      // a jump of the camera is no speed
-    this.rain.visible = rainK > 0.02; this.rain.material.uniforms.T.value = (this.rain.material.uniforms.T.value + dt) % 1000; this.rain.material.uniforms.k.value = rainK;
+    this.rain.visible = rainK > 0.02; this.rain.material.uniforms.T.value = (this.rain.material.uniforms.T.value + dt) % 1000; this.rain.material.uniforms.k.value = rainK; { const q = this.rain.material.uniforms; q.tF.value.z = cab ? 1 : 0; if (cab) { const C = cab.U.cab.value, F = cab.U.pane.value, g = cab.S.cg; q.tP.value.copy(cab.root.position); q.tR.value.setFromMatrix4(cab.root.matrixWorld); q.tB.value.set(C.x, C.y - g, C.z, C.w); q.tF.value.set(F.x, F.y - F.x * g, 1); } }
   }
 }
