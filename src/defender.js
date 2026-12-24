@@ -102,7 +102,7 @@ export function mudify(m, U, wheel = false, lamp = false) {
           #ifdef FREE
             lit = free;
           #endif
-          vec3 sky = hemisphereLights[0].skyColor*(1.1+1.0*smoothstep(.1,.8,up)), soil = hemisphereLights[0].groundColor*.55 + directionalLights[0].color*vec3(.075,.034,.020), wood = hemisphereLights[0].skyColor*vec3(.10,.13,.08);
+          vec3 sky = hemisphereLights[0].skyColor*(.75+.65*smoothstep(.1,.8,up)), soil = hemisphereLights[0].groundColor*.55 + directionalLights[0].color*vec3(.075,.034,.020), wood = hemisphereLights[0].skyColor*vec3(.10,.13,.08);
           reflectedLight.indirectSpecular += mix(soil, mix(wood, sky*lit, smoothstep(.12,.40,up)), smoothstep(-.20,.03,up))*f*float(GLOSS)*(1.-mudK); }
         #endif`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= mix(vec3(1.), vec3(.50,.26,.11)*(1.-.75*thick), mudK)' + (lamp ? '*whole' : '') + ';')      // a lamp shines through its mud, weaker and browner

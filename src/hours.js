@@ -6,19 +6,21 @@ const AIR = [
   { h: 0, A: 0.14, sky: [0.40, 0.52, 0.86], fog: [0.014, 0.020, 0.036], d: 0.0075, haze: 0.55, wet: 0.42, ev: 1.7 },
   { h: 4.7, A: 0.14, sky: [0.40, 0.52, 0.86], fog: [0.015, 0.021, 0.037], d: 0.0105, haze: 0.8, wet: 0.48, ev: 1.7 },
   { h: 5.4, A: 0.19, sky: [0.52, 0.54, 0.76], fog: [0.055, 0.056, 0.082], d: 0.0135, haze: 0.95, wet: 0.5, ev: 1.66 },
-  { h: 6.0, A: 0.30, sky: [0.84, 0.66, 0.62], fog: [0.22, 0.150, 0.125], d: 0.0145, haze: 1, wet: 0.5, ev: 1.6 },
-  { h: 6.7, A: 0.42, sky: [0.94, 0.80, 0.68], fog: [0.40, 0.285, 0.185], d: 0.0130, haze: 0.9, wet: 0.47, ev: 1.46 },
-  { h: 8.0, A: 0.52, sky: [0.90, 0.91, 0.92], fog: [0.27, 0.26, 0.21], d: 0.0080, haze: 0.62, wet: 0.40, ev: 1.3 },
+  { h: 6.0, A: 0.29, sky: [0.70, 0.68, 0.82], fog: [0.165, 0.135, 0.140], d: 0.0105, haze: 0.85, wet: 0.5, ev: 1.6 },
+  { h: 6.45, A: 0.34, sky: [0.74, 0.78, 0.95], fog: [0.250, 0.195, 0.160], d: 0.0084, haze: 0.68, wet: 0.48, ev: 1.52 },
+  { h: 7.2, A: 0.41, sky: [0.79, 0.87, 1.00], fog: [0.255, 0.225, 0.180], d: 0.0068, haze: 0.54, wet: 0.45, ev: 1.38 },
+  { h: 8.2, A: 0.50, sky: [0.86, 0.93, 1.00], fog: [0.225, 0.232, 0.200], d: 0.0058, haze: 0.48, wet: 0.40, ev: 1.24 },
   { h: 10.7, A: 0.56, sky: [0.86, 0.95, 1.04], fog: [0.175, 0.21, 0.2], d: 0.0042, haze: 0.4, wet: 0.34, ev: 1.07 },
   { h: 14.5, A: 0.57, sky: [0.86, 0.95, 1.04], fog: [0.18, 0.215, 0.205], d: 0.0042, haze: 0.4, wet: 0.32, ev: 1.06 },
-  { h: 16.4, A: 0.52, sky: [0.91, 0.91, 0.90], fog: [0.235, 0.23, 0.19], d: 0.0054, haze: 0.5, wet: 0.32, ev: 1.24 },
-  { h: 17.5, A: 0.40, sky: [0.94, 0.77, 0.64], fog: [0.40, 0.250, 0.145], d: 0.0080, haze: 0.75, wet: 0.33, ev: 1.44 },
-  { h: 18.1, A: 0.28, sky: [0.78, 0.63, 0.62], fog: [0.190, 0.135, 0.118], d: 0.0084, haze: 0.85, wet: 0.35, ev: 1.6 },
+  { h: 16.2, A: 0.52, sky: [0.86, 0.94, 1.03], fog: [0.200, 0.215, 0.195], d: 0.0046, haze: 0.42, wet: 0.32, ev: 1.18 },
+  { h: 17.1, A: 0.42, sky: [0.80, 0.87, 1.00], fog: [0.245, 0.208, 0.160], d: 0.0052, haze: 0.48, wet: 0.32, ev: 1.36 },
+  { h: 17.7, A: 0.34, sky: [0.75, 0.76, 0.92], fog: [0.240, 0.168, 0.120], d: 0.0062, haze: 0.62, wet: 0.33, ev: 1.52 },
+  { h: 18.15, A: 0.26, sky: [0.62, 0.60, 0.80], fog: [0.145, 0.108, 0.110], d: 0.0072, haze: 0.74, wet: 0.35, ev: 1.62 },
   { h: 18.8, A: 0.19, sky: [0.46, 0.52, 0.76], fog: [0.044, 0.048, 0.070], d: 0.0084, haze: 0.75, wet: 0.37, ev: 1.68 },
   { h: 19.6, A: 0.14, sky: [0.40, 0.52, 0.86], fog: [0.014, 0.020, 0.036], d: 0.0078, haze: 0.6, wet: 0.38, ev: 1.7 },
 ];
 /** What the sun gives at each height above the horizon, in degrees: low down its way through the damp air is long, and only the red comes through. */
-const SUN = [[-1, 0, [1, 0.28, 0.08]], [2, 2.0, [1, 0.42, 0.16]], [7, 7.0, [1, 0.60, 0.32]], [15, 11.0, [1, 0.78, 0.55]], [30, 13.6, [1, 0.90, 0.75]], [60, 14.4, [1, 0.95, 0.86]]];
+const SUN = [[-1, 0, [1, 0.26, 0.07]], [1.5, 3.2, [1, 0.38, 0.13]], [5, 8.0, [1, 0.52, 0.22]], [10, 11.6, [1, 0.66, 0.36]], [18, 13.2, [1, 0.80, 0.56]], [32, 14.0, [1, 0.91, 0.76]], [60, 14.4, [1, 0.95, 0.86]]];
 const row = (T, v, key) => { let i = 0; while (i < T.length - 2 && v > key(T[i + 1])) i++; return [T[i], T[i + 1], clamp((v - key(T[i])) / (key(T[i + 1]) - key(T[i])), 0, 1)]; }, mix = (a, b, t) => (Array.isArray(a) ? a.map((v, i) => lerp(v, b[i], t)) : lerp(a, b, t));
 /** Where something stands that rises in the east at `up`, twelve hours later sets in the west, and passes `lean` degrees off the zenith (north is positive). */
 const path = (h, up, lean) => { const t = (h - up) / 12 * Math.PI, e = Math.cos(t), s = Math.sin(t), y = s * Math.cos(lean * RAD), n = s * Math.sin(lean * RAD); return { el: Math.asin(clamp(y, -1, 1)) / RAD, az: Math.atan2(e, n) / RAD }; };
@@ -30,6 +32,6 @@ export function hourAt(h) {
   { const k = smooth(-9, -1, sun.el) * smooth(16, 3, sun.el); o.dusk = { az: sun.az, red: mix([0.16, 0.05, 0.06], [0.95, 0.42, 0.13], smooth(-7, 3, sun.el)).map((v) => v * k) }; }      // where the sun has gone down, or will come up
   return o;
 }
-/** How many hours go by in a second: a whole day in four minutes, and of those a good minute and a quarter are night. */
-export const PACE = (h) => (h > 5.6 && h < 18.6 ? 13 / 163 : 11 / 77);
+/** How many hours go by in a second: a whole day in four minutes. The golden hours after sunrise and before sunset go by slowly, three quarters of a minute each; the night is over in a good minute. */
+export const PACE = (h) => { const gold = smooth(5.8, 6.1, h) * smooth(7.6, 7.3, h) + smooth(16.7, 17.0, h) * smooth(18.5, 18.2, h); return lerp(h > 5.8 && h < 18.4 ? 0.116 : 0.172, 0.033, gold); };
 export const clockOf = (h) => { const m = Math.floor((((h % 24) + 24) % 24) * 60 + 1e-6); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };

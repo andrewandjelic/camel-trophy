@@ -22,7 +22,7 @@ K.lights_pars_begin = K.lights_pars_begin.replace(/(vec3 getHemisphereLightRadia
 K.lights_pars_begin += '\n#define SUNHAZE\n';
 K.fog_fragment = K.fog_fragment.replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );', `vec3 hazed = fogColor;
   #if defined( SUNHAZE ) && NUM_DIR_LIGHTS > 0
-    { float q = max(dot(-normalize(vViewPosition), directionalLights[0].direction), 0.); hazed += directionalLights[0].color*(.045*pow(q, 8.) + .10*pow(q, 64.)); }
+    { float q = max(dot(-normalize(vViewPosition), directionalLights[0].direction), 0.); float low = 1. - smoothstep(.06, .45, dot(directionalLights[0].direction, (viewMatrix*vec4(0.,1.,0.,0.)).xyz)); hazed += directionalLights[0].color*(1. + 1.5*low)*(.045*pow(q, 8.) + .10*pow(q, 64.)); }
   #endif
   gl_FragColor.rgb = mix( gl_FragColor.rgb, hazed, fogFactor );`);
 // The lamps light the ground and the water but leave no glare on them, and clay close in front of them does not burn out to white: no eye or film would let it.
