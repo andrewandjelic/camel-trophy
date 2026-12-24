@@ -1,6 +1,6 @@
-/* The windscreen: rain, mud and the wave over the bonnet end up on it, the wipers clear it, and none of it where there is no glass. Run: node tools/browser/pane.mjs [url] */
+/* The windscreen: rain, mud and the wave over the bonnet end up on it, the wipers clear it, and none of it where there is no glass. Run: node pane.mjs <port>. */
 import { open } from './cdp.mjs';
-const url = process.argv[2] || 'http://localhost:8100/'; let bad = 0; const ok = (what, good, more = '') => { console.log(good ? 'ok  ' : 'BAD ', what, more); if (!good) bad++; };
+const [, , port = 8093] = process.argv, url = `http://localhost:${port}/`; let bad = 0; const ok = (what, good, more = '') => { console.log(good ? 'ok  ' : 'BAD ', what, more); if (!good) bad++; };
 /** What lies on the glass, averaged over a patch of it: x, y in metres, r half its size. Water, mist, mud. */
 const TOOLS = `window.go = (s, f) => { for (let i = Math.round(s * 60); i > 0; i--) { G.look.t = 0; f?.(); G.draw(); } };
   window.at = (s, v = 0, mud = 0.3) => { const T = G.truck; T.place(s, 0); G.S.far = s; T.mud = mud; for (let i = 0; i < 24; i++) G.sim(1 / 60); const f = [T.R[2], T.R[5], T.R[8]]; for (let i = 0; i < 3; i++) T.v[i] = f[i] * v; for (const w of T.wheel) w.om = v / 0.4; G.S.cam = 2; G.S.snap = 1; G.pane.clear(T.mud, 0); };
