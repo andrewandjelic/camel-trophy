@@ -109,7 +109,8 @@ whoops, holes, the logs with the soil that has gathered above them. Where two wa
 The trail has no beams and drives as before, to the last bit. **The bare bridge**: two pairs of trunks, each with a thin pole in its groove, or a tyre is squeezed down between them. At a crawl the driver is waved on to it (`waved()` in `hands.js`):
 he keeps her in the grooves by himself unless one pulls the wheel hard the other way. `world.bridges` holds both bridges; `turn` is one that runs across the route.
 
-**The three climbs**, measured with the test driver: "easy" works for everybody, "logs" 8 times out of 10 for the trucks (in the first gear, a little left of the middle is best), "steep" is for the tank, the Bowler with a run-up, or the winch.
+**The three climbs**, driven with keys, low range and diff lock (12 to 40 runs each): "easy" works 12 times out of 12 for all three trucks up to 14 km/h, and 34 to 37 out of 40 with W simply held; "logs" 9 to 12 out of 12; "steep" is for the tank (11 of 12) or the winch,
+the Bowler makes it only now and then. Every line in `LOGS` has a number of its own for the dice at its end, so a change to one climb leaves the others as they are. In front of a log the rain has washed out a hollow: it grows with how far the log stands out, or on the easy climb a log 3 cm high was a step of 20.
 A Defender has no locks in its axles: with one wheel in the air on either axle she stops, as the real one does.
 
 **The automatic** (`drive()` in `main.js`) knows since then what holds her back (`S.load`) and what each gear can push (`truck.push()`, for the trucks from the torque curve of the pump bench): uphill it only changes up if the next gear can hold her after the
@@ -121,7 +122,12 @@ from a browser rally game the owner likes (RallyBench by Matthew Abides); no cod
 
 `R` takes her back to the last place where she stood well (`S.trace`), never past what she failed at. In the open, grass is only a colour on the ground from 40 m on (`FIELD` in `ground.js`), or the yard would look brown from afar.
 
-Seen but not fixed: the climbs' logs are drawn as they are felt, but the clods on the ground hide some of them from low down; the ghost has no springs and no mud; the circuit has no other cars on it.
+**What three independent testers found** (24 December, all of it fixed): logs drawn inside out; a shaft 20 m deep where the drops of rain ran away at the edge of the grid (they may now change no place by more than 0.9 m, and the tool complains about a hole); whoops of 28 cm every 7.2 m that rolled the trucks from 35 km/h on (now 20 cm every 9 m);
+the tank dropping from 7th to 1st on a gentle rise; the ridge looking like a green hill from afar (in the yard the fine ground now reaches 300 m); dyke walls beside the circuit (`fill`); an edge of 60 cm where the descent leaves the ridge (a way that ends on another one fades into it, `into` in `make_yard.mjs`).
+
+**How often one goes over on the circuit**, with a clumsy keyboard driver (150 to 250 ms late, keys full on or off), rollovers in 24 laps: at 30 km/h 110 none, 90 none, Discovery 1; at 40 km/h 2, 12 and 13, spread all round. On the old convoy road he rolled the 90 twice in 8 runs at 40. The trucks are meant to be tippy.
+
+Seen but not fixed: the ghost has no springs and no mud; the circuit has no other cars on it; with part of the gas the automatic still hunts between two gears on some slopes, most in the Bowler.
 
 ### 3.3b Three trucks (`vehicles`)
 
