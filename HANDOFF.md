@@ -59,7 +59,7 @@ else running. The M2 needs about 18, 16, 12 and 15.
 | `pause-and-finish` | The camera goes round her while paused; slow motion over the finish line | Done, in `all-together` |
 | `steam-deck` | `vehicles` as it was on the morning of 23 December, plus gamepads and the Steam Deck | Was on itch.io as build 2026.12.23.7. Contained in `vehicles` |
 | `trial-ground` | `vehicles` plus the new free roam (3.3): the log yard, hill climbs over logs, a bare bridge, the circuit with laps and a ghost; gearboxes that know a hill | Done on 24 December, contained in `vehicles` |
-| `vehicles` | Everything: a choice of trucks, damage, a co-driver who hangs out on the side, a bog, river, ladders and gates that behave, two hidden vehicles, gamepads (3.3b to 3.3i) | On itch.io as build 2026.12.24.3. **The newest version, start here** |
+| `vehicles` | Everything: a choice of trucks, damage, a co-driver who hangs out on the side, a bog, river, ladders and gates that behave, two hidden vehicles, gamepads (3.3b to 3.3i) | On itch.io as build 2026.12.24.4. **The newest version, start here** |
 | `better-graphics` | More picture quality at the same speed, light worked out once instead of every frame | Being built on the Mac |
 | `ink-notebook-ui` | The interface as an ink-drawn field notebook, faint until the mouse is over it | Being built on the Mac |
 
