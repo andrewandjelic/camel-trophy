@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
-import { World, ROUTE, RIVER, TRIAL, clamp, lerp, smooth } from './world.js'; import { home, safe } from './yard.js';
+import { World, ROUTE, RIVER, TRIAL, clamp, lerp, smooth } from './world.js'; import { home, safe, lens, further, SAY } from './yard.js';
 import { Truck, SPEC, KINDS, leverRpm, inside } from './vehicle.js';
 import { Scimitar } from './scimitar.js'; import { Defender, viewOf, canvas, badge } from './defender.js';
 import { gamepad, pad, padName, move } from './pad.js';
@@ -100,7 +100,7 @@ const key = new Set(), I = { throttle: 0, brake: 0, steer: 0 };
 function reset(i) {                                                          // everything back as it was at dawn, with the truck at section i
   world.h.set(world.h0); world.soft.set(soft0); world.churn.set(churn0); world.tread.fill(0); world.items.length = 0; ground.refresh();
   world.trunks = world.trunks.filter((t) => !t.ned); jungle.timber.clear(); fx.clearGear(); fx.lines.forEach((l) => { l.visible = false; });
-  Object.assign(S, { stage: i, far: 0, score: {}, tries: {}, trace: [], again: null, tree: null, task: null, ladders: 4, carry: null, job: null, own: null, next: '', poles: 6, held: 1, tried: null, roll: 0, said: new Set(), clock: 0, penalty: 0, practice: i > 0, auto: true, lights: 0, lesson: null, saved: false, crank: 0, sayT: 0, briefT: 0, lever: 0 });
+  Object.assign(S, { stage: i, far: 0, score: {}, tries: {}, trace: [], lens: null, again: null, tree: null, task: null, ladders: 4, carry: null, job: null, own: null, next: '', poles: 6, held: 1, tried: null, roll: 0, said: new Set(), clock: 0, penalty: 0, practice: i > 0, auto: true, lights: 0, lesson: null, saved: false, crank: 0, sayT: 0, briefT: 0, lever: 0 });
   const past = (id) => TRIAL || STAGES.findIndex((q) => q.id === id) < i; world.bridge.laid = past('bridge') ? 6 : 0; S.poles = past('bridge') ? 0 : 6; ground.setBridge(world.bridge.laid, S.poles);
   Object.assign(truck, { damage: 0, mended: true, mud: 0.12 + 0.06 * i, fresh: 0, caked: 0, stalled: false, swamp: 0, rpm: 760, gear: 0, wantGear: 0, shiftT: 0, low: i > 0 && !truck.track, lock: i > 0 && !truck.track, dog: false, lineSet: null, wetIn: 0, steer: 0 }); truck.winch.heat = truck.winch.tension = truck.winch.power = 0;
   I.steer = 0; truck.place(STAGES[i].at, 0); settle(truck, 150); world.locate(truck.p[0], truck.p[2], pos); model.setLadders(4); fx.ladders();
@@ -217,7 +217,7 @@ const leans = (t) => {
   for (let a = Math.max(0, L - 11); a < L - 5; a += 1.2) m = Math.max(m, Math.abs(h(a + 1.4, 0.75) + h(a - 1.4, 0.75) - h(a + 1.4, -0.75) - h(a - 1.4, -0.75)) / 3); return Math.atan(m) * 57.3;
 };
 function bestTree() {
-  const q = S.tried, bad = q && Math.abs(pos.s - q.s) < 1 && q.t, on = !TRIAL && Math.abs(pos.d) < 10, way = world.at(pos.s, 0).yaw, nose = heading(), along = on && Math.cos(way - nose) > 0.4 ? way : nose;
+  const q = S.tried, bad = q && Math.abs(pos.s - q.s) < 1 && q.t, on = !TRIAL && Math.abs(pos.d) < 10, to = TRIAL && further(world, pos.s, pos.d, truck.R[2], -truck.R[8], 14), a0 = to && world.at(to.s, to.d), way = to ? Math.atan2(a0.x - truck.p[0], a0.z - truck.p[2]) : world.at(pos.s, 0).yaw, nose = heading(), along = (on || to) && Math.cos(way - nose) > 0.4 ? way : nose;      // to: in the yard, where the way she is on goes
   const pick = (ahead, wide, yaw = along) => { const sn = Math.sin(yaw), cs = Math.cos(yaw); let b = null, c0 = 1e9; for (const t of world.trunks) { if (t.solid || t.heap || t.r < 0.18 || (t.deep && Math.abs(pos.d) < 10)) continue; const dx = t.x - truck.p[0], dz = t.z - truck.p[2], f = [dx * cs - dz * sn, 0, dx * sn + dz * cs], L = Math.hypot(dx, dz) - 2.1; if (f[2] < ahead || L < 4 || L > LINE - 1.5 || Math.abs(f[0]) > f[2] * wide) continue;
     const c = Math.abs(L - 17) * 0.35 + Math.max(0, 8 - L) * 3 + Math.abs(f[0]) * 1.1 + (on ? Math.max(0, Math.abs(t.d) - 5.6) * 2 : 0) + (t.r < 0.25 ? 3 : 0) + (t === bad ? 40 : 0) + (leans(t) > 22 ? 40 : 0) + (world.trunks.some((q) => q !== t && Math.abs(q.x - t.x) < 4 && Math.hypot(q.x - t.x, q.z - t.z) < q.r + t.r + 1.2) ? 40 : 0) + (inWay(t) ? 40 : 0); if (c < c0) { c0 = c; b = t; } } return b; };
   const a = pick(7, 0.75); if (!a) return pick(3, 2.5) || pick(3, 2.5, nose); const b = inWay(a) && pick(7, 1.4); return b && !inWay(b) ? b : a;
@@ -387,7 +387,8 @@ function camera(dt) {
     const v = viewOf(truck.S)[S.cam === 1 ? 'bonnet' : 'cab']; if (truck.gun && S.cam === 2) { [v[0], v[1], v[2]] = model.spun(v); } const o = truck.point(v); cam.position.set(o[0], o[1], o[2]); if (look.t > 3 && Math.abs(truck.speed) > 1) { look.x *= 1 - dt * 1.5; look.y *= 1 - dt * 1.5; }
     cam.quaternion.set(...truck.q).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(look.y - (S.cam === 1 ? 0.06 : 0.05), look.x + Math.PI, 0, 'YXZ'))); fov = S.cam === 1 ? 62 : 68;
   } else if (S.cam === 3) {
-    const k = Math.round((pos.s + 6) / 26), a = world.at(k * 26 + 3, (TRIAL ? Math.round(pos.d / 10) * 10 : 0) + (k % 2 ? 4.4 : -4.1)), g = Math.max(y(a.x, a.z), world.waterY(a.x, a.z)); cam.position.set(a.x, g + (k % 3 ? 0.75 : 2.3), a.z); const D = cam.position.distanceTo(p); cam.lookAt(p.clone().add(V(0, 0.15, 0))); fov = clamp(2 * Math.atan(3.0 / D) / RAD, 17, 62);
+    if (TRIAL && (!S.lens || Math.hypot(S.lens.s - pos.s, S.lens.d - pos.d) > 24)) S.lens = lens(world, pos.s, pos.d, Math.sin(heading() - world.at(pos.s, 0).yaw + Math.PI / 2), Math.sin(heading() - world.at(pos.s, 0).yaw)) || S.lens || { s: pos.s + 8, d: pos.d + 5, up: 2 };
+    const k = Math.round((pos.s + 6) / 26), q = TRIAL ? S.lens : { s: k * 26 + 3, d: k % 2 ? 4.4 : -4.1, up: k % 3 ? 0.75 : 2.3 }, a = world.at(q.s, q.d), g = Math.max(y(a.x, a.z), world.waterY(a.x, a.z)); cam.position.set(a.x, g + q.up, a.z); const D = cam.position.distanceTo(p); cam.lookAt(p.clone().add(V(0, 0.15, 0))); fov = clamp(2 * Math.atan(3.0 / D) / RAD, 17, 62);
   } else {
     const h = heading(), e = ((h - camYaw.v + Math.PI * 5) % (Math.PI * 2)) - Math.PI; if (look.t > 2.5 && Math.abs(truck.speed) > 0.8) { look.x *= 1 - Math.min(1, dt * 1.6); look.y *= 1 - Math.min(1, dt * 1.6); } camYaw.v += e * (1 - Math.exp(-dt * 2.4));
     const w = crew.view, a = camYaw.v + look.x + w.a + Math.PI, up = clamp(0.24 + look.y + w.up, -0.12, 1.3), tgt = p.clone().add(V(w.x, 0.62, w.z)); let D = 7.4, q = V(); for (; D > 3.4; D -= 0.3) { q.set(Math.sin(a) * Math.cos(up), Math.sin(up), Math.cos(a) * Math.cos(up)).multiplyScalar(D).add(tgt); if (y(q.x, q.z) + 0.35 < q.y && !world.near2.some((t) => Math.hypot(t.x - q.x, t.z - q.z) < t.r + 0.3)) break; }
@@ -403,6 +404,7 @@ function progress(dt) {
   if (out > 0 && !S.said.has('edge')) { S.said.add('edge'); say('Only forest that way. Turn round.', 4); } if (out < -4) S.said.delete('edge'); if (out > (TRIAL ? 9 : 22) && S.mode === 'drive') { say('The support crew turns you round.', 4); return recover(); }
   if (TRIAL) {                                                              // nothing to win and nothing to lose here. But the crew has to know where she last stood well
     const l = S.trace.at(-1); if (S.mode === 'drive' && truck.up > 0.93 && Math.abs(truck.speed) > 0.8 && (!l || Math.hypot(l.s - pos.s, l.d - pos.d) > 4) && safe(world, pos.s, pos.d)) { S.trace.push({ s: pos.s, d: pos.d, yaw: Math.atan2(truck.R[2], truck.R[8]) - world.at(pos.s, 0).yaw }); if (S.trace.length > 50) S.trace.shift(); }
+    for (const [s, d, r, id, text] of SAY) if (!S.said.has(id) && Math.hypot(pos.s - s, pos.d - d) < r && S.mode === 'drive' && !(id === 'low' && (truck.low || truck.track))) { S.said.add(id); say(text, 7); }
     return;
   }
   if (S.lesson) return lesson(dt);

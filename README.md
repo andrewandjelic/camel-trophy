@@ -6,7 +6,7 @@ every mark you leave in it.
 
 ![A muddy yellow Discovery in knee-deep red ruts, with rainforest on both sides](docs/ruts.jpg)
 
-**Status: playable, three trucks, one route and a clearing to roam in, still being worked on.**
+**Status: playable, three trucks, one route and an old log yard to roam in, still being worked on.**
 Play it in the browser: <https://andjel-games.itch.io/sabah-93>
 
 ## Play it
@@ -109,7 +109,7 @@ touch on the screen.
 
 - **Not a training tool.** How tyres sink, dig and grip in clay is an estimate, set so that the truck
   behaves believably.
-- **Not finished.** Three trucks, one route and one clearing. The rest of the convoy only stands and watches. The gamepad
+- **Not finished.** Three trucks, one route and one yard. The rest of the convoy only stands and watches. The gamepad
   and Steam Deck controls have only been tested with simulated ones.
 - **Not official.** Land Rover, Defender and Discovery are trademarks of JLR, and the Camel Trophy name and
   badge belong to their owners. This is a fan project and has no connection with either.
@@ -122,6 +122,8 @@ Like my other projects, this is built by directing AI coding agents. It is plain
 | File | What it does |
 |---|---|
 | `src/world.js` | The land and the track: a fine grid that the tyres feel, dig into and that you see |
+| `src/yard.js`, `logs.js` | The free roam: the plan of the log yard, its hill climbs, bridges and half-buried logs |
+| `src/race.js`, `map.js`, `trackside.js` | The circuit round it: laps, ghost, map, posts and signs |
 | `src/vehicle.js` | The truck as a moving thing: body, axles, tyres, gears, winch, 240 steps a second |
 | `src/main.js` | The day: sections, scoring, cameras, keys |
 | `src/crew.js` | The co-driver: the figure, the way it walks and the work it does |
@@ -134,13 +136,15 @@ Like my other projects, this is built by directing AI coding agents. It is plain
 | `vendor/sim.js` | The engine model from the pump project |
 | `tools/pack.py` | Packs the game into one HTML file |
 | `tools/make_dem.py` | Cuts the elevation tiles down to the piece the game uses |
+| `tools/make_yard.mjs` | Heaps up the log yard and lets it rain on it for some years |
 | `tools/truck.html` | The truck on its own, for laying it over photographs |
 | `tools/browser/` | Checks that play the game in a hidden Chrome |
 
-Two checks run in Node:
+Three checks run in Node:
 
 ```bash
 node tools/test_physics.mjs   # drives the truck through every section
+node tools/test_yard.mjs      # and along every way of the free roam
 node tools/test_sound.mjs     # throws random driving at the sound thread
 ```
 

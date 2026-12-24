@@ -10,17 +10,17 @@ export const SIZE = { len: 480, half: 76, cell: 0.4 };      // the yard, and the
 /** The creek: how far east its middle is, d metres to the left of the middle road. It wanders. */
 export const creek = (d) => 236 + 8.5 * Math.sin(d / 14 + 0.15) + 3.2 * Math.sin(d / 5.9 + 2) * smooth(6, 16, Math.abs(d));
 
-/** Ways through the yard: points [s, d] and, where it matters, how high the way is there (metres above the level of the paddock). w: half its width. tilt: how much its left side is higher. soft: over how many metres its ups and downs are evened out; keep: how much of what the rain has cut it keeps. cut, fill: how steep it is beside it, uphill and downhill. */
+/** Ways through the yard: points [s, d] and, where it matters, how high the way is there (metres above the level of the paddock). w: half its width. tilt: how much its left side is higher. soft: over how many metres its ups and downs are evened out; keep: how much of what the rain has cut it keeps. cut, fill: how steep it is beside it, uphill and downhill. worn: how much lower its middle is than its edges, from all the wheels: that keeps one in it. */
 export const WAYS = {
   race: { closed: 1, w: 3.7, soft: 7, keep: 0.05, p: [[72, -31], [104, -34], [140, -40], [172, -49], [200, -57], [226, -57], [252, -50], [282, -43], [308, -47], [334, -43], [354, -30, 1.1], [372, -23, 0.9], [394, -21, 0.7], [420, -19], [441, -6], [449, 14], [441, 35], [420, 48], [396, 55], [378, 58.5, 3.0], [360, 60], [332, 57], [306, 52], [280, 55], [250, 58], [222, 56], [196, 53], [160, 53], [124, 53], [92, 50], [62, 41], [41, 22], [37, -3], [49, -23]] },
   road: { w: 2.6, soft: 5, keep: 0.12, p: [[84, 0], [112, 3], [142, -1], [174, 2], [204, 0, 0.3], [222, 0, 0.2], [250, 0, 0.2], [266, 2], [284, 8], [300, 12]] },
-  easy: { w: 3.0, soft: 7, keep: 0.06, cut: 0.6, fill: 0.30, p: [[284, 8], [303, 1], [320, -7], [338, -10], [353, -8], [366, -5]] },
-  logs: { w: 2.7, soft: 9, keep: 0.06, cut: 0.8, fill: 0.42, p: [[300, 12], [315, 15], [330, 13], [343, 15], [353, 13], [360, 9], [365.5, 3]] },
-  steep: { w: 2.5, soft: 4.2, keep: 0.2, p: [[300, 12], [313, 30], [330, 37], [346, 35], [357, 30], [366, 24]] },
+  easy: { w: 3.0, soft: 7, keep: 0.06, cut: 0.6, fill: 0.30, worn: 0.12, p: [[284, 8], [303, 1], [320, -7], [338, -10], [353, -8], [366, -5]] },
+  logs: { w: 2.8, soft: 9, keep: 0.06, cut: 0.8, fill: 0.40, worn: 0.16, p: [[300, 12], [315, 15], [330, 13], [342, 14.5], [351, 11.5], [358, 8], [365.6, 7.6]] },
+  steep: { w: 2.9, soft: 4.2, keep: 0.14, cut: 0.8, fill: 0.38, worn: 0.20, p: [[300, 12], [313, 30], [330, 37], [346, 35], [357, 30], [366, 24]] },
   crest: { w: 2.4, soft: 4, keep: 0.12, cut: 0.8, fill: 0.5, p: [[366, 25], [365, 10], [367, -3], [370, -10, 5.0], [371, -16, 4.85]] },
   south: { w: 2.1, soft: 3, keep: 0.25, p: [[372, -30, 4.85], [374, -36, 5.0], [373, -47], [360, -57], [340, -57], [322, -50]] },
-  slide: { w: 2.6, soft: 4, keep: 0.12, cut: 0.8, fill: 0.45, p: [[365, 14], [378, 14], [392, 11], [406, 4], [418, -8], [424, -17]] },
-  drop: { w: 2.3, soft: 2.8, keep: 0.25, p: [[366, 24], [378, 27], [390, 29], [404, 31], [422, 33], [440, 34]] },
+  slide: { w: 2.7, soft: 4, keep: 0.12, cut: 0.8, fill: 0.42, worn: 0.14, p: [[365, 14], [378, 14], [392, 11], [406, 4], [418, -8], [424, -17]] },
+  drop: { w: 2.6, soft: 2.8, keep: 0.18, cut: 0.8, fill: 0.45, worn: 0.16, p: [[366, 24], [378, 27], [390, 29], [404, 31], [422, 33], [440, 34]] },
   ruts: { w: 2.6, soft: 6, keep: 0.1, p: [[112, 3], [126, 12], [146, 16.5], [172, 15], [194, 17], [208, 9], [218, 0]] },
   twist: { w: 2.2, soft: 7, keep: 0.05, p: [[98, 2], [110, 20], [124, 30], [146, 32.5], [168, 32], [188, 28], [198, 18]] },
   bank: { w: 2.4, soft: 4, keep: 0.1, tilt: 0.29, p: [[205, 3], [211, 13], [213, 25], [210, 38], [203, 49]] },
@@ -40,7 +40,7 @@ export const CUT = { s: 372, d: -23, floor: 3.4, top: 6.1, rim: 4.95 };      // 
 export const SPAN = { s: 371.6, d: -23, half: 7.4, logs: [-0.98, -0.51, 0.51, 0.98], r: 0.235, pole: 0.10 };      // pole: a thinner one lies in either groove, or a tyre would be squeezed down between the two
 
 /** Trees they left standing when they cleared it: something to winch from beside the bog, the creek and at the top of every climb. */
-export const TREES = [[142, -28], [150, -8.5], [188, -31], [160, -33.5], [215, -20], [251, -29], [255, -11], [219, 7], [213, 44], [100, 26], [178, 24], [134, 7], [262, 40], [288, 42], [322, 4.5], [318, 28], [337, 29], [352, 5], [351, 41], [373, 31], [376, 7], [379, -33], [367, -43], [398, -2], [414, 21], [388, 43], [331, -31], [300, -58], [342, -66], [402, -35], [60, 24], [108, -20], [84, 34]];
+export const TREES = [[142, -28], [150, -8.5], [188, -31], [160, -33.5], [215, -20], [251, -29], [255, -11], [219, 7], [213, 44], [100, 26], [178, 24], [134, 7], [262, 40], [288, 42], [322, 4.5], [318, 28], [337, 29], [352, 5], [361.7, 32.8], [371.5, 20.5], [376, 7], [379, -33], [367, -43], [398, -2], [414, 21], [388, 43], [331, -31], [300, -58], [342, -66], [402, -35], [60, 24], [108, -20], [84, 34]];
 /** How far the forest stands back from the middle, on either side: it was never cut in a straight line. */
 export const edge = (s, e) => 63 * smooth(4, 38, s) * (1 - smooth(SIZE.len - 34, SIZE.len - 6, s)) + 4 * noise(s / 17, e * 9) + 2.2 * noise(s / 5.5, e * 5 + 30);
 
@@ -60,7 +60,7 @@ export function banks(T, w = 3.7) {
 export const mark = () => { const t = JSON.stringify([SIZE, WAYS, BOG, RIDGE, CUT, HEAPS, PADDOCK, WATER, [0, 13, -29, 57].map((d) => creek(d).toFixed(3))]); let a = 2166136261; for (let i = 0; i < t.length; i++) a = Math.imul(a ^ t.charCodeAt(i), 16777619) >>> 0; return a; };
 
 /** Logs across the ways, half buried: the loggers laid them for their tractors, and the rain has washed them free again. [way, from, to (metres along it), one every so many metres, how thick (radius), how far they stick out, how crooked they lie (degrees)]. */
-export const LOGS = [['easy', 30, 78, 8, [0.10, 0.13], [0.05, 0.08], 14], ['logs', 18, 60, 4.6, [0.15, 0.21], [0.07, 0.13], 22], ['steep', 32, 72, 5.4, [0.17, 0.25], [0.12, 0.20], 13], ['drop', 10, 46, 6.5, [0.12, 0.17], [0.07, 0.13], 18], ['slide', 16, 30, 13, [0.12, 0.15], [0.05, 0.08], 12], ['south', 20, 62, 9, [0.11, 0.16], [0.06, 0.12], 25], ['marsh', 6, 26, 9, [0.10, 0.14], [0.05, 0.09], 20], ['bank', 12, 44, 14, [0.10, 0.14], [0.05, 0.09], 20], ['deep', 10, 14, 9, [0.12, 0.15], [0.06, 0.1], 15], ['deep', 78, 88, 9, [0.12, 0.15], [0.06, 0.1], 15]];
+export const LOGS = [['easy', 30, 78, 8, [0.10, 0.13], [0.05, 0.08], 14], ['logs', 18, 60, 5.0, [0.15, 0.21], [0.055, 0.11], 14], ['steep', 32, 72, 5.4, [0.17, 0.25], [0.12, 0.20], 13], ['drop', 10, 46, 6.5, [0.12, 0.17], [0.07, 0.13], 18], ['slide', 16, 30, 13, [0.12, 0.15], [0.05, 0.08], 12], ['south', 20, 62, 9, [0.11, 0.16], [0.06, 0.12], 25], ['marsh', 6, 26, 9, [0.10, 0.14], [0.05, 0.09], 20], ['bank', 12, 44, 14, [0.10, 0.14], [0.05, 0.09], 20], ['deep', 10, 14, 9, [0.12, 0.15], [0.06, 0.1], 15], ['deep', 78, 88, 9, [0.12, 0.15], [0.06, 0.1], 15]];
 
 // ---------- lines: points every 25 cm along a way, with its direction and how far along it they are ----------
 export function trace(way, step = 0.25) {
@@ -89,9 +89,9 @@ export function around(line, far, G, f) {
 
 // ---------- what the circuit and the lanes are made of, finer than yard.bin ----------
 /** Along the circuit, metres from the line: rows of humps, and jumps with a flat top, so that a short one does no harm. */
-export const WHOOPS = [{ from: 655, n: 11, gap: 7, high: 0.33 }], JUMPS = [{ at: 34, up: 12, high: 1.75, flat: 9, down: 15 }];
+export const WHOOPS = [{ from: 655, n: 11, gap: 7.2, high: 0.28 }], JUMPS = [{ at: 34, up: 11, high: 1.85, flat: 8, down: 18 }];
 const bump = (u, q) => { const x = u - q.from; if (x < 0 || x > q.n * q.gap) return 0; const i = Math.floor(x / q.gap); return q.high * (0.88 + 0.24 * noise(i * 3.7, 5)) * (0.5 - 0.5 * Math.cos(x / q.gap * 2 * Math.PI)) ** 1.35 * smooth(0, q.gap, x) ** 0.5; };
-const table = (u, q) => { const x = u - q.at; return x < 0 ? 0 : x < q.up ? q.high * (x / q.up) ** 1.6 : x < q.up + q.flat ? lerp(q.high, q.high * 0.66, smooth(0, 0.7, x - q.up)) : q.high * 0.66 * (1 - smooth(0, q.down, x - q.up - q.flat)); };
+const table = (u, q) => { const x = u - q.at; return x < 0 ? 0 : x < q.up ? q.high * (x / q.up) ** 1.7 : x < q.up + q.flat ? lerp(q.high, q.high * 0.95, smooth(0, 3, x - q.up)) : q.high * 0.95 * (1 - smooth(0, q.down, x - q.up - q.flat)); };
 
 /** Fills the grid of the world from yard.bin and the plan: heights, how deep and how greasy the mud is, how worked, how bare. */
 export function raise(W, bin, { ND, DS, DD, base }) {
@@ -124,6 +124,15 @@ export function raise(W, bin, { ND, DS, DD, base }) {
 }
 /** Whether she can be set down there: dry, level, and not in the bog. */
 export function safe(W, s, d) { const h = (a, b) => W.gridH(s + a, d + b); return s > 24 && s < SIZE.len - 24 && Math.abs(d) < 64 && Math.abs(s - creek(d)) > 8 && bogAt(s, d) < -0.25 && Math.hypot(h(1.8, 0) - h(-1.8, 0), h(0, 1.8) - h(0, -1.8)) < 0.62 && Math.hypot(s - SPAN.s, d - SPAN.d) > 10; }
+/** Where the way she is on will have taken her in m metres, the way she faces (fs, fd). Null if there is none near her. */
+export function further(W, s, d, fs, fd, m) { let e = 7, L = null, k = 0; for (const T of Object.values(W.lines)) for (let i = 0; i <= T.n; i += 2) { const r = Math.hypot(T.S[i] - s, T.D[i] - d); if (r < e) { e = r; L = T; k = i; } } if (!L) return null; const i = k + Math.round(m / L.step) * (L.TS[k] * fs + L.TD[k] * fd > 0 ? 1 : -1), j = L.closed ? (i % L.n + L.n) % L.n : clamp(i, 0, L.n); return { s: L.S[j], d: L.D[j] }; }
+/** A place beside the way she is on, for the camera that stands there: every 26 m another one, on this side and on that, ahead of her. Null if there is no way near her. */
+export function lens(W, s, d, fs, fd) {
+  let e = 10, L = null, k = 0, w = 0; for (const [n, T] of Object.entries(W.lines)) for (let i = 0; i < T.n; i += 4) { const r = Math.hypot(T.S[i] - s, T.D[i] - d) - (n === 'race' ? 2 : 0); if (r < e) { e = r; L = T; k = i; w = WAYS[n].w; } } if (!L) return null;
+  const ahead = L.TS[k] * fs + L.TD[k] * fd > 0 ? 1 : -1, q = Math.round((k * L.step + 13 * ahead) / 26), u = q * 26 + 3, i = L.closed ? (Math.round(u / L.step) % L.n + L.n) % L.n : clamp(Math.round(u / L.step), 0, L.n), o = (q % 2 ? 1 : -1) * (w + 1.2); return { s: L.S[i] - L.TD[i] * o, d: L.D[i] + L.TS[i] * o, up: q % 3 ? 0.8 : 2.3 };
+}
+/** What the co-driver says where it matters, once: [s, d, how near, a word for it, the text]. low: only if she is still in high range. */
+export const SAY = [[303, 12, 9, 'low', 'Three ways up. Take low range for them: stop and press [L]. [K] locks the centre diff.'], [371, -11.5, 4, 'span', 'Bare logs, and nothing between them. Go at a crawl, then he waves you on to them.'], [373, -35, 4, 'span', 'Bare logs, and nothing between them. Go at a crawl, then he waves you on to them.'], [126, -17, 7, 'bog', 'Soft in there. If she sticks, [Q] takes a cable to a tree.'], [84, -15, 9, 'lap', 'Under the banner the clock starts. One lap is 900 metres.']];
 /** The nearest such place on one of the ways, looking the way that one runs. */
 export function home(W, s, d) { let best = { s: 84, d: 0, yaw: 0 }, e = 1e9; for (const T of Object.values(W.lines)) for (let i = 0; i < T.n; i += 4) { const r = Math.hypot(T.S[i] - s, T.D[i] - d); if (r < e && Math.hypot(T.S[i] - 88, T.D[i] - 11) > 14 && safe(W, T.S[i], T.D[i])) { e = r; best = { s: T.S[i], d: T.D[i], yaw: Math.atan2(T.TD[i], T.TS[i]) }; } } return best; }
 

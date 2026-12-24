@@ -205,7 +205,7 @@ export class Ground {
           if (leaf > .02) { float l = smoothstep(.42,.58, m1*.6+m2*.4); vec4 p = vec4(0.), n = vec4(0.); if (l < .98) { p = texture(tD, vec3(q*.33,0.))*(1.-l); n = texture(tN, vec3(q*.33,0.))*(1.-l); } if (l > .02) { p += texture(tD, vec3(q*.40,1.))*l; n += texture(tN, vec3(q*.40,1.))*l; }
             vec3 L = mix(vec3(dot(p.rgb, vec3(.3,.6,.1))), p.rgb, .45)*vec3(.50,.27,.20); f = mix(f, L, leaf); s2 = mix(s2, vec2(1.,-1.)*(1.-2.*n.xy), leaf); r2 = mix(r2, mix(n.z,.6,uWet*.6), leaf); gA *= mix(1., p.a, leaf*.7*(1.-road)); }
           #ifdef FIELD                                                      // in the open there is no carpet of leaves, but grass: near by it stands there blade by blade (jungle.js), further off only its colour is left
-          { float far = smoothstep(12., 46., vViewPosition.z), lush = (1.-st)*smoothstep(.12, .42, m1*.55+m2*.45), b = gn(vW.xz*3.3), t = gn(vW.xz*vec2(11.,9.)), low = smoothstep(.38, .62, t*.5+b*.5); f = mix(f, mix(vec3(.036,.052,.016), vec3(.100,.122,.042), b*.65+m1*.35)*(.62+.76*t), lush*mix(.10+.45*low, .90, far)); }
+          { float far = smoothstep(12., 46., vViewPosition.z), lush = (1.-st)*smoothstep(.12, .42, m1*.55+m2*.45), b = gn(vW.xz*3.3+5.), t, low; { vec2 p = mat2(.8,-.6,.6,.8)*vW.xz; t = gn(p*5.3)*.42 + gn(p.yx*13.7+7.)*.35 + gn(mat2(.6,.8,-.8,.6)*p*29.)*.23; t = mix(clamp((t-.5)*1.6+.5, 0., 1.), .5, smoothstep(30., 100., vViewPosition.z)*.65); } low = smoothstep(.38, .62, t*.5+b*.5); f = mix(f, mix(vec3(.036,.052,.016), vec3(.100,.122,.042), b*.65+m1*.35)*(.62+.76*t), lush*mix(.10+.45*low, .90, far)); }
           #endif
           f *= mix(1.1, .60, uWet); c = mix(f, c, road); sl = mix(s2*.8, sl, road); ro = mix(r2, ro, road);
         }

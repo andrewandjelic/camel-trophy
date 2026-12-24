@@ -58,6 +58,7 @@ else running. The M2 needs about 18, 16, 12 and 15.
 | `free-roam` | A second map, a clearing to play in: `#trial` in the address, a button on the menu | Done, in `all-together` |
 | `pause-and-finish` | The camera goes round her while paused; slow motion over the finish line | Done, in `all-together` |
 | `steam-deck` | `vehicles` as it was on the morning of 23 December, plus gamepads and the Steam Deck | Was on itch.io as build 2026.12.23.7. Contained in `vehicles` |
+| `trial-ground` | `vehicles` plus the new free roam (3.3): the log yard, hill climbs over logs, a bare bridge, the circuit with laps and a ghost; gearboxes that know a hill | Built on 24 December, the owner has not driven it yet |
 | `vehicles` | Everything: a choice of trucks, damage, a co-driver who hangs out on the side, a bog, river, ladders and gates that behave, two hidden vehicles, gamepads (3.3b to 3.3i) | On itch.io as build 2026.12.24.2. **The newest version, start here** |
 | `better-graphics` | More picture quality at the same speed, light worked out once instead of every frame | Being built on the Mac |
 | `ink-notebook-ui` | The interface as an ink-drawn field notebook, faint until the mouse is over it | Being built on the Mac |
@@ -97,9 +98,30 @@ Built, see `docs/UNDERSIDE.md` for the measurements and `node tools/browser/unde
 
 ### 3.3 A place to try things: free roam
 
-Built. `yard()` and `plot()` in `world.js` shape the clearing, `TRIAL` switches everything that differs from the day. `node tools/test_trial.mjs` drives
-over every obstacle without a browser, `node tools/browser/trial.mjs <port>` plays it with real clicks. The bog holds her because of its holes, not
-because it is soft: over a smooth floor she ploughs through at full throttle. The grid of the ground takes its width from `ND`.
+Built twice. The flat clearing with its straight lanes is gone; since 24 December (branch `trial-ground`) the free roam is an old log yard, 480 x 150 m, that the rain has cut to pieces.
+
+**The plan is `src/yard.js`**: where the ridge stands, where the creek runs, the ways (`WAYS`: points, width, how smooth, how steep beside it), the logs that lie across them (`LOGS`), whoops and jump on the circuit, the bridge
+(`SPAN`), the trees that were left. `node tools/make_yard.mjs` heaps the land up from it, lets it rain (water that gathers and cuts, 70 rounds; then single drops for the fine rills), sends the bulldozer along the ways and writes
+`assets/yard.bin`: height, bare, wet for every 40 cm. **Whoever changes the plan runs it again** (15 to 30 s; `test_yard.mjs` says so if somebody forgets). `raise()` puts it on the fine grid when the game loads and adds what is finer: ruts,
+whoops, holes, the logs with the soil that has gathered above them. Where two ways meet, the one that comes first in `ROW` decides how high both are; the climbs are graded after the trail on the ridge, or that one would lie across their upper ends like a side slope.
+
+**Logs** (`beams` in `world.js`, `touch()` in `vehicle.js`): every tyre has a contact of its own with every log near it, a disc against a round trunk, so she climbs up the round side; belts, boots and skid plates feel a bump in the ground instead (`ground()`).
+The trail has no beams and drives as before, to the last bit. **The bare bridge**: two pairs of trunks, each with a thin pole in its groove, or a tyre is squeezed down between them. At a crawl the driver is waved on to it (`waved()` in `hands.js`):
+he keeps her in the grooves by himself unless one pulls the wheel hard the other way. `world.bridges` holds both bridges; `turn` is one that runs across the route.
+
+**The three climbs**, measured with the test driver: "easy" works for everybody, "logs" 8 times out of 10 for the trucks (in the first gear, a little left of the middle is best), "steep" is for the tank, the Bowler with a run-up, or the winch.
+A Defender has no locks in its axles: with one wheel in the air on either axle she stops, as the real one does.
+
+**The automatic** (`drive()` in `main.js`) knows since then what holds her back (`S.load`) and what each gear can push (`truck.push()`, for the trucks from the torque curve of the pump bench): uphill it only changes up if the next gear can hold her after the
+change, and drops straight to the one that can, in low range to the first as well. That also counts on the trail. **His hands** point the wheels where she is going while the front is light (`fly`): with the lock on she was thrown round on landing, every second run over the whoops ended on her side.
+
+**The circuit** (919 m, `race.js`, `map.js`, `trackside.js`): cross the line under the banner and the clock runs; 14 hidden checkpoints, three sector times, the best lap for each vehicle in `ct-lap-<kind>` together with its ghost. Old times stop counting when the
+circuit changes. The map on the loading screen and in the pause menu is drawn from the plan; the names on it are placed by hand (`NAMES`). Posts, boards, signs and tape fall when she touches them and stand again after a restart. The idea for map, sector times and ghost came
+from a browser rally game the owner likes (RallyBench by Matthew Abides); no code of it is in here.
+
+`R` takes her back to the last place where she stood well (`S.trace`), never past what she failed at. In the open, grass is only a colour on the ground from 40 m on (`FIELD` in `ground.js`), or the yard would look brown from afar.
+
+Seen but not fixed: the climbs' logs are drawn as they are felt, but the clods on the ground hide some of them from low down; the ghost has no springs and no mud; the circuit has no other cars on it.
 
 ### 3.3b Three trucks (`vehicles`)
 
@@ -256,7 +278,7 @@ Each stops after 110 s (300 s on Windows) unless `LIMIT` says otherwise. Run one
 | Command (`B` = `tools/browser`) | What it looks at | Good is |
 |---|---|---|
 | `node tools/test_physics.mjs` | The truck in every section, trees, the tank's steering, without a browser | 22 times ok |
-| `node tools/test_trial.mjs` | The same over every obstacle of the free roam | 14 times ok |
+| `node tools/test_yard.mjs [kind]` | The same along every way of the free roam: climbs, both bridges, circuit, whoops, jump, bog | 30 times ok; a truck that goes over in the whoops at 40 km/h now and then is not a fault |
 | `node tools/test_sound.mjs` | Random driving through the sound thread, and the tank's belts | 5 times ok |
 | `node B/cost.mjs 8093 pc "1,200" "2,370" "5,890" "7,1120"` | Time for a frame, graphics card included | No slower than before your change |
 | `node B/costs.mjs 8093 "1,200,0"` | What each part of a frame costs | |
@@ -285,7 +307,9 @@ Each stops after 110 s (300 s on Windows) unless `LIMIT` says otherwise. Run one
 | `node B/climbs.mjs 8093` | The last climb, seven times | Up nearly every time, rolled back 0 m. About 95 points in 7 minutes if she stays upright, 25 if she tips over twice |
 | `PORT=8093 node B/play.mjs bog river` | Single sections; the names are in the file | |
 | `PORT=8093 node B/g3.mjs name "ruts=at(1,200)"` | A picture from anywhere: section, metre | |
-| `node B/trial.mjs 8093` | The free roam from the menu and back: bog, ladders, winch, rescue, bridge, jump | "all good" |
+| `node B/yard.mjs 8093` | The free roam from the menu and back, with keys: climbs, bridges, ford, bog, ladders, winch, rescue, jump, whoops, on foot over the bare logs | "all good" |
+| `node B/laps.mjs 8093` | Laps: the clock to a hundredth, sectors, best lap, ghost, cut corners, the map | "all good" |
+| `node B/trackside.mjs 8093` | Posts, boards, signs, stumps: nothing in a way, falls and stands again, everybody fits under the banner | "all good" |
 | `node B/finish.mjs 8093` | Turning the camera while paused, slow motion over the line at up to 70 km/h | "all good" |
 | `node B/one.mjs "Sabah 93.html" one.jpg` | The one-file version, opened like a double-click | All ok |
 
