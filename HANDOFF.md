@@ -58,8 +58,8 @@ else running. The M2 needs about 18, 16, 12 and 15.
 | `free-roam` | A second map, a clearing to play in: `#trial` in the address, a button on the menu | Done, in `all-together` |
 | `pause-and-finish` | The camera goes round her while paused; slow motion over the finish line | Done, in `all-together` |
 | `steam-deck` | `vehicles` as it was on the morning of 23 December, plus gamepads and the Steam Deck | Was on itch.io as build 2026.12.23.7. Contained in `vehicles` |
-| `trial-ground` | `vehicles` plus the new free roam (3.3): the log yard, hill climbs over logs, a bare bridge, the circuit with laps and a ghost; gearboxes that know a hill | Built on 24 December, the owner has not driven it yet |
-| `vehicles` | Everything: a choice of trucks, damage, a co-driver who hangs out on the side, a bog, river, ladders and gates that behave, two hidden vehicles, gamepads (3.3b to 3.3i) | On itch.io as build 2026.12.24.2. **The newest version, start here** |
+| `trial-ground` | `vehicles` plus the new free roam (3.3): the log yard, hill climbs over logs, a bare bridge, the circuit with laps and a ghost; gearboxes that know a hill | Done on 24 December, contained in `vehicles` |
+| `vehicles` | Everything: a choice of trucks, damage, a co-driver who hangs out on the side, a bog, river, ladders and gates that behave, two hidden vehicles, gamepads (3.3b to 3.3i) | On itch.io as build 2026.12.24.3. **The newest version, start here** |
 | `better-graphics` | More picture quality at the same speed, light worked out once instead of every frame | Being built on the Mac |
 | `ink-notebook-ui` | The interface as an ink-drawn field notebook, faint until the mouse is over it | Being built on the Mac |
 
@@ -116,7 +116,7 @@ A Defender has no locks in its axles: with one wheel in the air on either axle s
 **The automatic** (`drive()` in `main.js`) knows since then what holds her back (`S.load`) and what each gear can push (`truck.push()`, for the trucks from the torque curve of the pump bench): uphill it only changes up if the next gear can hold her after the
 change, and drops straight to the one that can, in low range to the first as well, but never to one that would over-rev. What the next gear can push is reckoned with the foot as it is, not flat out: at half throttle the Bowler used to hunt between two gears on 25 of 64 slopes, now on 1, the tank on 10 of 32, now on none. That also counts on the trail, and most with a gamepad or a Steam Deck. **His hands** point the wheels where she is going while the front is light (`fly`): with the lock on she was thrown round on landing, every second run over the whoops ended on her side.
 
-**The diff lock** goes in when front and rear turn alike. Until 24 December that was measured after the ground had had its say, so on a slope of 20 degrees and more it never went in while she stood there. Now what the wheels really turn at counts as well. The live version (2026.12.24.2) still has that fault.
+**The diff lock** goes in when front and rear turn alike. Until 24 December that was measured after the ground had had its say, so on a slope of 20 degrees and more it never went in while she stood there. Now what the wheels really turn at counts as well.
 
 **The circuit** (907 m, `race.js`, `map.js`, `trackside.js`): cross the line under the banner and the clock runs; 14 hidden checkpoints, three sector times, the best lap for each vehicle in `ct-lap-<kind>` together with its ghost. Old times stop counting when the
 circuit changes. The map on the loading screen and in the pause menu is drawn from the plan; the names on it are placed by hand (`NAMES`). Posts, boards, signs and tape fall when she touches them and stand again after a restart. The idea for map, sector times and ghost came

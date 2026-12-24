@@ -53,7 +53,7 @@ and the load, the lamps and the mirrors come off as well.
   <img src="docs/bog.jpg" width="49%" alt="The co-driver carrying a sand ladder past a Defender 110 that is stuck in the bog">
   <img src="docs/river.jpg" width="49%" alt="The Discovery wading a brown river in the rain, water up to its bonnet">
   <img src="docs/climb.jpg" width="49%" alt="The Defender 110 pulling itself up the escarpment on the winch cable, the co-driver walking back to his door">
-  <img src="docs/jump.jpg" width="49%" alt="A Defender 90 in the air over the jump in the free-roam clearing">
+  <img src="docs/logs.jpg" width="49%" alt="A muddy Defender 90 with one wheel up on a half-buried log, on one of the hill climbs of the free roam">
   <img src="docs/wreck.jpg" width="49%" alt="A dented Defender 110 after a roll, its load scattered on the ground behind it">
 </p>
 
