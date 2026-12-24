@@ -308,7 +308,17 @@ function drive(dt) {
   if (dn && !up && still && T.gear >= 0 && I.brake > 0.25 && !pull) { S.rev = (S.rev || 0) + dt; if (S.rev > 0.35) T.shift(-1); } else S.rev = 0;
   if ((up || S.lever) && !dn && T.gear < 1 && T.speed > -0.5) T.shift(first);
   // changing down on the brakes: straight into the gear that fits, not one after the other
-  if (S.auto && T.gear > 0) { const loose = T.wheelSlip > 1.1; if (r > lerp(R.easy, R.up, I.throttle) && T.gear < high.length && I.throttle > (S.lever ? 0.99 : 0.2) && !loose) { S.lever = 0; T.shift(T.gear + 1); } else if (r < lug && T.gear > first && !loose) { let g = T.gear - 1; if (I.brake > 0.2) while (g > first && r * high[g - 1] / high[T.gear - 1] < R.lug) g--; T.shift(g); } else if (r < R.low && T.gear === 2 && I.throttle > 0.8 && T.low && T.speed < 0.6 && T.lineSet) T.shift(1); }
+  // The automatic goes by the revs. Stuck in the mud with her wheels spinning she stays in the gear she is in; but where the next one would pull at the speed she really has, he lets her hang on the limiter for a moment, for the noise and the mud, and takes it. That was a whole launch in first
+  const loose = T.wheelSlip > 1.1, q = (T.low ? T.S.low : T.S.high) * T.S.axle, rim = T.S.tracks?.r || T.S.R, F = T.tq * T.ratio() * T.S.eff / rim; S.bang = r > R.up ? (S.bang || 0) + dt : 0;
+  // load: what holds her back, up a hill or in the mud: the push she has, less what makes her faster. Uphill the next gear has to be able to hold that, or she would only change back again
+  S.load = (S.load || 0) + (F - (T.S.mass + 2 * T.S.axleMass) * (T.speed - (S.v0 ?? T.speed)) / Math.max(dt, 1e-3) - (S.load || 0)) * (1 - Math.exp(-dt / 0.4)); S.v0 = T.speed; S.since = (S.since ?? 9) + dt;
+  if (S.auto && T.gear > 0) {
+    const more = T.gear < high.length, pulls = !loose || (more && Math.abs(T.speed) / rim * high[T.gear] * q * 9.55 > (R.pulls?.[+(T.gear > first)] || R.down * 1.2) && (S.bang > (T.gear === first ? 0.55 : 0.2))), holds = more && T.push(T.gear + 1) > 1.12 * S.load, tired = T.S.hot && T.gear > first && I.throttle > 0.5 && r < R.tired && S.load > T.push(T.gear) * 0.97;
+    if (r > lerp(R.easy, R.up, I.throttle) && more && I.throttle > (S.lever ? 0.99 : 0.2) && pulls && holds) { S.lever = 0; S.since = 0; T.shift(T.gear + 1); }
+    else if (((r < lug && !(S.since < 1.5 && T.speed > 3 && I.brake < 0.1)) || tired) && T.gear > first && !loose) {      // since: she has only just changed up, and is still picking up speed
+      let g = T.gear - 1; if (I.brake > 0.2) while (g > first && r * high[g - 1] / high[T.gear - 1] < R.lug) g--; T.shift(g); }
+    else if (r < R.low && T.gear === 2 && I.throttle > 0.8 && T.low && T.speed < 0.6 && T.lineSet) T.shift(1);
+  }
 }
 /** Crawl, as on the pump bench: plus and minus move a throttle that stays where you leave it, 1 % at a time up to 20 %, then 5 %. The first touch takes the speed the engine has now. */
 function nudge(dir) {
@@ -406,6 +416,7 @@ function progress(dt) {
   if (pos.s > ROUTE.finish && S.mode === 'drive') cross();
 }
 function trouble(dt) {
+  { const T = truck, end = T.low && !T.track && T.gear === T.S.gears.length && I.throttle > 0.9 && T.rpm > T.S.revs.up; S.flat = end ? (S.flat || 0) + dt : 0; if (S.flat > 1.5 && !S.said.has('flat')) { S.said.add('flat'); say('That is all she does in low range. Slow right down and press [L] for high range.', 5); } }
   if (truck.wheelSlip > 1 && Math.abs(truck.speed) < 0.3) S.dug = [truck.p[0], truck.p[2]]; if (crew.perch === 1 && Math.abs(truck.speed) > 7 && !S.said.has('fast')) { S.said.add('fast'); say('Easy. He is hanging on out there.', 4); }
   S.roll = truck.up < 0.35 ? S.roll + dt : 0; if (S.roll > 1.5 && S.roll - dt <= 1.5) say('Over on her side. Hold [R] and the support crew will right you.', 7); if (truck.swamp > 0.3 && !truck.stalled && !S.saidWave) { S.saidWave = 1; say('Too fast. The river is coming over the bonnet: ease off.', 4); } if (truck.swamp < 0.05) S.saidWave = 0;
   // the current: once it has carried her half a metre sideways, measured at the wheels that do not steer, your co-driver says what to do about it

@@ -21,7 +21,8 @@ class Pool {
       x.putImageData(im, 0, 0);
     });
     const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: { value: tex }, ...light },
-      vertexShader: `attribute vec4 a, c; attribute vec3 d; varying vec2 vUv; varying vec4 vC; varying float vF; ${LIT} void main(){ vUv = uv; vC = vec4(c.rgb*lit(a.xyz), c.a); vec4 p = viewMatrix*vec4(a.xyz,1.); float s = sin(d.x), k = cos(d.x); p.xy += mat2(k,s,-s,k)*position.xy*a.w; vF = -p.z; gl_Position = projectionMatrix*p; }`,
+      vertexShader: `attribute vec4 a, c; attribute vec3 d; varying vec2 vUv; varying vec4 vC; varying float vF; ${LIT} void main(){ vUv = uv; vec4 p = viewMatrix*vec4(a.xyz,1.); vC = vec4(c.rgb*lit(a.xyz), c.a*smoothstep(a.w*1.2, 1.+a.w*4.2, -p.z));      // a big cloud right in front of the camera would shut out the view
+        float s = sin(d.x), k = cos(d.x); p.xy += mat2(k,s,-s,k)*position.xy*a.w; vF = -p.z; gl_Position = projectionMatrix*p; }`,
       fragmentShader: `uniform sampler2D t; uniform vec3 fogC; uniform float fogD; varying vec2 vUv; varying vec4 vC; varying float vF; void main(){ vec4 k = texture2D(t, vUv); float al = k.a*vC.a*smoothstep(.8,2.,vF); if (al < .004) discard; vec3 q = k.rgb*vC.rgb*(.75+.5*vUv.y); q = mix(fogC, q, exp(-fogD*fogD*vF*vF)); gl_FragColor = vec4(q, al); }` });
     this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 5;
   }
@@ -132,8 +133,10 @@ export class Fx {
       if (wet < 0.3 && W.contact && !inW && v > 4 && soft < 0.06 && Math.random() < dt * v * 1.6) this.puff.add({ x: c[0], y: c[1] + 0.1, z: c[2], vx: t.v[0] * 0.25 + R(), vy: 0.35, vz: t.v[2] * 0.25 + R(), sz: 0.4, gr: 1.3, life: 1.8, r: 0.66, g: 0.44, b: 0.28, al: 0.16 });
     });
     // exhaust, under the left rear corner: near clear at idle, sooty when the pump over-fuels
-    this.acc[4] += dt * (t.engineOn && !t.stalled ? 9 + t.rpm * 0.006 : 0); const e = t.on(...t.S.pipe), ex = t.track ? 0.15 : 0.7, big = t.S.motor?.turbo ? 2 : 1;      // ex: how far it blows to the side, and not straight back. big: how much comes out of it
-    while (this.acc[4] > 1) { this.acc[4]--; const o = clamp(t.eng.opacity || 0, 0, 1), under = this.w.waterY(e[0], e[2]) > e[1]; this.puff.add({ x: e[0], y: Math.max(e[1], this.w.waterY(e[0], e[2])), z: e[2], vx: -left[0] * ex - fwd[0] * (1.2 - ex) + t.v[0] * 0.4 + R() * 0.3, vy: 0.15 + Math.random() * 0.3, vz: -left[2] * ex - fwd[2] * (1.2 - ex) + t.v[2] * 0.4 + R() * 0.3, sz: 0.10 * big, gr: (0.55 + o * 0.7) * big, life: 1.1 + o, r: under ? 0.8 : 0.26, g: under ? 0.75 : 0.25, b: under ? 0.7 : 0.24, al: 0.05 + 0.5 * o + (under ? 0.3 : 0) }); }
+    this.acc[4] += dt * (t.engineOn && !t.stalled ? (9 + t.rpm * 0.006) * (t.S.motor?.turbo ? 1 + 2.2 * (t.eng.opacity || 0) : 1) : 0); const e = t.on(...t.S.pipe), ex = t.track ? 0.15 : 0.7, big = t.S.motor?.turbo ? 2 : 1;      // ex: how far it blows to the side, and not straight back. big: how much comes out of it
+    while (this.acc[4] > 1) { this.acc[4]--; const o = clamp(t.eng.opacity || 0, 0, 1), under = this.w.waterY(e[0], e[2]) > e[1];
+      if (big > 1 && !under) { const q = Math.random(), k = 0.6 + 0.8 * q, s = lerp(0.20, 0.018 + 0.035 * Math.random(), smooth(0.08, 0.5, o)), out = 0.5 + 2.6 * o * Math.random(); this.puff.add({ x: e[0] + R() * 0.05, y: e[1] + 0.05, z: e[2] + R() * 0.05, vx: -left[0] * ex - fwd[0] * out + t.v[0] * 0.6 + R() * (0.3 + 0.7 * o), vy: 0.5 + (0.6 + 2.6 * o) * Math.random(), vz: -left[2] * ex - fwd[2] * out + t.v[2] * 0.6 + R() * (0.3 + 0.7 * o), sz: 0.13 * k, gr: (0.55 + 0.75 * o) * k, life: 0.9 + 2.3 * o * k, r: s, g: s * 0.96, b: s * 0.90, al: (0.06 + 0.60 * smooth(0, 0.7, o)) * (1.15 - 0.5 * q) }); continue; }      // the old six: black as soot when she works
+      this.puff.add({ x: e[0], y: Math.max(e[1], this.w.waterY(e[0], e[2])), z: e[2], vx: -left[0] * ex - fwd[0] * (1.2 - ex) + t.v[0] * 0.4 + R() * 0.3, vy: 0.15 + Math.random() * 0.3, vz: -left[2] * ex - fwd[2] * (1.2 - ex) + t.v[2] * 0.4 + R() * 0.3, sz: 0.10 * big, gr: (0.55 + o * 0.7) * big, life: 1.1 + o, r: under ? 0.8 : 0.26, g: under ? 0.75 : 0.25, b: under ? 0.7 : 0.24, al: 0.05 + 0.5 * o + (under ? 0.3 : 0) }); }
   }
   update(dt, cam, wet, rainK, fog) {
     const P = this.puff, A = P.a.array, C = P.c.array, D = P.d.array, q = Math.exp(-dt * 1.3), e = this.air, u = this.clod.mesh.material.uniforms; let n = 0;

@@ -93,7 +93,7 @@ export const KINDS = {
   // One that nobody drove here: the Bowler Wildcat, a desert racer on Land Rover axles. Published: wheelbase 2.692 m, about 1,450 kg, a 5.0 litre Rover V8 of 333 bhp at 5,000 rpm. With two people, fuel and spares ASSUMED 1,750 kg, half of it on either axle; long soft springs, limited-slip diffs. A frame of tubes with a shell over it: the river runs in at once, so it lifts her only half as much and finds less to push against, and the engine is sealed for a rally (ASSUMED). Its shape is measured from photographs, see wildcat.js
   wildcat: kind({ kind: 'wildcat', name: 'Bowler Wildcat', secret: true, light: 1, soup: 0, mass: 1320, axleMass: 215, I: [0, 1750, 1800], Iroll: 480, zF: 1.34, zR: -1.352, cg: 0.74, track: 1.60, width: 0.13, base: 1.02, coil: [19000, 21000], bump: 0.140, droop: 0.190, limit: [0.208, -0.285], roll: [16000, 11000], damp: 1.35, Iwheel: 2.1,
     gears: [3.321, 2.132, 1.397, 1.0, 0.732], high: 1.222, Iengine: 0.22, clutch: 720, steer: 0.60, quick: 1.7, side: 0.96, slip: 420, change: 0.32, tread: 1.28, fly: 1, air: 0.62 * 2.6 * 0.62,
-    motor: { voice: 'v8', peak: 505, pull: [[500, 300], [1500, 415], [2500, 465], [3500, 498], [4200, 505], [5000, 474], [5500, 425], [6200, 330]], drag: [22, 9], cut: 5800 }, revs: { idle: 800, span: 4400, top: 6200, launch: [100, 190, 95], free: 98, easy: 2900, up: 5300, down: 1900, lug: 2300, low: 1100, dial: 6500 },
+    motor: { voice: 'v8', peak: 505, pull: [[500, 300], [1500, 415], [2500, 465], [3500, 498], [4200, 505], [5000, 474], [5500, 425], [6200, 330]], drag: [22, 9], cut: 5800 }, revs: { idle: 800, span: 4400, top: 6200, launch: [100, 190, 95], free: 98, easy: 2900, up: 5300, down: 1900, lug: 2300, pulls: [1200, 1700], low: 1100, dial: 6500 },
     hub: 0.410, wide: 1.2, door: [0.800, 0.600, 1.585, 0, 0.0795], sill: [[0.7255, 0.208], [0.849, 0.221], [1.089, 0.282], [1.329, 0.348], [1.547, 0.426], [1.630, 0.465], [1.666, 0.523]], seat: 0.14, sit: [0.14, 0.10], perch: [0.80, 1.09, 1.55, 0.88, 0.26], grab: [[0.65, 1.70, 0.24], [0.735, 1.50, 0.53], [-0.15, 0.81, -0.56]], hood: [0.99, 0.02], head: [0.571, 0.492, -0.47], cab: [0.655, 1.17, 0.42, -0.98, 0.75, 1.53], rack: [1.385, 2.42, 0.768, -0.27, 0.036], tall: [0.64, 1.08, 1.19, 1.72, 1.79, 0], brow: 0.58, lid: [1.20, 1.80, 0.84, 0.62], prow: [0.55, 2.1, 1.20, 1.55], float: [0.60, 1.45, -1.55, 0.56], boat: [0.17, 0.05], catch: 0.55, seal: 0.25, pipe: [0.85, 0.50, -0.60],
     own: { hull: [[0.34, 0.50, 0.55, 1], [0.34, 0.50, -0.35, 1], [0.30, 0.47, 1.80, 1], [0.62, 0.56, 1.76, 1], [0.84, 0.94, 1.68, 2], [0.78, 0.555, 0.55, 2], [0.78, 0.555, -0.72, 2], [0.62, 0.62, -1.80, 1], [0.82, 1.06, -1.78, 2], [0.56, 1.76, 0.42, 2], [0.60, 1.60, -1.55, 2], [0, 1.80, -0.20, 2], [0.62, 1.76, -1.68, 2]],
       beams: [[-0.68, 0.68, 0, 0, 0.045, 0], [-0.68, 0.68, 0, 0, 0.045, 1], [-0.32, -0.12, -0.055, 0, 0.13, 0], [-0.15, 0.05, -0.055, 0, 0.13, 1], [-0.65, 0.65, 0.60, 1.80, 0.05], [-0.78, 0.78, 0.60, 0.45, 0.04], [-0.78, 0.78, 0.60, -0.72, 0.04], [-0.66, 0.66, 0.66, -1.82, 0.05]],
@@ -102,8 +102,8 @@ export const KINDS = {
   // And one that has no business here at all: the FV107 Scimitar, a British reconnaissance vehicle on tracks. Published: 7.8 t, seven gears that change under power, 80 km/h, and 190 bhp from the Jaguar's 4.2 litre six; the army later put in a Cummins diesel, 5.9 litres and as strong, and that is what she has here: at 4,000 rpm she sounded like a car. It pulls at half the speed, so the gears are half as long (torque curve, gears and flywheel ASSUMED). The rest is measured from a scale drawing or ASSUMED, see tracks.js and scimitar.js.
   // Its axles stand for the first and the last road wheels, for what the rest of the game wants to know of an axle. The winch is borrowed from the Samson, the recovery vehicle of the same family
   scimitar: kind({ kind: 'scimitar', name: 'FV107 Scimitar', secret: true, clear: 5, berth: 3.2, fells: 1, mass: 7200, axleMass: 300, I: [0, 12800, 15500], Iroll: 4200, zF: 1.2, zR: -1.2, fore: 0, cg: 0.85, track: 1.70, R: 0.34, width: 0.216, base: 1.7, hub: 0.34, frail: 0.3,
-    gears: [30.6, 19.7, 13.4, 9.3, 6.56, 4.48, 2.95], reverse: 23, high: 1, low: 1, axle: 1, eff: 0.84, Iengine: 1.5, clutch: 1150, change: 0.22, air: 0.62 * 3.9,
-    motor: { voice: 'six', turbo: 1, peak: 650, pull: [[400, 310], [700, 430], [1000, 545], [1300, 630], [1500, 650], [1800, 640], [2200, 590], [2600, 520], [2750, 170], [2830, 0]], drag: [36, 30] }, revs: { idle: 700, span: 1950, top: 2900, launch: [84, 78, 84], free: 84, easy: 1580, up: 2480, down: 1040, lug: 1150, low: 800, dial: 3000, pivot: 1650, band: 130 },
+    gears: [30.6, 19.7, 13.4, 9.3, 6.56, 4.48, 2.95], reverse: 23, high: 1, low: 1, axle: 1, eff: 0.84, Iengine: 1.5, clutch: 1150, change: 0.34, hot: 1, dry: 1, air: 0.62 * 3.9,
+    motor: { voice: 'six', turbo: 1, peak: 650, pull: [[400, 310], [700, 430], [1000, 545], [1300, 630], [1500, 650], [1800, 640], [2200, 590], [2600, 520], [2750, 170], [2830, 0]], drag: [36, 30] }, revs: { idle: 700, span: 1950, top: 2900, launch: [84, 78, 84], free: 84, easy: 1580, up: 2480, down: 1040, lug: 1150, tired: 1480, low: 800, dial: 3000, pivot: 1650, band: 130 },
     // x: how far out the middle of a belt is. h, R, z: the road wheels: height, radius, places. spring: N/m for each torsion bar; shock, rub: its damper, N s/m, and its friction. bump, droop, limit: travel. tyre: how stiff rubber and belt are. float: how much more of the mud holds a wheel up, with the belt spreading its load, than a tyre. belt: what moves with one, kg. r: the sprocket. brake, steer: N on each belt. over: how hard the driver corrects what she does against what he wants. pivot: how fast she turns on the spot, rad/s. lean: m/s2, how hard her driver dares to take a bend. wide: how much of their grip the links have sideways. slope: points of the belt where it rises to the sprocket and the idler: height, place, and which way is in
     tracks: { x: 0.85, h: 0.34, R: 0.34, z: [1.2, 0.6, 0, -0.6, -1.2], spring: 50000, shock: 7400, rub: 420, bump: 0.13, droop: 0.14, limit: [0.19, -0.19], tyre: 600000, float: 5, belt: 350, r: 0.24, brake: 30000, steer: 42000, over: 1, pivot: 0.65, lean: 3.6, wide: 0.72,
       slope: [[0.107, 1.50, 0.903, -0.43], [0.212, 1.72, 0.903, -0.43], [0.317, 1.94, 0.903, -0.43], [0.472, 2.146, 0.5, -0.866], [0.617, 2.185, 0, -1], [0.125, -1.50, 0.852, 0.524], [0.248, -1.70, 0.852, 0.524], [0.456, -1.976, 0.5, 0.866]] },
@@ -134,10 +134,10 @@ const outline = (S) => {
 
 /** The engine speed the crawl lever holds, 0 to 1. */
 export const leverRpm = (k, S = SPEC) => S.revs.idle + k * S.revs.span;
-/** A turbo diesel, as simple as it can be: without boost the pump gives less than two thirds of the fuel, the turbo takes half a second to come up, and what it cannot burn until then is smoke. The governor closes the pump by itself above 2,600 (motor.pull). */
+/** A turbo diesel, as simple as it can be: without boost the pump gives less than two thirds of the fuel, the turbo takes half a second to come up, and what it cannot burn until then is smoke. Worn injectors and a pump turned up: working hard she smokes as well, most of all when the revs are low. The governor closes the pump by itself above 2,600 (motor.pull). */
 const diesel = (S, rpm, pedal, dt, boost) => {
   const { pull, drag } = S.motor, full = line(pull)(Math.max(rpm, pull[0][0])), loss = drag[0] + drag[1] * rpm / 1000, ask = Math.max(pedal ** 0.85, rpm < S.revs.idle * 1.4 ? clamp((S.revs.idle - rpm) / 120 + loss / (full + loss), 0, 1) : 0), most = 0.62 + 0.38 * boost, fuel = Math.min(ask, most);
-  const to = clamp(1.1 * fuel, 0, 1) * smooth(650, 1600, rpm); return { torque: fuel * (full + loss) - loss, boost: boost + (to - boost) * (1 - Math.exp(-dt / (to > boost ? 0.45 : 1.6))), opacity: clamp(0.06 * fuel + 3 * (ask - most) * smooth(0.3, 0.9, pedal), 0, 0.9) };
+  const to = clamp(1.1 * fuel, 0, 1) * smooth(650, 1600, rpm); return { torque: fuel * (full + loss) - loss, boost: boost + (to - boost) * (1 - Math.exp(-dt / (to > boost ? 0.45 : 1.6))), opacity: clamp(0.06 * fuel + 3 * (ask - most) * smooth(0.3, 0.9, pedal) + 0.62 * smooth(0.45, 1, fuel) * (1 - 0.35 * smooth(1500, 2400, rpm)), 0, 1) };
 };
 /** A petrol engine, as simple as it can be: what it pulls with the throttle open (motor.pull, over rpm), its own friction and pumping, a governor for idling, and a limiter that cuts the sparks. There is no turbo and no smoke. */
 const petrol = (S, rpm, pedal, t) => { const { pull, drag, cut } = S.motor, full = line(pull)(Math.max(rpm, pull[0][0])), loss = drag[0] + drag[1] * rpm / 1000, open = Math.max(pedal ** 0.85, clamp((S.revs.idle - rpm) / 260 + loss / (full + loss) * 0.9, 0, 1) * (rpm < S.revs.idle * 1.4 ? 1 : 0)); return rpm > cut && Math.sin(t * 95) > -0.4 ? -loss : open * (full + loss) - loss; };
@@ -191,9 +191,12 @@ export class Truck {
   get up() { return this.R[4]; }                                            // 1 upright, 0 on its side
   get pitchDeg() { return Math.asin(clamp(this.R[5], -1, 1)) * 180 / Math.PI; }
   get rollDeg() { return Math.atan2(this.R[3], this.R[4]) * 180 / Math.PI; }
-  ratio() { return (this.gear < 0 ? -this.S.reverse : this.gear ? this.S.gears[this.gear - 1] : 0) * (this.low ? this.S.low : this.S.high) * this.S.axle; }
+  /** From the engine to the wheels. S.hot: a gearbox that changes under power, as the one in the Scimitar does: one gear lets go while the next one takes hold, and she never stops pulling */
+  ratio() { const S = this.S, q = (g) => (g < 0 ? -S.reverse : g ? S.gears[g - 1] : 0); return (S.hot && this.shiftT > 0 && this.gear > 0 && this.wantGear > 0 ? lerp(q(this.gear), q(this.wantGear), smooth(0, 1, 1 - this.shiftT / S.change)) : q(this.gear)) * (this.low ? S.low : S.high) * S.axle; }
+  /** How hard she would push in gear g at the speed she goes now, foot right down, N. Only known for the two whose engines are worked out here: the others could always. */
+  push(g) { const S = this.S, q = S.gears[g - 1] * (this.low ? S.low : S.high) * S.axle, r = S.tracks?.r || S.R; return S.motor ? line(S.motor.pull)(clamp(Math.abs(this.speed) / r * q * 9.55, S.revs.low, S.revs.top)) * q * S.eff / r : 1e9; }
 
-  shift(g) { if (g !== this.gear && this.shiftT <= 0) { this.wantGear = g; this.shiftT = this.S.change; this.gear = 0; } }
+  shift(g) { if (g !== this.gear && this.shiftT <= 0) { this.wantGear = g; this.shiftT = this.S.change; if (!(this.S.hot && this.gear > 0 && g > 0)) this.gear = 0; } }
 
   // ---------- engine: the pump bench's model at 100 Hz, between which torque is held ----------
   engine(dt) {
@@ -203,7 +206,7 @@ export class Truck {
     if (this.engT >= 0.01) {
       // the crawl lever asks for an engine speed, and the pump finds the fuel to hold it: the all-speed governor of the bench. The foot can always give more
       const set = I.lever ? clamp((leverRpm(I.lever, this.S) - this.rpm) / ((this.S.revs.band || 250) * (1 + I.lever)), 0, 1) : 0;
-      this.pedal = this.shiftT > 0 ? 0 : Math.max(set, I.throttle, this.gas); this.rig.gear = 0; const o = this.S.motor?.turbo ? diesel(this.S, this.rpm, this.pedal, this.engT, this.eng.boost || 0) : this.S.motor ? { torque: petrol(this.S, this.rpm, this.pedal, this.t), boost: 0, opacity: 0 } : this.rig.step(this.pedal, this.engT, clamp(this.rpm, 420, 5200)); this.engT = 0;
+      this.pedal = this.shiftT > 0 && !this.gear ? 0 : Math.max(set, I.throttle, this.gas); this.rig.gear = 0; const o = this.S.motor?.turbo ? diesel(this.S, this.rpm, this.pedal, this.engT, this.eng.boost || 0) : this.S.motor ? { torque: petrol(this.S, this.rpm, this.pedal, this.t), boost: 0, opacity: 0 } : this.rig.step(this.pedal, this.engT, clamp(this.rpm, 420, 5200)); this.engT = 0;
       this.eng.torque = o.torque - (this.swamp > 0.25 ? Math.max(0, o.torque) * Math.min(0.9, this.swamp * (0.55 + 0.45 * Math.sin(this.t * 23) * Math.sin(this.t * 7.3))) : 0); this.eng.boost = o.boost; this.eng.opacity = o.opacity;
     }
   }
@@ -392,7 +395,7 @@ export class Truck {
       this.bow(dt, yW, cur, addW);
       this.wetIn = clamp(this.wetIn + dt * (under > 0.35 ? 0.03 * under : -0.02), 0, 1);
       this.mud = Math.max(0.12, this.mud - dt * 0.05 * under); this.fresh = Math.min(1, this.fresh + dt * under);       // the river washes it off, and leaves the rest wet
-      if (this.point(this.S.snorkel)[1] < yW) { if (!this.stalled) this.hurt(25); this.stalled = true; }        // the snorkel went under
+      if (!S.dry && this.point(this.S.snorkel)[1] < yW) { if (!this.stalled) this.hurt(25); this.stalled = true; }        // the snorkel went under
     } else { this.wetIn = Math.max(0, this.wetIn - dt * 0.03); this.wash = 0; this.swamp = Math.max(0, this.swamp - dt * 0.14); }
 
     if (this.others) for (const o of this.others) if (Math.hypot(o.p[0] - this.p[0], o.p[2] - this.p[2]) < 5.6) this.meet(o, addW, dt);
@@ -464,7 +467,7 @@ export class Truck {
     const S = this.S, R = this.R, [n0, n1, b0, b1] = S.prow, n = [0, n0 - S.cg, S.bend(n1)], b = [0, b0 - S.cg, S.bend(b1)], v = this.velAt(n), sp = Math.max(0, (v[0] - cur[0]) * R[2] + v[1] * R[5] + (v[2] - cur[2]) * R[8]), dip = clamp((yW - this.point(n)[1]) / 0.3, 0, 1);
     const over = clamp(yW + dip * 0.026 * sp * sp - this.point(b)[1], 0, 1.2); this.wash = dip * sp > 0.5 ? over : 0;
     if (over > 0 && dip > 0) {
-      this.swamp = Math.min(1, this.swamp + dt * over * 1.9 * S.seal); addW([0, -9000 * over, 0], b);
+      if (!S.dry) this.swamp = Math.min(1, this.swamp + dt * over * 1.9 * S.seal); addW([0, -9000 * over, 0], b);      // dry: her engine deck is sealed, and she wades through whatever there is. The real ones even swam, with a screen put up all round (ASSUMED without one)
       if (sp > 5) this.hurt((sp - 5) * over * dt * 9);
       if (this.swamp >= 1 && !this.stalled) this.stalled = true;
     } else this.swamp = Math.max(0, this.swamp - dt * 0.14);
