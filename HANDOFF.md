@@ -116,7 +116,7 @@ A Defender has no locks in its axles: with one wheel in the air on either axle s
 **The automatic** (`drive()` in `main.js`) knows since then what holds her back (`S.load`) and what each gear can push (`truck.push()`, for the trucks from the torque curve of the pump bench): uphill it only changes up if the next gear can hold her after the
 change, and drops straight to the one that can, in low range to the first as well. That also counts on the trail. **His hands** point the wheels where she is going while the front is light (`fly`): with the lock on she was thrown round on landing, every second run over the whoops ended on her side.
 
-**The circuit** (904 m, `race.js`, `map.js`, `trackside.js`): cross the line under the banner and the clock runs; 14 hidden checkpoints, three sector times, the best lap for each vehicle in `ct-lap-<kind>` together with its ghost. Old times stop counting when the
+**The circuit** (907 m, `race.js`, `map.js`, `trackside.js`): cross the line under the banner and the clock runs; 14 hidden checkpoints, three sector times, the best lap for each vehicle in `ct-lap-<kind>` together with its ghost. Old times stop counting when the
 circuit changes. The map on the loading screen and in the pause menu is drawn from the plan; the names on it are placed by hand (`NAMES`). Posts, boards, signs and tape fall when she touches them and stand again after a restart. The idea for map, sector times and ghost came
 from a browser rally game the owner likes (RallyBench by Matthew Abides); no code of it is in here.
 
@@ -125,7 +125,8 @@ from a browser rally game the owner likes (RallyBench by Matthew Abides); no cod
 **What three independent testers found** (24 December, all of it fixed): logs drawn inside out; a shaft 20 m deep where the drops of rain ran away at the edge of the grid (they may now change no place by more than 0.9 m, and the tool complains about a hole); whoops of 28 cm every 7.2 m that rolled the trucks from 35 km/h on (now 20 cm every 9 m);
 the tank dropping from 7th to 1st on a gentle rise; the ridge looking like a green hill from afar (in the yard the fine ground now reaches 300 m); dyke walls beside the circuit (`fill`); an edge of 60 cm where the descent leaves the ridge (a way that ends on another one fades into it, `into` in `make_yard.mjs`).
 
-**How often one goes over on the circuit**, with a clumsy keyboard driver (150 to 250 ms late, keys full on or off), rollovers in 24 laps: at 30 km/h 110 none, 90 none, Discovery 1; at 40 km/h 2, 12 and 13, spread all round. On the old convoy road he rolled the 90 twice in 8 runs at 40. The trucks are meant to be tippy.
+**How often one goes over on the circuit**, with a clumsy keyboard driver (150 to 250 ms late, keys full on or off): at 30 km/h once in 72 laps of the three trucks; at 40 km/h, in 20 laps, the 110 not at all, the 90 nine times and the Discovery six, spread all round. The Scimitar gets round 20 laps at 35 without going over, at 45 she hits the wall beside the cut now and then. On the old convoy road the same driver rolled the 90 twice in 8 runs at 40. The trucks are meant to be tippy.
+What made the difference was the line itself: straight through the cut (it opens like a funnel, with a flat apron before it, `far` and `apron` in `make_yard.mjs`), the bends as even arcs of 25 m or more, sides that fall away gently. **After moving the circuit**: put `WHOOPS.from` back behind the ford (the lap gets longer or shorter), run `laps.mjs` with the tank too, and look whether trees or heaps stand in the way.
 
 Seen but not fixed: the ghost has no springs and no mud; the circuit has no other cars on it; with part of the gas the automatic still hunts between two gears on some slopes, most in the Bowler.
 

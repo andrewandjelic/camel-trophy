@@ -12,7 +12,7 @@ export const creek = (d) => 236 + 8.5 * Math.sin(d / 14 + 0.15) + 3.2 * Math.sin
 
 /** Ways through the yard: points [s, d] and, where it matters, how high the way is there (metres above the level of the paddock). w: half its width. tilt: how much its left side is higher. soft: over how many metres its ups and downs are evened out; keep: how much of what the rain has cut it keeps. cut, fill: how steep it is beside it, uphill and downhill. worn: how much lower its middle is than its edges, from all the wheels: that keeps one in it. */
 export const WAYS = {
-  race: { closed: 1, w: 3.7, soft: 7, keep: 0.05, fill: 0.27, p: [[72, -31], [104, -34], [140, -40], [172, -49], [200, -57], [226, -57], [252, -50], [282, -45], [300, -45], [318, -40.4], [336, -34.6], [354, -28.8, 1.0], [372, -23, 0.9], [390, -17.2, 0.7], [408, -11.4], [426, -4.5], [440, 5.5], [446, 20], [438.5, 36.5], [420, 47], [396, 55], [378, 58.5, 3.0], [360, 60], [332, 57], [306, 52], [280, 55], [250, 58], [222, 56], [196, 53], [160, 53], [124, 53], [92, 50], [62, 41], [41, 22], [37, -3], [49, -23]] },
+  race: { closed: 1, w: 3.7, soft: 7, keep: 0.05, fill: 0.27, p: [[72, -31], [104, -34], [140, -40], [172, -49], [200, -57], [226, -57], [252, -50], [282, -45], [300, -45], [318, -40.4], [336, -34.6], [354, -28.8, 1.0], [372, -23, 0.9], [390, -17.2, 0.7], [407, -12], [423.5, -7.5], [437.5, 2], [444.5, 16.5], [443, 32.5], [433.5, 45.8], [418.5, 52.3], [397, 56.3], [378, 58.5, 3.0], [360, 60], [332, 57], [306, 52], [280, 55], [250, 58], [222, 56], [196, 53], [160, 53], [124, 53], [92, 50], [62, 41], [41, 22], [37, -3], [49, -23]] },
   road: { w: 2.6, soft: 5, keep: 0.12, p: [[84, 0], [112, 3], [142, -1], [174, 2], [204, 0, 0.3], [222, 0, 0.2], [250, 0, 0.2], [266, 2], [284, 8], [300, 12]] },
   easy: { w: 3.0, soft: 7, keep: 0.05, cut: 1.0, fill: 0.7, worn: 0.12, p: [[284, 8], [303, 2], [320, -4], [337, -8], [353, -8], [366, -5]] },
   logs: { w: 2.8, soft: 9, keep: 0.06, cut: 0.8, fill: 0.40, worn: 0.16, p: [[300, 12], [315, 15], [330, 13], [342, 14.5], [351, 11.5], [358, 8], [365.6, 7.6]] },
@@ -89,7 +89,7 @@ export function around(line, far, G, f) {
 
 // ---------- what the circuit and the lanes are made of, finer than yard.bin ----------
 /** Along the circuit, metres from the line: rows of humps, and jumps with a flat top, so that a short one does no harm. */
-export const WHOOPS = [{ from: 639.5, n: 9, gap: 9, high: 0.20 }], JUMPS = [{ at: 34, up: 11, high: 1.85, flat: 8, down: 18 }];
+export const WHOOPS = [{ from: 643, n: 9, gap: 9, high: 0.20 }], JUMPS = [{ at: 34, up: 11, high: 1.85, flat: 8, down: 18 }];
 const bump = (u, q) => { const x = u - q.from; if (x < 0 || x > q.n * q.gap) return 0; const i = Math.floor(x / q.gap); return q.high * (0.88 + 0.24 * noise(i * 3.7, 5)) * (0.5 - 0.5 * Math.cos(x / q.gap * 2 * Math.PI)) ** 1.35 * smooth(0, q.gap, x) ** 0.5; };
 const table = (u, q) => { const x = u - q.at; return x < 0 ? 0 : x < q.up ? q.high * (x / q.up) ** 1.7 : x < q.up + q.flat ? lerp(q.high, q.high * 0.95, smooth(0, 3, x - q.up)) : q.high * 0.95 * (1 - smooth(0, q.down, x - q.up - q.flat)); };
 
