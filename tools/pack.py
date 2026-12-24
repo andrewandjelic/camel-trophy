@@ -71,6 +71,7 @@ def pack():
     sim = (ROOT / "vendor/sim.js").read_text("utf-8")
     assert not re.search(r"</script|<!--", sim, re.I)
     page = swap(page, tag[0], "")
+    page = swap(page, '<script type="module" src="src/map.js"></script>\n', "")  # main.js brings it along
     page = swap(page, '<script src="vendor/sim.js"></script>', f"<script>{sim}</script>")
     return swap(page, '<script type="module" src="src/main.js"></script>', data + "\n" + LOADER), len(files)
 

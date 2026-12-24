@@ -33,7 +33,7 @@ export class Gun {
   /** What lies on the way from p in the direction d: how far off, where, and what it is. */
   look({ p, d }, far = FAR) {
     const { w } = this, h = Math.hypot(d[0], d[2]) || 1e-6; let end = far, what = 'air', tree = null;
-    for (const t of w.trunks) { if (t.of) continue; const x = t.x - p[0], z = t.z - p[2], a = (x * d[0] + z * d[2]) / (h * h); if (a < 0.3 || a > end + 1) continue; const c = Math.abs(x * d[2] - z * d[0]) / h; if (c > t.r) continue; const e = a - Math.sqrt(t.r * t.r - c * c) / h; if (e > 0 && e < end && d[1] * e < 16) { end = e; what = 'tree'; tree = t; } }
+    for (const t of w.trunks) { if (t.of) continue; const x = t.x - p[0], z = t.z - p[2], a = (x * d[0] + z * d[2]) / (h * h); if (a < 0.3 || a > end + 1) continue; const c = Math.abs(x * d[2] - z * d[0]) / h; if (c > t.r) continue; const e = a - Math.sqrt(t.r * t.r - c * c) / h; if (e > 0 && e < end && p[1] + d[1] * e < (t.top ?? p[1] + 16)) { end = e; what = 'tree'; tree = t; } }
     const deep = (t) => { const x = p[0] + d[0] * t, y = p[1] + d[1] * t, z = p[2] + d[2] * t; return Math.max(w.height(x, z), w.waterY(x, z)) - y; };
     for (let t = 0.4, was = 0; was < end; was = t, t += 0.5 + t * 0.03) { const q = Math.min(t, end); if (deep(q) < 0) continue; let a = was, b = q; for (let k = 0; k < 7; k++) { const m = (a + b) / 2; if (deep(m) < 0) a = m; else b = m; } const x = p[0] + d[0] * b, z = p[2] + d[2] * b; end = b; what = w.waterY(x, z) > w.height(x, z) ? 'water' : 'ground'; tree = null; break; }
     return { far: end, at: [0, 1, 2].map((i) => p[i] + d[i] * end), what, tree };

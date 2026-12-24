@@ -10,7 +10,7 @@ import { gamepad, pad, padName, move } from './pad.js';
 import { isDeck, DECK_KEYS, deckName, deckSays, fingers } from './deck.js';
 import { Ground, CLOUD, SUNLIT } from './ground.js';
 import { Jungle } from './jungle.js';
-import { Fx } from './fx.js'; import { hands } from './hands.js'; import { Sound, recording } from './sound.js'; import { hear, from } from './hear.js'; import { Crew } from './crew.js'; import { Loose, names } from './loose.js'; import { Gun } from './gun.js';
+import { Fx } from './fx.js'; import { hands } from './hands.js'; import { Sound, recording } from './sound.js'; import { hear, from } from './hear.js'; import { Crew } from './crew.js'; import { Loose, names } from './loose.js'; import { Gun } from './gun.js'; import { Race } from './race.js'; import { loaded } from './map.js'; import { Trackside } from './trackside.js';
 const $ = (id) => document.getElementById(id), V = (x, y, z) => new THREE.Vector3(x, y, z), RAD = Math.PI / 180, H = 1 / 240, LINE = SPEC.winch.max;
 
 // ---------- the day: the hour and the weather belong to places along the route ----------
@@ -92,7 +92,7 @@ let DECK = isDeck(renderer.getContext()); if (DECK) coarse();      // no need to
 const sunDir = V(0, 1, 0);
 
 // ---------- game state ----------
-let world, truck, model, ground, jungle, fx, loose, crew, ned, nedModel, gun = null, sound = null, tapes, pmrem, envRT = null, envS = -1e9, soft0, churn0;
+let world, truck, model, ground, jungle, fx, loose, crew, ned, nedModel, gun = null, race = null, side = null, sound = null, tapes, pmrem, envRT = null, envS = -1e9, soft0, churn0;
 const S = { mode: 'load', cam: 0, stage: 0, clock: 0, best: 0, lever: 0, wind: { run: 0, hand: 0, last: 0, t: 0, off: false } }, pos = { s: 0, d: 0 }, foot = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, walk: 0 }, look = { x: 0, y: 0, t: 9 }, camYaw = { v: 0 }, gates = [], convoy = [];
 resize();
 const key = new Set(), I = { throttle: 0, brake: 0, steer: 0 };
@@ -108,7 +108,7 @@ function reset(i) {                                                          // 
   // the Dutch truck lies on its right side across the track until somebody pulls it over
   Object.assign(ned, { mud: 0.75, fresh: 0, lineSet: null, mended: true }); layNed(); for (const c of convoy) if (c.t.moved) dress(c);
   if (past('rescue')) park();
-  loose.clear(); nedModel.update(ned, 0.4); S.far = STAGES[i].at; envS = -1e9; weather(0, true); foot.yaw = 0; camYaw.v = heading(); look.x = look.y = 0; gun?.clear(); crew.reset(); S.dug = null;
+  loose.clear(); nedModel.update(ned, 0.4); S.far = STAGES[i].at; envS = -1e9; weather(0, true); foot.yaw = 0; camYaw.v = heading(); look.x = look.y = 0; gun?.clear(); side?.clear(); crew.reset(); S.dug = null;
 }
 /** One of the convoy's parked trucks, put (back) in its place. */
 const dress = (c) => { const t = c.t; t.mended = true; t.place(c.s, c.d); settle(t, 200); t.still = true; t.awake = 0; t.moved = false; c.update(t, 0.4); };
@@ -179,7 +179,7 @@ function actions() {
   } else if (c === 'hook') {
     if (near(nose[0], nose[2], 1.1)) a.push(['E', 'Put the hook back', () => { S.carry = null; }]);
     if (!S.saved && Math.hypot(foot.x - ned.p[0], foot.z - ned.p[2]) < 2.9) a.push(astray() ? ['E', 'Have them dragged back the way they lay', drag] : ['E', 'Hook on to the high side of their cage', () => { if (close()) return; S.carry = null; if (!hookNed()) say('Bring the truck closer. The cable does not reach.', 4); }]);
-    let b = null, bd = 9; for (const t of world.near2) { if (t.solid || t.r < 0.14) continue; const d = Math.hypot(foot.x - t.x, foot.z - t.z) - t.r; if (d < 1.1 && d < bd) { b = t; bd = d; } }
+    let b = null, bd = 9; for (const t of world.near2) { if (t.solid || t.heap || t.r < 0.14) continue; const d = Math.hypot(foot.x - t.x, foot.z - t.z) - t.r; if (d < 1.1 && d < bd) { b = t; bd = d; } }
     if (b) a.push(['E', 'Strop this tree, single line', () => hookTree(b, false)], ['F', 'Double the line back through a block (twice the pull)', () => hookTree(b, true)]);
   } else if (c === 'ladder') {
     if (near(L[0], L[2], 1.2) && busy !== 'ladders') a.push(['E', 'Put it back on the rack', () => { S.carry = null; model.setLadders(++S.ladders); noise('ladder', 0.7); }]);
@@ -218,7 +218,7 @@ const leans = (t) => {
 };
 function bestTree() {
   const q = S.tried, bad = q && Math.abs(pos.s - q.s) < 1 && q.t, on = !TRIAL && Math.abs(pos.d) < 10, way = world.at(pos.s, 0).yaw, nose = heading(), along = on && Math.cos(way - nose) > 0.4 ? way : nose;
-  const pick = (ahead, wide, yaw = along) => { const sn = Math.sin(yaw), cs = Math.cos(yaw); let b = null, c0 = 1e9; for (const t of world.trunks) { if (t.solid || t.r < 0.18 || (t.deep && Math.abs(pos.d) < 10)) continue; const dx = t.x - truck.p[0], dz = t.z - truck.p[2], f = [dx * cs - dz * sn, 0, dx * sn + dz * cs], L = Math.hypot(dx, dz) - 2.1; if (f[2] < ahead || L < 4 || L > LINE - 1.5 || Math.abs(f[0]) > f[2] * wide) continue;
+  const pick = (ahead, wide, yaw = along) => { const sn = Math.sin(yaw), cs = Math.cos(yaw); let b = null, c0 = 1e9; for (const t of world.trunks) { if (t.solid || t.heap || t.r < 0.18 || (t.deep && Math.abs(pos.d) < 10)) continue; const dx = t.x - truck.p[0], dz = t.z - truck.p[2], f = [dx * cs - dz * sn, 0, dx * sn + dz * cs], L = Math.hypot(dx, dz) - 2.1; if (f[2] < ahead || L < 4 || L > LINE - 1.5 || Math.abs(f[0]) > f[2] * wide) continue;
     const c = Math.abs(L - 17) * 0.35 + Math.max(0, 8 - L) * 3 + Math.abs(f[0]) * 1.1 + (on ? Math.max(0, Math.abs(t.d) - 5.6) * 2 : 0) + (t.r < 0.25 ? 3 : 0) + (t === bad ? 40 : 0) + (leans(t) > 22 ? 40 : 0) + (world.trunks.some((q) => q !== t && Math.abs(q.x - t.x) < 4 && Math.hypot(q.x - t.x, q.z - t.z) < q.r + t.r + 1.2) ? 40 : 0) + (inWay(t) ? 40 : 0); if (c < c0) { c0 = c; b = t; } } return b; };
   const a = pick(7, 0.75); if (!a) return pick(3, 2.5) || pick(3, 2.5, nose); const b = inWay(a) && pick(7, 1.4); return b && !inWay(b) ? b : a;
 }
@@ -538,11 +538,11 @@ let last = 0, nearT = 0;
 function sim(dt) {
   drive(dt); const rescue = !S.saved && nedOff() < 60, n = Math.max(1, Math.ceil(dt / H - 0.05));
   for (let i = 0; i < n; i++) { truck.step(dt / n); if (rescue) ned.step(dt / n); }      // about 240 steps a second, and always whole ones: a remainder left for the next picture is seen as judder on fast monitors
-  gunner(dt); felled(jungle.timber.step(dt, truck, pos.s)); loose.feel(truck, model, dt); loose.step(dt, truck); if (loose.news.length && loose.calm > 0.9) { if (S.mode === 'drive' || S.mode === 'foot') say(`Lost: ${names(loose.news)}.`, 6); loose.news.length = 0; }
+  gunner(dt); felled(jungle.timber.step(dt, truck, pos.s)); loose.feel(truck, model, dt); loose.step(dt, truck); side?.update(dt, truck); if (loose.news.length && loose.calm > 0.9) { if (S.mode === 'drive' || S.mode === 'foot') say(`Lost: ${names(loose.news)}.`, 6); loose.news.length = 0; }
   const s0 = pos.s; world.locate(truck.p[0], truck.p[2], pos); if (pos.d > 999) pos.s = s0;      // so far out that no stretch of the trail is near: the last one counts
   if ((nearT -= dt) < 0) { nearT = 0.3; for (const t of world.trunks) if (t.of) [t.x, , t.z] = t.of.point([0, 0, t.e]); const x = S.mode === 'foot' ? foot.x : truck.p[0], z = S.mode === 'foot' ? foot.z : truck.p[2]; world.near2 = world.trunks.filter((t) => (Math.abs(t.x - x) < 26 && Math.abs(t.z - z) < 26) || (Math.abs(t.x - truck.p[0]) < 12 && Math.abs(t.z - truck.p[2]) < 12)); }
   if (S.mode === 'foot' && Math.abs(truck.speed) > 0.25 && !truck.dog && !truck.track && !truck.lineSet && !S.said.has('rolls')) { S.said.add('rolls'); say('She is rolling. The handbrake only holds the rear wheels until the diff is locked.', 6); }
-  if (S.mode === 'foot') walk(dt); const o = S.own, j = S.job; if (o && ((o.t -= dt) <= 0 || strayed(o) || S.mode !== 'foot')) { S.own = null; if (o.t <= 0) o.done(); }
+  race?.step(dt); if (S.mode === 'foot') walk(dt); const o = S.own, j = S.job; if (o && ((o.t -= dt) <= 0 || strayed(o) || S.mode !== 'foot')) { S.own = null; if (o.t <= 0) o.done(); }
   // when she is winched along while he works, he waits with the ladders until she stands still; when she is driven off, that is that
   if (j) { j.t -= dt; const over = truck.up < 0.5 && j.up > 0.5; if (over || strayed(j)) { S.job = null; S.next = !over && j.uses === 'ladders' && world.items.length && (S.wind.hand || S.wind.run) ? 'KeyB' : ''; if (!over) say(S.next ? 'He waits with the ladders until she stands still.' : 'Hold still while the crew is working.', 3); } else if (j.t <= 0) { S.job = null; j.done(); } } else if (S.next && Math.abs(truck.speed) < 0.15 && !S.wind.hand && !S.wind.run && (S.mode === 'drive' || S.mode === 'foot')) order(S.next); crew.update(dt);
   if (S.mode === 'drive' || S.mode === 'foot') { S.clock += dt; progress(dt); trouble(dt); S.hold = key.has('KeyR') && !S.own ? (S.hold || 0) + dt : 0; const w = S.hold ? null : S.own || S.job; $('recover').style.transform = `scaleX(${w ? 1 - w.t / w.all : clamp(S.hold / 1.4, 0, 1)})`; $('recover').parentNode.classList.toggle('busy', !!w); if (S.hold > 1.4) { S.hold = 0; key.delete('KeyR'); if (S.mode === 'foot') getIn(); recover(); } }
@@ -570,7 +570,7 @@ function frame(dt) {
   for (const c of convoy) { const p = c.t.p, q = c.root.position; if (p[0] !== q.x || p[1] !== q.y || p[2] !== q.z) { c.t.moved = true; c.update(c.t, 0.4); } }      // somebody ran into it
   for (const c of convoy) c.root.visible = Math.abs(c.s - cs) < 130; nedModel.root.visible = nedModel.root.position.distanceTo(cam.position) < 130; for (const c of [model, ...convoy, nedModel]) c.near.visible = c.root.position.distanceToSquared(cam.position) < 1600;      // forty metres off, a shock absorber is one pixel wide
   if (play && S.mode !== 'menu') { fx.truck(T, dt, world.wet); cables(); if (world.items.length) fx.ladders(); } if (play && (S.mode !== 'menu' || T.track)) crew.draw(); fx.update(play ? dt : 0, cam, world.wet, S.day.rain, scene.fog);
-  hud(real); listen(real); finish.material.uniforms.T.value = (finish.material.uniforms.T.value + dt) % 7; renderer.setRenderTarget(rt); renderer.render(scene, cam); S.tris = renderer.info.render.triangles; S.calls = renderer.info.render.calls; renderer.setRenderTarget(null); finish.render(renderer);
+  hud(real); race?.draw(real); listen(real); finish.material.uniforms.T.value = (finish.material.uniforms.T.value + dt) % 7; renderer.setRenderTarget(rt); renderer.render(scene, cam); S.tris = renderer.info.render.triangles; S.calls = renderer.info.render.calls; renderer.setRenderTarget(null); finish.render(renderer);
 }
 const camP = {};
 function loop(t) { requestAnimationFrame(loop); const real = (t - last) / 1000 || 0.016, dt = Math.min(0.05, real); last = t; if (S.mode === 'load' || S.stop) return; if (S.mode === 'pause' && S.still > 1 && (!S.orbit || S.orbit.rest)) return; S.still = S.mode === 'pause' ? (S.still || 0) + 1 : 0; if (!document.hidden) adapt(Math.min(0.12, real)); frame(dt); }      // paused: one picture is enough, until the camera is turned
@@ -627,7 +627,7 @@ for (const q of STAGES.slice(1)) { const o = document.createElement('option'); o
 // the other map: the address says which one, and the page loads again
 $('roam').onclick = () => { S.mode = 'menu'; location.hash = TRIAL ? '' : 'trial'; location.reload(); };
 if (TRIAL) { $('learn').hidden = $('pickrow').hidden = true; $('land').textContent = '';      // empty, not hidden: the last line of a panel keeps it centred
-  $('go').textContent = 'Drive'; $('roam').textContent = 'Back to the trail'; $('lead').textContent = 'A clearing beside the trail with everything in it: ruts, a deep bog, axle twisters, a side slope, a stream with a bridge and fords, a hill and a jump. No tasks, no points.'; $('restart').textContent = 'Start again'; }
+  $('go').textContent = 'Drive'; $('roam').textContent = 'Back to the trail'; $('lead').textContent = 'An old log yard beside the trail, cut to pieces by years of rain. Three hill climbs over half-buried logs, a bridge of bare trunks, ruts, a bog and two fords. And a circuit round it all: cross the line, and the clock runs.'; $('restart').textContent = 'Start again'; }
 
 // ---------- which truck ----------
 const fleet = {}, ABOUT = { 110: 'The long one. Carries the most, and turns the widest.', 90: 'Short and light. Turns tightest and clears humps the others scrape on.', disco: 'What the teams really drove here in 1993. Soft springs, and quicker in high range.', wildcat: 'A desert racer that took a wrong turn on the way to Dakar. V8, long legs, no patience.', scimitar: 'Not a truck at all: tracks, a big slow diesel and a 30 mm gun. She turns on the spot. Look where you want to shoot, then press [F].' }, SECRET = Object.keys(KINDS).filter((k) => KINDS[k].secret);
@@ -650,7 +650,7 @@ function board(k) {
 
 // ---------- getting everything ready ----------
 async function load() {
-  const step = (t, k) => { $('what').textContent = t; $('bar').style.transform = `scaleX(${k})`; return new Promise((r) => setTimeout(r, 20)); };
+  const step = (t, k) => { $('what').textContent = t; loaded(k); $('bar').style.transform = `scaleX(${k})`; return new Promise((r) => setTimeout(r, 20)); };
   tapes = recording(); tapes.catch(() => {}); await step('Reading the ground', 0.05); const get = async (u) => { const r = await fetch(u); if (!r.ok) throw new Error(`${u} is missing (${r.status})`); return r.arrayBuffer(); };
   world = new World(await get('assets/dem.bin'), TRIAL && await get('assets/yard.bin')); soft0 = world.soft.slice(); churn0 = world.churn.slice(); world.near2 = [];
   await step('Laying the track', 0.2); const hdr = await new HDRLoader().loadAsync('assets/sky.hdr'); ground = new Ground(world); await ground.load(hdr); scene.add(ground.group); shiny.push(...(ground.lumber?.mats || []));
@@ -659,7 +659,7 @@ async function load() {
   for (const [team, s, d] of TRIAL ? [['FRA', 88, 11], ['SUPPORT', 97, 11.5]] : [['FRA', 47, 3.55], ['SUPPORT', 55.5, 3.5], ['SUPPORT', 1303, 3.5], ['FRA', 1311, -3.5]]) { const its = team === 'FRA' ? 'disco' : '110', t = new Truck(world, window.VESim, its), m = new Defender(team, its); t.mud = s > 900 ? 0.8 : 0.3; t.fresh = 0; truck.others.push(t); Object.assign(m, { t, s, d }); dress(m); m.lights(s > 900 ? 2 : 0, 0); scene.add(m.root); convoy.push(m); const a = world.at(s, d); for (const e of [-1.4, 0, 1.4]) world.trunks.push({ x: a.x + a.tx * e, z: a.z + a.tz * e, r: 0.8, s, d, solid: 1, of: t, e }); }
   for (const c of convoy) c.t.others = truck.others.filter((t) => t !== c.t && t !== ned);
   for (const m of [model, nedModel, ...convoy]) for (const k in m.m) if (m.m[k].isMeshStandardMaterial) shiny.push(m.m[k]);
-  furniture(); pmrem = new THREE.PMREMGenerator(renderer); world.locate(world.at(ROUTE.start).x, world.at(ROUTE.start).z, pos); S.best = +store('ct-best') || 0;
+  furniture(); if (TRIAL) { race = new Race({ S, scene, world, cam, renderer, rt, truck, foot, store, say, make: build }); side = new Trackside({ scene, world, ground, jungle, shiny, noise }); } pmrem = new THREE.PMREMGenerator(renderer); world.locate(world.at(ROUTE.start).x, world.at(ROUTE.start).z, pos); S.best = +store('ct-best') || 0;
   await step('Warming the glow plugs', 0.85); menu(); S.mode = 'load'; show('load'); camera(0.016); renderer.setRenderTarget(rt); const warm = renderer.compileAsync(scene, cam); renderer.setRenderTarget(null); await warm; S.mode = 'menu'; show('menu'); await step('', 1); garage(); window.ready = true;
 }
 function furniture() {                                                        // gate poles and the two banners
@@ -671,5 +671,5 @@ function furniture() {                                                        //
     const G = g.clone(), U = G.attributes.uv; for (let i = 0; i < U.count; i++) U.setX(i, 1 - U.getX(i)); const n = new THREE.Mesh(G, m.material.clone()); m.material.side = THREE.FrontSide; n.material.side = THREE.BackSide; shiny.push(n.material); n.position.copy(m.position); n.rotation.copy(m.rotation); scene.add(n); }      // the back, so that it does not read backwards
 }
 /** For testing: drive the clock by hand and jump about. */
-window.G = { S, scene, cam, renderer, begin, sim, get world() { return world; }, get truck() { return truck; }, get model() { return model; }, get ned() { return ned; }, get sound() { return sound; }, ground: () => ground, jungle: () => jungle, fx: () => fx, crew: () => crew, get loose() { return loose; }, get gun() { return gun; }, key, tap, foot, pos, look, weather, run(secs, dt = 1 / 60) { S.stop = true; for (let t = 0; t < secs; t += dt) sim(dt); frame(dt); S.stop = false; }, draw() { frame(1 / 60); } };
+window.G = { S, scene, cam, renderer, begin, sim, get world() { return world; }, get truck() { return truck; }, get model() { return model; }, get ned() { return ned; }, get sound() { return sound; }, ground: () => ground, jungle: () => jungle, fx: () => fx, crew: () => crew, get loose() { return loose; }, get gun() { return gun; }, get race() { return race; }, get side() { return side; }, key, tap, foot, pos, look, weather, run(secs, dt = 1 / 60) { S.stop = true; for (let t = 0; t < secs; t += dt) sim(dt); frame(dt); S.stop = false; }, draw() { frame(1 / 60); } };
 load().catch((e) => { console.error(e); $('what').textContent = `The game could not start: ${e.message}`; $('bar').style.transform = 'scaleX(0)'; }); requestAnimationFrame(loop);

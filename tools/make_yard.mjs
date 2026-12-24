@@ -87,8 +87,8 @@ for (const name of ROW) {
   PLAN[name] = { T, P, E };
   log(name.padEnd(6), T.len.toFixed(0), 'm, from', Math.min(...P).toFixed(1), 'to', Math.max(...P).toFixed(1), 'm; steepest', (Math.atan(Math.max(...Array.from(P, (v, i) => Math.abs((P[Math.min(n, i + 6)] - P[Math.max(0, i - 6)]) / 12 / T.step)))) * 57.3).toFixed(0), 'degrees;', fix.length, 'fixed');
 }
-// then the bulldozer goes along them, the most important one last
-for (const name of ROW.slice().reverse()) {
+// then the bulldozer goes along them, the most important one last. The climbs come after the trail on the ridge: they cut into its shoulder, or it would lie across their upper ends like a side slope
+const LAST = ['crest', 'south', 'slide', 'drop', 'steep', 'logs', 'easy', 'road', 'race']; for (const name of [...ROW.filter((q) => !LAST.includes(q)).reverse(), ...LAST]) {
   const w = WAYS[name], { T, P, E } = PLAN[name], n = T.n, B = name === 'race' ? banks(T) : null, was = h.slice(), rough = w.keep, cut = w.cut || (name === 'race' ? 1.55 : 1.1), fill = w.fill || 0.62;
   around(T, w.w + (name === 'race' ? 9 : 6), G, (k, u, v, end) => {
     const i = clamp(Math.round(u / T.step), 0, n), a = Math.abs(v), e = Math.max(0, a - w.w); let y = P[i] + rough * (was[k] - E[i]); if (B) y += B(i, v); if (w.tilt) y += w.tilt * clamp(v, -w.w - 1.5, w.w + 1.5) * smooth(3, 14, u) * (1 - smooth(T.len - 14, T.len - 3, u)); if (end && e > 1.5) return;
@@ -100,6 +100,9 @@ river();
 // it has rained since, but less, and next to nothing where there is traffic
 drops(120000, 23, 0.13, (s, d, R) => { const i = Math.round(s / C) * ND + Math.round((d - D0) / C); return near[i] > 0.6 || R() < 0.08; });
 { const T = trace(WAYS.race), B = banks(T); void B; around(T, WAYS.race.w, G, (k, u, v) => { const i = k / ND | 0, j = k % ND; if (i < 2 || j < 2 || i > NS - 3 || j > ND - 3) return; flow[k] = (h[k] * 2 + h[k - 1] + h[k + 1] + h[k - ND] + h[k + ND]) / 6; }); for (let k = 0; k < N; k++) if (flow[k]) h[k] = flow[k]; flow.fill(0); }
+
+// the two places where the bare bridge lies on the rims of the cut: rammed level and hard, the rain leaves them alone
+each((k, s, d) => { const v = Math.abs(s - SPAN.s), e = Math.abs(d - SPAN.d); if (v > 6 || e < CUT.top - 0.5 || e > 17) return; const f = (1 - smooth(2.2, 4.6, v)) * smooth(CUT.top - 0.2, CUT.top + 0.5, e) * (1 - smooth(9.5, 15, e)); h[k] = lerp(h[k], CUT.rim, f); });
 
 // ---------- 4. how bare and how wet it is ----------
 const W = new Float32Array(N); fill(h, NS, ND, W); { const I = Array.from({ length: N }, (_, i) => i).sort((a, b) => W[b] - W[a]); flow.fill(C * C); for (const k of I) { const i = k / ND | 0, j = k % ND; let sum = 0; const f = []; for (const [a, b, l] of [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]]) { const p = i + a, q = j + b; if (p < 0 || q < 0 || p >= NS || q >= ND) continue; const e = (W[k] - W[p * ND + q]) / l; if (e > 0) { const g = e ** 1.4; f.push([p * ND + q, g]); sum += g; } } for (const [q, g] of f) flow[q] += flow[k] * g / sum; } }

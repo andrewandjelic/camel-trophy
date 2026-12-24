@@ -3,7 +3,7 @@
  * This file is the plan: where the ridge stands, where the tracks run, which logs lie in them. s runs east along the yard, d to the left (north), in metres.
  * tools/make_yard.mjs heaps the land up from it, lets it rain on it for a few years and writes assets/yard.bin. World reads that and adds what is finer than its squares.
  * Whoever moves a track or a hill here has to run that tool again (the tests say so if somebody forgets). Pure arithmetic, no three.js. */
-import { noise } from './world.js';      // the two files need each other: nothing here may use it before a function is called
+import { noise } from './noise.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, hump = (x, c, w) => { const t = Math.abs(x - c) / w; return t >= 1 ? 0 : (1 - t * t) * (1 - t * t); };
 export const SIZE = { len: 480, half: 76, cell: 0.4 };      // the yard, and the squares of yard.bin
 
@@ -15,7 +15,7 @@ export const WAYS = {
   race: { closed: 1, w: 3.7, soft: 7, keep: 0.05, p: [[72, -31], [104, -34], [140, -40], [172, -49], [200, -57], [226, -57], [252, -50], [282, -43], [308, -47], [334, -43], [354, -30, 1.1], [372, -23, 0.9], [394, -21, 0.7], [420, -19], [441, -6], [449, 14], [441, 35], [420, 48], [396, 55], [378, 58.5, 3.0], [360, 60], [332, 57], [306, 52], [280, 55], [250, 58], [222, 56], [196, 53], [160, 53], [124, 53], [92, 50], [62, 41], [41, 22], [37, -3], [49, -23]] },
   road: { w: 2.6, soft: 5, keep: 0.12, p: [[84, 0], [112, 3], [142, -1], [174, 2], [204, 0, 0.3], [222, 0, 0.2], [250, 0, 0.2], [266, 2], [284, 8], [300, 12]] },
   easy: { w: 3.0, soft: 7, keep: 0.06, cut: 0.6, fill: 0.30, p: [[284, 8], [303, 1], [320, -7], [338, -10], [353, -8], [366, -5]] },
-  logs: { w: 2.7, soft: 8, keep: 0.08, cut: 0.8, fill: 0.42, p: [[300, 12], [315, 15], [330, 12], [344, 14], [356, 13], [365, 10]] },
+  logs: { w: 2.7, soft: 9, keep: 0.06, cut: 0.8, fill: 0.42, p: [[300, 12], [315, 15], [330, 13], [343, 15], [353, 13], [360, 9], [365.5, 3]] },
   steep: { w: 2.5, soft: 4.2, keep: 0.2, p: [[300, 12], [313, 30], [330, 37], [346, 35], [357, 30], [366, 24]] },
   crest: { w: 2.4, soft: 4, keep: 0.12, cut: 0.8, fill: 0.5, p: [[366, 25], [365, 10], [367, -3], [370, -10, 5.0], [371, -16, 4.85]] },
   south: { w: 2.1, soft: 3, keep: 0.25, p: [[372, -30, 4.85], [374, -36, 5.0], [373, -47], [360, -57], [340, -57], [322, -50]] },
@@ -34,13 +34,13 @@ export const bogAt = (s, d) => 1 - Math.hypot((s - BOG.s) / BOG.a, (d - BOG.d) /
 
 /** The ridge: [s, d, height, how far its foot is to the west, to the east]. */
 export const RIDGE = [[388, 50, 1.5, 22, 20], [374, 40, 7, 34, 30], [367, 23, 13.2, 45, 38], [365, 8, 9.8, 43, 36], [369, -9, 7.4, 34, 32], [371.5, -23, 6.4, 27, 28], [374, -36, 6.8, 25, 26], [380, -50, 3.6, 20, 20], [386, -62, 1, 16, 16]];
-export const CUT = { s: 372, d: -23, floor: 3.4, top: 5.9 };      // where the circuit goes through it: half the width at the bottom and at the top
+export const CUT = { s: 372, d: -23, floor: 3.4, top: 6.1, rim: 4.95 };      // where the circuit goes through it: half the width at the bottom and at the top, and how high its rims are where the bridge lies on them
 
 /** The bridge over the cut has no floor: two pairs of trunks, and a wheel runs in the groove between the two of a pair. v: how far from its middle line they lie. */
-export const SPAN = { s: 371.6, d: -23, half: 7.6, logs: [-0.98, -0.51, 0.51, 0.98], r: 0.235, pole: 0.10 };      // pole: a thinner one lies in either groove, or a tyre would be squeezed down between the two
+export const SPAN = { s: 371.6, d: -23, half: 7.4, logs: [-0.98, -0.51, 0.51, 0.98], r: 0.235, pole: 0.10 };      // pole: a thinner one lies in either groove, or a tyre would be squeezed down between the two
 
 /** Trees they left standing when they cleared it: something to winch from beside the bog, the creek and at the top of every climb. */
-export const TREES = [[142, -28], [150, -8.5], [188, -31], [160, -33.5], [215, -20], [251, -29], [255, -11], [219, 7], [213, 44], [100, 26], [178, 24], [134, 7], [262, 40], [288, 42], [322, 4.5], [318, 28], [337, 29], [352, 5], [351, 41], [373, 31], [376, 7], [361, 0.5], [379, -33], [367, -43], [398, -2], [414, 21], [388, 43], [331, -31], [300, -58], [342, -66], [402, -35], [60, 24], [108, -20], [84, 34]];
+export const TREES = [[142, -28], [150, -8.5], [188, -31], [160, -33.5], [215, -20], [251, -29], [255, -11], [219, 7], [213, 44], [100, 26], [178, 24], [134, 7], [262, 40], [288, 42], [322, 4.5], [318, 28], [337, 29], [352, 5], [351, 41], [373, 31], [376, 7], [379, -33], [367, -43], [398, -2], [414, 21], [388, 43], [331, -31], [300, -58], [342, -66], [402, -35], [60, 24], [108, -20], [84, 34]];
 /** How far the forest stands back from the middle, on either side: it was never cut in a straight line. */
 export const edge = (s, e) => 63 * smooth(4, 38, s) * (1 - smooth(SIZE.len - 34, SIZE.len - 6, s)) + 4 * noise(s / 17, e * 9) + 2.2 * noise(s / 5.5, e * 5 + 30);
 
@@ -60,7 +60,7 @@ export function banks(T, w = 3.7) {
 export const mark = () => { const t = JSON.stringify([SIZE, WAYS, BOG, RIDGE, CUT, HEAPS, PADDOCK, WATER, [0, 13, -29, 57].map((d) => creek(d).toFixed(3))]); let a = 2166136261; for (let i = 0; i < t.length; i++) a = Math.imul(a ^ t.charCodeAt(i), 16777619) >>> 0; return a; };
 
 /** Logs across the ways, half buried: the loggers laid them for their tractors, and the rain has washed them free again. [way, from, to (metres along it), one every so many metres, how thick (radius), how far they stick out, how crooked they lie (degrees)]. */
-export const LOGS = [['easy', 30, 78, 8, [0.10, 0.13], [0.05, 0.08], 14], ['logs', 18, 62, 4.6, [0.15, 0.21], [0.08, 0.14], 22], ['steep', 32, 72, 5.4, [0.17, 0.25], [0.12, 0.20], 13], ['drop', 10, 46, 6.5, [0.12, 0.17], [0.07, 0.13], 18], ['slide', 16, 30, 13, [0.12, 0.15], [0.05, 0.08], 12], ['south', 20, 62, 9, [0.11, 0.16], [0.06, 0.12], 25], ['marsh', 6, 26, 9, [0.10, 0.14], [0.05, 0.09], 20], ['bank', 12, 44, 14, [0.10, 0.14], [0.05, 0.09], 20], ['deep', 10, 14, 9, [0.12, 0.15], [0.06, 0.1], 15], ['deep', 78, 88, 9, [0.12, 0.15], [0.06, 0.1], 15]];
+export const LOGS = [['easy', 30, 78, 8, [0.10, 0.13], [0.05, 0.08], 14], ['logs', 18, 60, 4.6, [0.15, 0.21], [0.07, 0.13], 22], ['steep', 32, 72, 5.4, [0.17, 0.25], [0.12, 0.20], 13], ['drop', 10, 46, 6.5, [0.12, 0.17], [0.07, 0.13], 18], ['slide', 16, 30, 13, [0.12, 0.15], [0.05, 0.08], 12], ['south', 20, 62, 9, [0.11, 0.16], [0.06, 0.12], 25], ['marsh', 6, 26, 9, [0.10, 0.14], [0.05, 0.09], 20], ['bank', 12, 44, 14, [0.10, 0.14], [0.05, 0.09], 20], ['deep', 10, 14, 9, [0.12, 0.15], [0.06, 0.1], 15], ['deep', 78, 88, 9, [0.12, 0.15], [0.06, 0.1], 15]];
 
 // ---------- lines: points every 25 cm along a way, with its direction and how far along it they are ----------
 export function trace(way, step = 0.25) {
@@ -89,7 +89,7 @@ export function around(line, far, G, f) {
 
 // ---------- what the circuit and the lanes are made of, finer than yard.bin ----------
 /** Along the circuit, metres from the line: rows of humps, and jumps with a flat top, so that a short one does no harm. */
-export const WHOOPS = [{ from: 655, n: 11, gap: 7, high: 0.36 }], JUMPS = [{ at: 34, up: 12, high: 1.75, flat: 9, down: 15 }];
+export const WHOOPS = [{ from: 655, n: 11, gap: 7, high: 0.33 }], JUMPS = [{ at: 34, up: 12, high: 1.75, flat: 9, down: 15 }];
 const bump = (u, q) => { const x = u - q.from; if (x < 0 || x > q.n * q.gap) return 0; const i = Math.floor(x / q.gap); return q.high * (0.88 + 0.24 * noise(i * 3.7, 5)) * (0.5 - 0.5 * Math.cos(x / q.gap * 2 * Math.PI)) ** 1.35 * smooth(0, q.gap, x) ** 0.5; };
 const table = (u, q) => { const x = u - q.at; return x < 0 ? 0 : x < q.up ? q.high * (x / q.up) ** 1.6 : x < q.up + q.flat ? lerp(q.high, q.high * 0.66, smooth(0, 0.7, x - q.up)) : q.high * 0.66 * (1 - smooth(0, q.down, x - q.up - q.flat)); };
 

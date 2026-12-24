@@ -202,6 +202,7 @@
 <div id="fade" aria-live="polite"></div>
 
 <script>addEventListener('error', (e) => { if (e.target.tagName === 'SCRIPT' && e.target.src.startsWith(new URL('.', location).href)) document.getElementById('what').textContent = 'The game could not start: a part of it did not arrive. Please load the page again.'; }, true);</script>
+<script type="module" src="src/map.js"></script>
 <script src="vendor/sim.js"></script>
 <script type="module" src="src/main.js"></script>
 </body>

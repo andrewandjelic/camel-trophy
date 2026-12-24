@@ -8,18 +8,14 @@
  * h    height of the surface            soft  thickness of soft mud on top of the firm ground (firm = h - soft)
  * slick 0..1, how greasy the clay gets  churn 0..1, freshly worked mud (drawn wetter and darker)
  */
-import { SIZE, creek, raise, WATER, BOG, SPAN } from './yard.js';
+import { noise } from './noise.js'; import { SIZE, creek, raise, WATER, BOG, SPAN } from './yard.js';
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const hump = (x, c, w) => { const t = Math.abs(x - c) / w; return t >= 1 ? 0 : (1 - t * t) * (1 - t * t); };
 const between = (a, b, e, x) => smooth(a - e, a + e, x) * (1 - smooth(b - e, b + e, x));
 
-function hash(ix, iz) { let n = Math.imul(ix, 374761393) + Math.imul(iz, 668265263); n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; }
-export function noise(x, z) {
-  const ix = Math.floor(x), iz = Math.floor(z), fx = x - ix, fz = z - iz, u = fx * fx * (3 - 2 * fx), v = fz * fz * (3 - 2 * fz);
-  return lerp(lerp(hash(ix, iz), hash(ix + 1, iz), u), lerp(hash(ix, iz + 1), hash(ix + 1, iz + 1), u), v) * 2 - 1;
-}
+export { noise };
 export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
 // ---------- the route, stage by stage (metres along it) ----------
