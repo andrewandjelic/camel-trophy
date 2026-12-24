@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
-import { clamp, lerp, smooth, noise, rng, ROUTE, TRIAL, YARD, ND, DD } from './world.js'; import { CLOUD, SUNLIT } from './ground.js';
+import { clamp, lerp, smooth, noise, rng, ROUTE, TRIAL, YARD, ND, DD } from './world.js'; import { CLOUD, SUNLIT } from './ground.js'; import { Timber, clump } from './timber.js';
 
 const NEAR = 26, ATLAS = 4096;
 // name, node letters, how much bigger than the potted specimen it grows here
@@ -101,7 +101,7 @@ class Crowd {
 }
 
 export class Jungle {
-  constructor(world) { this.w = world; this.group = new THREE.Group(); this.kinds = []; this.trees = []; }
+  constructor(world) { this.w = world; this.group = new THREE.Group(); this.kinds = []; this.trees = []; this.ferns = []; this.timber = new Timber(this); }      // ferns: the tree ferns of every row
   async load(renderer) {
     const L = new GLTFLoader(), T = new THREE.TextureLoader(), names = [...new Set(SPECIES.map((s) => s[0]))];
     const files = Object.fromEntries(await Promise.all(names.map(async (n) => { const g = await L.loadAsync(`assets/plants/${n}/${n}.gltf`), a = await T.loadAsync(`assets/plants/${n}/textures/${n}_${n.startsWith('pachira') ? 'leaves_' : ''}alpha_1k.jpg`); a.flipY = false; a.anisotropy = 4; return [n, { g, a }]; })));
@@ -200,10 +200,10 @@ export class Jungle {
         const spot = (d, m) => { const s = i * 10 + R() * 10, p = w.at(s, d); return ok(s, d, p.x, p.z, m) ? { x: p.x, y: w.height(p.x, p.z), z: p.z, s, d } : null; };
         for (let k = 0; k < 9; k++) { const p = spot(D(4.6, 22, 1.4), 1); if (p) { const o = Math.abs(p.d) < e + 6 ? w.at(p.s, p.d + sd * 1.6) : p; card(o.x, w.height(o.x, o.z) - 0.5, o.z, (5 + R() * 4) / 6.4, pick(this.thicket)); } }          // a picture this big shows how flat it is from close by: behind the leafy edge with it
         for (let k = 0; k < 5; k++) { const p = spot(D(22, 75), 4); if (p) card(p.x, p.y - 1, p.z, (9 + R() * 8) / 6.4, pick(this.thicket)); }
-        for (let k = 0; k < 2; k++) { const p = spot(D(1.6, 8), 1); if (p) { const h = 1.6 + R() * 3; this.trees.push({ ...p, h, r: 0.10, tf: 1, row: i }); card(p.x, p.y + h + 0.05, p.z, (4 + R() * 1.4) / 4.4, pick(this.frond), 0.7); } }          // tree ferns
+        for (let k = 0; k < 2; k++) { const p = spot(D(1.6, 8), 1); if (p) { const h = 1.6 + R() * 3; const t = { ...p, h, r: 0.10, tf: 1, row: i }; this.trees.push(t); (this.ferns[i] ||= []).push(t); card(p.x, p.y + h + 0.05, p.z, (4 + R() * 1.4) / 4.4, pick(this.frond), 0.7); row.cards.at(-1).of = t; } }          // tree ferns
         for (let k = 0; k < 6; k++) {
           const p = spot(D(1.4, 62, 1.35), 3); if (!p) continue; const ad = Math.abs(p.d), young = R() < 0.5, h = young ? 8 + R() * 9 : 22 + R() * 16, r = young ? 0.09 + R() * 0.12 : 0.24 + R() * 0.42, t = { ...p, h, r, row: i, lean: (R() - 0.5) * 0.09, yaw: R() * 6.28, but: !young && r > 0.4 }; this.trees.push(t);
-          if (!TRIAL || ad < e + 12) w.trunks.push({ x: p.x, z: p.z, r: r * 1.15, s: p.s, d: p.d, deep: !TRIAL && ad > 14 });      // deep: too far into the forest for a cable from the track
+          if (!TRIAL || ad < e + 12) w.trunks.push({ x: p.x, z: p.z, r: r * 1.15, s: p.s, d: p.d, tree: t, deep: !TRIAL && ad > 14 });      // deep: too far into the forest for a cable from the track
           this.crowns(row, t, young ? 6 : 12, young ? 1.7 : 4.8, R);
         }
       }
@@ -214,15 +214,15 @@ export class Jungle {
       for (let k = 0; k < 190; k++) {
         const u = g * (5 + 85 * R3() ** 1.3), d = (R3() - 0.5) * 160, x = a.x + a.tx * u + a.tz * d, z = a.z + a.tz * u - a.tx * d, y = w.height(x, z); if (Math.abs(d) < 5 && Math.abs(u) < 24) continue;
         if (k < 130) { row.cards.push([x, y - 0.7, z, (6 + R3() * 7) / 6.4, this.thicket[k % 6], 1, 0, 0, R3()]); continue; }
-        const t = { x, y, z, s: s0, d, h: 22 + R3() * 16, r: 0.24 + R3() * 0.4, row: i, lean: (R3() - 0.5) * 0.09, yaw: R3() * 6.28, but: k % 3 === 0 }; this.trees.push(t); this.crowns(row, t, 12, 4.8, R3); w.trunks.push({ x, z, r: t.r * 1.15, s: s0 + u, d, deep: Math.abs(d) > 14 });
+        const t = { x, y, z, s: s0, d, h: 22 + R3() * 16, r: 0.24 + R3() * 0.4, row: i, lean: (R3() - 0.5) * 0.09, yaw: R3() * 6.28, but: k % 3 === 0 }; this.trees.push(t); this.crowns(row, t, 12, 4.8, R3); w.trunks.push({ x, z, r: t.r * 1.15, s: s0 + u, d, tree: t, deep: Math.abs(d) > 14 });
       } } }
     // the bog, the climb and the river must always have something to winch from; in the river itself nothing stands. (The spare R() keep the row of random numbers in step: every tree stays where it was.)
-    if (TRIAL) { const R2 = rng(400); for (const [s, d] of YARD) { const p = w.at(s, d), t = { x: p.x, y: w.height(p.x, p.z), z: p.z, s, d, h: 20 + R2() * 12, r: 0.28 + R2() * 0.14, row: Math.floor(s / 10), lean: (R2() - 0.5) * 0.08, yaw: R2() * 6, but: true }; this.crowns(this.rows[t.row], t, 12, 4.2, R2); this.trees.push(t); w.trunks.push({ x: p.x, z: p.z, r: 0.42, s, d }); } return; }      // what they left standing when they cleared it
+    if (TRIAL) { const R2 = rng(400); for (const [s, d] of YARD) { const p = w.at(s, d), t = { x: p.x, y: w.height(p.x, p.z), z: p.z, s, d, h: 20 + R2() * 12, r: 0.28 + R2() * 0.14, row: Math.floor(s / 10), lean: (R2() - 0.5) * 0.08, yaw: R2() * 6, but: true }; this.crowns(this.rows[t.row], t, 12, 4.2, R2); this.trees.push(t); w.trunks.push({ x: p.x, z: p.z, r: 0.42, s, d, tree: t }); } return; }      // what they left standing when they cleared it
     for (const [a, b] of [[356, 428], [1100, 1216], [908, 926], [560, 570], [1015, 1030], [700, 800], [160, 300]]) for (let s = a; s <= b; s += 11) for (const sd of [1, -1]) if (!w.trunks.some((t) => Math.abs(t.s - s) < 7 && Math.sign(t.d) === sd && Math.abs(t.d) < 8 && t.r > 0.2)) {
-      const i = clamp(Math.floor(s / 10), 0, n - 1), d = sd * (4.6 + R() * 1.6), p = w.at(s, d), dry = this.river(s, d) > 14, t = { x: p.x, y: w.height(p.x, p.z), z: p.z, s, d, h: 26 + R() * 10, r: 0.32 + R() * 0.12, row: i, lean: (R() - 0.5) * 0.05, yaw: R() * 6, but: true }; this.crowns(dry ? this.rows[i] : { cards: [] }, t, 12, 4.5, R); for (let k = 0; k < 12; k++) R(); if (dry) { this.trees.push(t); w.trunks.push({ x: p.x, z: p.z, r: 0.42, s, d }); } }
+      const i = clamp(Math.floor(s / 10), 0, n - 1), d = sd * (4.6 + R() * 1.6), p = w.at(s, d), dry = this.river(s, d) > 14, t = { x: p.x, y: w.height(p.x, p.z), z: p.z, s, d, h: 26 + R() * 10, r: 0.32 + R() * 0.12, row: i, lean: (R() - 0.5) * 0.05, yaw: R() * 6, but: true }; this.crowns(dry ? this.rows[i] : { cards: [] }, t, 12, 4.5, R); for (let k = 0; k < 12; k++) R(); if (dry) { this.trees.push(t); w.trunks.push({ x: p.x, z: p.z, r: 0.42, s, d, tree: t }); } }
   }
   /** The leaves at the top of a tree: one lot right on the end of the trunk, the rest round it. */
-  crowns(row, t, m, wide, R) { for (let c = 0; c < m; c++) { const a = R() * 6.28, u = R(), v = R(), young = wide < 3, q = c ? Math.sqrt(u) * wide : 0, top = t.h * (!c ? 0.97 : young ? 0.36 + 0.68 * v : 0.72 + 0.33 * v), k = top * Math.sin(t.lean); row.cards.push([t.x + Math.sin(t.yaw) * k + Math.cos(a) * q, t.y + top, t.z + Math.cos(t.yaw) * k + Math.sin(a) * q, (young ? 3.2 + R() * 2 : 6 + R() * 4.5) / 6, this.crown[Math.floor(R() * this.crown.length)], lerp(0.6, 1, clamp((top / t.h - 0.55) * 2, 0, 1)), 1, 1, R()]); } }
+  crowns(row, t, m, wide, R) { for (let c = 0; c < m; c++) { const a = R() * 6.28, u = R(), v = R(), young = wide < 3, q = c ? Math.sqrt(u) * wide : 0, top = t.h * (!c ? 0.97 : young ? 0.36 + 0.68 * v : 0.72 + 0.33 * v), k = top * Math.sin(t.lean); row.cards.push(Object.assign([t.x + Math.sin(t.yaw) * k + Math.cos(a) * q, t.y + top, t.z + Math.cos(t.yaw) * k + Math.sin(a) * q, (young ? 3.2 + R() * 2 : 6 + R() * 4.5) / 6, this.crown[Math.floor(R() * this.crown.length)], lerp(0.6, 1, clamp((top / t.h - 0.55) * 2, 0, 1)), 1, 1, R()], { of: t })); } }
 
   /** What closes the gaps: tufts on the verge, the leafy edge of the forest, branches over it, climbers, rows of trees behind. With random numbers of its own, so that no trunk moves. */
   fringe() {
@@ -231,7 +231,7 @@ export class Jungle {
     const row = (s) => this.rows[s < 0 ? n + Math.min(6, Math.floor(-s / 10)) : Math.min(n - 1, Math.floor(s / 10))], at = (s, d) => { const c = clamp(s, 0, L), a = w.at(c, d); return { x: a.x + a.tx * (s - c), z: a.z + a.tz * (s - c), tx: a.tx, tz: a.tz }; };
     const eyes = []; for (let k = 0; k * 26 + 3 < L; k++) eyes.push(w.at(k * 26 + 3, k % 2 ? 4.4 : -4.1)); const lens = (x, z) => eyes.some((e) => Math.hypot(x - e.x, z - e.z) < 2.3);      // the cameras beside the road: nothing tall right in front of them
     for (const r of this.rows) { r.plants = r.plants.filter((k) => !lens(k.x, k.z)); r.cards = r.cards.filter((c) => !c[7] || c[6] || !lens(c[0], c[2])); }
-    const fix = (s, x, y, z, sc, pic, shade, far, up, yaw, pitch, roll) => { Q.setFromEuler(E.set(pitch, yaw, roll, 'YXZ')); row(s).fixed.push([x, y, z, sc, pic, shade, far, up, Q.x, Q.y, Q.z, Q.w]); };
+    const fix = (s, x, y, z, sc, pic, shade, far, up, yaw, pitch, roll, of = null) => { Q.setFromEuler(E.set(pitch, yaw, roll, 'YXZ')); const k = [x, y, z, sc, pic, shade, far, up, Q.x, Q.y, Q.z, Q.w]; if (of) k.of = of; row(s).fixed.push(k); };      // of: the tree it grows on
     const kept = [[47, 3.55], [55.5, 3.5], [1303, 3.5], [1311, -3.5], [ROUTE.rescue + 9, 4.7], [ROUTE.bridge - 11, 3.7]], taken = (s, d, m = 0) => this.river(s, d) < 15 + m || Math.abs(s - ROUTE.bridge) < 5.5 + Math.abs(d) * 0.16 || kept.some(([a, b]) => Math.abs(s - a) < 3 && Math.abs(d - b) < 1.6);      // parked trucks, the pile of poles
     for (let i = -6; i < n; i++) for (const sd of [1, -1]) {
       const wild = i < 0, e = wild ? 1 : 3.5 + this.wide(i * 10 + 5), S = () => i * 10 + R() * 10;
@@ -249,7 +249,7 @@ export class Jungle {
       for (let k = 0; k < 2; k++) { const s = S(), d = sd * (e + 1.2 + 1.2 * R()), h = 3.1 + 3 * R(), sc = 0.65 + 0.35 * R(), a = any(1.3), pic = pick(this.branch); if (wild || s > L || taken(s, d, 2)) continue; const p = at(s, d); fix(s, p.x, w.height(p.x, p.z) + h, p.z, sc, pic, 1, 95, 0.4, Math.atan2(-sd * p.tx, -sd * p.tz) + a, any(0.5), any(0.4)); }
     }
     for (const t of this.trees) if (!t.tf && Math.abs(t.d) < 16 + (TRIAL ? 46 : 0) && R() < (t.r > 0.2 ? 0.8 : 0.4)) for (let y = 0.2, H = t.r > 0.2 ? 3 + 7 * R() : 2 + 3 * R(); y < H; y += 0.24 + 0.2 * R()) {
-      const a = R() * 6.28, r = t.r * lerp(1, 0.6, y / t.h) * (1 + (t.but ? 1.1 : 0) * Math.exp(-14 * y / t.h)) + 0.05, k = y * Math.sin(t.lean), x = t.x + Math.sin(t.yaw) * k + Math.cos(a) * r, z = t.z + Math.cos(t.yaw) * k + Math.sin(a) * r; fix(t.s, x, t.y + y, z, (0.45 + 0.5 * R()) * (t.r > 0.2 ? 1 : 0.6), pick(this.climb), 1, 60 + 35 * R(), 0.25 + 0.5 * smooth(0, 6, y), Math.atan2(Math.cos(a), Math.sin(a)), -0.2 + any(0.3), any(0.8));
+      const a = R() * 6.28, r = t.r * lerp(1, 0.6, y / t.h) * (1 + (t.but ? 1.1 : 0) * Math.exp(-14 * y / t.h)) + 0.05, k = y * Math.sin(t.lean), x = t.x + Math.sin(t.yaw) * k + Math.cos(a) * r, z = t.z + Math.cos(t.yaw) * k + Math.sin(a) * r; fix(t.s, x, t.y + y, z, (0.45 + 0.5 * R()) * (t.r > 0.2 ? 1 : 0.6), pick(this.climb), 1, 60 + 35 * R(), 0.25 + 0.5 * smooth(0, 6, y), Math.atan2(Math.cos(a), Math.sin(a)), -0.2 + any(0.3), any(0.8), t);
     }
     // whole rows of trees, staggered, wherever they do not stand in another bend of the route
     for (const [D, o] of [[32, 0], [54, 7]]) for (let s = -60; s < L + 60; s += 13) for (const sd of [1, -1]) {
@@ -293,7 +293,7 @@ export class Jungle {
     }; m.customProgramCacheKey = () => 'sheet' + !!turned;
     for (let i = 0; i < this.rows.length; i += 3) {
       const c = list(this.rows.slice(i, i + 3)); if (!c.length) continue; const g = new THREE.InstancedBufferGeometry(); g.index = quad.index; for (const k of ['position', 'uv', 'normal']) g.setAttribute(k, quad.attributes[k]);
-      g.setAttribute('a', I(c, 4, 0)); g.setAttribute('b', I(c, 4, 4)); g.setAttribute('c', I(c, turned ? 4 : 1, 8)); g.instanceCount = c.length;
+      g.setAttribute('a', I(c, 4, 0)); g.setAttribute('b', I(c, 4, 4)); g.setAttribute('c', I(c, turned ? 4 : 1, 8)); g.instanceCount = c.length; const { a: A, b: B, c: C } = g.attributes; c.forEach((k, n) => { if (k.of && k.of.r < 0.22) (k.of.leaves ||= []).push([A, turned && C, n, k, B]); });      // where the leaves of a thin tree are kept: timber.js moves them
       const b = new THREE.Box3(); for (const k of c) b.expandByPoint(new THREE.Vector3(k[0], k[1], k[2])); g.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); g.boundingSphere.radius += turned ? 2 : 14; const o = new THREE.Mesh(g, m); o.receiveShadow = !!turned; o.userData.far = turned ? 100 : 1e9; this.group.add(o); this.batches.push(o);
     }
   }
@@ -316,6 +316,7 @@ export class Jungle {
     }
       const m = new THREE.MeshLambertMaterial({ color: '#6b5a42', side: THREE.DoubleSide, alphaToCoverage: true }); m.defines = { LIFT: '.4' }; m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float rad; varying float vA;').replace('#include <begin_vertex>', 'float e = distance(cameraPosition, position), px = e/(projectionMatrix[1][1]*1100.); vec3 transformed = position + normal*max(rad, px); vA = min(1., rad/px)*smoothstep(48., 30., e);'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vA;').replace('#include <map_fragment>', 'diffuseColor.a = vA; if (vA < .02) discard;'); };
       for (const S of sets) if (S) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(S.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(S.n, 3)); g.setAttribute('rad', new THREE.Float32BufferAttribute(S.r, 1)); g.setIndex(S.i); g.computeBoundingSphere(); const o = new THREE.Mesh(g, m); o.userData.far = 48; this.group.add(o); this.batches.push(o); } }
+    { const m = new THREE.MeshLambertMaterial({ vertexColors: true }); m.defines = { LIFT: '.25' }; this.clumps = new Crowd(this.group, [{ geo: clump(), mat: m }], 60); }      // torn out by trees that fell
     // ----- the plants themselves -----
     for (const k of this.kinds) k.crowd = new Crowd(this.group, k.parts.map((p) => ({ ...p, depth: p.mat.userData.depth, cast: k.h > 0.3 })), 160, true);
   }
@@ -330,7 +331,7 @@ export class Jungle {
   around(eye, s, far) { this.fill(eye, s, far, CLOSE.value = 1.5, null, null, null); }
 
   fill(eye, s, far, near, view, sun, truck) {
-    EYE.value.copy(eye); const crowds = [...this.kinds.map((k) => k.crowd), ...this.stands.flatMap((t) => (t.far ? [t.near, t.far] : [t.near]))]; for (const c of crowds) c.start();
+    EYE.value.copy(eye); const crowds = [this.clumps, ...this.kinds.map((k) => k.crowd), ...this.stands.flatMap((t) => (t.far ? [t.near, t.far] : [t.near]))]; for (const c of crowds) c.start();
     const seen = (q, h, r) => { if (!view) return true; BALL.center.set(q.x, q.y + h / 2, q.z); BALL.radius = Math.hypot(h / 2, r); return view.intersectsSphere(BALL); };
     const casts = (q, h, r) => { if (!sun || !(h > 0.3)) return false; const { X, Y } = sun, R = sun.R + r, b = q.x * Y.x + q.y * Y.y + q.z * Y.z - sun.y; return Math.abs(q.x * X.x + q.z * X.z - sun.x) < R && b < R && b + h * Y.y > -R; };      // does the sun see any of it
     const add = (c, q, h, r) => { const v = seen(q, h, r); if (v || casts(q, h, r)) c.put(q, v); };
@@ -341,8 +342,8 @@ export class Jungle {
         o.quaternion.setFromUnitVectors(UP, LEAN.set((H(-0.4, 0) - H(0.4, 0)) * t + p.tilt * Math.sin(p.r), 1, (H(0, -0.4) - H(0, 0.4)) * t + p.tilt * Math.cos(p.r)).normalize()).multiply(TURN.setFromAxisAngle(UP, p.r)); o.scale.set(p.sc, p.sc * (1 - 0.85 * (p.flat || 0)), p.sc); o.updateMatrix(); p.m = o.matrix.clone(); }
       add(p.k.crowd, p, p.k.h * p.sc, p.k.r * p.sc);
     }
-    for (const t of this.stands) for (const q of t.list) { const e = (q.x - eye.x) ** 2 + (q.z - eye.z) ** 2; if (e < far * far) add(t.far && e > 2025 ? t.far : t.near, q, q.h, 1); }
+    for (const t of this.stands) for (const q of t.list) { const e = (q.x - eye.x) ** 2 + (q.z - eye.z) ** 2; if (!(e < far * far)) continue; if (!q.ball) { add(t.far && e > 2025 ? t.far : t.near, q, q.h, 1); continue; } const v = !view || view.intersectsSphere(BALL.set(EYES.copy(q.ball), q.ball.r)); if (v || sun) { t.near.put(q, v); if (q.fall) this.clumps.put({ m: q.clump }, v); } }      // one that leans or lies is not where its foot says
     for (const c of crowds) c.done(); for (const b of this.batches) { const { center: c, radius } = b.geometry.boundingSphere; b.visible = Math.hypot(c.x - eye.x, c.z - eye.z) < Math.min(far, b.userData.far) + radius; }
   }
 }
-const VIEW = new THREE.Frustum(), MAT = new THREE.Matrix4(), BALL = new THREE.Sphere(), UP = new THREE.Vector3(0, 1, 0), LEAN = new THREE.Vector3(), TURN = new THREE.Quaternion();
+const EYES = new THREE.Vector3(), VIEW = new THREE.Frustum(), MAT = new THREE.Matrix4(), BALL = new THREE.Sphere(), UP = new THREE.Vector3(0, 1, 0), LEAN = new THREE.Vector3(), TURN = new THREE.Quaternion();

@@ -58,7 +58,7 @@ else running. The M2 needs about 18, 16, 12 and 15.
 | `free-roam` | A second map, a clearing to play in: `#trial` in the address, a button on the menu | Done, in `all-together` |
 | `pause-and-finish` | The camera goes round her while paused; slow motion over the finish line | Done, in `all-together` |
 | `steam-deck` | `vehicles` as it was on the morning of 23 December, plus gamepads and the Steam Deck | Was on itch.io as build 2026.12.23.7. Contained in `vehicles` |
-| `vehicles` | Everything: a choice of trucks, damage, a co-driver who hangs out on the side, a bog, river, ladders and gates that behave, two hidden vehicles, gamepads (3.3b to 3.3i) | On itch.io as build 2026.12.24.1. **The newest version, start here** |
+| `vehicles` | Everything: a choice of trucks, damage, a co-driver who hangs out on the side, a bog, river, ladders and gates that behave, two hidden vehicles, gamepads (3.3b to 3.3i) | On itch.io as build 2026.12.24.2. **The newest version, start here** |
 | `better-graphics` | More picture quality at the same speed, light worked out once instead of every frame | Being built on the Mac |
 | `ink-notebook-ui` | The interface as an ink-drawn field notebook, faint until the mouse is over it | Being built on the Mac |
 
@@ -142,6 +142,10 @@ The last climb with the test driver (22 December 2026): 110 up in 15 of 17 runs,
   that hang low, on the Wildcat and the tank, also catch what flies up). Lying more than `FETCH` = 30 m away, they come back with the support crew for a minute and a half: he used to plan the whole walk back, and
   the picture stood still for up to 50 s. If the support crew steps in while he carries some, all four are back on the rack.
 - **The river** pushes at 1.4 m/s, sideways more than from the front, and he says so. Faster than walking pace a bow wave comes over the bonnet: at 18 km/h she coughs, at 23 she drowns (`bow()`).
+- **Failed means again** (`recover()`, `AGAIN` in `main.js`). Whoever holds `R` in the bog, at the bridge or in the river is set down in front of it, with the briefing and the hint once more. She used to be put down 3 m behind it: the owner watched a first-time player fail the bridge and the river who was never asked to try again.
+  So that nobody is stuck for good, from the second time on the crew offers to take her across (`enough()`): hold `R` again on the spot, 10 points. Everywhere else the crew still sets her upright where she is.
+- **The Dutch truck** can be right side down, left side down, on its roof or shoved about. The hook used to go to one fixed place, the left edge of its roof, which was the low side once it had gone right over: the winch only dragged it along the ground. Now it goes to the edge that is on top (`high()` in `vehicle.js`), and comes off as soon as the truck falls on to its wheels by itself, or
+  whoever holds the winch key pulls it over to the other side. A pull can only right it while its wheels face us (`eased()`): from every other position it slides or rolls to and fro, tried with four vehicles in twelve positions. Then `Q`, or `R`, has the convoy crew drag it back the way it lay (`drag()`, 30 points), and you try again.
 - **The gates** stand where a truck can go, 65 cm wider than she is on either side, on ruts shallow enough to steer out of.
 - **Behind the finish** there are 84 m of road, because she may cross the line at 70 km/h. `sow()` in `jungle.js` draws the trees of that last part from a random row of their own: otherwise every tree of the day would move.
 
@@ -158,6 +162,9 @@ The last climb with the test driver (22 December 2026): 110 up in 15 of 17 runs,
 - `loose.js`: whatever is made with `Kit.piece({ what, mass, hold, weak })` can come off: `hold` in g, `weak` is how deep a dent beside it breaks it off. It falls, rolls, floats and stays until the next start.
   Whatever sits on a part that can come off belongs inside the same `piece`, or it stays behind in the air. The places of the turret's parts (`p.c`) turn with the turret, so what has fallen keeps its own copy.
 - 11 km/h into a tree costs nothing, 25 km/h five to seven things, a roll about twenty. The numbers are ASSUMED, the folds are after photographs of rolled Land Rovers.
+- **Trees are solid** (`stand` in `vehicle.js`). Before, one pushed back with 70 kN at most, whoever came: every vehicle got through any tree from 20 to 40 km/h on, the tank through all of them ("I can run through some trees with enough speed").
+  Now the push grows with her mass and with how deep the trunk is in her, and she gets out of it on the side she came in by. Two things in there must stay, reviewers found out what happens without them: no step may send her off faster than a slow walk (`heft`), or a vehicle that rolls back on to its wheels right on top of a trunk is flung away at hundreds of km/h;
+  and the bark holds up and down as well, or the tank walks backwards up a stout tree and comes down behind it. Because she stops in a hand's width, the jerk is three times as hard as it was: `ease` in `loose.js` takes most of that away again for what she carries, so a truck loses about as much as before.
 
 ### 3.3g Two hidden vehicles
 
@@ -165,7 +172,11 @@ The old code of ten keys on the start menu (up, up, down, down, left, right, lef
 
 - **Bowler Wildcat** (`wildcat.js`): her own body, a V8 put together in `voices/motor.js`, long travel, and more grip in mud on purpose: the owner wants her to be fun. A hand holds her level in the air (`fly`), which nothing real does.
 - **FV107 Scimitar** (`scimitar.js`, `tracks.js`, `gun.js`, `voices/armour.js`): ten road wheels on torsion bars, belts, steering by the difference of the belts, a turret that follows the view, a gun (`F`, mouse button) that makes craters. It never fires
-  at people or while somebody is outside. She sinks in much less than a car, but her tracks carry the mud up, so she collects three times what the sinking says. ASSUMED: that, the winch, how fast the turret turns, inertia, every sound.
+  at people or while somebody is outside. **Left is left** (`drive` in `tracks.js`): `A` turns her nose to the left forwards, backwards and standing still. It used to turn the other way in reverse, like a car, and stay that way until she drove forwards again; the owner took that for a glitch.
+  **Her armour is closed and cannot be damaged**, the owner wants it so ("its a tank!"): it takes scratches, nothing else. What bends and tears off is thin: mudguards, bins, boxes, flaps, lamps, the exhaust (`SOFT`, `BIN`, `FENDER` in `scimitar.js`). The first hard blow crumples a mudguard or a box, the second one tears it off,
+  and with it what stands on it (`on`). The plates under the overhang and at the joints in front and behind are there so that nobody can look into her once a mudguard is gone; `damage.mjs` counts the pixels.
+  **She pushes thin trees over** (`SNAP`, `LEAN` in `vehicle.js`, `timber.js` draws it): 20 cm at a walking pace, 30 cm from about 10 km/h, 48 cm from about 35; stout ones stop her. A felled tree lies there until the next start and is in nobody's way; its crown is drawn from close by too, unlike those overhead. None falls while somebody works outside, nor the one her cable is on (`world.keeps`). Tree ferns go down under every vehicle.
+  She sinks in much less than a car, but her tracks carry the mud up, so she collects three times what the sinking says. ASSUMED: that, the winch, how fast the turret turns, inertia, every sound.
 
 ### 3.3h Gamepads and the Steam Deck
 
@@ -241,7 +252,7 @@ Each stops after 110 s (300 s on Windows) unless `LIMIT` says otherwise. Run one
 
 | Command (`B` = `tools/browser`) | What it looks at | Good is |
 |---|---|---|
-| `node tools/test_physics.mjs` | The truck in every section, without a browser | 18 times ok |
+| `node tools/test_physics.mjs` | The truck in every section, trees, the tank's steering, without a browser | 22 times ok |
 | `node tools/test_trial.mjs` | The same over every obstacle of the free roam | 14 times ok |
 | `node tools/test_sound.mjs` | Random driving through the sound thread, and the tank's belts | 5 times ok |
 | `node B/cost.mjs 8093 pc "1,200" "2,370" "5,890" "7,1120"` | Time for a frame, graphics card included | No slower than before your change |
@@ -261,7 +272,10 @@ Each stops after 110 s (300 s on Windows) unless `LIMIT` says otherwise. Run one
 | `node B/vehicles.mjs 8093` | Each vehicle drives, winches, lays ladders | 8 times ok for each |
 | `node B/walk.mjs 8093`, `outside.mjs` | Walking and working outside while he works | 9 and 18 times ok |
 | `node B/side.mjs 8093 level`, then `slope`, `bog`, `orders`, `roll`, `drive` | The co-driver out on her side | "all good" |
-| `node B/damage.mjs 8093` | Dents and lost parts: none from driving, some from a tree, many from a roll, all repaired at the next start | 15 times ok, 16 with the tank |
+| `node B/damage.mjs 8093` | Dents and lost parts: none from driving, some from a tree, many from a roll, all repaired at the next start. With the tank also: her armour stays straight and closed | 15 times ok, 19 with the tank |
+| `KIND=scimitar node B/timber.mjs 8093`, then `KIND=110` | Trees that go over: thin ones before the tank, none before a truck, ferns before both; all stand again at the next start | 8 and 4 times ok |
+| `node B/dutch.mjs 8093` | The Dutch truck whichever way it lies: hook on the high side, one pull, hook off in time; dragged back when it lies the wrong way round | 18 times ok, 21 with the tank |
+| `node B/again.mjs 8093` | Bog, bridge and river: failed, she is set down in front of it; the offer to be taken across; 10 points | 25 times ok |
 | `node B/garage.mjs 8093` | The way to the hidden vehicles | 9 times ok |
 | `node B/hang.mjs 8093` | The bare logs of the bridge | First picture: she lies on the logs, not through them. Then the script reverses: sometimes the winch saves her, sometimes she tips into the gully (3.5) |
 | `LIMIT=460 node B/day.mjs 8093` | A robot drives the whole day | Reaches camp, points in every row. The robot is rough: condition 0 is normal |

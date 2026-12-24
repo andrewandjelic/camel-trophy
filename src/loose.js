@@ -3,6 +3,8 @@
  * The truck itself does not feel any of it: next to two tonnes even a full can is light. */
 import { clamp, ROUTE } from './world.js';
 const G = 9.81, STEP = 1 / 120, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+/** A tree stops her within a hand's width, in a third of the time it takes on anything else. Lashings give and lids flex in so short a jerk: past 2.5 g less than a third of it reaches what she carries, and she loses about as much as she always did. */
+const ease = (g, tree) => (tree && g > 2.5 ? 2.5 + (g - 2.5) * 0.3 : g);
 const COUNT = ['no', 'a', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
 const WEIGHT = {};
 /** "two jerry cans, the tarp and a mirror": the heavy things first, and no more than five kinds of them */
@@ -14,16 +16,17 @@ export function names(list) {
 export class Loose {
   constructor(scene, world) { this.scene = scene; this.w = world; this.list = []; this.hits = []; this.lost = []; this.news = []; this.C = []; }
   /** Everything is back on the truck. */
-  clear() { for (const b of this.list) this.scene.remove(b.o); this.list.length = this.lost.length = this.news.length = this.hits.length = 0; this.v = null; }
+  clear() { for (const b of this.list) this.scene.remove(b.o); this.list.length = this.lost.length = this.news.length = this.hits.length = 0; this.v = null; this.blow = this.wood = 0; }
 
   /** What the parts of truck T (drawn by M) felt in the last dt seconds: the force at each of them, and the blows beside it. Those it was too much for come off. */
   feel(T, M, dt) {
     const P = M.pieces, now = P.map((p) => (p.gone ? null : T.velAt(p.r))), was = this.v, gap = Math.abs(T.t - this.t - dt) > 0.002 || this.M !== M || this.puts !== T.puts || !was; this.v = now; this.t = T.t; this.M = M; this.puts = T.puts; if (gap || dt < 1e-4) return;      // she was put somewhere, not driven there
-    const off = [], fresh = T.marks.filter((q) => !q.felt); for (const q of fresh) q.felt = true; if (T.R[4] < 0.5 || fresh.some((q) => q[3] > 0.06)) this.blow = T.t + 0.25; const struck = T.t < this.blow && T.t > this.blow - 1; P.forEach((p, i) => {
-      if (p.gone || !p.mass || !was[i]) return; const a = [0, 1, 2].map((k) => (now[i][k] - was[i][k]) / dt + (k === 1 ? G : 0)), f = T.toBody(a), g = (Math.hypot(f[0], f[2]) + Math.max(0, -f[1])) / G / p.hold * (struck ? 1 : 0.25); let s = g > 1 ? 9 : g > 0.55 && struck && T.t > p.rest ? 0.7 * (g - 0.55) : 0; if (s && s < 9) p.rest = T.t + 0.4;
+    const off = [], fresh = T.marks.filter((q) => !q.felt); for (const q of fresh) q.felt = true; if (T.R[4] < 0.5 || fresh.some((q) => q[3] > 0.06)) this.blow = T.t + 0.25; if (fresh.some((q) => q[5] && q[3] > 0.06)) this.wood = T.t + 0.25; const struck = T.t < this.blow && T.t > this.blow - 1; P.forEach((p, i) => {
+      if (p.gone || !p.mass || !was[i]) return; const a = [0, 1, 2].map((k) => (now[i][k] - was[i][k]) / dt + (k === 1 ? G : 0)), f = T.toBody(a), g = ease((Math.hypot(f[0], f[2]) + Math.max(0, -f[1])) / G, T.t < this.wood && T.t > this.wood - 1) / p.hold * (struck ? 1 : 0.25); let s = g > 1 ? 9 : g > 0.55 && struck && T.t > p.rest ? 0.7 * (g - 0.55) : 0; if (s && s < 9) p.rest = T.t + 0.4;
       for (const [x, y, z, dent, rub, tall] of fresh) { const d = [x, y, z].map((v, k) => (tall && k === 1 ? 0 : Math.max(0, Math.abs(v - p.r[k]) - p.h[k]))), D = Math.hypot(...d); if (D < 0.12 + 0.3 * dent) s += (dent + (tall ? 0.5 : 0.12) * rub) / p.weak * (D < 0.12 ? 1 : 0.5); }
       p.worn += s; if (p.worn >= 1) off.push(i);
     });
+    for (let n = 0; n < off.length; n++) P.forEach((p, i) => { if (p.on && !p.gone && p.on === P[off[n]].id && !off.includes(i)) off.push(i); });      // what stands on a mudguard goes with it
     if (off.length) this.drop(T, M, off, was);
   }
   drop(T, M, ids, was) {

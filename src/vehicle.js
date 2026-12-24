@@ -101,7 +101,7 @@ export const KINDS = {
   [[-1.5, -1.18], [-0.89, -0.57], [-0.50, -0.40], [0, 0], [1.48, 1.48], [2.01, 1.908], [2.794, 2.692], [3.70, 3.26], [4.70, 4.26]]),
   // And one that has no business here at all: the FV107 Scimitar, a British reconnaissance vehicle on tracks. Published: 7.8 t, seven gears that change under power, 80 km/h, and 190 bhp from the Jaguar's 4.2 litre six; the army later put in a Cummins diesel, 5.9 litres and as strong, and that is what she has here: at 4,000 rpm she sounded like a car. It pulls at half the speed, so the gears are half as long (torque curve, gears and flywheel ASSUMED). The rest is measured from a scale drawing or ASSUMED, see tracks.js and scimitar.js.
   // Its axles stand for the first and the last road wheels, for what the rest of the game wants to know of an axle. The winch is borrowed from the Samson, the recovery vehicle of the same family
-  scimitar: kind({ kind: 'scimitar', name: 'FV107 Scimitar', secret: true, clear: 5, berth: 3.2, mass: 7200, axleMass: 300, I: [0, 12800, 15500], Iroll: 4200, zF: 1.2, zR: -1.2, fore: 0, cg: 0.85, track: 1.70, R: 0.34, width: 0.216, base: 1.7, hub: 0.34, frail: 0.3,
+  scimitar: kind({ kind: 'scimitar', name: 'FV107 Scimitar', secret: true, clear: 5, berth: 3.2, fells: 1, mass: 7200, axleMass: 300, I: [0, 12800, 15500], Iroll: 4200, zF: 1.2, zR: -1.2, fore: 0, cg: 0.85, track: 1.70, R: 0.34, width: 0.216, base: 1.7, hub: 0.34, frail: 0.3,
     gears: [30.6, 19.7, 13.4, 9.3, 6.56, 4.48, 2.95], reverse: 23, high: 1, low: 1, axle: 1, eff: 0.84, Iengine: 1.5, clutch: 1150, change: 0.22, air: 0.62 * 3.9,
     motor: { voice: 'six', turbo: 1, peak: 650, pull: [[400, 310], [700, 430], [1000, 545], [1300, 630], [1500, 650], [1800, 640], [2200, 590], [2600, 520], [2750, 170], [2830, 0]], drag: [36, 30] }, revs: { idle: 700, span: 1950, top: 2900, launch: [84, 78, 84], free: 84, easy: 1580, up: 2480, down: 1040, lug: 1150, low: 800, dial: 3000, pivot: 1650, band: 130 },
     // x: how far out the middle of a belt is. h, R, z: the road wheels: height, radius, places. spring: N/m for each torsion bar; shock, rub: its damper, N s/m, and its friction. bump, droop, limit: travel. tyre: how stiff rubber and belt are. float: how much more of the mud holds a wheel up, with the belt spreading its load, than a tyre. belt: what moves with one, kg. r: the sprocket. brake, steer: N on each belt. over: how hard the driver corrects what she does against what he wants. pivot: how fast she turns on the spot, rad/s. lean: m/s2, how hard her driver dares to take a bend. wide: how much of their grip the links have sideways. slope: points of the belt where it rises to the sprocket and the idler: height, place, and which way is in
@@ -113,6 +113,9 @@ export const KINDS = {
   [[0, -0.16], [1, 0.84]]),
 };
 const v3 = () => new Float64Array(3); let TICK = 0;
+/** How hard a standing tree holds against her, N. It is as good as solid: she is the one that gives, a hand's width at 10 km/h, a third of a metre at 45, and as it grows with her mass, no weight and no speed takes her through. What bends stays bent: it never throws her back faster than a walk. e: how deep it is in her, vn: how fast she is coming out of it.
+ * A thin one (most: what it stands, N) leans before her instead, and goes over once she has pushed it LEAN metres at the height of her nose. SNAP: by the cube of its radius, 30 kN for one of 20 cm, 380 for one of 48. ASSUMED, from what it takes to push trees over in wet ground. Only the tank is heavy enough (S.fells). */
+const stand = (S, e, vn, most) => (most ? most * Math.min(1, e / 0.25) : Math.max(0, (S.mass + 2 * S.axleMass) * (200 * e * (1 + (e / 0.3) ** 2) - 15 * vn))) * (1 - smooth(0, most ? 0.7 : 1.4, vn)), SNAP = (r) => 2.7e7 * r ** 3, LEAN = 0.5;
 /** Where a standing trunk marks the bodywork that it touches at r: at the waist, where that is widest. */
 const waist = (r) => (r[1] < 0.3 ? [r[0], 0.05, r[2]] : r);
 /** How far a point (body axes) would have to go to be out of the truck: to the left, right, up, down, front, back. No way out leads from one box into the next. Null if it is outside. */
@@ -352,7 +355,7 @@ export class Truck {
       }
       // trees and posts: the ends of the front bumper, and the roof. While she stands upright the outline below sees to the rest
       if (h.k === 1 ? h.r[2] > S.boxes[0][4] - 0.35 : h.r[1] > 0.5 || R[4] < 0.6) for (const t of w.near2 || w.trunks) {
-        if (t.solid) continue;                                              // stands for a parked truck: see meet()
+        if (t.solid || (R[4] > 0.6 && this.fells(t))) continue;             // solid: stands for a parked truck, see meet()
         const dx = pw[0] - t.x, dz = pw[2] - t.z, D = Math.hypot(dx, dz), e = t.r + 0.06 - D;
         if (e > 0 && D > 1e-3) {
           const v = this.velAt(h.r), ax = dx / D, az = dz / D, vn = v[0] * ax + v[2] * az, n = clamp(90000 * e - 5000 * vn, 0, 70000), vs = v[0] * -az + v[2] * ax, fr = -0.35 * n * Math.tanh(vs / 0.2);
@@ -364,11 +367,18 @@ export class Truck {
     if (R[4] > 0.6) for (const t of w.near2 || w.trunks) {
       if (t.solid || Math.abs(t.x - this.p[0]) > 4 || Math.abs(t.z - this.p[2]) > 4) continue;
       const m = this.toBody([t.x - this.p[0], 0, t.z - this.p[2]]), k = (0.05 - m[1]) / R[4], x = m[0] + R[3] * k, z = m[2] + R[5] * k, [W, , , back, front] = S.boxes[0], a = W - 0.10, b = back + 0.13, c = front - 0.21;
-      const r = [clamp(x, -a, a), 0.05, clamp(z, b, c)]; let nx = r[0] - x, nz = r[2] - z, D = Math.hypot(nx, nz), e = t.r + 0.06 - D; if (e <= 0) continue;
-      if (D < 1e-3) { const o = [a - x, a + x, c - z, z - b], i = o.indexOf(Math.min(...o)); nx = i > 1 ? 0 : i ? 1 : -1; nz = i < 2 ? 0 : i > 2 ? 1 : -1; e = t.r + 0.06 + o[i]; D = 1; }      // rammed in to its middle: out over the nearest side
+      const r = [clamp(x, -a, a), 0.05, clamp(z, b, c)], v = this.velAt(r); let nx = r[0] - x, nz = r[2] - z, D = Math.hypot(nx, nz), e = t.r + 0.06 - D; if (e <= 0) continue;
+      if (D < 1e-3) {                                                        // so deep that its middle is inside the outline: out again the way it came in, however deep it got. That is the side it must have crossed last, going as she does
+        const o = [a - x, a + x, c - z, z - b]; if (!(t.side >= 0 && t.last > TICK - 8)) { const u = this.toBody(v), q = [u[0], -u[0], u[2], -u[2]].map((s, i) => o[i] / Math.max(0.05, s)); t.side = q.indexOf(Math.min(...q)); }
+        const i = t.side; nx = i > 1 ? 0 : i ? 1 : -1; nz = i < 2 ? 0 : i > 2 ? 1 : -1; e = t.r + 0.06 + o[i];
+      } else t.side = -1;
       let ax = R[0] * nx + R[2] * nz, az = R[6] * nx + R[8] * nz; const l = Math.hypot(ax, az) || 1; ax /= l; az /= l;
-      const v = this.velAt(r), vn = v[0] * ax + v[2] * az, n = clamp(90000 * e - 5000 * vn, 0, 70000), vs = v[0] * -az + v[2] * ax, fr = -0.35 * n * Math.tanh(vs / 0.2), hit = t.last > TICK - 60; t.last = TICK;
-      addW([ax * n - az * fr, 0, az * n + ax * fr], r); if (vn < -0.25 && !hit) { this.bump('tree', -vn / 2.5, r); this.mark(r, (-vn - 0.3) * 0.22, 0, 1, [ax, 0, az]); } this.rub(t, Math.abs(vs) * n * dt, r, 1); if (vn < -0.8) { this.hurt((-vn - 0.8) * 60 * dt); this.knock = Math.max(this.knock, Math.min(1, -vn / 3)); }
+      const vn = v[0] * ax + v[2] * az, vs = v[0] * -az + v[2] * ax, hit = t.last > TICK - 60, most = this.fells(t) ? SNAP(t.r) : 0, part = most ? Math.min(1, 0.3 + most / 4e5) : 1; t.last = TICK;
+      // however deep it is in her, one step never sends her off faster than a slow walk (rolled back on to her wheels right on top of a tree she would be thrown a hundred metres). heft: how much of her weight is behind that place
+      const q = this.toBody([ax, 0, az]), M = S.mass + 2 * S.axleMass, heft = 1 / (1 / M + (r[1] * q[2] - r[2] * q[1]) ** 2 / S.I[1] + (r[2] * q[0] - r[0] * q[2]) ** 2 / S.I[2] + (r[0] * q[1] - r[1] * q[0]) ** 2 / S.Iroll), held = most > 0 && !!w.keeps?.(t), n = Math.min((stand(S, e, vn, most) + (held && e > LEAN ? stand(S, e - LEAN, vn) : 0)) * smooth(0.5, 0.7, R[4]), Math.max(0, 0.6 - vn) * heft / dt);      // held: somebody is at work out there, so it leans, but does not go over
+      if (most) { t.lean = [-ax, -az, Math.min(e, LEAN)]; w.leant.add(t); if (e > LEAN && !held) { w.fell(t, -ax, -az, -vn); this.bump('crack', 0.35 + most / 6e5, r); } }
+      // bark holds in every direction: up and down as well, or with the tracks pushing she would walk up the trunk
+      const sl = Math.hypot(vs, v[1]) + 1e-6, fr = -Math.min(0.5 * n * Math.tanh(sl / 0.2), 0.8 * sl / dt / (1 / M + (r[0] * r[0] + r[2] * r[2]) / S.I[1])) / sl; addW([ax * n - az * vs * fr, v[1] * fr, az * n + ax * vs * fr], r); if (vn < -0.25 && !hit) { this.bump('tree', -vn / 2.5, r); this.mark(r, (-vn - 0.3) * 0.22 * part, 0, 1, [ax, 0, az]); } this.rub(t, Math.abs(vs) * n * dt, r, 1); if (vn < -0.8) { this.hurt((-vn - 0.8) * (most ? 30 : 210) * dt * part); this.knock = Math.max(this.knock, Math.min(1, -vn / 3)); }
     }
     // ----- water: lift, drag, and the current -----
     this.depth = Math.max(0, yW - (this.p[1] - S.cg));
@@ -444,6 +454,8 @@ export class Truck {
     }
     this.metT -= dt;
   }
+  /** Whether that tree gives before her: she has to be a tank, and it has to be thin. */
+  fells(t) { return !!this.S.fells && t.r < 0.25 && !!t.tree; }
   /** Notes a knock for the sound: what hit, how hard 0..1, where on the truck. */
   bump(kind, a, r) { if (this.hits.length < 12) this.hits.push([kind, clamp(a, 0, 1), r[0], r[1], r[2]]); }
   /** The bow wave. It stands as high as the speed through the water lets it (v²/2g, half of it lost to the sides). At a walking pace it stays in front of her; faster, it comes over the bonnet. There the fan throws it over the engine:
@@ -461,6 +473,10 @@ export class Truck {
   rub(h, work, r = h.r, tall = 0) { h.rub = (h.rub || 0) + work; if (h.rub > 500) { this.mark(r, 0, h.rub / 5000, tall); h.rub = 0; } }
   /** A mark on the bodywork at r: dent, how hard it was hit; rub, how much scraped along; tall, whether it was a trunk, which leaves an upright one; way: which way she was pushed there (in the world). The model draws it (dents.js). */
   mark(r, dent, rub, tall = 0, way = [0, 0, 0]) { if (Math.max(0, dent) + rub > 0.015 && this.marks.length < 48) this.marks.push([r[0], r[1], r[2], clamp(dent, 0, 0.9), clamp(rub, 0, 1), tall, ...this.toBody(way)]); }
+  /** The edge of her roof that is on top when she lies on her side: there a cable has to take hold to pull her back on to her wheels. */
+  high() { return [this.R[3] < 0 ? -0.72 : 0.72, 1.80 - this.S.cg, -0.1]; }
+  /** Whether a pull from x, z can do that: she lies on her side with her wheels that way, give or take 40 degrees. With her roof that way or end on she would only slide, or roll on over her roof. */
+  eased(x, z) { const R = this.R, a = -R[1], b = -R[7], c = x - this.p[0], d = z - this.p[2]; return Math.abs(R[4]) < 0.7 && (a * c + b * d) / (Math.hypot(a, b) * Math.hypot(c, d) || 1) > 0.77; }
   /** She comes down on her side or her roof: everything along her that touches the ground is pressed in, not just the corners that carry her. */
   lie() {
     if (this.t - this.lain < 0.1) return; this.lain = this.t; const o = {}, L = [];

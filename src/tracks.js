@@ -7,11 +7,11 @@ const G = 9.81, v3 = () => new Float64Array(3), RB = v3(), GT = {}, LOGS = [], S
 
 export class Tracks {
   constructor(T) {
-    this.T = T; const K = (this.K = T.S.tracks); this.load = T.S.mass * G / K.z.length / 2; this.dir = 1; this.push = 0;
+    this.T = T; const K = (this.K = T.S.tracks); this.load = T.S.mass * G / K.z.length / 2; this.push = 0;
     // u: how fast the belt runs, m/s. way: how far it has run. F: what the ground pushes it with
     this.side = [1, -1].map((e) => ({ e, u: 0, way: 0, F: 0, wheels: K.z.map((z, i) => ({ i, z, y: 0, vy: 0, ux: 0, uy: 0, N: 0, slip: 0, sink: 0, soft: 0, vf: 0, contact: false, c: v3(), g: {}, dent: 0, dig: 0 })) }));
   }
-  still() { for (const s of this.side) { s.u = 0; for (const W of s.wheels) W.y = W.vy = W.ux = W.uy = 0; } this.dir = 1; }
+  still() { for (const s of this.side) { s.u = 0; for (const W of s.wheels) W.y = W.vy = W.ux = W.uy = 0; } }
 
   /** Springs and ground: adds what they do to the body to F (world) and T (body). Returns how many wheels stand on something, and how fast the belts slip. */
   stand(dt, F, Q, addW, up, fwd, left, onLogs, press) {
@@ -78,8 +78,9 @@ export class Tracks {
     const { T, K } = this, { S, input: I } = T, [L, R] = this.side, m = K.belt, alive = T.engineOn && !T.stalled, turn = T.steer / S.steer;
     if (T.shiftT > 0) { T.shiftT -= dt; if (T.shiftT <= 0) T.gear = T.wantGear; }
     const own = (s) => s.u - dt * (s.F + Math.tanh(s.u / 0.1) * (700 + 12 * Math.abs(s.u))) / m, a = own(L), b = own(R); let mean = (a + b) / 2, diff = (a - b) / 2;
-    // on the spot the driver gives her gas to turn; under way the belts differ by as much as the bend asks for, and more, because they slip
-    const spot = turn * (alive ? 1 - smooth(0.4, 2.8, Math.abs(mean)) : 0); this.dir += clamp((T.gear < 0 || (T.wantGear < 0 && T.shiftT > 0) ? -1 : 1) - this.dir, -4 * dt, 4 * dt); T.gas = Math.abs(spot) * clamp((S.revs.pivot - T.rpm) / 380, 0, 0.95); T.engine(dt);
+    // on the spot the driver gives her gas to turn; under way the belts differ by as much as the bend asks for, and more, because they slip.
+    // Left is left: the lever makes one belt run faster than the other, whichever way both of them run. So her nose comes round to the left forwards, backwards and standing still, where a car's would swing the other way in reverse
+    const spot = turn * (alive ? 1 - smooth(0.4, 2.8, Math.abs(mean)) : 0); T.gas = Math.abs(spot) * clamp((S.revs.pivot - T.rpm) / 380, 0, 0.95); T.engine(dt);
     const ratio = T.ratio(), wE = T.rpm * Math.PI / 30, IE = S.Iengine, B = 1 / (2 * m * K.r * K.r); let Tc = 0;
     if (ratio && !T.stalled) {
       const go = I.throttle > 0.03 || I.lever > 0, kin = ratio * mean / K.r, [slow, more, rest] = S.revs.launch, set = I.lever > 0 && I.throttle <= 0.03 ? Math.max(62, (S.revs.idle + I.lever * S.revs.span - 0.9 * S.revs.band * (1 + I.lever)) * Math.PI / 30) : 0, low = Math.abs(T.gear) <= 2, launch = set ? (low ? set : Math.min(set, rest)) : low ? slow + more * clamp((I.throttle - 0.1) / 0.9, 0, 1) : rest;      // set: on the crawl throttle the clutch lets the engine come up until its governor gives all the fuel. With one speed for every setting she stood still on the last climb
@@ -89,7 +90,7 @@ export class Tracks {
     mean += dt * Tc * ratio * (Tc * ratio * mean >= 0 ? S.eff : 1 / S.eff) / K.r / (2 * m); T.tq = Tc;
     { const h = dt * (2 * K.brake * I.brake + (I.hold || I.hand ? 60000 : 0)) / (2 * m); mean = Math.abs(mean) <= h ? 0 : mean - Math.sign(mean) * h; }
     // how fast she should come round, and by how much the belts have to differ for it: more than the bend itself asks for, as they slip; less, or the other way round, once her tail slides out
-    const bend = K.lean / Math.max(1, mean * mean), ask = mean * clamp(Math.tan(T.steer) / S.wheelbase, -bend, bend) + this.dir * K.pivot * spot, want = -K.x * (ask + (alive || Math.abs(mean) > 0.5 ? K.over * (ask - T.om[1]) : 0));
+    const bend = K.lean / Math.max(1, mean * mean), ask = Math.abs(mean) * clamp(Math.tan(T.steer) / S.wheelbase, -bend, bend) + K.pivot * spot, want = -K.x * (ask + (alive || Math.abs(mean) > 0.5 ? K.over * (ask - T.om[1]) : 0));
     // the power for it comes from the engine, which has to pick up first, and from her own way
     const eng = alive ? 0.8 * wE * 0.77 * S.motor.peak * lerp(0.15, 0.95, smooth(700, 1350, T.rpm)) : 0, way = 14000 * Math.abs(mean), most = Math.min(K.steer, (eng + way) / (2 * Math.abs(diff) + 0.05)) * dt / m, j = clamp(want - diff, -most, most); diff += j; this.push = j * m / dt;
     const need = Math.max(0, this.push * 2 * diff), mine = Math.min(need, eng), slow = dt * (need - mine) / Math.max(1, Math.abs(mean)) / (2 * m); mean = Math.abs(mean) <= slow ? 0 : mean - Math.sign(mean) * slow;

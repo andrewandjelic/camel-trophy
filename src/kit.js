@@ -47,9 +47,9 @@ export class Kit {
   mirror(f) {
     const k = new Kit(this.pos), flip = (g) => { const q = g.clone(); for (const n of ['position', 'normal', 'uv']) { const A = q.attributes[n], s = A.itemSize, a = A.array; if (s === 3) for (let i = 0; i < a.length; i += 3) a[i] *= -1; for (let i = 0; i < a.length; i += s * 3) for (let j = 0; j < s; j++) { const t = a[i + s + j]; a[i + s + j] = a[i + 2 * s + j]; a[i + 2 * s + j] = t; } } return q; };
     f(k); for (const m in k.g) for (const g of k.g[m]) { this.push(m, g); this.push(m, flip(g)); }
-    for (const p of k.off) { this.part(p, p.g); this.part({ ...p, id: p.id + 'R' }, Object.fromEntries(Object.entries(p.g).map(([m, L]) => [m, L.map(flip)]))); } return this;
+    for (const p of k.off) { this.part(p, p.g); this.part({ ...p, id: p.id + 'R', ...(p.on ? { on: p.on + 'R' } : {}) }, Object.fromEntries(Object.entries(p.g).map(([m, L]) => [m, L.map(flip)]))); } return this;
   }
-  /** A part that can come off the truck. f draws it; o says what it is and how well it holds: see loose.js. Drawn in several places, it is one part as long as its id is the same. */
+  /** A part that can come off the truck. f draws it; o says what it is and how well it holds: see loose.js. on: the part it is fixed to, and goes with. Drawn in several places, it is one part as long as its id is the same. */
   piece(o, f) { const k = new Kit(this.pos); f(k); return this.part(o, k.g); }
   part({ g: _, ...o }, g) { let p = this.off.find((q) => q.id === o.id); if (p) Object.assign(p, o); else this.off.push(p = { ...o, g: {} }); for (const m in g) (p.g[m] ||= []).push(...g[m]); return this; }
   /** Everything another kit has drawn. */

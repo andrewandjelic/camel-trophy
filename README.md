@@ -75,7 +75,7 @@ The keys also stay on screen while you drive; `Tab` hides them.
 | `B` | Co-driver lays or collects the sand ladders |
 | `J` | Co-driver climbs out and hangs on her high side. Stuck in the mud, stay on the throttle and he rocks her |
 | `E` | Get out or in, and use what is in front of you |
-| Hold `R` | The support crew puts you back on the track, for points |
+| Hold `R` | The support crew puts you back on the track, for points. Whoever fails the bog, the bridge or the river tries it again from the front |
 | `C`, mouse | Camera, look around |
 | `H` / `M` / `P` | Lights / sound / pause |
 | `Tab` | Show or hide the keys on screen |
@@ -128,7 +128,7 @@ Like my other projects, this is built by directing AI coding agents. It is plain
 | `src/hands.js`, `pad.js`, `deck.js` | Steering: the driver's hands on the wheel, gamepads, the Steam Deck |
 | `src/body.js`, `disco.js`, `under.js`, `kit.js`, `defender.js` | The bodywork of the Defenders and the Discovery, the underside, running gear and mud |
 | `src/dents.js`, `loose.js` | Damage: dents and scratches, and what falls off |
-| `src/ground.js`, `jungle.js`, `fx.js` | Mud, water, plants and trees, rain, smoke and spray |
+| `src/ground.js`, `jungle.js`, `timber.js`, `fx.js` | Mud, water, plants and trees, rain, smoke and spray |
 | `src/voices.js`, `src/voices/` | The sound thread, one file per family of sounds |
 | `assets/engine/` | The engine recording, and a list of where each piece starts |
 | `vendor/sim.js` | The engine model from the pump project |

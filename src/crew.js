@@ -703,18 +703,21 @@ export class Crew {
   /** The hook off again and home, whatever it is on. */
   *stow(unhook) {
     const T = this.truck, { target, parts: n } = T.lineSet, t = !target.truck && this.S.tree, a = T.fairlead(), h = T.anchor(), ned = target.truck; yield* this.leave(); const k = t && (this.tie = this.knot(t, n > 1)); this.mine = t || null;
-    const d = k ? k.d : unit([a[0] - h[0], 0, a[2] - h[2]]), R = [d[2], 0, -d[0]], G = k ? k.K[1] : ned ? this.roof(h) : { ...((p) => ({ x: p[0], z: p[2] }))(add(add(h, R, 0.42), d, 0.1)), yaw: Math.atan2(-R[0], -R[2]), wide: 0.13 };
+    const d = k ? k.d : unit([a[0] - h[0], 0, a[2] - h[2]]), R = [d[2], 0, -d[0]], G = k ? k.K[1] : ned ? this.nedAt(h) : { ...((p) => ({ x: p[0], z: p[2] }))(add(add(h, R, 0.42), d, 0.1)), yaw: Math.atan2(-R[0], -R[2]), wide: 0.13 };
     yield* this.bring(G, 3.6); this.touch(1, () => h, 0.36); if (k) this.touch(0, () => k.e, 0.34); yield* this.wait(0.40); this.take(1, n); this.loose = true; this.fire(() => { unhook(); if (t) this.fx.strop(t, a, n > 1); });
     if (k) { this.strop = 17; this.touch(1, () => this.my(-0.30, 0.86, 0.22), 0.3, { k: 0.2 }); this.hold(0, () => ({ p: this.my(0.16, 1.05, 0.30), b: this.dir(-1, 0, 0), f: 1, w: 0, e: 0, k: 0.5 }), 0.3); for (let i = 1; i <= 24; i++) { this.strop = 10 + lerp(TAU - 0.62, 0.62, i / 24); yield; } this.touch(0, () => this.my(0.04, 1.32, 0.22), 0.2); yield* this.wait(0.13); this.fire(() => this.fx.clearGear()); this.strop = -1; this.rest(0, 0.5); }
-    if (ned) yield* this.over(ned, -1);
+    if (ned && G.far) yield* this.over(ned, -1, G.r);
     this.haul(this.spot(-0.30, 2.82, 2.7, { wide: 0.13, split: 0.10 }), 1); yield* this.till(0.30); this.touch(1, () => T.fairlead(), 0.34); yield* this.wait(0.36); this.hook = null; this.fire(() => this.noise('clank', 0.6, T.fairlead())); this.free(1); this.mine = null;
     this.go(this.spot(...this.step), { v: 3.2 }); while (this.walk && Math.abs(T.toBody([this.m.x - T.p[0], 0, this.m.z - T.p[2]])[0]) < 1.15) yield;                     // the job is done when he is out from in front of the truck
   }
-  /** On the roof side of the Dutch truck, within reach of h. */
-  roof(h) { const n = this.ned, c = n.toWorld([0, 1, 0]), l = Math.hypot(c[0], c[2]), r = l > 0.4 ? [c[0] / l, 0, c[2] / l] : [...n.toWorld([1, 0, 0])]; r[1] = 0; const q = unit(r), p = add(h, q, l > 0.4 ? 0.72 : 0.55); return { x: p[0], z: p[2], yaw: Math.atan2(-q[0], -q[2]), wide: 0.14, split: 0.12, r: q, down: l > 0.4 }; }
-  /** The hook flies over the truck that lies there, e 1: to the roof side, -1: back to ours. */
-  *over(ned, e) {
-    const rest = ned.point([0.66, 1.12, -0.1]), { r } = this.roof(rest), c = ned.point([0, 0, -0.1]), b = add(c, r, -1.45), G = { x: b[0], z: b[2], yaw: Math.atan2(r[0], r[2]), wide: 0.15, split: 0.22 }, ground = [b[0], this.world.height(b[0], b[2]) + 0.04, b[2]];
+  /** Beside the Dutch truck, within reach of h, on the side where that edge is: at his roof, or between his wheels. r: the way out from him there. far: we stand on the other side of him, and the hook has to go over the top. */
+  nedAt(h) {
+    const n = this.ned, T = this.truck, f = n.toWorld([0, 0, 1]), o = [h[0] - n.p[0], 0, h[2] - n.p[2]], l = Math.hypot(f[0], f[2]) || 1, k = (o[0] * f[0] + o[2] * f[2]) / l / l, q = unit([o[0] - f[0] * k, 0, o[2] - f[2] * k]), y = n.toBody([h[0] - n.p[0], h[1] - n.p[1], h[2] - n.p[2]])[1], down = Math.abs(n.up) < 0.75, p = add(h, q, !down ? 0.55 : y > 0 ? 0.72 : 0.62);
+    return { x: p[0], z: p[2], yaw: Math.atan2(-q[0], -q[2]), wide: 0.14, split: 0.12, r: q, far: down && dot(q, [T.p[0] - n.p[0], 0, T.p[2] - n.p[2]]) < 0 };
+  }
+  /** The hook flies over the truck that lies there, e 1: to the far side, which is the way r, -1: back to ours. */
+  *over(ned, e, r) {
+    const rest = ned.point([0.66 * (ned.R[3] < 0 ? -1 : 1), 1.12, -0.1]), c = ned.point([0, 0, -0.1]), b = add(c, r, -1.45), G = { x: b[0], z: b[2], yaw: Math.atan2(r[0], r[2]), wide: 0.15, split: 0.22 }, ground = [b[0], this.world.height(b[0], b[2]) + 0.04, b[2]];
     if (e > 0) { this.haul(G); yield* this.till(0.25); this.pull = 0; }
     this.touch(1, () => add(this.sh[1], this.dir(-0.12, -0.44, -0.38)), 0.30, { k: 0.25 }); yield* this.wait(0.28); this.pull = -0.5; this.touch(1, () => add(this.sh[1], this.dir(0.02, 0.44, 0.44)), 0.32, { k: 0.3, s: 1 }, () => this.dir(-0.05, -0.60, 0.05)); yield* this.wait(0.25);      // underarm, past the knee and up
     const from = this.hands[1].v.p.slice(), to = e > 0 ? rest : ground, t0 = this.t, F = 0.62; this.hook.by = 0; this.hook.set(() => { const u = Math.min(1, (this.t - t0) / F); return { p: add(mix(from, to, u), UP, 4 * u * (1 - u) * 0.75) }; }); this.free(1); this.pull = 0; yield* this.wait(0.12); const n = this.hook.n; this.jobs.push(this.lands(to, F - 0.12, e)); if (e > 0) return;
@@ -722,9 +725,9 @@ export class Crew {
   }
   *lands(p, T, e) { yield* this.wait(T); this.fire(() => this.noise(e > 0 ? 'clank' : 'dig', 0.5, p)); }
   *dutch(at) {
-    yield* this.leave(); yield* this.unship(1); const { ned } = this, h = ned.point(at), G = this.roof(h), T = this.truck, far = G.down && dot(G.r, [T.p[0] - ned.p[0], 0, T.p[2] - ned.p[2]]) < 0;       // their roof is on the far side: over with it
-    if (far) { yield* this.over(ned, 1); yield* this.bring(G, 3.7); const q = this.hook.v.p; this.touch(1, () => q, 0.34); yield* this.wait(0.34); this.take(1, 1); } else { this.haul(G); yield* this.till(0.25); this.pull = 0; }
-    this.touch(1, () => ned.point(at), 0.30); this.touch(0, () => ned.point([0.714, 2.18 - SPEC.cg, at[2] - 0.30]), 0.34); yield* this.wait(0.42);                 // the other on the rail of the rack
+    yield* this.leave(); yield* this.unship(1); const { ned } = this, h = ned.point(at), G = this.nedAt(h);
+    if (G.far) { yield* this.over(ned, 1, G.r); yield* this.bring(G, 3.7); const q = this.hook.v.p; this.touch(1, () => q, 0.34); yield* this.wait(0.34); this.take(1, 1); } else { this.haul(G); yield* this.till(0.25); this.pull = 0; }
+    this.touch(1, () => ned.point(at), 0.30); this.touch(0, () => ned.point(at[1] > 0 ? [at[0] * 0.99, 2.18 - SPEC.cg, at[2] - 0.30] : [at[0], at[1], at[2] - 0.34]), 0.34); yield* this.wait(0.42);                 // the other on the rail of the rack, or on the sill
   }
 
   // ---------- running a job ----------

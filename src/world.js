@@ -47,10 +47,16 @@ export class World {
     this.flow = RIVER.flow; this.wet = 0.35;                       // 0 dry .. 1 pouring rain
     this.items = [];                       // sand ladders lying on the ground
     this.trunks = [];                      // {x, z, r}: trees the truck can hit and a winch can use
+    this.leant = new Set(); this.down = [];                        // those a tank leans on, and those it has pushed over
     this.bridge = { laid: 0 };             // how many of the cross ladders are on the logs
     this.dirty = new Set();                // chunks of the grid whose drawing is out of date
     this.buildPath(); this.buildGrid();
   }
+
+  /** A thin tree goes over towards x, z, pushed at v m/s. From now on it is in nobody's way, and it lies there until the next start. */
+  fell(t, x, z, v) { this.trunks = this.trunks.filter((q) => q !== t); if (this.near2) this.near2 = this.near2.filter((q) => q !== t); this.leant.delete(t); this.down.push(Object.assign(t, { fall: [x, z, v] })); }
+  /** All of them stand again. */
+  raise() { this.trunks.push(...this.down); this.down.length = 0; this.leant.clear(); }
 
   // ---------- the real ground, bilinear over the smoothed DEM, with some relief the radar cannot see ----------
   demAt(x, z) {
