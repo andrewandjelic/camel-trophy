@@ -1,7 +1,7 @@
 /* The co-driver: his body, how he moves, and the work he does outside the truck.
  * Axes of a body: x to its left, y up, z the way it faces; metres. */
 import * as THREE from 'three';
-import { clamp, lerp, smooth, noise, rng, ROUTE, GULLY, TRIAL } from './world.js'; import { SPEC } from './vehicle.js'; import { lin } from './kit.js'; import { canvas, badge } from './defender.js';
+import { clamp, lerp, smooth, noise, rng, ROUTE, GULLY, TRIAL } from './world.js'; import { SPEC } from './vehicle.js'; import { lin, OWNER } from './kit.js'; import { canvas, badge } from './defender.js';
 const PI = Math.PI, V = (x, y, z) => new THREE.Vector3(x, y, z);
 const NOISE = `
   float mh(vec3 p){ return fract(sin(dot(p, vec3(127.1,311.7,74.7)))*43758.5453); }
@@ -320,11 +320,11 @@ export class Crew {
   }
   /** Another truck for the crew. */
   board(model) { this.model = model; if (!model.gate) this.hinge(); this.gate = model.gate; this.fx.metal(model.ladders[0], this.planks); }
-  /** His door, cut out of the body so that it can swing. */
+  /** His door, cut out of the body so that it can swing. lean: above the waist the front edge of a Defender's runs back along the windscreen; what stands ahead of it, the post, the hoop and the lamp on that, is not the door. His mirror is bolted to it. */
   hinge() {
-    const { shell, S } = this.model, [out, y0, y1, w = 0, long = 0] = S.door, sill = S.sill && lin(S.sill.map(([a, h]) => [a, h + S.hub])), low = (z) => (sill ? sill(S.zF - z) : y0 - 0.004), D = this.model.gate = new THREE.Group(), H = [-out, 0, 0.638 + S.fore], e = 0.004, z0 = S.fore - 0.2265 - long + w - 0.002 * !!w, z1 = S.fore + 0.6385 + w;
+    const { shell, S, pieces } = this.model, lean = S.kind === '110' || S.kind === '90' ? 0.483 : 0, [out, y0, y1, w = 0, long = 0] = S.door, sill = S.sill && lin(S.sill.map(([a, h]) => [a, h + S.hub])), low = (z) => (sill ? sill(S.zF - z) : y0 - 0.004), D = this.model.gate = new THREE.Group(), H = [-out, 0, 0.638 + S.fore], e = 0.004, z0 = S.fore - 0.2265 - long + w - 0.002 * !!w, z1 = S.fore + 0.6385 + w;
     for (const m of [...shell.children]) {
-      if (!m.isMesh || !m.geometry.index) continue; const g = m.geometry, p = g.attributes.position, I = g.index.array, a = [], b = [], his = (i) => p.getX(i) < -0.65 && p.getZ(i) > z0 - e && p.getZ(i) < z1 + e && p.getY(i) > low(p.getZ(i)) && p.getY(i) < y1 + e;
+      if (!m.isMesh || !m.geometry.index) continue; const g = m.geometry, p = g.attributes.position, I = g.index.array, a = [], b = [], who = lean && OWNER.get(p), his = (i) => (who && pieces[who[i] - 1]?.id === 'mirrorR') || (p.getX(i) < -0.65 && p.getZ(i) > z0 - e && p.getZ(i) < z1 + e - lean * Math.max(0, p.getY(i) - S.hub - 0.868) && p.getY(i) > low(p.getZ(i)) && p.getY(i) < y1 + e);
       for (let i = 0; i < I.length; i += 3) (his(I[i]) && his(I[i + 1]) && his(I[i + 2]) ? b : a).push(I[i], I[i + 1], I[i + 2]); if (!b.length) continue;
       const cut = (q) => { const n = new THREE.BufferGeometry(); for (const k in g.attributes) n.setAttribute(k, g.attributes[k]); n.setIndex(q); return n; }, d = m.clone(); d.geometry = cut(b); d.position.set(-H[0], 0, -H[2]); m.geometry = cut(a); D.add(d);
     }
