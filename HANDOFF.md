@@ -59,6 +59,7 @@ else running. The M2 needs about 18, 16, 12 and 15.
 | `pause-and-finish` | The camera goes round her while paused; slow motion over the finish line | Done, in `all-together` |
 | `steam-deck` | `vehicles` as it was on the morning of 23 December, plus gamepads and the Steam Deck | Was on itch.io as build 2026.12.23.7. Contained in `vehicles` |
 | `trial-ground` | `vehicles` plus the new free roam (3.3): the log yard, hill climbs over logs, a bare bridge, the circuit with laps and a ghost; gearboxes that know a hill | Done on 24 December, contained in `vehicles` |
+| `day-night` | `vehicles` plus a stronger sun, a day and a night in the free roam, new paint, more detail on the trucks, a wet windscreen with wipers (3.3j, 3.3k) | Newer than `vehicles`, not on itch.io yet |
 | `vehicles` | Everything: a choice of trucks, damage, a co-driver who hangs out on the side, a bog, river, ladders and gates that behave, two hidden vehicles, gamepads (3.3b to 3.3i) | On itch.io as build 2026.12.24.3. **The newest version, start here** |
 | `better-graphics` | More picture quality at the same speed, light worked out once instead of every frame | Being built on the Mac |
 | `ink-notebook-ui` | The interface as an ink-drawn field notebook, faint until the mouse is over it | Being built on the Mac |
@@ -250,6 +251,24 @@ They played and read everything before build .8. What was wrong is fixed; this i
 - **Steam Deck.** Its right trigger arrives as a mouse button. A pointer that jumps to a new place and presses within 150 ms is a finger; one that lies still or came in small steps is the trigger (`deck.js`). While a finger lies there its trembling does not count. On the picture it only looks around, and never gives gas. When one trigger is held already, the browser reports the other one, or a finger, only as a `pointermove`.
 - **Keys that are still held** when a menu or the result sheet opens do nothing until they are pressed again.
 
+### 3.3j Light, a day and a night, paint (`day-night`)
+
+- **Sun against shade.** The owner: "some areas during the day look very flat". The sun was hardly stronger than the light from the sky, so nothing had a bright and a dark side. Now it is about three times as strong (`DAY` in `main.js`; `ev` is the exposure, or everything would only be brighter), and the light from the sky comes more from the side of the sun (`LEAN`). It must not lean in windows and paint, or the glass turns white: `getHemisphereLightRadiance` in `ground.js`.
+- **The free roam has a day** (`hours.js`): `hourAt(h)` gives the same record as `dayAt(s)` on the trail. Once round takes four minutes, the hours after sunrise and before sunset go by slowly (`PACE`). A slider under the clock and one in the pause menu set the hour; Hold stops it. Both are kept in the browser (`ct-hour`, `ct-flow`). The night is ten times as bright as a real one, so that one can drive.
+- **Rain in the free roam** (`storm()`): a button beside the slider. Clouds draw up in 6 s, the clay is soaked after a quarter of a minute and stays wet for a minute and a half, so the climbs get harder. It is not kept: every start is dry.
+- **Paint.** `SAND` was set by measuring the finished picture against the photographs of 1993: hue 34 to 35, saturation 0.37 to 0.42 in the shade. `GLOSS` puts sky, forest and red ground into the lacquer. Chassis and bumpers are black, and stay black until mud covers them; mud starts at the bottom and climbs.
+- **Smoke.** The engine bench counts soot in percent, the game in parts of one: every truck smoked at full strength. Now: none while cruising, half when she pulls away, all of it when she is lugged at low revs.
+- **It is dark in the cab at night** (`DIM` in `defender.js`). By day the cab keeps its own light, because an eye gets used to it.
+
+### 3.3k The windscreen (`pane.js`)
+
+- **Two small pictures of the glass, seen square on**, hold what lies on it: water (how high, how misty) and mud (how much, how fresh). A drop is stamped into them once, when it lands, and lies there for nothing. Only what moves is redrawn: drops that run, blades, jets. Cost: 0.1 ms a picture on a GeForce 2080 Super, 0.1 ms of JavaScript.
+- **A drop is a lens.** It shows the forest upside down, taken from a small copy of the last picture (`look()`), and towards its lower edge the sky. `seen()` never looks beside the glass or behind the mirror in the cab, or the drops would show the roof.
+- **What gets on it:** rain; dew at dawn; splats as the truck gets dirty (`t.mud`); water from puddles at speed; a sheet of brown water when the wave comes over the bonnet (`t.wash`); dust, the painted film the trucks always had.
+- **The wipers** start by themselves when the driver can no longer see, and stop at rest. Dry mud he washes off first. `V` washes at any time. They are part of the bodywork and turn in the vertex shader (`swing()`), so they give way with it when it is dented. Their measures are in `WIPERS`; the angles are ASSUMED so that the blades stay on the glass, and the check makes sure they do.
+- **Only the truck one drives has this.** The others keep a painted film. The tank has no windscreen. It does not rain into the cab any more (`cab` in `fx.update`).
+- **Sound:** `voices/wiper.js`, made by ear memory, not measured. The idea of water on the glass came from RallyBench; the method and the code are our own.
+
 ### 3.4 Sound (`mud-and-water-sound`)
 
 Outside, the levels are within 3 dB of today's sounds. In the cab, mud is 6 to 10 dB quieter, so compare from outside first. Which ones are
@@ -320,6 +339,8 @@ Each stops after 110 s (300 s on Windows) unless `LIMIT` says otherwise. Run one
 | `PORT=8093 node B/play.mjs bog river` | Single sections; the names are in the file | |
 | `PORT=8093 node B/g3.mjs name "ruts=at(1,200)"` | A picture from anywhere: section, metre | |
 | `node B/yard.mjs 8093` | The free roam from the menu and back, with keys: climbs, bridges, ford, bog, ladders, winch, rescue, jump, whoops, on foot over the bare logs | "all good" |
+| `node B/hours.mjs 8093` | The day and the night of the free roam: clock, sliders, Hold, lamps in the dark, nothing of it on the trail | "all good" |
+| `node B/pane.mjs http://localhost:8093/` | The windscreen: rain, dew, mud, wave, wipers, washing, no rain in the cab, blades that stay on the glass, the rain button | "all good" |
 | `node B/laps.mjs 8093` | Laps: the clock to a hundredth, sectors, best lap, ghost, cut corners, the map | "all good" |
 | `node B/trackside.mjs 8093` | Posts, boards, signs, stumps: nothing in a way, falls and stands again, everybody fits under the banner | "all good" |
 | `node B/finish.mjs 8093` | Turning the camera while paused, slow motion over the line at up to 70 km/h | "all good" |
