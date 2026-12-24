@@ -20,7 +20,7 @@ export const WAYS = {
   crest: { w: 2.4, soft: 4, keep: 0.12, cut: 0.8, fill: 0.5, p: [[366, 25], [365, 10], [367, -3], [370, -10, 5.0], [371, -16, 4.85]] },
   south: { w: 2.6, soft: 7, keep: 0.06, cut: 0.7, fill: 0.36, worn: 0.12, p: [[371.6, -30.2, 4.95], [371.6, -35.5, 4.95], [367, -45, 3.7], [355, -54, 1.8], [340, -57.5, 0.2], [324, -52]] },
   slide: { w: 2.7, soft: 4, keep: 0.12, cut: 0.8, fill: 0.42, worn: 0.14, p: [[365, 14], [378, 14], [392, 11], [406, 4], [418, -8], [424, -17]] },
-  drop: { w: 2.6, soft: 2.8, keep: 0.18, cut: 0.8, fill: 0.45, worn: 0.16, p: [[366, 24], [378, 27], [390, 29], [404, 31], [422, 33], [440, 34]] },
+  drop: { w: 2.8, soft: 5, keep: 0.06, cut: 1.0, fill: 0.5, worn: 0.08, p: [[366, 24], [378, 26.5], [390, 29], [404, 31], [422, 33], [440, 34]] },
   ruts: { w: 2.6, soft: 6, keep: 0.1, p: [[112, 3], [126, 12], [146, 16.5], [172, 15], [194, 17], [208, 9], [218, 0]] },
   twist: { w: 2.2, soft: 7, keep: 0.05, p: [[98, 2], [110, 20], [124, 30], [146, 32.5], [168, 32], [188, 28], [198, 18]] },
   bank: { w: 2.4, soft: 4, keep: 0.1, tilt: 0.29, p: [[205, 3], [211, 13], [213, 25], [210, 38], [203, 49]] },
@@ -60,7 +60,7 @@ export function banks(T, w = 3.7) {
 export const mark = () => { const t = JSON.stringify([SIZE, WAYS, BOG, RIDGE, CUT, HEAPS, PADDOCK, WATER, [0, 13, -29, 57].map((d) => creek(d).toFixed(3))]); let a = 2166136261; for (let i = 0; i < t.length; i++) a = Math.imul(a ^ t.charCodeAt(i), 16777619) >>> 0; return a; };
 
 /** Logs across the ways, half buried: the loggers laid them for their tractors, and the rain has washed them free again. [way, from, to (metres along it), one every so many metres, how thick (radius), how far they stick out, how crooked they lie (degrees)]. */
-export const LOGS = [['easy', 28, 62, 8, [0.10, 0.13], [0.02, 0.04], 12, 1], ['logs', 18, 60, 5.0, [0.15, 0.21], [0.04, 0.08], 14, 4], ['steep', 32, 72, 5.4, [0.17, 0.25], [0.12, 0.20], 13, 5], ['drop', 12, 44, 8, [0.12, 0.16], [0.04, 0.08], 14, 4], ['slide', 16, 30, 13, [0.12, 0.15], [0.05, 0.08], 12, 3], ['marsh', 6, 26, 9, [0.10, 0.14], [0.05, 0.09], 20, 6], ['bank', 12, 44, 14, [0.10, 0.14], [0.05, 0.09], 20, 7], ['deep', 10, 14, 9, [0.12, 0.15], [0.06, 0.1], 15, 8], ['deep', 78, 88, 9, [0.12, 0.15], [0.06, 0.1], 15, 9]];
+export const LOGS = [['easy', 28, 62, 8, [0.10, 0.13], [0.02, 0.04], 12, 1], ['logs', 18, 60, 5.0, [0.15, 0.21], [0.04, 0.08], 14, 4], ['steep', 32, 72, 5.4, [0.17, 0.25], [0.12, 0.20], 13, 5], ['drop', 17, 42, 9, [0.12, 0.16], [0.03, 0.05], 10, 4], ['slide', 16, 30, 13, [0.12, 0.15], [0.05, 0.08], 12, 3], ['marsh', 6, 26, 9, [0.10, 0.14], [0.05, 0.09], 20, 6], ['bank', 12, 44, 14, [0.10, 0.14], [0.05, 0.09], 20, 7], ['deep', 10, 14, 9, [0.12, 0.15], [0.06, 0.1], 15, 8], ['deep', 78, 88, 9, [0.12, 0.15], [0.06, 0.1], 15, 9]];
 
 // ---------- lines: points every 25 cm along a way, with its direction and how far along it they are ----------
 export function trace(way, step = 0.25) {

@@ -88,13 +88,13 @@ for (const name of ROW) {
   PLAN[name] = { T, P, E, lean };
   log(name.padEnd(6), T.len.toFixed(0), 'm, from', Math.min(...P).toFixed(1), 'to', Math.max(...P).toFixed(1), 'm; steepest', (Math.atan(Math.max(...Array.from(P, (v, i) => Math.abs((P[Math.min(n, i + 6)] - P[Math.max(0, i - 6)]) / 12 / T.step)))) * 57.3).toFixed(0), 'degrees;', fix.length, 'fixed');
 }
-// then the bulldozer goes along them, the most important one last
-for (const name of ROW.slice().reverse()) {
-  const w = WAYS[name], { T, P, E, lean } = PLAN[name], n = T.n, B = name === 'race' ? banks(T) : null, was = h.slice(), rough = w.keep, cut = w.cut || (name === 'race' ? 1.55 : 1.1), fill = w.fill || 0.62;
+// then the bulldozer goes along them, the most important one last. The one along the top of the ridge comes first: where the climbs and the descents leave it, its shoulder would be a step right across them
+for (const name of ['crest', ...ROW.slice().reverse().filter((q) => q !== 'crest')]) {
+  const w = WAYS[name], { T, P, E, lean } = PLAN[name], n = T.n, B = name === 'race' ? banks(T) : null, was = h.slice(), rough = w.keep, cut = w.cut || (name === 'race' ? 1.55 : 1.1), fill = w.fill || 0.62, on = (i) => near[Math.round(T.S[i] / C) * ND + Math.round((T.D[i] - D0) / C)] < 0.3, into = [!T.closed && on(0), !T.closed && on(n)];      // into: that end lies on a way that is already there: it runs out into it, or its end would stand there as a round platform
   around(T, w.w + (name === 'race' ? 9 : 6), G, (k, u, v, end) => {
-    const i = clamp(Math.round(u / T.step), 0, n), a = Math.abs(v), e = Math.max(0, a - w.w); let y = P[i] + rough * (was[k] - E[i]); if (B) y += B(i, v); else for (const [j, q] of lean) y += q * clamp(v, -w.w - 2, w.w + 2) * bell((i - j) * T.step / 6.5); if (w.worn) y += w.worn * smooth(0.45, 1.05, a / w.w); if (w.tilt) y += w.tilt * clamp(v, -w.w - 1.5, w.w + 1.5) * smooth(3, 14, u) * (1 - smooth(T.len - 14, T.len - 3, u)); if (end && e > 1.5) return;
+    const i = clamp(Math.round(u / T.step), 0, n), a = Math.abs(v), e = Math.max(0, a - w.w); let y = P[i] + rough * (was[k] - E[i]); if (B) y += B(i, v); else for (const [j, q] of lean) y += q * clamp(v, -w.w - 2, w.w + 2) * bell((i - j) * T.step / 6.5); if (w.worn) y += w.worn * smooth(0.45, 1.05, a / w.w); if (w.tilt) y += w.tilt * clamp(v, -w.w - 1.5, w.w + 1.5) * smooth(3, 14, u) * (1 - smooth(T.len - 14, T.len - 3, u)); if (end && (e > 1.5 || into[u < T.len / 2 ? 0 : 1])) return; const run = Math.min(into[0] ? smooth(0.1, 2.2, u) : 1, into[1] ? smooth(0.1, 2.2, T.len - u) : 1); if (run <= 0) return;
     if (e < near[k]) near[k] = e; if (B && a < raced[k]) raced[k] = a;
-    const hi = y + e * cut + 0.05 * e * e, lo = y - e * fill, z = was[k], edge = smooth(0, 1.2, e); h[k] = lerp(lerp(z, y, name === 'race' ? 1 : 1 - 0.15 * rough), clamp(z, lo, hi), edge);
+    const hi = y + e * cut + 0.05 * e * e, lo = y - e * fill, z = was[k], edge = smooth(0, 1.2, e); h[k] = lerp(lerp(z, y, name === 'race' ? 1 : 1 - 0.15 * rough), clamp(z, lo, hi), edge); if (run < 1) h[k] = lerp(z, h[k], run);
   });
 }
 river();
