@@ -535,8 +535,8 @@ export class Truck {
     const Tw = Tc * ratio * (Tc * ratio * (front + rear) >= 0 ? S.eff : 1 / S.eff) / 4;
     for (let i = 0; i < 4; i++) A[i] += dt * B * Tw;
     // The centre diff shares the torque equally, so without its lock the wheel with the least grip decides for all four. The lock is a dog clutch between the two output shafts: the lever (lock) only
-    // moves it in once both turn at nearly the same speed, never against a spinning wheel. It comes out (dog) once the shafts are no longer wound up against each other: roll straight, or back up a little.
-    front = (A[0] + A[1]) / 2; rear = (A[2] + A[3]) / 2; if (this.lock && Math.abs(front - rear) < 0.9) this.dog = true; else if (!this.lock && Math.abs(this.wind) < 260) this.dog = false;
+    // moves it in once both turn at nearly the same speed, never against a spinning wheel. (What they really turn at counts as well: standing on a slope, the ground pulls harder on one axle than on the other, and front and rear are never alike here.) It comes out (dog) once the shafts are no longer wound up against each other: roll straight, or back up a little.
+    front = (A[0] + A[1]) / 2; rear = (A[2] + A[3]) / 2; if (this.lock && (Math.abs(front - rear) < 0.9 || Math.abs(W[0].om + W[1].om - W[2].om - W[3].om) < 0.6)) this.dog = true; else if (!this.lock && Math.abs(this.wind) < 260) this.dog = false;
     if (this.dog) { const t = clamp((front - rear) / 2, -6000 * dt * B, 6000 * dt * B); A[0] -= t; A[1] -= t; A[2] += t; A[3] += t; this.wind += (t / dt / B - this.wind) * Math.min(1, dt * 12); } else this.wind = 0;      // wind: N m that the lock carries for each wheel
     for (let i = 0; i < 4; i += 2) { const d = clamp((A[i] - A[i + 1]) / 2, -S.slip * dt * B, S.slip * dt * B); A[i] -= d; A[i + 1] += d; }     // friction in the axle diffs
     // The hand brake is a drum on the rear output shaft of the transfer box: it holds the rear wheels between them, and the front ones only through the diff lock

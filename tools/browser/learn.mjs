@@ -8,8 +8,8 @@ const q = async () => JSON.parse(await c.ev("JSON.stringify({i:G.S.lesson?.i??-1
 const stop = async () => { await down('KeyS'); for (let i = 0; i < 60 && Math.abs((await q()).kmh) > 0.4; i++) await c.sleep(60); await up('KeyS'); await c.sleep(200); };
 const past = async (i, ms, act) => { const t = Date.now(); while (Date.now() - t < ms) { const z = await q(); if (z.ok || z.i > i || z.i < 0) { console.log('ok  ', i + 1, z.i === i ? z.name : '', sec()); while ((await q()).i === i) await c.sleep(80); return true; } if (act) await act(z); await c.sleep(80); } console.log('FAIL', i + 1, JSON.stringify(await q())); await c.shot(`learnfail-${i + 1}.jpg`); throw new Error('lesson ' + (i + 1)); };
 const DO = [
-  async () => { await down('KeyW'); await c.sleep(1800); await press('KeyA', 300); await press('KeyD', 450); await press('KeyA', 150); await up('KeyW'); await press('KeyS', 300); await down('KeyW'); },
-  async () => { await up('KeyW'); for (let i = 0; i < 4; i++) await press('KeyC', 90); },
+  async () => { if (process.env.KIND === 'wildcat') await down('ShiftLeft'); await down('KeyW'); await c.sleep(1800); await press('KeyA', 300); await press('KeyD', 450); await press('KeyA', 150); await up('KeyW'); await press('KeyS', 300); await down('KeyW'); },
+  async () => { await up('KeyW'); await up('ShiftLeft'); for (let i = 0; i < 4; i++) await press('KeyC', 90); },      // the Bowler learns to drive at half throttle: blind, with 300 hp, she lands in the trees
   async () => { if (!(await q()).low) { await press('KeyL'); await c.sleep(200); console.log('     L while rolling:', JSON.stringify((await q()).say)); } await stop(); if (!(await q()).low) await press('KeyL'); },
   async () => { if (!(await q()).lock) await press('KeyK'); },
   async () => { for (let i = 0; i < 5; i++) await press('Equal'); },
@@ -19,15 +19,15 @@ const DO = [
   async () => { await stop(); await press('KeyQ'); },
   async () => { await down('KeyT'); await held('KeyW', 600); },
   async () => { await up('KeyT'); await held('KeyG', 900); await stop(); await press('KeyQ'); },
-  async () => { await stop(); await press('KeyB'); for (let i = 0; i < 200 && !(await q()).items; i++) await c.sleep(100); await down('ShiftLeft'); await down('KeyW'); },
+  async () => { await stop(); await press('KeyB'); for (let i = 0; i < 300; i++) { const z = await q(); if (z.items && !z.job) break; await c.sleep(100); } await down('ShiftLeft'); await down('KeyW'); },
   async () => { await up('KeyW'); await up('ShiftLeft'); await stop(); await press('KeyB'); },
   async () => { await press('KeyE'); await c.sleep(900); await held('KeyW', 500); await held('KeyS', 700); await press('KeyE'); },
-  async () => { await held('KeyR', 1700); },
+  async () => { await down('KeyR'); await c.until("G.S.mode === 'cut' || G.S.lesson?.saved || !G.S.lesson", 15000).catch(() => {}); await up('KeyR'); },      // until the picture goes dark: on a busy computer that takes longer than the 1.4 s it needs by the game's clock
 ];
 try {
   await c.until('window.ready===true', 60000); console.log('main button:', await c.ev("document.activeElement.id")); await click(c, '#learn'); await c.sleep(400); await c.ev('G.S.mute=true');
   if (+from) { for (let i = 0; i < +from; i++) { await press('KeyN'); await c.sleep(150); await c.until("G.S.mode !== 'cut'"); } await c.sleep(1200); console.log('skipped to', JSON.stringify(await q())); }
-  for (let i = +from; i < +to; i++) { const z = await q(); if (z.i > i) { console.log('     lesson', i + 1, 'left out'); continue; } await DO[i](); let n = 0; await past(i, 60000, async (z) => { if (++n % 60 === 0) console.log('     waiting', JSON.stringify(z)); if (i === 8) { if (n % 25 === 10) await held('KeyW', 500); } if (i === 9 && z.line && !z.job && n % 12 === 11) { await held('KeyG', 600); await press('KeyQ'); } if (i === 11 && z.items && !z.job && n % 12 === 11) { await stop(); await press('KeyB'); } if (i === 12 && z.mode === 'foot' && n % 12 === 11) await press('KeyE'); }); }
+  for (let i = +from; i < +to; i++) { const z = await q(); if (z.i > i) { console.log('     lesson', i + 1, 'left out'); continue; } await DO[i](); let n = 0; await past(i, 60000, async (z) => { if (++n % 60 === 0) console.log('     waiting', JSON.stringify(z)); if (i === 1 && n % 25 === 20) await press('KeyC', 90); if (i === 4 && n % 25 === 20) await press('Equal'); if (i === 8) { if (n % 25 === 10) await held('KeyW', 500); } if (i === 9 && z.line && !z.job && n % 12 === 11) { await held('KeyG', 600); await press('KeyQ'); } if (i === 11 && z.items && !z.job && n % 12 === 11) { await stop(); await press('KeyB'); } if (i === 12 && z.mode === 'foot' && n % 12 === 11) await press('KeyE'); }); }
   await c.sleep(700); console.log('end:', await c.ev("JSON.stringify([G.S.mode, document.getElementById('menu').hidden, document.getElementById('best').textContent, document.activeElement.id, localStorage.getItem('ct-learned')])"), sec()); await c.shot('learned.jpg');
 } catch (e) { console.log('stopped:', e.message); }
 console.log(c.logs.filter((l) => !l.includes('toNonIndexed')).slice(0, 8).join('\n')); await c.close();
