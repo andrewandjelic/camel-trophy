@@ -208,7 +208,7 @@ export class Truck {
       // the crawl lever asks for an engine speed, and the pump finds the fuel to hold it: the all-speed governor of the bench. The foot can always give more
       const set = I.lever ? clamp((leverRpm(I.lever, this.S) - this.rpm) / ((this.S.revs.band || 250) * (1 + I.lever)), 0, 1) : 0;
       this.pedal = this.shiftT > 0 && !this.gear ? 0 : Math.max(set, I.throttle, this.gas); this.rig.gear = 0; const o = this.S.motor?.turbo ? diesel(this.S, this.rpm, this.pedal, this.engT, this.eng.boost || 0) : this.S.motor ? { torque: petrol(this.S, this.rpm, this.pedal, this.t), boost: 0, opacity: 0 } : this.rig.step(this.pedal, this.engT, clamp(this.rpm, 420, 5200)); this.engT = 0;
-      this.eng.torque = o.torque - (this.swamp > 0.25 ? Math.max(0, o.torque) * Math.min(0.9, this.swamp * (0.55 + 0.45 * Math.sin(this.t * 23) * Math.sin(this.t * 7.3))) : 0); this.eng.boost = o.boost; this.eng.opacity = o.opacity;
+      this.eng.torque = o.torque - (this.swamp > 0.25 ? Math.max(0, o.torque) * Math.min(0.9, this.swamp * (0.55 + 0.45 * Math.sin(this.t * 23) * Math.sin(this.t * 7.3))) : 0); this.eng.boost = o.boost; this.eng.opacity = this.S.motor ? o.opacity : o.opacity / 100;      // the bench counts its smoke in percent
     }
   }
 
