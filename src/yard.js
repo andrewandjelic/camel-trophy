@@ -12,14 +12,14 @@ export const creek = (d) => 236 + 8.5 * Math.sin(d / 14 + 0.15) + 3.2 * Math.sin
 
 /** Ways through the yard: points [s, d] and, where it matters, how high the way is there (metres above the level of the paddock). w: half its width. tilt: how much its left side is higher. soft: over how many metres its ups and downs are evened out; keep: how much of what the rain has cut it keeps. cut, fill: how steep it is beside it, uphill and downhill. worn: how much lower its middle is than its edges, from all the wheels: that keeps one in it. */
 export const WAYS = {
-  race: { closed: 1, w: 3.7, soft: 7, keep: 0.05, fill: 0.27, p: [[72, -31], [104, -34], [140, -40], [172, -49], [200, -57], [226, -57], [252, -50], [282, -43], [308, -47], [334, -43], [354, -30, 1.1], [372, -23, 0.9], [394, -21, 0.7], [420, -19], [441, -6], [449, 14], [441, 35], [420, 48], [396, 55], [378, 58.5, 3.0], [360, 60], [332, 57], [306, 52], [280, 55], [250, 58], [222, 56], [196, 53], [160, 53], [124, 53], [92, 50], [62, 41], [41, 22], [37, -3], [49, -23]] },
+  race: { closed: 1, w: 3.7, soft: 7, keep: 0.05, fill: 0.27, p: [[72, -31], [104, -34], [140, -40], [172, -49], [200, -57], [226, -57], [252, -50], [282, -45], [300, -45], [318, -40.4], [336, -34.6], [354, -28.8, 1.0], [372, -23, 0.9], [390, -17.2, 0.7], [408, -11.4], [426, -4.5], [440, 5.5], [446, 20], [438.5, 36.5], [420, 47], [396, 55], [378, 58.5, 3.0], [360, 60], [332, 57], [306, 52], [280, 55], [250, 58], [222, 56], [196, 53], [160, 53], [124, 53], [92, 50], [62, 41], [41, 22], [37, -3], [49, -23]] },
   road: { w: 2.6, soft: 5, keep: 0.12, p: [[84, 0], [112, 3], [142, -1], [174, 2], [204, 0, 0.3], [222, 0, 0.2], [250, 0, 0.2], [266, 2], [284, 8], [300, 12]] },
   easy: { w: 3.0, soft: 7, keep: 0.05, cut: 1.0, fill: 0.7, worn: 0.12, p: [[284, 8], [303, 2], [320, -4], [337, -8], [353, -8], [366, -5]] },
   logs: { w: 2.8, soft: 9, keep: 0.06, cut: 0.8, fill: 0.40, worn: 0.16, p: [[300, 12], [315, 15], [330, 13], [342, 14.5], [351, 11.5], [358, 8], [365.6, 7.6]] },
   steep: { w: 2.9, soft: 4.2, keep: 0.14, cut: 0.8, fill: 0.38, worn: 0.20, p: [[300, 12], [313, 30], [330, 37], [346, 35], [357, 30], [366, 24]] },
   crest: { w: 2.4, soft: 4, keep: 0.12, cut: 0.8, fill: 0.5, p: [[366, 25], [365, 10], [367, -3], [370, -10, 5.0], [371, -16, 4.85]] },
-  south: { w: 2.6, soft: 7, keep: 0.06, cut: 0.7, fill: 0.36, worn: 0.12, p: [[371.6, -30.2, 4.95], [371.6, -35.5, 4.95], [367, -45, 3.7], [355, -54, 1.8], [340, -57.5, 0.2], [324, -52]] },
-  slide: { w: 2.7, soft: 4, keep: 0.12, cut: 0.8, fill: 0.42, worn: 0.14, p: [[365, 14], [378, 14], [392, 11], [406, 4], [418, -8], [424, -17]] },
+  south: { w: 2.6, soft: 7, keep: 0.06, cut: 0.7, fill: 0.36, worn: 0.12, p: [[371.6, -30.2, 4.95], [371.6, -35.5, 4.95], [367, -45, 3.7], [355, -54, 1.8], [340, -57.5, 0.2], [326, -53], [314, -43]] },
+  slide: { w: 2.7, soft: 4, keep: 0.12, cut: 0.8, fill: 0.42, worn: 0.14, p: [[365, 14], [378, 14], [392, 11], [404, 4], [416, -8]] },
   drop: { w: 2.8, soft: 5, keep: 0.06, cut: 1.0, fill: 0.5, worn: 0.08, p: [[366, 24], [378, 26.5], [390, 29], [404, 31], [422, 33], [440, 34]] },
   ruts: { w: 2.6, soft: 6, keep: 0.1, p: [[112, 3], [126, 12], [146, 16.5], [172, 15], [194, 17], [208, 9], [218, 0]] },
   twist: { w: 2.2, soft: 7, keep: 0.05, p: [[98, 2], [110, 20], [124, 30], [146, 32.5], [168, 32], [188, 28], [198, 18]] },
@@ -40,7 +40,7 @@ export const CUT = { s: 372, d: -23, floor: 3.4, top: 6.1, rim: 4.95 };      // 
 export const SPAN = { s: 371.6, d: -23, half: 7.4, logs: [-0.98, -0.51, 0.51, 0.98], r: 0.235, pole: 0.10 };      // pole: a thinner one lies in either groove, or a tyre would be squeezed down between the two
 
 /** Trees they left standing when they cleared it: something to winch from beside the bog, the creek and at the top of every climb. */
-export const TREES = [[142, -28], [150, -8.5], [188, -31], [160, -33.5], [215, -20], [251, -29], [255, -11], [219, 7], [213, 44], [100, 26], [178, 24], [134, 7], [262, 40], [288, 42], [322, 4.5], [318, 28], [337, 29], [352, 5], [361.7, 32.8], [371.5, 20.5], [376, 7], [379, -33], [357, -44], [398, -2], [414, 21], [388, 43], [331, -31], [300, -58], [342, -66], [402, -35], [60, 24], [108, -20], [84, 34]];
+export const TREES = [[142, -28], [150, -8.5], [188, -31], [160, -33.5], [215, -20], [251, -29], [255, -11], [219, 7], [213, 44], [100, 26], [178, 24], [134, 7], [262, 40], [288, 42], [322, 4.5], [318, 28], [337, 29], [352, 5], [361.7, 32.8], [371.5, 20.5], [376, 7], [379, -33], [357, -44], [398, -2], [414, 21], [388, 43], [328, -27], [300, -58], [342, -66], [402, -35], [60, 24], [108, -20], [84, 34]];
 /** How far the forest stands back from the middle, on either side: it was never cut in a straight line. */
 export const edge = (s, e) => 63 * smooth(4, 38, s) * (1 - smooth(SIZE.len - 34, SIZE.len - 6, s)) + 4 * noise(s / 17, e * 9) + 2.2 * noise(s / 5.5, e * 5 + 30);
 
@@ -53,7 +53,7 @@ export const HEAPS = [[196, 38, 7, 2.2], [182, -37, 6, 1.6], [272, 27, 9, 2.6], 
 export function banks(T, w = 3.7) {
   const n = T.n, K = new Float32Array(n), B = new Float32Array(n), a = Math.round(2.5 / T.step), q = Math.round(4 / T.step); for (let i = 0; i < n; i++) { const p = (i - a + n) % n, o = (i + a) % n; let e = Math.atan2(T.TD[o], T.TS[o]) - Math.atan2(T.TD[p], T.TS[p]); if (e > Math.PI) e -= 2 * Math.PI; if (e < -Math.PI) e += 2 * Math.PI; K[i] = e / (2 * a * T.step); }
   for (let i = 0; i < n; i++) { let v = 0, m = 0; for (let j = -2 * q; j <= 2 * q; j++) { const g = Math.exp(-0.5 * (j / q) ** 2); v += K[(i + j + n) % n] * g; m += g; } B[i] = v / m; }      // bends to the left are positive
-  return (i, v) => { const k = B[i % n], out = v * -Math.sign(k), t = Math.min(1, Math.abs(k) / 0.040); return clamp(out, -w, w + 1.5) * 0.20 * smooth(0.15, 1, t) + 1.15 * smooth(0.35, 1, t) * smooth(w * 0.45, w + 1.6, out) * (1 - 0.5 * smooth(w + 1.8, w + 4, out)); };
+  return (i, v) => { const k = B[i % n], out = v * -Math.sign(k), t = Math.min(1, Math.abs(k) / 0.040); return clamp(out, -w, w + 1.5) * 0.17 * smooth(0.15, 1, t) + 0.9 * smooth(0.35, 1, t) * smooth(w * 0.45, w + 1.6, out) * (1 - 0.5 * smooth(w + 1.8, w + 4, out)); };
 }
 
 /** A number that changes with the plan: yard.bin carries the one it was made from. */
@@ -89,7 +89,7 @@ export function around(line, far, G, f) {
 
 // ---------- what the circuit and the lanes are made of, finer than yard.bin ----------
 /** Along the circuit, metres from the line: rows of humps, and jumps with a flat top, so that a short one does no harm. */
-export const WHOOPS = [{ from: 655, n: 9, gap: 9, high: 0.20 }], JUMPS = [{ at: 34, up: 11, high: 1.85, flat: 8, down: 18 }];
+export const WHOOPS = [{ from: 639.5, n: 9, gap: 9, high: 0.20 }], JUMPS = [{ at: 34, up: 11, high: 1.85, flat: 8, down: 18 }];
 const bump = (u, q) => { const x = u - q.from; if (x < 0 || x > q.n * q.gap) return 0; const i = Math.floor(x / q.gap); return q.high * (0.88 + 0.24 * noise(i * 3.7, 5)) * (0.5 - 0.5 * Math.cos(x / q.gap * 2 * Math.PI)) ** 1.35 * smooth(0, q.gap, x) ** 0.5; };
 const table = (u, q) => { const x = u - q.at; return x < 0 ? 0 : x < q.up ? q.high * (x / q.up) ** 1.7 : x < q.up + q.flat ? lerp(q.high, q.high * 0.95, smooth(0, 3, x - q.up)) : q.high * 0.95 * (1 - smooth(0, q.down, x - q.up - q.flat)); };
 

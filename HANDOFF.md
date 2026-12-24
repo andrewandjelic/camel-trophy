@@ -116,7 +116,7 @@ A Defender has no locks in its axles: with one wheel in the air on either axle s
 **The automatic** (`drive()` in `main.js`) knows since then what holds her back (`S.load`) and what each gear can push (`truck.push()`, for the trucks from the torque curve of the pump bench): uphill it only changes up if the next gear can hold her after the
 change, and drops straight to the one that can, in low range to the first as well. That also counts on the trail. **His hands** point the wheels where she is going while the front is light (`fly`): with the lock on she was thrown round on landing, every second run over the whoops ended on her side.
 
-**The circuit** (919 m, `race.js`, `map.js`, `trackside.js`): cross the line under the banner and the clock runs; 14 hidden checkpoints, three sector times, the best lap for each vehicle in `ct-lap-<kind>` together with its ghost. Old times stop counting when the
+**The circuit** (904 m, `race.js`, `map.js`, `trackside.js`): cross the line under the banner and the clock runs; 14 hidden checkpoints, three sector times, the best lap for each vehicle in `ct-lap-<kind>` together with its ghost. Old times stop counting when the
 circuit changes. The map on the loading screen and in the pause menu is drawn from the plan; the names on it are placed by hand (`NAMES`). Posts, boards, signs and tape fall when she touches them and stand again after a restart. The idea for map, sector times and ghost came
 from a browser rally game the owner likes (RallyBench by Matthew Abides); no code of it is in here.
 

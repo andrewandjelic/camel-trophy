@@ -94,7 +94,8 @@ for (const name of ['crest', ...ROW.slice().reverse().filter((q) => q !== 'crest
   around(T, w.w + (name === 'race' ? 9 : 6), G, (k, u, v, end) => {
     const i = clamp(Math.round(u / T.step), 0, n), a = Math.abs(v), e = Math.max(0, a - w.w); let y = P[i] + rough * (was[k] - E[i]); if (B) y += B(i, v); else for (const [j, q] of lean) y += q * clamp(v, -w.w - 2, w.w + 2) * bell((i - j) * T.step / 6.5); if (w.worn) y += w.worn * smooth(0.45, 1.05, a / w.w); if (w.tilt) y += w.tilt * clamp(v, -w.w - 1.5, w.w + 1.5) * smooth(3, 14, u) * (1 - smooth(T.len - 14, T.len - 3, u)); if (end && (e > 1.5 || into[u < T.len / 2 ? 0 : 1])) return; const run = Math.min(into[0] ? smooth(0.1, 2.2, u) : 1, into[1] ? smooth(0.1, 2.2, T.len - u) : 1); if (run <= 0) return;
     if (e < near[k]) near[k] = e; if (B && a < raced[k]) raced[k] = a;
-    const hi = y + e * cut + 0.05 * e * e, lo = y - e * fill, z = was[k], edge = smooth(0, 1.2, e); h[k] = lerp(lerp(z, y, name === 'race' ? 1 : 1 - 0.15 * rough), clamp(z, lo, hi), edge); if (run < 1) h[k] = lerp(z, h[k], run);
+    // the circuit is cut steeply only at the bridge; towards both ends it opens like a funnel with a flat apron before it, or its walls would begin with a corner, and whoever touches that with one side goes over
+    const far = B ? Math.hypot(T.S[i] - SPAN.s, T.D[i] - SPAN.d) : 99, apron = 1 - smooth(28, 42, far), hi = y + e * (B ? lerp(cut, 0.40, smooth(4.2, 9.5, far)) * (1 - 0.9 * smooth(9, 19, far) * apron) : cut) + 0.05 * e * e, lo = y - e * lerp(fill, 0.05, apron) - 0.03 * e * e * apron, z = was[k], edge = smooth(0, 1.2, e); h[k] = lerp(lerp(z, y, name === 'race' ? 1 : 1 - 0.15 * rough), clamp(z, lo, hi), edge); if (run < 1) h[k] = lerp(z, h[k], run);
   });
 }
 river();
