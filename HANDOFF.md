@@ -114,7 +114,7 @@ the Bowler makes it only now and then. Every line in `LOGS` has a number of its 
 A Defender has no locks in its axles: with one wheel in the air on either axle she stops, as the real one does.
 
 **The automatic** (`drive()` in `main.js`) knows since then what holds her back (`S.load`) and what each gear can push (`truck.push()`, for the trucks from the torque curve of the pump bench): uphill it only changes up if the next gear can hold her after the
-change, and drops straight to the one that can, in low range to the first as well. That also counts on the trail. **His hands** point the wheels where she is going while the front is light (`fly`): with the lock on she was thrown round on landing, every second run over the whoops ended on her side.
+change, and drops straight to the one that can, in low range to the first as well, but never to one that would over-rev. What the next gear can push is reckoned with the foot as it is, not flat out: at half throttle the Bowler used to hunt between two gears on 25 of 64 slopes, now on 1, the tank on 10 of 32, now on none. That also counts on the trail, and most with a gamepad or a Steam Deck. **His hands** point the wheels where she is going while the front is light (`fly`): with the lock on she was thrown round on landing, every second run over the whoops ended on her side.
 
 **The diff lock** goes in when front and rear turn alike. Until 24 December that was measured after the ground had had its say, so on a slope of 20 degrees and more it never went in while she stood there. Now what the wheels really turn at counts as well. The live version (2026.12.24.2) still has that fault.
 
@@ -130,7 +130,7 @@ the tank dropping from 7th to 1st on a gentle rise; the ridge looking like a gre
 **How often one goes over on the circuit**, with a clumsy keyboard driver (150 to 250 ms late, keys full on or off): at 30 km/h once in 72 laps of the three trucks; at 40 km/h, in 20 laps, the 110 not at all, the 90 nine times and the Discovery six, spread all round. The Scimitar gets round 20 laps at 35 without going over, at 45 she hits the wall beside the cut now and then. On the old convoy road the same driver rolled the 90 twice in 8 runs at 40. The trucks are meant to be tippy.
 What made the difference was the line itself: straight through the cut (it opens like a funnel, with a flat apron before it, `far` and `apron` in `make_yard.mjs`), the bends as even arcs of 25 m or more, sides that fall away gently. **After moving the circuit**: put `WHOOPS.from` back behind the ford (the lap gets longer or shorter), run `laps.mjs` with the tank too, and look whether trees or heaps stand in the way.
 
-Seen but not fixed: the ghost has no springs and no mud; the circuit has no other cars on it; with part of the gas the automatic still hunts between two gears on some slopes, most in the Bowler.
+Seen but not fixed: the ghost has no springs and no mud; the circuit has no other cars on it.
 
 ### 3.3b Three trucks (`vehicles`)
 
