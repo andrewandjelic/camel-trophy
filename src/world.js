@@ -8,7 +8,7 @@
  * h    height of the surface            soft  thickness of soft mud on top of the firm ground (firm = h - soft)
  * slick 0..1, how greasy the clay gets  churn 0..1, freshly worked mud (drawn wetter and darker)
  */
-import { SIZE, creek, raise, WATER, BOG } from './yard.js';
+import { SIZE, creek, raise, WATER, BOG, SPAN } from './yard.js';
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -40,6 +40,7 @@ const CTRL = [[-2, -3], [6, 2], [15, 12], [29, 17], [40, 27], [54, 32], [65, 45]
 export const mire = (s) => smooth(ROUTE.bog[0], ROUTE.bog[0] + 34, s);
 export const DS = 0.2, DD = 0.16, ND = TRIAL ? 2 * Math.round(SIZE.half / 0.16) + 1 : 161, HALF = (ND - 1) / 2 * DD;    // grid spacing, and its half width: 12.8 m on the trail, 76 in the yard
 
+const NONE = [];
 export class World {
   constructor(demBuffer, yard) {
     this.dem = new Uint16Array(demBuffer); this.bin = yard;
@@ -48,6 +49,7 @@ export class World {
     this.trunks = [];                      // {x, z, r}: trees the truck can hit and a winch can use
     this.leant = new Set(); this.down = [];                        // those a tank leans on, and those it has pushed over
     this.bridge = { laid: 0 };             // how many of the cross ladders are on the logs
+    this.bridges = [this.bridge]; this.beams = []; this.cells = new Map();      // beams: logs that lie in the ground, and in which squares of 4 m to look for them
     this.dirty = new Set();                // chunks of the grid whose drawing is out of date
     this.buildPath(); this.buildGrid();
   }
@@ -220,6 +222,11 @@ export class World {
     // the log bridge, its ends bedded flush into either lip
     const b = this.bridge, s0 = R.bridge - GULLY.half - 1.5, s1 = R.bridge + GULLY.half + 1.5;
     Object.assign(b, { s0, s1, y0: this.gridH(s0, 0) - 0.26, y1: this.gridH(s1, 0) - 0.26, r: 0.27, logs: [-1.14, -0.36, 0.36, 1.14], x: this.at(R.bridge, 0).x, z: this.at(R.bridge, 0).z });
+    if (TRIAL) { const c = this.at(SPAN.s, SPAN.d), d0 = SPAN.d - SPAN.half, d1 = SPAN.d + SPAN.half, y = (d) => [-0.8, 0, 0.8].reduce((q, e) => q + this.gridH(SPAN.s + e, d) / 3, 0) + 0.03 - SPAN.r; this.bridges.push(this.span = { turn: 1, laid: 0, s: SPAN.s, s0: d0, s1: d1, y0: y(d0), y1: y(d1), r: SPAN.r, logs: SPAN.logs, wide: 1.2, x: c.x, z: c.z }); const { y0, y1 } = this.span, at = (v, d, z) => { const p = this.at(SPAN.s - v, d); return [p.x, z, p.z]; }; for (const [v, r] of [...SPAN.logs.map((v) => [v, SPAN.r]), ...[-1, 1].map((e) => [e * (SPAN.logs[2] + SPAN.logs[3]) / 2, SPAN.pole])]) this.addLog(at(v, d0, y0), at(v, d1, y1), r).air = 1;
+      for (const b of this.bridges) for (const [end, y, out] of [[b.s0, b.y0, -1], [b.s1, b.y1, 1]]) {      // trodden level and hard at either end, or a wheel that has sunk in a little runs into the logs instead of on to them
+        const top = y + b.r + (b.turn ? 0 : 0.07) - 0.01, i0 = Math.round((b.turn ? b.s : end) / DS), j0 = Math.round((b.turn ? end : 0) / DD) + (ND - 1) / 2;
+        for (let i = i0 - 18; i <= i0 + 18; i++) for (let j = j0 - 22; j <= j0 + 22; j++) { const k = i * ND + j, s = i * DS, d = (j - (ND - 1) / 2) * DD, a = ((b.turn ? d : s) - end) * out, v = Math.abs(b.turn ? s - b.s : d), f = (1 - smooth(0.9, 3.1, a)) * smooth(-0.75, -0.35, a) * (1 - smooth(1.6, 2.8, v)); this.h[k] = lerp(this.h[k], top, f); this.soft[k] *= 1 - 0.9 * f; }
+      } }      // air: nothing but a tyre feels it as one of these, for all else see logs(). The one over the cut: no floor, and somebody else may be driving under it
     // the shape as built, to measure how much the trucks have dug out of it
     this.h0 = this.h.slice();
   }
@@ -242,20 +249,31 @@ export class World {
     return !q.far && Math.abs(TRIAL ? across(q.s, q.d) : q.s - ROUTE.river) < RIVER.reach && Math.abs(q.d) < 115 ? this.riverY : -1e9;
   }
 
-  /** The bare logs of the bridge are round timber, solid from every side. For something at (x, z) that reaches from lo to hi and is 2w thick: one {pen, nx, ny, nz, y} for each log it is inside of. */
+  /** The bare logs of a bridge are round timber, solid from every side. For something at (x, z) that reaches from lo to hi and is 2w thick: one {pen, nx, ny, nz, y} for each log it is inside of. turn: that bridge runs across the route and not along it. */
   logs(x, z, lo, hi, w, out) {
-    const b = this.bridge, q = this.locate(x, z, TMP), k = (q.s - b.s0) / (b.s1 - b.s0); out.length = 0; if (q.far || k < 0 || k > 1 || Math.abs(q.d) > 1.9) return out;
-    const st = (b.y1 - b.y0) / (b.s1 - b.s0), yc = lerp(b.y0, b.y1, k), e = clamp(yc, lo, hi) - yc, i = clamp(Math.round(q.s / DS), 0, this.ns - 1), tx = this.tx[i], tz = this.tz[i];
-    for (const c of b.logs) { const a = q.d - c, D = Math.hypot(a, e), pen = b.r + w - D; if (pen <= 0 || D < 1e-4) continue; const nd = a / D, ny = e / D; out.push({ c, pen, nx: nd * tz - st * ny * tx, ny, nz: -nd * tx - st * ny * tz, y: yc + ny * b.r }); }
+    const q = this.locate(x, z, TMP); out.length = 0; if (q.far) return out;
+    for (const b of this.bridges) {
+      const v = b.turn ? b.s - q.s : q.d, k = ((b.turn ? q.d : q.s) - b.s0) / (b.s1 - b.s0); if (k < 0 || k > 1 || Math.abs(v) > 1.9) continue;
+      const st = (b.y1 - b.y0) / (b.s1 - b.s0), yc = lerp(b.y0, b.y1, k), e = clamp(yc, lo, hi) - yc, i = clamp(Math.round(q.s / DS), 0, this.ns - 1), tx = b.turn ? this.tz[i] : this.tx[i], tz = b.turn ? -this.tx[i] : this.tz[i];
+      for (const c of b.logs) { const a = v - c, D = Math.hypot(a, e), pen = b.r + w - D; if (pen <= 0 || D < 1e-4) continue; const nd = a / D, ny = e / D; out.push({ c, pen, nx: nd * tz - st * ny * tx, ny, nz: -nd * tx - st * ny * tz, y: yc + ny * b.r }); }
+    }
     return out;
   }
 
-  /** How high the floor of the bridge is at (s, d): poles lashed across the logs, one bay at a time. -1e9 where there is none (yet). bare: for somebody on foot the logs alone will do. */
-  deck(s, d, bare) { const b = this.bridge, k = (s - b.s0) / (b.s1 - b.s0); return k > 0 && k < 1 && (bare || Math.floor(k * 6) < b.laid) && Math.abs(d) < 1.55 ? lerp(b.y0, b.y1, k) + b.r + 0.07 : -1e9; }
+  /** How high the floor of a bridge is at (s, d): poles lashed across the logs, one bay at a time. -1e9 where there is none (yet). bare: for somebody on foot the logs alone will do. */
+  deck(s, d, bare) { for (const b of this.bridges) { const k = ((b.turn ? d : s) - b.s0) / (b.s1 - b.s0); if (k > 0 && k < 1 && (bare || Math.floor(k * 6) < b.laid) && Math.abs(b.turn ? b.s - s : d) < (b.wide || 1.55)) return lerp(b.y0, b.y1, k) + b.r + (b.turn ? 0.02 : 0.07); } return -1e9; }
+
+  /** A log lies in the ground, from a to b with its middle line, r thick. */
+  addLog(a, b, r) {
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), B = { a, b, r, L, u: a.map((v, i) => (b[i] - v) / L) }; this.beams.push(B);
+    for (let i = Math.floor((Math.min(a[0], b[0]) - 1) / 4); i <= (Math.max(a[0], b[0]) + 1) / 4; i++) for (let j = Math.floor((Math.min(a[2], b[2]) - 1) / 4); j <= (Math.max(a[2], b[2]) + 1) / 4; j++) { const k = i * 8192 + j; if (!this.cells.has(k)) this.cells.set(k, []); this.cells.get(k).push(B); } return B;
+  }
+  /** The logs near a place. */
+  beamsAt(x, z) { return this.cells.get(Math.floor(x / 4) * 8192 + Math.floor(z / 4)) || NONE; }
   /** What a wheel or a skid plate finds under it. y is the height of its lowest point: a deck only counts from above. */
-  ground(x, z, y, o) {
+  ground(x, z, y, o, soil) {                                                // soil: without the logs that lie in it. A tyre feels those one by one
     const q = this.locate(x, z, TMP), s = q.s, d = q.d;
-    o.s = s; o.d = d; o.deck = 0; o.fixed = false; o.on = null;
+    o.s = s; o.d = d; o.deck = 0; o.fixed = false; o.on = null; o.log = 0;
     if (q.far || Math.abs(d) > HALF - 0.4) {
       o.h = this.height(x, z); o.soft = 0.05; o.slick = 0.5; const e = 0.4;
       o.nx = (this.height(x - e, z) - this.height(x + e, z)) / (2 * e); o.nz = (this.height(x, z - e) - this.height(x, z + e)) / (2 * e);
@@ -276,6 +294,10 @@ export class World {
         if (!m.y) this.lay(m); const st = (m.y[1] - m.y[0]) / 1.4, p = (m.y[0] + m.y[1]) / 2 + st * clamp(a, -0.7, 0.7) - 0.05 * smooth(0.60, 0.80, Math.abs(a));
         o.on = m; o.a = a; o.over = Math.max(0, o.h - p); o.soft = 0.3 * o.over; o.h = p + o.soft; o.slick = 0.05; o.fixed = true; o.nx = -st * m.fx; o.nz = -st * m.fz;
       }
+    }
+    if (!soil && this.beams.length) for (const { a, u, r, L, air } of this.beamsAt(x, z)) {      // for boots, belts and skid plates a log is a round bump in the ground
+      const dx = x - a[0], dz = z - a[2], k = u[0] * u[0] + u[2] * u[2], t = (dx * u[0] + dz * u[2]) / k; if (air || t < 0 || t > L) continue; const m = Math.sqrt(k), e = (dx * u[2] - dz * u[0]) / m; if (Math.abs(e) >= r) continue;
+      const v = Math.sqrt(r * r - e * e), top = a[1] + u[1] * t + v; if (top <= o.h) continue; const g = e / Math.max(v, 0.35 * r) / m; o.h = top; o.soft = 0; o.slick = 0.75; o.deck = o.log = 1; o.fixed = false; o.on = null; o.nx = u[2] * g; o.nz = -u[0] * g;
     }
     const l = 1 / Math.hypot(o.nx, 1, o.nz); o.nx *= l; o.ny = l; o.nz *= l;
     return o;

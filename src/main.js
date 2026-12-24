@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
-import { World, ROUTE, RIVER, TRIAL, clamp, lerp, smooth } from './world.js';
+import { World, ROUTE, RIVER, TRIAL, clamp, lerp, smooth } from './world.js'; import { home, safe } from './yard.js';
 import { Truck, SPEC, KINDS, leverRpm, inside } from './vehicle.js';
 import { Scimitar } from './scimitar.js'; import { Defender, viewOf, canvas, badge } from './defender.js';
 import { gamepad, pad, padName, move } from './pad.js';
@@ -100,7 +100,7 @@ const key = new Set(), I = { throttle: 0, brake: 0, steer: 0 };
 function reset(i) {                                                          // everything back as it was at dawn, with the truck at section i
   world.h.set(world.h0); world.soft.set(soft0); world.churn.set(churn0); world.tread.fill(0); world.items.length = 0; ground.refresh();
   world.trunks = world.trunks.filter((t) => !t.ned); jungle.timber.clear(); fx.clearGear(); fx.lines.forEach((l) => { l.visible = false; });
-  Object.assign(S, { stage: i, far: 0, score: {}, tries: {}, again: null, tree: null, task: null, ladders: 4, carry: null, job: null, own: null, next: '', poles: 6, held: 1, tried: null, roll: 0, said: new Set(), clock: 0, penalty: 0, practice: i > 0, auto: true, lights: 0, lesson: null, saved: false, crank: 0, sayT: 0, briefT: 0, lever: 0 });
+  Object.assign(S, { stage: i, far: 0, score: {}, tries: {}, trace: [], again: null, tree: null, task: null, ladders: 4, carry: null, job: null, own: null, next: '', poles: 6, held: 1, tried: null, roll: 0, said: new Set(), clock: 0, penalty: 0, practice: i > 0, auto: true, lights: 0, lesson: null, saved: false, crank: 0, sayT: 0, briefT: 0, lever: 0 });
   const past = (id) => TRIAL || STAGES.findIndex((q) => q.id === id) < i; world.bridge.laid = past('bridge') ? 6 : 0; S.poles = past('bridge') ? 0 : 6; ground.setBridge(world.bridge.laid, S.poles);
   Object.assign(truck, { damage: 0, mended: true, mud: 0.12 + 0.06 * i, fresh: 0, caked: 0, stalled: false, swamp: 0, rpm: 760, gear: 0, wantGear: 0, shiftT: 0, low: i > 0 && !truck.track, lock: i > 0 && !truck.track, dog: false, lineSet: null, wetIn: 0, steer: 0 }); truck.winch.heat = truck.winch.tension = truck.winch.power = 0;
   I.steer = 0; truck.place(STAGES[i].at, 0); settle(truck, 150); world.locate(truck.p[0], truck.p[2], pos); model.setLadders(4); fx.ladders();
@@ -231,8 +231,9 @@ function coDriver() {
 }
 const onLogs = () => truck.wheel.some((W) => { const q = world.locate(W.c[0], W.c[2], {}); return q.s > world.bridge.s0 + 0.3 && q.s < world.bridge.s1 - 0.3; });
 /** She stands on the bridge: beside her there is nothing for him to step on to. onBridge() says so as well. */
-const spans = (e = truck.S.berth) => pos.s > world.bridge.s0 - e && pos.s < world.bridge.s1 + e && Math.abs(pos.d) < 3;
-const onBridge = () => { const on = spans(); if (on) say(`No room for him to ${crew.perch ? 'climb down' : 'get out'} here. ${!spans(0) ? 'Move her away from the bridge first.' : world.bridge.laid < 6 ? 'Get her off the logs first, or hold [R] for the crew.' : 'Drive off the bridge first.'}`, 4); return on; };
+const over = (e = truck.S.berth) => { const b = world.span; return !!b && Math.abs(pos.s - b.s) < 3 && pos.d > b.s0 - e && pos.d < b.s1 + e && truck.p[1] > b.y0; };      // on the bare logs over the cut, and not under them
+const spans = (e = truck.S.berth) => (pos.s > world.bridge.s0 - e && pos.s < world.bridge.s1 + e && Math.abs(pos.d) < 3) || over(e);
+const onBridge = () => { const on = spans(); if (on) say(`No room for him to ${crew.perch ? 'climb down' : 'get out'} here. ${!spans(0) ? 'Move her away from the bridge first.' : world.bridge.laid < 6 || over() ? 'Get her off the logs first, or hold [R] for the crew.' : 'Drive off the bridge first.'}`, 4); return on; };
 /** All ladders that lie about are back on the rack. */
 function restock() { S.ladders = Math.min(4, S.ladders + world.items.length); world.items.length = 0; fx.ladders(); model.setLadders(S.ladders); }
 const FETCH = 30;                                                             // m: how far he goes for them. Beyond that he would be away for minutes
@@ -269,11 +270,11 @@ function recover() {
   const lies = (s) => (TRIAL ? null : Object.keys(AGAIN).find((id) => s > AGAIN[id][1] && s < AGAIN[id][2] && !(id in S.score))), soon = lies(pos.s + truck.speed * 0.55), over = !soon && enough();
   cut(() => {
     const failed = lies(pos.s); tidy(); if (S.lesson) S.lesson.saved = true; if (S.task) S.task.pen += over ? 1e3 : 30; else S.penalty += 10; let s = clamp(pos.s, TRIAL ? 30 : 4, Math.min(ROUTE.finish - 8, world.len - 30));      // she may have rolled on until the picture was black
-    if (TRIAL) { if (Math.abs(s - ROUTE.river) < 14) s = ROUTE.river - 16; } else for (const [, a, b] of Object.values(AGAIN)) if (s > a && s < b) s = b + 3;      // rolled back into one that is behind her
+    if (!TRIAL) for (const [, a, b] of Object.values(AGAIN)) if (s > a && s < b) s = b + 3;      // rolled back into one that is behind her
     if (over) { s = AGAIN[over][2] + 3; S.again = null; } else if (failed) { const [at, , , hint] = AGAIN[failed]; s = at; S.again = failed; S.tries[failed] = (S.tries[failed] || 0) + 1; S.said.delete(failed); S.said.delete(hint); if (S.tries[failed] > 1 && !S.lesson) say('Try again. Or hold [R] right here, and the crew takes you across. That leaves you 10 points for it.', 10); }
     if (astray() && nedOff() < 30) layNed(); { const a = world.at(s, 0); if (!S.saved && Math.hypot(a.x - ned.p[0], a.z - ned.p[2]) < 8) s = nedAt() - 14; }
-    Object.assign(truck, { stalled: false, gear: 0, shiftT: 0, steer: 0, swamp: 0, wetIn: 0 }); truck.rpm = 760; truck.place(s, 0); settle(truck, 150); S.held = 1; camYaw.v = heading();
-  }, soon ? 'The support crew pulls you out. Try it again.' : over ? 'The support crew takes you across.' : 'The support crew sets you back on the track.', 'drive');
+    Object.assign(truck, { stalled: false, gear: 0, shiftT: 0, steer: 0, swamp: 0, wetIn: 0 }); truck.rpm = 760; if (TRIAL) { const q = S.trace.findLast((q) => Math.hypot(q.s - pos.s, q.d - pos.d) > 9) || home(world, pos.s, pos.d); truck.place(q.s, q.d, q.yaw); } else truck.place(s, 0); settle(truck, 150); S.held = 1; camYaw.v = heading();
+  }, soon ? 'The support crew pulls you out. Try it again.' : over ? 'The support crew takes you across.' : TRIAL ? 'The support crew takes you back to where you came from.' : 'The support crew sets you back on the track.', 'drive');
 }
 
 // ---------- driving ----------
@@ -310,13 +311,14 @@ function drive(dt) {
   // changing down on the brakes: straight into the gear that fits, not one after the other
   // The automatic goes by the revs. Stuck in the mud with her wheels spinning she stays in the gear she is in; but where the next one would pull at the speed she really has, he lets her hang on the limiter for a moment, for the noise and the mud, and takes it. That was a whole launch in first
   const loose = T.wheelSlip > 1.1, q = (T.low ? T.S.low : T.S.high) * T.S.axle, rim = T.S.tracks?.r || T.S.R, F = T.tq * T.ratio() * T.S.eff / rim; S.bang = r > R.up ? (S.bang || 0) + dt : 0;
-  // load: what holds her back, up a hill or in the mud: the push she has, less what makes her faster. Uphill the next gear has to be able to hold that, or she would only change back again
-  S.load = (S.load || 0) + (F - (T.S.mass + 2 * T.S.axleMass) * (T.speed - (S.v0 ?? T.speed)) / Math.max(dt, 1e-3) - (S.load || 0)) * (1 - Math.exp(-dt / 0.4)); S.v0 = T.speed; S.since = (S.since ?? 9) + dt;
+  // load: what holds her back, up a hill or in the mud: the push she has, less what makes her faster. Uphill the next gear has to be able to hold that, at the speed that is left after the change, or she would only change back again. And if this one cannot hold it any more, he takes the one below, in low range the first as well
+  const M = T.S.mass + 2 * T.S.axleMass, a = clamp((T.speed - (S.v0 ?? T.speed)) / Math.max(dt, 1e-3), -12, 12); S.load = (S.load || 0) + (F - M * a - (S.load || 0)) * (1 - Math.exp(-dt / 0.4)); S.v0 = T.speed; S.since = (S.since ?? 9) + dt;
   if (S.auto && T.gear > 0) {
-    const more = T.gear < high.length, pulls = !loose || (more && Math.abs(T.speed) / rim * high[T.gear] * q * 9.55 > (R.pulls?.[+(T.gear > first)] || R.down * 1.2) && (S.bang > (T.gear === first ? 0.55 : 0.2))), holds = more && T.push(T.gear + 1) > 1.12 * S.load, tired = T.S.hot && T.gear > first && I.throttle > 0.5 && r < R.tired && S.load > T.push(T.gear) * 0.97;
+    const more = T.gear < high.length, pulls = !loose || (more && Math.abs(T.speed) / rim * high[T.gear] * q * 9.55 > (R.pulls?.[+(T.gear > first)] || R.down * 1.2) && (S.bang > (T.gear === first ? 0.55 : 0.2))), holds = more && T.push(T.gear + 1, Math.max(0, Math.abs(T.speed) - (T.S.hot ? 0 : Math.max(0, S.load) / M * T.S.change))) > 1.12 * S.load;
+    S.weak = T.gear > 1 && I.throttle > 0.6 && r < (R.tired || 0) && !S.lever && S.load > T.push(T.gear) * 0.97 ? (S.weak || 0) + dt : 0; const tired = S.weak > (T.S.hot ? 0 : 0.3);
     if (r > lerp(R.easy, R.up, I.throttle) && more && I.throttle > (S.lever ? 0.99 : 0.2) && pulls && holds) { S.lever = 0; S.since = 0; T.shift(T.gear + 1); }
-    else if (((r < lug && !(S.since < 1.5 && T.speed > 3 && I.brake < 0.1)) || tired) && T.gear > first && !loose) {      // since: she has only just changed up, and is still picking up speed
-      let g = T.gear - 1; if (I.brake > 0.2) while (g > first && r * high[g - 1] / high[T.gear - 1] < R.lug) g--; T.shift(g); }
+    else if (((r < lug && !(S.since < 1.5 && T.speed > 3 && I.brake < 0.1)) && T.gear > first || tired) && !loose) {      // since: she has only just changed up, and is still picking up speed
+      let g = T.gear - 1; if (I.brake > 0.2) while (g > first && r * high[g - 1] / high[T.gear - 1] < R.lug) g--; if (tired) while (g > 1 && T.push(g) < 1.15 * S.load) g--; S.weak = 0; T.shift(g); }
     else if (r < R.low && T.gear === 2 && I.throttle > 0.8 && T.low && T.speed < 0.6 && T.lineSet) T.shift(1);
   }
 }
@@ -366,7 +368,7 @@ function walk(dt) {
   }
   if (S.job) { const m = crew.m, d = Math.hypot(x - m.x, z - m.z), T = truck, s = Math.sign((x - T.p[0]) * T.R[0] + (z - T.p[2]) * T.R[6]) * (0.55 - d) * 0.5; if (d < 0.55) { x += T.R[0] * s; z += T.R[6] * s; } }      // round your co-driver, on the side away from the truck
   if (S.carry === 'hook') { const a = truck.fairlead(), d = Math.hypot(x - a[0], z - a[2]); if (d > LINE - 1) { x = foot.x; z = foot.z; } }
-  const g = (X, Z) => { const o = world.locate(X, Z, {}), b = world.bridge; let y = world.ground(X, Z, foot.y + 0.35, {}).h; if (o.s > b.s0 && o.s < b.s1 && Math.abs(o.d) < 1.6) y = Math.max(y, lerp(b.y0, b.y1, (o.s - b.s0) / (b.s1 - b.s0)) + b.r + 0.05); return y; }, y = g(x, z), step = Math.hypot(x - foot.x, z - foot.z);
+  const g = (X, Z) => { const o = world.locate(X, Z, {}), b = world.bridge; let y = world.ground(X, Z, foot.y + 0.35, {}).h; if (o.s > b.s0 && o.s < b.s1 && Math.abs(o.d) < 1.6) y = Math.max(y, lerp(b.y0, b.y1, (o.s - b.s0) / (b.s1 - b.s0)) + b.r + 0.05); if (TRIAL) { const t = world.deck(o.s, o.d, 1); if (t < foot.y + 0.6) y = Math.max(y, t); } return y; }, y = g(x, z), step = Math.hypot(x - foot.x, z - foot.z);
   if (y - foot.y < 0.42 + step * 1.6 && world.locate(x, z, {}).s > 1) { foot.x = x; foot.z = z; } const gy = g(foot.x, foot.z); foot.y = gy > foot.y ? lerp(foot.y, gy, 1 - Math.exp(-dt * 14)) : Math.max(gy, foot.y - 6 * dt);
   const w0 = foot.walk; foot.walk += step; if (Math.floor(foot.walk / 0.78) !== Math.floor(w0 / 0.78)) deep > 0.12 ? noise('wadestep', clamp(deep * 1.6, 0.3, 1), null, { g: 1 }) : noise('step', 0.8, null, { g: 1, mud: clamp(q.soft * 8, 0, 1), wet: world.wet }); S.wade = deep;
 }
@@ -399,7 +401,10 @@ function progress(dt) {
   // the map ends in the forest. Out there the crew turns her round, before she has lost the trail altogether
   const o = S.mode === 'foot' ? world.locate(foot.x, foot.z, {}) : pos, out = o.far ? 99 : TRIAL ? Math.max(Math.abs(o.d) - 68, 14 - o.s, o.s - world.len + 14) : Math.abs(o.d) - 36;
   if (out > 0 && !S.said.has('edge')) { S.said.add('edge'); say('Only forest that way. Turn round.', 4); } if (out < -4) S.said.delete('edge'); if (out > (TRIAL ? 9 : 22) && S.mode === 'drive') { say('The support crew turns you round.', 4); return recover(); }
-  if (TRIAL) return;                                                          // nothing to win and nothing to lose here
+  if (TRIAL) {                                                              // nothing to win and nothing to lose here. But the crew has to know where she last stood well
+    const l = S.trace.at(-1); if (S.mode === 'drive' && truck.up > 0.93 && Math.abs(truck.speed) > 0.8 && (!l || Math.hypot(l.s - pos.s, l.d - pos.d) > 4) && safe(world, pos.s, pos.d)) { S.trace.push({ s: pos.s, d: pos.d, yaw: Math.atan2(truck.R[2], truck.R[8]) - world.at(pos.s, 0).yaw }); if (S.trace.length > 50) S.trace.shift(); }
+    return;
+  }
   if (S.lesson) return lesson(dt);
   if (S.task && Math.abs(pos.d) > 14) { S.task.pen += 1.5 * Math.abs(truck.speed) * dt; if (!S.said.has('off')) { S.said.add('off'); say('Off the route. Every metre out here costs you points.', 5); } }
   const st = STAGES.findIndex((q) => pos.s < q.to), q = STAGES[st]; S.far = Math.max(S.far, pos.s); if (S.task) { S.task.t += dt; const T = S.task.stage, done = T.id === 'rescue' ? S.saved && pos.s > T.from + 34 : pos.s > T.to; if (done) finishTask(); else if (pos.s > STAGES[STAGES.indexOf(T) + 1].from) { S.score[T.id] = 0; S.task = null; say('You left the Dutch on their side. No points for team spirit.', 6); } }      // only that one can be left open, and it would keep the escarpment from counting
@@ -648,7 +653,7 @@ async function load() {
   const step = (t, k) => { $('what').textContent = t; $('bar').style.transform = `scaleX(${k})`; return new Promise((r) => setTimeout(r, 20)); };
   tapes = recording(); tapes.catch(() => {}); await step('Reading the ground', 0.05); const get = async (u) => { const r = await fetch(u); if (!r.ok) throw new Error(`${u} is missing (${r.status})`); return r.arrayBuffer(); };
   world = new World(await get('assets/dem.bin'), TRIAL && await get('assets/yard.bin')); soft0 = world.soft.slice(); churn0 = world.churn.slice(); world.near2 = [];
-  await step('Laying the track', 0.2); const hdr = await new HDRLoader().loadAsync('assets/sky.hdr'); ground = new Ground(world); await ground.load(hdr); scene.add(ground.group);
+  await step('Laying the track', 0.2); const hdr = await new HDRLoader().loadAsync('assets/sky.hdr'); ground = new Ground(world); await ground.load(hdr); scene.add(ground.group); shiny.push(...(ground.lumber?.mats || []));
   await step('Growing the forest', 0.4); jungle = new Jungle(world); await jungle.load(renderer); scene.add(jungle.group);
   await step('Loading the truck', 0.7); const own = store('ct-truck'), mine = KINDS[own] && (!KINDS[own].secret || store('ct-secret')) ? own : '110'; truck = new Truck(world, window.VESim, mine); model = fleet[mine] = build('USA', mine); ned = new Truck(world, window.VESim); truck.others = [ned]; nedModel = new Defender('NED'); scene.add(model.root, nedModel.root); fx = new Fx(scene, world, model.ladders[0]); arm(); loose = new Loose(scene, world); crew = new Crew({ scene, world, truck, ned, model, fx, trees: jungle.trees, S, foot, look, noise }); shiny.push(crew.mat); world.keeps = (t) => t === S.tree || !!S.job;      // the tree her cable is on, and any tree while somebody works out there: those the tank does not push over
   for (const [team, s, d] of TRIAL ? [['FRA', 88, 11], ['SUPPORT', 97, 11.5]] : [['FRA', 47, 3.55], ['SUPPORT', 55.5, 3.5], ['SUPPORT', 1303, 3.5], ['FRA', 1311, -3.5]]) { const its = team === 'FRA' ? 'disco' : '110', t = new Truck(world, window.VESim, its), m = new Defender(team, its); t.mud = s > 900 ? 0.8 : 0.3; t.fresh = 0; truck.others.push(t); Object.assign(m, { t, s, d }); dress(m); m.lights(s > 900 ? 2 : 0, 0); scene.add(m.root); convoy.push(m); const a = world.at(s, d); for (const e of [-1.4, 0, 1.4]) world.trunks.push({ x: a.x + a.tx * e, z: a.z + a.tz * e, r: 0.8, s, d, solid: 1, of: t, e }); }

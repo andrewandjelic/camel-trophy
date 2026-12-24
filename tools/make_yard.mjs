@@ -17,15 +17,16 @@ const h = new Float32Array(N), hard = new Float32Array(N); each((k, s, d) => {
   y -= 1.5 * smooth(-0.35, 0.35, 1 - Math.hypot((s - BOG.s) / (BOG.a + 7), (d - BOG.d) / (BOG.b + 5)));       // the bog lies in a hollow
   for (const [a, b, r, m] of HEAPS) y += m * Math.max(0, 1 - Math.hypot((s - a) / (r * (1 + 0.2 * noise(d / 5, a))), (d - b) / r) ** 2) ** 1.4;      // what the bulldozers pushed together
   y = lerp(y, 0.25 * noise(s / 25, d / 25), 1 - smooth(0.75, 1.35, Math.hypot((s - PADDOCK.s) / PADDOCK.a, (d - PADDOCK.d) / PADDOCK.b)));
+  { const low = WATER + 0.55 + 0.03 * c; if (c < 40) y = low + 0.5 * Math.log(1 + Math.exp((y - low) / 0.5)); }      // nothing beside the creek lies lower than its water
   h[k] = y + ridge(s, d);
 });
-each((k, s, d) => { hard[k] = clamp(0.62 + 0.55 * noise(s / 13 + 50, d / 13) + 0.3 * noise(s / 5, d / 5 + 70), 0.12, 1.3); });      // roots and ironstone hold it together here and there
+each((k, s, d) => { hard[k] = clamp(0.62 + 0.55 * noise(s / 13 + 50, d / 13) + 0.3 * noise(s / 5, d / 5 + 70), 0.12, 1.3) * (1 + 3.5 * bell((s - CUT.s) / 11) * bell((d - CUT.d) / 11)); });      // roots and ironstone hold it together here and there
 log('heaped up, highest', Math.max(...RIDGE.map((r) => r[2])), 'm');
 
 // ---------- 2. years of rain: water gathers, and where much of it runs fast it cuts ----------
 /** The creek carries away what gets into it: its bed is the lowest place for all of the water. */
-const bed = (s, d) => { const e = Math.abs(s - creek(d)), deep = lerp(0.62, 0.30, Math.max(bell((d - 57) / 7), bell((d + 57) / 7))) + 0.42 * bell((d + 20) / 5.5) + 0.2 * bell(d / 5); return WATER - deep * (1 - 0.55 * smooth(1.2, 4, e)) + 1.6 * smooth(3.4, 7.5, e) * (1 - 0.72 * Math.max(bell((d - 57) / 6), bell((d + 57) / 6), bell((d + 20) / 6))) + 0.10 * noise(s / 1.7, d / 1.7); };
-const river = () => each((k, s, d) => { const e = Math.abs(s - creek(d)); if (e < 9) h[k] = lerp(Math.min(h[k], bed(s, d) + 2.5 * smooth(4, 9, e)), h[k], smooth(6, 9, e)); }); river();
+const bed = (s, d) => { const e = Math.abs(s - creek(d)), deep = lerp(0.62, 0.30, Math.max(bell((d - 57) / 7), bell((d + 57) / 7))) + 0.42 * bell((d + 20) / 5.5) + 0.2 * bell(d / 5); const k = bell(d / 3.6); return WATER - deep * (1 - 0.55 * smooth(1.2, 4, e)) + lerp(1.6, 2.6, k) * smooth(lerp(3.4, 2.9, k), lerp(7.5, 4.9, k), e) * (1 - 0.72 * Math.max(bell((d - 57) / 6), bell((d + 57) / 6), bell((d + 20) / 6))) + 0.10 * noise(s / 1.7, d / 1.7); };
+const river = () => each((k, s, d) => { const e = Math.abs(s - creek(d)), q = 3.4 * bell(d / 3.6); if (e < 9) h[k] = lerp(Math.min(h[k], bed(s, d) + 2.5 * smooth(4, 9 - q, e)), h[k], smooth(6 - q / 2, 9 - q, e)); }); river();      // under the bridge its banks are steep and stand close together
 { // on squares of 80 cm: every square passes its water on to the lower ones around it
   const n = (NS + 1) >> 1, m = (ND + 1) >> 1, H = new Float32Array(n * m), K = new Float32Array(n * m), A = new Float32Array(n * m), I = Array.from({ length: n * m }, (_, i) => i), W = new Float32Array(n * m), B = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]], X = 2 * C;
   for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { H[i * m + j] = h[2 * i * ND + 2 * j]; K[i * m + j] = hard[2 * i * ND + 2 * j]; } const was = H.slice(), R = rng(5);
@@ -69,20 +70,31 @@ drops(260000, 11, 0.24); river(); log('the fine rills');
 // ---------- 3. the ways: cut into the slopes and filled up in the hollows, as a bulldozer does ----------
 const flow = new Float32Array(N), near = new Float32Array(N).fill(99), raced = new Float32Array(N).fill(99);
 const at = (F, s, d) => { const u = clamp(s / C, 0, NS - 1.001), v = clamp((d - D0) / C, 0, ND - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, k = i * ND + j; return lerp(lerp(F[k], F[k + 1], b), lerp(F[k + ND], F[k + ND + 1], b), a); };
-for (const [name, w] of Object.entries(WAYS).sort(([a], [b]) => (a === 'race') - (b === 'race'))) {
-  const T = trace(w), n = T.n, P = new Float32Array(n + 1), E = new Float32Array(n + 1), run = (i) => (T.closed ? (i + n) % n : clamp(i, 0, n)), B = name === 'race' ? banks(T) : null;
+// first how high each of them runs. Where one ends on another, or two cross, they have to be equally high: the ones that come first in this row decide
+const ROW = ['race', 'road', 'crest', 'south', 'marsh', ...Object.keys(WAYS)].filter((q, i, a) => a.indexOf(q) === i), PLAN = {};
+for (const name of ROW) {
+  const w = WAYS[name], T = trace(w), n = T.n, P = new Float32Array(n + 1), E = new Float32Array(n + 1), run = (i) => (T.closed ? (i + n) % n : clamp(i, 0, n)), g = Math.round(w.soft / T.step);
   for (let i = 0; i <= n; i++) { let m = 0; for (let a = -2; a <= 2; a++) m += at(h, T.S[i] - T.TD[i] * a * w.w * 0.4, T.D[i] + T.TS[i] * a * w.w * 0.4) / 5; E[i] = m; }
-  const g = Math.round(w.soft / T.step), even = (F, q) => { const O = new Float32Array(n + 1), W = Array.from({ length: 4 * q + 1 }, (_, i) => bell((i - 2 * q) / q)), S = W.reduce((a, b) => a + b); for (let i = 0; i <= n; i++) { let v = 0; for (let j = 0; j < W.length; j++) v += F[run(i + j - 2 * q)] * W[j]; O[i] = v / S; } return O; }; P.set(even(E, g));
-  // where the plan says how high it is, it is that high there, and comes up to it over some metres
-  const fix = w.p.map((p, i) => (p.length > 2 ? [i, p[2]] : null)).filter(Boolean); for (let turn = 0; turn < 3; turn++) { const F = fix.map(([q, z]) => { let i = 0; while (i < n && T.K[i] < q) i++; return [i, z - P[i]]; }), O = P.slice(); for (let i = 0; i <= n; i++) { let a = 0, b = 0; for (const [j, e] of F) { let u = Math.abs(i - j); if (T.closed) u = Math.min(u, n - u); const k = bell(u * T.step / 9); a += k * e; b += k; } O[i] += a / Math.max(1, b); } P.set(O); }
-  if (!T.closed) for (const [i, end] of [[0, 1], [n, -1]]) { const e = E[i] - P[i]; for (let q = 0; q * T.step < 6; q++) P[clamp(i + end * q, 0, n)] += e * (1 - smooth(0, 6, q * T.step)); }
-  const was = h.slice(), rough = w.keep, cut = name === 'race' ? 1.55 : 1.1;
-  around(T, w.w + (name === 'race' ? 9 : 5), G, (k, u, v, end) => {
-    const i = clamp(Math.round(u / T.step), 0, n), a = Math.abs(v), e = Math.max(0, a - w.w); let y = P[i] + rough * (was[k] - E[i]); if (B) y += B(i, v); if (end && e > 1.5) return;
+  { const W = Array.from({ length: 4 * g + 1 }, (_, i) => bell((i - 2 * g) / g)), S = W.reduce((a, b) => a + b); for (let i = 0; i <= n; i++) { let v = 0; for (let j = 0; j < W.length; j++) v += E[run(i + j - 2 * g)] * W[j]; P[i] = v / S; } }
+  // through the creek: down to the bed gently, as deep as that ford is
+  if (name === 'road') for (let i = 1; i < n; i++) if ((T.S[i - 1] - creek(T.D[i - 1])) * (T.S[i] - creek(T.D[i])) <= 0) { for (let j = -90; j <= 90; j++) P[i + j] = lerp(0.12, P[i + j], smooth(8, 21, Math.abs(j) * T.step)); break; }      // to the bridge it stays level: the creek cuts into it from below
+  if (name === 'race' || name === 'deep') for (let i = 1; i < n; i++) { const a = T.S[i - 1] - creek(T.D[i - 1]), b = T.S[i] - creek(T.D[i]); if (a * b > 0 || a === b) continue; const z = WATER - (name === 'race' ? 0.30 : 0.92); for (let j = -80; j <= 80; j++) { const q = run(i + j), e = Math.abs(j) * T.step; P[q] = lerp(z + 0.075 * Math.max(0, e - 2.5), P[q], smooth(5, 18, e)); } log('      ford', name, 'at', T.S[i].toFixed(0), T.D[i].toFixed(0)); }
+  // heights that are settled: from the plan, and from the ways it meets. It comes up to them over some metres
+  const fix = w.p.map((p, q) => { if (p.length < 3) return null; let i = 0; while (i < n && T.K[i] < q) i++; return [i, p[2], 9]; }).filter(Boolean);
+  for (const [other, O] of Object.entries(PLAN)) { let was = null; for (let i = 0; i <= n; i += 2) { let e = 1e9, k = 0; for (let q = 0; q <= O.T.n; q += 4) { const r = Math.hypot(O.T.S[q] - T.S[i], O.T.D[q] - T.D[i]); if (r < e) { e = r; k = q; } } const near = e < WAYS[other].w * 0.8 + 0.4; if (near && (!was || e < was[2])) was = [i, O.P[k], e]; if ((!near || i >= n - 1) && was) { fix.push([was[0], was[1], 7]); was = null; } } }
+  for (let turn = 0; turn < 4; turn++) { const F = fix.map(([i, z, l]) => [i, z - P[i], l]), O = P.slice(); for (let i = 0; i <= n; i++) { let a = 0, b = 0; for (const [j, e, l] of F) { let u = Math.abs(i - j); if (T.closed) u = Math.min(u, n - u); const k = bell(u * T.step / l); a += k * e; b += k; } O[i] += a / Math.max(1, b); } P.set(O); }
+  if (!T.closed) for (const [i, end] of [[0, 1], [n, -1]]) if (!fix.some(([q]) => Math.abs(q - i) < 12)) { const e = E[i] - P[i]; for (let q = 0; q * T.step < 6; q++) P[clamp(i + end * q, 0, n)] += e * (1 - smooth(0, 6, q * T.step)); }
+  PLAN[name] = { T, P, E };
+  log(name.padEnd(6), T.len.toFixed(0), 'm, from', Math.min(...P).toFixed(1), 'to', Math.max(...P).toFixed(1), 'm; steepest', (Math.atan(Math.max(...Array.from(P, (v, i) => Math.abs((P[Math.min(n, i + 6)] - P[Math.max(0, i - 6)]) / 12 / T.step)))) * 57.3).toFixed(0), 'degrees;', fix.length, 'fixed');
+}
+// then the bulldozer goes along them, the most important one last
+for (const name of ROW.slice().reverse()) {
+  const w = WAYS[name], { T, P, E } = PLAN[name], n = T.n, B = name === 'race' ? banks(T) : null, was = h.slice(), rough = w.keep, cut = w.cut || (name === 'race' ? 1.55 : 1.1), fill = w.fill || 0.62;
+  around(T, w.w + (name === 'race' ? 9 : 6), G, (k, u, v, end) => {
+    const i = clamp(Math.round(u / T.step), 0, n), a = Math.abs(v), e = Math.max(0, a - w.w); let y = P[i] + rough * (was[k] - E[i]); if (B) y += B(i, v); if (w.tilt) y += w.tilt * clamp(v, -w.w - 1.5, w.w + 1.5) * smooth(3, 14, u) * (1 - smooth(T.len - 14, T.len - 3, u)); if (end && e > 1.5) return;
     if (e < near[k]) near[k] = e; if (B && a < raced[k]) raced[k] = a;
-    const hi = y + e * cut + 0.05 * e * e, lo = y - e * 0.62, z = was[k], edge = smooth(0, 1.2, e); h[k] = lerp(lerp(z, y, name === 'race' ? 1 : 1 - 0.15 * rough), clamp(z, lo, hi), edge);
+    const hi = y + e * cut + 0.05 * e * e, lo = y - e * fill, z = was[k], edge = smooth(0, 1.2, e); h[k] = lerp(lerp(z, y, name === 'race' ? 1 : 1 - 0.15 * rough), clamp(z, lo, hi), edge);
   });
-  log(name.padEnd(6), T.len.toFixed(0), 'm, from', Math.min(...P).toFixed(1), 'to', Math.max(...P).toFixed(1), 'm; steepest', (Math.atan(Math.max(...Array.from(P, (v, i) => Math.abs((P[Math.min(n, i + 6)] - P[Math.max(0, i - 6)]) / 12 / T.step)))) * 57.3).toFixed(0), 'degrees');
 }
 river();
 // it has rained since, but less, and next to nothing where there is traffic

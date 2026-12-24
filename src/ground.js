@@ -1,6 +1,6 @@
 /* Everything underfoot: the deformable track, the land around it, the far escarpment, the river, the log bridge, the sky. */
 import * as THREE from 'three';
-import { clamp, lerp, smooth, noise, rng, DS, DD, ND, HALF, CHUNK, ROUTE, mire, RIVER, TRIAL, across } from './world.js'; import { bogAt, creek } from './yard.js';
+import { clamp, lerp, smooth, noise, rng, DS, DD, ND, HALF, CHUNK, ROUTE, mire, RIVER, TRIAL, across } from './world.js'; import { bogAt, creek } from './yard.js'; import { lumber } from './logs.js';
 
 /** Sun this weak is behind cloud: an even light, no shadows, no flecks. Above the second figure it casts both in full. */
 export const CLOUD = [0.45, 1.2], SUNLIT = 0.36;      // SUNLIT: how much of the sun's figure in DAY (main.js) falls on things
@@ -114,7 +114,7 @@ export class Ground {
     this.loose(); this.land(); this.far(); this.water(); this.bridge(); this.skyDome(sky);
   }
   material(kind) {
-    const w = this.w, b = w.at(ROUTE.river), m = new THREE.MeshStandardMaterial({ roughness: 1 }), n = `${this.rows || 2}.`; if (kind) m.defines[kind] = '';
+    const w = this.w, b = w.at(ROUTE.river), m = new THREE.MeshStandardMaterial({ roughness: 1 }), n = `${this.rows || 2}.`; if (kind) m.defines[kind] = ''; if (TRIAL) m.defines.FIELD = '';
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, this.U);
       s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
@@ -186,6 +186,9 @@ export class Ground {
             float fl = k*(1.-smoothstep(.104,.118,ax)), side = k*smoothstep(.11,.16,ax)*(1.-smoothstep(.28,.40,ax))*smoothstep(.25,.6,length(vWN.xz)), lip = k*smoothstep(.105,.13,ax)*(1.-smoothstep(.14,.20,ax));
             sl.x += db*f*(fl*1.3 + side*.8); sl.y *= 1.-fl*.5; c *= 1. - fl*mix(.25,.42*bar,f) - side*f*bar*.25 + lip*.35; ro = mix(ro, .30, fl*.6); }
           c *= mix(1.02, .55, wet);
+          #ifdef FIELD                                                      // old laterite: no two places have quite the same red, and where the rain has cut into it one sees the layers
+          { float cutK = smoothstep(.10,.34, 1.-N.y), y = vW.y*2.6 + 1.6*gn(vW.xz*.13) + .5*gn(vW.xz*.9), s = gn(vec2(y, 3.5))*.65 + gn(vec2(y*2.7, 9.))*.35; c *= mix(vec3(1.), mix(vec3(.62,.52,.50), vec3(1.22,1.10,.98), smoothstep(.25,.75,s)), cutK*.75); c *= mix(vec3(.84,.74,.70), vec3(1.10,1.06,1.0), smoothstep(.2,.8, gn(vW.xz*.052)*.7+gn(vW.xz*.21)*.3)); }
+          #endif
           float d = vA.y - h.x, rim = smoothstep(-.045, 0., d); gP = smoothstep(0., .005+min(fwidth(d), .02), d); c *= 1.-.55*rim*(1.-gP); ro = mix(ro, .36, rim);
           if (gP > .01) { vec2 w = (vec2(gn(vW.xz*5.+uT*.3), gn(vW.xz*5.+20.-uT*.25))-.5)*.035; if (uRain > .02 && vViewPosition.z < 18.) w += rings(vW.xz*1.3, uT, uRain)*.5*(1.-smoothstep(7.,18.,vViewPosition.z)); c = mix(c, mix(c, vec3(.062,.032,.019), 1.-exp(-max(d,0.)*60.)), gP); sl = mix(sl, w, gP); N = normalize(mix(N, vec3(0.,1.,0.), gP)); ro = mix(ro, .05, gP); }
           c *= 1.-.66*vA.w; gA *= (1.-.45*clamp(vD.z,0.,1.)*(1.-gP))*(1.-.4*vA.w); ro = mix(ro, .3, vA.w*.7);
@@ -201,6 +204,9 @@ export class Ground {
           vec4 a = texture(tN, vec3(q*.42, 2.)); vec3 f = clayC(a.a*.85 + (m1-.5)*.35)*vec3(.55,.52,.52); vec2 s2 = (a.xy-.502)*3.; float r2 = mix(.95,.6,uWet), leaf = smoothstep(.30,.62, (1.-st)*.75 + (m2*.5+m1*.5-.5)*.9 + (a.b-.3)*.3);
           if (leaf > .02) { float l = smoothstep(.42,.58, m1*.6+m2*.4); vec4 p = vec4(0.), n = vec4(0.); if (l < .98) { p = texture(tD, vec3(q*.33,0.))*(1.-l); n = texture(tN, vec3(q*.33,0.))*(1.-l); } if (l > .02) { p += texture(tD, vec3(q*.40,1.))*l; n += texture(tN, vec3(q*.40,1.))*l; }
             vec3 L = mix(vec3(dot(p.rgb, vec3(.3,.6,.1))), p.rgb, .45)*vec3(.50,.27,.20); f = mix(f, L, leaf); s2 = mix(s2, vec2(1.,-1.)*(1.-2.*n.xy), leaf); r2 = mix(r2, mix(n.z,.6,uWet*.6), leaf); gA *= mix(1., p.a, leaf*.7*(1.-road)); }
+          #ifdef FIELD                                                      // in the open there is no carpet of leaves, but grass: near by it stands there blade by blade (jungle.js), further off only its colour is left
+          { float far = smoothstep(12., 46., vViewPosition.z), lush = (1.-st)*smoothstep(.12, .42, m1*.55+m2*.45), b = gn(vW.xz*3.3), t = gn(vW.xz*vec2(11.,9.)); f = mix(f, mix(vec3(.036,.052,.016), vec3(.100,.122,.042), b*.65+m1*.35)*(.62+.76*t), lush*mix(.45, .90, far)); }
+          #endif
           f *= mix(1.1, .60, uWet); c = mix(f, c, road); sl = mix(s2*.8, sl, road); ro = mix(r2, ro, road);
         }
         { float a = abs(dot(vW.xz-vec2(${b.x.toFixed(2)},${b.z.toFixed(2)}), vec2(${b.tx.toFixed(5)},${b.tz.toFixed(5)}))), k = (1.-smoothstep(.10,.45, vW.y-${w.riverY.toFixed(3)} + (m2-.5)*.25))*step(a, 40.); c *= 1.-.5*k; ro = mix(ro, .28, k*.8); }      // the river keeps its banks wet
@@ -247,7 +253,7 @@ export class Ground {
     if (TRIAL) {                                                            // the yard: in every hollow that is lower than the ground around it, where the soil is bare and not steep; and in the bog
       const m = ND + 1, A = new Float64Array((n + 1) * m), M = (i, j, p, q) => { const a = Math.max(0, i - p), b = Math.min(n, i + p + 1), c = Math.max(0, j - q), d = Math.min(ND, j + q + 1); return (A[b * m + d] - A[a * m + d] - A[b * m + c] + A[a * m + c]) / (b - a) / (d - c); }; for (let i = 0; i < n; i++) { let r = 0; for (let j = 0; j < ND; j++) { r += h[i * ND + j]; A[(i + 1) * m + j + 1] = A[i * m + j + 1] + r; } }
       for (let i = 4; i < n - 4; i++) for (let j = 5; j < ND - 5; j++) { const k = i * ND + j, s = i * DS, d = (j - MID) * DD, b = bogAt(s, d); if (b > -0.2) { W[k] = Math.max(W[k], M(i, j, 5, 5) - 0.035 + 0.09 * noise(s / 3.1, d / 2.4) - 0.085 * (1 - smooth(0, 0.5, b)) - 0.3 * smooth(0.05, -0.2, b)); continue; } if (w.bare[k] < 120) continue;
-        const e = Math.hypot(M(i + 6, j, 2, 4) - M(i - 6, j, 2, 4), M(i, j + 8, 4, 2) - M(i, j - 8, 4, 2)) / 2.5, v = M(i, j, 5, 6) - 0.028 - 0.07 * smooth(0.25, -0.35, noise(s / 11, d / 11 + 60)) - 1.1 * Math.max(0, e - 0.035); if (v > W[k]) W[k] = v; }
+        const e = Math.hypot(M(i + 6, j, 2, 4) - M(i - 6, j, 2, 4), M(i, j + 8, 4, 2) - M(i, j - 8, 4, 2)) / 2.5, v = M(i, j, 5, 6) - 0.028 - 0.07 * smooth(0.25, -0.35, noise(s / 11, d / 11 + 60)) - 1.1 * Math.max(0, e - 0.035); if (e < 0.11 && v > W[k]) W[k] = v; }
       return W; }
     [[AXLE, 0], [-AXLE, 0], [AXLE, 1], [-AXLE, 1]].forEach(([c, old], q) => {
       const col = (i) => (c + wander(i * DS) + old * older(i * DS)) / DD + MID, low = new Float32Array(n); for (let i = 0; i < n; i++) { const j = Math.round(col(i)); let v = 1e9; for (let b = -2; b <= 2; b++) v = Math.min(v, h[i * ND + j + b]); low[i] = v; }
@@ -380,6 +386,7 @@ export class Ground {
     for (let i = 0; i < 6; i++) { const g = new THREE.Group(), L = (b.s1 - b.s0) / 6; for (let k = 0; k < 9; k++) { const s = b.s0 + L * (i + (k + 0.5) / 9), e = 0.10 * (R() - 0.5), r = 0.055 + 0.018 * R(); g.add(log(A(s + e, -1.62 - 0.2 * R(), at(s) + 0.02), A(s - e, 1.62 + 0.2 * R(), at(s) + 0.02), r)); } g.visible = false; this.wood.add(g); this.bays.push(g); }
     const p = w.at(b.s0 - 5, 3.6); this.pile = new THREE.Group(); this.pileAt = { x: p.x, z: p.z, s: b.s0 - 5, d: 3.6 }; this.poles = [];
     for (let i = 0; i < 6; i++) { const g = new THREE.Group(); for (let k = 0; k < 6; k++) { const y = w.height(p.x, p.z) + 0.07 + Math.floor((i * 6 + k) / 9) * 0.12, d = ((i * 6 + k) % 9) * 0.125; g.add(log(A(b.s0 - 6.7, 3.1 + d, y), A(b.s0 - 3.3, 3.12 + d, y + 0.02), 0.058)); } this.pile.add(g); this.poles.push(g); } this.wood.add(this.pile);
+    if (TRIAL) this.group.add(this.lumber = lumber(w));
   }
   setBridge(laid, left) { this.bays.forEach((g, i) => { g.visible = i < laid; }); this.poles.forEach((g, i) => { g.visible = i < left; }); }
 
