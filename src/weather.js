@@ -58,6 +58,7 @@ export class Weather {
     to('veil', smooth(0.62, 1, f) * (1 - smooth(0.03, 0.55, b)));                                        // how thick the air is with it
     to('first', smooth(0.57, 0.63, f) * (1 - smooth(0.76, 0.92, f)) * (1 - smooth(0, 0.1, b)));           // the first drops: few, but fat
     to('gloom', smooth(0.25, 0.62, f) * (1 - smooth(0.74, 1, f)) * (1 - smooth(0, 0.3, b)));              // it gets dark before it breaks
+    const rim = (x) => Math.acos(clamp(x, -1, 1)) / PI; to('pall', smooth(0.04, 0.30, rim(c) - rim(d)) * (1 - this.cloud));      // how much of the horizon it stands on, as long as the rest of the sky is clear: hills under a storm are dark
     to('windy', smooth(0.03, 0.28, f) * (1 - smooth(0.12, 0.75, b))); to('blow', 0.80 + 0.70 * smooth(0.30, 0.62, f) - 0.30 * smooth(0.80, 1, f));      // gusts run ahead of it, and are hardest right before the rain
   }
   /** The wind: base, as it would blow at this hour without a storm. */
