@@ -90,14 +90,14 @@ export class Crew {
   /** Her pose for the camera: the left hand flat under her chin, elbow out, head a little on one side. */
   chin() {
     const at = () => { const { k, b } = this, m = mix(this.sh[0], this.sh[1], 0.5), o = go(euler(b.ny, b.np, b.nr), [0, -0.068, 0.080]), t = go(euler(0.7 * b.ny, 0, 0), [0.10, 0.10, -1]); return { p: add(m, this.dir((0.022 + o[0]) * k, (0.156 + o[1]) * k, (0.015 + o[2]) * k)), b: unit(this.dir(...t)), f: 0.02, w: -1.12, e: -0.2, k: 0 }; };
-    this.hold(0, at, 0.6); this.tilt = -0.20; this.nod = -0.12;
+    this.hold(0, at, 0.7, () => this.dir(0.14, 0, 0.16)); this.tilt = -0.20; this.nod = -0.12;      // round her body, not through it
   }
   *idle() {
     const { b } = this, eye = () => { const c = this.S.eye; return c ? [c.x, c.y, c.z] : null; }, away = (a) => () => add(this.me(0, 1.60, 0), this.dir(Math.sin(a) * 6, -0.25, Math.cos(a) * 6)), hip = () => ({ p: this.me(0.215, 1.075, -0.015), b: unit(this.dir(0.1, -0.35, 1)), f: 0.45, w: 0, e: 1.1, k: 0 }), her = this.k < 1; let n = 0;
     this.hands[0].set(hip); this.hands[1].set(this.swing(1)); this.bias = 1; this.nod = her ? 0 : 0.24;      // his eyes stay under the brim
     for (;;) {
       this.aim = eye; yield* this.wait(1.1);
-      if (her) { const t0 = this.t, up = () => { const a = 0.32 * Math.sin((this.t - t0) * 10.5), q = this.me(-0.34 - 0.13 * Math.sin(a), 1.60 + 0.03 * Math.cos(a), 0.22); return { p: q, b: unit(this.dir(0.95 * Math.cos(a), 0.95 * Math.sin(a) + 0.02, -0.15)), f: 0.05, w: 0, e: 0.25, k: 0 }; }; this.hold(1, up, 0.45); yield* this.wait(2.0); this.rest(1, 0.55); yield* this.wait(1.3); this.chin(); yield* this.wait(3.6); this.hold(0, hip, 0.6); this.tilt = 0; this.nod = 0; }      // a wave, then her pose
+      if (her) { const t0 = this.t, up = () => { const a = 0.32 * Math.sin((this.t - t0) * 10.5), q = this.me(-0.34 - 0.13 * Math.sin(a), 1.60 + 0.03 * Math.cos(a), 0.22); return { p: q, b: unit(this.dir(0.95 * Math.cos(a), 0.95 * Math.sin(a) + 0.02, -0.15)), f: 0.05, w: 0, e: 0.25, k: 0 }; }; this.hold(1, up, 0.45); yield* this.wait(2.0); this.rest(1, 0.55); yield* this.wait(0.9); this.chin(); yield* this.wait(4.6); this.hold(0, hip, 0.7, () => this.dir(0.22, 0, 0.16)); this.tilt = 0; this.nod = 0; }      // a wave, then her pose
       else { const brim = () => ({ p: this.me(-0.105, 1.735, 0.125), b: unit(this.dir(0.75, 0.10, 0.45)), f: 0.62, w: 0, e: 0.45, k: 0 }); this.hold(1, brim, 0.55); yield* this.wait(0.8); this.nod = 0.48; yield* this.wait(0.65); this.nod = 0.24; yield* this.wait(0.3); this.rest(1, 0.6); }      // two fingers at the brim
       yield* this.wait(2.6); this.aim = away(n++ % 2 ? 0.9 : -0.7); this.bias = -this.bias; yield* this.wait(3.4); this.aim = away(n % 2 ? 0.2 : -1.0); yield* this.wait(3.0); this.aim = eye; yield* this.wait(2.0); void b;
     }
