@@ -30,8 +30,8 @@ export class Convoy {
       const stop = wait || tied === t || t.up < 0.6; if (stop) want = 0;
       // the wheel: towards a point on the way some metres ahead, or beside it where he drives round somebody
       const g = this.at(q.i + Math.round(look * 2)), h = this.at(q.i + Math.round(look * 2) + 3), l = Math.hypot(h.s - g.s, h.d - g.d) || 1, a = 3.6 * q.aside, f = t.toBody([g.s - (h.d - g.d) / l * a - t.p[0], 0, -(g.d + (h.s - g.s) / l * a) - t.p[2]]); const st = clamp(Math.atan2(2 * t.S.wheelbase * f[0], f[0] ** 2 + f[2] ** 2) / t.S.steer, -1, 1); q.steer += clamp(st - q.steer, -2.6 * dt, 2.6 * dt); i.steer = q.steer;
-      i.throttle = stop ? 0 : clamp((want - v) * 0.45, 0, p.sand ? 1 : 0.85); i.brake = clamp((v - want - 0.4) * 0.3, 0, 0.8); i.hand = stop && Math.abs(v) < 0.4 ? 1 : 0; i.hold = i.hand; i.lever = 0; if (t.stalled) { t.stalled = false; t.rpm = 750; }
-      if (!(t.shiftT > 0)) { if (t.gear < 1) t.shift(1); else if (t.rpm > 3000 && t.gear < 4 && t.wheelSlip < 1.5) t.shift(t.gear + 1); else if (t.rpm < 1250 && t.gear > 1) t.shift(t.gear - 1); }
+      i.throttle = stop ? 0 : clamp((want - v) * 0.45, 0, p.sand ? 1 : 0.85); i.brake = Math.max(clamp((v - want - 0.4) * 0.3, 0, 0.8), stop || want < 0.3 ? 0.55 : 0); i.hand = stop && Math.abs(v) < 0.4 ? 1 : 0; i.hold = i.hand; i.lever = 0; if (t.stalled) { t.stalled = false; t.rpm = 750; }
+      if (!(t.shiftT > 0)) { if (stop) { if (t.gear && Math.abs(v) < 2) t.shift(0); } else if (t.gear < 1) t.shift(1); else if (t.rpm > 3000 && t.gear < 4 && t.wheelSlip < 1.5) t.shift(t.gear + 1); else if (t.rpm < 1250 && t.gear > 1) t.shift(t.gear - 1); }
       // stuck: first the tyres, then, when nobody is looking, the support crew
       q.stuck = !stop && want > 1 && Math.abs(v) < 0.35 ? q.stuck + dt : Math.max(0, q.stuck - 3 * dt); if (q.stuck > 5) t.let = Math.min(1, (t.let || 0) + dt / 9); else if (t.let > 0 && !p.sand && !p.run && Math.abs(v) > 3) t.let = Math.max(0, t.let - dt / 20);
       q.sat = q.stuck > 16 || t.up < 0.6 ? q.sat + dt : 0; if (q.sat > 6 && Math.hypot(t.p[0] - this.player.p[0], t.p[2] - this.player.p[2]) > 70) { this.lift(q, 60); }
