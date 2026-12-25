@@ -150,8 +150,10 @@ export class Savannah extends World {
     for (const p of this.plates) { const a = s - p.s, b = d - p.d, u = a * p.c + b * p.n, v = b * p.c - a * p.n; if (u < 0 || u > p.long || Math.abs(v) > p.wide) continue; const st = (p.y1 - p.y0) / p.long, top = p.y0 + st * u; if (top <= o.h || y < top - 0.2) continue; const l = 1 / Math.hypot(st, 1); o.h = top; o.soft = 0; o.deck = 2; o.fixed = true; o.on = o.earth = null; o.slick = 0.05; o.nx = -st * p.c * l; o.ny = l; o.nz = st * p.n * l; }      // boards that lie on the ground: from s, d in the direction c, n, long and to either side wide, y0 high where they begin and y1 where they end
     return o;
   }
+  /** Where a place lies along the road to Burundi: { u: metres of the way, v: m to its left }, or null if it is further off than near. */
+  on(s, d, near = 90) { const T = this.lines.west; let e = near, k = -1; const look = (a, b, st) => { for (let i = Math.max(0, a); i <= Math.min(T.n, b); i += st) { const r = Math.hypot(T.S[i] - s, T.D[i] - d); if (r < e) { e = r; k = i; } } }; look(0, T.n, 8); if (k < 0) return null; look(k - 8, k + 8, 1); return { u: k * T.step, v: (d - T.D[k]) * T.TS[k] - (s - T.S[k]) * T.TD[k] }; }
   /** How much whistling thorn stands about: the wind plays on its hollow galls. */
-  thorns(s, d) { return smooth(-0.6, 0.2, flatAt(s, d)); }
+  thorns(s, d) { return Math.max(smooth(-0.6, 0.2, flatAt(s, d)), ROAD.clay(s, d)); }
   /** Where a wheel throws the sand it digs out. */
   heap(s, d, up) { heap(this, s, d, up); const c = Math.round(s / DS); if (this.sand[c * ND + Math.round(d / DD + (ND - 1) / 2)] > 127) this.mark(c - 3, c + 3); }
   /** Dry sand runs back into the ruts. */

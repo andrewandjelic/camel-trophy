@@ -296,7 +296,7 @@ const alone = (s, d) => convoy.every((c) => Math.hypot(c.t.p[0] - s, c.t.p[2] + 
 /** She stands somewhere else: s, d and which way she looks (0: along the map). */
 function put({ s, d, yaw }) { Object.assign(truck, { stalled: false, gear: 0, shiftT: 0, steer: 0, swamp: 0, wetIn: 0 }); truck.rpm = 760; truck.place(s, d, yaw); settle(truck, 150); world.locate(truck.p[0], truck.p[2], pos); S.held = 1; S.fly = null; camYaw.v = heading(); look.x = look.y = 0; S.snap = 1; }
 function recover(edge = false) {      // edge: she has left the area of the free roam. Then they only turn her round, and it costs nothing
-  const q = trials?.again(); if (q) return cut(() => { tidy(); if (S.lesson) S.lesson.saved = true; put(q.go()); for (const c of convoy) c.t.extra = null; }, q.text, 'drive');
+  const q = trials?.again(edge); if (q) return cut(() => { tidy(); if (S.lesson) S.lesson.saved = true; put(q.go()); for (const c of convoy) c.t.extra = null; }, q.text, 'drive');
   const lap = race?.lap; const lies = (s) => (ROAM ? null : Object.keys(AGAIN).find((id) => s > AGAIN[id][1] && s < AGAIN[id][2] && !(id in S.score))), soon = lies(pos.s + truck.speed * 0.55), over = !soon && enough();
   cut(() => {
     const failed = lies(pos.s); tidy(); if (S.lesson) S.lesson.saved = true; if (S.task) S.task.pen += over ? 1e3 : 30; else if (!edge) S.penalty += 10; if (edge) trials?.bar.up(); let s = clamp(pos.s, ROAM ? 30 : 4, Math.min(ROUTE.finish - 8, world.len - 30));      // she may have rolled on until the picture was black
@@ -639,7 +639,10 @@ function frame(dt) {
 const camP = {};
 /** Your co-driver, if out there on foot: for the convoy, the animals and yourself, to go round. */
 const mate = { x: 0, z: 0 }, outside = () => { const p = S.mode === 'menu' ? null : crew.abroad; if (!p) return []; [mate.x, mate.z] = p; return [mate]; };
-function loop(t) { requestAnimationFrame(loop); const real = (t - last) / 1000 || 0.016, dt = Math.min(0.05, real); last = t; if (S.mode === 'load' || S.stop) return; if (S.mode === 'pause' && S.still > 1 && (!S.orbit || S.orbit.rest)) return; S.still = S.mode === 'pause' ? (S.still || 0) + 1 : 0; if (!document.hidden) adapt(Math.min(0.12, real)); frame(dt); }      // paused: one picture is enough, until the camera is turned
+/** ?ms behind the address: a small line at the bottom of the picture with what a picture takes, on average and at worst over the last second or so, and how much the picture has been made smaller to keep up (adapt()). For a computer nobody can measure on, such as a Steam Deck. */
+const METER = /[?&]ms\b/.test(location.search) && document.body.appendChild(Object.assign(document.createElement('output'), { style: 'position:fixed;left:50%;bottom:.3rem;transform:translateX(-50%);z-index:9;padding:.1rem .6rem;border-radius:4px;background:rgb(0 0 0/.55);color:#f4e9d2;font:600 .85rem/1.4 monospace;pointer-events:none' })), meter = { n: 0, sum: 0, most: 0, work: 0 };
+function gauge(real, work) { const q = meter; q.n++; q.sum += real; q.work += work; q.most = Math.max(q.most, real); if (q.n < 60) return; METER.textContent = `${(1000 * q.sum / q.n).toFixed(1)} ms a picture, at worst ${(1000 * q.most).toFixed(0)}, of it script ${(q.work / q.n).toFixed(1)}; scale ${scale.toFixed(2)}, ${renderer.domElement.width} x ${renderer.domElement.height}`; Object.assign(q, { n: 0, sum: 0, most: 0, work: 0 }); }
+function loop(t) { requestAnimationFrame(loop); const real = (t - last) / 1000 || 0.016, dt = Math.min(0.05, real); last = t; if (S.mode === 'load' || S.stop) return; if (S.mode === 'pause' && S.still > 1 && (!S.orbit || S.orbit.rest)) return; S.still = S.mode === 'pause' ? (S.still || 0) + 1 : 0; if (!document.hidden) adapt(Math.min(0.12, real)); const t0 = METER && performance.now(); frame(dt); if (METER) gauge(real, performance.now() - t0); }      // paused: one picture is enough, until the camera is turned
 
 // ---------- menus and input ----------
 { const k = $('keys').cloneNode(true); k.removeAttribute('id'); for (const e of k.querySelectorAll('.once')) e.remove(); $('pause').append(k); }      // the same list of controls in the pause menu

@@ -132,7 +132,7 @@ const VERTEX = `
     #endif
     if (inside < 1.) sun = min(sun, mix(svTrees(vec3(P.x, a.y, P.z)), 1., inside));
     // near by every blade has its own colour and is dark at its foot; far off all of that runs together to the same even tone that the ground has there. So it does where the grass rushes past by more than a few pixels a picture, as on film: sharp blades that jump from place to place are what one sees as flicker
-    float far = max(smoothstep(9., 58., d), .72*smoothstep(1.5, 14., length(uGo - eye*dot(uGo, eye))/(d*uPx))), tt = mix(t, .30 + .62*t, far), hue = mix(q.z, .5, far*.7); vec3 c = svStraw(g, svMottle(a.xz))*mix(.74, 1.24, hue); c = mix(c, c*vec3(.86,.80,.74), step(.86, q.z)*(1.-far)); c = mix(c, mix(vec3(.30,.185,.105), vec3(.46,.37,.23), q.z), ear*smoothstep(.55, .75, t)*(1.-far*.7));
+    float far = max(smoothstep(9., 58., d), .72*smoothstep(1.5, 14., length(uGo - eye*dot(uGo, eye))/(d*uPx))), tt = mix(t, .30 + .62*t, far), hue = mix(q.z, .5, far*.7); vec3 c = svStraw(g, svMottle(a.xz))*mix(.74, 1.24, hue); c = mix(c, c*vec3(.86,.80,.74), step(.86, q.z)*(1.-far)); c = mix(c, mix(vec3(.30,.185,.105), vec3(.46,.37,.23), q.z), ear*smoothstep(.55, .75, t)*(1.-far*.7)*(1.-.75*svTall));
     vec3 N = normalize(vec3(way.x, .55 + bend*t, way.y)); float turn = mix(1., .62 + .62*abs(dot(N, uSunW)), 1.-far);
     vec3 L = svLight(up, eye, tt, sun*turn, S, A, G);
     #if NUM_SPOT_LIGHTS > 0
