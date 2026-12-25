@@ -59,7 +59,7 @@ export const ROCK = `// granite
           #endif
           vec2 s1 = b.xy*2.-1., s2 = (r.xy*2.-1.)*mat2(.8,.6,-.6,.8); float n1 = gn(h*2.7+5.), n2 = far < 1. ? mix(gn(h*7.3)*.6+gn(h*19.)*.4, .5, far) : .5, grain = mix(b.a, r.a, smoothstep(.35,.65,n1)*.6), face = 0., foot = 0., lip = 0., thick = 0.;
           #ifdef TRACK
-          vec2 k = (vec2(vW.x,-vW.z)-vec2(${HILL[0]}.,${HILL[1]}.))/vec2(${HILL[2]}.,${HILL[3]}.); K = texture(tK, k);
+          vec2 k = (vec2(vW.x,-vW.z)-vec2(${HILL[0]}.,${HILL[1]}.))/vec2(${HILL[2]}.,${HILL[3]}.); { vec4 q = texture(tK, k); if (vW.x < 1452.) K = q; }
           if (K.g > .015) {      // here a sheet ends. The ground is drawn where its top lies; what is below the edge lies deeper, and looking up at it one sees the broken side: how much of it depends on where one stands. A shadow falls from it as long as the sun is low, and once the slope before it lies in the shade, so does the broken side
             float T = K.g*.17*(.45+1.1*n1), x = (K.r-.5)*${(2 * REACH).toFixed(1)} + ((grain-.5)*.022 + (n2-.5)*.05)*min(1.,T*14.), f = max(fwidth(K.r)*${(2 * REACH).toFixed(1)}, .003); vec2 q = vec2(texture(tK, k+vec2(${(0.08 / HILL[2]).toFixed(7)},0.)).r, texture(tK, k+vec2(0.,${(0.08 / HILL[3]).toFixed(7)})).r)-K.r; vec3 u = vec3(q.x,0.,-q.y); u /= max(length(u), .02);
             float c0 = max(dot(V,N), .13), a = -(dot(V,u)-dot(V,N)*dot(N,u))/c0, W = min(T*max(a,0.), .42) + max(0.,T-.08)*2.5, y = -(x+min(T*a, .42)), sU = dot(uSun,u), sun = T*max(sU,0.)/max(dot(uSun,N), .08), low = smoothstep(f,-f,x+W); thick = smoothstep(.01,.07,T);
