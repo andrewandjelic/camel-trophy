@@ -335,9 +335,25 @@ export class Crew {
   }
   /** In his seat, nothing in hand. */
   reset() {
-    this.t = this.acc = 0; this.jobs = []; this.rows = this.plan = this.job = this.walk = this.kick = this.hook = this.last = null; this.events = []; this.load = []; this.strop = this.h = this.pull = this.lean = 0; this.least = 0.345; this.one = false; this.seat = 1; this.perch = 0; this.flank = -1; this.truck.man = null; this.g = { a: 0, c: 0, s: 0, run: 0, v: 0, acc: 0 }; this.view = { a: 0, up: 0, x: 0, z: 0, s: 1 };
+    this.t = this.acc = 0; this.jobs = []; this.rows = this.plan = this.job = this.walk = this.kick = this.hook = this.last = null; this.events = []; this.load = []; this.strop = this.h = this.pull = this.lean = 0; this.least = 0.345; this.one = false; this.bias = this.nod = 0; this.seat = 1; this.perch = 0; this.flank = -1; this.truck.man = null; this.g = { a: 0, c: 0, s: 0, run: 0, v: 0, acc: 0 }; this.view = { a: 0, up: 0, x: 0, z: 0, s: 1 };
     this.m = { x: 0, y: 0, z: 0, yaw: 0, hill: 0, v: {}, foot: [] }; this.b = { side: 0, up: 0.966, fwd: 0, hp: 0.02, cy: 0, cp: 0.05, cr: 0, ny: 0, np: 0.1, pull: 0, tip: 0, low: 0, v: {} }; this.dip = 0.13; this.stand(this.spot(...this.step)); this.stride();
     this.sh = [0, 1].map((s) => this.me(s ? -0.18 : 0.18, 1.44, 0)); this.hands = [0, 1].map((s) => new Track(this.swing(s), (a, b, t) => mixHand(a, b, t, this.sh[s]))); this.fill(); this.was.set(this.row); this.out.set(this.row); this.draw();
+  }
+
+  // ---------- on the first page ----------
+  /** Stands beside the rear wheel and waits for you: shifts the weight, looks about, and now and then a greeting. He touches the brim of his hat, she waves. */
+  lounge() {
+    if (this.truck.track) return; this.reset(); this.seat = 0; this.stand(this.spot(1.46, -1.25, 0.95, { wide: 0.13, split: 0.07 })); this.jobs = [this.idle()]; for (let i = 0; i < 40; i++) this.tick(); this.was.set(this.row); this.out.set(this.row); this.model.seat(false, true);
+  }
+  *idle() {
+    const { b } = this, eye = () => { const c = this.S.eye; return c ? [c.x, c.y, c.z] : null; }, away = (a) => () => add(this.me(0, 1.60, 0), this.dir(Math.sin(a) * 6, -0.25, Math.cos(a) * 6)), hip = () => ({ p: this.me(0.215, 1.075, -0.015), b: unit(this.dir(0.1, -0.35, 1)), f: 0.45, w: 0, e: 1.1, k: 0 }), her = this.k < 1; let n = 0;
+    this.hands[0].set(hip); this.hands[1].set(this.swing(1)); this.bias = 1; this.nod = her ? 0 : 0.24;      // his eyes stay under the brim
+    for (;;) {
+      this.aim = eye; yield* this.wait(1.1);
+      if (her) { const t0 = this.t, up = () => { const a = 0.32 * Math.sin((this.t - t0) * 10.5), q = this.me(-0.34 - 0.13 * Math.sin(a), 1.60 + 0.03 * Math.cos(a), 0.22); return { p: q, b: unit(this.dir(0.95 * Math.cos(a), 0.95 * Math.sin(a) + 0.02, -0.15)), f: 0.05, w: 0, e: 0.25, k: 0 }; }; this.hold(1, up, 0.45); yield* this.wait(2.0); this.rest(1, 0.55); }      // a wave
+      else { const brim = () => ({ p: this.me(-0.105, 1.735, 0.125), b: unit(this.dir(0.75, 0.10, 0.45)), f: 0.62, w: 0, e: 0.45, k: 0 }); this.hold(1, brim, 0.55); yield* this.wait(0.8); this.nod = 0.48; yield* this.wait(0.65); this.nod = 0.24; yield* this.wait(0.3); this.rest(1, 0.6); }      // two fingers at the brim
+      yield* this.wait(2.6); this.aim = away(n++ % 2 ? 0.9 : -0.7); this.bias = -this.bias; yield* this.wait(3.4); this.aim = away(n % 2 ? 0.2 : -1.0); yield* this.wait(3.0); this.aim = eye; yield* this.wait(2.0); void b;
+    }
   }
 
   // ---------- places ----------
@@ -488,10 +504,10 @@ export class Crew {
       const sy = 0.105 * Math.cos(hp) + 0.16 * Math.cos((hp + cp) / 2) + 0.198 * Math.cos(cp), sz = 0.105 * Math.sin(hp) + 0.16 * Math.sin((hp + cp) / 2) + 0.198 * Math.sin(cp), gap = Z - fwd - sz; up = Y + Math.sqrt(Math.max(0.03, 0.36 - gap * gap)) - sy;
       const e = Math.max(0, gap - far), d = Math.max(0, least + 0.03 - up), c = Math.max(0, 0.25 * low - gap); fwd = clamp(fwd + e * 0.5 - c * 0.7, -0.30, 0.06); cp = clamp(cp + e * 0.7 + d * 0.9 - c * 0.5, -0.3, 1.38); hp = clamp(hp + e * 0.3 + d * 0.5 - c * 0.3, -0.2, 0.75); } up = clamp(up, least, 0.972);
     const hill = Math.atan(m.hill) * Math.min(1, g.v * 1.5), lean = 0.05 + 0.040 * g.v + clamp(g.acc * 0.012, -0.10, 0.12) + (hill > 0 ? 0.62 : 0.30) * hill, load = this.load.length && this.one ? 0.075 * (this.h ? -1 : 1) : 0;
-    settle(b, 'up', lerp(lerp(0.966, lerp(0.945, 0.915, g.run), walk) - 0.05 * Math.max(0, -hill), up, K), 15); settle(b, 'cp', lerp(lean, cp + lean * 0.5, K), 13); settle(b, 'hp', lerp(lean * 0.45, hp, K), 13); settle(b, 'fwd', lerp(0.02 * g.run + (hill > 0 ? 0.15 * smooth(0.75, 0.35, hill) : 0.10) * hill, fwd, K), 17); settle(b, 'side', this.lean || 0, 11); settle(b, 'cy', K * 0.5 * clamp(Math.atan2(X, Math.max(0.3, Z)), -0.9, 0.9), 9); settle(b, 'cr', load, 8); settle(b, 'pull', this.pull, 12); settle(b, 'tip', 0.55 * K * smooth(1.95, 2.12, Y), 10);
+    settle(b, 'up', lerp(lerp(0.966, lerp(0.945, 0.915, g.run), walk) - 0.05 * Math.max(0, -hill), up, K), 15); settle(b, 'cp', lerp(lean, cp + lean * 0.5, K), 13); settle(b, 'hp', lerp(lean * 0.45, hp, K), 13); settle(b, 'fwd', lerp(0.02 * g.run + (hill > 0 ? 0.15 * smooth(0.75, 0.35, hill) : 0.10) * hill, fwd, K), 17); settle(b, 'side', (this.lean || 0) + 0.030 * this.bias, this.bias ? 3 : 11); settle(b, 'cy', K * 0.5 * clamp(Math.atan2(X, Math.max(0.3, Z)), -0.9, 0.9), 9); settle(b, 'cr', load, 8); settle(b, 'pull', this.pull, 12); settle(b, 'tip', 0.55 * K * smooth(1.95, 2.12, Y), 10);
     // where he looks: at what the hands do, or down the way ahead
     const W = this.walk, e = this.aim ? this.aim() : K > 0.4 ? add(add(at, L, X * k), F, Z * k).map((q, i) => (i === 1 ? m.y + Y * k : q)) : W ? (() => { const s = W.S(this.t), q = W.path.at(Math.min(W.D, s + 3.2)); return W.D - s < 0.5 ? null : [q[0], Math.min(this.floor(q[0], q[1], m.y + 4) + 0.55, m.y + (b.up + 0.75) * k), q[1]]; })() : null;
-    const d = e && sub(e, [m.x + F[0] * b.fwd * k, m.y + (b.up + 0.62) * k, m.z + F[2] * b.fwd * k]); settle(b, 'ny', d ? clamp(Math.atan2(dot(d, L), dot(d, F)), b.cy - 1.15, b.cy + 1.15) : b.cy * 0.5, 9); settle(b, 'np', d ? clamp(Math.atan2(-d[1], Math.hypot(d[0], d[2])), b.cp - 0.75, b.cp + 0.70) : 0.12 + b.cp * 0.35, 9);
+    const d = e && sub(e, [m.x + F[0] * b.fwd * k, m.y + (b.up + 0.62) * k, m.z + F[2] * b.fwd * k]); settle(b, 'ny', d ? clamp(Math.atan2(dot(d, L), dot(d, F)), b.cy - 1.15, b.cy + 1.15) : b.cy * 0.5, 9); settle(b, 'np', this.nod + (d ? clamp(Math.atan2(-d[1], Math.hypot(d[0], d[2])), b.cp - 0.75, b.cp + 0.70) : 0.12 + b.cp * 0.35), 9);
   }
   /** Everything in one row of numbers. */
   fill() {
