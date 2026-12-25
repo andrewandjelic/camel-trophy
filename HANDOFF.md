@@ -433,7 +433,7 @@ The owner, after his first drive through the whole of 1991: "Weather should tran
 | File | What it is |
 |---|---|
 | `weather.js` | The weather as a small state. `S.pour` is only the order; then `Weather.step()` moves two edges over the sky, `front` and `back`, neither with a jerk, and everything reads what comes of them: `cloud`, `hid` (how much of the sun is covered), `gloom`, `veil` (how thick the air is), `rain`, `first` (single fat drops), `wind()`, `wet`. `Bolts`: lightning, and its thunder 343 m a second later. `WALL`: the storm in the two skies. `Eased`: the trail, whose weather still belongs to the place |
-| `bolt.js` | Lightning one can see: one drawing call for a third of a second |
+| `bolt.js` | Lightning one can see: one drawing call for a second |
 | `squall.js` | The storm of the first trial |
 | `road/day.js` | The hour behind the gate, and between which metres it rains |
 | `hours.js` | `PACE`, the moon, and `storm()`: what a storm makes of the hour's light |
