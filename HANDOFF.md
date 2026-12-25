@@ -59,8 +59,8 @@ else running. The M2 needs about 18, 16, 12 and 15.
 | `pause-and-finish` | The camera goes round her while paused; slow motion over the finish line | Done, in `all-together` |
 | `steam-deck` | `vehicles` as it was on the morning of 23 December, plus gamepads and the Steam Deck | Was on itch.io as build 2026.12.23.7. Contained in `vehicles` |
 | `trial-ground` | `vehicles` plus the new free roam (3.3): the log yard, hill climbs over logs, a bare bridge, the circuit with laps and a ghost; gearboxes that know a hill | Done on 24 December, contained in `vehicles` |
-| `day-night` | `vehicles` plus a stronger sun, a day and a night in the free roam, new paint, more detail on the trucks, a wet windscreen with wipers (3.3j, 3.3k) | Newer than `vehicles`, not on itch.io yet |
-| `vehicles` | Everything: a choice of trucks, damage, a co-driver who hangs out on the side, a bog, river, ladders and gates that behave, two hidden vehicles, gamepads (3.3b to 3.3i) | On itch.io as build 2026.12.24.3. **The newest version, start here** |
+| `day-night` | `vehicles` plus a stronger sun, a day, a night and rain in the free roam, new paint, more detail on the trucks, a wet windscreen with wipers (3.3j to 3.3l) | Done on 24 December, contained in `vehicles` |
+| `vehicles` | Everything: a choice of trucks, damage, a co-driver who hangs out on the side, a bog, river, ladders and gates that behave, two hidden vehicles, gamepads, day and night, a wet windscreen (3.3b to 3.3l) | On itch.io as build 2026.12.24.5. **The newest version, start here** |
 | `better-graphics` | More picture quality at the same speed, light worked out once instead of every frame | Being built on the Mac |
 | `ink-notebook-ui` | The interface as an ink-drawn field notebook, faint until the mouse is over it | Being built on the Mac |
 
@@ -275,6 +275,7 @@ The owner: "look back at the reference images of the vehicles ... some more deta
 
 - **Defenders** (`body.js`): snorkel with its ribbed hose, hinges, locks and rubbers of the doors, wire guards on the rear lamps, bolts, clamps and struts at the front, mud flaps with a rim and a steel strip, stickers on the glass that go with it when a pane falls out (`peel()`), number plate in a frame.
 - **Discovery** (`disco.js`): the painted band with DISCOVERY above the windscreen, a low wide snorkel cap, names and flags in the size of the photographs, tailgate with its hinges, step and spare wheel as there, black bumpers underneath as well.
+- **The roof load** (`rackAndLoad()` in `body.js`): a tarpaulin that drapes over what lies under it, a net, straps, rolled tents, sleeping mats, cases, jack, spades, axe, a roll of tape, the winch with its synthetic rope, the hook and its ribbon. It is one mesh for each material, and what can fall off still does.
 - **The co-driver's door** (`hinge()` in `crew.js`) no longer takes the windscreen post, the hoop and the lamp along.
 - **Mud** reaches the rear wall of the 90, the rear pillars of the Discovery and the gutter of the Defenders. The box in which no mud gets in (`cab` in `materials()`) used to reach their outer skin, so that stayed clean with a hard edge.
 - **Pictures** (plates, badges, flags) are drawn four steps of the depth buffer nearer, or they flicker from forty metres on.
@@ -379,7 +380,8 @@ side, `G.run(5)` lets five seconds pass, `G.tap('KeyQ')` and `G.key.add('KeyW')`
 - She used to roll 40 m back down the last climb when the cable came off. The clay was not to blame, on her brakes she stands anywhere on
   it: the driver let go of the brake as soon as she moved. `idle` in `drive()` (`main.js`) now keeps the foot there.
 - Keys pressed while the screen is black count afterwards. Before that fix, holding `W` too early did nothing.
-- A `//` comment in the middle of a line swallows the code behind it, and nothing complains: that is how the axle twisters of the free roam went flat. Comments go to the end of a line.
+- A `//` comment in the middle of a line swallows the code behind it, and nothing complains: that is how the axle twisters of the free roam went flat, the rescue on the trail stopped and the drops on the windscreen showed nonsense, each time in the very last edit, after the pictures had been looked at. Comments go to the end of a line; `tools/lint.cjs` finds the others. Run it, and look once more, after the last edit.
+- A shadow map counts its texels from somewhere. While the sun moves that place has to be near the truck (`nail` in `shade()`), or every edge trembles.
 - The ground gets wetter through the day (`wet` in the table at the top of `main.js`: 0.32 at the start, 0.9 at the Dutch truck, 1 on the last climb). A check at the default passed while the rescue had become impossible in the game.
 - Test drivers steer by the clock of the PC. With five browsers at once the game runs slower than that clock, and they leave the road. Run a failed lesson again on its own before you look for a mistake.
 - Things that come out of one random row (trees, plants) all move when the row gets one more number. Give what is new a row of its own.
