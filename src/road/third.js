@@ -4,7 +4,7 @@ import { renew } from '../soil.js';
 const FIRST = 100, MOST = 110;
 export default {
   id: 'third', name: 'Third in line', par: 40, star: 12.5, far: 70, wide: 62, again: 66, legs: [['west', 78, 222]],
-  brief: 'Black cotton soil, and the rain has been here first. Keep her rolling and the wheel nearly straight: turned right round, the front wheels dig her in, and then only the ladders help ([B]).',
+  brief: 'Black cotton soil, and the rain has been here first. Keep her rolling and the wheel nearly straight: turned right round, the front wheels dig her in. If she sticks, [B] lays the ladders.',
   tank: 'Black cotton soil, and the rain has been here first. Your belts carry you over most of it. Keep her rolling.',
   hint: 'If she sticks: [B] lays the ladders under her wheels, [Q] takes a cable to a tree.',
   first: FIRST, most: MOST,      // trials.js puts so much into the ground at the gate, and holds it there
