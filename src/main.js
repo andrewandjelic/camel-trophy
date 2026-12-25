@@ -139,7 +139,7 @@ function weather(dt, now) {
 }
 const shine = (D) => D.A + 0.05 * D.I;
 function capture() {                                                          // what the paint, glass and puddles reflect: the forest round the truck, as it is here
-  envS = pos.s; S.envL = shine(S.day); const a = world.at(pos.s + 4, 0), hide = [model.root, nedModel.root, fx.puff.mesh, fx.clod.mesh, fx.rain, ...(dust ? [dust.mesh] : []), ...convoy.map((c) => c.root)], was = hide.map((o) => o.visible); hide.forEach((o) => { o.visible = false; });
+  envS = pos.s; S.envL = shine(S.day); const a = world.at(pos.s + 4, 0), hide = [model.root, nedModel.root, fx.puff.mesh, fx.clod.mesh, fx.rain, ...(dust ? [dust.mesh, dust.bits.mesh] : []), ...convoy.map((c) => c.root)], was = hide.map((o) => o.visible); hide.forEach((o) => { o.visible = false; });
   const y = world.height(a.x, a.z) + 1.7; const eye = V(a.x, y, a.z); ground.update(pos.s, 0, eye, 160); jungle.around(eye, pos.s, 160); const e = pmrem.fromScene(scene, 0.02, 0.3, 3000, { size: 128, position: eye }); hide.forEach((o, i) => { o.visible = was[i]; });
   for (const m of [...shiny, ...(PLAIN ? [] : [ground.mat, ground.river.material])]) { m.envMap = e.texture; m.envMapIntensity = 0.9; m.needsUpdate = !envRT; } envRT?.dispose(); envRT = e;
 }
