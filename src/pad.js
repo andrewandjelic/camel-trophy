@@ -3,7 +3,7 @@
 const DRIVE = { 0: 'Space', 1: 'KeyQ', 2: 'KeyB', 3: 'KeyE', 4: 'KeyG', 5: 'KeyT', 8: 'KeyR', 9: 'KeyP', 10: 'KeyH', 11: 'KeyC', 12: 'KeyL', 13: 'KeyK', 14: 'Minus', 15: 'Equal' };
 const FOOT = { 0: 'KeyE', 1: 'KeyQ', 2: 'KeyB', 3: 'KeyE', 4: 'KeyG', 5: 'KeyT', 7: 'ShiftLeft', 8: 'KeyR', 9: 'KeyP', 10: 'ShiftLeft', 13: 'KeyF' };
 // what the screen calls a key while a pad is in use: at the wheel and, where that differs, on foot. '': the pad has nothing for it
-const AT_WHEEL = { W: 'R2', S: 'L2', A: 'L stick', D: '', Space: 'A', Q: 'B', B: 'X', E: 'Y', F: 'R1', T: 'R1', G: 'L1', R: 'View', P: 'Menu', H: 'L3', C: 'R3', L: '▲', K: '▼', J: 'L1', V: '', '+': '▶', '−': '◀', Shift: '', ',': '', '.': '', X: '', N: '', Tab: '' };
+const AT_WHEEL = { W: 'R2', S: 'L2', A: 'L stick', D: '', Space: 'A', Q: 'B', B: 'X', E: 'Y', F: 'R1', T: 'R1', G: 'L1', R: 'View', P: 'Menu', H: 'L3', C: 'R3', L: '▲', K: '▼', J: 'L1', U: 'R1', V: '', '+': '▶', '−': '◀', Shift: '', ',': '', '.': '', X: '', N: '', Tab: '' };
 const ON_FOOT = { W: 'L stick', A: '', S: '', E: 'A', F: '▼', Shift: 'R2' };
 export const padName = (k, foot) => (foot && k in ON_FOOT ? ON_FOOT[k] : AT_WHEEL[k] ?? k);
 
