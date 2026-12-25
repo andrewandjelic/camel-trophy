@@ -707,7 +707,7 @@ The owner found the last lap useless with the banner straight ahead, and the lak
 
 | File | What it is |
 |---|---|
-| `road/shore.js` | The bay as data and arithmetic, no three.js: `COAST`, `LAGOON`, `OUTLET`, `WAY` (the last lap, end of `LINE` in `plan.js`), `ROCKS`, `VILLAGE` (**room for the huts: s 1588 to 1628, d 48 to 72, left empty**), the land (`up`), what lies on the way (`lay`, `lean`, `TRUNKS`, `DEEP`), what grows (`planted`), boats, nets, leaning palms, stones and reeds as lists, what a truck runs into (`solids`), how long the waves need to every place (`waves`) |
+| `road/shore.js` | The bay as data and arithmetic, no three.js: `COAST`, `LAGOON`, `OUTLET`, `WAY` (the last lap, end of `LINE` in `plan.js`), `ROCKS`, `VILLAGE` (s 1570 to 1648, d 45 to 84, kept free for the fishing village of `plots.js`), the land (`up`), what lies on the way (`lay`, `lean`, `TRUNKS`, `DEEP`), what grows (`planted`), boats, nets, leaning palms, stones and reeds as lists, what a truck runs into (`solids`), how long the waves need to every place (`waves`) |
 | `road/water.js` | The lake: one mesh of squares, fine at the water's edge, the mountains of the far shore in the same mesh, one draw call. The shaders of the waves, of what the ground makes of the shore (`SHORE`, a piece for `plain.js`), the wake behind her, the lamps on the water, and `wash()`: the waves smooth tracks |
 | `road/strand.js` | Boats, nets, palms that lean or have fallen (one mesh, a fine and a coarse version), reeds and stones (instances, two shapes each). `much` (0.25 to 1) thins reeds and small stones |
 | `voices/surf.js` | The surf, in step with the waves one sees, and its roar from afar |
@@ -725,7 +725,7 @@ How it works:
 
 Measured on this PC while seven other builders used it, so only the differences count: the lake costs 22,000 triangles in one call, what stands on the shore 11,000 to 28,000 in four (one more for shadows). On the small Intel chip (`WEAK=1`) lake and shore together take 1 to 3 ms of 40 to 46. The longer land and the lake take 30 MB more memory (413 MB of arrays instead of 383) and about 15 MB more on the graphics card; loading takes about one second longer here, half of it for the land and half for water and shore. The land now has 8,751 rows: a graphics chip that takes no texture larger than 8,192 (some phones) cannot show it.
 
-Known: the two trucks that wait by the banner make the dearest picture of the bay (1.4 million triangles, 428 calls); the wave that comes in is drawn, she does not feel it; the surf was measured and never heard by anybody; people and huts are missing.
+Known: the wave that comes in is drawn, she does not feel it; the surf was measured and never heard by anybody.
 
 ## 4. What the owner wants
 
