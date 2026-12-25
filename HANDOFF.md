@@ -269,6 +269,17 @@ They played and read everything before build .8. What was wrong is fixed; this i
 - **Only the truck one drives has this.** The others keep a painted film. The tank has no windscreen. It does not rain into the cab any more (`cab` in `fx.update`).
 - **Sound:** `voices/wiper.js`, made by ear memory, not measured. The idea of water on the glass came from RallyBench; the method and the code are our own.
 
+### 3.3l More detail on the trucks
+
+The owner: "look back at the reference images of the vehicles ... some more detail would be good on these trucks". Three builders worked through the photographs of 1993, a critic compared each result with them again. Roughly 18,000 triangles and two draw calls more for each truck; what nobody sees from afar is in `near` and left out past forty metres.
+
+- **Defenders** (`body.js`): snorkel with its ribbed hose, hinges, locks and rubbers of the doors, wire guards on the rear lamps, bolts, clamps and struts at the front, mud flaps with a rim and a steel strip, stickers on the glass that go with it when a pane falls out (`peel()`), number plate in a frame.
+- **Discovery** (`disco.js`): the painted band with DISCOVERY above the windscreen, a low wide snorkel cap, names and flags in the size of the photographs, tailgate with its hinges, step and spare wheel as there, black bumpers underneath as well.
+- **The co-driver's door** (`hinge()` in `crew.js`) no longer takes the windscreen post, the hoop and the lamp along.
+- **Mud** reaches the rear wall of the 90, the rear pillars of the Discovery and the gutter of the Defenders. The box in which no mud gets in (`cab` in `materials()`) used to reach their outer skin, so that stayed clean with a hard edge.
+- **Pictures** (plates, badges, flags) are drawn four steps of the depth buffer nearer, or they flicker from forty metres on.
+- What is ASSUMED, because no photograph shows it, says so in the code.
+
 ### 3.4 Sound (`mud-and-water-sound`)
 
 Outside, the levels are within 3 dB of today's sounds. In the cab, mud is 6 to 10 dB quieter, so compare from outside first. Which ones are
