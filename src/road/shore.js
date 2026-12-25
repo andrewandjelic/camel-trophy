@@ -1,0 +1,76 @@
+/* The end of the road to Burundi: a bay of Lake Tanganyika as a plan. s and d as everywhere on the road, heights in metres above the lake (LAKE in plan.js).
+ * COAST is the line where water and sand meet when the lake lies still. Behind the first beach lies a lagoon full of reeds, and that is why the road has to go round by the right: along the beach, through the outlet of the lagoon, past the village, over the dune of the headland, along the open lake and round its rocks. WAY is that way, the last lap; LINE in plan.js ends with it.
+ * Pure arithmetic, no three.js, so that tools/test_road.mjs can drive on it in Node. How the water looks is in water.js, what lies and stands about in strand.js. */
+import { noise } from '../noise.js'; import { clamp, lerp, smooth, rng, DS, DD, ND, HALF } from '../world.js'; import { trace, around } from '../yard.js';
+const hump = (x, c, w) => { const t = Math.abs(x - c) / w; return t >= 1 ? 0 : (1 - t * t) * (1 - t * t); };
+/** The water's edge, from far off in the north (right) to far off in the south (left); the land lies to the left of it. */
+export const COAST = [[2600, -2300], [2050, -1500], [1760, -900], [1600, -520], [1520, -320], [1488, -210], [1478, -150], [1479, -114], [1488, -91], [1503, -79], [1521, -75], [1539, -74], [1554, -67], [1562, -52], [1564, -33], [1565, -13], [1568, 3], [1577, 16], [1591, 24], [1608, 27], [1628, 26], [1645, 28], [1656, 29], [1661, 20], [1659, 4], [1654, -12], [1650, -28], [1652, -46], [1663, -62], [1682, -71], [1703, -73], [1724, -67], [1739, -50], [1746, -28], [1748, -3], [1746, 19], [1741, 39], [1736, 57], [1732, 75],
+  [1737, 104], [1730, 152], [1704, 210], [1702, 290], [1742, 360], [1822, 420], [1818, 500], [1780, 600], [1800, 720], [1930, 830], [1944, 960], [1880, 1100], [1960, 1300], [2180, 1460], [2160, 1700], [2300, 2000], [2900, 2600]];
+/** The lagoon behind the first beach, its edge all the way round, and its outlet into the bay: [s, d] of its middle line. */
+export const LAGOON = [[1502, 5], [1508, -3], [1518, -6], [1528, -3], [1536, 6], [1540, 18], [1541, 32], [1538, 46], [1532, 62], [1526, 80], [1520, 98], [1508, 108], [1494, 100], [1486, 84], [1482, 64], [1482, 46], [1486, 28], [1493, 15]], OUTLET = [[1530, 24], [1546, 19], [1562, 14], [1580, 8]];
+/** The last lap: from the foot of the hill to the water behind the banner. The first two points belong to the red road. */
+export const WAY = [[1478, 1], [1492, -6], [1502, -20], [1508, -37], [1514, -52], [1525, -62], [1540, -60.5], [1550, -48], [1554, -30], [1556, -11], [1559, 8], [1568, 24], [1583, 33], [1602, 36], [1621, 35], [1640, 38], [1658, 47], [1675, 57], [1692, 60.5], [1708, 60], [1723, 54], [1734, 41], [1739.5, 22], [1740, -1], [1738, -22], [1731, -42], [1718, -55], [1702, -58], [1688, -51], [1675, -42], [1662, -33]];
+/** The rocks of the headland: domes of granite as on the plain, [s, d, half length, half width, height, turned by, how flat on top]. They reach into the bay, so that nobody gets round by that side. */
+export const ROCKS = [[1688, 4, 21, 14, 5.6, 0.35, 1.9], [1672, 14, 15, 10, 4.4, -0.35, 2.2], [1704, -9, 14, 10, 4.3, 0.9, 1.8], [1661, 7, 9, 9, 3.0, 0.2, 2.0], [1700, 21, 13, 9, 3.2, -0.5, 1.7], [1714, 7, 9, 7, 2.2, 0.3, 1.4], [1710, 35, 9, 6, 1.9, 0.2, 1.6], [1684, 30, 8, 6, 1.7, -0.6, 1.5], [1716, -24, 8, 6, 1.6, 0.6, 1.5]];
+export const VILLAGE = [1588, 1628, 46, 71];      // room for the huts: s from, to, d from, to
+const line = (P, closed) => trace({ p: P, closed }, 2.5), EDGE = line(COAST), POND = line(LAGOON, 1), GUT = line(OUTLET);
+/** How far a place is from a line, m; minus to the right of it. */
+const off = (T, s, d) => { const { S, D, TS, TD, n } = T; let e = 1e12, k = 0; for (let i = 0; i <= n; i++) { const x = S[i] - s, y = D[i] - d, r = x * x + y * y; if (r < e) { e = r; k = i; } } const x = s - S[k], y = d - D[k], u = x * TS[k] + y * TD[k], v = y * TS[k] - x * TD[k]; return Math.abs(u) > 1.3 && (k === 0 || k === n) && !T.closed ? Math.sqrt(e) * (v < 0 ? -1 : 1) : Math.abs(v) < 6 ? v : Math.sqrt(e) * (v < 0 ? -1 : 1); };
+// both distances are worked out once for squares of two metres and read from there: three hundred thousand places ask for them
+const CELL = 2, S0 = 1430, D0 = -170, GS = 191, GD = 171; let GRID = null;
+const grid = () => { if (GRID) return GRID; const a = new Float32Array(GS * GD), b = new Float32Array(GS * GD); for (let i = 0, k = 0; i < GS; i++) for (let j = 0; j < GD; j++, k++) { const s = S0 + i * CELL, d = D0 + j * CELL; a[k] = off(EDGE, s, d); b[k] = off(POND, s, d); } return GRID = [a, b]; };
+const read = (q, T, s, d) => { const u = (s - S0) / CELL, v = (d - D0) / CELL; if (u < 0 || v < 0 || u >= GS - 1 || v >= GD - 1) return off(T, s, d); const G = grid()[q], i = u | 0, j = v | 0, a = u - i, b = v - j, k = i * GD + j; return (G[k] * (1 - b) + G[k + 1] * b) * (1 - a) + (G[k + GD] * (1 - b) + G[k + GD + 1] * b) * a; };
+/** How far inland a place lies, m; minus: so far out in the lake. */
+export const inland = (s, d) => read(0, EDGE, s, d);
+/** How far inside the lagoon, minus outside. */
+export const pond = (s, d) => read(1, POND, s, d);
+
+/** How high a dome of rock stands there, less than nothing beside it. */
+const dome = ([s0, d0, a, b, H, t, p], s, d) => { const x = s - s0, y = d - d0, c = Math.cos(t), n = Math.sin(t), r = ((x * c + y * n) / a) ** 2 + ((y * c - x * n) / b) ** 2; return r >= 1.3 ? -9 : H * (1 - r ** p); };
+export function stone(s, d) { if (s < 1645 || s > 1732 || d < -34 || d > 44) return -9; let y = -9; for (const D of ROCKS) { const e = dome(D, s, d); if (e > y) y = e; } return y < -3 ? y : y + 0.35 * noise(s / 6.1, d / 6.1) + 0.16 * noise(s / 2.3, d / 2.3); }
+/** The dune on the neck of the headland, m from the edge of the open lake: how much higher the land is there. Its face towards the lake is steep. */
+const DUNE = 26, dune = (q) => (q < DUNE ? smooth(DUNE - 5.2, DUNE - 0.4, q) : 1 - smooth(DUNE + 1.5, DUNE + 24, q));
+/** The land without its ways, m above the lake. Good for any place, also far outside the grid. */
+export function up(s, d) {
+  let q = inland(s, d); const near = 1 - smooth(16, 30, Math.abs(q)); if (near > 0) q += near * (1.1 * noise(s / 9.5, d / 9.5) + 0.4 * noise(s / 3.3, d / 3.3));      // no shore runs as straight as it is drawn
+  const x = -q; let y = q >= 0 ? 1.5 * (1 - Math.exp(-((q / 13) ** 1.2))) : -(x < 70 ? 0.07 * x + 0.0016 * x * x : 12.7 + 0.2 * (x - 70)); if (q > 14) y += smooth(14, 50, q) * (0.30 * noise(s / 31, d / 31 + 7) + 0.14 * noise(s / 9, d / 9));
+  if (s > 1684 && d > 8 && d < 190) y += 1.15 * dune(q) * smooth(1684, 1696, s) * smooth(18, 40, d) * (1 - smooth(120, 190, d)) * (1 + 0.22 * noise(d / 11, 3));
+  if (d > 84 && q > 10) y += smooth(84, 240, d) * smooth(10, 190, q) * (17 + 13 * noise(s / 150, d / 150 + 5) + 4 * noise(s / 41, d / 41)) * lerp(1, 3.4, smooth(230, 700, d));      // in the south the hills come down to the lake, one cape behind the other
+  if (s > 1470 && s < 1590 && d > -24 && d < 136) {
+    const g = pond(s, d) + 0.7 * noise(s / 5.3, d / 5.3 + 9), l = g > 0 ? -Math.min(1.5, 0.10 * g + 0.012 * g * g) : -0.115 * g; if (l < y + 0.3) { const k = Math.max(0, 0.3 - Math.abs(y - l)) / 0.3; y = Math.min(y, l) - 0.05 * k * k; }
+    if (s > 1526) { const c = Math.abs(off(GUT, s, d)), a = -0.38 - 0.45 * smooth(4.5, 10, Math.abs((s - 1562) * 0.95 - (d - 14) * 0.31)) + 2.3 * smooth(2.4, 17, c); if (c < 17) { const k = Math.max(0, 0.3 - Math.abs(y - a)) / 0.3; y = Math.min(y, a) - 0.05 * k * k; } }
+  }
+  const r = stone(s, d); return r > y ? r : y;
+}
+
+// ---------- what is laid on the way ----------
+/** Palm trunks that lie across the first beach, half blown over with sand: [s and d of the place on the way, turned by so many degrees, how far it reaches to the left and to the right, r, how far it stands out of the sand]. */
+export const TRUNKS = [[1553.1, -36, 7, 6.2, 4.6, 0.17, 0.15], [1553.6, -33.6, -4, 5.0, 5.4, 0.15, 0.13], [1556.6, -8.5, -9, 6.6, 4.4, 0.19, 0.17]];
+/** Deep dry sand on the neck of the headland, up to the top of the dune: from here to there on the way, and how deep. */
+export const DEEP = [[1668, 53], [1697, 60.6], 0.12];
+/** Backs of bare rock that the way runs over at the point of the headland: [s, d, half length, half width, height, turned by]. */
+export const BACKS = [[1733.5, -36, 8, 5.4, 0.20, 0.5], [1725, -49.5, 8, 6.2, 0.18, -0.7], [1709, -58, 8, 4.6, 0.20, 0.1]];
+/** The metre of a way that is nearest to a place. */
+export const metre = (L, [s, d], from = 0) => { let e = 1e9, k = 0; for (let i = Math.round(from / L.step); i <= L.n; i++) { const r = (L.S[i] - s) ** 2 + (L.D[i] - d) ** 2; if (r < e) { e = r; k = i; } } return k * L.step; };
+/** The heights of the last lap, from metre u0 of the way on: those of the land along it, evened out over a few metres. Y so far holds those of the hill. at(s, d): how high the land is. */
+export function level(L, Y, u0, at) { const k0 = Math.round(u0 / L.step), w = Math.round(1.8 / L.step), G = Float32Array.from({ length: L.n + 1 }, (_, k) => (k < k0 - 2 * w ? 0 : at(L.S[k], L.D[k]))); for (let k = k0; k <= L.n; k++) { let z = 0, c = 0; for (let j = -w; j <= w; j++) { const e = 1 - Math.abs(j) / (w + 1); z += e * G[clamp(k + j, k0 - w, L.n)]; c += e; } Y[k] = lerp(Y[k], z / c, smooth(0, 16, (k - k0) * L.step)); } }
+/** What the ground is made of from s 1452 on, square by square: sand, grass, rock, how deep and how soft; then what lies on the way. L: the way, u0: the metre where the last lap begins, LAKE: how high the lake stands. */
+export function lay(W, L, u0, LAKE) {
+  const { h, soft, sand, grass, rock, road, line, black } = W, I0 = Math.round(1452 / DS), n = W.ns, F = { ns: n - I0, nd: ND, ds: DS, dd: DD, d0: -HALF }, K0 = I0 * ND, C = 4, cn = Math.floor((n - 1 - I0) / C) + 2, cd = Math.floor((ND - 1) / C) + 2, A = new Float32Array(cn * cd), B = new Float32Array(cn * cd), P = new Float32Array(cn * cd);      // A: dunes, B: grass, P: the mud of the lagoon, on every fourth square
+  for (let i = 0, k = 0; i < cn; i++) for (let j = 0; j < cd; j++, k++) { const s = (I0 + i * C) * DS, d = j * C * DD - HALF, q = inland(s, d), g = pond(s, d); A[k] = smooth(1652, 1664, s + 4 * noise(s / 7, d / 7)) * smooth(26, 38, d + 5 * noise(s / 9, d / 9 + 4)); P[k] = s < 1548 ? smooth(-7, -2.5, g + 1.6 * noise(s / 3.7, d / 3.7)) : 0; B[k] = clamp(0.55 + 0.6 * noise(s / 3.3, d / 3.3) + 0.35 * noise(s / 11, d / 11 + 40), 0, 1) * lerp(0.9, 0.35, A[k]) * smooth(11, 19, q + 3.5 * noise(s / 4.7, d / 4.7 + 2)) * smooth(1452, 1470, s) + 0.5 * smooth(-16, -6, g) * smooth(-1.5, -4, g); }
+  for (let i = 0; i < n - I0; i++) { const s = (I0 + i) * DS, a = i / C | 0, x = i / C - a; for (let j = 0; j < ND; j++) {
+    const b = j / C | 0, z = j / C - b, q = a * cd + b, w0 = (1 - x) * (1 - z), w1 = (1 - x) * z, w2 = x * (1 - z), w3 = x * z, mix = (T) => T[q] * w0 + T[q + 1] * w1 + T[q + cd] * w2 + T[q + cd + 1] * w3, k = K0 + i * ND + j, d = j * DD - HALF, y = h[k] - LAKE, near = smooth(1452, 1466, s), dune = mix(A), mud = mix(P), n1 = y > -0.5 && y < 2.2 ? noise(s / 1.9, d / 1.9) : 0, on = Math.max(dune, 1 - smooth(0.98, 1.34, y + 0.26 * n1)) * (1 - mud) * near, dry = smooth(0.26, 0.85, y + 0.12 * n1);
+    sand[k] = 255 * on; black[k] = 0; grass[k] = Math.min(255, lerp(grass[k], 255 * mix(B) * (1 - 0.92 * on * (1 - dune)), near)); soft[k] = lerp(soft[k], mud > 0.4 ? 0.05 + 0.28 * smooth(0.9, -0.1, y) : on * lerp(0.016, 0.115 + 0.02 * n1, dry) + dune * dry * 0.06 + (1 - on) * 0.012, near); if (dry > 0 && on > 0.3) h[k] += on * dry * near * (0.026 * n1 + 0.016 * noise(s / 0.7, d / 0.7));
+  } }
+  // the rock: where a dome stands out of the ground it is bare. Then the way itself
+  const bare = (s, d, y) => smooth(-0.10, 0.10, stone(s, d) - y - 0.05); for (let i = Math.round(1645 / DS) - I0; i < Math.round(1732 / DS) - I0; i++) for (let j = Math.round((HALF - 34) / DD); j < Math.round((HALF + 44) / DD); j++) { const k = K0 + i * ND + j, r = stone((I0 + i) * DS, j * DD - HALF); if (r < h[k] - LAKE - 0.4) continue; const t = smooth(-0.35, 0.02, r - h[k] + LAKE); rock[k] = 255 * t; sand[k] *= 1 - t; grass[k] *= 1 - t; soft[k] *= 1 - t; } void bare;
+  const T = { ...L, S: L.S.map((v) => v - 1452) }, [a0, a1, deep] = DEEP, m0 = metre(L, a0, u0), m1 = metre(L, a1, u0); around(T, 5.6, F, (k, u, v, end) => { if (u < u0 + 2 || end) return; const s = 1452 + Math.floor(k / ND) * DS, d = (k % ND) * DD - HALF; k += K0;
+    const e = Math.abs(v) + 0.45 * noise(s / 1.9, d / 1.9), on = 1 - smooth(2.2, 3.2, e), run = smooth(m0 - 3, m0 + 2, u) * (1 - smooth(m1 - 1, m1 + 2, u)), wob = 0.22 * noise(u / 17, 1), r = hump(v - wob, 0.76, 0.42) + hump(v - wob, -0.76, 0.42), y = h[k] - LAKE, ford = smooth(0.05, -0.12, y); if (on <= 0 && run <= 0) return; if (rock[k] > 128) return;
+    if (run > 0) { const w = run * (1 - smooth(4.2, 5.4, e)); sand[k] = Math.max(sand[k], 255 * w); soft[k] = lerp(soft[k], deep + 0.05 * noise(s / 2.7, d / 2.7), w); grass[k] *= 1 - w; h[k] += w * (0.05 * noise(s / 1.4, d / 1.4) + 0.035 * noise(s / 3.1, d / 3.1)); line[k] = Math.max(line[k], 200 * w * on * clamp(r, 0, 1)); }
+    const p = on * (1 - run); if (p > 0) { soft[k] = lerp(soft[k], 0.022, p); road[k] = 255 * p * (1 - ford); line[k] = 255 * p * (1 - ford) * clamp(1.2 * r + 0.18 + 0.3 * noise(s / 2.3, d / 2.3), 0, 1); grass[k] *= 1 - p; h[k] -= p * (1 - ford) * 0.028 * (r * (1 + 0.5 * noise(u / 9, 4)) - 0.35 * hump(v - wob, 0, 0.36)); } });
+  for (const [s0, d0, a, b, up, t] of BACKS) { const c = Math.cos(t), z = Math.sin(t), y0 = W.gridH(s0, d0); for (let i = Math.round((s0 - a - 1) / DS); i <= (s0 + a + 1) / DS; i++) for (let j = Math.round((d0 - a - 1 + HALF) / DD); j <= (d0 + a + 1 + HALF) / DD; j++) { const s = i * DS, d = j * DD - HALF, x = s - s0, y = d - d0, r = ((x * c + y * z) / a) ** 2 + ((y * c - x * z) / b) ** 2 + 0.16 * noise(s / 1.6, d / 1.6), k = i * ND + j; if (r >= 1.1) continue; const e = lerp(h[k], y0, 0.6) + up * (1 - r) - 0.03 + 0.02 * noise(s / 0.8, d / 0.8), f = smooth(-0.05, 0.04, e - h[k]); h[k] = Math.max(h[k], e); rock[k] = Math.max(rock[k], 255 * f); sand[k] *= 1 - f; soft[k] *= 1 - f; grass[k] *= 1 - f; road[k] *= 1 - 0.6 * f; } }
+  for (const [s, d, turn, left, right, r, up] of TRUNKS) {      // the sand has drifted against them on both sides
+    const i = Math.round(metre(L, [s, d], u0) / L.step), a = Math.atan2(L.TD[i], L.TS[i]) + Math.PI / 2 + turn / 57.3, c = Math.cos(a), z = Math.sin(a), y0 = W.gridH(s, d), end = (e) => [s + c * e, d + z * e], tilt = clamp((W.gridH(...end(left)) - W.gridH(...end(-right))) / (left + right), -0.09, 0.09), at = (e) => { const [x, y] = end(e); return [x, y0 + up - r + tilt * e, -y]; }, p = at(-right), q = at(left);
+    for (let i = Math.round((s - 9) / DS); i <= (s + 9) / DS; i++) for (let j = Math.round((d - 9 + HALF) / DD); j <= (d + 9 + HALF) / DD; j++) { const x = i * DS - s, y = j * DD - HALF - d, e = x * c + y * z, f = Math.abs(y * c - x * z), k = i * ND + j, w = smooth(-right - 0.6, -right + 1, e) * (1 - smooth(left - 1, left + 0.6, e)); if (f > 2.4 || w <= 0) continue; const top = y0 + tilt * e + 0.62 * up * (1 - smooth(0.1, 2.3, f)) + 0.03 * noise(i / 5, j / 5); if (top > h[k]) h[k] = lerp(h[k], top, w); road[k] *= 1 - 0.5 * w; } W.addLog(p, q, r);
+  }
+}
