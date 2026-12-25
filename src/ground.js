@@ -34,7 +34,9 @@ K.lights_fragment_begin = K.lights_fragment_begin.replace('#if ( NUM_SUN_LIGHTS 
 // on the ground (Castano's nine samples), and shadows fade out before the border of the map instead of ending there.
 K.shadowmap_pars_fragment = K.shadowmap_pars_fragment.replace(/float phi = interleavedGradientNoise[\s\S]*?\) \* 0\.2;/, `vec2 st = shadowCoord.xy*shadowMapSize + .5, fr = fract(st), at = (floor(st) - .5)*texelSize;
   vec3 wx = vec3(4.-3.*fr.x, 7., 1.+3.*fr.x), wy = vec3(4.-3.*fr.y, 7., 1.+3.*fr.y), ox = vec3((3.-2.*fr.x)/wx.x-2., (3.+fr.x)/7., fr.x/wx.z+2.)*texelSize.x, oy = vec3((3.-2.*fr.y)/wy.x-2., (3.+fr.y)/7., fr.y/wy.z+2.)*texelSize.y;
-  shadow = 0.; for (int j = 0; j < 3; j++) for (int i = 0; i < 3; i++) shadow += wx[i]*wy[j]*texture(shadowMap, vec3(at + vec2(ox[i], oy[j]), shadowCoord.z));
+  #define SEEN(i, j) textureLod(shadowMap, vec3(at + vec2(ox[i], oy[j]), shadowCoord.z), 0.)
+  float a = SEEN(0,0), b = SEEN(2,0), c = SEEN(0,2), d = SEEN(2,2), q = a+b+c+d;      // where the four corners agree there is no edge near, and the other five need not be asked
+  if (q < .001) shadow = 0.; else if (q > 3.999) shadow = 144.; else shadow = wx.x*(wy.x*a + wy.y*SEEN(0,1) + wy.z*c) + wx.y*(wy.x*SEEN(1,0) + wy.y*SEEN(1,1) + wy.z*SEEN(1,2)) + wx.z*(wy.x*b + wy.y*SEEN(2,1) + wy.z*d);
   vec2 e = abs(shadowCoord.xy - .5); shadow = mix(shadow/144., 1., smoothstep(.41, .49, max(e.x, e.y)));`);
 
 /** Two sorts of wet clay, made here because no photo in assets/ shows it: torn up by wheels, and smeared flat by them. 2.4 m square, seamless. out gets, for each point: slope along x and y, height, tone (dark in the cracks, pale on the backs). */

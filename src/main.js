@@ -57,14 +57,19 @@ postman(renderer); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.
 THREE.ShaderChunk.opaque_fragment = 'outgoingLight = min(outgoingLight, vec3(8.));\n' + THREE.ShaderChunk.opaque_fragment;      // a headlight mirrored in water is thousands of times white, and the glow pass would smear it into boxes
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(50, 1, 0.08, 6000); scene.fog = new THREE.FogExp2('#888', 0.01);
 const rt = new THREE.WebGLRenderTarget(8, 8, { format: THREE.RGBFormat, type: THREE.UnsignedInt101111Type, samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });      // 4 bytes a pixel, half of what half-floats take
-const finish = new FullScreenQuad(new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: rt.texture }, px: { value: new THREE.Vector2() }, T: { value: 0 }, drop: { value: 0 }, punch: { value: 0.34 }, rich: { value: 1.15 }, crisp: { value: 0.14 } },
+/** What spills over in the lens, and how bright it is round about: all of it far softer than an eighth of the picture's width can show, so it is worked out at that size, once, and read back with a single look for each pixel of the picture itself. */
+const spill = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, depthBuffer: false }), spread = new FullScreenQuad(new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: rt.texture }, px: { value: new THREE.Vector2() } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
-  fragmentShader: `uniform sampler2D t; uniform vec2 px; uniform float T, drop, punch, rich, crisp; varying vec2 vUv;
-    float h(vec2 p){ return fract(sin(dot(p, vec2(12.99,78.23)))*43758.5); }
+  fragmentShader: `uniform sampler2D t; uniform vec2 px; varying vec2 vUv;
     vec3 soft(float l, float r){ vec2 o = px*exp2(l)*r; return .25*(textureLod(t,vUv+o,l).rgb+textureLod(t,vUv-o,l).rgb+textureLod(t,vUv+vec2(o.x,-o.y),l).rgb+textureLod(t,vUv+vec2(-o.x,o.y),l).rgb); }
+    void main(){ gl_FragColor = vec4(min(soft(3.,.5),vec3(6.))*.40+min(soft(4.5,.6),vec3(6.))*.34+min(soft(6.,.6),vec3(6.))*.26, dot(soft(5.5,.6), vec3(.2126,.7152,.0722))); }` }));
+const finish = new FullScreenQuad(new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: rt.texture }, s: { value: spill.texture }, px: { value: new THREE.Vector2() }, T: { value: 0 }, drop: { value: 0 }, punch: { value: 0.34 }, rich: { value: 1.15 }, crisp: { value: 0.14 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+  fragmentShader: `uniform sampler2D t, s; uniform vec2 px; uniform float T, drop, punch, rich, crisp; varying vec2 vUv;
+    float h(vec2 p){ return fract(sin(dot(p, vec2(12.99,78.23)))*43758.5); }
     void main(){ vec3 c = textureLod(t, vUv, 0.).rgb, n = .25*(textureLod(t,vUv+vec2(px.x,0.),0.).rgb+textureLod(t,vUv-vec2(px.x,0.),0.).rgb+textureLod(t,vUv+vec2(0.,px.y),0.).rgb+textureLod(t,vUv-vec2(0.,px.y),0.).rgb);
       c = clamp(c+(c-n)*.22, min(c,n)*.6, max(c,n)*1.35);                                   // a little edge back after the soft resolve
-      vec3 g = min(soft(3.,.5),vec3(6.))*.40+min(soft(4.5,.6),vec3(6.))*.34+min(soft(6.,.6),vec3(6.))*.26; { const vec3 w = vec3(.2126,.7152,.0722); float a = dot(c, w), b = dot(soft(5.5,.6), w); c *= pow(clamp((a+.015)/(b+.015), .25, 4.), crisp); } c = mix(c, g, .085);     // crisp: what is darker than its surroundings gets a little darker, what is brighter a little brighter; light spilling in the lens
+      vec4 g = textureLod(s, vUv, 0.); c *= pow(clamp((dot(c, vec3(.2126,.7152,.0722))+.015)/(g.a+.015), .25, 4.), crisp); c = mix(c, g.rgb, .085);     // crisp: what is darker than its surroundings gets a little darker, what is brighter a little brighter; light spilling in the lens
       gl_FragColor = vec4(c, 1.);
       #include <tonemapping_fragment>
       vec3 k = gl_FragColor.rgb; float l = dot(k, vec3(.2126,.7152,.0722));
@@ -76,7 +81,7 @@ const finish = new FullScreenQuad(new THREE.ShaderMaterial({ depthTest: false, d
 let scale = 1; const frames = { sum: 0, n: 0, hold: 0, from: 0, cap: 0 };
 function resize() {
   const w = innerWidth, h = innerHeight, r = Math.min(devicePixelRatio, 1200 / h) * scale; renderer.setPixelRatio(r); renderer.setSize(w, h, false);
-  const { width, height } = renderer.domElement; rt.setSize(width, height); finish.material.uniforms.px.value.set(1 / width, 1 / height); cam.aspect = w / h; cam.updateProjectionMatrix();
+  const { width, height } = renderer.domElement; rt.setSize(width, height); spill.setSize(Math.ceil(width / 8), Math.ceil(height / 8)); for (const q of [spread, finish]) q.material.uniforms.px.value.set(1 / width, 1 / height); cam.aspect = w / h; cam.updateProjectionMatrix();
 }
 addEventListener('resize', () => { S.still = 0; resize(); });
 function adapt(dt) {                                                          // drop resolution before dropping frames
@@ -636,7 +641,7 @@ function frame(dt) {
   for (const c of convoy) c.root.visible = PLAIN ? c.root.position.distanceTo(cam.position) < sees : Math.abs(c.s - cs) < sees; nedModel.root.visible = nedModel.root.position.distanceTo(cam.position) < sees; const zoom = Math.tan(cam.fov * RAD / 2) / 0.466; for (const c of [model, ...convoy, nedModel]) { const d = c.root.position.distanceTo(cam.position) * zoom; if (!c.lean) c.near.visible = d < 40; else if (c.root.visible) c.lean.update(d); }      // forty metres off, a shock absorber is one pixel wide
   if (play && S.mode !== 'menu') { if (PLAIN) fx.clod.mesh.material.uniforms.mud.value.set(...lump(T.wheel[2].g, world.soaked)); fx.truck(T, dt, world.wet); dust?.truck(T, dt, 1 - smooth(0, 0.3, S.damp || 0), S.day.rain); cables(); if (world.items.length) fx.ladders(); } if (play && (S.mode !== 'menu' || T.track || crew.seat < 1)) { crew.draw(); if (S.mode === 'menu') buddy?.draw(); } const cabin = S.cam === 2 && !S.orbit && ['drive', 'cut'].includes(S.mode === 'pause' ? S.back : S.mode) && !T.track; fx.update(play ? dt : 0, cam, world.wet, S.day.rain, scene.fog, cabin && model); pane.update(play && S.mode !== 'menu' ? dt : 0, T, { rain: S.day.rain, cab: cabin, cam, sky: ground.sky.material.uniforms.k.value });
   if (column && play) for (const q of column.moving) if (Math.hypot(q.t.p[0] - cam.position.x, q.t.p[2] - cam.position.z) < 300) dust.truck(q.t, dt, 1 - smooth(0, 0.3, S.damp || 0), S.day.rain);
-  dust?.update(play ? dt : 0, sun, S.cam === 0 && !S.orbit && S.mode === 'drive' ? 1 : 0, S.day.gust); hud(real); race?.draw(real); listen(real); finish.material.uniforms.T.value = (finish.material.uniforms.T.value + dt) % 7; renderer.setRenderTarget(rt); renderer.render(scene, cam); S.tris = renderer.info.render.triangles; S.calls = renderer.info.render.calls; if (cabin || S.cam === 1) pane.look(rt); renderer.setRenderTarget(null); finish.render(renderer); album?.after(renderer.domElement);
+  dust?.update(play ? dt : 0, sun, S.cam === 0 && !S.orbit && S.mode === 'drive' ? 1 : 0, S.day.gust); hud(real); race?.draw(real); listen(real); finish.material.uniforms.T.value = (finish.material.uniforms.T.value + dt) % 7; renderer.setRenderTarget(rt); renderer.render(scene, cam); S.tris = renderer.info.render.triangles; S.calls = renderer.info.render.calls; if (cabin || S.cam === 1) pane.look(rt); renderer.setRenderTarget(spill); spread.render(renderer); renderer.setRenderTarget(null); finish.render(renderer); album?.after(renderer.domElement);
 }
 const camP = {};
 /** Your co-driver, if out there on foot: for the convoy, the animals and yourself, to go round. */

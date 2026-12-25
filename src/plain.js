@@ -2,8 +2,8 @@
  * It takes the place of Ground (ground.js) and answers to the same names, but shares no code with it except the sky: dry earth needs no mirrors and no mud, and the forest needs no horizon. */
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
-import { ND, DS, DD, HALF, clamp, smooth, noise } from './world.js'; import { sendRows } from './send.js'; import { country, hills, korongo, rim, SIZE, PART } from './savannah.js'; import { LAKE, clay, turf } from './road/plan.js'; import { Water } from './road/water.js'; import { Heaven } from './clouds.js'; import { weather, ROCK, STONE } from './granite.js'; import { lumber } from './logs.js';
-const LAST = 5, MOST = 2400, LOD = [5, 9.5, 17.5, 33, 85, 190, 1e9], TOP = LOD.length - 1, ROOT = 16 * 2 ** (TOP - 2), MID = (ND - 1) / 2;      // a ladder of squares as in ground.js, two steps longer: 5, 10, 20, 40, 80, 160, 320 cm, up to these distances
+import { ND, DS, DD, HALF, clamp, smooth, noise, rng } from './world.js'; import { sendRows } from './send.js'; import { country, hills, korongo, rim, SIZE, PART } from './savannah.js'; import { LAKE, clay, turf } from './road/plan.js'; import { Water } from './road/water.js'; import { Heaven } from './clouds.js'; import { weather, ROCK, STONE } from './granite.js'; import { lumber } from './logs.js';
+const LAST = 5, MOST = 2400, TOP = 6, ROOT = 16 * 2 ** (TOP - 2), MID = (ND - 1) / 2;      // a ladder of squares as in ground.js, two steps longer: 5, 10, 20, 40, 80, 160, 320 cm, up to the distances in GRAIN
 const Q = {}, VIEW = new THREE.Frustum(), MAT = new THREE.Matrix4(), BALL = new THREE.Sphere(), TILE = 2.4;
 
 // ---------- six kinds of ground, seen from close by, baked once by the graphics card ----------
@@ -40,15 +40,18 @@ function bake(renderer, size) {
 // ---------- the ground ----------
 // sRGB, read off photographs of that country in open light; which one is worth what is told where it is used
 const col = (h) => { const c = new THREE.Color(h); return `vec3(${c.r.toFixed(4)},${c.g.toFixed(4)},${c.b.toFixed(4)})`; };
+/** Up to how many metres each size of square reaches, for three speeds of graphics chip (main.js sets which). As coarse as can be without a gap: up to its limit plus the diagonal of a square of the next size, that one must not begin to melt into the one after it, which it does at 0.8 of its own limit. The numbers of the ground are 20 cm apart, so what is finer than that only serves the bulge round a tyre; and further off, squares finer than these are less than a pixel high, and each pixel is then painted three or four times over. */
+export const GRAIN = { now: 0, ladders: [[2.4, 6, 13, 27, 56, 112, 1e9], [0, 4.4, 11, 24.5, 51.5, 106, 1e9], [0, 0, 6.5, 18.5, 44, 97, 1e9]] };
 export const GOLD = ['#a4864c', '#c7a865', '#8d6f3f'];      // dry grass: as a whole, its tips in the light, its shaded foot
 const SHARED = `
   varying vec3 vW, vWN; varying vec4 vM, vA; varying float vRoad, vLine, vFar; varying vec2 vWide;      // vM: sand, black, rock, grass. vA: shade under trucks, hollow (+) or ridge (-), a tyre's print, a tyre standing here. vWide: the slope of the ground as a whole, over 2.4 m
-  float gh(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
-  float gn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(gh(i),gh(i+vec2(1,0)),f.x),mix(gh(i+vec2(0,1)),gh(i+vec2(1,1)),f.x),f.y); }`;
+  uniform sampler2D tN; float gn(vec2 p){ vec2 i=floor(p), f=p-i; return textureLod(tN, (i+.5+f*f*(3.-2.*f))/256., 0.).r; }`;      // soft noise, one step to the metre: the four numbers round a place are blended by the graphics card itself
+/** 256 x 256 numbers between 0 and 1 by chance, for the soft noise in the shaders. */
+let speck = null; const SPECK = () => { if (speck) return speck; const R = rng(77), D = new Uint8Array(65536); for (let i = 0; i < 65536; i++) D[i] = 256 * R(); speck = new THREE.DataTexture(D, 256, 256, THREE.RedFormat); speck.wrapS = speck.wrapT = THREE.RepeatWrapping; speck.magFilter = speck.minFilter = THREE.LinearFilter; speck.needsUpdate = true; return speck; };
 export class Plain {
   constructor(world, renderer, coarse) {
     this.w = world; this.r = renderer; this.size = coarse ? 512 : 1024; this.group = new THREE.Group(); const V4 = (n, z = 0) => Array.from({ length: n }, () => new THREE.Vector4(1e6, 0, z, 1));
-    this.U = { uRain: { value: 0 }, uWet: { value: 0 }, uSoak: { value: 0 }, uT: { value: 0 }, uTruck: { value: V4(5) }, uWheel: { value: V4(4) }, uEye: { value: new THREE.Vector3() }, uFog: { value: new THREE.Color() }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uLevel: { value: world.level }, tL: { value: null }, tK: { value: null } }; this.pileAt = { x: 1e6, z: 1e6 }; this.river = { material: {} }; this.clod = { material: {} };
+    this.U = { uRain: { value: 0 }, uWet: { value: 0 }, uSoak: { value: 0 }, uT: { value: 0 }, uTruck: { value: V4(5) }, uWheel: { value: V4(4) }, uEye: { value: new THREE.Vector3() }, uFog: { value: new THREE.Color() }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uLevel: { value: world.level }, tL: { value: null }, tK: { value: null }, tN: { value: SPECK() } }; this.pileAt = { x: 1e6, z: 1e6 }; this.river = { material: {} }; this.clod = { material: {} };
   }
   async load() { this.again(); this.track(); this.country(); this.group.add(this.lumber = lumber(this.w)); this.water = new Water(this.w, this.U); this.group.add(this.water.group); this.heaven = new Heaven(this.r, this.U, this.size < 1024); this.sky = this.heaven.mesh; this.sky.renderOrder = LAST + 3; this.group.add(this.sky); }
   /** The hour's light and air, before anything is lit by them. */
@@ -97,41 +100,44 @@ export class Plain {
         uniform sampler2D tM, tO, tK;
         #endif
         vec3 gN; float gA = 1., gSun = 1., gWet = 0., gGrass = 1.;
-        vec4 L(float l, vec2 u){ return texture(tL, vec3(u, l)); } vec4 L(float l, vec2 u, float soft){ return texture(tL, vec3(u, l), soft); }${STONE}
+        vec2 gX, gY; vec4 L(float l, vec2 u){ return texture(tL, vec3(u, l)); } vec4 L(float l, vec2 u, float k){ return textureGrad(tL, vec3(u, l), gX*k, gY*k); } vec4 L(float l, vec2 u, vec2 x, vec2 y){ return textureGrad(tL, vec3(u, l), x, y); }      // gX, gY: how far the next pixel lies, in squares of TILE metres. Whatever is looked up in a branch is told so (k: how much finer than that): left to find out by itself, Direct3D works out every kind of ground for every pixel, whichever it is${STONE}
         float edge(float w, float n){ return smoothstep(.30, .70, w + (n-.5)*2.4*w*(1.-w)); }`)
         .replace('#include <map_fragment>', `
         vec4 M = vM, O = vec4(0.); float dist = length(vViewPosition), m1 = gn(vW.xz*.23), m2 = gn(vW.xz*1.3), m3 = gn(vW.xz*.047+7.); vec3 N = normalize(vWN), V = normalize(cameraPosition-vW);
         #ifdef TRACK
         M = texture(tM, vec2((-vW.z*${(1 / DD).toFixed(4)}+${MID + 0.5})/${ND}., (vW.x*${(1 / DS).toFixed(4)}+.5)/${n}.)); O = texture(tO, vec2((-vW.z*${(1 / DD).toFixed(4)}+${MID + 0.5})/${ND}., (vW.x*${(1 / DS).toFixed(4)}+.5)/${PART / DS + 1}.));      // what lies on the plain only: its last row, which is empty, goes on over the road
         #endif
-        float cut = smoothstep(.86, .62, N.y)*(1.-M.b); vec2 p = vW.xz, u = p/${TILE}, q = mix(u, vec2((vW.x+vW.z)/${TILE}, vW.y/${TILE}), step(.5, cut)), sl; float ro = 1.;
+        float cut = smoothstep(.86, .62, N.y)*(1.-M.b); vec2 p = vW.xz, u = p/${TILE}, q = mix(u, vec2((vW.x+vW.z)/${TILE}, vW.y/${TILE}), step(.5, cut)), sl = vec2(0.); float ro = 1.; gX = dFdx(u); gY = dFdy(u); vec2 qX = dFdx(q), qY = dFdy(q), upX = dFdx(vW.yy)/${TILE}, upY = dFdy(vW.yy)/${TILE};
         // The colours are measured: what photographs of that country show, turned round into what a surface must throw back under this sun to look like that (linear). Baked earth first, and straw where tufts have been: that is what one sees between them
-        vec4 zo = zone(vec2(vW.x, -vW.z)), a = L(0., q); float t = a.a*.72 + (m1-.5)*.34 + (m2-.5)*.16 + .10; vec3 c = mix(mix(vec3(.140,.074,.041), vec3(.262,.137,.073), clamp(t*2.,0.,1.)), vec3(.405,.232,.125), clamp(t*2.-1.,0.,1.)); c *= mix(vec3(.96,1.,1.05), vec3(1.05,.97,.92), m3); sl = a.xy*2.-1.;
-        float straw = smoothstep(.10, .60, M.a + (m2-.5)*.3)*(1.-cut); if (straw > .01) { vec4 b = L(5., u*1.12+.3); float k = straw*smoothstep(.28, .55, b.b + b.a*.35 + (m2-.5)*.3); c = mix(c, mix(vec3(.118,.072,.036), vec3(.330,.205,.108), b.a)*(.72+.5*b.b), k*.85); sl = mix(sl, (b.xy*2.-1.)*.8, k); }
+        // how much there is of each: road, black soil, sand, granite. From that and from the grass standing on it one knows how much of the soil shows (svHid 1: nothing), and what does not show is not worked out
+        float vL = vLine, vR = vRoad, road = smoothstep(.30, .70, vR + (m2-.5)*.45*(1.-abs(2.*vR-1.)) + (m1-.5)*.25*(1.-abs(2.*vR-1.))), blk = edge(M.g, m2*.5+m1*.5), snd = edge(M.r, m2*.6+m1*.4), rok = smoothstep(.35, .65, M.b + (m2-.5)*.25);
+        gGrass = (vM.a > 0. ? vM.a : (1.-rok)*(1.-snd)*(1.-.9*road))*(1.-cut); svStand(gGrass); vec3 c = vec3(.26,.15,.08);
+        if (svHid < .985) { vec4 zo = zone(vec2(vW.x, -vW.z)), a = L(0., q, qX, qY); float t = a.a*.72 + (m1-.5)*.34 + (m2-.5)*.16 + .10; c = mix(mix(vec3(.140,.074,.041), vec3(.262,.137,.073), clamp(t*2.,0.,1.)), vec3(.405,.232,.125), clamp(t*2.-1.,0.,1.)); c *= mix(vec3(.96,1.,1.05), vec3(1.05,.97,.92), m3); sl = a.xy*2.-1.;
+        float straw = smoothstep(.10, .60, M.a + (m2-.5)*.3)*(1.-cut); if (straw > .01) { vec4 b = L(5., u*1.12+.3, 1.12); float k = straw*smoothstep(.28, .55, b.b + b.a*.35 + (m2-.5)*.3); c = mix(c, mix(vec3(.118,.072,.036), vec3(.330,.205,.108), b.a)*(.72+.5*b.b), k*.85); sl = mix(sl, (b.xy*2.-1.)*.8, k); }
         { float herb = zo.x*(1.-.6*zo.y)*smoothstep(.12, .75, M.a + (m2-.5)*.5 + (m1-.5)*.4)*(1.-cut)*(1.-smoothstep(1440., 1470., vW.x)); c = mix(c, mix(vec3(.040,.047,.016), vec3(.120,.128,.046), a.a*.8 + (m2-.5)*.3), herb*.72); }      // where it is green, low herbs cover the ground between the tufts
         if (cut > .01) { float y = vW.y*3.1 + 1.3*gn(vec2(vW.x+vW.z,vW.y)*.4), l = gn(vec2(y, 3.5))*.6+gn(vec2(y*2.9, 9.))*.4; c = mix(c, vec3(.235,.128,.070)*mix(.62, 1.25, l)*mix(.8, 1.2, a.a), cut); }      // where it has broken off one sees its layers
         // what a fire has left: ash, black stubs, and the red earth coming through
         if (O.g > .01) { float k = smoothstep(.25,.7,O.g+(m2-.5)*.3); c = mix(c, mix(vec3(.040,.036,.036), vec3(.105,.090,.082), a.a*.7+m2*.4)*(.8+.4*m1), k*.92); }
         // the hills of the termites
-        if (O.r > .01) { float k = smoothstep(.2,.6,O.r); vec4 b = L(0., q*1.7); c = mix(c, mix(vec3(.085,.048,.026), vec3(.205,.112,.056), b.a*.8+gn(vW.xz*3.+vW.y*4.)*.35), k); gA *= 1.-.35*k*(1.-b.b); }
+        if (O.r > .01) { float k = smoothstep(.2,.6,O.r); vec4 b = L(0., q*1.7, qX*1.7, qY*1.7); c = mix(c, mix(vec3(.085,.048,.026), vec3(.205,.112,.056), b.a*.8+gn(vW.xz*3.+vW.y*4.)*.35), k); gA *= 1.-.35*k*(1.-b.b); }
         // the road: two smooth pale lines where the wheels go, stones and tufts between them, darker patches; where a tyre has just been one sees its print
-        float vL = vLine, vR = vRoad, road = smoothstep(.30, .70, vR + (m2-.5)*.45*(1.-abs(2.*vR-1.)) + (m1-.5)*.25*(1.-abs(2.*vR-1.))); if (road > .01) { vec4 b = L(1., u*.93+.17), s = L(0., u*1.21+.4); float line = clamp(vL*1.15 + (m2-.5)*.35, 0., 1.), dust = clamp(b.a*.9 + (m1-.5)*.5 + .12 - vA.y*.30, 0., 1.); vec3 crown = mix(vec3(.185,.088,.049), vec3(.345,.168,.096), s.a*1.1 + (m1-.5)*.3), way = mix(vec3(.330,.150,.084), vec3(.470,.252,.128), dust); float w = clamp(vA.z*1.4, 0., 1.); way *= 1.-.14*w; c = mix(c, mix(crown, way, smoothstep(.15,.75,line)), road); sl = mix(sl, mix(s.xy, b.xy, line)*2.-1., road*(1.-.5*w)); }
+        if (road > .01) { vec4 b = L(1., u*.93+.17, .93), s = L(0., u*1.21+.4, 1.21); float line = clamp(vL*1.15 + (m2-.5)*.35, 0., 1.), dust = clamp(b.a*.9 + (m1-.5)*.5 + .12 - vA.y*.30, 0., 1.); vec3 crown = mix(vec3(.185,.088,.049), vec3(.345,.168,.096), s.a*1.1 + (m1-.5)*.3), way = mix(vec3(.330,.150,.084), vec3(.470,.252,.128), dust); float w = clamp(vA.z*1.4, 0., 1.); way *= 1.-.14*w; c = mix(c, mix(crown, way, smoothstep(.15,.75,line)), road); sl = mix(sl, mix(s.xy, b.xy, line)*2.-1., road*(1.-.5*w)); }
         // towards the west: darker and damp where it is green, the red earth of Burundi, pale dust on the palm flat; wet and dark along the river and at the edge of the lake
         c *= mix(vec3(1.), vec3(.74,.78,.82), zo.x*(1.-zo.y)*(1.-smoothstep(1440., 1470., vW.x))); c *= mix(vec3(1.), vec3(.84,.60,.55), zo.y); c *= mix(vec3(1.), vec3(1.22,1.58,1.45), smoothstep(1440., 1470., vW.x));
         float shore = max((1.-smoothstep(.02,.40, vW.y-uLevel+(m2-.5)*.25))*step(abs(vW.x-790.), 45.), (1.-smoothstep(.0,.30, vW.y+8.9+(m1-.5)*.16))*step(1560., vW.x)); c *= 1.-.52*shore; ro = mix(ro, .6, shore*.6);
         // black cotton soil: mid-grey and cracked when it is dry. Soaked, the cracks close, it gets a dark kneaded skin, and puddles in every hollow mirror the sky. Where a tyre has been (prt) it is squeezed lumpy and shiny, and no water stands
-        float blk = edge(M.g, m2*.5+m1*.5); if (blk > .01) { vec4 b = L(2., u); float worn = road*smoothstep(.2,.8,vL); vec3 d = mix(vec3(.034,.029,.026), vec3(.158,.134,.116), clamp(b.a*1.75 + (m1-.5)*.26 + (m2-.5)*.14, 0., 1.)); d = mix(d, mix(vec3(.122,.103,.089), vec3(.200,.167,.139), b.a*.5+m2*.5), worn*.85); float pool = smoothstep(.50,.66, gn(vW.xz*.41+3.)*.55+gn(vW.xz*1.27)*.3+gn(vW.xz*4.1)*.15+.22*vA.y+.05*worn)*smoothstep(.35,.95,uSoak), prt = clamp(vA.z*1.5-.15,0.,1.)*smoothstep(.1,.6,uSoak); pool *= 1.-.85*prt; vec3 mud = mix(vec3(.047,.0415,.032)*(.62+.35*m2+.45*mix(b.a,.45,uSoak*.8)), vec3(.020,.018,.013), pool); vec2 knead = vec2(gn(vW.xz*13.), gn(vW.xz*13.+19.))-.5; mud *= 1.+prt*(.55*knead.x-.22); c = mix(c, mix(d, mud, uSoak), blk); sl = mix(sl, mix((b.xy*2.-1.)*mix(1.10*(1.-.75*worn), .12, uSoak) + uSoak*.55*(vec2(gn(vW.xz*7.3), gn(vW.xz*7.3+19.))-.5), rings(vW.xz, uT, uRain)*.10, pool) + prt*1.7*knead, blk); ro = mix(ro, mix(1., mix(mix(.62,.40,prt),.03,pool), uSoak), blk); gA *= mix(1., mix(.62+.38*b.b, 1., max(uSoak, worn)), blk); }
+        if (blk > .01) { vec4 b = L(2., u, 1.); float worn = road*smoothstep(.2,.8,vL); vec3 d = mix(vec3(.034,.029,.026), vec3(.158,.134,.116), clamp(b.a*1.75 + (m1-.5)*.26 + (m2-.5)*.14, 0., 1.)); d = mix(d, mix(vec3(.122,.103,.089), vec3(.200,.167,.139), b.a*.5+m2*.5), worn*.85); float pool = smoothstep(.50,.66, gn(vW.xz*.41+3.)*.55+gn(vW.xz*1.27)*.3+gn(vW.xz*4.1)*.15+.22*vA.y+.05*worn)*smoothstep(.35,.95,uSoak), prt = clamp(vA.z*1.5-.15,0.,1.)*smoothstep(.1,.6,uSoak); pool *= 1.-.85*prt; vec3 mud = mix(vec3(.047,.0415,.032)*(.62+.35*m2+.45*mix(b.a,.45,uSoak*.8)), vec3(.020,.018,.013), pool); vec2 knead = vec2(gn(vW.xz*13.), gn(vW.xz*13.+19.))-.5; mud *= 1.+prt*(.55*knead.x-.22); c = mix(c, mix(d, mud, uSoak), blk); sl = mix(sl, mix((b.xy*2.-1.)*mix(1.10*(1.-.75*worn), .12, uSoak) + uSoak*.55*(vec2(gn(vW.xz*7.3), gn(vW.xz*7.3+19.))-.5), rings(vW.xz, uT, uRain)*.10, pool) + prt*1.7*knead, blk); ro = mix(ro, mix(1., mix(mix(.62,.40,prt),.03,pool), uSoak), blk); gA *= mix(1., mix(.62+.38*b.b, 1., max(uSoak, worn)), blk); }
         // sand of the river
-        float snd = edge(M.r, m2*.6+m1*.4); if (snd > .01) { vec4 b = L(3., (abs(N.y) > .8 ? u : q)*1.0); vec3 d = mix(vec3(.180,.126,.082), vec3(.325,.232,.153), clamp(b.a*1.05 + (m1-.5)*.22 + .06, 0., 1.)); d *= mix(vec3(1.), vec3(.84,.80,.76), smoothstep(.15,.75,vA.y)); c = mix(c, d, snd); sl = mix(sl, (b.xy*2.-1.)*(1.-.5*vA.z), snd); }
-        ${ROCK}
-        gGrass = (vM.a > 0. ? vM.a : (1.-rok)*(1.-snd)*(1.-.9*road))*(1.-cut);      // where grass may cover all this from afar: the grass itself knows how it looks (grass.js)
+        if (snd > .01) { bool lies = abs(N.y) > .8; vec4 b = L(3., lies ? u : q, lies ? gX : qX, lies ? gY : qY); vec3 d = mix(vec3(.180,.126,.082), vec3(.325,.232,.153), clamp(b.a*1.05 + (m1-.5)*.22 + .06, 0., 1.)); d *= mix(vec3(1.), vec3(.84,.80,.76), smoothstep(.15,.75,vA.y)); c = mix(c, d, snd); sl = mix(sl, (b.xy*2.-1.)*(1.-.5*vA.z), snd); }
+        ${ROCK.replaceAll('TILE', TILE.toFixed(2))}
+        }
         float damp = clamp(uWet*1.25-.25, 0., 1.)*(1.-blk); c *= 1.-.42*damp; ro = mix(ro, .5, damp*.7);
         c *= 1.-.45*vA.w; gA *= vA.x*(1.-.30*clamp(vA.y,0.,1.)); gWet = (1.-ro);
         gN = normalize(N - vec3(sl.x, 0., -sl.y)*mix(.55, .0, smoothstep(40., 160., dist))*vec3(1.,1.,-1.)); diffuseColor.rgb = c;`)
         .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix*vec4(gN,0.)).xyz);')
         .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse *= gA; reflectedLight.directDiffuse *= mix(1., gA, .35)*gSun;
         if (gWet > .02) { vec3 r = reflect(-V, gN); float f = .03+.72*pow(1.-clamp(dot(V,gN),0.,1.), 5.); reflectedLight.indirectDiffuse += hemisphereLights[0].skyColor*f*gWet*(.25+.75*clamp(r.y*2.,0.,1.)); reflectedLight.directDiffuse += directLight.color*pow(clamp(dot(r,uSun),0.,1.), mix(26., 340., gWet*gWet))*(.10 + f)*mix(.1, 4.5, gWet*gWet); }`);
-      if (this.sward) { this.sward.onGround(s); s.fragmentShader = s.fragmentShader.replace('svC *= .12 + .88*svThick(svG);', 'svC *= (.12 + .88*svThick(svG))*gGrass;'); }
+      if (this.sward) this.sward.onGround(s); else s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nfloat svHid = 0.; void svStand(float g){}');
     }; m.customProgramCacheKey = () => 'plain' + !!track; return m;
   }
 
@@ -153,7 +159,7 @@ export class Plain {
     this.U.uT.value += dt; const w = this.w, { tH, tS } = this.U; this.U.uSoak.value = w.soaked || 0;
     for (const r of w.rows) this.row(r); if (!this.whole) sendRows([[tH.value, w.rows], [tS.value, w.rows]]); w.rows.clear(); w.dirty.clear();      // rows: those that wheels, spades and shells have touched (Savannah.mark)
     w.locate(eye.x, eye.z, Q); s = clamp(eye.x, -200, SIZE.len + 200); const d = clamp(-eye.z, -300, 300), up = Math.max(0.3, eye.y - w.height(eye.x, eye.z)), c = this.cam, F = c && c.position === eye, A = this.at.array; this.U.uEye.value.set(s, d, up); if (F) VIEW.setFromProjectionMatrix(MAT.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); let n = 0;
-    const put = (l, i, j) => {
+    const LOD = GRAIN.ladders[GRAIN.now], put = (l, i, j) => {
       const q = 2 ** (l - 2), z = 16 * q, a = z / 2 * DS, b = z / 2 * DD; if (j >= ND - 1 || j + z <= 0 || i >= w.ns - 1 || i + z <= 0) return; const ms = (i + z / 2) * DS, md = (j + z / 2 - MID) * DD, e = Math.hypot(Math.max(0, Math.abs(ms - s) - a), Math.max(0, Math.abs(md - d) - b), up);
       if (F) { const r = clamp(Math.round(i + z / 2), 0, w.ns - 1); BALL.center.set(ms, w.h[r * ND + clamp(Math.round(j + z / 2), 0, ND - 1)], -md); BALL.radius = Math.hypot(a, b) + 0.6 + z * 0.10; if (!VIEW.intersectsSphere(BALL)) return; }
       if (l && e < LOD[l - 1]) { const k = z / 2; put(l - 1, i, j); put(l - 1, i + k, j); put(l - 1, i, j + k); put(l - 1, i + k, j + k); } else if (n < MOST) { A[4 * n] = i; A[4 * n + 1] = j; A[4 * n + 2] = q; A[4 * n++ + 3] = LOD[l]; }

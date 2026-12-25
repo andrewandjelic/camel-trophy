@@ -198,10 +198,11 @@ export class Sward {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       #define TEX(m, u) texture2D(m, u)
       varying vec3 vSv; uniform sampler2D uCover; uniform vec4 uCoverBox; ${STAND}
-      float svSun = 1., svC = 0., svFoot = 0.; vec4 svG = vec4(0.);`)
+      float svSun = 1., svC = 0., svFoot = 0., svHid = 0.; vec4 svG = vec4(0.);
+      /** may: how much of the grass can stand here. Leaves in svC how thick it stands, in svFoot how close the next tuft is, and in svHid how much of the ground the stand hides: half of it from above, tuft by tuft, and all of it at a low angle; nothing close by, where the blades themselves do it. */
+      void svStand(float may){ vec2 q = (vSv.xz - uCoverBox.xy)*uCoverBox.zw; vec3 e = cameraPosition - vSv; float d = length(e), low = clamp(e.y/d, .015, 1.); svC = clamp(q, 0., 1.) == q ? texture2D(uCover, q).r : 1.; svG = svGrows(vSv.xz); svC *= (.12 + .88*svThick(svG))*may; svFoot = texture2D(uTufts, vSv.xz*${(1 / TILE).toFixed(6)}).r; svHid = (1.-exp(-svC*mix(.60, 1.15, svFoot)/low))*smoothstep(9., 46., d); }`)
       .replace('#include <lights_fragment_begin>', `
-      { vec2 q = (vSv.xz - uCoverBox.xy)*uCoverBox.zw; svC = clamp(q, 0., 1.) == q ? texture2D(uCover, q).r : 1.; svG = svGrows(vSv.xz); svC *= .12 + .88*svThick(svG); svFoot = texture2D(uTufts, vSv.xz*${(1 / TILE).toFixed(6)}).r;
-        float inside = 0.;
+      { float inside = 0.;
         #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
           { vec2 e = abs(vDirectionalShadowCoord[0].xy - .5); inside = 1.-smoothstep(.38, .47, max(e.x, e.y)); }
         #endif
@@ -212,12 +213,12 @@ export class Sward {
       #endif`)
       .replace('#include <opaque_fragment>', `
       { vec3 e = cameraPosition - vSv; float d = length(e); e /= d; float near = 1.-smoothstep(9., 46., d), low = clamp(e.y, .015, 1.);
-        float closed = 1.-exp(-svC*mix(.60, 1.15, svFoot)/low), far = 1.-near;                 // how much of the ground the stand hides: half of it from above, tuft by tuft, and all of it at a low angle
         outgoingLight *= mix(1., mix(.52, 1., 1.-svFoot), svC*near);             // among the tufts it is dark
-        vec3 up = normalize((vec4(nonPerturbedNormal, 0.)*viewMatrix).xyz); float gust = svGust(vSv.xz)*uAir.z;
         #if NUM_DIR_LIGHTS > 0 && NUM_HEMI_LIGHTS > 0
-          vec3 c = svStraw(svG, svMottle(vSv.xz))*svLight(up, e, mix(.80, .52, smoothstep(.02, .55, low)) + (svFoot-.35)*.10*(1.-smoothstep(30., 90., d)), svSun, directionalLights[0].color, hemisphereLights[0].skyColor, hemisphereLights[0].groundColor)*(1. + .16*(gust - .45*uAir.z))*RECIPROCAL_PI;
-          outgoingLight = mix(outgoingLight, c, closed*far);
+        vec2 pX = dFdx(vSv.xz), pY = dFdy(vSv.xz); if (svHid > .01) {
+          mat2 T = mat2(.6,.8,-.8,.6); vec2 w = vSv.xz; float mottle = textureGrad(uTufts, w*.0625, pX*.0625, pY*.0625).a*.45 + textureGrad(uTufts, T*w*.0143, T*pX*.0143, T*pY*.0143).a*.55, gust = textureGrad(uLand, (w - uAir.xy)*.0125, pX*.0125, pY*.0125).w*uAir.z;      // svMottle() and svGust(), told how far the next pixel lies
+          vec3 up = normalize((vec4(nonPerturbedNormal, 0.)*viewMatrix).xyz), c = svStraw(svG, mottle)*svLight(up, e, mix(.80, .52, smoothstep(.02, .55, low)) + (svFoot-.35)*.10*(1.-smoothstep(30., 90., d)), svSun, directionalLights[0].color, hemisphereLights[0].skyColor, hemisphereLights[0].groundColor)*(1. + .16*(gust - .45*uAir.z))*RECIPROCAL_PI;
+          outgoingLight = mix(outgoingLight, c, svHid); }
         #endif
       }
       #include <opaque_fragment>`);
