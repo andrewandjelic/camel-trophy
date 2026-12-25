@@ -70,7 +70,7 @@ export class Guide {
   /** Whether somebody who steers straight for a goal from there gets over its line the right way: he follows the arrow, which looks some 13 m ahead, and in no tighter bend than one of 8.5 m. spare: so many metres from the end of the line. */
   through(G, [s, d], h, spare = 0.5) {
     const c = Math.cos(G.a), n = Math.sin(G.a), half = Math.min(G.half ?? 3.3, 8) - spare; let x = (s - G.at[0]) * c + (d - G.at[1]) * n, y = (d - G.at[1]) * c - (s - G.at[0]) * n, a = h === null ? 0 : turned(h - G.a); if (x > 0) return false; if (h === null) return Math.abs(y) < half + spare - 0.8 * x;
-    for (let k = 0; k < 60; k++) { a += clamp(turned(Math.atan2(-y, Math.max(0, 13 - Math.hypot(x, y)) - x) - a), -1 / 8.5, 1 / 8.5); x += Math.cos(a); y += Math.sin(a); if (x > 0) return Math.abs(y) < half && Math.abs(a) < 1; } return false;
+    for (let k = 0; k < 60; k++) { a += clamp(turned(Math.atan2(-y, Math.max(0, clamp(Math.hypot(x, y) + 1.5, 7, 13) - Math.hypot(x, y)) - x) - a), -1 / 8.5, 1 / 8.5); x += Math.cos(a); y += Math.sin(a); if (x > 0) return Math.abs(y) < half && Math.abs(a) < 1; } return false;
   }
   leg(q, i, j, f) { return { q, i, j, f, m: span(q, i, j, f) }; }
   soon(t) { return soon(t); }
@@ -99,7 +99,7 @@ export class Guide {
       if (b) { const u = span(q, b.i, i, f), m = span(q, b.i, i, f, q.C) + c; if ((!near || F.aside[at] + u + tail > ROUND) && !wide(F.by[F.via[at]], F.aside[at] + u + tail)) take(F.turnoff[at] + m, { end, f, at, off: true }); if ((!near || F.long[at] + u + tail > ROUND) && !wide(F.by[at], F.long[at] + u + tail) && (F.by[at] !== (at ^ 1) || end.round || G.a === null || u + tail > ROUND)) take(F.cost[at] + m, { end, f, at }); } for (const p of F.starts) if (p.q === q && p.f === f && on(q, p.i, i, f) && (!near || span(q, p.i, i, f) + tail > ROUND) && !wide(p, span(q, p.i, i, f) + tail)) take(p.c + span(q, p.i, i, f, q.C) + c, { end, f, start: p }); }
     // straight there: over open ground, or over the last metres to its line
     if (F.ways) return best; const leave = F.on ? LEAVE : 0; if (G.a === null) { if (m < FREE) { const l = free(F.here, G.at); take(m * this.grass + this.rough(F.here, G.at, F.wood) + 0.6 * F.face(l.h) + leave, { legs: [l] }); } } else {
-      if (m < 40 && !lost && this.through(G, F.here, F.a, kept ? -0.4 : 1.3)) take(Math.min(m, 16) + Math.max(0, m - 16) * this.grass + this.rough(F.here, G.at, F.wood) + (m > 16 ? leave : 0), { legs: [free(F.here, G.at)] }); const l = free(F.here, G.A), t = free(G.A, G.at); if (l.m < FREE) take((l.m + t.m) * this.grass + this.rough(F.here, G.A, F.wood) + 0.6 * F.face(l.h) + bend(t.h - l.h) + leave, { legs: [l, t] }); }
+      if (m < 40 && !lost && this.through(G, F.here, F.a, kept ? -0.4 : 1.3) && (kept || this.open(F.here, G.at, F))) take(Math.min(m, 16) + Math.max(0, m - 16) * this.grass + this.rough(F.here, G.at, F.wood) + (m > 16 ? leave : 0), { legs: [free(F.here, G.at)] }); const l = free(F.here, G.A), t = free(G.A, G.at); if (l.m < FREE) take((l.m + t.m) * this.grass + this.rough(F.here, G.A, F.wood) + 0.6 * F.face(l.h) + bend(t.h - l.h) + leave, { legs: [l, t] }); }
     return best;
   }
   /** The way itself, as price() has found it. */
@@ -126,7 +126,7 @@ export function netFor(w, trials, bushes = []) {
 }
 /** The place on a line to steer for: up to AHEAD metres on, and less where it bends, so that whoever drives straight at it stays within room(x) metres of the line. at(x): where the line is after x metres, here: where she is, v: how fast, m/s; the faster, the further one has to look and the earlier one has to turn in. */
 export function sight(at, [s, d], v = 0, room = () => ROOM, most = AHEAD) {
-  const least = clamp(8 + v, 9, 24), fast = ROOM + 1.1 * Math.max(0, v - 8.5), [a, b] = at(0), off = Math.min(6, Math.hypot(a - s, b - d)); for (let L = Math.max(most, least); L >= least; L -= 2) { const p = at(L), m = Math.hypot(p[0] - s, p[1] - d) || 1, x = (p[0] - s) / m, y = (p[1] - d) / m; let good = true; for (let f = 3; f < L && good; f += 2) { const [u, w] = at(f), k = clamp((u - s) * x + (w - d) * y, 0, m); good = Math.hypot(u - s - k * x, w - d - k * y) < Math.min(room(f), fast) + off * (1 - f / L); } if (good) return p; } return at(least);
+  const least = Math.min(most, clamp(8 + v, 9, 24)), fast = ROOM + 1.1 * Math.max(0, v - 8.5), [a, b] = at(0), off = Math.min(6, Math.hypot(a - s, b - d)); for (let L = Math.max(most, least); L >= least; L -= 2) { const p = at(L), m = Math.hypot(p[0] - s, p[1] - d) || 1, x = (p[0] - s) / m, y = (p[1] - d) / m; let good = true; for (let f = 3; f < L && good; f += 2) { const [u, w] = at(f), k = clamp((u - s) * x + (w - d) * y, 0, m); good = Math.hypot(u - s - k * x, w - d - k * y) < Math.min(room(f), fast) + off * (1 - f / L); } if (good) return p; } return at(least);
 }
 /** How far she will have turned to the left, radians, by the time somebody has seen the arrow and done something about it: she is turning already, and her front wheels tell how that goes on. An arrow that does not allow for it makes whoever follows it weave. */
 export const soon = (t) => clamp(t.track ? 0.5 * t.om[1] : 0.6 * clamp(t.speed * Math.tan(t.steer) / t.S.wheelbase, -0.9, 0.9) - 0.2 * t.om[1], -0.7, 0.7);
@@ -144,8 +144,8 @@ export class Route {
   }
   /** Which way it runs between metre a and metre b. */
   look(a, b) { const [s, d] = this.at(a), [x, y] = this.at(b); return Math.atan2(y - d, x - s); }
-  /** The place to steer for. Over open ground it lies beside the next tree. */
-  ahead(v = 0) { const { here, wood } = this.F, p = sight((x) => this.at(x), here, v, (x) => { for (const l of this.legs) { if (x <= l.m) return l.q ? l.q.room[clamp(l.q.closed ? ((l.i + (l.f ? 1 : -1) * Math.round(x / l.q.T.step)) % l.q.n + l.q.n) % l.q.n : l.i + (l.f ? 1 : -1) * Math.round(x / l.q.T.step), 0, l.q.n) >> 2] : l.m < REACH ? WIDE : ROOM; x -= l.m; } return ROOM; }); return this.off || (this.legs[0] && !this.legs[0].q) ? this.guide.aside(here, p, wood) : p; }
+  /** The place to steer for. Over open ground it lies beside the next tree, and never far beyond a line one has to cross, or a bend before it would lead her past its end. */
+  ahead(v = 0) { const { here, wood } = this.F, p = sight((x) => this.at(x), here, v, (x) => { for (const l of this.legs) { if (x <= l.m) return l.q ? l.q.room[clamp(l.q.closed ? ((l.i + (l.f ? 1 : -1) * Math.round(x / l.q.T.step)) % l.q.n + l.q.n) % l.q.n : l.i + (l.f ? 1 : -1) * Math.round(x / l.q.T.step), 0, l.q.n) >> 2] : l.m < REACH ? WIDE : ROOM; x -= l.m; } return ROOM; }, this.G.a === null ? AHEAD : Math.min(AHEAD, Math.max(7, this.m + 1.5))); return this.off || (this.legs[0] && !this.legs[0].q) ? this.guide.aside(here, p, wood) : p; }
   /** Points along it, one every step metres, from metre a to metre b. */
   line(step = 3, a = 0, b = this.m) { const P = []; for (let x = a; x < b; x += step) P.push(this.at(x)); P.push(this.at(b)); return P; }
 }
