@@ -1,13 +1,23 @@
-/* The hour and the sky of the long stage: on the road they belong to the place, as on the trail in Malaysia. They only ever run forward, and never faster than the clock of the free roam does, so no shadow jumps. One single day so far; the night in the tall grass comes with trial 10.
- * m: metres from the start of the stage. The road begins at 422. */
-import { clamp, lerp } from '../world.js'; import { PACE } from '../hours.js';
-export const DAWN = 6 + 25 / 60, NOON = 10.5, ROAD = 422, END = 1809;      // DAWN: when she sets off, NOON: on the plain the clock runs and stops there, END: the banner on the beach
-/** [m, hour, how much cloud: 1 is rain]. */
-const SKY = [[ROAD, 11.5, 1], [600, 12.0, 1], [648, 12.25, 0], [790, 13.2, 0], [852, 13.8, 0], [1044, 14.5, 0], [1084, 14.7, 0], [1096, 14.8, 1], [1240, 16.4, 1], [1256, 16.7, 0], [1307, 17.05, 0], [1694, 17.5, 0], [END, 17.75, 0]];
-/** Hour and cloud for the furthest place she has been to. */
-export const skyAt = (m) => { let i = 0; while (i < SKY.length - 2 && m > SKY[i + 1][0]) i++; const a = SKY[i], b = SKY[i + 1], t = clamp((m - a[0]) / (b[0] - a[0]), 0, 1); return { hour: lerp(a[1], b[1], t), cloud: a[2] }; };
-/** One step of the clock: m as above, was: the hour it is. Returns { hour, cloud }; cloud is null on the plain, where only the first trial brings rain. */
-export function sky(m, was, dt) {
-  if (m < ROAD) return { hour: was < NOON ? Math.min(NOON, was + dt * PACE(was)) : was, cloud: null };
-  const { hour, cloud } = skyAt(m); return { hour: Math.max(was, Math.min(hour, was + dt * PACE(was))), cloud };
+/* The hour and the rain of 1991. The clock never stops: on the plain it runs as in the free roam (PACE in hours.js), one day after the other. Behind the gate a new morning begins, and there it goes slower: whoever drives the road in the time its trials allow sees the sun go down over the lake at the end; whoever needs longer meets the night on the way, and then the next morning.
+ * The rain belongs to places along the road, but it is ordered so long before that its clouds are there when she comes (weather.js).
+ * u: metres of the way behind the gate, m: metres from the start of the stage; the road begins at 422. */
+import { clamp, lerp, smooth } from '../world.js'; import { PACE } from '../hours.js';
+export const DAWN = 6 + 25 / 60, MORNING = 6.8, EVENING = 17.72, ROAD = 422, END = 1809;      // DAWN: when she sets off, MORNING: when she comes through the gate, EVENING: when somebody who has kept to the times comes to the banner on the beach, the sun four degrees over the water; END: that banner
+/** [from, to, how long it takes to come and to go, s]: between these metres it is to rain. Over the black soil it has been raining since before she came; on the wall it breaks at its foot, and over the pass the sky opens on the side of the lake. */
+const SHOWERS = [[-60, 200, 30, 36], [552, 796, 32, 34]], WEST = 0, WALK = 7.5;      // WEST: where they come from (radians, x towards z). WALK: m/s she makes between the trials
+export class Day {
+  /** trials: those of the road in their order (legs, par: trials.js), end: the metre of the banner. A table: when somebody who keeps to the times is at which metre, and what the clock says then. */
+  constructor(trials, end) {
+    const T = this.T = [0], own = trials.filter((q) => q.legs[0][0] === 'west').map((q) => [q.legs[0][1], q.legs.at(-1)[2], q.par]), laps = trials.filter((q) => q.legs[0][0] !== 'west').map((q) => [q.from ?? end - 60, q.par + (q.legs[0][1] || 0) / WALK]); for (let u = 1; u <= end; u++) { const q = own.find(([a, b]) => u > a && u <= b); T.push(T[u - 1] + (q ? q[2] / (q[1] - q[0]) : 1 / WALK) + laps.reduce((s, [at, secs]) => s + (Math.round(at) === u ? secs : 0), 0)); }
+    let t = 0; for (let h = MORNING; h < EVENING; h += PACE(h) * 0.05) t += 0.05; this.rate = Math.min(1, t / T.at(-1)); const H = this.H = [MORNING]; for (let u = 1, h = MORNING; u < T.length; u++) { for (let n = Math.ceil((T[u] - T[u - 1]) / 0.5), k = 0; k < n; k++) h += PACE(h) * this.rate * (T[u] - T[u - 1]) / n; H.push(Math.min(h, EVENING)); } this.reset();
+  }
+  reset(u = 0) { this.over = SHOWERS.map((q) => u > q[1]); this.was = false; }
+  /** What the clock says at that metre, if one keeps to the times. */
+  hour(u) { return this.H[clamp(Math.round(u), 0, this.H.length - 1)]; }
+  /** One step of the clock on the road. If it is earlier than it should be at that metre, for somebody who is ahead of the times or has a night behind him, it runs faster, up to the pace of the plain, so that hardly anybody comes to the lake at noon. It never waits. At night it goes as fast as everywhere. */
+  clock(h, u, dt) { const night = smooth(18.0, 18.7, h) + smooth(6.3, 5.7, h); return (h + dt * PACE(h) * lerp(this.rate, 1, Math.max(night, smooth(0.2, 4, this.hour(u) - h)))) % 24; }
+  /** Whether it is to rain at that metre. Each shower comes once. W: the weather, which learns how long this one takes. */
+  rain(u, W) { let on = null; SHOWERS.forEach((q, i) => { if (u > q[1]) this.over[i] = true; else if (!this.over[i] && u > q[0]) on = q; }); if (on !== this.was) { this.was = on; if (on) W.course(on[2], on[3], WEST); } return !!on; }
+  /** Before the gate one sees the clouds that lie over the road: they stand in the west and do not come nearer. */
+  loom(W) { W.course(26, 16, WEST); W.most = 0.42; }
 }

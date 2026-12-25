@@ -1,6 +1,6 @@
 /* Everything underfoot: the deformable track, the land around it, the far escarpment, the river, the log bridge, the sky. */
 import * as THREE from 'three';
-import { clamp, lerp, smooth, noise, rng, DS, DD, ND, HALF, CHUNK, ROUTE, mire, RIVER, TRIAL, ROAM, across } from './world.js'; import { bogAt, creek } from './yard.js'; import { lumber } from './logs.js';
+import { clamp, lerp, smooth, noise, rng, DS, DD, ND, HALF, CHUNK, ROUTE, mire, RIVER, TRIAL, ROAM, across } from './world.js'; import { bogAt, creek } from './yard.js'; import { lumber } from './logs.js'; import { WALL } from './weather.js';
 
 /** Sun this weak is behind cloud: an even light, no shadows, no flecks. Above the second figure it casts both in full. */
 export const CLOUD = [0.45, 1.2], SUNLIT = 0.36;      // SUNLIT: how much of the sun's figure in DAY (main.js) falls on things
@@ -400,14 +400,16 @@ export class Ground {
   setBridge(laid, left) { this.bays.forEach((g, i) => { g.visible = i < laid; }); this.poles.forEach((g, i) => { g.visible = i < left; }); }
 
   skyDome(tex) {
-    this.sky = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, defines: ROAM ? { DAYS: '' } : {}, uniforms: { t: { value: tex }, uFog: this.U.uFog, uSun: this.U.uSun, k: { value: new THREE.Color(1, 1, 1) }, haze: { value: 0.5 }, uDisc: { value: new THREE.Color(0, 0, 0) }, uGlow: { value: new THREE.Color(0, 0, 0) }, uDusk: { value: new THREE.Vector3(1, 0, 0) }, uRed: { value: new THREE.Color(0, 0, 0) }, uStars: { value: 0 } },
+    this.sky = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, defines: ROAM ? { DAYS: '' } : {}, uniforms: { t: { value: tex }, uFog: this.U.uFog, uSun: this.U.uSun, k: { value: new THREE.Color(1, 1, 1) }, haze: { value: 0.5 }, uDisc: { value: new THREE.Color(0, 0, 0) }, uGlow: { value: new THREE.Color(0, 0, 0) }, uDusk: { value: new THREE.Vector3(1, 0, 0) }, uRed: { value: new THREE.Color(0, 0, 0) }, uStars: { value: 0 }, uFront: { value: new THREE.Vector4(1, 0, 2, 2) }, uBolt: { value: new THREE.Vector4(0, 1, 0, 0) }, uShow: { value: new THREE.Vector3() } },
       vertexShader: 'varying vec3 v; void main(){ v = position; gl_Position = projectionMatrix*vec4(mat3(viewMatrix)*position*50., 1.); gl_Position.z = gl_Position.w; }',
-      fragmentShader: `varying vec3 v; uniform sampler2D t; uniform vec3 uFog, k, uSun, uDisc, uGlow, uDusk, uRed; uniform float haze, uStars; float hash(vec3 p){ return fract(sin(dot(p, vec3(127.1,311.7,74.7)))*43758.5453); } void main(){ vec3 d = normalize(v); vec2 uv = vec2(atan(d.z,d.x)/6.2831853+.5, asin(clamp(d.y,-1.,1.))/3.14159265+.5); vec3 c = min(textureLod(t, uv, 0.).rgb, 6.)*k;
-        float h = exp(-max(d.y,0.)*mix(9., 2.2, haze)); c = mix(c, uFog, clamp(h*1.05,0.,1.)); c += k*pow(max(dot(d,uSun),0.),24.)*.5*(1.-haze);
+      fragmentShader: `varying vec3 v; uniform sampler2D t; uniform vec3 uFog, k, uSun, uDisc, uGlow, uDusk, uRed; uniform float haze, uStars; float hash(vec3 p){ return fract(sin(dot(p, vec3(127.1,311.7,74.7)))*43758.5453); }${WALL}
+        void main(){ vec3 d = normalize(v); vec2 st = vec2(0.), uv = vec2(atan(d.z,d.x)/6.2831853+.5, asin(clamp(d.y,-1.,1.))/3.14159265+.5); vec3 c = min(textureLod(t, uv, 0.).rgb, 6.)*k;
+        if (uFront.z < 1.27) { float a = atan(d.z,d.x); st = stormAt(d, .6*sin(a*7.+d.y*5.)+.4*sin(a*17.-d.y*11.)); c = mix(c, mix(k*vec3(.30,.335,.40)*(1.+.35*smoothstep(.5,.0,st.y)), c, uShow.z), st.x); }      // a storm stands on one side of the sky. When it has covered all of it, the picture of the clouds is dark enough
+        c += lightning(d); float h = exp(-max(d.y,0.)*mix(9., 2.2, haze)); c = mix(c, uFog, clamp(h*1.05,0.,1.)); c += k*pow(max(dot(d,uSun),0.),24.)*.5*(1.-haze);
         #ifdef DAYS
-        { float q = dot(d,uSun), air = clamp(h*1.05,0.,1.); c += uDisc*smoothstep(.99990,.99995,q)*(1.-.5*air) + uGlow*(.045*pow(max(q,0.),8.) + .10*pow(max(q,0.),64.) + .16*pow(max(q,0.),900.))*mix(.4,1.,air);      // the sun or the moon, and its glow: the same as in the haze before the trees
-          c += uRed*pow(max(dot(normalize(vec3(d.x,.0001,d.z)),uDusk),0.),2.)*exp(-abs(d.y)*5.);                                          // the red over the horizon, before the sun is up and after it has gone
-          if (uStars > 0.) { vec3 p = d*85., i = floor(p), f = fract(p)-.5; float r = hash(i); if (r > .982) { vec3 o = (vec3(hash(i+3.),hash(i+5.),hash(i+7.))-.5)*.6; c += uStars*(1.-air)*smoothstep(.13,.02,length(f-o))*pow((r-.982)/.018,2.)*vec3(.55,.62,.75); } } }
+        { float q = dot(d,uSun), air = clamp(h*1.05,0.,1.); if (uShow.x > 0.) c += rainbow(d, uSun)*(.35+.65*st.x)*(1.-air)*k*.5; c += (1.-st.x)*uDisc*smoothstep(.99990,.99995,q)*(1.-.5*air) + uGlow*(.045*pow(max(q,0.),8.) + .10*pow(max(q,0.),64.) + .16*pow(max(q,0.),900.))*mix(.4,1.,air);      // the sun or the moon, and its glow: the same as in the haze before the trees
+          c += (1.-.92*st.x)*uRed*pow(max(dot(normalize(vec3(d.x,.0001,d.z)),uDusk),0.),2.)*exp(-abs(d.y)*5.);                                          // the red over the horizon, before the sun is up and after it has gone
+          if (uStars > 0.) { vec3 p = d*85., i = floor(p), f = fract(p)-.5; float r = hash(i); if (r > .982) { vec3 o = (vec3(hash(i+3.),hash(i+5.),hash(i+7.))-.5)*.6; c += uStars*(1.-st.x)*(1.-air)*smoothstep(.13,.02,length(f-o))*pow((r-.982)/.018,2.)*vec3(.55,.62,.75); } } }
         #endif
         gl_FragColor = vec4(c,1.);
         #include <tonemapping_fragment>
