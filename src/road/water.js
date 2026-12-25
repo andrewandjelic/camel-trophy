@@ -27,6 +27,6 @@ export class Water {
           float g = clamp(dot(r,uSun),0.,1.); reflectedLight.directDiffuse += directLight.color*(pow(g, mix(420., 90., wide))*mix(5., 1.6, wide) + .10*pow(g, 12.)*wide)*(.15+f); }      // the path of light under the sun`);
     }; m.customProgramCacheKey = () => 'water' + run; return m;
   }
-  /** The hour's sky in the water: D is the record of the hour, heaven the sky (clouds.js). */
-  draw(D, heaven) { const s = this.U.uSun.value, l = Math.hypot(s.x, s.z) || 1, g = heaven.u.uGrey.value, at = (up) => { const c = heaven.clear([-s.x / l * Math.sqrt(1 - up * up), up, -s.z / l * Math.sqrt(1 - up * up)], heaven.u.uTrue.value.toArray(), 1); return c.map((v, i) => (v + [0.0085, 0.0135, 0.0290][i] * (D.high < 0 ? 1 : 0.25)) * (1 - g) + D.sky[i] * D.A * 0.9 * g); }; this.U.uLow.value.setRGB(...at(0.10).map((v, i) => 0.35 * v + 0.65 * D.fog[i])); this.U.uHigh.value.setRGB(...at(0.75)); }
+  /** The hour's sky in the water: D is the record of the hour, heaven the sky (clouds.js). uTrue: the sun, also when it is the moon that shines, or the water would change its colour at once when the two take turns. */
+  draw(D, heaven) { const s = heaven.u.uTrue.value, l = Math.hypot(s.x, s.z) || 1, g = heaven.u.uGrey.value, at = (up) => { const c = heaven.clear([-s.x / l * Math.sqrt(1 - up * up), up, -s.z / l * Math.sqrt(1 - up * up)], heaven.u.uTrue.value.toArray(), 1); return c.map((v, i) => (v + [0.0085, 0.0135, 0.0290][i] * (D.high < 0 ? 1 : 0.25)) * (1 - g) + D.sky[i] * D.A * 0.9 * g); }; this.U.uLow.value.setRGB(...at(0.10).map((v, i) => 0.35 * v + 0.65 * D.fog[i])); this.U.uHigh.value.setRGB(...at(0.75)); }
 }

@@ -3,9 +3,9 @@
  * Two edges do it all: front, how far the storm has come over the sky, and back, how far its rear edge has, 0 to 1 each. Between them it is dark, and the rain falls once the front is well past overhead, until the rear edge comes up.
  * What it does to the hour's light is in storm() (hours.js). On the trail in Malaysia the weather belongs to the place (DAY in main.js); there Eased takes care that it does not jump either. */
 import { clamp, lerp, smooth, noise } from './world.js';
-/** Seconds from the first sign to full rain, and from the first gap in the clouds to a clear sky: for a shower that comes by itself, and for one that somebody has ordered with the button. */
-export const COME = 40, LEAVE = 40, SOON = 15, GONE = 22;
-const SOFT = 0.16, RAGGED = 0.10, SOUND = 343, FASTEST = 0.32, PI = Math.PI, CALM = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0.3 : 1;      // FASTEST: none of its numbers goes from nothing to all in less than three seconds. SOFT: half the width of an edge, as a cosine. RAGGED: how far its shreds hang out. CALM: whoever has asked the computer for less movement gets weaker flashes
+/** Seconds from the first sign to full rain, and from the first gap in the clouds to a clear sky, for a shower that somebody has ordered with the button. One that comes by itself takes 30 to 40 (road/day.js), that of the first trial is timed so that it breaks when she is there (squall.js). */
+export const SOON = 15, GONE = 22;
+const SOFT = 0.16, RAGGED = 0.10, SOUND = 343, FASTEST = 0.29, PI = Math.PI, CALM = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0.3 : 1;      // FASTEST: none of its numbers goes from nothing to all in less than three seconds. SOFT: half the width of an edge, as a cosine. RAGGED: how far its shreds hang out. CALM: whoever has asked the computer for less movement gets weaker flashes
 /** Where an edge stands in the sky, as a cosine: 1 is the horizon the storm comes from, 0 overhead, -1 the other horizon. Far off it rises slowly, overhead it races. */
 const edge = (f) => { const g = f ** 1.55; return Math.cos(PI * g) + (SOFT + RAGGED + 0.02) * (1 - 2 * g); };
 const past = (w, c) => smooth(c - 0.42, c + 0.42, w), share = (c) => { c = clamp(c, -1, 1); return (Math.acos(c) - c * Math.sqrt(1 - c * c)) / PI; };      // past: how much of a light that stands at w is behind the edge c: thin clouds run ahead of the wall, so the sun does not go out like a lamp. share: how much of the light of the sky comes from behind it
