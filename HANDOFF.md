@@ -1,6 +1,9 @@
 # Handoff
 
-State on 23 December 2026. The game was begun on a Mac (Apple M2, 16 GB) and is now built on two computers. This file is what a new session on
+The game is called **Trophy Years** since 24 December 2026 (before: Sabah ’93, Camel Trophy). Its years are chapters: Sabah ’93, Tanzania ’91, more to come (3.6).
+The address of the game page and the names of the folders are the old ones.
+
+State on 24 December 2026. The game was begun on a Mac (Apple M2, 16 GB) and is now built on two computers. This file is what a new session on
 another computer needs: how to start, what is where, what comes next and how to check it.
 
 **In short:** the game is playable from start to camp. `vehicles` is the newest version; `main` is where the Mac's two branches were cut off. The public
@@ -92,6 +95,8 @@ He works in every job (`src/crew.js`), all lessons and the whole day pass with h
   few at a time; without a name it runs all.
 - `node tools/browser/crew/film.mjs lay "at(2,330,0)" "G.tap('KeyB')" 12 1.0 side` makes a sheet of pictures. Look at one.
 - Ladder jobs now take 10 to 17 s instead of 5 to 6. Ask the owner if that is still fun.
+- **On slopes** (`slope`, `grade`, `ankle`, `thigh` in `crew.js`): the slope ahead sets the pace and the length of each step; his body climbs with the ground instead of lagging behind it (that lag once had him running on his knees); he leans into the hill, his ankle bends only so far, then the heel comes up and he climbs on his toes; past 27 degrees he pushes with a hand on each thigh. Downhill short steps, knees bent, elbows out.
+- **On the first page** he stands beside the rear wheel (`lounge`, `idle`), a hand on his hip. The owner likes that the brim of the hat hides his face, "a man of mystery": keep it so. The texts of the game say "your co-driver", never he or she, because there are two to choose from.
 - Not done: the convoy crew lashing the poles at the bridge (a black screen with a sentence), and what the driver does on foot (only the bar).
 
 ### 3.2 A detailed underside
@@ -335,10 +340,13 @@ It lives in files of its own and leaves the trail and the yard alone. `world.js`
 | `soil.js` | How the ground drives. `Savannah.ground()` says with `earth` what a tyre stands on, and `vehicle.js` then takes its numbers from here. `law(t, top)` sets them: `t` is the rain still in the black soil, `top` in all the others, which are dry again after a minute of sun. `soak()` runs once a picture |
 | `plain.js` | The ground as one sees it, near and out to the wall of the rift 4 km away. Takes the place of `ground.js`; colours are measured on photographs (linear, what a surface must throw back under this sun) |
 | `clouds.js` | The sky: scattering, clouds worked out once and lit afresh by every hour, their shadows on the plain, dusk, and the colour of the haze, so that plain and sky meet without an edge |
+| `granite.js` | One map of the whole granite hill, worked out when the game starts, so nothing repeats: broken sheets of rock with their thickness and shadow, dark water streaks down the real slopes, old skin, lichen. The boulders are the same stone |
 | `bush.js`, `grass.js`, `acacia.js`, `rocks.js` | What grows and lies about. Grass is real triangles to 140 m and then only the colour of the ground; trees become pictures of themselves past 95 m. Takes the place of `jungle.js` |
-| `dust.js` | The trail behind every wheel, dust on the paint (`truck.dust`), what flies in lumps |
-| `convoy.js` | The two trucks at the start pull out after 22 seconds and drive a round of 389 m, with full physics (0.2 ms each on the PC). A plain autopilot: follows the way, slows for bends, takes a run at the sand, keeps 34 m, drives round whoever stands there, stops in the rain. They let the tyres down before they set off: on hard ones they stuck in the river twice a round |
-| `herd.js` | Zebras, wildebeest, giraffes, impala, elephants far off, vultures: grown by code, moved in the shader, pictures of themselves from 90 m. They look up at 80 m, run at 30 to 50, sometimes cross the road before a slow truck, and are never touched |
+| `dust.js`, `sand.js` | The trail behind every wheel, dust on the paint (`truck.dust`), what flies in lumps. Sand that a wheel throws is a curtain of its own: dense at the tyre, torn into streaks, then a haze; it piles up behind a spinning wheel (`Savannah.heap()`) |
+| `trials.js` | What there is to do: seven trials with boards, flags, a clock and points, in any order (Race the rain, The palm flat, Team spirit, The dry river, The rock, The slalom, The photographer), the arrow to the nearest one, the flags along the edge of the area, the closed road in the west, the gate to Burundi in the east. Through the gate the day is added up, out of 800; the best is kept (`ct-best-91`) |
+| `photo.js` | The photographer: once she has stood still for a moment near a herd, he looks for a place some 8 to 20 m from her from which truck and animals are both seen and nothing stands in front, for three frames the eye of the game is his behind a white flash, and the picture is kept: on the screen, on the pause page, under the results. A click saves it. The sound is `voices/shutter.js` |
+| `convoy.js` | The two trucks at the start pull out after 22 seconds and drive a round of 389 m, with full physics (0.2 ms each on the PC). They look where everybody stands. What has stood for two seconds they drive round, if there is room between trees, banks and termite hills, never in a hairpin or in the river cut; otherwise they wait, back up straight if need be, and take a run when they are stuck. One at a time through the river. Only a truck that hangs far from the player is set back on the road. They let the tyres down before they set off |
+| `herd.js` | Zebras, wildebeest, giraffes, impala, elephants far off, vultures: grown by code, moved in the shader, pictures of themselves from 90 m. They look up at 80 m, run at 30 to 50, sometimes cross the road before a slow truck, and are never touched. Nobody can shoot one: whoever stands in the line of fire leaps aside before the shot, and the herd runs (`leap`, `burst`) |
 | `chart91.js` | The map |
 | `voices/plains.js`, `beasts.js`, `passing.js`, `air.js` | Doves, cicadas, francolins, crickets, hyenas, hardly ever a lion, wind in grass and thorn galls. The herds close by. Other trucks that drive past. The valve and the compressor |
 
@@ -358,7 +366,7 @@ Traps: a `sampler2DShadow` read with `textureLod` in a vertex shader kills Chrom
 
 Checked by two reviewers on 24 December: 21 points, all of them dealt with; `plain.mjs rules` looks after the worst.
 
-Not there yet: a tank that knows these soils (she drives over all of them) and pushes acacias down (`timber.js` cannot move them), people, the trail itself (a proposal for it is in `docs/1991.md`).
+Not there yet: a tank that knows these soils (she drives over all of them) and pushes acacias down (`timber.js` cannot move them), people, the trail itself (a proposal for it is in `docs/1991.md`). The owner wants it longer than the day in Malaysia, with more trials and borders one understands without being told.
 
 ## 4. What the owner wants
 
@@ -418,8 +426,10 @@ Each stops after 110 s (300 s on Windows) unless `LIMIT` says otherwise. Run one
 | `node B/yard.mjs 8093` | The free roam from the menu and back, with keys: climbs, bridges, ford, bog, ladders, winch, rescue, jump, whoops, on foot over the bare logs | "all good" |
 | `node B/hours.mjs 8093` | The day and the night of the free roam: clock, sliders, Hold, lamps in the dark, nothing of it on the trail | "all good" |
 | `node B/pane.mjs 8093` | The windscreen: rain, dew, mud, wave, wipers, washing, no rain in the cab, blades that stay on the glass, the rain button | "all good" |
-| `node B/plain.mjs 8093`, or one part of it: `pages`, `ground`, `rules`, `dutch`, `convoy` | The savannah: its first page and map, the sky at four hours, black soil dry and wet, sand with hard and soft tyres, river, granite, special task, dust, the rescue, the convoy's round | "all good" |
-| `node tools/test_plains.mjs` | Animals and wind of the savannah: no bad numbers, silence when it should be silent, no louder than the forest | 6 times ok |
+| `node B/plain.mjs 8093`, or one part of it: `pages`, `ground`, `rules`, `dutch`, `convoy`, `trials`, `trials2` | The savannah: its first page and map, the sky at four hours, black soil dry and wet, sand with hard and soft tyres, river, granite, special task, dust, the rescue, the convoy's round, every trial driven and won, the photographer's pictures, the gate | "all good" |
+| `node tools/test_convoy.mjs`, or one part: `parked`, `close`, `over`, `people`, `river`, `laps` | The convoy with something in its way: it passes, or waits, and touches nothing | "all good" |
+| `PORT=8093 node B/crew/slopes.mjs`, then `trial`, `plain` | The co-driver on sixty random walks up and down the real ground: knees above it, boots on it, hips never on his heels | 3 times ok |
+| `node tools/test_plains.mjs` | Animals and wind of the savannah: no bad numbers, silence when it should be silent, no louder than the forest; the photographer's camera | 7 times ok |
 | `node B/laps.mjs 8093` | Laps: the clock to a hundredth, sectors, best lap, ghost, cut corners, the map | "all good" |
 | `node B/trackside.mjs 8093` | Posts, boards, signs, stumps: nothing in a way, falls and stands again, everybody fits under the banner | "all good" |
 | `node B/finish.mjs 8093` | Turning the camera while paused, slow motion over the line at up to 70 km/h | "all good" |
