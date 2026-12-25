@@ -1,12 +1,13 @@
-/* 1991: a piece of dry savannah in western Tanzania, to try things out in (#plain in the address). A dust road, a flat of black cotton soil, a dry river of sand between steep banks, a hill of granite.
+/* 1991: a piece of dry savannah in western Tanzania (#plain in the address). A dust road, a flat of black cotton soil, a dry river of sand between steep banks, a hill of granite. Behind its gate, from s 480 on, lies the road to Burundi: road/plan.js.
  *
- * This file is the plan and the ground. s runs east through it, d to the left (north), in metres; x = s, z = -d, so nothing has to be bent. The fine grid is as large as that of the yard; beyond it the same land goes on, only coarser.
+ * This file is the plan and the ground. s runs along it, the way the road goes, d to the left, in metres; x = s, z = -d, so nothing has to be bent. The fine grid is as wide as that of the yard and more than three times as long; beyond it the same land goes on, only coarser.
  * Pure arithmetic, no three.js: tools/test_plains.mjs drives on it in Node. How it looks is in plain.js and bush.js.
  *
  * What the ground is made of, for every square of the grid, 0..255: sand, black (cotton soil), rock, road (driven bare, dust on it), grass (how thick it stands). */
-import { noise } from './noise.js'; import { World, ND, DS, DD, HALF, clamp, lerp, smooth, rng } from './world.js'; import { trace, around, SIZE } from './yard.js'; import { under, slump, heap } from './soil.js';
+import { noise } from './noise.js'; import { World, ND, DS, DD, HALF, clamp, lerp, smooth, rng } from './world.js'; import { trace, around, forget } from './yard.js'; import { under, slump, heap, dry } from './soil.js'; import * as ROAD from './road/plan.js';
 const hump = (x, c, w) => { const t = Math.abs(x - c) / w; return t >= 1 ? 0 : (1 - t * t) * (1 - t * t); }, PI = Math.PI;
-export { SIZE };
+/** The grid: how long it is, half its width, and the squares it is drawn out from. PART: so long is the plain, where the seven trials lie and the herds graze. */
+export const SIZE = { len: ROAD.LEN, half: 76, cell: 0.4 }, PART = ROAD.FROM;
 
 /** The dry river, a korongo: how far east its middle is, d metres to the left. Its bends lie some 80 m apart. */
 export const korongo = (d) => 246 + 15 * Math.sin(d / 25 + 0.5) + 4.5 * Math.sin(d / 9.7 + 2.1);
@@ -27,8 +28,6 @@ export const WAYS = {
   task: { w: 2.6, soft: 10, grade: 0.22, worn: 0.03, p: [[64, 0], [66, -16], [70, -34], [80, -52], [94, -62], [110, -65.5], [130, -67], [150, -68], [170, -68.5], [188, -67], [203, -58], [212, -47]] },
   back: { w: 2.3, soft: 6, grade: 0.46, worn: 0.02, p: [[392, 36], [400, 32], [407, 25], [414, 17], [421, 8], [430, -3], [440, -14]] },
 };
-/** The same road outside the area, where nobody gets to: how far to the left it is at s. */
-export const roadOut = (s) => (s < 0 ? 4.2 - 9 * Math.sin(s / 90) : -6.65 + 12.2 * Math.sin((s - 480) / 90));
 /** The flat where the water stands in the rains and leaves its black clay: middle, and how far it reaches along and across. */
 export const FLAT = { s: 160, d: -38, a: 46, b: 25 };
 export const flatAt = (s, d) => 1 - Math.hypot((s - FLAT.s) / FLAT.a, (d - FLAT.d) / FLAT.b) + 0.16 * noise(s / 13, d / 13) + 0.05 * noise(s / 4, d / 4);
@@ -67,12 +66,14 @@ export function land(s, d) {
   for (const [ms, md, r, H] of MOUNDS) { const e = Math.hypot(s - ms, d - md) / r; if (e < 1.6) y += H * Math.exp(-2.1 * e * e) * (1 + 0.35 * noise(s * 1.3, d * 1.3)) + 0.18 * smooth(1.6, 0.6, e); }
   return y;
 }
-/** Hills and the wall of the rift at the edge of sight, from the middle of the area. */
+/** The land everywhere, that of the road as well. */
+export const country = (s, d) => ROAD.country(s, d, land);
+/** Hills and the wall of the rift at the edge of sight, counted from the middle of the plain. Waves of land begin 900 m from the nearest place on the road; none on the lake, whose far shore is the wall of the rift. Where the sun goes down in the evening that shore is low. */
 export function hills(x, z) {
-  const r = Math.hypot(x - 240, z), a = Math.atan2(-z, x - 240); if (r < 700) return 0; let y = 0;
-  const far = smooth(900, 2600, r); y += far * (26 * Math.max(0, noise(x / 700, z / 700) + 0.1) + 9 * noise(x / 230, z / 230));
-  const w = Math.cos(a - 0.35), e = smooth(3300, 4500, r * (0.72 + 0.28 * w) + 260 * noise(x / 900, z / 900 + 4)) * smooth(-0.15, 0.35, w); y += e * (330 + 60 * noise(x / 1500, z / 1500) + 28 * noise(x / 260, z / 260));      // the escarpment stands in the north-east, over the way the road goes
-  for (const [q, d0, h0, w0] of [[1.9, 2300, 120, 330], [2.5, 3100, 170, 460], [-2.2, 2700, 90, 300], [-0.9, 3500, 150, 520]]) { const u = 240 + Math.cos(q) * d0, v = -Math.sin(q) * d0, p = Math.hypot(x - u, z - v) / w0; if (p < 2.2) y += h0 * Math.exp(-2 * p * p) * (1 + 0.35 * noise(x / 90, z / 90)); }      // single hills of rock, as they stand about in that country
+  const near = Math.hypot(x - clamp(x, 240, 1360), z), r = Math.hypot(x - 240, z), a = Math.atan2(-z, x - 240); if (near < 700) return 0; let y = 0;
+  const far = smooth(900, 2600, near) * (1 - smooth(1500, 1700, x)); y += far * (26 * Math.max(0, noise(x / 700, z / 700) + 0.1) + 9 * noise(x / 230, z / 230));
+  const w = Math.cos(a - 0.35), e = smooth(3300, 4500, r * (0.72 + 0.28 * w) + 260 * noise(x / 900, z / 900 + 4)) * smooth(-0.15, 0.35, w); y += e * (330 + 60 * noise(x / 1500, z / 1500) + 28 * noise(x / 260, z / 260)) * (1 - 0.68 * Math.exp(-(((a - 0.03) / 0.24) ** 2)));      // the escarpment stands over the way the road goes, highest to the left of it
+  for (const [q, d0, h0, w0] of [[1.9, 2300, 120, 330], [2.5, 3100, 170, 460], [-2.2, 2700, 90, 300], [-0.9, 3500, 150, 520]]) { const u = 240 + Math.cos(q) * d0, v = -Math.sin(q) * d0, p = Math.hypot(x - u, z - v) / w0; if (p < 2.2 && x < 1500) y += h0 * Math.exp(-2 * p * p) * (1 + 0.35 * noise(x / 90, z / 90)); }      // single hills of rock, as they stand about in that country
   return y;
 }
 
@@ -83,15 +84,24 @@ export class Savannah extends World {
   }
   locate(x, z, o) { o.s = x; o.d = -z; o.far = x < -130 || x > this.len + 130 || Math.abs(z) > 130; if (o.far) { o.s = 0; o.d = 1e3; } return o; }
   at(s, d = 0) { return { x: clamp(s, -120, this.len + 120), z: -d, tx: 1, tz: 0, yaw: PI / 2 }; }
-  demAt(x, z) { return land(x, -z) + hills(x, z); }
-  shape(s, d) { return land(s, d); }
+  demAt(x, z) { return country(x, -z) + hills(x, z); }
+  shape(s, d) { return country(s, d); }
   /** Beyond the two ends of the grid the land goes on as it is drawn there; what the edge of the grid is off by has faded after three metres. */
-  height(x, z) { const over = Math.max(-x, x - this.len); if (over <= 0) return super.height(x, z); const s = clamp(x, 0, this.len), e = over < 3 && Math.abs(z) < HALF - 0.2 ? (super.height(s, z) - land(s, -z)) * (1 - smooth(0, 3, over)) : 0; return land(x, -z) + hills(x, z) + e; }
-  waterY() { return -1e9; }
-  flowAt() { return 0; }
+  height(x, z) { const over = Math.max(-x, x - this.len); if (over <= 0) return super.height(x, z); const s = clamp(x, 0, this.len), e = over < 3 && Math.abs(z) < HALF - 0.2 ? (super.height(s, z) - country(s, -z)) * (1 - smooth(0, 3, over)) : 0; return country(x, -z) + hills(x, z) + e; }
+  waterY(x, z) { return this.water ? this.water.y(x, z) : -1e9; }
+  flowAt(x, z) { return this.water ? this.water.flow(x, z) : 0; }
   deck() { return -1e9; }
 
+  /** The plain is built exactly as it always was, on a grid that ends with it; then the arrays grow longer and the road is laid on behind it. slick and churn stay as short as they are: nobody asks for them out there. */
   buildGrid() {
+    const all = this.ns, len = this.len; this.ns = Math.round(PART / DS) + 1; this.len = PART; this.rows = new Set(); this.trod = new Set(); this.plates = []; const t0 = performance.now(); this.plainGrid(); const t1 = performance.now(); this.churn = new Float32Array(0); this.h0 = this.soft0 = null;
+    for (const k of ['h', 'soft', 'tread', 'sand', 'black', 'rock', 'road', 'grass', 'line', 'clay', 'burnt', 'green', 'shake']) { const a = this[k], b = this[k] = new a.constructor(all * ND); b.set(a); } this.ns = all; this.len = len; ROAD.raise(this, land); this.h0 = this.h.slice(); this.soft0 = this.soft.slice(); forget(); this.took = [t1 - t0, performance.now() - t1];      // took: ms for the plain, and for the road
+  }
+  /** Rows a to b of the grid have changed: rows, for the picture, trod, for the next start. */
+  mark(a, b) { for (let i = Math.max(0, a); i <= Math.min(this.ns - 1, b); i++) { this.rows.add(i); this.trod.add(i); } }
+  /** Everything as it was built. Only what has been touched is put back. */
+  reset() { const { h, soft, tread, h0, soft0 } = this; for (const i of this.trod) { const a = i * ND, b = a + ND; h.set(h0.subarray(a, b), a); soft.set(soft0.subarray(a, b), a); tread.fill(0, a, b); this.rows.add(i); } this.trod.clear(); if (this.glue) for (const k of this.glue.at) soft[k] = soft0[k]; dry(this); }
+  plainGrid() {
     const n = this.ns * ND, N = this.ns, h = this.h = new Float32Array(n), G = { ns: N, nd: ND, ds: DS, dd: DD, d0: -HALF }; this.soft = new Float32Array(n); this.slick = new Float32Array(n); this.churn = new Float32Array(n); this.tread = new Float32Array(n); for (const k of ['sand', 'black', 'rock', 'road', 'grass', 'line', 'clay', 'burnt', 'green', 'shake']) this[k] = new Uint8Array(n);
     // coarse first, every fourth square, then drawn out smoothly: the shapes are larger than that, and it saves two seconds
     const Q = 3, cn = Math.floor((N - 1) / Q) + 4, cd = Math.floor((ND - 1) / Q) + 4, C = new Float32Array(cn * cd), R = new Float32Array(cn * cd), cub = (t) => [((-t + 2) * t - 1) * t / 2, ((3 * t - 5) * t * t + 2) / 2, ((-3 * t + 4) * t + 1) * t / 2, (t - 1) * t * t / 2]; for (let i = 0; i < cn; i++) for (let j = 0; j < cd; j++) { const s = (i - 1) * Q * DS, d = (j - 1) * Q * DD - HALF; C[i * cd + j] = land(s, d); }
@@ -135,19 +145,25 @@ export class Savannah extends World {
     this.bridge = Object.assign(this.bridge, { s0: 1e6, s1: 1e6 + 1, y0: -1e3, y1: -1e3, r: 0.2, logs: [], x: 1e6, z: 1e6, bars: [] }); this.bridges = []; this.h0 = h.slice(); this.soft0 = soft.slice();
   }
   /** What a wheel finds, and what that is made of. */
-  ground(x, z, y, o, soil) { super.ground(x, z, y, o, soil); const s = o.s, d = o.d; if (s < 0 || s > this.len) { const e = 0.4, h = (a, b) => this.height(a, b); o.h = h(x, z); o.soft = 0.02; o.slick = 0.2; o.nx = (h(x - e, z) - h(x + e, z)) / (2 * e); o.nz = (h(x, z - e) - h(x, z + e)) / (2 * e); } if (Math.abs(d) < HALF - 0.4 && s > 0.4 && s < this.len - 0.4 && !o.on) { const k = Math.round(s / DS) * ND + Math.round(d / DD + (ND - 1) / 2); o.sand = this.sand[k] / 255; o.black = this.black[k] / 255; o.rock = this.rock[k] / 255; o.road = this.road[k] / 255; o.rib = 0.021 * this.shake[k] / 255; } else o.sand = o.black = o.rock = o.road = o.rib = 0; o.earth = under(o); return o; }
+  ground(x, z, y, o, soil) {
+    super.ground(x, z, y, o, soil); const s = o.s, d = o.d; if (s > PART) o.slick = 0.15; if (s < 0 || s > this.len) { const e = 0.4, h = (a, b) => this.height(a, b); o.h = h(x, z); o.soft = 0.02; o.slick = 0.2; o.nx = (h(x - e, z) - h(x + e, z)) / (2 * e); o.nz = (h(x, z - e) - h(x, z + e)) / (2 * e); } if (Math.abs(d) < HALF - 0.4 && s > 0.4 && s < this.len - 0.4 && !o.on) { const k = Math.round(s / DS) * ND + Math.round(d / DD + (ND - 1) / 2); o.sand = this.sand[k] / 255; o.black = this.black[k] / 255; o.rock = this.rock[k] / 255; o.road = this.road[k] / 255; o.rib = 0.021 * this.shake[k] / 255; } else o.sand = o.black = o.rock = o.road = o.rib = 0; o.earth = under(o);
+    for (const p of this.plates) { const a = s - p.s, b = d - p.d, u = a * p.c + b * p.n, v = b * p.c - a * p.n; if (u < 0 || u > p.long || Math.abs(v) > p.wide) continue; const st = (p.y1 - p.y0) / p.long, top = p.y0 + st * u; if (top <= o.h || y < top - 0.2) continue; const l = 1 / Math.hypot(st, 1); o.h = top; o.soft = 0; o.deck = 2; o.fixed = true; o.on = o.earth = null; o.slick = 0.05; o.nx = -st * p.c * l; o.ny = l; o.nz = st * p.n * l; }      // boards that lie on the ground: from s, d in the direction c, n, long and to either side wide, y0 high where they begin and y1 where they end
+    return o;
+  }
   /** How much whistling thorn stands about: the wind plays on its hollow galls. */
   thorns(s, d) { return smooth(-0.6, 0.2, flatAt(s, d)); }
   /** Where a wheel throws the sand it digs out. */
-  heap(s, d, up) { heap(this, s, d, up); }
+  heap(s, d, up) { heap(this, s, d, up); const c = Math.round(s / DS); if (this.sand[c * ND + Math.round(d / DD + (ND - 1) / 2)] > 127) this.mark(c - 3, c + 3); }
   /** Dry sand runs back into the ruts. */
-  deform(s, d, press, dig, width) { super.deform(s, d, press, dig, width); slump(this, s, d); }
+  deform(s, d, press, dig, width) { super.deform(s, d, press, dig, width); slump(this, s, d); const c = Math.round(s / DS), w = this.sand[c * ND + Math.round(d / DD + (ND - 1) / 2)] > 127 ? 5 : 1; this.mark(c - w, c + w); }
+  dig(x, z, r) { super.dig(x, z, r); const c = Math.round(x / DS), a = Math.ceil(r / DS); this.mark(c - a, c + a); }
+  crater(x, z, r, deep) { super.crater(x, z, r, deep); const c = Math.round(x / DS), a = Math.ceil(1.75 * r / DS); this.mark(c - a, c + a); }
 }
 
 // ---------- what stands on it ----------
 /** Trees and bushes of the area: { s, d, kind, h, r (trunk), yaw, lean }. Umbrella acacias far apart, thicker along the river; whistling thorn on the black flat; shrubs in the corners. The same every time. */
 export function plants(W) {
-  const R = rng(1991), out = [], lines = Object.values(W.lines), clear = (s, d, m) => lines.every((T) => { for (let i = 0; i <= T.n; i += 6) if (Math.hypot(T.S[i] - s, T.D[i] - d) < T.w + m) return false; return true; }), alone = (s, d, m) => out.every((q) => Math.hypot(q.s - s, q.d - d) > (m + q.room) / 2), put = (kind, s, d, h, r, room, more = {}) => out.push({ kind, s, d, h, r, room, yaw: R() * 2 * PI, lean: (R() - 0.5) * 0.16, ...more });
+  const R = rng(1991), out = [], lines = Object.keys(WAYS).map((k) => W.lines[k]), clear = (s, d, m) => lines.every((T) => { for (let i = 0; i <= T.n; i += 6) if (Math.hypot(T.S[i] - s, T.D[i] - d) < T.w + m) return false; return true; }), alone = (s, d, m) => out.every((q) => Math.hypot(q.s - s, q.d - d) > (m + q.room) / 2), put = (kind, s, d, h, r, room, more = {}) => out.push({ kind, s, d, h, r, room, yaw: R() * 2 * PI, lean: (R() - 0.5) * 0.16, ...more });
   for (const [s, d, h] of [[68, 18, 8.5], [112, 22, 6.6], [196, 12, 9.4], [228, 9, 7.6], [272, 12, 10.2], [276, -18, 9.0], [231, -30, 7.8], [320, 22, 7.0], [352, -22, 8.8], [410, -36, 7.4], [452, 6, 8.2], [46, -22, 7.2], [98, -36, 6.4], [160, 26, 7.8], [330, -46, 8.4], [214, 36, 8.0], [282, 44, 9.6]]) put('umbrella', s, d, h, 0.16 + 0.012 * h, 11);
   // palms on the banks, where water lies under the sand, and a few round the start; candelabra trees where it is stony
   for (const [d, off, h] of [[47, 5, 15], [52, 9, 12.5], [30, -6, 14], [-24, 6, 12.5], [-58, -5, 14.5], [-63, 7, 13.5], [-59, 12, 11.5], [12, 7, 12], [66, -7, 13]]) { const s = korongo(d) + Math.sign(off) * half(d) + off; if (clear(s, d, 2.5)) put('palm', s, d, h, 0.02 * h, 6); }
@@ -164,7 +180,7 @@ export function plants(W) {
 export const posts = (W) => [BANK.u - 5.5, BANK.u - 1.5, BANK.u + 2.4].flatMap((u) => [-4.3, 4.3].map((v) => { const T = W.task, i = Math.round(u / T.step), s = T.S[i] - T.TD[i] * v, d = T.D[i] + T.TS[i] * v; return { s, d, y: W.gridH(s, d) }; }));
 /** Boulders on and round the hill: { s, d, r, sink, seed, yaw }. The large ones stop a truck. */
 export function boulders(W) {
-  const R = rng(77), out = [], lines = Object.values(W.lines), clear = (s, d, m) => lines.every((T) => { for (let i = 0; i <= T.n; i += 4) if (Math.hypot(T.S[i] - s, T.D[i] - d) < T.w + m) return false; return true; });
+  const R = rng(77), out = [], lines = Object.keys(WAYS).map((k) => W.lines[k]), clear = (s, d, m) => lines.every((T) => { for (let i = 0; i <= T.n; i += 4) if (Math.hypot(T.S[i] - s, T.D[i] - d) < T.w + m) return false; return true; });
   // three piles, as the tops of these hills fall to pieces: one great block, others leaning against it, one on top. up: how high it lies on the rest
   for (const [s, d, r, up = 0] of [[406, 57, 4.3], [411.8, 53.2, 2.9], [401.2, 53.6, 2.5], [407.4, 50.6, 2.2], [414.6, 57.4, 2.1], [399.6, 58.8, 1.8], [409.6, 54.2, 1.9, 3.1], [404.8, 53.4, 1.5, 2.6], [377, 55, 2.9], [381.8, 57.2, 2.3], [373, 53.4, 1.9], [378.6, 51.2, 1.6], [379, 55.8, 1.5, 2.7], [432, 51.4, 2.5], [436.4, 49, 1.9], [429.2, 47.6, 1.6], [433.4, 50.8, 1.3, 2.3]]) if (clear(s, d, r + 0.3)) out.push({ s, d, r, up, sink: 0.22, seed: R(), yaw: R() * 6.28 });
   for (const [s, d, r] of [[398, 45, 1.5], [374, 44, 1.2], [424, 46, 1.6], [385, 21, 1.4], [361, 32, 1.3], [429, 40, 1.3], [350, 29, 1.0], [446, 33, 1.2], [366, 15, 0.9]]) if (clear(s, d, r + 0.3)) out.push({ s, d, r, sink: 0.22, seed: R(), yaw: R() * 6.28 });
@@ -174,7 +190,7 @@ export function boulders(W) {
 
 // ---------- where the crew helps ----------
 /** Whether she can be set down there: firm, level, and not on the brink of the river bank. */
-export function safe(W, s, d) { const h = (a, b) => W.gridH(s + a, d + b); return W.bil(W.soft, s, d) < 0.05 && s > 20 && s < SIZE.len - 20 && Math.abs(d) < 68 && Math.hypot(h(1.8, 0) - h(-1.8, 0), h(0, 1.8) - h(0, -1.8)) < 0.7 && [[4.5, 0], [-4.5, 0], [0, 4.5], [0, -4.5]].every(([a, b]) => h(a, b) > h(0, 0) - 1.2) && W.sand[Math.round(s / DS) * ND + Math.round(d / DD + (ND - 1) / 2)] < 90; }
+export function safe(W, s, d) { const h = (a, b) => W.gridH(s + a, d + b); return W.bil(W.soft, s, d) < 0.05 && s > 20 && s < W.len - 26 && Math.abs(d) < (s < PART ? 68 : s < 1080 ? 62 : 56) && W.waterY(s, -d) < h(0, 0) - 0.05 && Math.hypot(h(1.8, 0) - h(-1.8, 0), h(0, 1.8) - h(0, -1.8)) < 0.7 && [[4.5, 0], [-4.5, 0], [0, 4.5], [0, -4.5]].every(([a, b]) => h(a, b) > h(0, 0) - 1.2) && W.sand[Math.round(s / DS) * ND + Math.round(d / DD + (ND - 1) / 2)] < 90; }
 const nearest = (W, s, d, most, f = () => true) => { let e = most, L = null, k = 0; for (const T of Object.values(W.lines)) for (let i = 0; i <= T.n; i += 2) { const r = Math.hypot(T.S[i] - s, T.D[i] - d); if (r < e && f(T, i)) { e = r; L = T; k = i; } } return L && { L, k }; };
 /** Where the way she is on will have taken her in m metres, the way she faces. */
 export function further(W, s, d, fs, fd, m) { const q = nearest(W, s, d, 7); if (!q) return null; const { L, k } = q, i = clamp(k + Math.round(m / L.step) * (L.TS[k] * fs + L.TD[k] * fd > 0 ? 1 : -1), 0, L.n); return { s: L.S[i], d: L.D[i] }; }

@@ -78,6 +78,7 @@ export function trace(way, step = 0.25) {
 }
 /** For every square of a grid the nearest place on a line, as far as `far` metres off it: f(index, u along the line, v to the left of it). Only the best of them. */
 let BUF = null;      // as large as the largest grid so far, and clean again after every use
+export const forget = () => { BUF = null; };
 export function around(line, far, G, f) {
   if (!BUF || BUF.length < G.ns * G.nd) BUF = Object.assign(new Float32Array(G.ns * G.nd).fill(1e9), { U: new Int32Array(G.ns * G.nd) });
   const { n, S, D, TS, TD, step } = line, best = BUF, U = BUF.U, hit = [], every = Math.max(1, Math.round(1 / step));

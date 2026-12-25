@@ -25,7 +25,7 @@ const rings = () => canvas(256, 256, (g, w) => {
 export function lumber(w) {
   const G = new THREE.Group(), L = new THREE.TextureLoader(), t = (n, f) => { const x = L.load(`assets/tex/${n}.jpg`); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = 4; if (f) x.colorSpace = THREE.SRGBColorSpace; return x; }, R = rng(71), skins = [], cuts = [], loops = [];
   const bark = new THREE.MeshStandardMaterial({ map: t('bark_willow_02_diff', 1), normalMap: t('bark_willow_02_nor'), roughness: 0.92, vertexColors: true, color: '#9c8468' }), end = new THREE.MeshStandardMaterial({ map: rings(), roughness: 0.9, vertexColors: true }), wire = new THREE.MeshStandardMaterial({ color: '#4a4642', roughness: 0.55, metalness: 0.6 }); bark.normalScale.set(1.4, 1.4);
-  w.beams.forEach((B, i) => {
+  w.beams.filter((B) => !B.edge).forEach((B, i) => {
     const old = 0.62 + 0.5 * R(), moss = R() < 0.5 ? 0.6 * R() : 0, mid = B.L / 2, seed = R() * 7;
     const tint = (x, y, z, s, up) => {                                      // red clay round its foot and wherever wheels get to it, bark worn off on top there, moss where nobody drives
       const h = B.air ? 1 : y - w.height(x, z), clay = Math.max(B.air ? 0 : 1 - smooth(0.0, 0.13, h + 0.05 * noise(x * 5, z * 5)), 0.55 * smooth(0.1, 0.7, up) * (B.air ? smooth(-0.2, 0.3, noise(x * 1.3, z * 1.3)) * 0.8 : 1)), worn = B.air ? 0.5 * smooth(0.3, 0.9, up) : smooth(0.35, 0.85, up) * (1 - smooth(0.75, 1.5, Math.abs(Math.abs(s - mid) - 0.35))), g = moss * smooth(0, 0.6, up) * (1 - worn) * smooth(-0.1, 0.4, noise(x * 2.1 + 7, z * 2.1)); let c = [old, old * 0.96, old * 0.92];
