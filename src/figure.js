@@ -171,7 +171,7 @@ export class Figure {
           diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.40,.225,.130)*(.8+.4*a2)*mix(1.,.6,uWet*uWet), vec3(.120,.050,.024)*(.8+.5*a2), smoothstep(.25,.75,fresh)), mud*.94);`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(mix(vKind.x, .62, damp*.6), mix(.96, .34+.2*a2, smoothstep(.3,.9,fresh)), mud);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vKind.y*(1.-mud);')
         .replace('#include <aomap_fragment>', `#include <aomap_fragment>
-          float occ = 1.; vec3 pn = normalize(vPN)*(gl_FrontFacing ? 1. : -1.);
+          float occ = 1.; vec3 pn = normalize(vPN)*(gl_FrontFacing || uHat < .5 ? 1. : -1.);      // her shorts fold inwards when she squats: that side of the cloth lies in shadow, but it is not black
           for (int i = 0; i < 11; i++) { vec3 a = uCap[2*i].xyz, ba = uCap[2*i+1].xyz-a, pa = vPP-a, d = ba*clamp(dot(pa,ba)/dot(ba,ba),0.,1.)-pa; float l = max(length(d), 1e-3), q = min(1., uCap[2*i].w/l); occ *= 1.-clamp(dot(pn,d)/l,0.,1.)*q*q; }
           occ *= gl_FrontFacing ? 1. : .5; occ *= mix(1., .45, uHat*step(length(vBP.xz-vec2(0.,-.01)), .135)*smoothstep(1.60,1.715,vBP.y)*step(vBP.y,1.722)*step(vKind.x,.9));      // under the brim
           reflectedLight.indirectDiffuse *= occ; reflectedLight.indirectSpecular *= occ*occ;`); };
