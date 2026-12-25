@@ -36,13 +36,13 @@ law(0);
 /** Every picture: the rain sinks in, the sun takes it out again. rain, sun: 0..1. W.rained: seconds of full rain in the ground, W.soaked: the same for the picture, 0..1. The black soil gets softer square by square, a sixtieth of it at a time, or all at once (now). */
 export function soak(W, rain, sun, dt, now = false) {
   const C = (W.glue ||= (() => { const at = []; W.black.forEach((v, k) => { if (v > 40) at.push(k); }); return { at: Int32Array.from(at), was: new Float32Array(at.length), next: 0 }; })());
-  const T = W.rained = clamp((W.rained || 0) + dt * (rain > 0.2 ? rain : -lerp(0.15, 0.6, sun)), 0, 800); W.soaked = smooth(5, 90, T); law(T);
+  const T = W.rained = clamp((W.rained || 0) + dt * (rain > 0.2 ? rain : -lerp(0.15, 0.6, sun)), 0, 800); W.soaked = smooth(5, 90, T); W.lush = clamp((W.lush || 0) + dt * (rain > 0.2 ? rain / 260 : -lerp(0.2, 1, sun) / 1100), 0, 1); law(T);      // lush: new grass comes up. In truth that takes a week, here as long as the glue does
   const { at, was } = C, g = glue(T), n = now ? at.length : Math.ceil(at.length / 60); let q = C.next;
   for (let i = 0; i < n; i++) { const k = at[q], to = g * W.black[k] / 255, old = was[q]; if (to > old) W.soft[k] += to - old; else if (old > 0) W.soft[k] = Math.max(0.004, W.soft[k] * to / old); was[q] = to; if (++q >= at.length) q = 0; }
   C.next = q;
 }
 /** After a restart: dry, and as it was built (main.js has just put W.soft back). */
-export function dry(W) { W.rained = W.soaked = 0; W.glue?.was.fill(0); law(0); }
+export function dry(W) { W.rained = W.soaked = W.lush = 0; W.glue?.was.fill(0); law(0); }
 /** Dry sand never stands steeper than 33 degrees: what the wheels throw up runs back into their ruts. Not under the tyre itself. For the end of Savannah.deform(). */
 export function slump(W, s, d) {
   const ci = Math.round(s / DS), cj = Math.round(d / DD + MID); if (ci < 9 || ci > W.ns - 10 || cj < 11 || cj > ND - 12 || W.sand[ci * ND + cj] < 128) return;

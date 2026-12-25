@@ -22,11 +22,11 @@ export class Bush {
   again(renderer) { const g = this.grove; if (this.up) g.again(renderer); else g.load(renderer); this.up = true; const U = this.sward.U; U.uShade.value = g.shade.texture; U.uShadeBox.value.copy(g.shadeBox); this.r = renderer; }
   /** sun: the light itself. sight: 1 in clear air. */
   update(cam, s, dt, gust, at, shade, sight, more) {
-    this.sward.group.visible = true; this.sward.update(cam, dt, { gust, sun: more.sun, high: more.high, trucks: more.trucks }); this.grove.update(this.r, cam, dt, { gust, sun: more.sun, box: shade }); this.rocks.update(cam, more.high);
+    this.sward.group.visible = true; this.sward.U.uLush.value = 0.92 * smooth(0.12, 1, this.w.lush || 0); this.sward.update(cam, dt, { gust, sun: more.sun, high: more.high, trucks: more.trucks }); this.grove.update(this.r, cam, dt, { gust, sun: more.sun, box: shade }); this.rocks.update(cam, more.high);
   }
   /** Before the surroundings are photographed for the reflections. */
   around() { this.sward.group.visible = false; }      // its blades were laid out for the last camera
   /** How hard the wind blows left of the ear, at it and right of it. */
   puffs(ear) { return [-25, 0, 25].map((a) => this.sward.blows(ear.x + ear.rx * a, ear.z + ear.rz * a)); }
 }
-void smooth; void noise; void ND; void DS;
+void noise; void ND; void DS;

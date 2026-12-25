@@ -116,7 +116,7 @@ export class Plain {
         // granite: grey under its lichen, pinkish where it lies bare, dark streaks where the rain runs off
         float rok = smoothstep(.35, .65, M.b + (m2-.5)*.25); if (rok > .01) { vec3 w = pow(abs(N), vec3(4.)); w /= w.x+w.y+w.z; vec4 b = L(4., vW.xz*.31)*w.y + L(4., vW.xy*.31)*w.z + L(4., vW.zy*.31)*w.x; float l = gn(vW.xz*.7+vW.y)*.5+gn(vW.xz*2.9+vW.y*2.)*.3+gn(vW.xz*9.)*.2, st = smoothstep(.52,.80, gn(vec2(dot(vW.xz, normalize(N.zx*vec2(1.,-1.)+1e-3))*1.1, vW.y*.10+3.)))*smoothstep(.97,.80,N.y);
           vec3 d = mix(vec3(.098,.064,.043), vec3(.245,.166,.113), clamp(b.a*1.15 + (m1-.5)*.30, 0., 1.)); d = mix(d, vec3(.095,.086,.067)*(.65+.7*b.a), .78*smoothstep(.44,.60,l+(m3-.5)*.25)); d = mix(d, vec3(.172,.090,.057), .60*smoothstep(.72,.80,l)); d = mix(d, vec3(.036,.029,.023), .55*st); c = mix(c, d, rok); sl = mix(sl, (b.xy*2.-1.)*.8, rok); gA *= mix(1., 1.-.5*clamp(vA.y,0.,1.), rok); }
-        gGrass = vM.a > 0. ? vM.a : (1.-rok)*(1.-snd)*(1.-.9*road);      // where grass may cover all this from afar: the grass itself knows how it looks (grass.js)
+        gGrass = (vM.a > 0. ? vM.a : (1.-rok)*(1.-snd)*(1.-.9*road))*(1.-cut);      // where grass may cover all this from afar: the grass itself knows how it looks (grass.js)
         float damp = clamp(uWet*1.25-.25, 0., 1.)*(1.-blk); c *= 1.-.42*damp; ro = mix(ro, .5, damp*.7);
         c *= 1.-.45*vA.w; gA *= vA.x*(1.-.30*clamp(vA.y,0.,1.)); gWet = (1.-ro);
         gN = normalize(N - vec3(sl.x, 0., -sl.y)*mix(.55, .0, smoothstep(40., 160., dist))*vec3(1.,1.,-1.)); diffuseColor.rgb = c;`)
