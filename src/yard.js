@@ -56,7 +56,7 @@ export function banks(T, w = 3.7) {
   return (i, v) => { const k = B[i % n], out = v * -Math.sign(k), t = Math.min(1, Math.abs(k) / 0.040); return clamp(out, -w, w + 1.5) * 0.17 * smooth(0.15, 1, t) + 0.9 * smooth(0.35, 1, t) * smooth(w * 0.45, w + 1.6, out) * (1 - 0.5 * smooth(w + 1.8, w + 4, out)); };
 }
 
-/** A number that changes with the plan: yard.bin carries the one it was made from. */
+/** A number that changes with the plan: yard.bin carries the one it was made from. What hard() lays into the finished ground while the game loads (TWISTER, MIDDLE, RUT, BANK) is not in it, nor are the logs: yard.bin knows nothing of them, and test_yard.mjs watches over the rest of the ground. */
 export const mark = () => { const t = JSON.stringify([SIZE, WAYS, BOG, RIDGE, CUT, HEAPS, PADDOCK, WATER, [0, 13, -29, 57].map((d) => creek(d).toFixed(3))]); let a = 2166136261; for (let i = 0; i < t.length; i++) a = Math.imul(a ^ t.charCodeAt(i), 16777619) >>> 0; return a; };
 
 /** Logs across the ways, half buried: the loggers laid them for their tractors, and the rain has washed them free again. [way, from, to (metres along it), one every so many metres, how thick (radius), how far they stick out, how crooked they lie (degrees)]. */
@@ -143,7 +143,7 @@ export const TWISTER = [[30.25, -0.94, 0.28, 1.37, 0.97, 0.34, 0.1], [31.03, 0.6
 /** The middle climb: where it leans over to the left (from, to: metres of the way, by: how much for each metre across) and what the water has washed out there under her lower wheels, a heap of logs higher than her belly, with room to get past on its left end, and two logs that lie loose. past: the line that gets her through, [metre, m to the left], ... */
 export const MIDDLE = { lean: [33, 42.5, -0.11], wash: [[36.2, 0.95, -0.09, 1.5, 0.85], [39.6, 1.0, -0.12, 1.6, 0.9]], heap: { u: 45.6, from: -3.1, to: 0.62, r: 0.165, rows: [3, 2], step: 0.75, seed: 2 }, loose: [[50.6, 0.125, -0.10], [54.8, 0.135, 0.14]], past: [[32, 0], [35, -0.35], [37.8, -0.3], [42.4, 1.72], [49, 1.72], [52.6, 0]] };
 /** The steep climb begins with a rut like a V that the rain has cut across from right to left: she has to keep it between her wheels. [metre, m to the left, how deep], and half its width. */
-export const RUT = { half: 0.38, p: [[32.6, -1.15, 0.16], [35.0, -0.90, 0.38], [37.8, -0.40, 0.48], [40.4, 0.05, 0.50], [43.0, 0.55, 0.42], [45.4, 1.05, 0.18]] };
+export const RUT = { half: 0.32, p: [[32.6, -1.15, 0.16], [35.0, -0.90, 0.38], [37.8, -0.40, 0.48], [40.4, 0.05, 0.50], [43.0, 0.55, 0.42], [45.4, 1.05, 0.18]] };
 /** What is hard on purpose, finer than yard.bin as well. */
 function hard(W, G) {
   bumps(W, W.lines.twist, TWISTER, G); rut(W, W.lines.steep, RUT.p, RUT.half, G);
