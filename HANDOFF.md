@@ -434,10 +434,10 @@ The owner, after the first drive through all of Tanzania '91: *"The trials secti
 |---|---|
 | Yard, the twister (`TWISTER`, way `twist`) | 18 holes and heaps over 26 m, left and right in turn, 25 to 50 cm between left and right, five of the heaps with a root across. Signpost TWISTER, on the map |
 | Yard, the middle climb (`MIDDLE`, way `logs`) | Logs of all thicknesses and more crooked than before, ten metres that lean 6 degrees to the left, a heap of five logs higher than her belly with room to get past on its left, two loose logs |
-| Yard, the steep climb (`RUT`, `BANK`) | A rut like a V, 50 cm deep, that runs across from right to left: keep it between the wheels. Then the slope that no truck climbs (it never could), a landing, and across it a loading bank of trunks, 89 cm. One cable goes from the slope to the tree on the crest and brings her up all of it. The easy climb is as it was |
-| Plain, trial 8, The waterhole (`PAN`) | The same as the twister, in dry cracked clay: 35 m, up to 47 cm. Par 40 s |
-| Plain, trial 9, The step (`SILL`) | A sill of rock, 96 cm, with a whaleback of granite behind it and an acacia for the cable. Par 130 s; driving round it costs 30 points |
-| Road, trial 14, The wall (`HIGH`) | The sixth of the eight ledges is 95 cm now instead of 25, right above the last bench, with a candelabra tree 11.6 m behind it. Round it on the left: 30 points. Par 200 s instead of 120, star 130 instead of 75 |
+| Yard, the steep climb (`RUT`, `BANK`) | A rut like a V, 50 cm deep, that runs across from right to left: keep it between the wheels. Then the slope that no truck climbs (it never could), a landing, and across it a loading bank of trunks, 90 cm. A tree at the twister and one on the crest are there for the cable. One cable goes from the slope to the tree on the crest and brings her up all of it. The easy climb is as it was |
+| Plain, trial 8, The waterhole (`PAN`) | The same as the twister, in dry cracked clay: 34 m, 20 to 36 cm between left and right, up to 63 between front and back. Par 40 s |
+| Plain, trial 9, The step (`SILL`) | A sill of rock, 97 cm, with a whaleback of granite behind it and an acacia for the cable. Par 130 s; driving round it costs 30 points |
+| Road, trial 14, The wall (`HIGH`) | The sixth of the eight ledges is 97 cm now instead of 25, right above the last bench, with a candelabra tree 11.6 m behind it. Round it on the left: 30 points. Par 200 s instead of 120, star 130 instead of 75 |
 
 Trial 2 stays what it is, the fast one. The two new ones stand behind the photographer, so that nobody's trial changed its number on the plain; on the road all of them went up by two.
 
@@ -450,8 +450,9 @@ Trial 2 stays what it is, the fast one. The two new ones stand behind the photog
 
 What was learned, by trying some thousand runs in Node:
 
-- **Heights alone stop nobody.** A step in the grid, however high, is climbed by every truck, or she goes over backwards. What holds her is round bars one above the other (`addLog`), nearly upright, with level ground before them. Mud or 9 cm of sand at the foot takes her run-up. The earth behind the bars has to rise at 45 degrees (`ramp`), or its edge throws her over when the gas is on.
+- **Heights alone stop nobody.** A step in the grid, however high, is climbed by every truck, or she goes over backwards. What holds her is round bars one above the other (`addLog`), nearly upright, with level ground before them. 16 cm of mud or 18 cm of sand at the foot take her run-up; with half of that the One Ten still got up in one run of ten, always at 10 to 16 km/h from ten metres off: slower her wheels stop her, faster her bumper does. The earth behind the bars has to rise at 45 degrees (`ramp`), or its edge throws her over when the gas is on.
 - **The cable has to pull upwards**: the tree stands 11 to 15 m behind the edge on higher ground, and the strop goes round it at 1.25 m (`grip`). With the usual 0.85 m, or a tree on the same level, she hangs.
+- **Ladders under her wheels before a wall** give her the grip to climb it and fall over backwards, so `ladders()` in `main.js` says no there and names the cable.
 - **The lock does not help when two wheels hang**, one on each axle: the axles are open. She needs a little way on her. That is what decides over a twister, and why `test_slow.mjs` drives at 5, 6.5 and 8 km/h, on the line and 30 cm beside it, a fifth of a second late. The shapes were bred like that: patience has to get through every time, no lock hardly ever, speed seldom.
 - **A single line is just too weak for the bank** now and then (36 kN). Your co-driver sees that and says how to lay it double.
 - `loosen()` makes a beam roll in a shallow hollow under the tyres: `touch()` in `vehicle.js` asks a log how fast it moves (`vel`) and tells it the force (`feel`). Logs without that take exactly the old numbers.
@@ -467,14 +468,14 @@ What was learned, by trying some thousand runs in Node:
 
 | | Alone, six paces from 4 to 35 km/h | On the cable, nothing but [T], from four places | With the foot on the gas |
 |---|---|---|---|
-| The bank in the yard, 89 cm | nobody gets up, 3 of 18 go over | all, 26 to 34 s, leaning 36 degrees at most | 21 of 24 |
+| The bank in the yard, 90 cm | nobody gets up, 3 of 18 go over | all, 26 to 34 s, leaning 36 degrees at most | 21 of 24 |
 | From the slope below it, one line for both | nobody | all, 84 to 107 s; twice in 21 the line had to be laid double for the bank (124 and 129 s) | 31 of 36: there your co-driver says "no gas" |
-| The step, 96 cm | nobody, none goes over | all, 27 to 36 s, 31 degrees | 24 of 24 |
-| The high ledge, 95 cm | nobody, none goes over | all, 27 to 35 s, 41 degrees; the same in the wet | 24 of 24 |
+| The step, 97 cm | nobody, none goes over | all, 27 to 36 s, 31 degrees | 24 of 24 |
+| The high ledge, 97 cm | nobody, none goes over | all, 27 to 35 s, 41 degrees; the same in the wet | 24 of 24 |
 
 The Bowler drives through both twisters at any pace and gets up the bank on its own; the tank does too, but falls over backwards at every wall when it is driven at it, so there it is told to stop before it gets there. On the cable without gas both come up everywhere (tank 41 to 51 s). `slow.mjs` plays all of it in the page: the step takes a beginner 1:05 to 1:30 from the board, in real time 99 s; the whole wall 2:35; the steep climb 2:00 to 2:25.
 
-**What it costs**: no draw call more in the yard (the logs stay one mesh); on the plain one for each broken edge that is in view, and one or two for two trees more; 5,000 triangles for each edge, twice where it throws a shadow. Loading takes 0.2 s longer.
+**What it costs**: no draw call more in the yard (the logs stay one mesh); on the plain one for each broken edge in view, and one more for each of its shadows; 5,750 triangles for the step and 4,200 for the high ledge. Right before the step it comes to 3 draw calls of 283 and 13,500 triangles of 1.08 million. Loading takes 0.2 s longer.
 
 **What stayed the same, to the last bit**: how all five vehicles drive on the trail; the yard outside the three lanes (`test_yard.mjs`, 3.5 % of it changed); the plain outside its two lanes (`test_road.mjs same`); the road outside 10 m round the high ledge.
 
