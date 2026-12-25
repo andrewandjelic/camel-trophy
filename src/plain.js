@@ -52,7 +52,7 @@ let speck = null; const SPECK = () => { if (speck) return speck; const R = rng(7
 export class Plain {
   constructor(world, renderer, coarse) {
     this.w = world; this.r = renderer; this.size = coarse ? 512 : 1024; this.group = new THREE.Group(); const V4 = (n, z = 0) => Array.from({ length: n }, () => new THREE.Vector4(1e6, 0, z, 1));
-    this.U = { uRain: { value: 0 }, uWet: { value: 0 }, uSoak: { value: 0 }, uT: { value: 0 }, uTruck: { value: V4(5) }, uWheel: { value: V4(4) }, uEye: { value: new THREE.Vector3() }, uFog: { value: new THREE.Color() }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uLevel: { value: world.level }, tL: { value: null }, tK: { value: null }, tN: { value: SPECK() } }; this.pileAt = { x: 1e6, z: 1e6 }; this.river = { material: {} }; this.clod = { material: {} };
+    this.U = { uRain: { value: 0 }, uWet: { value: 0 }, uSoak: { value: 0 }, uT: { value: 0 }, uTruck: { value: V4(5) }, uWheel: { value: V4(4) }, uEye: { value: new THREE.Vector3() }, uFog: { value: new THREE.Color() }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uLevel: { value: world.level }, tL: { value: null }, tK: { value: null }, tN: { value: SPECK() }, uEven: { value: 0.14 } }; this.pileAt = { x: 1e6, z: 1e6 }; this.river = { material: {} }; this.clod = { material: {} };
   }
   async load() { this.again(); this.track(); this.country(); this.group.add(this.lumber = lumber(this.w)); this.water = new Water(this.w, this.U, this.r); this.group.add(this.water.group); this.heaven = new Heaven(this.r, this.U, this.size < 1024); this.sky = this.heaven.mesh; this.sky.renderOrder = LAST + 3; this.group.add(this.sky); }
   /** The hour's light and air, before anything is lit by them. */
@@ -70,7 +70,7 @@ export class Plain {
       s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
         ${SHARED}
         #ifdef TRACK
-        attribute vec4 at; uniform highp sampler2D tH, tS; uniform vec3 uEye; uniform vec4 uUnder[5], uWheel[4];
+        attribute vec4 at; uniform highp sampler2D tH, tS; uniform vec3 uEye; uniform float uEven; uniform vec4 uUnder[5], uWheel[4];
         #define HT(a, b) texelFetch(tH, ivec2(clamp(i.y+(b), 0, ${ND - 1}), clamp(i.x+(a), 0, ${n - 1})), 0).r
         float hAt(vec2 g){ g = clamp(g, vec2(0.), vec2(${n - 1}., ${ND - 1}.)); ivec2 i = ivec2(min(floor(g), vec2(${n - 2}., ${ND - 2}.))); vec2 f = g-vec2(i); return mix(mix(HT(0,0), HT(0,1), f.y), mix(HT(1,0), HT(1,1), f.y), f.x); }
         #else
@@ -80,7 +80,7 @@ export class Plain {
         vec2 g = at.xy + position.xy*at.z; float e = length(vec3(g.x*${DS}-uEye.x, (g.y-${MID}.)*${DD}-uEye.y, uEye.z)); g -= mod(position.xy, 2.)*at.z*smoothstep(.80, .97, e/at.w); g = clamp(g, vec2(0.), vec2(${n - 1}., ${ND - 1}.));
         ivec2 i = ivec2(min(floor(g), vec2(${n - 2}., ${ND - 2}.))); vec2 f = g-vec2(i); float h0 = HT(0,0), h1 = HT(0,1), h2 = HT(1,0), h3 = HT(1,1), y = mix(mix(h0,h1,f.y), mix(h2,h3,f.y), f.x);
         vec2 sl = vec2(mix(mix(h2-HT(-1,0), HT(2,0)-h0, f.x), mix(h3-HT(-1,1), HT(2,1)-h1, f.x), f.y)/${2 * DS}, mix(mix(h1-HT(0,-1), HT(0,2)-h0, f.y), mix(h3-HT(1,-1), HT(1,2)-h2, f.y), f.x)/${2 * DD}), vS = vec2(g.x*${DS}, (g.y-${MID}.)*${DD});
-        float wide = clamp((length(vec3(vS-uEye.xy, uEye.z))-15.)*.10, 0., 8.); if (wide > .2) { vec2 r = vec2(wide, wide*${(DS / DD).toFixed(3)}), o = vec2(r.x, -r.y); float a = hAt(g+r), b = hAt(g+o), c = hAt(g-o), d = hAt(g-r), k = smoothstep(.2, 1.4, wide); y = mix(y, (y+a+b+c+d)*.2, k); sl = mix(sl, vec2((a+b-c-d)/(4.*r.x*${DS}), (a+c-b-d)/(4.*r.y*${DD})), k); }      // further off the squares are larger than an edge is wide, and every bank would be cut like a saw: there the ground is evened out a little, the more the further, wherever a point lies, so that nothing gapes
+        float far = length(vec3(vS-uEye.xy, uEye.z)), wide = clamp((far-15.)*.10, 0., 8.), R = clamp(far*uEven, 1., 12.); if (far > 6.) { vec2 r = vec2(R, R*${(DS / DD).toFixed(3)}), o = vec2(r.x, -r.y); float a = hAt(g+r), b = hAt(g+o), c = hAt(g-o), d = hAt(g-r), k = smoothstep(.2, 1.4, wide), up = max(abs(a-d), abs(b-c))/(R*${(2.83 * DS).toFixed(3)}), edge = smoothstep(.32, .75, up)*smoothstep(6., 12., far), w = wide/R; y = mix(y, (a+b+c+d)*.25, mix(k*w*w, 1., edge)*.8); sl = mix(sl, vec2((a+b-c-d)/(4.*r.x*${DS}), (a+c-b-d)/(4.*r.y*${DD})), mix(k*w, 1., edge)); }      // further off the squares are larger than an edge is wide, and every bank would be cut like a saw. So the ground is evened out there: a little everywhere, the more the further, and wholly over the width of a square (R) where it is steep. It depends on the place alone and not on the square, so nothing gapes
         vec4 S = textureLod(tS, vec2((g.y+.5)/${ND}., (g.x+.5)/${n}.), 0.); float foot = 0., sa = 1.; for (int q = 0; q < 4; q++) { vec2 a = abs(vS-uWheel[q].xy); float r = length(max(a-vec2(.12,.07), 0.)); foot = max(foot, uWheel[q].z*(1.-smoothstep(.02,.24,r))); y += uWheel[q].w*smoothstep(.02,.10,r)*(1.-smoothstep(.12,.30,r)); }
         for (int q = 0; q < 5; q++) { vec2 a = vec2(vS.x,-vS.y)-uUnder[q].xy, c = abs(vec2(a.x*uUnder[q].w - a.y*uUnder[q].z, dot(a, uUnder[q].zw))); sa *= mix(.24, 1., smoothstep(0., 1.05, length(max(c-vec2(.55,1.75), 0.)))); }      // under a truck it is dark
         vWide = vec2((HT(6,0)-HT(-6,0))/${(12 * DS).toFixed(2)}, (HT(0,7)-HT(0,-7))/${(14 * DD).toFixed(2)}); vA = vec4(sa, S.z*2.-1., S.x, foot); vM = vec4(0.); vRoad = S.w; vLine = S.y; vFar = 0.; vec3 objectNormal = normalize(vec3(-sl.x, 1., sl.y));
@@ -98,7 +98,7 @@ export class Plain {
         #define LAMPLIT .22
         precision highp sampler2DArray; uniform sampler2DArray tL; uniform float uWet, uSoak, uT, uRain, uLevel; uniform vec3 uSun; ${SHARED}${SHORE_PARS}
         #ifdef TRACK
-        uniform sampler2D tM, tO, tK;
+        uniform sampler2D tM, tO, tK, tS;
         #endif
         vec3 gN; float gA = 1., gSun = 1., gWet = 0., gGrass = 1.;
         vec2 gX, gY; vec4 L(float l, vec2 u){ return texture(tL, vec3(u, l)); } vec4 L(float l, vec2 u, float k){ return textureGrad(tL, vec3(u, l), gX*k, gY*k); } vec4 L(float l, vec2 u, vec2 x, vec2 y){ return textureGrad(tL, vec3(u, l), x, y); }      // gX, gY: how far the next pixel lies, in squares of TILE metres. Whatever is looked up in a branch is told so (k: how much finer than that): left to find out by itself, Direct3D works out every kind of ground for every pixel, whichever it is${STONE}
@@ -108,10 +108,16 @@ export class Plain {
         #ifdef TRACK
         M = texture(tM, vec2((-vW.z*${(1 / DD).toFixed(4)}+${MID + 0.5})/${ND}., (vW.x*${(1 / DS).toFixed(4)}+.5)/${n}.)); O = texture(tO, vec2((-vW.z*${(1 / DD).toFixed(4)}+${MID + 0.5})/${ND}., (vW.x*${(1 / DS).toFixed(4)}+.5)/${PART / DS + 1}.));      // what lies on the plain only: its last row, which is empty, goes on over the road
         #endif
+        #ifdef TRACK
+        float hard = smoothstep(46., 30., dist); vec4 T4 = hard > 0. ? textureLod(tS, vec2((-vW.z*${(1 / DD).toFixed(4)}+${MID + 0.5})/${ND}., (vW.x*${(1 / DS).toFixed(4)}+.5)/${n}.), 0.) : vec4(0.);      // near by the road, its pale lines and the prints of tyres are read for every pixel: the corners of the squares lie too far apart to show their edges
+        vec2 rl = mix(vec2(vRoad, vLine), T4.wy, hard), pr = mix(vA.yz, vec2(T4.z*2.-1., T4.x), hard);
+        #else
+        vec2 rl = vec2(vRoad, vLine), pr = vA.yz;
+        #endif
         float cut = smoothstep(.86, .62, N.y)*(1.-M.b); vec2 p = vW.xz, u = p/${TILE}, q = mix(u, vec2((vW.x+vW.z)/${TILE}, vW.y/${TILE}), step(.5, cut)), sl = vec2(0.); float ro = 1.; gX = dFdx(u); gY = dFdy(u); vec2 qX = dFdx(q), qY = dFdy(q), upX = dFdx(vW.yy)/${TILE}, upY = dFdy(vW.yy)/${TILE};
         // The colours are measured: what photographs of that country show, turned round into what a surface must throw back under this sun to look like that (linear). Baked earth first, and straw where tufts have been: that is what one sees between them
         // how much there is of each: road, black soil, sand, granite. From that and from the grass standing on it one knows how much of the soil shows (svHid 1: nothing), and what does not show is not worked out
-        float vL = vLine, vR = vRoad, road = smoothstep(.30, .70, vR + (m2-.5)*.45*(1.-abs(2.*vR-1.)) + (m1-.5)*.25*(1.-abs(2.*vR-1.))), blk = edge(M.g, m2*.5+m1*.5), snd = edge(M.r, m2*.6+m1*.4), rok = smoothstep(.35, .65, M.b + (m2-.5)*.25);
+        float vL = rl.y, vR = rl.x, road = smoothstep(.30, .70, vR + (m2-.5)*.45*(1.-abs(2.*vR-1.)) + (m1-.5)*.25*(1.-abs(2.*vR-1.))), blk = edge(M.g, m2*.5+m1*.5), snd = edge(M.r, m2*.6+m1*.4), rok = smoothstep(.35, .65, M.b + (m2-.5)*.25);
         gGrass = (vM.a > 0. ? vM.a : (1.-rok)*(1.-snd)*(1.-.9*road))*(1.-cut); svStand(gGrass); vec3 c = vec3(.26,.15,.08);
         if (svHid < .985) { vec4 zo = zone(vec2(vW.x, -vW.z)), a = L(0., q, qX, qY); float t = a.a*.72 + (m1-.5)*.34 + (m2-.5)*.16 + .10; c = mix(mix(vec3(.140,.074,.041), vec3(.262,.137,.073), clamp(t*2.,0.,1.)), vec3(.405,.232,.125), clamp(t*2.-1.,0.,1.)); c *= mix(vec3(.96,1.,1.05), vec3(1.05,.97,.92), m3); sl = a.xy*2.-1.;
         float straw = smoothstep(.10, .60, M.a + (m2-.5)*.3)*(1.-cut); if (straw > .01) { vec4 b = L(5., u*1.12+.3, 1.12); float k = straw*smoothstep(.28, .55, b.b + b.a*.35 + (m2-.5)*.3); c = mix(c, mix(vec3(.118,.072,.036), vec3(.330,.205,.108), b.a)*(.72+.5*b.b), k*.85); sl = mix(sl, (b.xy*2.-1.)*.8, k); }
@@ -122,19 +128,19 @@ export class Plain {
         // the hills of the termites
         if (O.r > .01) { float k = smoothstep(.2,.6,O.r); vec4 b = L(0., q*1.7, qX*1.7, qY*1.7); c = mix(c, mix(vec3(.085,.048,.026), vec3(.205,.112,.056), b.a*.8+gn(vW.xz*3.+vW.y*4.)*.35), k); gA *= 1.-.35*k*(1.-b.b); }
         // the road: two smooth pale lines where the wheels go, stones and tufts between them, darker patches; where a tyre has just been one sees its print
-        if (road > .01) { vec4 b = L(1., u*.93+.17, .93), s = L(0., u*1.21+.4, 1.21); float line = clamp(vL*1.15 + (m2-.5)*.35, 0., 1.), dust = clamp(b.a*.9 + (m1-.5)*.5 + .12 - vA.y*.30, 0., 1.); vec3 crown = mix(vec3(.185,.088,.049), vec3(.345,.168,.096), s.a*1.1 + (m1-.5)*.3), way = mix(vec3(.330,.150,.084), vec3(.470,.252,.128), dust); float w = clamp(vA.z*1.4, 0., 1.); way *= 1.-.14*w; c = mix(c, mix(crown, way, smoothstep(.15,.75,line)), road); sl = mix(sl, mix(s.xy, b.xy, line)*2.-1., road*(1.-.5*w)); }
+        if (road > .01) { vec4 b = L(1., u*.93+.17, .93), s = L(0., u*1.21+.4, 1.21); float line = clamp(vL*1.15 + (m2-.5)*.35, 0., 1.), dust = clamp(b.a*.9 + (m1-.5)*.5 + .12 - pr.x*.30, 0., 1.); vec3 crown = mix(vec3(.185,.088,.049), vec3(.345,.168,.096), s.a*1.1 + (m1-.5)*.3), way = mix(vec3(.330,.150,.084), vec3(.470,.252,.128), dust); float w = clamp(pr.y*1.4, 0., 1.); way *= 1.-.14*w; c = mix(c, mix(crown, way, smoothstep(.15,.75,line)), road); sl = mix(sl, mix(s.xy, b.xy, line)*2.-1., road*(1.-.5*w)); }
         // towards the west: darker and damp where it is green, the red earth of Burundi, pale dust on the palm flat; wet and dark along the river (the edge of the lake: SHORE in road/water.js)
         c *= mix(vec3(1.), vec3(.74,.78,.82), zo.x*(1.-zo.y)*(1.-smoothstep(1440., 1470., vW.x))); c *= mix(vec3(1.), vec3(.84,.60,.55), zo.y); c *= mix(vec3(1.), vec3(1.22,1.58,1.45), smoothstep(1440., 1470., vW.x));
         float shore = (1.-smoothstep(.02,.40, vW.y-uLevel+(m2-.5)*.25))*step(abs(vW.x-790.), 45.); c *= 1.-.52*shore; ro = mix(ro, .6, shore*.6);
         // black cotton soil: mid-grey and cracked when it is dry. Soaked, the cracks close, it gets a dark kneaded skin, and puddles in every hollow mirror the sky. Where a tyre has been (prt) it is squeezed lumpy and shiny, and no water stands
-        if (blk > .01) { vec4 b = L(2., u, 1.); float worn = road*smoothstep(.2,.8,vL); vec3 d = mix(vec3(.034,.029,.026), vec3(.158,.134,.116), clamp(b.a*1.75 + (m1-.5)*.26 + (m2-.5)*.14, 0., 1.)); d = mix(d, mix(vec3(.122,.103,.089), vec3(.200,.167,.139), b.a*.5+m2*.5), worn*.85); float pool = smoothstep(.50,.66, gn(vW.xz*.41+3.)*.55+gn(vW.xz*1.27)*.3+gn(vW.xz*4.1)*.15+.22*vA.y+.05*worn)*smoothstep(.35,.95,uSoak), prt = clamp(vA.z*1.5-.15,0.,1.)*smoothstep(.1,.6,uSoak); pool *= 1.-.85*prt; vec3 mud = mix(vec3(.047,.0415,.032)*(.62+.35*m2+.45*mix(b.a,.45,uSoak*.8)), vec3(.020,.018,.013), pool); vec2 knead = vec2(gn(vW.xz*13.), gn(vW.xz*13.+19.))-.5; mud *= 1.+prt*(.55*knead.x-.22); c = mix(c, mix(d, mud, uSoak), blk); sl = mix(sl, mix((b.xy*2.-1.)*mix(1.10*(1.-.75*worn), .12, uSoak) + uSoak*.55*(vec2(gn(vW.xz*7.3), gn(vW.xz*7.3+19.))-.5), rings(vW.xz, uT, uRain)*.10, pool) + prt*1.7*knead, blk); ro = mix(ro, mix(1., mix(mix(.62,.40,prt),.03,pool), uSoak), blk); gA *= mix(1., mix(.62+.38*b.b, 1., max(uSoak, worn)), blk); }
+        if (blk > .01) { vec4 b = L(2., u, 1.); float worn = road*smoothstep(.2,.8,vL); vec3 d = mix(vec3(.034,.029,.026), vec3(.158,.134,.116), clamp(b.a*1.75 + (m1-.5)*.26 + (m2-.5)*.14, 0., 1.)); d = mix(d, mix(vec3(.122,.103,.089), vec3(.200,.167,.139), b.a*.5+m2*.5), worn*.85); float pool = smoothstep(.50,.66, gn(vW.xz*.41+3.)*.55+gn(vW.xz*1.27)*.3+gn(vW.xz*4.1)*.15+.22*pr.x+.05*worn)*smoothstep(.35,.95,uSoak), prt = clamp(pr.y*1.5-.15,0.,1.)*smoothstep(.1,.6,uSoak); pool *= 1.-.85*prt; vec3 mud = mix(vec3(.047,.0415,.032)*(.62+.35*m2+.45*mix(b.a,.45,uSoak*.8)), vec3(.020,.018,.013), pool); vec2 knead = vec2(gn(vW.xz*13.), gn(vW.xz*13.+19.))-.5; mud *= 1.+prt*(.55*knead.x-.22); c = mix(c, mix(d, mud, uSoak), blk); sl = mix(sl, mix((b.xy*2.-1.)*mix(1.10*(1.-.75*worn), .12, uSoak) + uSoak*.55*(vec2(gn(vW.xz*7.3), gn(vW.xz*7.3+19.))-.5), rings(vW.xz, uT, uRain)*.10, pool) + prt*1.7*knead, blk); ro = mix(ro, mix(1., mix(mix(.62,.40,prt),.03,pool), uSoak), blk); gA *= mix(1., mix(.62+.38*b.b, 1., max(uSoak, worn)), blk); }
         // sand of the river
-        if (snd > .01) { bool lies = abs(N.y) > .8; vec4 b = L(3., lies ? u : q, lies ? gX : qX, lies ? gY : qY); vec3 d = mix(vec3(.180,.126,.082), vec3(.325,.232,.153), clamp(b.a*1.05 + (m1-.5)*.22 + .06, 0., 1.)); d *= mix(vec3(1.), vec3(.84,.80,.76), smoothstep(.15,.75,vA.y)); c = mix(c, d, snd); sl = mix(sl, (b.xy*2.-1.)*(1.-.5*vA.z), snd); }
+        if (snd > .01) { bool lies = abs(N.y) > .8; vec4 b = L(3., lies ? u : q, lies ? gX : qX, lies ? gY : qY); vec3 d = mix(vec3(.180,.126,.082), vec3(.325,.232,.153), clamp(b.a*1.05 + (m1-.5)*.22 + .06, 0., 1.)); d *= mix(vec3(1.), vec3(.84,.80,.76), smoothstep(.15,.75,pr.x)); c = mix(c, d, snd); sl = mix(sl, (b.xy*2.-1.)*(1.-.5*pr.y), snd); }
         ${ROCK.replaceAll('TILE', TILE.toFixed(2))}
         ${SHORE}
         }
         float damp = clamp(uWet*1.25-.25, 0., 1.)*(1.-blk); c *= 1.-.42*damp; ro = mix(ro, .5, damp*.7);
-        c *= 1.-.45*vA.w; gA *= vA.x*(1.-.30*clamp(vA.y,0.,1.)); gWet = (1.-ro);
+        c *= 1.-.45*vA.w; gA *= vA.x*(1.-.30*clamp(pr.x,0.,1.)); gWet = (1.-ro);
         gN = normalize(N - vec3(sl.x, 0., -sl.y)*mix(.55, .0, smoothstep(40., 160., dist))*vec3(1.,1.,-1.)); diffuseColor.rgb = c;`)
         .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix*vec4(gN,0.)).xyz);')
         .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse *= gA; reflectedLight.directDiffuse *= mix(1., gA, .35)*gSun;
@@ -161,7 +167,7 @@ export class Plain {
     this.U.uT.value += dt; const w = this.w, { tH, tS } = this.U; this.U.uSoak.value = w.soaked || 0;
     for (const r of w.rows) this.row(r); if (!this.whole) sendRows([[tH.value, w.rows], [tS.value, w.rows]]); w.rows.clear(); w.dirty.clear();      // rows: those that wheels, spades and shells have touched (Savannah.mark)
     w.locate(eye.x, eye.z, Q); this.water.see(eye); this.water.wake(this.U.uTruck.value[0], dt); s = clamp(eye.x, -200, SIZE.len + 200); const d = clamp(-eye.z, -300, 300), up = Math.max(0.3, eye.y - w.height(eye.x, eye.z)), c = this.cam, F = c && c.position === eye, A = this.at.array; if (F && this.D) this.strand.update(c, this.D, this.U.uTruck.value[0]); this.U.uEye.value.set(s, d, up); if (F) VIEW.setFromProjectionMatrix(MAT.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); let n = 0;
-    const LOD = LADDERS[NOW.squares], put = (l, i, j) => {
+    this.U.uEven.value = [0.14, 0.17][NOW.squares]; const LOD = LADDERS[NOW.squares], put = (l, i, j) => {
       const q = 2 ** (l - 2), z = 16 * q, a = z / 2 * DS, b = z / 2 * DD; if (j >= ND - 1 || j + z <= 0 || i >= w.ns - 1 || i + z <= 0) return; const ms = (i + z / 2) * DS, md = (j + z / 2 - MID) * DD, e = Math.hypot(Math.max(0, Math.abs(ms - s) - a), Math.max(0, Math.abs(md - d) - b), up);
       if (F) { const r = clamp(Math.round(i + z / 2), 0, w.ns - 1); BALL.center.set(ms, w.h[r * ND + clamp(Math.round(j + z / 2), 0, ND - 1)], -md); BALL.radius = Math.hypot(a, b) + 0.6 + z * 0.10; if (!VIEW.intersectsSphere(BALL)) return; }
       if (l && e < LOD[l - 1]) { const k = z / 2; put(l - 1, i, j); put(l - 1, i + k, j); put(l - 1, i, j + k); put(l - 1, i + k, j + k); } else if (n < MOST) { A[4 * n] = i; A[4 * n + 1] = j; A[4 * n + 2] = q; A[4 * n++ + 3] = LOD[l]; }
