@@ -387,7 +387,7 @@ Tanzania '91 is one long stage since Christmas 2026: the plain (3.7) with its se
 
 | File | What it is |
 |---|---|
-| `road/plan.js` | The land as data: `LINE` (the way with its heights, fixed for everybody), `LAP`, `LEDGES`, the river, the gully, the black soil (`clay`), how green, red and overgrown the country is (`zone`, and `ZONE` for shaders), the thicket and what it does to a truck (`thicket`, `hold`), what grows (`TREES` for the cable: dress them, do not move them; `grown`, `hedge`). `raise()` works the new land out in 1.1 s |
+| `road/plan.js` | The land as data: `LINE` (the way with its heights, fixed for everybody), `LAP`, `LEDGES`, the river, the gully, the black soil (`clay`), how green, red and overgrown the country is (`zone`, and `ZONE` for shaders), the thicket and what it does to a truck (`thicket`, `hold`), what grows (`TREES` for the cable: dress them, do not move them; `grown`, `hedge`). `raise()` works the new land out in 1.2 s |
 | `savannah.js` | `plainGrid()` builds the first 480 m exactly as ever; then the arrays grow to 8,001 rows and `raise()` fills them. `mark()` notes the rows that wheels and spades touch: only those are drawn anew, and only those are put back by `reset()`. `water`, `plates` (boards to drive on), `on()` (where a place lies along the road) |
 | `road/water.js` | One material for the river and the lake. Still and flat so far |
 | `trials.js` | The seven trials of the plain and all rules. It walks through the trials of the road, each a file in `road/`; what such a file may have is written at the top of `trials.js` |
