@@ -33,7 +33,7 @@ export class Trials {
   reset(from) {
     const { S } = this; this.run = this.start = this.lost = this.off = null;      // off: the course she has just left. Where it ends at its own beginning, it does not begin again at once
     this.was = {}; this.shot = new Set(); this.hold = this.tip = this.stay = this.far = this.deep = this.look = 0; this.near = 1e9; this.u = this.v = 0; this.gone = this.warned = this.ready = this.awake = this.shut = false; this.tries = {}; this.debt = {}; this.posts = null; S.road = false; S.star = {}; S.helped = 0; if (S.free === false) S.hour = day.DAWN; this.bar?.up(); for (const q of ROAD) q.reset?.(this.G, false); if (!from) { this.mark(); return null; }
-    Object.assign(S, { road: true, score: from.score, star: from.star, clock: from.clock, penalty: from.penalty, helped: from.helped }); this.shot = new Set(from.shot); this.shut = from.shut; const q = ROAD.find((q) => q.n > from.done && !(q.id in S.score)), u = q ? [].concat(q.again)[0] : this.end0 - 60, m = day.ROAD + u, sky = day.skyAt(m); this.far = m; S.hour = sky.hour; S.pour = sky.cloud > 0.5; S.cloud = S.damp = +S.pour; this.go.soak(u < 230 ? 120 : 0); this.wait(u); this.mark(); return this.spot(u);
+    Object.assign(S, { road: true, score: from.score, star: from.star, clock: from.clock, penalty: from.penalty, helped: from.helped }); this.shot = new Set(from.shot); this.shut = from.shut; const q = ROAD.find((q) => q.n > from.done && !(q.id in S.score)), u = q ? [].concat(q.again)[0] : this.end0 - 60, m = day.ROAD + u, sky = day.skyAt(m); this.far = m; S.hour = sky.hour; S.pour = sky.cloud > 0.5; S.cloud = S.damp = +S.pour; this.go.soak(u < 230 ? third.first : 0); this.wait(u); this.mark(); return this.spot(u);
   }
   /** A place on the road to Burundi: metre u of the way, v m to its left. */
   spot(u, v = 0) { const T = this.west, i = clamp(Math.round(u / T.step), 0, T.n); return { s: T.S[i] - T.TD[i] * v, d: T.D[i] + T.TS[i] * v, yaw: Math.atan2(T.TD[i], T.TS[i]) }; }
@@ -79,7 +79,7 @@ export class Trials {
   }
   /** Through the gate: two seconds of black with the points so far, and the road begins. */
   through() {
-    const { S, go } = this, sum = FIELD.reduce((a, q) => a + (S.score[q.id] || 0), 0); S.road = true; this.warned = false; go.cut(() => { this.far = day.ROAD; const sky = day.skyAt(day.ROAD); S.hour = Math.max(S.hour, sky.hour); S.pour = true; S.cloud = S.damp = 1; go.soak(110); this.wait(0); go.set(this.spot(3)); this.near = 1e9; this.where(...this.at()); this.keep(7); go.say('The two trucks have gone ahead. Follow the arrow: it goes by the road now.', 6, true); }, `The road to Burundi. ${sum} of 700 points so far.`);
+    const { S, go } = this, sum = FIELD.reduce((a, q) => a + (S.score[q.id] || 0), 0); S.road = true; this.warned = false; go.cut(() => { this.far = day.ROAD; const sky = day.skyAt(day.ROAD); S.hour = Math.max(S.hour, sky.hour); S.pour = true; S.cloud = S.damp = 1; go.soak(third.first); this.wait(0); go.set(this.spot(3)); this.near = 1e9; this.where(...this.at()); this.keep(7); go.say('The two trucks have gone ahead. Follow the arrow: it goes by the road now.', 6, true); }, `The road to Burundi. ${sum} of 700 points so far.`);
   }
 
   /** Every picture while one drives or walks. s, d: where the truck is; dt in seconds. */
