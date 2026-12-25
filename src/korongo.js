@@ -37,10 +37,12 @@ export function floor(s, d, q = section(d)) {
 }
 const GULLIES = [[-66, -1, 13, 1.7], [-59, 1, 15, 2.0], [-22, 1, 11, 1.5], [18, 1, 17, 2.2], [31, -1, 14, 1.8], [46, 1, 11, 1.3], [68, -1, 12, 1.6], [71, 1, 12, 1.5]];      // where the rains run into it they have cut gullies back into the plain: [d where it opens, side (1: the far bank), how long, how wide at its mouth]
 const gully = (d, side, t) => { let y = 0; for (const [d0, e, L, w] of GULLIES) { if (e !== side || t > L || t < -2 || Math.abs(d - d0) > 9) continue; const k = 1 - clamp(t / L, 0, 1), c = d0 + 2.6 * noise(t / 6.5 + d0, 3) * smooth(0, 5, t), b = w * (0.35 + 0.65 * k) * (1 + 0.3 * noise(t / 1.7, d0)); y = Math.max(y, (1.75 * k ** 0.8) * smooth(b, 0.15 * b, Math.abs(d - c))); } return y; };
+/** From 0 to 1 as an even ramp whose two ends are rounded off, so that nobody is thrown up at its foot. */
+const ramp = (x, w = 0.17) => (x < w ? x * x / (2 * w) : x > 1 - w ? 1 - w - (1 - x) ** 2 / (2 * w) : x - w / 2) / (1 - w);
 /** Lays it into the plain, which is y high there. */
 export function carve(s, d, y) {
-  const q = section(d), t = Math.max(q.near - s, s - q.far); if (t > 24 || !q.on) return y; const f = Math.min(floor(s, d, q), y); if (t <= 0) return lerp(y, f, q.on);
-  const e = s > q.far ? 1 : 0, worn = 1 - smooth(4.2, 9.9, ford(s, d)), up = y - f, run = lerp(lerp(5.2, e ? 0.9 : 1.7, q.cut[e]) * (1 + 0.4 * noise(d / 4.4, e ? 3 : 9)), 1.5 + 5.2 * up, worn), x = clamp((t - 0.22 * noise(d / 1.3, e ? 2 : 6) * (1 - worn)) / run, 0, 1), lip = lerp(lerp(smooth(0, 1, x), x ** 0.55, 0.45), lerp(smooth(0, 1, x), x, 0.6), worn);      // no finer than that: seen from afar it would turn into a comb
+  const q = section(d), t = Math.max(q.near - s, s - q.far); if (t > 26 || !q.on) return y; const f = Math.min(floor(s, d, q), y); if (t <= 0) return lerp(y, f, q.on);
+  const e = s > q.far ? 1 : 0, worn = 1 - smooth(5, 12, ford(s, d)), up = y - f, run = lerp(lerp(5.2, e ? 0.9 : 1.7, q.cut[e]) * (1 + 0.4 * noise(d / 4.4, e ? 3 : 9)), 2.5 + 5.2 * up, worn), x = clamp((t - 0.22 * noise(d / 1.3, e ? 2 : 6) * (1 - worn)) / run, 0, 1), lip = lerp(lerp(smooth(0, 1, x), x ** 0.55, 0.45), ramp(x), worn);      // no finer than that: seen from afar it would turn into a comb
   y = lerp(y, lerp(f, y, lip), q.on); return Math.abs(d) < 80 ? y - gully(d, e ? 1 : -1, t) * x * (1 - worn) : y;
 }
 
@@ -48,7 +50,7 @@ export function carve(s, d, y) {
 /** Writes down for a place in the bed: sand, how much of it there is (the rest is gravel and earth), soft, how deep that is loose, m, tuft, how thick grass stands, y, what is finer than the plan. Two hand's breadths of loose sand lie in the channels, half as much on the banks between them, and where those are gravel a wheel stands almost firm: there one can stop, let the air out and go on. */
 export function bed(s, d, q, o) {
   const c = chan(s, d, q), f = ford(s, d), is = isle(s, d), high = (1 - c) * smooth(3.2, 7, f), m = high > 0 || is > 0 ? noise(s / 1.1, d / 1.4) : 0, gravel = high > 0.45 ? smooth(0.45, 0.95, high) * smooth(-0.55, 0.15, noise(s / 3.1, d / 4.7) + 0.3 * m) * (1 - is) : 0;
-  o.sand = (1 - is) * (1 - 0.64 * gravel); o.soft = lerp(lerp(0.34, 0.16, high), 0.05, gravel) + 0.05 * noise(s / 5.5, d / 5.5) * (1 - high); o.tuft = gravel > 0 ? Math.max(is, 0.95 * gravel * smooth(0.0, 0.42, noise(s / 2.2, d / 2.9) + 0.25 * m)) : is;
+  o.sand = (1 - is) * (1 - 0.64 * gravel); o.soft = Math.min(lerp(lerp(0.34, 0.16, high), 0.05, gravel) + 0.05 * noise(s / 5.5, d / 5.5) * (1 - high), 0.05 + 0.13 * Math.max(0, Math.min(s - q.near, q.far - s))); o.tuft = gravel > 0 ? Math.max(is, 0.95 * gravel * smooth(0.0, 0.42, noise(s / 2.2, d / 2.9) + 0.25 * m)) : is;      // the sand runs out thin at the foot of the banks
   const u = (d + 1.6 * noise(s / 6, d / 9)) / 2.1, v = u - Math.floor(u); o.y = 0.014 * noise(s / 0.55, d / 1.6) + 0.040 * noise(s / 3.4, d / 2.6) + c * 0.045 * (v < 0.78 ? smooth(0, 0.78, v) : 1 - smooth(0.78, 1, v)) + gravel * 0.02 * m; return o;      // the last water has left its waves in the channels: long towards where it came from, short behind
 }
 /** Paths of the animals through the bed, points [s, d]: who (feet to a print: long, wide, deep, m), how far from one print to the next, how far they are apart left and right, how many go beside each other. */

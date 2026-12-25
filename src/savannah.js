@@ -94,7 +94,7 @@ export class Savannah extends World {
     for (let i = 0; i < N; i++) { const a = Math.floor(i / Q), c = cub(i / Q - a), r = a * ND; for (let j = 0; j < ND; j++) h[i * ND + j] = row[r + j] * c[0] + row[r + ND + j] * c[1] + row[r + 2 * ND + j] * c[2] + row[r + 3 * ND + j] * c[3]; }
     // the river is too steep for that at its banks, and too fine in its bed: it is worked out point by point
     const FOOT = Array.from({ length: ND }, (_, j) => section(j * DD - HALF)), beside = (s, j) => Math.max(FOOT[j].near - s, s - FOOT[j].far), B = {};      // beside: how far a place is outside of its bed
-    for (let j = 0; j < ND; j++) { const d = j * DD - HALF, q = FOOT[j]; for (let i = Math.floor((q.near - 24) / DS); i <= (q.far + 24) / DS; i++) { const k = i * ND + j, s = i * DS, t = beside(s, j); h[k] = t <= 0 ? floor(s, d, q) : lerp(h[k], land(s, d), smooth(24, 22, t)); } }
+    for (let j = 0; j < ND; j++) { const d = j * DD - HALF, q = FOOT[j]; for (let i = Math.floor((q.near - 26) / DS); i <= (q.far + 26) / DS; i++) { const k = i * ND + j, s = i * DS, t = beside(s, j); h[k] = t <= 0 ? floor(s, d, q) : lerp(h[k], land(s, d), smooth(26, 24, t)); } }
     // the rock stands out of it. Where a way runs over it, it is the rock that is driven on
     for (let i = Math.floor(336 / DS); i < 462 / DS; i++) for (let j = Math.floor((6 + HALF) / DD); j < ND - 2; j++) { const k = i * ND + j, s = i * DS, d = j * DD - HALF, g = granite(s, d), y = h[k]; if (g < y - 0.6) continue; const t = smooth(-0.10, 0.10, g - y - 0.05); h[k] = lerp(y, g, t); this.rock[k] = 255 * t; }
     // the ways, the least important first. Each is levelled along its line, then the land beside it is cut down or filled up to it
