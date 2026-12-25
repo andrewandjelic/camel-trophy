@@ -657,8 +657,8 @@ The owner, after the first drive through all of Tanzania '91: *"The trials secti
 | Yard, the twister (`TWISTER`, way `twist`) | 18 holes and heaps over 26 m, left and right in turn, 25 to 50 cm between left and right, five of the heaps with a root across. Signpost TWISTER, on the map |
 | Yard, the middle climb (`MIDDLE`, way `logs`) | Logs of all thicknesses and more crooked than before, ten metres that lean 6 degrees to the left, a heap of five logs higher than her belly with room to get past on its left, two loose logs |
 | Yard, the steep climb (`RUT`, `BANK`) | A rut like a V, 50 cm deep, that runs across from right to left: keep it between the wheels. Then the slope that no truck climbs (it never could), a landing, and across it a loading bank of trunks, 90 cm. A tree at the twister and one on the crest are there for the cable. One cable goes from the slope to the tree on the crest and brings her up all of it. The easy climb is as it was |
-| Plain, trial 8, The waterhole (`PAN`) | The same as the twister, in dry cracked clay: 34 m, 20 to 36 cm between left and right, up to 63 between front and back. Par 40 s |
-| Plain, trial 9, The step (`SILL`) | A sill of rock, 97 cm, with a whaleback of granite behind it and an acacia for the cable. Par 130 s; driving round it costs 30 points |
+| Plain, trial 8, The waterhole (`PAN`) | The same as the twister, in dry cracked clay: 27 m of holes and heaps, left and right in turn. Par 35 s, and faster than 15 km/h costs ten points every 1.6 s (`slow` in `trials.js`): with the foot down she gets through in ten seconds without a scratch, and nobody shall be better off that way. It lay further to the left until the river grew over its start; now its way leaves the red road on top of the bank and comes round in a wide bend, and the line stands where it runs straight, or the arrow cannot lead anybody up to it |
+| Plain, trial 9, The step (`SILL`) | A sill of rock, 99 cm, with a whaleback of granite behind it and an acacia for the cable. Par 130 s; driving round it costs 30 points. Right before a wall your co-driver says nothing about the air in the tyres (`wall` in `air.js`), although there is sand |
 | Road, trial 14, The wall (`HIGH`) | The sixth of the eight ledges is 97 cm now instead of 25, right above the last bench, with a candelabra tree 11.6 m behind it. Round it on the left: 30 points. Par 200 s instead of 120, star 130 instead of 75 |
 
 Trial 2 stays what it is, the fast one. The two new ones stand behind the photographer, so that nobody's trial changed its number on the plain; on the road all of them went up by two.
@@ -685,7 +685,7 @@ What was learned, by trying some thousand runs in Node:
 | | Low range and lock, 5 to 8 km/h, steering late, some with nothing but the key [W] | The same pace, lock open | Lock in, at 15 km/h or with a run-up of 25 |
 |---|---|---|---|
 | The twister of the yard | 54 of 54 get through, 42 at the first go | 0 of 36 (4 and 8 km/h) | 15 of 36; 17 go over |
-| The waterhole | 54 of 54, all at the first go, leaning 23 degrees at most | 10 of 27 (4 to 6 km/h) | 16 of 36; 20 go over |
+| The waterhole | 74 of 75 (5 to 9 km/h, three trucks), none on her side | 8 of 30 stand (5 and 6 km/h) | 8 of 45 go over at 16 to 25 km/h, and it costs points |
 | The middle climb, past its heap | 6 of 6 | 0 of 36 | 25 of 36 |
 | The rut, between the wheels | 6 of 6 | 12 of 36 | 32 of 36 |
 
@@ -693,7 +693,7 @@ What was learned, by trying some thousand runs in Node:
 |---|---|---|---|
 | The bank in the yard, 90 cm | nobody gets up, 2 go over | all, 27 to 36 s, leaning 36 degrees at most | 24 of 24 |
 | From the slope below it, one line for both | nobody gets up the slope | all, 85 to 113 s; twice in 21 the line had to be laid double for the bank (126 and 133 s) | there your co-driver says "no gas" |
-| The step, 97 cm | nobody, none goes over | all, 29 to 39 s, 31 degrees | 24 of 24 |
+| The step, 99 cm | nobody, none goes over | all, 29 to 39 s, 31 degrees | 24 of 24 |
 | The high ledge, 97 cm | nobody, none goes over; the same in the wet | all, 29 to 37 s, 41 degrees; the same in the wet | 24 of 24 |
 
 The Bowler and the tank drive through both twisters at nearly any pace. The Bowler stands before the walls like the trucks; the tank climbs them and falls over backwards, so it is told to stop before it gets there. On the cable without gas both come up everywhere (Bowler 31 to 38 s, tank 41 to 51). `slow.mjs` plays all of it in the page: the step takes a beginner 1:01 to 1:33 from the board, in real time 82 to 105 s; the whole wall 2:35 to 2:45; the steep climb 2:15 to 2:25.
