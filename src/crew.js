@@ -308,6 +308,9 @@ function glide(N, v0 = 0) {
 const beat = prof([[0.6, 0.60], [1.2, 0.54], [1.6, 0.49], [2.0, 0.44], [2.5, 0.385], [3.2, 0.355], [4, 0.34]]);                   // seconds a step at so many metres a second
 const ROLL = [prof([[0, 1, 0], [0.16, 1.10, 0], [0.55, 0.22, 0.05], [0.85, 0, 0.95], [1, 0, 1]]), prof([[0, 1, 0], [0.24, 1.35, 0], [0.55, 0.75, 0], [0.88, 0, 0.8], [1, 0, 1]])];      // how a foot turns in the air, walking and running: share of the push-off, share of the landing
 
+/** How the slope changes a step. g: metres up for each metre along, a: the same as an angle. Uphill he shortens his step, slows down, leans into the hill, puts the whole boot down at once and pushes off hard; downhill short steps, knees bent, his weight behind. pace, len: share of what they are on the flat. By trying, against how people hurry up a bank. */
+const slope = (g) => (g > 0 ? { pace: 1 / (1 + 1.9 * g + 3.6 * g * g), len: 1 - 0.40 * Math.min(g, 0.5) } : { pace: 1 / (1 - 0.8 * g + 6 * g * g), len: 1 + 0.86 * Math.max(g, -0.36) });
+
 export class Crew {
   constructor({ scene, world, truck, ned, model, fx, trees, S, foot, look, noise }) {
     Object.assign(this, { scene, world, truck, ned, model, fx, S, foot, look, noise, o: {} }); this.fig = new Figure(); this.mat = this.fig.mat; scene.add(this.fig.mesh); this.fins = trees.filter((t) => t.but);
@@ -333,7 +336,7 @@ export class Crew {
   /** In his seat, nothing in hand. */
   reset() {
     this.t = this.acc = 0; this.jobs = []; this.rows = this.plan = this.job = this.walk = this.kick = this.hook = this.last = null; this.events = []; this.load = []; this.strop = this.h = this.pull = this.lean = 0; this.least = 0.345; this.one = false; this.seat = 1; this.perch = 0; this.flank = -1; this.truck.man = null; this.g = { a: 0, c: 0, s: 0, run: 0, v: 0, acc: 0 }; this.view = { a: 0, up: 0, x: 0, z: 0, s: 1 };
-    this.m = { x: 0, y: 0, z: 0, yaw: 0, v: {}, foot: [] }; this.b = { side: 0, up: 0.966, fwd: 0, hp: 0.02, cy: 0, cp: 0.05, cr: 0, ny: 0, np: 0.1, pull: 0, tip: 0, low: 0, v: {} }; this.dip = 0.13; this.stand(this.spot(...this.step)); this.stride();
+    this.m = { x: 0, y: 0, z: 0, yaw: 0, hill: 0, v: {}, foot: [] }; this.b = { side: 0, up: 0.966, fwd: 0, hp: 0.02, cy: 0, cp: 0.05, cr: 0, ny: 0, np: 0.1, pull: 0, tip: 0, low: 0, v: {} }; this.dip = 0.13; this.stand(this.spot(...this.step)); this.stride();
     this.sh = [0, 1].map((s) => this.my(s ? -0.18 : 0.18, 1.44, 0)); this.hands = [0, 1].map((s) => new Track(this.swing(s), (a, b, t) => mixHand(a, b, t, this.sh[s]))); this.fill(); this.was.set(this.row); this.out.set(this.row); this.draw();
   }
 
@@ -352,7 +355,7 @@ export class Crew {
   /** How a boot comes to rest: on the slope under it, sunk in where it is soft, on top of a ladder. */
   sole(x, z, yaw) {
     const o = this.o, f = [Math.sin(yaw), Math.cos(yaw)], top = this.m.y + 0.7; let sink = 0; const h = (a, b) => { const y = this.floor(x + f[0] * a + f[1] * b, z + f[1] * a - f[0] * b, top); if (o.deck) return y; const k = o.fixed ? -0.045 : Math.min(0.15, o.soft * 0.35); sink = Math.max(sink, k); return y - k; };
-    const a = h(-0.05, 0), b = h(0.15, 0), l = h(0.05, 0.05), r = h(0.05, -0.05); return { x, z, y: Math.max(lerp(a, b, 0.25), (l + r) / 2 - 0.03, h(0, 0) - 0.02) - 0.004, yaw, pitch: -clamp(Math.atan2(b - a, 0.2), -0.6, 0.6), roll: clamp(Math.atan2(l - r, 0.1) * 0.7, -0.35, 0.35), sink };
+    const a = h(-0.05, 0), b = h(0.15, 0), l = h(0.05, 0.05), r = h(0.05, -0.05); return { x, z, y: Math.max(lerp(a, b, 0.25), (l + r) / 2 - 0.03, h(0, 0) - 0.02) - 0.004, yaw, pitch: -clamp(Math.atan2(b - a, 0.2), -0.75, 0.75), roll: clamp(Math.atan2(l - r, 0.1) * 0.7, -0.35, 0.35), sink };
   }
   stance({ x, z, yaw, wide = 0.11, split = 0 }) { const s = Math.sin(yaw), c = Math.cos(yaw); return [1, -1].map((e) => this.sole(x + c * wide * e + s * (split * e / 2 - 0.05), z - s * wide * e + c * (split * e / 2 - 0.05), yaw + e * lerp(0.10, 0.28, smooth(0.10, 0.2, wide)))); }
   stand(G) { Object.assign(this.m, { x: G.x, z: G.z, yaw: G.yaw }); this.walk = null; this.m.y = this.floor(G.x, G.z); this.m.foot = this.stance(G); this.m.y = (this.m.foot[0].y + this.m.foot[1].y) / 2; this.m.v.y = 0; }
@@ -389,25 +392,27 @@ export class Crew {
     const m = this.m, t0 = this.t, W0 = this.walk, air = W0 ? W0.steps.filter((q) => q.t > t0 && q.t0 <= t0) : [], v0 = W0 ? W0.speed : 0, P = way || this.web([[m.x, m.z], [G.x, G.z]]).way(0, 1), L0 = Math.max(0.3, air.length ? W0.S(air.at(-1).t) - W0.S(t0) : 0), path = new Path(v0 > 0.5 ? [P[0], [m.x + Math.sin(W0.dir) * L0, m.z + Math.cos(W0.dir) * L0], ...P.slice(1)] : P), D = path.L, free = smooth(0.45, 1.1, D), way1 = [m.yaw]; for (let s = 0; s <= D; s += 0.1) way1.push(way1.at(-1) + wrap(path.yaw(s) - way1.at(-1)));
     // which way he faces as he goes, and from where on he turns to the work
     const ahead = (s) => lerp(m.yaw, way1[Math.min(way1.length - 1, 1 + Math.round(s * 10))], free), last = ahead(D) + wrap(G.yaw - ahead(D)), turn = Math.min(D * 0.6, 0.9 + 0.45 * Math.max(0, Math.abs(last - ahead(D)) - 1)), F = this.stance({ ...G, yaw: last }), steps = [...air], N = [[t0, 0]], Y = [[t0, m.yaw]], from = [0, 1].map((s) => { const q = air.findLast((k) => k.f === s) || this.here(s); return { ...q, yaw: m.yaw + wrap(q.yaw - m.yaw) }; });
-    let t = t0 + (W0 ? 0 : 0.04), S = 0, f, n = 0, turned = m.yaw, dash = 2.35;
+    let t = t0 + (W0 ? 0 : 0.04), S = 0, f, n = 0, turned = m.yaw, dash = 2.35, up = 0;
     const face = (y) => { turned = far(y); Y.push([t, turned]); }, far = (y) => turned + clamp(y - turned, -1.3, 1.3), want = (s) => lerp(lerp(m.yaw, ahead(s), smooth(0, Math.min(0.55, D * 0.35), s)), last, smooth(D - turn, D - 0.02, s));
-    const step = (p, len, T, run) => { const a = from[f], sw = Math.max(0.16, Math.min(T * lerp(0.82, 1.20, run), t - (a.t ?? -9) - 0.09, t - t0 - (n ? 0.02 : 0))), q = { f, ...p, t, t0: t - sw, len, run, a }; steps.push(q); from[f] = q; f = 1 - f; n++; };
+    const step = (p, len, T, run) => { const a = from[f], sw = Math.max(0.16, Math.min(T * lerp(0.82, 1.20, run), t - (a.t ?? -9) - 0.09, t - t0 - (n ? 0.02 : 0))), q = { f, ...p, t, t0: t - sw, len, run, up, a }; steps.push(q); from[f] = q; f = 1 - f; n++; };
     if (air.length) { const l = air.at(-1), d = path.yaw(0.2); t = l.t; f = 1 - l.f; S = clamp((l.x - m.x) * Math.sin(d) + (l.z - m.z) * Math.cos(d), 0.05, 0.9); n = 2; N.push([t, Math.min(D, W0.S(t) - W0.S(t0))]); }      // the step he is in ends as it was planned, for the feet and for the hips
     else { const d = path.yaw(0.2), on = (s) => (from[s].x - m.x) * Math.sin(d) + (from[s].z - m.z) * Math.cos(d), dy = (D > 0.6 ? ahead(0.2) : last) - m.yaw; f = Math.abs(dy) > 0.6 ? (dy > 0 ? 0 : 1) : on(0) < on(1) ? 0 : 1; dash -= 0.75 * smooth(0.8, 1.6, Math.abs(dy)); }
     if (D < 0.5 && Math.abs(last - m.yaw) > 1.5) { const y = lerp(m.yaw, last, 0.5), H = this.stance({ ...G, x: lerp(m.x, G.x, 0.5), z: lerp(m.z, G.z, 0.5), yaw: y }); t += 0.30; step(H[f], 0.35, 0.30, 0); N.push([t, D * 0.4]); face(y); }      // about turn, in two goes
     for (;;) {
-      const p = path.at(Math.min(D, S + 0.4)), o = this.world.ground(p[0], p[1], m.y + 0.7, this.o), wet = this.world.waterY(p[0], p[1]) - o.h, soft = clamp(o.soft * 3, 0, 1), R = D - S, v1 = Math.min(dash + 0.75 * n, v * (1 + 0.022 * clamp(D - 6, 0, 9)) * (n ? 1 : 0.8), 1.1 + 0.95 * D, 1.05 + 1.55 * R) * lerp(1, 0.62, soft) * lerp(1, 0.45, clamp(wet / 0.8, 0, 1)) , run = smooth(2.1, 2.65, v1), T = n ? beat(v1)[0] : Math.min(0.40, beat(v1)[0]), L = v1 * T * (n ? 1 : 0.72), k = R < 0.45 ? 1 : Math.max(R > 0.85 ? 2 : 1, Math.ceil(R / L - 0.18));
+      const p = path.at(Math.min(D, S + 0.4)), o = this.world.ground(p[0], p[1], m.y + 0.7, this.o), wet = this.world.waterY(p[0], p[1]) - o.h, soft = clamp(o.soft * 3, 0, 1), R = D - S, hill = slope(up = this.grade(path, S)), v1 = Math.min(dash + 0.75 * n, v * (1 + 0.022 * clamp(D - 6, 0, 9)) * (n ? 1 : 0.8), 1.1 + 0.95 * D, 1.05 + 1.55 * R) * lerp(1, 0.62, soft) * lerp(1, 0.45, clamp(wet / 0.8, 0, 1)) * hill.pace, run = smooth(2.1, 2.65, v1), T = (n ? beat(v1)[0] : Math.min(0.40, beat(v1)[0])) * hill.len, L = v1 * T * (n ? 1 : 0.72), k = R < 0.45 ? 1 : Math.max(R > 0.85 ? 2 : 1, Math.ceil(R / L - 0.18));
       if (k < 2 || n > 200) {
         const q = F[f], len = Math.max(R, Math.hypot(q.x - from[f].x, q.z - from[f].z) * 0.5), g = 1 - f; t += T * clamp(0.40 + 0.60 * R / L, 0.58, 1); step(q, len, T, run * 0.6); N.push([t, D - Math.min(0.40, R * 0.42)]); face(lerp(last, turned, 0.25)); const w = Math.hypot(F[g].x - from[g].x, F[g].z - from[g].z);
         if (w > 0.05 || Math.abs(F[g].yaw - from[g].yaw) > 0.12) { t += clamp(0.18 + w * 0.18, 0.22, 0.34); step(F[g], w, 0.32, 0); } else t += 0.16; N.push([t, D]); Y.push([t, last]); break;
       }
-      const len = R / k; S += len; t += T * lerp(0.72, 1, clamp(len / L, 0, 1)); const b = path.at(S), y = far(want(S)), a = from[1 - f].yaw, w = (f ? -1 : 1) * lerp(0.095, 0.072, run) * lerp(1, 1.3, soft), lead = lerp(Math.min(len / 2, 0.36), Math.min(len / 2, 0.30), run);
-      step(this.sole(b[0] + Math.cos(y) * w - Math.sin(y) * 0.04, b[1] - Math.sin(y) * w - Math.cos(y) * 0.04, a + clamp(y + (f ? -0.09 : 0.09) - a, -1.2, 1.2)), len, T, run); N.push([t, S - lead]); face(want(S - lead));
+      const len = R / k; S += len; t += T * lerp(0.72, 1, clamp(len / L, 0, 1)); const b = path.at(S), y = far(want(S)), a = from[1 - f].yaw, w = (f ? -1 : 1) * lerp(0.095, 0.072, run) * lerp(1, 1.3, soft), lead = lerp(Math.min(len / 2, 0.36), Math.min(len / 2, 0.30), run) * (1 - (up < 0 ? 0.55 * Math.max(up, -0.5) : 0.55 * up * smooth(0.75, 0.35, up)));
+      step(this.sole(b[0] + Math.cos(y) * w - Math.sin(y) * 0.04, b[1] - Math.sin(y) * w - Math.cos(y) * 0.04, a + clamp(y + (f ? -1 : 1) * (0.09 + 0.30 * smooth(0.30, 0.75, up)) - a, -1.2, 1.2)), len, T, run); N.push([t, S - lead]); face(want(S - lead));
     }
     // no foot stays behind longer than the leg can reach
     const run = glide(N, v0); for (const q of steps) if (q.a && !air.includes(q)) for (let u = Math.max(t0, (q.a.t ?? 0) + 0.10); u < q.t0; u += DT) { const p = path.at(run(u)); if (Math.hypot(p[0] - q.a.x, p[1] - q.a.z) > 0.46) { q.t0 = u; break; } }
     return (this.walk = { G, last, path, D, steps: steps.sort((a, b) => a.t - b.t), S: run, Y: glide(Y), t0, t1: t, born: W0 ? W0.born : t0, k: -1, speed: v0, dir: path.yaw(0) });
   }
+  /** How steep the way is at S metres along it: up for each metre. */
+  grade(path, S) { const h = (s) => { const p = path.at(clamp(s, 0, path.L)); return this.floor(p[0], p[1], this.m.y + 0.9); }, a = clamp(S - 0.35, 0, path.L), b = clamp(S + 0.65, 0, path.L); return b - a < 0.25 ? 0 : clamp((h(b) - h(a)) / (b - a), -1.2, 1.2); }
   /** Where a foot stands, or last stood. */
   here(s) { return this.walk?.steps.findLast((q) => q.f === s && q.t <= this.t) || this.m.foot[s]; }
   /** One tick of walking: the hips go along the line, each foot stands still or swings to its next place. */
@@ -420,25 +425,32 @@ export class Crew {
       if (t >= W.t1) { m.foot = [0, 1].map((s) => this.here(s)); m.x = W.G.x; m.z = W.G.z; m.yaw = W.last; this.walk = null; }
     }
     this.feet = [0, 1].map((s) => {
-      const A = this.here(s), B = this.walk?.steps.find((q) => q.f === s && q.t > t), land = (q) => lerp(0.03, 0.30, smooth(0.25, 0.8, q.len)) * (1 - 0.75 * q.run), K = this.kick; let r = 0, q = A, free = 0;
+      const A = this.here(s), B = this.walk?.steps.find((q) => q.f === s && q.t > t), land = (q) => lerp(0.03, 0.30, smooth(0.25, 0.8, q.len)) * (1 - 0.75 * q.run) * clamp(1 - 2.4 * (q.up || 0), -0.15, 1.3), K = this.kick; let r = 0, q = A, free = 0;
       if (K && K.s === s) { const k = K.at(t, A); if (k) return { pitch: 0, roll: 0, rho: 0, toe: 0, ...k }; }
       if (A.t !== undefined && t - A.t < 0.12) r = land(A) * (1 - smooth(0, 0.11, t - A.t));
       if (B) {
-        const r0 = lerp(0.15, 0.78, smooth(0.15, 0.8, B.len)) * lerp(1, 1.15, B.run) * smooth(0, 0.15, t - this.walk.born);
+        const r0 = lerp(0.15, 0.78, smooth(0.15, 0.8, B.len + 0.35 * Math.max(0, B.up || 0))) * lerp(1, 1.15, B.run) * smooth(0, 0.15, t - this.walk.born);
         if (t < B.t0) r -= r0 * smooth(B.t0 - lerp(0.24, 0.16, B.run), B.t0, t) ** 1.4;
         else { const u = (t - B.t0) / (B.t - B.t0), [a, b] = ROLL[B.run > 0.5 ? 1 : 0](u), w = smooth(0, 1, u), over = Math.max(0, ...[0.25, 0.5, 0.75].map((k) => { return (this.floor(lerp(A.x, B.x, k), lerp(A.z, B.z, k), m.y + 0.7) + 0.04 - lerp(A.y, B.y, k)) / (k === 0.5 ? 1 : 0.87); })), lift = Math.max(over, lerp(0.045, 0.13, B.run) * Math.min(1, 0.4 + B.len) + Math.max(A.sink || 0, B.sink || 0, 0) * 0.75);
           r = b * land(B) - a * r0; free = smooth(0, 0.3, u); q = { x: lerp(A.x, B.x, w), z: lerp(A.z, B.z, w), y: lerp(A.y, B.y, w) + lift * Math.sin(PI * u) ** 0.9, yaw: lerp(B.a.yaw, B.yaw, w), pitch: lerp(A.pitch, B.pitch, w), roll: lerp(A.roll, B.roll, w) };
           const e = s ? -1 : 1, lx = Math.cos(m.yaw) * e, lz = -Math.sin(m.yaw) * e, y = (q.x - m.x) * lx + (q.z - m.z) * lz, near = (clamp(y, 0.08, 0.17) - y) * Math.sin(PI * w); q.x += lx * near; q.z += lz * near; q.y = Math.min(q.y, Math.max(A.y, B.y, m.y + this.b.up - 0.345)); }      // round a bend the foot goes with him, not straight across
       } else r -= this.b.tip + (this.back === s ? 0.55 * smooth(0.72, 0.48, this.b.up) : 0);                      // on his toes, or squatting with one heel up
-      return { ...q, rho: r, toe: Math.max(0, -r * (1 - 0.8 * free)) };
+      r = this.ankle(q, r, s); return { ...q, rho: r, toe: Math.max(0, -r * (1 - 0.8 * free)) };
     });
-    settle(m, 'y', (this.feet[0].y + this.feet[1].y) / 2 - 0.35 * Math.abs(this.feet[0].y - this.feet[1].y), 11);
+    // he climbs with the ground: without the second part his hips would trail a third of a metre behind it on a steep bank. hill: how steep it is under him, up for each metre he goes
+    settle(m, 'hill', W ? this.grade(W.path, W.S(t)) : 0, 7); settle(m, 'y', (this.feet[0].y + this.feet[1].y) / 2 + lerp(-0.22, 0.10, smooth(0.25, 0.65, m.hill)) * Math.abs(this.feet[0].y - this.feet[1].y) + m.hill * g.v * 2 / 11, 11);
     // the hips know beforehand how far they have to come down for the leg that stands behind, or steps down
     let low = 0; for (const u of W || this.kick ? [t, t + 0.07, t + 0.14, t + 0.21] : [t]) {
       const w = this.walk, q = w ? w.path.at(w.S(u)) : [m.x, m.z], a = w ? w.Y(u) : m.yaw, f = [Math.sin(a), Math.cos(a)];
       for (const s of [0, 1]) { if (this.walk?.steps.some((k) => k.f === s && k.t0 < u && k.t > u)) continue; let A = this.walk?.steps.findLast((k) => k.f === s && k.t <= u) || m.foot[s]; if (this.kick?.s === s) A = this.kick.at(u, A) || A; const e = s ? -0.096 : 0.096, x = A.x - q[0] - f[1] * e, z = A.z - q[1] + f[0] * e, back = x * f[0] + z * f[1] < 0, d = Math.hypot(x, z) - (back ? 0.07 : 0); low = Math.max(low, m.y + this.b.up - 0.126 - A.y - (back ? 0.075 : 0) - Math.sqrt(Math.max(0.1, 0.728 - d * Math.abs(d)))); }
     }
     settle(this.b, 'low', low, 14);
+  }
+  /** An ankle bends only so far, uphill hardly at all: then the heel comes up, and he climbs on his toes. r: how far the boot is turned already, over the heel (+) or the ball (-). */
+  ankle(q, r, s) {
+    const { m, b } = this, h = this.my(s ? -0.092 : 0.092, b.up - b.low - 0.02, b.fwd), side = this.dir(1, 0, 0), flat = euler(q.yaw, q.pitch, q.roll), most = lerp(lerp(1.3, 0.45, smooth(0.50, 0.90, b.up - b.low)), 0.14, smooth(0.06, 0.36, m.hill)); let was = r;
+    for (let k = 0; k < 5; k++) { const c = r > 0 ? SOLE.heel : [s ? -SOLE.ball[0] : SOLE.ball[0], SOLE.ball[1], SOLE.ball[2]], R = by(flat, turn([1, 0, 0], -r)), a = add(add([q.x, q.y, q.z], go(flat, c)), go(R, sub(SOLE.ankle, c))), K = this.fig.two(h, a, LEN.thigh, LEN.shin, cross(sub(a, h), side)), over = Math.asin(clamp(dot(unit(sub(K.mid, a)), R[2]), -1, 1)) - most; if (over < 0.01) break; r = Math.max(Math.min(was, -0.95), r - 0.75 * over); }
+    return r;
   }
   tread(q) { const p = [q.x, q.y, q.z], d = this.world.waterY(q.x, q.z) - q.y; if (d > 0.12) this.noise('wadestep', clamp(d, 0.2, 0.8), p); else this.noise('step', 0.55, p, { mud: clamp((q.sink || 0) * 9, 0, 1) * (this.world.arid && !(this.world.soaked > 0.1) ? 0 : 1), wet: this.world.wet }); this.dip = Math.max(this.dip, Math.min(0.42, (q.sink || 0) + 0.05)); if (q.sink > 0.05) this.spray(p, 3, 0.8); }
   spray(p, n, v) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, k = Math.random(); this.fx.clod.add({ x: p[0] + Math.cos(a) * 0.1, y: p[1] + 0.12, z: p[2] + Math.sin(a) * 0.1, vx: Math.cos(a) * v * k, vy: 0.6 + Math.random() * v, vz: Math.sin(a) * v * k, sz: 0.008 + Math.random() ** 2 * 0.026, life: 1.2, r: 0.20, g: 0.085, b: 0.04 }); } }
@@ -447,9 +459,14 @@ export class Crew {
   /** An arm with nothing to do: it hangs, and swings against the legs. */
   swing(s) {
     return () => {
-      const g = this.g, o = s ? -1 : 1, c = -o * g.c, on = Math.min(1, g.a * 1.3), run = g.run * on, a = 0.05 + c * g.a * lerp(0.40, 0.60, g.run) - 0.14 * run, e = a + 0.30 + 0.85 * run + 0.16 * Math.max(0, c) * g.a, n = o * lerp(0.05, -0.32, run);
-      const p = add(add(this.sh[s], unit(this.dir(o * (0.15 + 0.07 * run), -Math.cos(a), Math.sin(a))), LEN.arm), unit(this.dir(n, -Math.cos(e), Math.sin(e))), LEN.fore + 0.092); return { p, b: unit(this.dir(-o * 0.25, Math.sin(e), Math.cos(e))), f: 0.30 + 0.25 * run, w: 0, e: -0.18, k: 0 };
+      const g = this.g, o = s ? -1 : 1, c = -o * g.c, on = Math.min(1, g.a * 1.3), run = g.run * on, up = Math.max(0, this.m.hill) * on, down = Math.min(0.6, Math.max(0, -this.m.hill)) * on, a = 0.05 + c * g.a * lerp(0.40, 0.60, g.run) - 0.14 * run + 0.35 * up - 0.10 * down, e = a + 0.30 + 0.85 * run + 0.16 * Math.max(0, c) * g.a + 0.5 * up + 0.9 * down, n = o * lerp(0.05, -0.32, run);
+      const p = add(add(this.sh[s], unit(this.dir(o * (0.15 + 0.07 * run + 0.55 * down), -Math.cos(a), Math.sin(a))), LEN.arm), unit(this.dir(n, -Math.cos(e), Math.sin(e))), LEN.fore + 0.092), push = smooth(0.50, 0.66, this.m.hill) * Math.min(1, 2 * g.v) * (1 - run), v = { p, b: unit(this.dir(-o * 0.25, Math.sin(e), Math.cos(e))), f: 0.30 + 0.25 * run, w: 0, e: -0.18 - 0.5 * down, k: 0 };
+      if (push > 0) { const T = this.thigh(s); v.p = mix(p, T.p, push); v.b = unit(mix(v.b, T.b, push)); v.e = lerp(v.e, 0.35, push); v.f = lerp(v.f, 0.30, push); } return v;      // where it is really steep he pushes with a hand on each thigh
     };
+  }
+  /** The top of his thigh, just above the knee, and which way a hand lies on it. */
+  thigh(s) {
+    const { m, b } = this, o = s ? -1 : 1, F = this.feet[s], h = this.my(o * 0.092, b.up - b.low - 0.02, b.fwd), a = [F.x - Math.sin(F.yaw) * 0.02, F.y + 0.115, F.z - Math.cos(F.yaw) * 0.02], K = this.fig.two(h, a, LEN.thigh, LEN.shin, cross(sub(a, h), this.dir(1, 0, 0))), u = unit(sub(K.mid, h)); return { p: add(add(add(h, u, LEN.thigh * 0.80), K.pole, 0.105), this.dir(o * 0.02, 0, 0)), b: unit(add(this.dir(-o, 0, 0), u, 0.35)) };
   }
   /** A hand on a ladder: g metres along it to his left from the middle, k metres down from the held edge. yaw: how he stands to it. */
   grip(s, l, g = 0, k = 0.012, o = {}, yaw = this.m.yaw) { const { f } = l.v, X = Math.cos(yaw), Z = -Math.sin(yaw), left = f[0] * X + f[2] * Z, e = left < 0 ? -g : g, c = left < 0 === !s ? 1 : -1; return () => { const { E, f, w } = l.v; return { p: add(add(E, w, k), f, e), b: mul(f, c), f: 1, w: 0, e: 0, k: 1, ...o }; }; }
@@ -466,10 +483,10 @@ export class Crew {
     for (let i = 0; i < 7; i++) {                                             // hips down, back forward, until the shoulders are an arm's length from the work and the head is not over it
       const sy = 0.105 * Math.cos(hp) + 0.16 * Math.cos((hp + cp) / 2) + 0.198 * Math.cos(cp), sz = 0.105 * Math.sin(hp) + 0.16 * Math.sin((hp + cp) / 2) + 0.198 * Math.sin(cp), gap = Z - fwd - sz; up = Y + Math.sqrt(Math.max(0.03, 0.36 - gap * gap)) - sy;
       const e = Math.max(0, gap - far), d = Math.max(0, least + 0.03 - up), c = Math.max(0, 0.25 * low - gap); fwd = clamp(fwd + e * 0.5 - c * 0.7, -0.30, 0.06); cp = clamp(cp + e * 0.7 + d * 0.9 - c * 0.5, -0.3, 1.38); hp = clamp(hp + e * 0.3 + d * 0.5 - c * 0.3, -0.2, 0.75); } up = clamp(up, least, 0.972);
-    const lean = 0.05 + 0.040 * g.v + clamp(g.acc * 0.012, -0.10, 0.12), load = this.load.length && this.one ? 0.075 * (this.h ? -1 : 1) : 0;
-    settle(b, 'up', lerp(lerp(0.966, lerp(0.945, 0.915, g.run), walk), up, K), 15); settle(b, 'cp', lerp(lean, cp + lean * 0.5, K), 13); settle(b, 'hp', lerp(lean * 0.45, hp, K), 13); settle(b, 'fwd', lerp(0.02 * g.run, fwd, K), 17); settle(b, 'side', this.lean || 0, 11); settle(b, 'cy', K * 0.5 * clamp(Math.atan2(X, Math.max(0.3, Z)), -0.9, 0.9), 9); settle(b, 'cr', load, 8); settle(b, 'pull', this.pull, 12); settle(b, 'tip', 0.55 * K * smooth(1.95, 2.12, Y), 10);
+    const hill = Math.atan(m.hill) * Math.min(1, g.v * 1.5), lean = 0.05 + 0.040 * g.v + clamp(g.acc * 0.012, -0.10, 0.12) + (hill > 0 ? 0.62 : 0.30) * hill, load = this.load.length && this.one ? 0.075 * (this.h ? -1 : 1) : 0;
+    settle(b, 'up', lerp(lerp(0.966, lerp(0.945, 0.915, g.run), walk) - 0.05 * Math.max(0, -hill), up, K), 15); settle(b, 'cp', lerp(lean, cp + lean * 0.5, K), 13); settle(b, 'hp', lerp(lean * 0.45, hp, K), 13); settle(b, 'fwd', lerp(0.02 * g.run + (hill > 0 ? 0.15 * smooth(0.75, 0.35, hill) : 0.10) * hill, fwd, K), 17); settle(b, 'side', this.lean || 0, 11); settle(b, 'cy', K * 0.5 * clamp(Math.atan2(X, Math.max(0.3, Z)), -0.9, 0.9), 9); settle(b, 'cr', load, 8); settle(b, 'pull', this.pull, 12); settle(b, 'tip', 0.55 * K * smooth(1.95, 2.12, Y), 10);
     // where he looks: at what the hands do, or down the way ahead
-    const W = this.walk, e = this.aim ? this.aim() : K > 0.4 ? add(add(at, L, X), F, Z).map((q, i) => (i === 1 ? m.y + Y : q)) : W ? (() => { const s = W.S(this.t), q = W.path.at(Math.min(W.D, s + 3.2)); return W.D - s < 0.5 ? null : [q[0], m.y + 0.55, q[1]]; })() : null;
+    const W = this.walk, e = this.aim ? this.aim() : K > 0.4 ? add(add(at, L, X), F, Z).map((q, i) => (i === 1 ? m.y + Y : q)) : W ? (() => { const s = W.S(this.t), q = W.path.at(Math.min(W.D, s + 3.2)); return W.D - s < 0.5 ? null : [q[0], Math.min(this.floor(q[0], q[1], m.y + 4) + 0.55, m.y + b.up + 0.75), q[1]]; })() : null;
     const d = e && sub(e, [m.x + F[0] * b.fwd, m.y + b.up + 0.62, m.z + F[2] * b.fwd]); settle(b, 'ny', d ? clamp(Math.atan2(dot(d, L), dot(d, F)), b.cy - 1.15, b.cy + 1.15) : b.cy * 0.5, 9); settle(b, 'np', d ? clamp(Math.atan2(-d[1], Math.hypot(d[0], d[2])), b.cp - 0.75, b.cp + 0.70) : 0.12 + b.cp * 0.35, 9);
   }
   /** Everything in one row of numbers. */
@@ -753,7 +770,7 @@ export class Crew {
   /** Goes on by himself from the posture in P. */
   adopt(P) {
     const { m, b } = this, at = (i) => [P[i], P[i + 1], P[i + 2]]; this.walk = this.kick = this.hook = null; this.one = false; this.pull = this.lean = 0; this.load = [];
-    Object.assign(m, { x: P[0], y: P[1], z: P[2], yaw: P[3], v: {}, foot: [0, 1].map((s) => { const i = FOOT + s * 8; return { x: P[i], y: P[i + 1], z: P[i + 2], yaw: P[i + 3], pitch: P[i + 4], roll: P[i + 5], sink: 0 }; }) }); Object.assign(b, { side: P[4], up: P[5], fwd: P[6], hp: P[8], cy: P[10], cp: P[11], cr: P[12], ny: P[13], np: P[14], pull: 0, tip: 0, low: 0, v: {} });
+    Object.assign(m, { x: P[0], y: P[1], z: P[2], yaw: P[3], hill: 0, v: {}, foot: [0, 1].map((s) => { const i = FOOT + s * 8; return { x: P[i], y: P[i + 1], z: P[i + 2], yaw: P[i + 3], pitch: P[i + 4], roll: P[i + 5], sink: 0 }; }) }); Object.assign(b, { side: P[4], up: P[5], fwd: P[6], hp: P[8], cy: P[10], cp: P[11], cr: P[12], ny: P[13], np: P[14], pull: 0, tip: 0, low: 0, v: {} });
     [0, 1].forEach((s) => { const i = ARM + s * 9, v = { p: at(i), b: at(i + 3), f: P[i + 6], w: P[i + 7], e: P[i + 8], k: 0 }; this.hands[s].set(() => v); this.rest(s, 0.5); });
   }
   update(dt) {
