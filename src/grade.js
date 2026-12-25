@@ -3,7 +3,7 @@
 export const GRADES = {
   fine: { lines: 1200, msaa: 4, map: 3072, squares: 0, steps: [6.5, 26, 60], lump: false, plants: 1, trees: 1, much: 1 },
   medium: { lines: 1000, msaa: 4, map: 2048, squares: 1, steps: [5, 20, 48], lump: true, plants: 0.8, trees: 0.8, much: 0.75 },
-  fast: { lines: 800, msaa: 2, map: 1536, squares: 2, steps: [3, 13, 34], lump: true, plants: 0.6, trees: 0.62, much: 0.5 }
+  fast: { lines: 800, msaa: 2, map: 1536, squares: 1, steps: [3, 13, 34], lump: true, plants: 0.6, trees: 0.62, much: 0.5 }
 };
 /** What holds just now. n counts the changes, for whoever has laid something out for the last one. */
 export const NOW = { name: 'fine', n: 0, ...GRADES.fine };

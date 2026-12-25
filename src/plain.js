@@ -40,8 +40,8 @@ function bake(renderer, size) {
 // ---------- the ground ----------
 // sRGB, read off photographs of that country in open light; which one is worth what is told where it is used
 const col = (h) => { const c = new THREE.Color(h); return `vec3(${c.r.toFixed(4)},${c.g.toFixed(4)},${c.b.toFixed(4)})`; };
-/** Up to how many metres each size of square reaches, for three speeds of graphics chip (squares in grade.js). As coarse as can be without a gap: up to its limit plus the diagonal of a square of the next size, that one must not begin to melt into the one after it, which it does at 0.8 of its own limit. The numbers of the ground are 20 cm apart, so what is finer than that only serves the bulge round a tyre; and further off, squares finer than these are less than a pixel high, and each pixel is then painted three or four times over. */
-const LADDERS = [[2.4, 6, 13, 27, 56, 112, 1e9], [0, 4.4, 11, 24.5, 51.5, 106, 1e9], [0, 0, 6.5, 18.5, 44, 97, 1e9]];
+/** Up to how many metres each size of square reaches, for faster and for slower graphics chips (squares in grade.js). As coarse as can be without a gap: up to its limit plus the diagonal of a square of the next size, that one must not begin to melt into the one after it, which it does at 0.8 of its own limit. The numbers of the ground are 20 cm apart, so what is finer than that only serves the bulge round a tyre; and further off, squares finer than these are less than a pixel high, and each pixel is then painted three or four times over. */
+const LADDERS = [[0, 4.4, 11, 24.5, 51.5, 106, 1e9], [0, 0, 6.5, 18.5, 44, 97, 1e9]];
 export const GOLD = ['#a4864c', '#c7a865', '#8d6f3f'];      // dry grass: as a whole, its tips in the light, its shaded foot
 const SHARED = `
   varying vec3 vW, vWN; varying vec4 vM, vA; varying float vRoad, vLine, vFar; varying vec2 vWide;      // vM: sand, black, rock, grass. vA: shade under trucks, hollow (+) or ridge (-), a tyre's print, a tyre standing here. vWide: the slope of the ground as a whole, over 2.4 m

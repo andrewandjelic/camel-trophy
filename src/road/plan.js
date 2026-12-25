@@ -101,9 +101,23 @@ export function grown(W) {
   sow(26, 'palm', 1452, 1572, 9, 5.5, [9, 15], (s, d) => { if (Math.hypot(s - 1472, d + 37) < 15) return false; for (let a = 1456; a < 1494; a += 4) { const x = s - a, y = d - 1, p = 1483 - a, q = -43, u = clamp((x * p + y * q) / (p * p + q * q), 0, 1); if (Math.hypot(x - p * u, y - q * u) < 6) return false; } return true; });      // none on the way from anywhere on the road, a, to the flags of the last lap, for the arrow points straight at them, and none where one turns round before them
   sow(22, 'bush', 1450, 1566, 5, 4, [0.8, 1.7]); return out;
 }
-/** The thicket as one sees it: a bush every three metres along its edge, and a second row behind the gaps of the first. It is low enough to look over. */
-export function hedge() {
-  const R = rng(778), out = [], put = (s, d) => { if (Math.abs(s - river(d)) > 14) out.push({ kind: 'hedge', s, d, h: 1.6 + 0.8 * R(), r: 0.03, yaw: R() * 6.2832, lean: 0 }); };
-  for (const e of [1, -1]) for (let s = 10; s < 1588; s += 3) { const a = s + (R() - 0.5), b = s + 1.5 + (R() - 0.5); put(a, e * (wide(a, e) + 1.0 + 0.5 * R())); put(b, e * (wide(b, e) + 3.2 + 0.8 * R())); }
-  for (let d = -69; d <= 69; d += 3) { put(7.6 + 0.8 * noise(d / 7, 2) - 0.5 * R(), d + R() - 0.5); put(5.4 - 0.8 * R(), d + 1.5 + R() - 0.5); } return out;
+/** The thicket as one sees it: a bush every three metres along its edge, and a second row behind the gaps of the first. It is low enough to look over. It comes in waves, waist-high here and man-high there, and single bushes have run out of it into the open: nothing that grows by itself stands in a line. */
+export function hedge(W) {
+  const R = rng(778), out = [], put = (s, d, h, kind = 'hedge') => { if (Math.abs(s - river(d)) > 14) out.push({ kind, s, d, h, r: 0.03, yaw: R() * 6.2832, lean: 0 }); }, tall = (s, e) => clamp(1.9 + 1.9 * noise(s / 23, 11 * e) + 1.0 * noise(s / 7, 5 + 3 * e), 1.0, 3.4), size = (s, e) => tall(s, e) * lerp(0.72, 1.12, R());
+  for (const e of [1, -1]) for (let s = 10; s < 1588; s += 3) { const a = s + (R() - 0.5), b = s + 1.5 + (R() - 0.5); put(a, e * (wide(a, e) + 0.9 + 0.5 * R()), size(a, e)); put(b, e * (wide(b, e) + 2.6 + 2.4 * R()), size(b, e)); if (tall(s, e) > 2.1) put(s + 3 * R(), e * (wide(s, e) + 4.5 + 3 * R()), 1.1 * size(s, e)); }
+  for (let d = -69; d <= 69; d += 3) { put(7.6 + 0.8 * noise(d / 7, 2) - 0.5 * R(), d + R() - 0.5, size(d + 900, 1)); put(5.4 - 0.8 * R(), d + 1.5 + R() - 0.5, size(d + 900, 1)); }
+  const ways = Object.values(W.lines), clear = (s, d) => ways.every((T) => { for (let i = 0; i <= T.n; i += 6) if (Math.abs(T.S[i] - s) < T.w + 3 && Math.hypot(T.S[i] - s, T.D[i] - d) < T.w + 3) return false; return true; });
+  for (const e of [1, -1]) for (let s = 14; s < 1575; s += 1.6) { const in_ = 14 * R() ** 1.7, d = e * (wide(s, e) - 0.6 - in_), many = smooth(-0.25, 0.55, noise(s / 31, 40 + 9 * e)) * (1 - in_ / 15); if (R() > 0.62 * many || !clear(s, d) || out.some((q) => q.kind === 'bush' && Math.abs(q.s - s) < 2.4 && Math.abs(q.d - d) < 2.4)) continue; put(s, d, lerp(0.7, 2.4, R()) * (1 - 0.3 * in_ / 14), 'bush'); }
+  return out;
+}
+/** What stands behind the thorns, where nobody gets to: at first as thick as on this side of them, then thinner and thinner, out to the loose groups of the wide country (Grove). Without it the thorns are a line drawn through the land. Along the river the trees stand closer for as far as one sees. No trunks to run into, and nothing for the cable. korongo: where the dry river of the plain runs (savannah.js, which cannot be imported from here). */
+export function beyond(korongo) {
+  const R = rng(4077), out = [], S = 12, any = (a, b) => lerp(a, b, R());
+  // of every zone: trees and shrubs to the hectare at the thorns, and what share of them is umbrella, palm, candle (the rest are shrubs)
+  const mix = (s) => (s < 484 ? [42, 0.26, 0.01, 0.03] : s < 690 ? [30, 0.12, 0, 0] : s < 884 ? [58, 0.50, 0.05, 0] : s < 1096 ? [34, 0.34, 0, 0.18] : s < 1446 ? [46, 0.17, 0, 0.05] : [34, 0.02, 0.44, 0]);
+  for (let a = -420; a < 1600; a += S) for (const side of [1, -1]) for (let b = 0; b < 620; b += S) {
+    const s0 = a + S / 2, d0 = side * (b + S / 2), far = (s, d) => Math.hypot(Math.max(6 - s, 0), Math.max(Math.abs(d) - wide(clamp(s, 10, 1590), side), 0)), e = far(s0, d0); if (e <= 0 || e > 560) continue;
+    const [thick, umbrella, palm, candle] = mix(s0), clump = clamp(1 + 1.5 * noise(s0 / 46, d0 / 46 + 9) + 0.8 * noise(s0 / 17, d0 / 17 + 30), 0.05, 2.6), bank = Math.abs(s0 - river(clamp(d0, -300, 300))), wood = s0 > 690 && s0 < 884 ? 95 * smooth(48, 20, bank) * smooth(620, 300, e) : 0, many = (thick * (0.72 * Math.exp(-e / 70) + 0.26 * Math.exp(-e / 230)) * clump + wood) * S * S / 1e4;
+    for (let k = Math.floor(many + R()); k > 0; k--) { const s = a + S * R(), d = side * (b + S * R()), t = R(), up = wood > 20 ? any(0.75, 1) : R(); if (far(s, d) < 1.6 || s > 1572 || Math.abs(s - river(clamp(d, -300, 300))) < 14 || Math.abs(s - korongo(clamp(d, -260, 260))) < 13) continue; const kind = t < umbrella + (wood > 20 ? 0.2 : 0) ? 'umbrella' : t < umbrella + palm + (wood > 20 ? 0.26 : 0) ? 'palm' : t > 1 - candle ? 'candle' : 'bush'; if (out.some((q) => Math.abs(q.s - s) < 3 && Math.abs(q.d - d) < 3)) continue; out.push({ kind, s, d, h: kind === 'umbrella' ? lerp(4.8, 10.5, up) : kind === 'palm' ? lerp(9, 15, up) : kind === 'candle' ? lerp(4.6, 6.8, up) : lerp(0.9, 2.7, up), r: 0.1, yaw: 6.28 * R(), lean: 0 }); }
+  } return out;
 }

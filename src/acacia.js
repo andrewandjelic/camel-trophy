@@ -111,7 +111,7 @@ export class Grove {
   load(renderer) {
     this.U.uSpray.value = sprays(); const many = this.trees.length; this.sets = [];
     for (let k = 0; k < KINDS.length; k++) for (const fine of [1, 0]) {
-      const K = KINDS[k], g = grow(k, fine), n = 160, crown = new THREE.Vector4(K.R, K.H - K.T - K.dome * 0.4, K.T + K.dome * 0.35, 0), own = { uCrown: { value: crown } }; for (const [name, size] of [['i0', 4], ['i1', 4]]) { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * size), size); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(name, a); } g.instanceCount = 0;
+      const K = KINDS[k], g = grow(k, fine), n = 400, crown = new THREE.Vector4(K.R, K.H - K.T - K.dome * 0.4, K.T + K.dome * 0.35, 0), own = { uCrown: { value: crown } }; for (const [name, size] of [['i0', 4], ['i1', 4]]) { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * size), size); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(name, a); } g.instanceCount = 0;
       const m = this.material(own), o = new THREE.Mesh(g, m); o.frustumCulled = false; o.matrixAutoUpdate = false; o.castShadow = true; o.customDepthMaterial = this.depth(own); const set = { k, fine, g, o, n: 0, all: 0, max: n }; o.onBeforeShadow = () => { g.instanceCount = set.all; }; o.onBeforeRender = () => { g.instanceCount = set.n; }; this.group.add(o); this.sets.push(set); }
     this.photograph(renderer); this.pictures(many); this.sunView(); return this;
   }
