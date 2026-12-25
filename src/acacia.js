@@ -5,7 +5,7 @@
  *   grove.update(renderer, cam, dt, { gust, sun: directionalLight, box: what shade() in main.js returns });      // before the picture. grove.trees: [{ x, y, z, r (of the trunk), h }] to run into or to winch from
  *   grove.shade.texture and grove.shadeBox go into uShade and uShadeBox of the grass and the rocks; grove.casters may be given other things that throw a shadow far off */
 import * as THREE from 'three';
-import { rng } from './grass.js';
+import { rng, Look } from './grass.js';
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, V = (x, y, z) => new THREE.Vector3(x, y, z);
 // H: height, R: half the width of the crown, T: half its thickness, fork: where the trunk divides, stems: how many limbs, ends: tufts of leaves, dome: how much lower its edge is, lop: how far it leans to one side
 const KINDS = [
@@ -82,7 +82,7 @@ export class Grove {
     // in loose groups with open grass between, and a bush here and there
     const G = Array.from({ length: 90 }, () => [lerp(x0, x1, R()), lerp(z0, z1, R()), 60 + 150 * R()]); for (let k = 0; k < n * 12 && this.trees.length < n; k++) { let x = lerp(x0, x1, R()), z = lerp(z0, z1, R()); if (k % 5 < 3) { const g = G[Math.floor(R() * G.length)], a = R() * TAU, r = g[2] * R() ** 0.7; x = g[0] + Math.cos(a) * r; z = g[1] + Math.sin(a) * r; } const bush = R() < 0.42, m = bush ? 5 : 12; if (avoid(x, z) || this.trees.some((t) => Math.abs(t.x - x) < m && Math.abs(t.z - z) < m)) continue; put(x, z, bush ? 3 : [0, 0, 1, 1, 2, 3][Math.floor(R() * 6)], bush ? 0.24 + 0.34 * R() : 0.72 + 0.55 * R()); }
     const [sx, sz, S] = shade; this.shadeBox = new THREE.Vector4(sx - S / 2, sz - S / 2, 1 / S, 0); this.shade = new THREE.WebGLRenderTarget(1024, 1024, { format: THREE.RedFormat, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 8 });
-    this.U = { uSpray: { value: null }, uSunW: { value: V(0, 1, 0) }, uEye: { value: V(0, 0, 0) }, uTime: { value: 0 }, uGust: { value: 0.3 }, uPicA: { value: null }, uPicB: { value: null } }; this.ball = new THREE.Sphere(); this.last = V(0, 0, 0);
+    this.U = { uSpray: { value: null }, uSunW: { value: V(0, 1, 0) }, uEye: { value: V(0, 0, 0) }, uTime: { value: 0 }, uGust: { value: 0.3 }, uPicA: { value: null }, uPicB: { value: null } }; this.ball = new THREE.Sphere(); this.last = V(0, 0, 0); this.look = new Look();
   }
   load(renderer) {
     this.U.uSpray.value = sprays(); const many = this.trees.length; this.sets = [];
@@ -112,6 +112,8 @@ export class Grove {
       scene.remove(o); g.dispose(); });
     renderer.setRenderTarget(old[4]); [renderer.toneMapping, renderer.autoClear] = old; renderer.setClearColor(old[2], old[3]); big.dispose(); this.pic = out; this.U.uPicA.value = out[0].texture; this.U.uPicB.value = out[1].texture;
   }
+  /** The graphics driver has started anew: pictures and shadow map are gone and have to be taken again. */
+  again(renderer) { this.pic.forEach((t) => t.dispose()); this.photograph(renderer); this.last = V(0, 0, 0); }
   /** All trees far away: one drawing call. A picture turns with the eye round its trunk; between two sides one melts into the next. */
   pictures(n) {
     const g = new THREE.InstancedBufferGeometry(), a = (name, size) => { const b = new THREE.InstancedBufferAttribute(new Float32Array(n * size), size); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(name, b); }; g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); a('i0', 4); a('i1', 4); g.instanceCount = 0;
@@ -148,8 +150,8 @@ export class Grove {
   /** Which trees are drawn how. box: the square of real shadows (X, Y: its axes, x, y: its middle, R: half its width): trees whose shadow falls into it are drawn into the shadow map even when they stand outside the picture. */
   update(renderer, cam, dt, { gust = 0.35, sun, box = null }) {
     const U = this.U, E = U.uEye.value.setFromMatrixPosition(cam.matrixWorld); this.time += dt; U.uTime.value = this.time % 6283; U.uGust.value = gust; U.uSunW.value.copy(sun.position).sub(sun.target.position).normalize();
-    if (this.last.distanceToSquared(U.uSunW.value) > 1e-6) { this.last.copy(U.uSunW.value); const rt = renderer.getRenderTarget(), c = renderer.getClearColor(new THREE.Color()), a = renderer.getClearAlpha(), au = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(this.shade); renderer.setClearColor(0, 1); renderer.clear(); renderer.render(this.sunScene, cam); renderer.setClearColor(c, a); renderer.setRenderTarget(rt); renderer.shadowMap.autoUpdate = au; }      // a sun that has moved by less than 0.06 degrees throws the same shadows
-    VIEW.setFromProjectionMatrix(MAT.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const zoom = clamp(0.4245 / Math.tan(cam.fov * Math.PI / 360), 0.75, 3), near = NEAR * zoom, far = FAR * zoom, bare = BARE * zoom, late = [], P = this.far, A = P.g.attributes; P.n = 0; for (const s of this.sets) s.n = 0;
+    if (this.last.distanceToSquared(U.uSunW.value) > 1e-6) { this.last = U.uSunW.value.clone(); const rt = renderer.getRenderTarget(), c = renderer.getClearColor(new THREE.Color()), a = renderer.getClearAlpha(), au = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(this.shade); renderer.setClearColor(0, 1); renderer.clear(); renderer.render(this.sunScene, cam); renderer.setClearColor(c, a); renderer.setRenderTarget(rt); renderer.shadowMap.autoUpdate = au; }      // a sun that has moved by less than 0.06 degrees throws the same shadows
+    const turned = this.last !== this.was && !!(this.was = this.last); if (!this.look.moved(cam) && !turned) return; const VIEW = this.look.view, zoom = clamp(0.4245 / Math.tan(cam.fov * Math.PI / 360), 0.75, 3), near = NEAR * zoom, far = FAR * zoom, bare = BARE * zoom, late = [], P = this.far, A = P.g.attributes; P.n = 0; for (const s of this.sets) s.n = 0;
     const put = (t, fine, there, bare = 0) => { const s = this.sets[t.kind * 2 + (fine ? 0 : 1)]; if (s.n >= s.max) return; s.g.attributes.i0.array.set([t.x, t.y, t.z, t.yaw], s.n * 4); s.g.attributes.i1.array.set([t.s, t.tone, there, bare], s.n * 4); s.n++; };
     for (const t of this.trees) { const d = Math.hypot(t.x - E.x, t.z - E.z), fit = d/(0.5 + 0.5 * Math.min(1, t.s)); this.ball.center.set(t.x, t.y + t.h * 0.55, t.z); this.ball.radius = Math.max(t.w * 1.1, t.h * 0.6); const seen = VIEW.intersectsSphere(this.ball), casts = box && d < 160 && this.casts(t, box);
       if (seen) { if (fit < far + 6) put(t, fit < near, 1 - smooth(far - 4, far + 6, fit)); if (fit > far - 4 && fit < bare) put(t, 0, 1 - smooth(bare - 20, bare, fit), 1); if (fit > far - 14) { const n = P.n++; A.i0.array.set([t.x, t.y, t.z, t.yaw], n * 4); A.i1.array.set([t.s, t.tone, smooth(far - 14, far - 4, fit), t.kind + 0.5 * (1 - smooth(bare - 40, bare - 20, fit))], n * 4); } } else if (casts) late.push([t, fit < near]); }      // first the picture comes up behind the tree, then the tree goes
@@ -158,4 +160,3 @@ export class Grove {
   }
   casts(t, { X, Y, x, y, R }) { const u = t.x * X.x + t.y * X.y + t.z * X.z - x, v = t.x * Y.x + t.y * Y.y + t.z * Y.z - y; return Math.abs(u) < R + t.w && v < R + t.w && v + t.h * Y.y > -R - t.w; }
 }
-const VIEW = new THREE.Frustum(), MAT = new THREE.Matrix4();

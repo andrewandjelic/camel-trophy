@@ -59,7 +59,7 @@ export default class Rain {
     this.patch = [[-1, 1300, 3500, 0.9], [-0.65, 2400, 8000, 1], [-0.25, 1700, 5500, 0.7], [0.25, 600, 2600, 0.7], [0.7, 2800, 8000, 1], [1, 1500, 3700, 0.9]].map(([x, f, top, g]) => ({ x, f, top, g, a: 0, b: 0, y: 0, v: 0, w: 0 }));
     this.gusts = [0, 1, 2].map((i) => ({ x: -3 + 2 * i, u: 0.8, d: 1, a: 1, w: 0.9 })); this.shed = { k: 0, x: 0 }; this.tips = Array.from({ length: 7 }, () => ({ t: 2 * rnd(), T: 1, x: 0, r: 5, on: 0, D: 5, u: 0.5, n: 0 }));
     this.G = { wait: I(), left: I(), o: I(), il: I(), ir: I(), bus: I(), l: F(), r: F(), k: F(), y: F(), z: F(), c1: F(), d1: F(), s1: F(), p1: F(), q1: F(), c2: F(), d2: F(), p2: F(), q2: F(), a: F(), e: F(), h: F() }; this.next = 0; this.mix = [pair(192), pair(192)];
-    this.E = new Float64Array(5).map(() => -Math.log(rnd() + 1e-9)); this.S = { on: 0, rain: 0, wet: 0, gust: 0, cab: 0, run: 0, v: 0, mg: 1, mp: 0, rg: 1, rp: 0 };
+    this.E = new Float64Array(5).map(() => -Math.log(rnd() + 1e-9)); this.S = { on: 0, open: 0, rain: 0, wet: 0, gust: 0, cab: 0, run: 0, v: 0, mg: 1, mp: 0, rg: 1, rp: 0 };
     this.sky = pair(SKY); this.T = { on: 0, i: 0, a: 0, d: 0, amp: 0, late: 0, hill: 0, base: 0, h: 0, b: 0, u: 0, t: 0, s: new Float64Array(3), z: new Float64Array(8), W: [0, 1, 2, 3].map(() => ({ n: 0, p: new Float64Array(3), d: new Float64Array(3), g: 1, T: 1 })) };
   }
 
@@ -70,7 +70,7 @@ export default class Rain {
   /** a drop size, picked by its share of the noise */
   pick() { let x = this.rnd() * this.drum, k = 0; while (k < N - 1 && (x -= this.share[k]) > 0) k++; return k; }
   /** what it falls on: in light rain the leaves catch nearly all, a downpour drums on wet clay and big leaves too, and stands in puddles */
-  ground() { const u = this.rnd(), r = this.S.rain; return u < 0.06 + 0.06 * r ? 1 : u < 0.1 + 0.16 * r ? 2 : u < 0.2 + 0.2 * r ? 3 : 0; }
+  ground() { const u = this.rnd(), r = this.S.rain; if (this.S.open) return u < 0.55 ? 2 : u < 0.6 + 0.2 * r * this.S.wet ? 3 : 0; return u < 0.06 + 0.06 * r ? 1 : u < 0.1 + 0.16 * r ? 2 : u < 0.2 + 0.2 * r ? 3 : 0; }
 
   /** one resonance of a grain: f Hz, dying as exp(-b t). It starts at the phase that leaves no net push (small things cannot sound low notes), give or take ph */
   ring(j, two, f, b, a, ph) {
@@ -137,12 +137,12 @@ export default class Rain {
 
   /** the inputs, eased. The loops are kept apart, in weather(): the compiler leaves a function slow for as long as it keeps meeting new kinds of p in it */
   render(o, c, n, p) {
-    const S = this.S, dt = n / this.sr, first = !S.on, w = first ? 1 : 1 - Math.exp(-dt / 0.15); S.on = 1; S.rain += (p.rain - S.rain) * w; S.wet += (p.wet - S.wet) * w; S.gust += (p.gust - S.gust) * w; S.v += (Math.abs(p.v) - S.v) * w;
+    const S = this.S, dt = n / this.sr, first = !S.on, w = first ? 1 : 1 - Math.exp(-dt / 0.15); S.on = 1; S.open = p.open ? 1 : 0; S.rain += (p.rain - S.rain) * w; S.wet += (p.wet - S.wet) * w; S.gust += (p.gust - S.gust) * w; S.v += (Math.abs(p.v) - S.v) * w;
     S.mg += (p.mid.g - S.mg) * w; S.mp += (p.mid.pan - S.mp) * w; S.rg += (p.rack.g - S.rg) * w; S.rp += (p.rack.pan - S.rp) * w; S.cab += (p.cab - S.cab) * (first ? 1 : 4 * w); S.run += (p.rain - S.run) * (first ? 1 : dt / (p.rain > S.run ? 5 : 25));   // the gutters fill in 5 s and run on for 25
     if (this.T.on) this.thunder(o, n); this.weather(o, c, n, dt);
   }
   weather(o, c, n, dt) {
-    const { sr, rnd, S, flux } = this, rain = S.rain, wet = rain > 0.002, soaked = step(0.45, 0.9, S.wet), inside = S.cab > 0.01; if (!wet && soaked < 0.01 && S.gust < 0.01) return;
+    const { sr, rnd, S, flux } = this, rain = S.rain, wet = rain > 0.002, soaked = S.open ? 0 : step(0.45, 0.9, S.wet), inside = S.cab > 0.01; if (!wet && soaked < 0.01 && (S.open ? S.run < 0.002 : S.gust < 0.01)) return;
     // how many drops of each size per m2 and second (rain 1 = 100 mm/h, 0.3 = 15), how loud they are together, and how much higher than a downpour's their pitch is
     const lam = 4.1 * (100 * Math.max(rain, 0.01) ** 1.6) ** -0.21; let drum = 0, soft = 0; for (let k = 0; k < N; k++) { flux[k] = 4000 * Math.exp(-lam * SIZES[k]) * FALL[k] * step(0, 0.01, rain); const e = this.share[k] = flux[k] * PUSH[k] ** 2; drum += e; soft += e * FALL[k] / SIZES[k]; } this.drum = drum;
     const loud = Math.sqrt(drum / 490), high = 1.2 + (soft / (drum + 1e-9) / 2.25 - 1.2) * clamp(20 * rain, 0, 1);
@@ -151,7 +151,7 @@ export default class Rain {
     const here = this.sheet(0), depth = 1.1 * S.gust, squall = Math.exp(depth * (here - 0.4)), out = this.mix[0], low = 0.12 + 0.25 * rain;
     // ----- the far roar, and the wind in the same leaves -----
     for (const q of this.patch) {
-      q.w += (rnd() - 0.5) * 0.35 - q.w * dt * 3; const s = this.sheet(q.x), g = q.g * (0.044 * (0.5 + 0.5 * rain) * loud * Math.exp(depth * (s - 0.4) + 0.12 * q.w) + 0.024 * S.gust * (0.25 + s) ** 1.5), th = (q.x * 0.9 + 1) * TAU / 8, C = this.crowd, off = rnd() * 65536 | 0, L = out[0], R = out[1], il = Math.max(0, q.x) * 6e-4 * sr | 0, ir = Math.max(0, -q.x) * 6e-4 * sr | 0;
+      q.w += (rnd() - 0.5) * 0.35 - q.w * dt * 3; const s = this.sheet(q.x), g = q.g * (0.044 * (0.5 + 0.5 * rain) * loud * Math.exp(depth * (s - 0.4) + 0.12 * q.w) + (S.open ? 0 : 0.024) * S.gust * (0.25 + s) ** 1.5), th = (q.x * 0.9 + 1) * TAU / 8, C = this.crowd, off = rnd() * 65536 | 0, L = out[0], R = out[1], il = Math.max(0, q.x) * 6e-4 * sr | 0, ir = Math.max(0, -q.x) * 6e-4 * sr | 0;
       const t = Math.tan(Math.PI * q.f * high ** 0.7 / sr), a1 = 1 / (1 + t * (t + 1.1)), top = 1 - Math.exp(-TAU * q.top * high ** 1.5 / sr), gl = Math.cos(th), gr = Math.sin(th), dg = (g - q.v) / n; let { a, b, y, v } = q;
       for (let i = 0; i < n; i++) { v += dg; const h = (C[off + i] * v + 1e-18 - (t + 1.1) * a - b) * a1, B = t * h + a, l = t * B + b; a = t * h + B; b = t * B + l; y += (B * 1.1 + l * low - y) * top; L[i + il] += y * gl; R[i + ir] += y * gr; }
       q.a = a; q.b = b; q.y = y; q.v = g;

@@ -378,7 +378,7 @@ function walk(dt) {
   if (S.carry === 'hook') { const a = truck.fairlead(), d = Math.hypot(x - a[0], z - a[2]); if (d > LINE - 1) { x = foot.x; z = foot.z; } }
   const g = (X, Z) => { const o = world.locate(X, Z, {}), b = world.bridge; let y = world.ground(X, Z, foot.y + 0.35, {}).h; if (o.s > b.s0 && o.s < b.s1 && Math.abs(o.d) < 1.6) y = Math.max(y, lerp(b.y0, b.y1, (o.s - b.s0) / (b.s1 - b.s0)) + b.r + 0.05); if (ROAM) { const t = world.deck(o.s, o.d, 1); if (t < foot.y + 0.6) y = Math.max(y, t); } return y; }, y = g(x, z), step = Math.hypot(x - foot.x, z - foot.z);
   if (y - foot.y < 0.42 + step * 1.6 && world.locate(x, z, {}).s > 1) { foot.x = x; foot.z = z; } const gy = g(foot.x, foot.z); foot.y = gy > foot.y ? lerp(foot.y, gy, 1 - Math.exp(-dt * 14)) : Math.max(gy, foot.y - 6 * dt);
-  const w0 = foot.walk; foot.walk += step; if (Math.floor(foot.walk / 0.78) !== Math.floor(w0 / 0.78)) deep > 0.12 ? noise('wadestep', clamp(deep * 1.6, 0.3, 1), null, { g: 1 }) : noise('step', 0.8, null, { g: 1, mud: clamp(q.soft * 8, 0, 1), wet: world.wet }); S.wade = deep;
+  const w0 = foot.walk; foot.walk += step; if (Math.floor(foot.walk / 0.78) !== Math.floor(w0 / 0.78)) deep > 0.12 ? noise('wadestep', clamp(deep * 1.6, 0.3, 1), null, { g: 1 }) : noise('step', 0.8, null, { g: 1, mud: clamp(q.soft * 8, 0, 1) * (1 - (q.sand || 0)), wet: world.wet }); S.wade = deep;
 }
 
 // ---------- cameras ----------
@@ -526,7 +526,7 @@ const noise = (name, a = 1, at = null, o = {}) => sound?.hit(name, a, { ...(at ?
 function listen(dt) {
   if (!sound) return; sound.run(S.mode !== 'pause' && !document.hidden); if (S.mode === 'pause') return;
   const T = truck, e = cam.matrixWorld.elements, l = Math.hypot(e[0], e[2]) || 1, D = S.day; Object.assign(ear, { x: cam.position.x, y: cam.position.y, z: cam.position.z, rx: e[0] / l, rz: e[2] / l, cab: S.mode === 'drive' && (S.cam === 1 || S.cam === 2), foot: S.mode === 'foot' }); if (T.track) ear.cab = 0;      // heads out of the hatches
-  const p = hear(T, world, ear, { rain: D.rain, gust: D.gust, hour: D.h, day: (1 - D.rain) * clamp(D.A * 1.6, 0.4, 1) }, S.crank > 0 ? 1 : 0); if (S.mode === 'finish' || S.mode === 'end') { const k = lerp(0.55, 1, (SLOW() - 0.25) / 0.75); p.rpm *= k; p.v *= k; p.prop *= k; if (p.track) { p.track.l *= k; p.track.r *= k; } for (const w of p.w) { w.om *= k; w.vf *= k; w.slip *= k; } }      // slowed down, everything sounds deeper
+  const p = hear(T, world, ear, { rain: D.rain, gust: D.gust, hour: D.h, day: (1 - D.rain) * clamp(D.A * 1.6, 0.4, 1), puff: PLAIN ? jungle.puffs(ear) : undefined }, S.crank > 0 ? 1 : 0); if (S.mode === 'finish' || S.mode === 'end') { const k = lerp(0.55, 1, (SLOW() - 0.25) / 0.75); p.rpm *= k; p.v *= k; p.prop *= k; if (p.track) { p.track.l *= k; p.track.r *= k; } for (const w of p.w) { w.om *= k; w.vf *= k; w.slip *= k; } }      // slowed down, everything sounds deeper
   sound.update(p);
   for (const [k, a, x, y, z] of T.hits) noise(k, a, T.point([x, y, z]), { x, y, z }); T.hits.length = 0; for (const [k, a, p] of loose.hits) noise(k, a, p); loose.hits.length = 0; for (const [x, z] of model.dents.shards()) noise('glass', 1, T.point([x, 1.4 - T.S.cg, z]));
   for (const [k, wet, s] of pane.news) if (S.cam === 2 && S.mode === 'drive') noise(k, 1, null, { g: 1, wet, s }); pane.news.length = 0;

@@ -62,7 +62,7 @@ const HAZE = `
 
 // ---------- the blades ----------
 // cell: squares the ground is sown in. to: how far this kind is drawn. n: blades, seg: pieces of a blade. A tuft loses blades with the distance and the others get broader, one by one, so changing from one kind to the next shows nothing
-const KINDS = [{ to: 10, n: 32, seg: 3 }, { to: 24, n: 15, seg: 2 }, { to: 62, n: 7, seg: 1 }, { from: 40, to: 140, n: 16, seg: 1, fan: 1 }], CELL = 4, FAR = 32, FANS = 0.17;      // FANS: to the square metre
+const KINDS = [{ to: 10, n: 36, seg: 3 }, { to: 24, n: 15, seg: 2 }, { to: 62, n: 7, seg: 1 }, { from: 40, to: 140, n: 16, seg: 1, fan: 1 }], CELL = 4, FAR = 32, FANS = 0.17;      // FANS: to the square metre
 /** One tuft: blades that spring from a round foot and lean outwards. Of every kind the first blades are the same ones. */
 function tuft({ n, seg, fan }) {
   const R = rng(fan ? 7 : 5), P = [], A = [], B = [], I = []; let v = 0;
@@ -102,8 +102,8 @@ const VERTEX = `
       H *= there*mix(.35, 1., own); w = .024*(1. + d*.028); at = vec3(across.x*p.x*1.15, 0., across.y*p.x*1.15) + vec3(eye.x, 0., eye.z)*p.y*1.4;
     #else
       // fewer tufts from 16 m on, fewer blades from 5 m on; those that stay get broader, so that the plain stays as closed as it is
-      float there = smoothstep(b.x - .10, b.x + .02, mix(1.02, .34, smoothstep(16., 52., d)))*(1.-smoothstep(50., 60., d + b.x*3.)), keep = d < 10. ? mix(1.05, .47, smoothstep(4., 9., d)) : d < 24. ? mix(.47, .22, smoothstep(12., 22., d)) : .22, own = smoothstep(p.w - .02, p.w + .05, keep);
-      H *= there*own; w = .0034*abs(q.w)*(1. + max(0., d - 3.)*.115); at = vec3(spin*p.xy, 0.).xzy*(1. + .02*d);
+      float there = smoothstep(b.x - .10, b.x + .02, mix(1.02, .34, smoothstep(16., 52., d)))*(1.-smoothstep(50., 60., d + b.x*3.)), keep = d < 10. ? mix(1.05, .42, smoothstep(4., 9., d)) : d < 24. ? mix(.42, .195, smoothstep(12., 22., d)) : .195, own = smoothstep(p.w - .02, p.w + .05, keep);
+      H *= there*own; w = .0028*abs(q.w)*(1. + max(0., d - 3.)*.125); at = vec3(spin*p.xy, 0.).xzy*(1. + .02*d);
     #endif
     // wheels and belly press it down, and it stays down behind them for a while. uTruck holds x, z, and the sine and cosine of the way she points
     float flat_ = 0.; for (int i = 0; i < 2; i++) { vec2 o = a.xz + at.xz - uTruck[i].xy; o = abs(vec2(o.x*uTruck[i].w - o.y*uTruck[i].z, dot(o, uTruck[i].zw))); flat_ = max(flat_, 1.-smoothstep(0., .45, length(max(o - vec2(.72, 2.1), 0.)))); }
@@ -111,8 +111,8 @@ const VERTEX = `
     float gust = svGust(a.xz)*uAir.z, ph = b.w*17. + q.z*6., sway = gust*(.16 + .10*sin(uAir.w*2.3 + ph + a.x*.7)) + uAir.z*.030*sin(uAir.w*(5.+3.*q.z) + ph*3.), bend = min(p.z + flat_*1.5, 1.6);
     vec3 blade = vec3(way.x*bend, 0., way.y*bend)*t*t; blade.xz += vec2(.83,.56)*sway*t*t*1.4; blade.y = t*(1. - .30*min(1., bend*bend)*t)*(1.-.82*flat_);
     vec3 P = a.xyz + at + blade*H; P.y -= .03 + .10*length(at.xz); P.y -= dot(up.xz, at.xz)/up.y;
-    w = max(w, .80*uPx*d)*step(.02, H);                                       // never thinner than 1.6 pixels, or it sparkles
-    float ear = step(q.w, 0.), taper = mix(1.-t*t*.75, .55 + 1.5*smoothstep(.55, .8, t), ear); vec3 flatSide = vec3(-way.y, 0., way.x), face = normalize(cross(vec3(0.,1.,0.), eye)); if (dot(flatSide, face) < 0.) flatSide = -flatSide;
+    w = max(w, .58*uPx*d)*step(.02, H);                                       // never thinner than a pixel and a bit, or it sparkles
+    float ear = step(q.w, 0.), taper = mix(1.-t*t*.75, .55 + 1.1*smoothstep(.55, .8, t), ear); vec3 flatSide = vec3(-way.y, 0., way.x), face = normalize(cross(vec3(0.,1.,0.), eye)); if (dot(flatSide, face) < 0.) flatSide = -flatSide;
     P += normalize(mix(flatSide, face, .35 + .55*smoothstep(4., 24., d)))*side*w*taper;      // a blade turned edge-on would come and go: it is turned towards the eye, a little near by and nearly all the way further off
     vec4 mv = viewMatrix*vec4(P, 1.); gl_Position = projectionMatrix*mv;
     #if NUM_DIR_LIGHTS > 0
@@ -141,9 +141,16 @@ const VERTEX = `
     vC = svHaze(c, eye, -mv.z, S);
   }`;
 
+/** What is in the picture has to be found out anew only when the camera has moved 30 cm or turned by one degree. view is a little wider than the picture, so nothing is missing at its edges until then. */
+export class Look {
+  constructor() { this.p = new THREE.Vector3(1e9, 0, 0); this.q = new THREE.Quaternion(); this.lens = 0; this.wide = new THREE.PerspectiveCamera(); this.view = new THREE.Frustum(); }
+  moved(cam) { const lens = cam.fov * 1000 + cam.aspect; P0.setFromMatrixPosition(cam.matrixWorld); Q0.setFromRotationMatrix(cam.matrixWorld); if (lens === this.lens && P0.distanceToSquared(this.p) < 0.09 && Math.abs(Q0.dot(this.q)) > 0.99996) return false; this.p.copy(P0); this.q.copy(Q0); this.lens = lens; Object.assign(this.wide, { fov: cam.fov + 5, aspect: cam.aspect, near: cam.near, far: cam.far }).updateProjectionMatrix(); this.view.setFromProjectionMatrix(MAT.multiplyMatrices(this.wide.projectionMatrix, cam.matrixWorldInverse)); return true; }
+}
+const P0 = new THREE.Vector3(), Q0 = new THREE.Quaternion();
+
 export class Sward {
   constructor({ height, cover = () => 1, box, seed = 3, most = [1300, 4200, 12000, 4200] }) {
-    this.height = height; this.cover = cover; this.group = new THREE.Group(); this.cells = new Map(); this.fans = new Map(); this.seed = seed; this.time = 0; this.eye = new THREE.Vector3(); this.most = most;
+    this.height = height; this.cover = cover; this.group = new THREE.Group(); this.cells = new Map(); this.fans = new Map(); this.seed = seed; this.time = 0; this.eye = new THREE.Vector3(); this.look = new Look();
     const none = new THREE.DataTexture(new Uint8Array(4), 1, 1); none.needsUpdate = true; const V = (...v) => ({ value: new THREE.Vector4(...v) });
     this.U = { uLand: { value: land() }, uTufts: { value: tufts().map }, uCover: { value: this.coverMap(box) }, uCoverBox: V(box[0], box[1], 1 / (box[2] - box[0]), 1 / (box[3] - box[1])), uShade: { value: none }, uShadeBox: V(0, 0, 1e-6, 0), uAir: V(0, 0, 0.3, 0), uSunW: { value: new THREE.Vector3(0, 1, 0) }, uLush: { value: 0 }, uPx: { value: 0.001 }, uGo: { value: new THREE.Vector3() }, uTruck: { value: [new THREE.Vector4(1e6, 0, 0, 1), new THREE.Vector4(1e6, 0, 0, 1)] }, uSuns: { value: SUNS }, uDrift: { value: DRIFT }, uPress: { value: none }, uPressBox: V(1e6, 1e6, 1, 1) };
     this.levels = KINDS.map((k, i) => {
@@ -167,9 +174,11 @@ export class Sward {
     return { A, B, n, box: new THREE.Box3(new THREE.Vector3(x0 - 0.6, lo - 0.2, z0 - 0.6), new THREE.Vector3(x0 + S + 0.6, hi + 1.4, z0 + S + 0.6)) };
   }
   /** Which squares are in the picture, and with how many blades. */
+  /** How hard a gust blows at a place just now, 0 to 1: what one sees running over the grass is what one hears. */
+  blows(x, z) { const D = land().image.data, A = this.U.uAir.value, f = (v) => Math.floor((v - Math.floor(v)) * 256); return D[(f((z - A.y) * 0.0125) * 256 + f((x - A.x) * 0.0125)) * 4 + 3] / 255; }
   update(cam, dt, { gust = 0.35, sun = null, high = 800, trucks = [] } = {}) {
     const U = this.U, E = GO.setFromMatrixPosition(cam.matrixWorld).clone(); GO.sub(this.eye).multiplyScalar(dt > 0 ? Math.min(1, 1 / 60 / dt) : 0); if (GO.length() < 1.5) U.uGo.value.lerp(GO, 0.35); this.eye.copy(E); this.time += dt; U.uAir.value.set(U.uAir.value.x + dt * 6.2 * 0.83, U.uAir.value.y + dt * 6.2 * 0.56, gust, this.time % 6283); if (sun) U.uSunW.value.copy(sun.position).sub(sun.target.position).normalize(); U.uPx.value = 2 * Math.tan(cam.fov * Math.PI / 360) / high; trucks.forEach((t, i) => { if (i < 2) U.uTruck.value[i].set(...t); });
-    VIEW.setFromProjectionMatrix(MAT.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); for (const l of this.levels) l.n = 0;
+    if (!this.look.moved(cam)) return; const VIEW = this.look.view; for (const l of this.levels) l.n = 0;
     for (const [S, map, fan] of [[CELL, this.cells, 0], [FAR, this.fans, 1]]) {
       const to = fan ? KINDS[3].to : KINDS[2].to, r = Math.ceil(to / S), ci = Math.floor(E.x / S), cj = Math.floor(E.z / S);
       for (let j = cj - r; j <= cj + r; j++) for (let i = ci - r; i <= ci + r; i++) {
@@ -202,15 +211,15 @@ export class Sward {
       #endif`)
       .replace('#include <opaque_fragment>', `
       { vec3 e = cameraPosition - vSv; float d = length(e); e /= d; float near = 1.-smoothstep(9., 46., d), low = clamp(e.y, .015, 1.);
-        float closed = 1.-exp(-svC*mix(.34, 1.55, svFoot)/low), far = 1.-near;                 // how much of the ground the stand hides: half of it from above, tuft by tuft, and all of it at a low angle
+        float closed = 1.-exp(-svC*mix(.60, 1.15, svFoot)/low), far = 1.-near;                 // how much of the ground the stand hides: half of it from above, tuft by tuft, and all of it at a low angle
         outgoingLight *= mix(1., mix(.52, 1., 1.-svFoot), svC*near);             // among the tufts it is dark
         vec3 up = normalize((vec4(nonPerturbedNormal, 0.)*viewMatrix).xyz); float gust = svGust(vSv.xz)*uAir.z;
         #if NUM_DIR_LIGHTS > 0 && NUM_HEMI_LIGHTS > 0
-          vec3 c = svStraw(svG, svMottle(vSv.xz))*svLight(up, e, mix(.80, .52, smoothstep(.02, .55, low)) + (svFoot-.35)*.16*(1.-smoothstep(30., 90., d)), svSun, directionalLights[0].color, hemisphereLights[0].skyColor, hemisphereLights[0].groundColor)*(1. + .16*(gust - .45*uAir.z))*RECIPROCAL_PI;
+          vec3 c = svStraw(svG, svMottle(vSv.xz))*svLight(up, e, mix(.80, .52, smoothstep(.02, .55, low)) + (svFoot-.35)*.10*(1.-smoothstep(30., 90., d)), svSun, directionalLights[0].color, hemisphereLights[0].skyColor, hemisphereLights[0].groundColor)*(1. + .16*(gust - .45*uAir.z))*RECIPROCAL_PI;
           outgoingLight = mix(outgoingLight, c, closed*far);
         #endif
       }
       #include <opaque_fragment>`);
   }
 }
-const VIEW = new THREE.Frustum(), MAT = new THREE.Matrix4(), GO = new THREE.Vector3();
+const MAT = new THREE.Matrix4(), GO = new THREE.Vector3();

@@ -2,7 +2,7 @@
  * Two ways of making a sound cover the whole cast: a throat that glides (apes, birds, wings, the file on a cricket's wing) and clicks that ring a body (cicada
  * tymbals, frogs, hornbills). Every animal sits at a place in metres; its level, its side, how much of its top is left and how much of it comes back off the
  * trunks all follow from the distance, so driving past one works by itself. */
-const TAU = Math.PI * 2, clip = (x) => (x < 0 ? 0 : x > 1 ? 1 : x), ease = (x) => x * x * (3 - 2 * x), hash = (j, k) => { const x = Math.sin(j * 12.99 + k * 78.23) * 43758.5; return x - Math.floor(x); };
+export const TAU = Math.PI * 2, clip = (x) => (x < 0 ? 0 : x > 1 ? 1 : x), ease = (x) => x * x * (3 - 2 * x), hash = (j, k) => { const x = Math.sin(j * 12.99 + k * 78.23) * 43758.5; return x - Math.floor(x); };
 
 /* Bodies that ring: [Hz, Q, level] three times, then how unevenly the clicks come (0.02: each in step with the ring of the last, so it whistles; 0.4: anyhow, so it hisses).
  * A cicada's belly is an air sac tuned to its tymbals. The first three and SIX follow the spectra of Malaysian cicadas in Gogala & Trilar 2004; minus: two bands that fill the gap between them. */
@@ -13,7 +13,7 @@ const TOOK = [[[0.1, 0.56, 1, 1]], [[0.07, 0.1, 0.96, 0.6], [0.16, 0.46, 1.04, 1
 const FLUTE = [1300, 1550, 1740, 1950, 1160, 2310], CHIRP = [4700, 6200, 3900, 5400, 6900, 4300];
 
 /** A row of like notes that changes evenly from the first to the last: how many, length s, rest s, pitch Hz; glide = how far each note slides. */
-const row = (n0, n1, l0, l1, r0, r1, f0, f1, glide, curve = 1, bend = 1, at = 0.2, rel = 0.4) => (s, k, R) => {
+export const row = (n0, n1, l0, l1, r0, r1, f0, f1, glide, curve = 1, bend = 1, at = 0.2, rel = 0.4) => (s, k, R) => {
   if (!k) s.N = Math.round(R(n0, n1)); const q = s.N > 1 ? (k / (s.N - 1)) ** curve : 0, f = (f0 + (f1 - f0) * q) * R(0.99, 1.01);
   return k < s.N && s.note((l0 + (l1 - l0) * q) * R(0.94, 1.06), f, f * glide, R(0.8, 1), (r0 + (r1 - r0) * q) * R(0.88, 1.14), bend, 0, at, rel);
 };
@@ -87,7 +87,7 @@ const CAST = [
       return m === 0 ? s.note(R(0.2, 0.27), 92, 128, 1, R(0.12, 0.3), 1, 0, 0.25, 0.25) : m === 1 ? s.note(0.029, 128, 128, 0.8, 0.137 * R(0.96, 1.04), 1, 0, 0.1, 0.1) : s.note(0.17, 690, 715, 1, 0, 1, 20, 0.08, 0.6); } },
 ];
 
-class Animal {
+export class Animal {
   constructor(sp, i, sr, R) {
     this.sp = sp; this.i = i; this.sr = sr; this.on = false; this.over = false; this.stay = false; this.songs = 0; this.wait = R(sp.fly ? 0.1 : -0.5, 0.8) * sp.rest[1]; this.face = 1; this.others = this.after = null;
     this.body = sp.body ? sp.body[i % sp.body.length] : null; this.m = i % (sp.kinds || (sp.body || '1').length); this.rough = this.body ? this.body[9] : 0; this.vib = 0; this.lv = 10 ** (sp.db / 20); this.id = 0; this.N = 1; this.k = 0; this.pace = 1; // its kind, its song
@@ -172,14 +172,19 @@ class Trunks {
 }
 
 export default class Wild {
-  constructor(sr, rnd) {
-    this.sr = sr; const R = this.R = (a, b) => a + (b - a) * rnd(); this.all = CAST.flatMap((sp) => Array.from({ length: sp.n }, (_, i) => new Animal(sp, i, sr, R))); const of = (k) => this.all.filter((a) => a.sp.name === k);
+  /** cast, Kind: other animals, and another air between them and you (plains.js). */
+  constructor(sr, rnd, cast = CAST, Kind = Animal) {
+    this.sr = sr; const R = this.R = (a, b) => a + (b - a) * rnd(); this.all = cast.flatMap((sp) => Array.from({ length: sp.n }, (_, i) => new Kind(sp, i, sr, R))); const of = (k) => this.all.filter((a) => a.sp.name === k);
     for (const a of this.all) { a.others = of(a.sp.by || a.sp.name).filter((b) => b !== a); a.after = of(a.sp.after || ''); }
     this.T = new Float64Array(5); this.fear = 0; this.old = false; this.trunks = new Trunks(sr); this.sL = new Float32Array(128); this.sRt = new Float32Array(128);
   }
+  /** How much of each kind of hour it is; gives back how hard the rain hushes them. */
+  mood(p, T) {
+    const h = p.hour < 5.2 ? p.hour + 24 : p.hour, dawn = clip((8.7 - h) / 1.1), dusk = clip((h - 17.1) / 0.8), rain = clip(p.rain / 0.35);
+    T[0] = dawn; T[1] = (1 - dawn - dusk) * p.day; T[2] = dusk * clip((18.6 - h) / 0.5); T[3] = clip((h - 17.6) / 0.35); T[4] = Math.max(rain, clip((p.wet - 0.5) * 3)); return rain;
+  }
   render(o, c, n, p) {
-    const { T, R, all, trunks, sL, sRt } = this, dt = n / this.sr, h = p.hour, dawn = clip((8.7 - h) / 1.1), dusk = clip((h - 17.1) / 0.8), rain = clip(p.rain / 0.35), first = !this.old; let live = 0; this.old = true;
-    T[0] = dawn; T[1] = (1 - dawn - dusk) * p.day; T[2] = dusk * clip((18.6 - h) / 0.5); T[3] = clip((h - 17.6) / 0.35); T[4] = Math.max(rain, clip((p.wet - 0.5) * 3));
+    const { T, R, all, trunks, sL, sRt } = this, dt = n / this.sr, rain = this.mood(p, T), first = !this.old; let live = 0; this.old = true;
     const din = p.on * (0.1 + 0.9 * Math.max(p.throttle, Math.abs(p.load))) * clip(p.rpm / 2600) * clip(p.mid.g); this.fear += (din - this.fear) * dt / (din > this.fear ? 3 : 15); // the truck at work: quick to hush, slow to forget
     for (let j = 0; j < all.length; j++) {
       const a = all[j], sp = a.sp; let want = 0; for (let q = 0; q < 5; q++) want += sp.when[q] * T[q]; if (!sp.rain) want *= 1 - rain; const shy = this.fear * clip(1.3 - a.d / 160);

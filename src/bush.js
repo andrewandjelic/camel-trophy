@@ -19,12 +19,14 @@ export class Bush {
     const B = boulders(w); this.rocks = new Rocks({ height: H, U: this.sward.U, places: () => B.map((b) => ({ x: b.s, z: -b.d, r: b.r })) }); this.group.add(this.rocks.group); this.grove.casters.push(...this.rocks.casters()); for (const b of this.rocks.list) if (b.r > 0.5) w.trunks.push({ x: b.x, z: b.z, r: b.r * 0.86, s: b.x, d: -b.z, rock: 1 });
   }
   async load(renderer) { this.again(renderer); }
-  again(renderer) { const g = this.grove; if (this.up) { for (const o of [...g.group.children]) { g.group.remove(o); o.geometry.dispose(); } } this.up = true; g.load(renderer); const U = this.sward.U; U.uShade.value = g.shade.texture; U.uShadeBox.value.copy(g.shadeBox); this.r = renderer; }
+  again(renderer) { const g = this.grove; if (this.up) g.again(renderer); else g.load(renderer); this.up = true; const U = this.sward.U; U.uShade.value = g.shade.texture; U.uShadeBox.value.copy(g.shadeBox); this.r = renderer; }
   /** sun: the light itself. sight: 1 in clear air. */
   update(cam, s, dt, gust, at, shade, sight, more) {
-    const o = { gust, sun: more.sun, high: more.high, trucks: more.trucks }; this.sward.update(cam, dt, o); this.grove.update(this.r, cam, dt, { gust, sun: more.sun, box: shade }); this.rocks.update(cam, more.high);
+    this.sward.group.visible = true; this.sward.update(cam, dt, { gust, sun: more.sun, high: more.high, trucks: more.trucks }); this.grove.update(this.r, cam, dt, { gust, sun: more.sun, box: shade }); this.rocks.update(cam, more.high);
   }
   /** Before the surroundings are photographed for the reflections. */
-  around(eye) { void eye; }
+  around() { this.sward.group.visible = false; }      // its blades were laid out for the last camera
+  /** How hard the wind blows left of the ear, at it and right of it. */
+  puffs(ear) { return [-25, 0, 25].map((a) => this.sward.blows(ear.x + ear.rx * a, ear.z + ear.rz * a)); }
 }
 void smooth; void noise; void ND; void DS;

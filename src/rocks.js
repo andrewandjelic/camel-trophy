@@ -4,7 +4,7 @@
  *   grove.casters.push(...rocks.casters());      // their shadows far off (acacia.js)
  *   scene.add(hills({ x, z, U: sward.U })); */
 import * as THREE from 'three';
-import { rng, clouds, texture, STAND } from './grass.js';
+import { rng, clouds, texture, STAND, Look } from './grass.js';
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 /** The skin of the granite, 1 cm a texel: slope along both sides, height, large pale and dark patches. */
@@ -25,7 +25,7 @@ const PLACE = `
 export class Rocks {
   constructor({ height, places, U, seed = 5, kinds = 4 }) {
     this.group = new THREE.Group(); const R = rng(seed); this.list = places(R).map((p) => { const y = height(p.x, p.z), flat = p.flat || 0.8 + 0.2 * R(), q = new THREE.Quaternion().setFromEuler(new THREE.Euler((R() - 0.5) * 0.7 * flat ** 2, R() * TAU, (R() - 0.5) * 0.7 * flat ** 2, 'YXZ')); return { ...p, flat, y: y + p.r * flat * ((flat < 0.7 ? -0.30 : 0.05) + 0.22 * R()), g: y, q, kind: Math.floor(R() * kinds), tone: R() }; });
-    this.U = { ...U, uGranite: { value: skin() } }; this.ball = new THREE.Sphere(); this.eye = V(); this.sets = []; const mat = this.material(), dep = this.depth();
+    this.U = { ...U, uGranite: { value: skin() } }; this.ball = new THREE.Sphere(); this.eye = V(); this.look = new Look(); this.sets = []; const mat = this.material(), dep = this.depth();
     for (let k = 0; k < kinds; k++) for (const fine of [1, 0]) { const g = boulder(40 + k * 7, fine ? 7 : 2), n = Math.max(8, this.list.filter((r) => r.kind === k).length); for (const name of ['i0', 'i1', 'i2']) { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(name, a); } g.instanceCount = 0; const o = new THREE.Mesh(g, mat), set = { g, o, n: 0, all: 0 }; o.frustumCulled = false; o.matrixAutoUpdate = false; o.castShadow = !!fine; o.receiveShadow = true; o.customDepthMaterial = dep; o.onBeforeShadow = () => { g.instanceCount = set.all; }; o.onBeforeRender = () => { g.instanceCount = set.n; }; this.group.add(o); this.sets.push(set); }
   }
   casters() { return this.list.filter((r) => r.r > 0.6).map((r) => ({ x: r.x, y: r.g, z: r.z, up: r.r * 0.35 * r.flat, r: r.r * 0.95, thick: r.r * 0.7 * r.flat, dark: 0.8 })); }
@@ -55,7 +55,7 @@ export class Rocks {
   depth() { const m = new THREE.MeshDepthMaterial(); m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>${PLACE}`).replace('#include <begin_vertex>', 'vec3 transformed = i0.xyz + roTurn(position*vec3(1., i2.z, 1.))*i0.w;'); }; m.customProgramCacheKey = () => 'graniteshadow'; return m; }
   /** Only what is in the picture or near it, and nothing smaller than a pixel or two: what gets too small sinks into the ground before it is left out. */
   update(cam, high = 800) {
-    const E = this.eye.setFromMatrixPosition(cam.matrixWorld), px = 2 * Math.tan(cam.fov * Math.PI / 360) / high; VIEW.setFromProjectionMatrix(MAT.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); for (const s of this.sets) s.n = 0; const late = [];
+    if (!this.look.moved(cam)) return; const VIEW = this.look.view, E = this.eye.setFromMatrixPosition(cam.matrixWorld), px = 2 * Math.tan(cam.fov * Math.PI / 360) / high; for (const s of this.sets) s.n = 0; const late = [];
     const put = (r, s, k) => { const A = s.g.attributes, i = s.n++ * 4; if (i >= A.i0.array.length) { s.n--; return; } A.i0.array.set([r.x, r.y - (1 - k) * r.r, r.z, r.r * k], i); A.i1.array.set([r.q.x, r.q.y, r.q.z, r.q.w], i); A.i2.array.set([r.g, r.tone, r.flat, 0], i); };
     for (const r of this.list) { const d = Math.hypot(r.x - E.x, r.y - E.y, r.z - E.z), k = smooth(1.0, 2.4, r.r / (d * px)); if (k <= 0) continue; const s = this.sets[r.kind * 2 + (d < 14 + 22 * r.r ? 0 : 1)]; this.ball.center.set(r.x, r.y, r.z); this.ball.radius = r.r * 1.4; if (VIEW.intersectsSphere(this.ball)) put(r, s, k); else if (d < 60) late.push([r, s, k]); }
     for (const s of this.sets) s.all = s.n; for (const [r, s, k] of late) { const n = s.n; s.n = s.all; put(r, s, k); s.all = s.n; s.n = n; }
@@ -73,4 +73,3 @@ export function hills({ x = 0, z = 0, U, seed = 9 }) {
     .replace('#include <fog_fragment>', THREE.ShaderChunk.fog_fragment.replace(/float fogFactor = 1\.0 - exp\([^;]*;/, 'float air = clamp(fogDensity*1200., 0., 1.4), fogFactor = clamp(1. - (.46 - .24*air)*smoothstep(-10., 260., vHi) * exp(-vFogDepth*.00006), 0., 1.);')); }; mat.customProgramCacheKey = () => 'hills';
   const o = new THREE.Mesh(g, mat); o.renderOrder = 7; o.frustumCulled = false; return o;
 }
-const VIEW = new THREE.Frustum(), MAT = new THREE.Matrix4();
