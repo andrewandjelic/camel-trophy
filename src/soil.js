@@ -18,7 +18,7 @@ class Earth {
     return clamp(W.clog + m * (this.stick * smooth(0.004, 0.03, z) * (1 - W.clog) / 5 - this.shed * W.clog) - dt * (0.05 * Math.max(0, Math.abs(W.om) - (this.stick > 0.2 ? 26 : 16)) + wash) * W.clog, 0, 1);
   }
 }
-export const plain = new Earth('plain', { roll: 1.6 }), road = new Earth('road'), black = new Earth('black'), sand = new Earth('sand', { plane: 0.6, spread: 0.9, bald: 0, plough: 1.5, shed: 0.2 }), rock = new Earth('rock', { shed: 0.15, spun: 0.22 });
+export const plain = new Earth('plain', { roll: 1.6 }), road = new Earth('road'), black = new Earth('black'), sand = new Earth('sand', { plane: 0.6, spread: 1.8, bald: 0, plough: 1.5, shed: 0.2 }), rock = new Earth('rock', { shed: 0.15, spun: 0.22 });
 /** What it is that the tyre stands on: the record of Savannah.ground(). */
 export const under = (o) => (o.on || o.deck ? null : o.rock > 0.5 ? rock : o.sand > 0.5 ? sand : o.black > 0.5 ? black : o.road > 0.4 ? road : plain);
 /** How deep the glue is after t seconds of rain. The first 40 only fill the cracks and make it greasy, then it grows by 5 cm for every 100 s, to 36 cm at most (ASSUMED: a real one needs days for that, and many wheels). */
@@ -29,7 +29,7 @@ export function law(t) {
   Object.assign(plain, { firm: lerp(0.70, 0.45, film), mud: lerp(0.60, 0.40, film), bear: lerp(60000, 34000, film), stick: 0.15 * film, dirt: 0.6 * film });
   Object.assign(road, { firm: lerp(0.62, 0.50, wet), mud: lerp(0.54, 0.45, wet), bear: lerp(60000, 40000, wet), give: lerp(0.7, 1, wet), stick: 0.05 * wet, dirt: 0.7 * wet });
   Object.assign(black, { firm: lerp(0.72, 0.30, film), mud: lerp(0.60, 0.36, film), bear: lerp(60000, 24000, smooth(0, 0.10, g)), roll: lerp(1, 1.35, film), bald: lerp(0.10, 0.32, film), stick: smooth(30, 100, t) * (1 - 0.4 * smooth(500, 800, t)), shed: lerp(0.08, 0.01, film), arch: 0.13 * film, give: lerp(1, 0.6, film), side: lerp(1, 0.25, smooth(40, 150, t)), plough: lerp(1, 0.3, film), dig: lerp(1, 1.6, film), dirt: film });
-  Object.assign(sand, { bear: lerp(52000, 100000, wet), roll: lerp(1.7, 1.2, wet), mud: lerp(0.46, 0.56, wet), firm: lerp(0.50, 0.62, wet), spun: lerp(0.36, 0.16, wet), dig: lerp(9, 2, wet), give: lerp(0.25, 0.5, wet), dirt: 0.12 * wet });
+  Object.assign(sand, { bear: lerp(52000, 100000, wet), roll: lerp(1.45, 1.15, wet), mud: lerp(0.48, 0.57, wet), firm: lerp(0.50, 0.62, wet), spun: lerp(0.28, 0.16, wet), dig: lerp(6, 2, wet), give: lerp(0.25, 0.5, wet), dirt: 0.12 * wet });
   Object.assign(rock, { firm: lerp(0.95, 0.66, wet), mud: 0.6 });
 }
 law(0);
