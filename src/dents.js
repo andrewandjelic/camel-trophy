@@ -46,7 +46,7 @@ export function brittle(m, U, glued) {
 export const panes = (L) => (L || []).map((g) => { g.computeBoundingBox(); const c = g.boundingBox.getCenter(new THREE.Vector3()), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, c.x, c.z); return [c.x, c.z]; });
 
 /** Where something pointed has gone through the sheet, four at most: place and half the width; the way it went in. */
-export const holes = () => ({ value: Array.from({ length: 8 }, () => new THREE.Vector4()) });
+export const holes = () => ({ value: Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, 0, 0)) });
 export class Dents {
   constructor(U) { this.U = U; U.hole ||= holes(); this.holes = 0; this.n = 0; this.panes = []; this.out = new Set(); }
   clear() { if (this.n) { for (let i = 0; i < this.D.length; i++) this.D[i] = (i & 3) === 3 ? 0 : 128; this.tex.needsUpdate = true; } this.n = this.U.hurt.value = 0; this.out.clear(); if (this.holes) for (const h of this.U.hole.value) h.set(0, 0, 0, 0); this.holes = 0; }

@@ -33,7 +33,7 @@ export class Warden {
   constructor({ world, truck, foot, S, trees = [], outside = () => [], busy = () => false, seed = 1991 }) {
     Object.assign(this, { w: world, truck, foot, S, outside, busy, R: rng(seed), trees, news: [], T: 0 }); this.trails = edges().map((E) => trail(E, trees)); this.beside = []; this.reset();
   }
-  reset() { Object.assign(this, { here: false, k: 0, u: 0, x: 0, y: 0, z: -300, yaw: 0, v: 0, back: 0, state: GRAZE, t: 0, hits: 0, calm: 0, lead: 5.5, ph: 0, L: 0.6, lift: 0, run: 0, turned: 0, look: 0, low: 0, graze: 1, toss: 0, paw: 0, pawing: 0, shake: 0, sx: 0, sz: 0, rest: 0, puff: 0, idle: 2, b: null, q: null, scare: null, gone: 0, beaten: 0, late: 0, lost: 0, dodge: null, asked: 0, spot: null, done: false, facing: false, held: 0 }); this.news.length = 0; }
+  reset() { Object.assign(this, { here: false, k: 0, u: 0, x: 0, y: 0, z: -300, yaw: 0, v: 0, back: 0, state: GRAZE, t: 0, hits: 0, calm: 0, lead: 5.5, ph: 0, L: 0.6, lift: 0, run: 0, turned: 0, look: 0, low: 0, graze: 1, toss: 0, paw: 0, pawing: 0, shake: 0, sx: 0, sz: 0, rest: 0, puff: 0, idle: 2, b: null, q: null, scare: null, gone: 0, beaten: 0, late: 0, lost: 0, dodge: null, asked: 0, spot: null, side: 1, done: false, facing: false, held: 0 }); this.news.length = 0; }
   say(what, a = 1, x = this.x, y = this.y, z = this.z) { if (this.news.length < 40) this.news.push({ what, a, x, y, z }); }
   go(state) { this.state = state; this.t = 0; }
 
@@ -61,8 +61,7 @@ export class Warden {
   }
   /** Where she wants to be: where he is on his way out, or beside him and a little ahead, the further the more room there is between them. */
   wish(q) {
-    const t = q.out > 0.8 && q.deep < 0 ? clamp(-q.deep / q.out, 0, 8) : 0, N = this.nearest(q.x + clamp(q.vx * t, -130, 130), q.z + clamp(q.vz * t, -130, 130)), { E, U, n } = this.trails[N.k], i = N.i, a = E[Math.max(0, i - 1)], b = E[Math.min(n, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, along = (q.vx * (b[0] - a[0]) - q.vz * (b[1] - a[1])) / l; const side = clamp(-q.deep, 0, 26) + SHE.off, waits = Math.abs(along) < 1.2 && q.deep > -15, lead = waits ? this.stage(N.k, U[i], q) : Math.abs(along) > 1.2 ? Math.sign(along) * clamp(1.7 * side - 6, 7, 20) : Math.sign(this.lead) * (q.on ? 8.5 : 5.5); this.lead += clamp(lead - this.lead, -0.12, 0.12);      // so far ahead that he sees her: his eyes are seven metres behind him, and take in some 37 degrees to either side
-   
+    const t = q.out > 0.8 && q.deep < 0 ? clamp(-q.deep / q.out, 0, 8) : 0, N = this.nearest(q.x + clamp(q.vx * t, -130, 130), q.z + clamp(q.vz * t, -130, 130)), { E, U, n } = this.trails[N.k], i = N.i, a = E[Math.max(0, i - 1)], b = E[Math.min(n, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, along = (q.vx * (b[0] - a[0]) - q.vz * (b[1] - a[1])) / l; const side = clamp(-q.deep, 0, 26) + SHE.off, waits = Math.abs(along) < 1.2 && q.deep > -15, lead = waits ? this.stage(N.k, U[i], q) : Math.abs(along) > 1.2 ? Math.sign(along) * clamp(1.9 * side - 7, 7, Math.max(12, 28 - Math.abs(along))) : Math.sign(this.lead) * (q.on ? 8.5 : 5.5); this.lead += clamp(lead - this.lead, -0.12, 0.12);      // so far ahead that he sees her: his eyes are seven metres behind him, and take in some 37 degrees to either side. A fast one leaves further on than where he turns: beside him she is nearer to that
     return { k: N.k, u: clamp(U[i] + this.lead * (t > 0 ? 0.6 : 1), 0, U[n]), t, along, e: N.e };
   }
   /** Somebody stands before the edge: she warns him where he can see her, from beside him rather than straight ahead, and not from behind a trunk or a thick bush. Metres along her trail from u. */
@@ -88,7 +87,7 @@ export class Warden {
   }
   /** Whether he is going over the edge, or is over it already: then she goes, so that she meets him a metre or two outside of it. A slow one she sees coming half a second before, and stops if he does. */
   leaving(q) {
-    if (q.on) { if (q.deep < 0.2 && Math.hypot(q.x - this.x, q.z - this.z) > 7) return false; this.go(BLUFF); this.say('snort', 1); return true; } const trip = this.trip, over = q.deep > trip, will = q.out > 1.2 && q.deep + q.must > trip + 0.5, soon = !this.busy() && q.out > 0.4 && q.deep + 0.5 * q.out > trip; if (!over && !will && !soon) return false; 
+    if (q.on) { if (q.deep < 0.2 && Math.hypot(q.x - this.x, q.z - this.z) > 7) return false; this.go(BLUFF); this.say('snort', 1); return true; } const trip = this.trip, over = q.deep > trip, will = q.out > 1.2 && q.deep + q.must > trip + 0.5, soon = !this.busy() && q.out > 0.4 && q.deep + 0.5 * q.out > trip; if (!over && !will && !soon) return false;
     if (this.beaten > 1 && this.truck.S.mass > SHE.heavy) return false; const his = clamp((1.6 - q.deep) / Math.max(0.12, q.out), 0, 4), D = Math.max(0, Math.hypot(q.x + q.vx * his - this.x, q.z + q.vz * his - this.z) - SHE.reach - 1.6); if (!over && !soon && this.time(D) < his - 0.15) return false;
     if (this.spares) { this.go(BLUFF); return true; } this.go(CHARGE); this.rest = 0; this.lost = 0; this.pawing = 0; this.say('snort', 1); return true;
   }
@@ -97,7 +96,7 @@ export class Warden {
   /** She stands, turned to him, and says so: paws the ground, snorts, tosses her head. Closer than some ten metres from the edge she does it in earnest. */
   warn(dt, q) {
     const to = Math.atan2(-(q.z - this.z), q.x - this.x), r = turn(to - this.yaw), close = -q.deep < 10; this.graze += ((!close && this.rest < -9 && q.sp < 0.5 ? 1 : 0) - this.graze) * Math.min(1, 1.5 * dt); this.rest -= dt; if (Math.abs(r) > (this.facing ? 0.12 : 0.45)) { this.facing = true; this.face(to, close ? 2.2 : 1.3, dt); } else this.facing = false;
-    if (this.pawing > 0) { this.pawing -= dt; const was = this.paw; this.paw = (this.paw + dt / 0.72) % 1; if (was < 0.35 && this.paw >= 0.35) this.say('paw', 0.8); if (this.pawing <= 0) this.paw = 0; } else if (close && !this.facing && (this.idle -= dt) < 0) { this.idle = 1.4 + 2.2 * this.R(); if (this.R() < 0.68) this.pawing = 0.72 * Math.round(2 + 2 * this.R()); else { this.shake = 0.9; this.say('shake', 0.7); } }
+    if (this.pawing > 0) { this.pawing -= dt; const was = this.paw; this.paw = (this.paw + dt / 0.72) % 1; if (was < 0.35 && this.paw >= 0.35) this.say('paw', 0.8); if (this.pawing <= 0) this.paw = 0; } else if (close && !this.facing && (this.idle -= dt) < 0) { this.idle = 1.4 + 2.2 * this.R(); if (this.R() < 0.68) { this.pawing = 0.72 * Math.round(2 + 2 * this.R()); this.side = this.R() < 0.5 ? -1 : 1; } else { this.shake = 0.9; this.say('shake', 0.7); } }
   }
   /** Nobody near: she browses, looks up now and then, takes a few steps. */
   feed(dt) { this.pawing = this.paw = 0; if ((this.idle -= dt) < 0) { this.idle = 4 + 8 * this.R(); this.mood = this.R() < 0.72 ? 1 : 0; } this.graze += ((this.mood ?? 1) - this.graze) * Math.min(1, 1.2 * dt); }
@@ -142,8 +141,8 @@ export class Warden {
     const T = this.truck, q = this.q, S = T.S, [w, , , r, f] = S.boxes[0], e = [w - m[0], w + m[0], f - m[2], m[2] - r], i = e.indexOf(Math.min(...e)), at = [i === 0 ? w : i === 1 ? -w : clamp(m[0], -w + 0.12, w - 0.12), m[1], i === 2 ? f : i === 3 ? r : clamp(m[2], r + 0.15, f - 0.15)], ix = q.ns, iz = -q.nd, a = 0.45, l = Math.hypot(fx * (1 - a) + ix * a, fz * (1 - a) + iz * a) || 1, n = [(fx * (1 - a) + ix * a) / l, (fz * (1 - a) + iz * a) / l], M = S.mass + 2 * S.axleMass, v = T.velAt(at), hard = Math.max(2, this.v * (fx * n[0] + fz * n[1]) - v[0] * n[0] - v[2] * n[1]);
     this.b = { r: at, n, M, side: i < 2, hard, t: 0, slow: Math.max(0, -(T.v[0] * n[0] + T.v[2] * n[1])), v0: this.v, lift: 0.92 + 0.22 * this.R(), down: this.fall(n), luck: this.R() < 0.05 ? 0.2 : 1 }; this.held = 2.8; this.hits++; this.calm = 0; const deep = clamp(0.55 + 0.03 * hard, 0.6, 0.95), way = [n[0], 0.15, n[1]];
     if (S.mass > SHE.heavy) { const j = 1.3 * SHE.mass * this.v * 240; (T.extra ||= []).push({ f: [n[0] * j, 0, n[1] * j], r: at }); T.bump('body', 1, at); T.mark(at, 0, 0.5, 0, way); this.say('clang', 1, ...T.point(at)); this.back = 4.2; this.v = 0; this.beaten++; this.go(STAND); this.rest = 3.4; this.shake = 1.6; return; }
-    // tin gives where the horn goes in, tears upwards as she lifts her head, and the wing beside it folds
-    T.mark(at, deep, 0.7, 0, way); T.mark([at[0], at[1] + 0.20, at[2]], 0.45 * deep, 0.6, 1, way); T.bump('body', 1, at); T.hurt(3.2 + 0.35 * hard); T.knock = 1; (T.holes ||= []).push([at[0], at[1] + S.cg, at[2], 0.045, ...T.toBody([fx, 0, fz])]); this.say('ram', clamp(0.5 + hard / 24, 0.6, 1), ...T.point(at)); this.go(BLOW);
+    // tin gives where the horn goes in, tears upwards as she lifts her head, and the wing beside it folds. Before a wheel there is none at that height: the horn slides up to the edge of the arch and catches above it
+    const y = at[1] + (i < 2 ? 0.20 * Math.max(...[S.zF, S.zR].map((z) => smooth(0.66, 0.46, Math.abs(at[2] - z)))) : 0); T.mark([at[0], y, at[2]], deep, 0.7, 0, way); T.mark([at[0], y + 0.20, at[2]], 0.45 * deep, 0.6, 1, way); T.bump('body', 1, at); T.hurt(3.2 + 0.35 * hard); T.knock = 1; (T.holes ||= []).push([at[0], y + S.cg, at[2], 0.045, ...T.toBody([fx, 0, fz])]); this.say('ram', clamp(0.5 + hard / 24, 0.6, 1), ...T.point(at)); this.go(BLOW);
   }
   /** How steeply the land falls the way she pushes, 0 on the level: downhill he goes further by himself, and over sooner. */
   fall(n) { const T = this.truck, H = (a) => this.w.height(T.p[0] + n[0] * a, T.p[2] + n[1] * a); return clamp((H(-1) - H(5)) / 6, 0, 0.4); }
