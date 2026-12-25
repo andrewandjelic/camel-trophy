@@ -1,8 +1,8 @@
-/* The co-driver's body: how it is built, and how it takes a posture. There are two of them, him and her (her.js); what both are made with is in limbs.js.
+/* The co-driver's body: how it is built, and how it takes a posture. There are three of them, him, her (her.js) and the blond one (blond.js); what all are made with is in limbs.js.
  * Axes of a body: x to its left, y up, z the way it faces; metres. */
 import * as THREE from 'three';
-import { clamp, lerp, smooth, rng } from './world.js'; import { canvas, badge } from './defender.js'; import { her } from './her.js';
-import { PI, V, TAU, JOINT, skeleton, needles, brushes, slopes, loom, gloves, boots, ring, oval, both, CLOTH, SKIN, add, sub, mul, dot, cross, len, unit, mix, off, go, by, tr, turn, frame, half, euler, prof, pw, hump } from './limbs.js';
+import { clamp, lerp, smooth, rng } from './world.js'; import { canvas, badge } from './defender.js'; import { her } from './her.js'; import { blond } from './blond.js';
+import { PI, V, TAU, JOINT, skeleton, needles, brushes, slopes, loom, gloves, boots, trousers, trouserFolds, trouserPaint, ring, oval, both, CLOTH, SKIN, add, sub, mul, dot, cross, len, unit, mix, off, go, by, tr, turn, frame, half, euler, prof, pw, hump } from './limbs.js';
 export * from './limbs.js';
 const HIM = skeleton(JOINT); export const { J, LEN, BONE, HAND, D0 } = HIM;
 const NOISE = `
@@ -27,16 +27,7 @@ function creases() {
   fold('shirt', -0.22, 0.20, 0.22, 0.20, 0.0025, 0.0022, 0.006); fold('shirt', 0, 0.2, 0, 0.8, 0.007, 0.0035);
   // seat of the trousers
   rough('seat', 24, 0.7, 0.0015); some('seat', 14, [0, 1], [0.2, 0.7], 0.25, 1.4, 0.09, 0.010, 0.005); for (const s of [1, -1]) for (let i = 0; i < 4; i++) fold('seat', 0.5 + s * 0.03, 0.62 + i * 0.05, 0.5 + s * (0.14 + 0.02 * i), 0.42 + i * 0.11, 0.009, 0.006, 0.01); fold('seat', 0.505, 0.16, 0.495, 0.75, 0.004, 0.002);
-  // legs: u 0.5 is the front, 0.75 the outside of the left one; pulled at the crotch, bagged at the knee, piled up on the boot
-  for (const l of [0, 1]) {
-    const r = 'leg' + l, N = (a, b) => a + (b - a) * R(); rough(r, 24, 0.5, 0.0016);
-    for (let i = 0; i < 5; i++) fold(r, 0.27 + N(-0.03, 0.05), 0.10 + i * 0.035, 0.50 + N(-0.04, 0.12), 0.16 + i * 0.07, 0.011, 0.0065, N(-0.02, 0.02));
-    for (let i = 0; i < 6; i++) fold(r, N(-0.2, -0.1), 0.475 + i * 0.024, N(0.1, 0.2), 0.48 + i * 0.025 + N(-0.01, 0.01), 0.008, 0.0065, N(-0.03, 0.03));
-    for (let i = 0; i < 5; i++) fold(r, N(0.30, 0.42), 0.50 + i * 0.028, N(0.58, 0.70), 0.49 + i * 0.03, 0.009, 0.004, N(-0.02, 0.02));
-    some(r, 9, [0, 1], [0.16, 0.42], 1.35, 0.9, 0.17, 0.013, 0.0060); some(r, 9, [0, 1], [0.58, 0.80], 1.2, 1.3, 0.15, 0.012, 0.0065);
-    for (let i = 0; i < 15; i++) { const u = R(), v = N(0.83, 0.955); fold(r, u, v, u + N(0.16, 0.34), v + N(-0.025, 0.025), 0.009, N(0.005, 0.0095), N(-0.02, 0.02)); }
-    patch(r, 0.70, 0.27, 0.90, 0.43, 0.004); patch(r, 0.692, 0.255, 0.908, 0.31, 0.003); for (const u of [0.25, 0.75]) fold(r, u, 0.03, u, 0.97, 0.0022, 0.0016); patch(r, 0, 0.955, 1, 0.985, 0.001);
-  }
+  for (const l of [0, 1]) trouserFolds({ fold, some, patch, rough }, R, 'leg' + l);
   rough('sleeve', 26, 0.8, 0.0014); for (let i = 0; i < 7; i++) fold('sleeve', 0.12 + 0.05 * i, 0.30 + 0.05 * i, 0.42 + 0.06 * i, 0.40 + 0.07 * i, 0.010, 0.0055, 0.015); some('sleeve', 10, [0, 1], [0.35, 0.8], 0.9, 1.6, 0.08, 0.009, 0.005); patch('sleeve', 0, 0.80, 1, 0.90, 0.0012);
   rough('hat', 30, 1, 0.0010); some('hat', 16, [0, 1], [0.12, 0.40], 1.5, 1.2, 0.05, 0.009, 0.0035); for (const v of [0.62, 0.66, 0.70, 0.74]) at('hat', () => 0.0006, 0, v, 1, v + 0.012); patch('hat', 0, 0.44, 1, 0.545, 0.0018);
   // leather: fine grain, cracked where it bends
@@ -61,7 +52,7 @@ function pictures(H) {
       });
     // trousers
     fill('seat', '#8d7a50'); blots('seat', 40, '160,140,96', 14, 60, 0.3); blots('seat', 34, '92,62,36', 10, 44, 0.30); line('seat', 'rgba(50,38,20,.6)', 1.2, [0.505, 0.16], [0.505, 0.7], [0.495, 0.86]); for (const s of [1, -1]) line('seat', 'rgba(50,38,20,.5)', 1.2, [0.5 + s * 0.13, 0.16], [0.5 + s * 0.215, 0.62]); for (const s of [0.09, 0.91]) line('seat', 'rgba(50,38,20,.5)', 1.2, [s - 0.05, 0.42], [s + 0.05, 0.42]);
-    for (const l of ['leg0', 'leg1']) { fill(l, '#8d7a50'); line(l, 'rgba(50,38,20,.55)', 1.2, [0.5, 0], [0.5, 0.17]); line(l, 'rgba(50,38,20,.5)', 1.3, [0.60, 0.0], [0.70, 0.155]); line(l, 'rgba(50,38,20,.5)', 1.3, [0.86, 0.085], [0.95, 0.085]); line(l, 'rgba(50,38,20,.35)', 1, [0, 0.02], [0, 0.20]); line(l, 'rgba(50,38,20,.35)', 1, [1, 0.02], [1, 0.20]); blots(l, 60, '162,142,98', 14, 60, 0.3); blots(l, 40, '92,62,36', 8, 44, 0.32, 0.1, 0.7); blots(l, 16, '84,50,28', 14, 40, 0.5, 0.46, 0.60); for (const u of [0.25, 0.75]) line(l, 'rgba(50,38,20,.45)', 1.2, [u, 0.02], [u, 0.98]); line(l, 'rgba(50,38,20,.55)', 1.2, [0.70, 0.27], [0.70, 0.43], [0.90, 0.43], [0.90, 0.27]); line(l, 'rgba(50,38,20,.6)', 1.4, [0.692, 0.255], [0.692, 0.31], [0.908, 0.31], [0.908, 0.255], [0.692, 0.255]); line(l, 'rgba(50,38,20,.4)', 1, [0, 0.957], [1, 0.957]); }
+    for (const l of ['leg0', 'leg1']) trouserPaint({ fill, blots, line }, l);
     fill('sleeve', '#b39a68'); blots('sleeve', 30, '206,184,134', 14, 60, 0.35); blots('sleeve', 14, '120,92,54', 10, 40, 0.25); line('sleeve', 'rgba(70,54,30,.55)', 1.2, [0, 0.80], [1, 0.80]);
     // skin: sunburnt, darker on the forearms
     for (const n of ['arm', 'neck']) { fill(n, '#a86f49'); blots(n, 40, '150,84,56', 8, 40, 0.35); blots(n, 40, '196,142,102', 6, 26, 0.25); } blots('arm', 26, '90,52,30', 4, 18, 0.35);
@@ -112,13 +103,7 @@ function skin(H) {
   both((side) => sheet('arm', 14, 13, (a, t) => { const s = t * 0.457 + 0.095, D = unit(sub(JOINT.elbow, JOINT.arm)), F = unit(sub(JOINT.hand, JOINT.elbow)), c = s < 0.295 ? add(JOINT.arm, D, s) : add(JOINT.elbow, F, s - 0.295), d = unit(mix(D, F, smooth(0.25, 0.34, s))), X = unit(off([1, 0, 0], d)), Z = cross(d, X), o = ring(a), [rx, rz] = armR(s); return add(add(c, X, rx * o[0]), Z, rz * o[1]); }, (p, a, t) => { const s = t * 0.457 + 0.095, u = smooth(0.285, 0.225, s), f = smooth(0.305, 0.365, s), h = 0.5 * smooth(0.50, 0.56, s); return { arm: u, elbow: 1 - u - f, fore: f * (1 - h), hand: f * h }; }, SKIN, { side, fold: 0.7 }));
   gloves(sheet, HIM);
   // ----- trousers and belt -----
-  const seat = prof([[-1.046, 0.156, 0.107, 0.100], [-1.003, 0.166, 0.110, 0.114], [-0.952, 0.177, 0.110, 0.129], [-0.905, 0.183, 0.107, 0.132], [-0.868, 0.185, 0.103, 0.125], [-0.830, 0.1845, 0.100, 0.112], [-0.7, 0.18, 0.09, 0.10]]);
-  const leg = prof([[-1.046, 0.080, 0.090, 0.100, 0], [-0.905, 0.0935, 0.099, 0.110, 0], [-0.830, 0.0925, 0.0985, 0.104, 0], [-0.716, 0.0845, 0.0930, 0.0930, 0], [-0.603, 0.0760, 0.0850, 0.0800, 0], [-0.530, 0.0715, 0.0800, 0.0740, 0], [-0.452, 0.0695, 0.0715, 0.0790, 0], [-0.348, 0.0685, 0.0680, 0.0815, 0], [-0.234, 0.0655, 0.0665, 0.0730, 0.001], [-0.140, 0.0670, 0.0730, 0.0690, 0.004], [-0.083, 0.0700, 0.0820, 0.0700, 0.006], [-0.050, 0.0690, 0.0840, 0.0690, 0.007]]);
-  both((side) => sheet('leg' + side, 24, 32, (a, t) => {
-    const y = lerp(1.046, 0.050, t), [r, f, b, z] = leg(-y), [W, F, B] = seat(-Math.max(0.75, y)), o = ring(a), k = y > 0.53 ? (0.965 - y) / 0.435 : 1 + (0.53 - y) / 0.422, c = k < 1 ? mix(JOINT.thigh, JOINT.knee, Math.max(0, k)) : mix(JOINT.knee, JOINT.foot, Math.min(1.15, k - 1)), m = smooth(0.945, 0.800, y);
-    const X = o[0] > 0 ? W * pw(o[0], 2.2) : 0, Z = (o[1] > 0 ? F : B) * (o[0] > 0 ? pw(o[1], 2.2) : o[1]) * (1 - (o[1] < 0 ? 0.09 * hump(X / 0.03) * smooth(1.0, 0.93, y) : 0)) - 0.004;
-    return [lerp(X, c[0] + r * o[0], m), y + 0.024 * (o[1] + 0.1) * smooth(0.82, 1, t), lerp(Z, c[2] + z + (o[1] > 0 ? f : b) * o[1], m)];
-  }, (p, a, t) => { const y = lerp(1.046, 0.050, t), x = Math.abs(p[0]), u = smooth(0.545, 0.635, y), s = smooth(0.515, 0.425, y), low = smooth(0.865, 0.785, y), h = lerp(0.85 * smooth(1.0, 0.82, y) * lerp(0.3, 1, smooth(0, 0.085, x)), 1, low), own = lerp(0.5 + 0.5 * smooth(0, 0.07, x), 1, low), f = 0.4 * smooth(0.13, 0.05, y); return { hips: u * (1 - h), ['thigh' + side]: u * h * own, ['thigh' + (1 - side)]: u * h * (1 - own), knee: 1 - u - s, shin: s * (1 - f), foot: s * f }; }, CLOTH, { side, seam: 1 }));
+  trousers(sheet, HIM);
   sheet('belt', 30, 2, (a, t) => { const q = oval(a, 0.1625 - 0.002 * Math.abs(2 * t - 1), 0.1135, 0.1065, 2.2); return [q[0], lerp(1.061, 1.021, t), q[1]]; }, () => ({ hips: 1 }), [0.55, 0, 0], { fold: 0.4 });
   sheet('metal', 6, 3, (a, t) => [lerp(-0.024, 0.024, a), lerp(1.063, 1.019, t), 0.1155 + 0.005 * (1 - (2 * a - 1) ** 4) * (1 - (2 * t - 1) ** 4)], () => ({ hips: 1 }), [0.42, 1, 0.2], { fold: 0 });
   boots(sheet, HIM);
@@ -152,12 +137,13 @@ export function strap(trunk) {
 }
 
 // ---------- the numbers of one posture, all of them safe to blend from frame to frame ----------
-export const FOOT = 16, ARM = 32, N_BODY = 50;       // x y z yaw | hips: side up fwd yaw pitch roll | chest: yaw pitch roll | head: yaw pitch roll | feet: x y z yaw pitch roll, roll over heel (+) or ball (-), bend of the toes | hands: what they hold x y z, its line to the thumb x y z, fist, wrist, elbow out
+export const FOOT = 16, ARM = 32, N_BODY = 50;       // x y z yaw | hips: side up fwd yaw pitch roll | chest: yaw pitch roll | head: yaw pitch roll | feet: x y z yaw pitch roll, roll over heel (+) or ball (-), bend of the toes | hands: what they hold x y z, its line to the thumb x y z, fist (0 open, 1 closed, 2 closed with the thumb up), wrist, elbow out
 
-/** who: 'him' or 'her'. k: how big, against him. sway: how far her hair swings, forward and to her left, in radians. at: where the joints are, from the place of the figure, in world metres. */
+const ease = (t) => t * t * (3 - 2 * t);
+/** who: 'him', 'her' or 'blond'. k: how big, against him. sway: how far her hair swings, forward and to her left, in radians. at: where the joints are, from the place of the figure, in world metres. */
 export class Figure {
   constructor(who = 'him') {
-    const B = this.body = who === 'her' ? her() : him(), { map, normalMap } = B, M = this.mat = new THREE.MeshStandardMaterial({ map, normalMap, side: THREE.DoubleSide, roughness: 1, metalness: 1, normalScale: new THREE.Vector2(0.9, 0.9) }), U = this.U = { uFresh: { value: 0.12 }, uDry: { value: 0.5 }, uWet: { value: 0.3 }, uK: { value: B.k }, uHat: { value: B.hat }, uCap: { value: Array.from({ length: 22 }, () => new THREE.Vector4()) } };
+    const B = this.body = who === 'her' ? her() : who === 'blond' ? blond() : him(), { map, normalMap } = B, M = this.mat = new THREE.MeshStandardMaterial({ map, normalMap, side: THREE.DoubleSide, roughness: 1, metalness: 1, normalScale: new THREE.Vector2(0.9, 0.9) }), U = this.U = { uFresh: { value: 0.12 }, uDry: { value: 0.5 }, uWet: { value: 0.3 }, uK: { value: B.k }, uHat: { value: B.hat }, uCap: { value: Array.from({ length: 22 }, () => new THREE.Vector4()) } };
     this.who = who; this.k = B.k; this.trunk = B.trunk; this.sway = [0, 0]; M.onBeforeCompile = (s) => { Object.assign(s.uniforms, U);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 kind; varying vec3 vKind, vBP, vPP, vPN;').replace('#include <skinning_vertex>', '#include <skinning_vertex>\nvKind = kind; vBP = position; vPP = transformed; vPN = objectNormal;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vKind, vBP, vPP, vPN; uniform float uFresh, uDry, uWet, uK, uHat; uniform vec4 uCap[22]; float mud, damp;' + NOISE)
@@ -200,8 +186,8 @@ export class Figure {
       for (let k = 0; k < 3; k++) { R = by([Fd, B, cross(Fd, B)], D.hand); const wrist = sub(bar, go(R, D.bar)); const u = unit(sub(wrist, S1)), hint = add(add(cross(chest[0], u), chest[0], out * (0.55 + P[i + 8])), add(mul(chest[1], -0.30), chest[2], -0.15)); E = this.two(S1, wrist, LEN.arm, LEN.fore, hint); if (k < 2) Fd = go(turn(B, P[i + 7]), unit(off(unit(sub(E.end, E.mid)), B))); }
       const AR = by(E.A, D.arm), FR = by(E.B, D.fore), wr = E.end, tb = go(tr(FR), go(R, D.b)), z = Math.atan2(dot(cross(D.b, tb), D.d), dot(D.b, tb));      // how far the hand is turned about the forearm
       const F2 = by(FR, turn(unit(sub(J('hand', s), J('fore', s))), z * 0.5)); bone('clav' + s, cR, cj); bone('arm' + s, AR, S1); if (JOINT.cap) bone('cap' + s, this.fat(cR, AR, 0.5 * Math.acos(clamp(dot(cR[1], AR[1]), -1, 1))), S1); bone('elbow' + s, this.fat(AR, F2, E.bend), add(E.mid, E.pole, 0.006 * Math.sin(E.bend / 2))); bone('fore' + s, F2, E.mid); bone('hand' + s, R, wr);
-      const f = P[i + 6], ax = s ? D.b : mul(D.b, -1), g1 = by(R, turn(ax, 0.16 + 1.30 * f)), kn = add(wr, go(R, sub(J('grip', s), J('hand', s)))), g2 = by(g1, turn(ax, 0.20 + 1.45 * f)); bone('grip' + s, g1, kn); bone('tips' + s, g2, add(kn, go(g1, sub(J('tips', s), J('grip', s)))));
-      const t0 = add(wr, go(R, sub(J('thumb', s), J('hand', s)))), t1 = by(R, by(turn(mul(D.d, out), 0.15 + 0.75 * f), turn(ax, 0.35 * f))), t2 = by(t1, turn(ax, 0.15 + 0.75 * f)); bone('thumb' + s, t1, t0); bone('thumb2' + s, t2, add(t0, go(t1, sub(J('thumb2', s), J('thumb', s)))));
+      const f = Math.min(1, P[i + 6]), lift = clamp(P[i + 6] - 1, 0, 1), ax = s ? D.b : mul(D.b, -1), g1 = by(R, turn(ax, 0.16 + 1.30 * f)), kn = add(wr, go(R, sub(J('grip', s), J('hand', s)))), g2 = by(g1, turn(ax, 0.20 + 1.45 * f)); bone('grip' + s, g1, kn); bone('tips' + s, g2, add(kn, go(g1, sub(J('tips', s), J('grip', s)))));
+      const t0 = add(wr, go(R, sub(J('thumb', s), J('hand', s)))); let t1 = by(R, by(turn(mul(D.d, out), 0.15 + 0.75 * f), turn(ax, 0.35 * f))), t2 = by(t1, turn(ax, 0.15 + 0.75 * f)); if (lift) { const a = unit(sub(J('thumb2', s), J('thumb', s))), b = unit(add(D.b, D.d, -0.16)), up = by(R, turn(unit(cross(a, b)), Math.acos(clamp(dot(a, b), -1, 1)))); t1 = half(t1, up, ease(lift)); t2 = half(t2, up, ease(lift)); } bone('thumb' + s, t1, t0); bone('thumb2' + s, t2, add(t0, go(t1, sub(J('thumb2', s), J('thumb', s)))));      // the fist closes from 0 to 1; from 1 to 2 the thumb rises until it stands straight up
       A['bar' + s] = S(add(wr, go(R, D.bar))); A['flex' + s] = E.bend; A['pole' + s] = E.pole; A['kpole' + s] = K.pole; A['heel' + s] = F.rho;
     }
     this.skel.boneTexture && (this.skel.boneTexture.needsUpdate = true); const C = this.U.uCap.value, cap = (i, a, b, r) => { C[2 * i].set(a[0], a[1], a[2], r * k); C[2 * i + 1].set(b[0], b[1], b[2], 0); };
