@@ -758,6 +758,13 @@ Measured on 25 December 2026. Blows without a browser, 17 places, 7 to 58 km/h, 
 
 Known: at 60 km/h with the foot down some trucks go over on the slopes of the hills before she has reached them; whoever drives fast along the edge leaves her behind and meets her only when he turns out; in thick grass one sees her back and horns, not her feet; on the right before the beach, where people stand on the slopes and her trail has gaps, she comes later than elsewhere, and met somebody fast 9 m out; the herds take no notice of her.
 
+### 3.21 The rhino's voice, the old white one, and a fist on the roof (branch `roar`, Christmas 2026)
+
+- **Voices** (`src/voices/rhino.js`): built after what was measured in eight films of rhinos on YouTube (only numbers were taken, no sound). A snort swells for a quarter of a second, is 0.4 to 0.6 s long, has its weight at 250 to 500 Hz (12 dB less at 1 kHz, 20 less at 2 kHz) and flutters 45 to 53 times a second. The old one began at once and was as bright as steam. New: `rhgrowl` (a voice at 210 Hz), `rhsqueal` (from 340 to 1,000 Hz, held for two seconds: how she calls), `rhbellow`. `size` makes any of them deeper and slower.
+- **The old white one** (`src/elder.js`): only for whoever sits in the tank, which she bounces off. She squeals, somebody bellows far out, and he comes: twice her length, white, red eyes, 54 km/h. He throws eight tonnes back some 20 m, two metres high, and it comes down on its tracks (`steady()` of hers sees to that). "Pick on someone your own size!" is his line. Whoever backs out in time is left alone. He is drawn by `rhino.js` with her body, her textures and her shader (`size`, `pale`), and is only made once a tank is there. Nothing in any text says that there is a tank.
+- **A fist on the roof** (`src/nerves.js`): the speed, more for rough ground, jumps and dents add up to how much your co-driver has to bear. Over 62 "felt" km/h (50 on a road is about 57) the patience runs out: a fist from the window on to the roof, from the wing on to the bonnet, in the tank on to the turret, with a line that gets angrier over three levels; after 40 s of sensible driving one level is forgiven. Not in the practice drive, not while there is work to do.
+- Check: `tools/browser/rhino.mjs [port] elder` and `fist`.
+
 ## 4. What the owner wants
 
 - As real as possible: the event, the truck, the mud. Fun counts as much. The last climb should stay hard.
