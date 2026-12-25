@@ -290,7 +290,7 @@ const AGAIN = { bog: [336, ROUTE.bog[0], ROUTE.bog[1], 360], bridge: [572, ROUTE
 const enough = () => (!S.lesson && S.again && S.tries[S.again] > 1 && !(S.again in S.score) && Math.abs(pos.s - AGAIN[S.again][0]) < 8 ? S.again : null);
 /** The convoy's support truck puts you back on the track, for a price. Whoever has failed the bog, the bridge or the river is set down in front of it and tries again (she used to be put down behind it). */
 /** No truck of the convoy stands or drives within some metres of that place. */
-const alone = (s, d) => convoy.every((c) => Math.hypot(c.t.p[0] - s, c.t.p[2] + d) > 9);
+const alone = (s, d) => convoy.every((c) => Math.hypot(c.t.p[0] - s, c.t.p[2] + d) > 9) && Math.hypot(ned.p[0] - s, ned.p[2] + d) > 6;
 function recover() {
   const lap = race?.lap; const lies = (s) => (ROAM ? null : Object.keys(AGAIN).find((id) => s > AGAIN[id][1] && s < AGAIN[id][2] && !(id in S.score))), soon = lies(pos.s + truck.speed * 0.55), over = !soon && enough();
   cut(() => {
@@ -298,7 +298,7 @@ function recover() {
     if (!ROAM) for (const [, a, b] of Object.values(AGAIN)) if (s > a && s < b) s = b + 3;      // rolled back into one that is behind her
     if (over) { s = AGAIN[over][2] + 3; S.again = null; } else if (failed) { const [at, , , hint] = AGAIN[failed]; s = at; S.again = failed; S.tries[failed] = (S.tries[failed] || 0) + 1; S.said.delete(failed); S.said.delete(hint); if (S.tries[failed] > 1 && !S.lesson) say('Try again. Or hold [R] right here, and the crew takes you across. That leaves you 10 points for it.', 10); }
     if (astray() && nedOff() < 30) layNed(); { const a = world.at(s, 0); if (!S.saved && Math.hypot(a.x - ned.p[0], a.z - ned.p[2]) < 8) s = nedAt() - 14; }
-    Object.assign(truck, { stalled: false, gear: 0, shiftT: 0, steer: 0, swamp: 0, wetIn: 0 }); truck.rpm = 760; S.fly = null; if (ROAM) { const i = S.trace.findLastIndex((q) => Math.hypot(q.s - pos.s, q.d - pos.d) > 9 && (!PLAIN || (safe(world, q.s, q.d) && alone(q.s, q.d)))), q = S.trace[i] || home(world, pos.s, pos.d); S.trace.length = i + 1; truck.place(q.s, q.d, q.yaw); } else truck.place(s, 0); settle(truck, 150); for (const c of convoy) c.t.extra = null; S.held = 1; camYaw.v = heading();      // the trace ends there now: if that was no good either, the next time further back
+    Object.assign(truck, { stalled: false, gear: 0, shiftT: 0, steer: 0, swamp: 0, wetIn: 0 }); truck.rpm = 760; S.fly = null; if (ROAM) { const i = S.trace.findLastIndex((q) => Math.hypot(q.s - pos.s, q.d - pos.d) > 9 && (!PLAIN || (safe(world, q.s, q.d) && alone(q.s, q.d)))), q = S.trace[i] || home(world, pos.s, pos.d, PLAIN ? alone : undefined); S.trace.length = i + 1; truck.place(q.s, q.d, q.yaw); } else truck.place(s, 0); settle(truck, 150); for (const c of convoy) c.t.extra = null; S.held = 1; camYaw.v = heading();      // the trace ends there now: if that was no good either, the next time further back
   }, soon ? 'The support crew pulls you out. Try it again.' : over ? 'The support crew takes you across.' : ROAM ? `The support crew takes you back to where you came from.${lap ? ' That ends the lap: the clock starts again at the line.' : ''}` : 'The support crew sets you back on the track.', 'drive');
 }
 
