@@ -428,7 +428,7 @@ Known: the wall is a question of pace (a steady robot, 60 climbs each, dry and w
 
 ### 3.9 Which way to go (`way`)
 
-Asked for by the owner after his first drive through all of 1991: "navigation hints might be good to have". Nobody has to read a map any more, and it should not look like a sat nav: an arrow, one plate before a turn, a word from the co-driver, wooden signposts, a paper map in the corner.
+Asked for by the owner after his first drive through all of 1991 (measured: three trucks find every trial of the plain and the way back to the gate by the arrow alone; the script takes 0.09 ms a picture, the small map 0.07 of the page's time): "navigation hints might be good to have". Nobody has to read a map any more, and it should not look like a sat nav: an arrow, one plate before a turn, a word from the co-driver, wooden signposts, a paper map in the corner.
 
 | File | What it is |
 |---|---|
@@ -518,7 +518,7 @@ Each stops after 110 s (300 s on Windows) unless `LIMIT` says otherwise. Run one
 | `node tools/test_convoy.mjs`, or one part: `parked`, `close`, `over`, `people`, `river`, `laps`, `worn` | The convoy with something in its way: it passes, or waits, and touches nothing | "all good" |
 | `PORT=8093 node B/crew/slopes.mjs`, then `trial`, `plain` | The co-driver on sixty random walks up and down the real ground: knees above it, boots on it, hips never on his heels | 3 times ok |
 | `node tools/test_guide.mjs`, or its parts `net`, `goals`, `steady`, `drive`, and vehicles | The way to go without a browser: the net of all three maps, from every trial to every other, the turns one hears, and real trucks that follow the arrow, a fifth of a second late | "all good" |
-| `node B/guide.mjs 8093`, or parts of it: `arrow`, `held`, `back` (`KIND=110`), `first`, `page`, `real`, `signs`, `yard`, `cost` | A driver who sees nothing but the arrow, from the start to every trial and back to the gate; what a newcomer sees and hears; the clicks and the key; the untouched page in real time; what the signposts say and where they stand; what it costs | "all good" |
+| `node B/guide.mjs 8093`, or parts of it: `arrow`, `held`, `back` (`KIND=110`, `N=4,5` for some trials only), `first`, `page`, `real`, `signs`, `yard`, `pads`, `deck`, `sizes`, `cost` | A driver who sees nothing but the arrow, from the start to every trial and back to the gate; what a newcomer sees and hears; the clicks and the key, also with a pad and on a Steam Deck; the untouched page in real time; what the signposts say and where they stand; windows of several sizes; what it costs | "all good" |
 | `node tools/test_plains.mjs` | Animals and wind of the savannah: no bad numbers, silence when it should be silent, no louder than the forest; the photographer's camera | 7 times ok |
 | `node B/laps.mjs 8093` | Laps: the clock to a hundredth, sectors, best lap, ghost, cut corners, the map | "all good" |
 | `node B/trackside.mjs 8093` | Posts, boards, signs, stumps: nothing in a way, falls and stands again, everybody fits under the banner | "all good" |
