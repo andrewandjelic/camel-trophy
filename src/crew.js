@@ -544,6 +544,8 @@ export class Crew {
     Object.assign(m, { x: P[0], y: P[1], z: P[2], yaw: P[3], hill: 0, v: {}, foot: [0, 1].map((s) => { const i = FOOT + s * 8; return { x: P[i], y: P[i + 1], z: P[i + 2], yaw: P[i + 3], pitch: P[i + 4], roll: P[i + 5], sink: 0 }; }) }); Object.assign(b, { side: P[4] / this.k, up: P[5] / this.k, fwd: P[6] / this.k, hp: P[8], cy: P[10], cp: P[11], cr: P[12], ny: P[13], np: P[14], nr: P[15], pull: 0, tip: 0, low: 0, v: {} });
     [0, 1].forEach((s) => { const i = ARM + s * 9, v = { p: at(i), b: at(i + 3), f: P[i + 6], w: P[i + 7], e: P[i + 8], k: 0 }; this.hands[s].set(() => v); this.rest(s, 0.5); });
   }
+  /** Where others see him or her on foot out there: [x, z], or null for somebody who sits in the truck or hangs on its side. m is no good for that: a job is planned as a whole, and m is where it ends. */
+  get abroad() { const P = this.out; return P[SEAT] < 0.5 && !(P[PERCH] > 0.1) ? [P[0], P[2]] : null; }
   update(dt) {
     this.swish(dt); this.weigh(dt); const { S, truck, last } = this, [x, , z] = truck.p; this.last = [x, z]; if (last && Math.hypot(x - last[0], z - last[1]) > 2.5 || !this.rows && this.seat < 1 && truck.speed > 2 && Math.hypot(x - this.m.x, z - this.m.z) > 25) return this.reset();                    // set down somewhere else by the support crew, or gone without him: he jumped on behind
     if (this.rows) {

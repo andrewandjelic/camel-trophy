@@ -28,17 +28,18 @@ export class Trials {
   /** Where s, d is seen from point i of a course: how far on, how far to its left. */
   from(q, i, s, d) { const [x, y] = q.P[i], [u, v] = this.dir(q, i); return [(s - x) * u + (d - y) * v, (d - y) * u - (s - x) * v]; }
   open(q) { return !(q.id in this.S.score); }
-  begin(q) { this.run = { q, i: 0, next: 1, left: 0 }; this.ready = false; this.S.task = { stage: q, t: 0, pen: 0 }; this.go.say(q.id === 'rescue' ? 'The clock is running. Do it calmly.' : 'Go!', 2); }
+  begin(q) { if (this.run) this.end(false); if (q.gates || q.past) this.go.raise(); this.run = { q, i: 0, next: 1, left: 0 }; this.ready = false; this.S.task = { stage: q, t: 0, pen: 0 }; this.go.say(q.id === 'rescue' ? 'The clock is running. Do it calmly.' : 'Go!', 2); }
   end(won) { const { S } = this, q = this.run.q, was = S.score[q.id]; this.run = null; if (!won) { S.task = null; if (q.id === 'rain') this.go.clear(); return; } this.go.done(); if (was > S.score[q.id]) S.score[q.id] = was; this.mark(); }
   /** Every picture while one drives or walks. s, d: where the truck is; dt in seconds. */
   update(dt, s, d) {
     const { S, truck: t, go, world: w0 } = this, drive = S.mode === 'drive', v = t.speed; this.T.value += dt; if (S.task) S.task.t += dt;
     for (const q of TRIALS) if (q.at && !this.run && !S.said.has('b' + q.id) && Math.hypot(s - q.at[0], d - q.at[1]) < (q.id === 'rescue' ? 24 : 17) && this.open(q)) { S.said.add('b' + q.id); go.brief(q); }
     // a course begins where she crosses its first line, and only forwards
-    if (!this.run) for (const q of TRIALS) if (q.P) { const [a, b] = this.from(q, 0, s, d), w = this.was[q.id]; this.was[q.id] = a; if (drive && w <= 0 && a > 0 && a < 3 && Math.abs(b) < 3.6 && v > 0.2) { if (q.id === 'rain' && !this.ready) { const L = w0.lines.flat; go.storm([L.S[2], L.D[2], Math.atan2(L.TD[2], L.TS[2])]); this.was[q.id] = 1; this.ready = true; } else this.begin(q); break; } }
+    const help = this.run?.q.id === 'rescue', left = help && !t.lineSet && !S.saved; if (!this.run || left) for (const q of TRIALS) if (q.P) { const [a, b] = this.from(q, 0, s, d), w = this.was[q.id]; this.was[q.id] = a; if (drive && w <= 0 && a > 0 && a < 3 && Math.abs(b) < 3.6 && v > 0.2) { if (q.id === 'rain' && !this.ready) { const L = w0.lines.flat; if (this.run) this.end(false); go.storm([L.S[2], L.D[2], Math.atan2(L.TD[2], L.TS[2])]); this.was[q.id] = 1; this.ready = true; } else this.begin(q); break; } }
     if (this.ready && !this.run) { w0.rained = this.wet; if (S.mode !== 'cut' && Math.hypot(s - TRIALS[0].at[0], d - TRIALS[0].at[1]) > 45) { this.ready = false; go.clear(); } }      // it does not get any wetter while she waits at the line, and clears up when she drives away
-    if (!this.run && !S.saved && drive && Math.hypot(s - TRIALS[2].at[0] - 9, d - TRIALS[2].at[1]) < 20 && t.lineSet?.target.truck === this.ned) this.begin(TRIALS[2]);
-    const r = this.run; if (r && r.q.id === 'rescue') { if (S.saved) this.end(true); }
+    // team spirit: from the moment the cable is on them, whether you sit at the wheel or stand beside it, until they are up or you have given up and driven away
+    if (!this.run && this.open(TRIALS[2]) && (S.saved || t.lineSet?.target.truck === this.ned)) this.begin(TRIALS[2]);
+    const r = this.run; if (r && r.q.id === 'rescue') { if (S.saved) this.end(true); else if (!t.lineSet && Math.hypot(s - TRIALS[2].at[0], d - TRIALS[2].at[1]) > 40) { this.end(false); go.say('The Dutch are still lying there. You can try again whenever you like.', 5); } }
     else if (r) {
       const P = r.q.P; let e = 1e9, k = r.i; for (let i = Math.max(0, r.i - 30); i < Math.min(P.length, r.i + 40); i++) { const c = Math.hypot(P[i][0] - s, P[i][1] - d); if (c < e) { e = c; k = i; } } r.i = k; r.left = P.length / 2 - k / 2;
       if (r.q.gates) for (; r.next < r.q.gates.length; r.next++) { const g = r.q.gates[r.next], i = P.findIndex((p) => p[0] === g[0] && p[1] === g[1]), [a, b] = this.from(r.q, i, s, d); if (a < 0 || k < i - 14) break; if (Math.abs(b) > LANE) { S.task.pen += 10; go.say('Gate missed. Ten points.', 2.5); } }
@@ -47,7 +48,7 @@ export class Trials {
     }
     this.photo(dt, s, d); this.barrier(dt);
     // the way out
-    const T = this.road, off = Math.abs(d - yAt(T, clamp(s, 0, GATE))), n = TRIALS.filter((q) => this.open(q)).length, still = n === 1 ? 'One trial is still open' : `${n} trials are still open`; if (drive && !this.run && s > GATE - 34 && s < GATE && off < 9 && !this.warned) { this.warned = true; go.say(n ? `The gate to Burundi. ${still}. To end the day all the same, stop under the banner.` : 'The gate to Burundi. You have done it all: drive through.', 7); } if (s < GATE - 45 || off > 20) this.warned = false;
+    const T = this.road, off = Math.abs(d - yAt(T, clamp(s, 0, GATE))), n = TRIALS.length - this.count(), still = n === 1 ? 'One trial is still open' : `${n} trials are still open`; if (drive && !this.run && s > GATE - 34 && s < GATE && off < 9 && !this.warned) { this.warned = true; go.say(n ? `The gate to Burundi. ${still}. To end the day all the same, stop under the banner.` : 'The gate to Burundi. You have done it all: drive through.', 7); } if (s < GATE - 45 || off > 20) this.warned = false;
     const out = drive && !this.run && !this.gone && off < 4.2; this.stay = out && n && s > GATE - 11 && s < GATE + 4 && Math.abs(v) < 0.3 ? this.stay + dt : 0; if (n ? this.stay > 1.5 : out && s > GATE && this.last <= GATE) { this.gone = true; go.leave(); } else if (out && n && s > GATE + 4 && this.last <= GATE + 4) go.say(`${still}. To end the day all the same, stop under the banner.`, 5); this.last = s;      // whoever has left something out has to stop there: nobody ends the day by accident
     if ((this.tip -= dt) < 0) { this.tip = 0.12; this.hint(s, d); }
   }
@@ -78,6 +79,8 @@ export class Trials {
     const n = this.next(s, d); el.a.hidden = false; el.a.style.transform = `rotate(${(-n.turn * 57.3).toFixed(0)}deg)`; el.t.textContent = `${n.n ? n.n + ' ' : ''}${n.name}, ${n.m < 1000 ? Math.round(n.m / 5) * 5 : 1000} m`;
   }
   get list() { return TRIALS; }
+  /** Whether a course runs there. The trucks of the convoy do not stop on one. */
+  course(s, d) { return TRIALS.some((q) => q.P && q.P.some((p) => Math.abs(p[0] - s) < 6 && Math.abs(p[1] - d) < 6)); }
   count() { return TRIALS.filter((q) => !this.open(q) && (q.id !== 'photo' || this.shot?.size === 4)).length; }
   title() { return `Trials ${this.count()} of ${TRIALS.length}`; }
   rows() { return TRIALS.map((q) => [q.name, this.S.score[q.id] ?? 'not driven']); }
