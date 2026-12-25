@@ -57,8 +57,9 @@ export function land(s, d) {
   const c = s - korongo(clamp(d, -260, 260)), t = Math.abs(c), in0 = 1 - smooth(150, 230, Math.abs(d)); y -= 0.9 * Math.exp(-((c / 46) ** 2)) * in0; y += 1.3 * Math.exp(-(((s - 396) / 58) ** 2) - ((d - 32) / 50) ** 2);
   const f = flatAt(s, d); if (f > -0.4) { const k = smooth(-0.35, 0.25, f); y = lerp(y, 0.1 * noise(s / 40, d / 40) - 0.55, k); }
   if (t < 34 && in0 > 0) {                                                  // the river: a floor of sand, a cut bank on the outside of each bend, a slope of sand and grass on the inside, and gullies that eat their way back into the plain
-    const b = bend(d) * Math.sign(c), h = half(d), run = lerp(4.6, 0.85, smooth(-0.35, 0.35, b)) * (1 + 0.5 * noise(d / 3.1, c > 0 ? 3 : 9));
-    const floor = -DEEP + 0.55 * smooth(0.2 * h, h, t) * smooth(0.2, -0.6, b) + 0.10 * noise(s / 6, d / 6) + 0.05 * noise(s / 2.2, d / 2.2), e = (t - h - 0.7 * noise(d / 2.3, c > 0 ? 1 : 5) - 0.35 * noise(d / 0.9, c > 0 ? 2 : 6)) / run, up = clamp(e, 0, 1), lip = lerp(smooth(0, 1, up), up ** 0.55, 0.45);
+    const b = bend(d) * Math.sign(c), h = half(d), run = lerp(4.6, 0.85, smooth(-0.35, 0.35, b)) * (1 + 0.4 * noise(d / 4.4, c > 0 ? 3 : 9));
+    const floor = -DEEP + 0.55 * smooth(0.2 * h, h, t) * smooth(0.2, -0.6, b) + 0.10 * noise(s / 6, d / 6) + 0.05 * noise(s / 2.2, d / 2.2), e = (t - h - 0.55 * noise(d / 3.4, c > 0 ? 1 : 5) - 0.12 * noise(d / 1.3, c > 0 ? 2 : 6)) / run,      // no finer than that: seen from afar it would turn into a comb
+       up = clamp(e, 0, 1), lip = lerp(smooth(0, 1, up), up ** 0.55, 0.45);
     y = lerp(y, lerp(Math.min(floor, y), y, lip), in0); if (Math.abs(d) < 80) y -= gully(d, Math.sign(c), t - h) * up;
   }
   for (const [ms, md, r, H] of MOUNDS) { const e = Math.hypot(s - ms, d - md) / r; if (e < 1.6) y += H * Math.exp(-2.1 * e * e) * (1 + 0.35 * noise(s * 1.3, d * 1.3)) + 0.18 * smooth(1.6, 0.6, e); }
