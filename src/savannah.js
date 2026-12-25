@@ -13,7 +13,7 @@ export const SIZE = { len: ROAD.LEN, half: 76, cell: 0.4 }, PART = ROAD.FROM;
 export const WAYS = {
   road: { w: 2.2, soft: 9, grade: 0.24, worn: 0.045, p: [[-8, 5], [22, 2], [60, 0], [92, 3], [124, 9], [156, 8], [188, 0], [216, -6], [238, -7], [262, -5], [288, 2], [318, 4], [348, -4], [380, -14], [414, -20], [446, -14], [470, -8], [492, -5]] },
   flat: { w: 1.75, soft: 8, grade: 0.30, worn: 0.07, p: [[100, 3], [112, -10], [126, -24], [148, -34], [172, -38], [194, -40], [212, -47], [228, -52], [246, -54], [264, -50], [282, -42], [302, -30], [318, -14], [326, 3]] },
-  bed: { w: 1.8, soft: 6, grade: 0.30, worn: 0.03, p: [[238, -7], [244, 4], [246, 18], [248, 32], [246, 44], [238, 54], [226, 59.5], [206, 56]] },
+  bed: { w: 1.8, soft: 6, grade: 0.30, worn: 0.03, p: [[230, -7], [234, 4], [237, 18], [240, 32], [240, 44], [235, 54], [226, 59.5], [206, 56]] },
   north: { w: 1.7, soft: 8, grade: 0.30, worn: 0.05, p: [[206, 56], [180, 52], [150, 46], [120, 42], [92, 34], [76, 18], [70, 1]] },
   slab: { w: 2.3, soft: 5, grade: 0.52, worn: 0, p: [[334, 0], [344, 8], [356, 17], [369, 25], [381, 31.5], [392, 36]] },
   task: { w: 2.6, soft: 10, grade: 0.22, worn: 0.03, p: [[64, 0], [66, -16], [70, -34], [80, -52], [94, -62], [110, -65.5], [130, -67], [150, -68], [170, -68.5], [188, -67], [203, -58], [212, -47]] },
@@ -164,7 +164,7 @@ export function sown(W) {
   for (let i = 0, n = 0; i < 900 && n < 44; i++) { const s = FLAT.s + (R() - 0.5) * 2.1 * FLAT.a, d = FLAT.d + (R() - 0.5) * 2.1 * FLAT.b; if (Math.abs(d) > HALF - 2 || flatAt(s, d) < 0.05 || !clear(s, d, 1.4) || !alone(s, d, 4.6)) continue; n++; put('thorn', s, d, 1.2 + 1.5 * R() ** 1.5, 0.035, 4.6); }
   for (let i = 0, n = 0; i < 2400 && n < 170; i++) { const s = 4 + 472 * R(), d = (R() - 0.5) * 2 * (HALF - 2), c = Math.abs(s - korongo(d)) - half(d); if (c < 0.4 || flatAt(s, d) > -0.05 || !clear(s, d, 1.0) || !alone(s, d, 3)) continue; const g = granite(s, d); if (g > -0.4 || noise(s / 19, d / 19 + 12) < 0.05 - 0.5 * smooth(8, 0, c)) continue; n++; put('bush', s, d, 0.9 + 1.5 * R(), 0.03, 3); }
   for (const [s, d, h] of [[397, 41, 5.6], [385, 43, 6.4], [408, 40, 6.0]]) put('candle', s, d, h, 0.27, 5);      // on top of the hill, in the cracks: what the cable goes to on the way up
-  const T = W.lines.bed, on = (p) => { for (let i = 0; i <= T.n; i += 4) if (Math.hypot(T.S[i] - p.s, T.D[i] - p.d) < T.w + 2) return true; return false; }; for (const p of out) p.gone = beyond(p.s, p.d) < (p.kind === 'bush' ? 1.5 : 3.2) || (beyond(p.s, p.d) < 14 && ford(p.s, p.d) < 5.5) || (p.s > 200 && p.s < 262 && on(p)); return out;
+  const T = W.lines.bed, on = (p) => { for (let i = 0; i <= T.n; i += 4) if (Math.hypot(T.S[i] - p.s, T.D[i] - p.d) < T.w + 2) return true; return false; }; for (const p of out) p.gone = beyond(p.s, p.d) < (p.kind === 'bush' ? 1.5 : 3.2) || (beyond(p.s, p.d) < 14 && ford(p.s, p.d) < 5.5) || (p.s > 200 && p.s < 250 && on(p)); return out;
 }
 /** The six posts beside the earth bank of the special task: { s, d, y }. */
 export const posts = (W) => [BANK.u - 5.5, BANK.u - 1.5, BANK.u + 2.4].flatMap((u) => [-4.3, 4.3].map((v) => { const T = W.task, i = Math.round(u / T.step), s = T.S[i] - T.TD[i] * v, d = T.D[i] + T.TS[i] * v; return { s, d, y: W.gridH(s, d) }; }));
