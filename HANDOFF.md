@@ -72,7 +72,7 @@ else running. The M2 needs about 18, 16, 12 and 15.
 The last two (`better-graphics`, `ink-notebook-ui`) are not on GitHub yet. Do not start them again: they arrive as branches when they are done. Both were cut off before the latest changes in `main`. When
 you merge `better-graphics`, take its `pace.js` in place of `adapt()` in `main.js`, but keep three things from `main`: whole physics steps in
 `sim()`, `compileAsync` with the render target set (without it every shader is made twice), and the redrawing after `webglcontextrestored`,
-to which its stored light has to be added. From `vehicles` keep `coarse()` as well (half the shadow resolution on a slow chip), and in every material the few
+to which its stored light has to be added. From `road` keep `grade.js` (3.9): its pilot and `pace.js` do the same job, one of them has to go; and in every material the few
 lines that `dents.js` and `squash()` put into its shader: without them the dents and the flat tyres are gone.
 
 To work on several pieces at once, give each its own folder: `git worktree add ../ct-free-roam -b free-roam main`, and its own
@@ -426,6 +426,28 @@ How long it takes: a steady robot needs 407 s from the camp to the sheet with an
 
 Known: the wall is a question of pace (a steady robot, 60 climbs each, dry and wet: at 5 and 6 km/h it always got up, at 8 it went over in 3, at 9 in 6, at 10 in 15, nearly always with the Ninety; the star is for 9 and more); the ford can be taken at a run, as long as the water does not rise; at 60 km/h the gully still turns her over; a mound or a bank seen from a hundred metres is a little lower than from close by; the map on the pause page shows the plain in detail and the road as a line only; the lake has no sound; `plain.mjs trials2` now and then misses one of the four pictures, as it did before.
 
+### 3.9 Speed: three grades of drawing
+
+The owner played the first version with the road on a MacBook Air (M1 or M2) and wrote "lots of lag". There is no Mac here to measure on, but this PC has a weak graphics chip inside its processor (Intel UHD 630, a fifth of a MacBook Air's power): **`WEAK=1` in front of any browser check draws on that one.** Measured there with the chip's own clock at 1920 x 1200 (1600 x 1000 in Medium, 1280 x 800 in Fast), camp / gate / black soil in the rain / tall grass:
+
+| | Camp | Gate | Black soil | Grass |
+|---|---|---|---|---|
+| Build 2026.12.25.4 | 76 ms | 68 | 79 | 67 |
+| Medium | 38 | 35 | 40 | 38 |
+| Fast | 23 | 21 | 25 | 21 |
+
+| File | What it does |
+|---|---|
+| `grade.js` | The three grades (Fine, Medium, Fast) as a table, and `Pace`, the pilot: it guesses the grade from the name of the graphics chip, climbs down when pictures come late and up again when all is smooth, remembers where it stumbled, and takes a browser that draws 30 a second to save the battery for what it is. It takes the place of `adapt()` and `coarse()`. Whatever has distances or numbers reads them from `NOW` (`NOW.n` counts the changes). In the pause menu there is a button for it, and one for a line that shows the speed (also `?ms` behind the address): ask for a photo of that line when somebody says it stutters |
+| `lean.js` | Lean doubles of the trucks. A truck is 280,000 triangles in 94 calls, with her shadow 540,000 in 169, and there were four or five of them in the picture: that was two thirds of everything. Now `mid` (68,000, sharp edges, glass and pictures stay the real ones), `lump` (the same with cloth, tyres and seats, for the lower grades), `far` and `dot`, and one mesh and four wheels for the shadow. What falls off her falls off them, dents and mud are hers, lit lamps stay the real ones |
+| `send.js` | Rows of the ground's pictures that wheels have changed go to the card in one parcel through a buffer of its own. The usual way (`texSubImage2D` from an array, once for every row) lets the script wait on a Mac until the card has finished the last picture |
+| `plain.js` | The ladder of squares (`LADDERS`) is as coarse as it can be without a gap; the rule stands beside it. Triangles smaller than a few pixels make the card paint each pixel two to four times. First it is worked out how much soil shows through the grass (`svHid`), then only what shows |
+| `main.js` | The glow is worked out once at an eighth of the size (`spill`) instead of with 16 looks for every pixel |
+
+**Learned:** (1) In a shader for Direct3D a `texture()` inside an `if` makes the compiler work out *all* branches for *every* pixel. Say how far the next pixel lies (`textureGrad`), or take a fixed size (`textureLod`): then it can skip. The shadow map is looked up that way too, four corners first and the other five only at an edge. (2) What a buffer sends to a texture has to begin at a whole texel, or Direct3D silently begins at the one before. (3) Corners that melt together from both sides of a thin sheet have no direction left; `normalize()` of nothing is a white spark that the glow blows up. (4) Time single draw calls with `EXT_disjoint_timer_query_webgl2` round `renderBufferDirect`; the time a picture takes in the script says nothing about the card. (5) The numbers of the weak chip rise by half when the processor is busy with other tests: compare within one run.
+
+**The border of the land** is no hedge any more: `hedge()` plants loose groves with gaps, `beyond()` lets the woodland go on behind them and thin out over some 500 m (the density inside is 40 to 57 trees and shrubs to the hectare; outside there were 3), and the cut banks in the hills are slopes now. The trees are asked for by squares of 70 m (`plots()` in `acacia.js`), and small shrubs turn into their pictures sooner than tall trees.
+
 ## 4. What the owner wants
 
 - As real as possible: the event, the truck, the mud. Fun counts as much. The last climb should stay hard.
@@ -490,6 +512,7 @@ Each stops after 110 s (300 s on Windows) unless `LIMIT` says otherwise. Run one
 | `node B/road.mjs 8093`, or one part of it: `drive`, `rules`, `cards`, `cable`, `rough`, `keep`, `free` | The long stage with the keys: from the camp to the sheet (`KIND=110` for another truck), failing and trying again, the cards and what is said, the cable on the wall, somebody who steers badly, the day that is carried on and how it ends, the free roam | "all good" |
 | `node B/cost91.mjs 8093` | What a picture costs at ten places of the long stage, beside three of the forest. `SHOTS=1` takes pictures as well | No place dearer than the forest |
 | `node B/plain.mjs 8093`, or one part of it: `pages`, `ground`, `rules`, `dutch`, `convoy`, `trials`, `trials2`, `first`, `first2`, `first3` | The savannah: its first page and map, the sky at four hours, black soil dry and wet, sand with hard and soft tyres, river, granite, special task, dust, the rescue, the convoy's round, every trial driven and won, the photographer's pictures, the gate, the thorns | "all good" |
+| `node tools/test_grade.mjs` | The pilot that picks the grade, on nine made-up computers | "all good" |
 | `node tools/test_convoy.mjs`, or one part: `parked`, `close`, `over`, `people`, `river`, `laps`, `worn` | The convoy with something in its way: it passes, or waits, and touches nothing | "all good" |
 | `PORT=8093 node B/crew/slopes.mjs`, then `trial`, `plain` | The co-driver on sixty random walks up and down the real ground: knees above it, boots on it, hips never on his heels | 3 times ok |
 | `node tools/test_plains.mjs` | Animals and wind of the savannah: no bad numbers, silence when it should be silent, no louder than the forest; the photographer's camera | 7 times ok |
