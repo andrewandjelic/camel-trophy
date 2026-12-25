@@ -4,7 +4,7 @@
  * What it may cost: nothing close to the eye is drawn, and all balls together may cover the screen only so many times (`most`). Those nearest to the camera are left out first, which also keeps the truck in sight. */
 import * as THREE from 'three';
 import { clamp, lerp, smooth, rng } from './world.js'; import { canvas } from './defender.js'; import { noise } from './noise.js';
-const CELL = 64, DEEP = 26, N = 640; export const COVER = 3.5;      // N: puffs in the air at once, for all trucks and herds. COVER: how many screens they may fill, where the picture has a million pixels; a larger one gets fewer (dust.js). On the small chip of a laptop one screen of them costs 1.2 ms, nearly all of it for mixing the colours four times a pixel
+const CELL = 64, DEEP = 26, N = 640; export const COVER = 3.5;      // N: puffs in the air at once, for all trucks and herds. COVER: how many screens they may fill, where the picture has a million pixels; a larger one gets fewer (dust.js). On the small chip of a laptop one screen of them costs about 1 ms, most of it for mixing the colours four times a pixel
 /** The four billows. A: light that comes in from the right, the left, above, below. B: from the side of the eye, from behind, and how thick it is there. */
 function heaps() {
   const W = CELL * 2, A = new Uint8Array(W * W * 4), B = new Uint8Array(W * W * 4), R = rng(41), G = 20, V = Float32Array.from({ length: G ** 3 }, R), n = CELL * CELL * DEEP, D = new Float32Array(n), S = Array.from({ length: 6 }, () => new Float32Array(n)), I = (i, j, k) => (k * CELL + j) * CELL + i, wrap = (v) => ((v % G) + G) % G;
