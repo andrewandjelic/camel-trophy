@@ -270,7 +270,7 @@ function ladders() {
   if (unbuilt()) return cut(() => { S.clock += 150; if (S.task) S.task.t += 150; world.bridge.laid = 6; S.poles = 0; if (S.carry === 'ladder') model.setLadders(++S.ladders); S.carry = null; ground.setBridge(6, 0); }, 'The convoy crew carries the poles. It takes them two and a half minutes.');
   if (behind()) return cut(() => { S.clock += 90; if (S.task) S.task.t += 90; restock(); }, 'The ladders are far behind. The support crew brings them up. It takes them a minute and a half.');
   if (onBridge()) return; if (world.items.length) { const had = [...world.items]; return job('Your co-driver is collecting the sand ladders', crew.start('collect'), () => { for (const q of had) { const i = world.items.indexOf(q); if (i >= 0) { world.items.splice(i, 1); S.ladders = Math.min(4, S.ladders + 1); } } fx.ladders(); model.setLadders(S.ladders); }, 'ladders'); }
-  if (!S.ladders) return;
+  if (!S.ladders) return; const wall = steps?.before(truck); if (wall?.q.bars && wall.f > -5) return say('Too high for the ladders, she would go over backwards. [Q] sends the cable to the tree above.', 5);
   job('Your co-driver is laying the sand ladders', crew.start('spread'), () => { for (const q of truck.beds()) { if (!S.ladders) break; world.items.push(q); S.ladders--; } fx.ladders(); model.setLadders(S.ladders); say('Ladders are down. Gently on to them.'); }, 'ladders');
 }
 /** Her tilt to the side, in degrees: left side up is +. */
