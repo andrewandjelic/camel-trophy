@@ -4,7 +4,7 @@
  * The glass itself then reads both pictures (LOOK). A drop is a small lens: in it one sees the forest upside down, taken from the last picture on the screen.
  * Places on the glass in metres: x to the left of the truck, y upwards from the lower edge. */
 import * as THREE from 'three';
-import { clamp, lerp, smooth } from './world.js';
+import { clamp, lerp, smooth } from './world.js'; import { Windows } from './windows.js';
 const PI = Math.PI, rnd = Math.random, WIDE = 2048, FULL = 0.10;      // WIDE: how many cells the pictures are wide. FULL: water higher than this is a drop
 
 /** The wipers. at: where the spindles are across the glass, y: how far above its lower edge. d: 1, the blade rests with its tip towards the right of the truck; -1, towards the left. rest: the angle it then makes with the lower edge; turn: how far it swings.
@@ -44,7 +44,7 @@ export function swing(m, W) {
 // ---------- stamps ----------
 const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), box = { value: new THREE.Vector2(1.4, 0.4) };
 /** Many small rectangles, drawn into one of the pictures in the order in which they were added: what they carry is added to what is there, after that has been weakened by their alpha. So the same stroke can wipe away and draw anew. */
-class Stamps {
+export class Stamps {
   constructor(n, look, uniforms = {}) {
     this.n = 0; this.max = n; this.A = new Float32Array(n * 12); const b = this.b = new THREE.InstancedInterleavedBuffer(this.A, 12).setUsage(THREE.DynamicDrawUsage), g = this.g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); ['a', 'b', 'c'].forEach((k, i) => g.setAttribute(k, new THREE.InterleavedBufferAttribute(b, 4, i * 4)));
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, transparent: true, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { box, ...uniforms },
@@ -58,7 +58,7 @@ class Stamps {
   draw(r, to) { if (!this.n) return; this.g.instanceCount = this.n; this.b.clearUpdateRanges(); this.b.addUpdateRange(0, this.n * 12); this.b.needsUpdate = true; this.n = 0; r.setRenderTarget(to); r.render(this.mesh, cam); }
 }
 const DROP = 0, RUN = 1, BLADE = 2, HEAP = 3, FADE = 4, MIST = 5, FILM = 5, WAVE = 6;
-const WATER = `void main(){ float k = vB.z, m = vB.w, r = dot(p, p); vec4 o = vec4(0.);
+export const WATER = `void main(){ float k = vB.z, m = vB.w, r = dot(p, p); vec4 o = vec4(0.);
     if (k < .5) { float f = max(1.-r, 0.); o.r = m*f*f; }                                                                      // a drop that lands
     else if (k < 1.5) {                                                                                                       // one that runs. vC: its radius, its tail, half the width and half the length of the stamp
       float s = vC.w-1.15*vC.x-p.y*vC.w, t = p.x*vC.z, b = vC.x*mix(1., .40, smoothstep(0., vC.y, s)), d = t*t/(b*b)+(s < 0. ? s*s/(vC.x*vC.x) : 0.), f = max(1.-d, 0.);
@@ -110,19 +110,19 @@ export class Pane {
     this.water = T({ format: THREE.RGFormat, type: THREE.HalfFloatType }); this.mud = T({ format: THREE.RGFormat, type: THREE.UnsignedByteType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); this.seen = T({ format: THREE.RGBFormat, type: THREE.UnsignedInt101111Type, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
     this.film = { value: null }; this.W = new Stamps(1400, WATER); this.M = new Stamps(500, MUD, { film: this.film }); this.copy = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: null } }, vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'uniform sampler2D t; varying vec2 v; void main(){ gl_FragColor = vec4(min(textureLod(t, v, 2.).rgb, vec3(6.)), 1.); }' })); this.copy.frustumCulled = false;
     this.U = { gWater: { value: this.water.texture }, gMud: { value: this.mud.texture }, gSeen: { value: this.seen.texture }, gBox: { value: new THREE.Vector4() }, gC0: { value: new THREE.Vector4() }, gCx: { value: new THREE.Vector4() }, gCy: { value: new THREE.Vector4() }, gWave: { value: new THREE.Vector4() }, gHide: { value: new THREE.Vector4() }, gO: { value: new THREE.Vector3() }, gY: { value: new THREE.Vector3() }, gSky: { value: new THREE.Color() } };
-    this.runs = []; this.news = []; this.model = null; this.wipe = { p: 0, on: false, fast: 0, wait: 0, want: 0, load: 0 }; this.rest();
+    this.sides = new Windows(renderer, coarse); this.runs = []; this.news = []; this.model = null; this.wipe = { p: 0, on: false, fast: 0, wait: 0, want: 0, load: 0 }; this.rest();
   }
   rest() { Object.assign(this, { blur: 0, muck: 0, wave: 0, damp: 0, jet: 0, dust: 0, acc: 0, idle: 0, splat: 0, was: null, t: 0, runs: [], news: [] }); Object.assign(this.wipe, { p: 0, on: false, wait: 0.8, want: 0, load: 0 }); const u = this.model?.U.wipe.turn.value; if (u) u.x = u.y = 0; }
   /** The truck one sits in. Its windscreen gets all this; the ones of other trucks stay as they are, with a painted film of dust. */
   fit(model) {
-    if (this.model === model) return; this.model = model; const m = model.m.screen, mesh = m && model.shell.children.find((c) => c.name === 'screen'); this.mesh = mesh || null; if (!mesh) return;
+    this.sides.fit(model); if (this.model === model) return; this.model = model; const m = model.m.screen, mesh = m && model.shell.children.find((c) => c.name === 'screen'); this.mesh = mesh || null; if (!mesh) return;
     const P = this.P = planeOf(mesh.geometry, model.S.kind), h = Math.round(this.wide * P.H / P.W); box.value.set(P.W, P.H); this.water.setSize(this.wide, h); this.mud.setSize(this.wide, h); this.U.gBox.value.set(P.W, P.H, 1 / this.wide, 1 / h); this.U.gO.value.copy(P.O); this.U.gY.value.copy(P.Y); this.film.value = model.m.dirt.map; for (const c of model.shell.children) if (c.name === 'dirt') c.visible = false; { const b = new THREE.Box3(), v = new THREE.Vector3(), a = model.shell.children.find((c) => c.name === 'mirror').geometry.attributes.position; for (let i = 0; i < a.count; i++) if (Math.abs(a.getX(i)) < 0.3) b.expandByPoint(v.fromBufferAttribute(a, i)); this.glass = { c: b.getCenter(new THREE.Vector3()), s: b.getSize(new THREE.Vector3()) }; }
     if (!m.userData.wet) { m.userData.wet = true; const f = m.onBeforeCompile, k = m.customProgramCacheKey; m.onBeforeCompile = (s, r) => { f(s, r); Object.assign(s.uniforms, this.U); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + HEAD).replace('#include <opaque_fragment>', LOOK); }; m.customProgramCacheKey = () => k.call(m) + 'wet'; m.needsUpdate = true; }
     const w = P.w, y = P.O.y + P.Y.y * w.y, z = P.O.z + P.Y.z * w.y; model.U.wipe.at.value.set(w.at[0], w.at[1], y, z); model.U.wipe.turn.value.set(0, 0, P.Y.y, -P.Y.z); { const far = (i) => { const e = [w.at[i] + 0.0155, w.at[i] - 0.0155, w.at[i] - w.d[i] * (w.arm + w.long / 2) * Math.cos(w.rest)]; return [Math.min(...e), Math.max(...e)]; }; model.U.wipe.cut.value = (far(0)[0] + far(1)[1]) / 2; }
   }
   /** A clean start: a film of dust, as much as the truck is dirty, and in the early morning dew. */
   clear(mud = 0.1, dew = 0) {
-    this.rest(); if (!this.mesh) return; const r = this.r, a = r.getClearAlpha(); r.getClearColor(TINT); r.setClearColor(0, 0); for (const q of [this.water, this.mud]) { r.setRenderTarget(q); r.clear(true, false, false); } r.setClearColor(TINT, a); this.dust = Math.min(0.9, 0.12 + mud * 1.1); this.M.all(FILM, this.dust);
+    this.sides.clear(dew); this.rest(); if (!this.mesh) return; const r = this.r, a = r.getClearAlpha(); r.getClearColor(TINT); r.setClearColor(0, 0); for (const q of [this.water, this.mud]) { r.setRenderTarget(q); r.clear(true, false, false); } r.setClearColor(TINT, a); this.dust = Math.min(0.9, 0.12 + mud * 1.1); this.M.all(FILM, this.dust);
     if (dew) { const { W, H } = this.P; for (let i = 0; i < 1390; i++) this.W.dot((rnd() - 0.5) * W, rnd() * H, 0.0018 + 0.0030 * rnd() ** 2, DROP, 0.4 + 0.6 * rnd()); this.W.all(MIST, 1.7 * dew, 1); this.blur = 0.5 * dew; this.damp = dew; this.wipe.wait = 2.5; } this.stamp(); this.r.setRenderTarget(null);
   }
   stamp() { const r = this.r, a = r.autoClear; r.autoClear = false; this.W.draw(r, this.water); this.M.draw(r, this.mud); r.autoClear = a; }
@@ -139,7 +139,7 @@ export class Pane {
 
   /** dt: seconds. t: the truck. o: rain 0..1; first: 0..1, the first drops of a shower, few and fat; cab: one sits behind this glass (gWave.z); cam: the camera; sky: its light. */
   update(dt, t, { rain = 0, first = 0, cab = false, cam: eye, sky }) {
-    if (!this.mesh) return; this.mesh.renderOrder = cab ? 7 : 0; const { P, W, M, U } = this; U.gWave.value.z = +cab; if (sky) U.gSky.value.copy(sky); if (cab) { this.mesh.updateWorldMatrix(true, false); const m = MAT.multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse).multiply(MAT2.copy(this.mesh.matrixWorld)); U.gC0.value.set(P.O.x, P.O.y, P.O.z, 1).applyMatrix4(m); U.gCx.value.set(1, 0, 0, 0).applyMatrix4(m); U.gCy.value.set(P.Y.x, P.Y.y, P.Y.z, 0).applyMatrix4(m); { const e = EYE.setFromMatrixPosition(eye.matrixWorld).applyMatrix4(MAT2.invert()), c = this.glass.c, d = AIM.copy(c).sub(e), N = OUT.set(0, -P.Y.z, P.Y.y), k = N.dot(AT.copy(P.O).sub(e)) / N.dot(d); AT.copy(d).multiplyScalar(k).add(e); U.gHide.value.set(AT.x, AT.sub(P.O).dot(P.Y), this.glass.s.x * k * 0.5 + 0.035, this.glass.s.y * k * 0.5 + 0.030); } }
+    this.sides.update(dt, t, { rain, first, cab, cam: eye, sky, seen: this.seen.texture }); if (!this.mesh) return; this.mesh.renderOrder = cab ? 7 : 0; const { P, W, M, U } = this; U.gWave.value.z = +cab; if (sky) U.gSky.value.copy(sky); if (cab) { this.mesh.updateWorldMatrix(true, false); const m = MAT.multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse).multiply(MAT2.copy(this.mesh.matrixWorld)); U.gC0.value.set(P.O.x, P.O.y, P.O.z, 1).applyMatrix4(m); U.gCx.value.set(1, 0, 0, 0).applyMatrix4(m); U.gCy.value.set(P.Y.x, P.Y.y, P.Y.z, 0).applyMatrix4(m); { const e = EYE.setFromMatrixPosition(eye.matrixWorld).applyMatrix4(MAT2.invert()), c = this.glass.c, d = AIM.copy(c).sub(e), N = OUT.set(0, -P.Y.z, P.Y.y), k = N.dot(AT.copy(P.O).sub(e)) / N.dot(d); AT.copy(d).multiplyScalar(k).add(e); U.gHide.value.set(AT.x, AT.sub(P.O).dot(P.Y), this.glass.s.x * k * 0.5 + 0.035, this.glass.s.y * k * 0.5 + 0.030); } }
     if (!dt) return; this.t += dt; const v = Math.abs(t.speed || 0), up = t.up ?? 1, some = (k) => (k = k * dt) + rnd() | 0, X = () => (rnd() - 0.5) * P.W, Y = () => rnd() * P.H, w = P.w, q = this.wipe;
     // rain: what a pane this size catches, more of it the faster she drives into it
     const pour = rain * (0.8 + 0.05 * v) * clamp(up * 1.5, 0, 1); this.damp = Math.max(this.damp - dt / 12, Math.min(this.damp + dt * 0.4, smooth(0, 0.15, rain))); for (let k = some(7 * first * clamp(up * 1.5, 0, 1)); k > 0; k--) { const x = X(), y = Y(); W.dot(x, y, 0.0072 + 0.0044 * rnd(), DROP, 1.15); this.blur += 0.010; if (rnd() < 0.6) this.run(x, y, 0.0042 + 0.0020 * rnd()); }
