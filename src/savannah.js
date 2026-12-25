@@ -19,10 +19,10 @@ const gully = (d, side, t) => { let y = 0; for (const [d0, e, L, w] of GULLIES) 
 
 /** Ways through it: points [s, d]. w: half the width, soft: over how many metres its ups and downs are evened out, grade: how steep it gets at most (tangent), worn: how deep its two wheel tracks are. The first one wins where two meet. */
 export const WAYS = {
-  road: { w: 2.5, soft: 9, grade: 0.24, worn: 0.045, p: [[-8, 5], [22, 2], [60, 0], [92, 3], [124, 9], [156, 8], [188, 0], [216, -6], [238, -7], [262, -5], [288, 2], [318, 4], [348, -4], [380, -14], [414, -20], [446, -14], [470, -8], [492, -5]] },
-  flat: { w: 2.0, soft: 8, grade: 0.30, worn: 0.07, p: [[100, 3], [112, -10], [126, -24], [148, -34], [172, -38], [194, -40], [212, -47], [228, -52], [246, -54], [264, -50], [282, -42], [302, -30], [318, -14], [326, 3]] },
-  bed: { w: 1.9, soft: 6, grade: 0.30, worn: 0.03, p: [[238, -7], [250, 2], [258, 13], [262, 26], [257, 38], [246, 49], [240, 58], [226, 61], [206, 56]] },
-  north: { w: 2.0, soft: 8, grade: 0.30, worn: 0.05, p: [[206, 56], [180, 52], [150, 46], [120, 42], [92, 34], [76, 18], [70, 1]] },
+  road: { w: 2.2, soft: 9, grade: 0.24, worn: 0.045, p: [[-8, 5], [22, 2], [60, 0], [92, 3], [124, 9], [156, 8], [188, 0], [216, -6], [238, -7], [262, -5], [288, 2], [318, 4], [348, -4], [380, -14], [414, -20], [446, -14], [470, -8], [492, -5]] },
+  flat: { w: 1.75, soft: 8, grade: 0.30, worn: 0.07, p: [[100, 3], [112, -10], [126, -24], [148, -34], [172, -38], [194, -40], [212, -47], [228, -52], [246, -54], [264, -50], [282, -42], [302, -30], [318, -14], [326, 3]] },
+  bed: { w: 1.8, soft: 6, grade: 0.30, worn: 0.03, p: [[238, -7], [250, 2], [258, 13], [262, 26], [257, 38], [246, 49], [240, 58], [226, 61], [206, 56]] },
+  north: { w: 1.7, soft: 8, grade: 0.30, worn: 0.05, p: [[206, 56], [180, 52], [150, 46], [120, 42], [92, 34], [76, 18], [70, 1]] },
   slab: { w: 2.3, soft: 5, grade: 0.52, worn: 0, p: [[334, 0], [344, 8], [356, 17], [369, 25], [381, 31.5], [392, 36]] },
   back: { w: 2.3, soft: 6, grade: 0.46, worn: 0.02, p: [[392, 36], [400, 32], [407, 25], [414, 17], [421, 8], [430, -3], [440, -14]] },
 };
@@ -41,6 +41,9 @@ export function granite(s, d) {
 }
 /** Hills of termites: [s, d, radius, height]. As hard as brick. */
 export const MOUNDS = [[84, 27, 1.7, 1.9], [136, 27, 1.5, 1.5], [118, -52, 1.3, 1.2], [205, 22, 1.8, 2.1], [207, -17, 1.4, 1.4], [292, 27, 1.7, 1.8], [300, -52, 1.6, 1.6], [330, 62, 1.5, 1.7], [356, -34, 1.6, 1.8], [420, -46, 1.4, 1.3], [462, 58, 1.7, 1.9], [52, -44, 1.5, 1.6], [174, 66, 1.4, 1.5]];
+
+/** Where a grass fire has gone through a few days ago. The road has stopped it. */
+export const burnt = (s, d) => (d > 1 || s < 300 || s > 372 ? -1 : Math.min(1 - Math.hypot((s - 338) / 34, (d + 40) / 38), (-d - 6.5 - 0.14 * Math.abs(s - 330)) / 9) + 0.16 * noise(s / 9, d / 9) + 0.07 * noise(s / 2.7, d / 2.7));
 
 // ---------- the land without its ways ----------
 /** Height over the level of the plain. Good for any place, also far outside the grid. */
@@ -79,7 +82,7 @@ export class Savannah extends World {
   deck() { return -1e9; }
 
   buildGrid() {
-    const n = this.ns * ND, N = this.ns, h = this.h = new Float32Array(n), G = { ns: N, nd: ND, ds: DS, dd: DD, d0: -HALF }; this.soft = new Float32Array(n); this.slick = new Float32Array(n); this.churn = new Float32Array(n); this.tread = new Float32Array(n); for (const k of ['sand', 'black', 'rock', 'road', 'grass']) this[k] = new Uint8Array(n);
+    const n = this.ns * ND, N = this.ns, h = this.h = new Float32Array(n), G = { ns: N, nd: ND, ds: DS, dd: DD, d0: -HALF }; this.soft = new Float32Array(n); this.slick = new Float32Array(n); this.churn = new Float32Array(n); this.tread = new Float32Array(n); for (const k of ['sand', 'black', 'rock', 'road', 'grass', 'line', 'clay', 'burnt', 'green']) this[k] = new Uint8Array(n);
     // coarse first, every fourth square, then drawn out smoothly: the shapes are larger than that, and it saves two seconds
     const Q = 3, cn = Math.floor((N - 1) / Q) + 4, cd = Math.floor((ND - 1) / Q) + 4, C = new Float32Array(cn * cd), R = new Float32Array(cn * cd), cub = (t) => [((-t + 2) * t - 1) * t / 2, ((3 * t - 5) * t * t + 2) / 2, ((-3 * t + 4) * t + 1) * t / 2, (t - 1) * t * t / 2]; for (let i = 0; i < cn; i++) for (let j = 0; j < cd; j++) { const s = (i - 1) * Q * DS, d = (j - 1) * Q * DD - HALF; C[i * cd + j] = land(s, d); }
     const W = Array.from({ length: ND }, (_, j) => [Math.floor(j / Q), cub(j / Q - Math.floor(j / Q))]), row = new Float32Array(cn * ND); for (let i = 0; i < cn; i++) for (let j = 0; j < ND; j++) { const [b, c] = W[j], k = i * cd + b; row[i * ND + j] = C[k] * c[0] + C[k + 1] * c[1] + C[k + 2] * c[2] + C[k + 3] * c[3]; } void R;
@@ -100,13 +103,14 @@ export class Savannah extends World {
       const d = j * DD - HALF, l = lane[k], v = V[k], u = U[k], e = l ? Math.abs(v) - WAYS[ids[l - 1]].w : 9, on = l ? 1 - smooth(-0.5, 0.5, e + 0.35 * noise(s / 1.9, d / 1.9)) : 0, n1 = noise(s * 1.7, d * 1.7), n2 = noise(s * 3.9, d * 3.9), n3 = noise(s / 2.3, d / 2.3), patch = clamp(0.5 + 0.5 * noise(s / 5.5, d / 5.5) + 0.25 * n3, 0, 1);
       const c = s - korongo(d), t = Math.abs(c) - half(d), rock = this.rock[k] / 255, low = smooth(0.7, -0.5, t + 0.5 * n3), f = flatAt(s, d), black = smooth(-0.02, 0.12, f) * (1 - rock) * (1 - low), sand = low * (1 - rock) * smooth(-DEEP + 1.15, -DEEP + 0.55, h[k] + 0.9 * Math.exp(-((c / 46) ** 2)));
       let y = 0, lump = lerp(0.050, 0.014, on), way = l ? WAYS[ids[l - 1]] : null;
-      if (on > 0 && way.worn) { const wob = 0.22 * noise(u / 17, l), r = hump(v - wob, 0.74, 0.40) + hump(v - wob, -0.74, 0.40); y -= on * way.worn * r * (1 + 0.5 * noise(u / 9, l + 3)); y += on * 0.35 * way.worn * hump(v - wob, 0, 0.36); }
+      let line = 0; if (on > 0 && way.worn) { const wob = 0.22 * noise(u / 17, l), r = hump(v - wob, 0.74, 0.40) + hump(v - wob, -0.74, 0.40); line = clamp(1.25 * r + (l === ROAD ? 0.25 : 0) + 0.3 * n3, 0, 1); y -= on * way.worn * r * (1 + 0.5 * noise(u / 9, l + 3)); y += on * 0.35 * way.worn * hump(v - wob, 0, 0.36); }
       if (l === ROAD) { const shake = smooth(0.1, 0.55, noise(u / 23, 8)) * (1 - low) * on; y += 0.017 * shake * Math.sin(u / 0.72 * 2 * PI + 0.7 * noise(v * 0.8, u / 6)) * (1 - 0.4 * hump(v, 0, 0.5)); const wash = Math.max(0, noise(u / 7.5, 21) - 0.42); y -= on * 0.30 * wash * hump(v - 1.1 * noise(u / 11, 2), 0, 1.4); }      // washboard, a span and a half to each wave, where everybody brakes and pulls away; and holes the last rains have washed out
       y += (1 - sand) * (1 - 0.75 * black) * (1 - 0.7 * rock) * (lump * (n1 + 0.6 * n2) + 0.045 * (1 - on) * n3); if (sand > 0) y += sand * (0.020 * noise(s / 0.55, d / 1.6) + 0.05 * noise(s / 3.4, d / 2.6)); if (rock > 0) y += rock * (0.035 * noise(s / 1.4, d / 1.4) + 0.012 * n2);
-      h[k] += y; this.sand[k] = 255 * sand; this.black[k] = 255 * black; this.road[k] = 255 * on * (1 - rock) * (1 - (l === BED ? 1 : 0.85) * sand);
+      const heap = MOUNDS.reduce((a, [ms, md, r]) => (Math.abs(s - ms) < 5 && Math.abs(d - md) < 5 ? Math.max(a, smooth(1.35, 0.75, Math.hypot(s - ms, d - md) / r + 0.12 * n3)) : a), 0), fire = smooth(0.02, 0.10, burnt(s, d) + 0.05 * n3) * (1 - on);
+      h[k] += y; this.line[k] = 255 * line * on * (1 - rock) * (1 - 0.85 * sand); this.clay[k] = 255 * heap; this.burnt[k] = 255 * fire * (1 - sand) * (1 - black); this.green[k] = 255 * clamp(0.9 * smooth(14, 2, t) + 0.8 * MOUNDS.reduce((a, [ms, md, r]) => Math.max(a, Math.abs(s - ms) < 7 && Math.abs(d - md) < 7 ? smooth(r + 3.4, r + 0.6, Math.hypot(s - ms, d - md)) : 0), 0) - 0.1 + 0.4 * n3, 0, 1); this.sand[k] = 255 * sand; this.black[k] = 255 * black; this.road[k] = 255 * on * (1 - rock) * (1 - (l === BED ? 1 : 0.85) * sand);
       // thirst: tufts stand in clumps, thinner on the black flat, none where wheels, water or rock are. Along the river it is thickest, on the foot of the mounds greenest
       const clump = clamp(0.62 + 0.55 * noise(s / 3.3, d / 3.3) + 0.35 * noise(s / 11, d / 11 + 40), 0, 1), path = Math.abs(noise(s / 26 + 7, d / 26)) < 0.014 ? 0.75 : 0;      // paths that the game has trodden
-      this.grass[k] = 255 * clamp(clump * (1 - 0.72 * black) * (1 - path), 0, 1) * (1 - smooth(-0.55, 0.45, -e) * (way && Math.abs(v) < 0.35 && l === FLATW ? 0.45 : 1)) * (1 - smooth(0.25, -0.05, t)) * (1 - smooth(0.12, 0.45, rock));
+      this.grass[k] = 255 * clamp(clump * (1 - 0.72 * black) * (1 - path), 0, 1) * (1 - smooth(-0.55, 0.45, -e) * (way && Math.abs(v) < 0.35 && l === FLATW ? 0.45 : 1)) * (1 - smooth(0.25, -0.05, t)) * (1 - smooth(0.12, 0.45, rock)) * (1 - heap) * (1 - 0.93 * fire);
       soft[k] = lerp(lerp(0.012 + 0.012 * patch, 0.018 + 0.030 * patch, on), 0.004, black) * (1 - sand) * (1 - rock) + sand * (0.10 + 0.05 * patch + (l === BED ? -0.02 : 0)); slick[k] = clamp(0.10 + 0.10 * patch * on, 0, 1) * (1 - rock); churn[k] = clamp(on * (0.35 + 0.5 * patch), 0, 1) * (1 - rock);
     } }
     this.bridge = Object.assign(this.bridge, { s0: 1e6, s1: 1e6 + 1, y0: -1e3, y1: -1e3, r: 0.2, logs: [], x: 1e6, z: 1e6, bars: [] }); this.bridges = []; this.h0 = h.slice(); this.soft0 = soft.slice();

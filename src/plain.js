@@ -38,7 +38,7 @@ function bake(renderer, size) {
 const col = (h) => { const c = new THREE.Color(h); return `vec3(${c.r.toFixed(4)},${c.g.toFixed(4)},${c.b.toFixed(4)})`; };
 export const GOLD = ['#a4864c', '#c7a865', '#8d6f3f'];      // dry grass: as a whole, its tips in the light, its shaded foot
 const SHARED = `
-  varying vec3 vW, vWN; varying vec4 vM, vA; varying float vRoad;      // vM: sand, black, rock, grass. vA: shade under trucks, hollow (+) or ridge (-), a tyre's print, a tyre standing here
+  varying vec3 vW, vWN; varying vec4 vM, vA; varying float vRoad, vLine;      // vM: sand, black, rock, grass. vA: shade under trucks, hollow (+) or ridge (-), a tyre's print, a tyre standing here
   float gh(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
   float gn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(gh(i),gh(i+vec2(1,0)),f.x),mix(gh(i+vec2(0,1)),gh(i+vec2(1,1)),f.x),f.y); }`;
 export class Plain {
@@ -71,9 +71,9 @@ export class Plain {
         vec2 sl = vec2(mix(mix(h2-HT(-1,0), HT(2,0)-h0, f.x), mix(h3-HT(-1,1), HT(2,1)-h1, f.x), f.y)/${2 * DS}, mix(mix(h1-HT(0,-1), HT(0,2)-h0, f.y), mix(h3-HT(1,-1), HT(1,2)-h2, f.y), f.x)/${2 * DD}), vS = vec2(g.x*${DS}, (g.y-${MID}.)*${DD});
         vec4 S = textureLod(tS, vec2((g.y+.5)/${ND}., (g.x+.5)/${n}.), 0.); float foot = 0., sa = 1.; for (int q = 0; q < 4; q++) { vec2 a = abs(vS-uWheel[q].xy); float r = length(max(a-vec2(.12,.07), 0.)); foot = max(foot, uWheel[q].z*(1.-smoothstep(.02,.24,r))); y += uWheel[q].w*smoothstep(.02,.10,r)*(1.-smoothstep(.12,.30,r)); }
         for (int q = 0; q < 5; q++) { vec2 a = vec2(vS.x,-vS.y)-uTruck[q].xy, c = abs(vec2(a.x*uTruck[q].w - a.y*uTruck[q].z, dot(a, uTruck[q].zw))); sa *= mix(.24, 1., smoothstep(0., 1.05, length(max(c-vec2(.55,1.75), 0.)))); }      // under a truck it is dark
-        vA = vec4(sa, S.z*2.-1., S.x, foot); vM = vec4(0.); vRoad = S.w; vec3 objectNormal = normalize(vec3(-sl.x, 1., sl.y));
+        vA = vec4(sa, S.z*2.-1., S.x, foot); vM = vec4(0.); vRoad = S.w; vLine = S.y; vec3 objectNormal = normalize(vec3(-sl.x, 1., sl.y));
         #else
-        vec3 objectNormal = normal; vM = mat; vA = vec4(1.,0.,0.,0.); vRoad = 0.;
+        vec3 objectNormal = normal; vM = mat; vA = vec4(1.,0.,0.,0.); vRoad = vLine = 0.;
         #endif`).replace('#include <begin_vertex>', `
         #ifdef TRACK
         vec3 transformed = vec3(vS.x, y, -vS.y);
@@ -86,32 +86,36 @@ export class Plain {
         #define LAMPLIT .22
         precision highp sampler2DArray; uniform sampler2DArray tL; uniform float uWet, uSoak, uT, uRain; uniform vec3 uSun; ${SHARED}
         #ifdef TRACK
-        uniform sampler2D tM;
+        uniform sampler2D tM, tO;
         #endif
         vec3 gN; float gA = 1., gSun = 1., gWet = 0.;
         vec4 L(float l, vec2 u){ return texture(tL, vec3(u, l)); }
         float edge(float w, float n){ return smoothstep(.30, .70, w + (n-.5)*2.4*w*(1.-w)); }`)
         .replace('#include <map_fragment>', `
-        vec4 M = vM; float dist = length(vViewPosition), m1 = gn(vW.xz*.23), m2 = gn(vW.xz*1.3), m3 = gn(vW.xz*.047+7.); vec3 N = normalize(vWN), V = normalize(cameraPosition-vW);
+        vec4 M = vM, O = vec4(0.); float dist = length(vViewPosition), m1 = gn(vW.xz*.23), m2 = gn(vW.xz*1.3), m3 = gn(vW.xz*.047+7.); vec3 N = normalize(vWN), V = normalize(cameraPosition-vW);
         #ifdef TRACK
-        M = texture(tM, vec2((-vW.z*${(1 / DD).toFixed(4)}+${MID + 0.5})/${ND}., (vW.x*${(1 / DS).toFixed(4)}+.5)/${n}.));
+        M = texture(tM, vec2((-vW.z*${(1 / DD).toFixed(4)}+${MID + 0.5})/${ND}., (vW.x*${(1 / DS).toFixed(4)}+.5)/${n}.)); O = texture(tO, vec2((-vW.z*${(1 / DD).toFixed(4)}+${MID + 0.5})/${ND}., (vW.x*${(1 / DS).toFixed(4)}+.5)/${n}.));
         #endif
         float cut = smoothstep(.86, .62, N.y)*(1.-M.b); vec2 p = vW.xz, u = p/${TILE}, q = mix(u, vec2((vW.x+vW.z)/${TILE}, vW.y/${TILE}), step(.5, cut)), sl; float ro = 1.;
-        // baked earth, and straw where tufts have been: that is what one sees between them
-        vec4 a = L(0., q); float t = a.a*.72 + (m1-.5)*.34 + (m2-.5)*.16 + .10; vec3 c = mix(mix(${col('#6f4a33')}, ${col('#9d6f4c')}, clamp(t*2.,0.,1.)), ${col('#c49a70')}, clamp(t*2.-1.,0.,1.)); c *= mix(vec3(.93,.96,1.), vec3(1.05,1.,.94), m3); sl = a.xy*2.-1.;
-        float straw = smoothstep(.10, .60, M.a + (m2-.5)*.3)*(1.-cut); if (straw > .01) { vec4 b = L(5., u*1.12+.3); float k = straw*smoothstep(.28, .55, b.b + b.a*.35 + (m2-.5)*.3); c = mix(c, mix(${col('#6e5733')}, ${col('#c9ae72')}, b.a)*(.72+.5*b.b), k*.85); sl = mix(sl, (b.xy*2.-1.)*.8, k); }
-        if (cut > .01) { float y = vW.y*3.1 + 1.3*gn(vec2(vW.x+vW.z,vW.y)*.4), l = gn(vec2(y, 3.5))*.6+gn(vec2(y*2.9, 9.))*.4; c = mix(c, c*mix(vec3(.74,.62,.54), vec3(1.16,1.06,.98), l), cut); }      // where it has broken off one sees its layers
-        // the road: driven to powder, lighter than all round it; where a tyre has just been it is smooth and shows its print
-        float road = edge(vRoad, m2*.6+m1*.4); if (road > .01) { vec4 b = L(1., u*.93+.17); vec3 d = mix(${col('#8d5638')}, ${col('#d09a70')}, clamp(b.a + (m1-.5)*.35 + vA.y*-.25, 0., 1.)); float w = clamp(vA.z*1.4, 0., 1.); d *= 1.-.16*w; c = mix(c, d, road); sl = mix(sl, (b.xy*2.-1.)*(1.-.6*w), road); }
-        // black cotton soil: grey and cracked when it is dry, black and shining after rain, and then the cracks are closed
-        float blk = edge(M.g, m2*.5+m1*.5); if (blk > .01) { vec4 b = L(2., u); float k = b.a*mix(1., .82, road); vec3 d = mix(${col('#2a2624')}, ${col('#8d847b')}, clamp(k*1.25 + (m1-.5)*.22, 0., 1.)); d = mix(d, mix(d, ${col('#a4907c')}, .45), road); vec3 mud = ${col('#2b2624')}*(.75+.7*b.a); c = mix(c, mix(d, mud, uSoak), blk); sl = mix(sl, (b.xy*2.-1.)*mix(1.15*(1.-.6*road), .35, uSoak), blk); ro = mix(ro, mix(1., .22, uSoak), blk); }
+        // The colours are measured: what photographs of that country show, turned round into what a surface must throw back under this sun to look like that (linear). Baked earth first, and straw where tufts have been: that is what one sees between them
+        vec4 a = L(0., q); float t = a.a*.72 + (m1-.5)*.34 + (m2-.5)*.16 + .10; vec3 c = mix(mix(vec3(.140,.074,.041), vec3(.262,.137,.073), clamp(t*2.,0.,1.)), vec3(.405,.232,.125), clamp(t*2.-1.,0.,1.)); c *= mix(vec3(.96,1.,1.05), vec3(1.05,.97,.92), m3); sl = a.xy*2.-1.;
+        float straw = smoothstep(.10, .60, M.a + (m2-.5)*.3)*(1.-cut); if (straw > .01) { vec4 b = L(5., u*1.12+.3); float k = straw*smoothstep(.28, .55, b.b + b.a*.35 + (m2-.5)*.3); c = mix(c, mix(vec3(.118,.072,.036), vec3(.330,.205,.108), b.a)*(.72+.5*b.b), k*.85); sl = mix(sl, (b.xy*2.-1.)*.8, k); }
+        if (cut > .01) { float y = vW.y*3.1 + 1.3*gn(vec2(vW.x+vW.z,vW.y)*.4), l = gn(vec2(y, 3.5))*.6+gn(vec2(y*2.9, 9.))*.4; c = mix(c, vec3(.235,.128,.070)*mix(.62, 1.25, l)*mix(.8, 1.2, a.a), cut); }      // where it has broken off one sees its layers
+        // what a fire has left: ash, black stubs, and the red earth coming through
+        if (O.g > .01) { float k = smoothstep(.25,.7,O.g+(m2-.5)*.3); c = mix(c, mix(vec3(.040,.036,.036), vec3(.105,.090,.082), a.a*.7+m2*.4)*(.8+.4*m1), k*.92); }
+        // the hills of the termites
+        if (O.r > .01) { float k = smoothstep(.2,.6,O.r); vec4 b = L(0., q*1.7); c = mix(c, mix(vec3(.085,.048,.026), vec3(.205,.112,.056), b.a*.8+gn(vW.xz*3.+vW.y*4.)*.35), k); gA *= 1.-.35*k*(1.-b.b); }
+        // the road: two smooth pale lines where the wheels go, stones and tufts between them, darker patches; where a tyre has just been one sees its print
+        float road = smoothstep(.30, .70, vRoad + (m2-.5)*.45*(1.-abs(2.*vRoad-1.)) + (m1-.5)*.25*(1.-abs(2.*vRoad-1.))); if (road > .01) { vec4 b = L(1., u*.93+.17), s = L(0., u*1.21+.4); float line = clamp(vLine*1.15 + (m2-.5)*.35, 0., 1.), dust = clamp(b.a*.9 + (m1-.5)*.5 + .12 - vA.y*.30, 0., 1.); vec3 crown = mix(vec3(.185,.088,.049), vec3(.345,.168,.096), s.a*1.1 + (m1-.5)*.3), way = mix(vec3(.330,.150,.084), vec3(.470,.252,.128), dust); float w = clamp(vA.z*1.4, 0., 1.); way *= 1.-.14*w; c = mix(c, mix(crown, way, smoothstep(.15,.75,line)), road); sl = mix(sl, mix(s.xy, b.xy, line)*2.-1., road*(1.-.5*w)); }
+        // black cotton soil: mid-grey and cracked when it is dry, black and shining after rain, and then the cracks are closed
+        float blk = edge(M.g, m2*.5+m1*.5); if (blk > .01) { vec4 b = L(2., u); float worn = road*smoothstep(.2,.8,vLine); vec3 d = mix(vec3(.030,.026,.024), vec3(.128,.109,.095), clamp(b.a*1.30 + (m1-.5)*.22 + (m2-.5)*.10, 0., 1.)); d = mix(d, mix(vec3(.105,.089,.077), vec3(.175,.146,.122), b.a*.5+m2*.5), worn*.85); vec3 mud = vec3(.0225,.0203,.0165)*(.70+.9*b.a); c = mix(c, mix(d, mud, uSoak), blk); sl = mix(sl, (b.xy*2.-1.)*mix(1.10*(1.-.75*worn), .30, uSoak), blk); ro = mix(ro, mix(1., .20, uSoak), blk); gA *= mix(1., mix(.62+.38*b.b, 1., max(uSoak, worn)), blk); }
         // sand of the river
-        float snd = edge(M.r, m2*.6+m1*.4); if (snd > .01) { vec4 b = L(3., (abs(N.y) > .8 ? u : q)*1.0); vec3 d = mix(${col('#a8845c')}, ${col('#ecd9b6')}, clamp(b.a*1.05 + (m1-.5)*.22 + .02, 0., 1.)); d *= mix(vec3(1.), vec3(.86,.80,.74), smoothstep(.15,.75,vA.y)); c = mix(c, d, snd); sl = mix(sl, (b.xy*2.-1.)*(1.-.5*vA.z), snd); }
-        // granite: grey and pink grains, lichen in the shade of the years, dark streaks where the rain runs off
+        float snd = edge(M.r, m2*.6+m1*.4); if (snd > .01) { vec4 b = L(3., (abs(N.y) > .8 ? u : q)*1.0); vec3 d = mix(vec3(.180,.126,.082), vec3(.325,.232,.153), clamp(b.a*1.05 + (m1-.5)*.22 + .06, 0., 1.)); d *= mix(vec3(1.), vec3(.84,.80,.76), smoothstep(.15,.75,vA.y)); c = mix(c, d, snd); sl = mix(sl, (b.xy*2.-1.)*(1.-.5*vA.z), snd); }
+        // granite: grey under its lichen, pinkish where it lies bare, dark streaks where the rain runs off
         float rok = smoothstep(.35, .65, M.b + (m2-.5)*.25); if (rok > .01) { vec3 w = pow(abs(N), vec3(4.)); w /= w.x+w.y+w.z; vec4 b = L(4., vW.xz*.31)*w.y + L(4., vW.xy*.31)*w.z + L(4., vW.zy*.31)*w.x; float l = gn(vW.xz*.7+vW.y)*.5+gn(vW.xz*2.9+vW.y*2.)*.3+gn(vW.xz*9.)*.2, st = smoothstep(.52,.80, gn(vec2(dot(vW.xz, normalize(N.zx*vec2(1.,-1.)+1e-3))*1.1, vW.y*.10+3.)))*smoothstep(.97,.80,N.y);
-          vec3 d = mix(${col('#5d544d')}, ${col('#c3b3a4')}, clamp(b.a*1.1 + (m1-.5)*.30, 0., 1.)); d = mix(d, ${col('#6f7466')}, .55*smoothstep(.52,.66,l)); d = mix(d, ${col('#b07a44')}, .40*smoothstep(.74,.82,l)); d *= 1.-.45*st; c = mix(c, d, rok); sl = mix(sl, (b.xy*2.-1.)*.8, rok); gA *= mix(1., 1.-.5*clamp(vA.y,0.,1.), rok); }
+          vec3 d = mix(vec3(.098,.064,.043), vec3(.245,.166,.113), clamp(b.a*1.15 + (m1-.5)*.30, 0., 1.)); d = mix(d, vec3(.095,.086,.067)*(.65+.7*b.a), .78*smoothstep(.44,.60,l+(m3-.5)*.25)); d = mix(d, vec3(.172,.090,.057), .60*smoothstep(.72,.80,l)); d = mix(d, vec3(.036,.029,.023), .55*st); c = mix(c, d, rok); sl = mix(sl, (b.xy*2.-1.)*.8, rok); gA *= mix(1., 1.-.5*clamp(vA.y,0.,1.), rok); }
         // grass from afar: the tufts themselves are drawn near by (bush.js). Looked at flatly one sees only them, looked at from above the earth between them
-        { float up = clamp(V.y, .02, 1.), see = 1.-exp(-M.a*.55/up), far = smoothstep(22., 70., dist), k = see*mix(.18, 1., far)*(1.-road)*(1.-rok)*(1.-snd); float cl = gn(vW.xz*.9)*.5+gn(vW.xz*3.1)*.3+gn(vW.xz*.16)*.2, fine = mix(gn(vW.xz*vec2(11.,7.)), .5, smoothstep(30., 90., dist)); vec3 g = mix(${col(GOLD[2])}, mix(${col(GOLD[0])}, ${col(GOLD[1])}, fine), clamp(.25+cl*1.05, 0., 1.)); g *= mix(vec3(.95,.99,.92), vec3(1.05,1.,.98), m3); g *= mix(.80, 1., smoothstep(.0,.35,up)*.3+.7); c = mix(c, g, k); sl *= 1.-k; }
+        { float up = clamp(V.y, .02, 1.), see = 1.-exp(-M.a*.55/up), far = smoothstep(22., 70., dist), k = see*mix(.18, 1., far)*(1.-road)*(1.-rok)*(1.-snd); float cl = gn(vW.xz*.9)*.5+gn(vW.xz*3.1)*.3+gn(vW.xz*.16)*.2; vec3 g = mix(vec3(.231,.122,.058), vec3(.172,.126,.080), smoothstep(.3,.7,m3))*mix(.72, 1.22, cl); g = mix(g, vec3(.112,.108,.047), .5*O.b); c = mix(c, g, k); sl *= 1.-k; }
         float damp = clamp(uWet*1.25-.25, 0., 1.)*(1.-blk); c *= 1.-.42*damp; ro = mix(ro, .5, damp*.7);
         c *= 1.-.45*vA.w; gA *= vA.x*(1.-.30*clamp(vA.y,0.,1.)); gWet = (1.-ro);
         gN = normalize(N - vec3(sl.x, 0., -sl.y)*mix(.55, .0, smoothstep(40., 160., dist))*vec3(1.,1.,-1.)); diffuseColor.rgb = c;`)
@@ -124,12 +128,12 @@ export class Plain {
   // ---------- the area: textures say how high it is and what it is made of, squares of a few sizes are laid out over it ----------
   track() {
     const w = this.w, n = w.ns, T = (a, f, t, mip) => { const x = new THREE.DataTexture(a, ND, n, f, t); x.minFilter = t === THREE.FloatType ? THREE.NearestFilter : mip ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; x.magFilter = t === THREE.FloatType ? THREE.NearestFilter : THREE.LinearFilter; x.generateMipmaps = !!mip; if (mip) x.anisotropy = 4; x.needsUpdate = true; return { value: x }; };
-    this.H = w.h; const S = this.S = new Uint8Array(n * ND * 4), M = new Uint8Array(n * ND * 4); for (let k = 0, q = 0; k < n * ND; k++, q += 4) { M[q] = w.sand[k]; M[q + 1] = w.black[k]; M[q + 2] = w.rock[k]; M[q + 3] = w.grass[k]; } this.U.tH = T(w.h, THREE.RedFormat, THREE.FloatType); this.U.tS = T(S, THREE.RGBAFormat, THREE.UnsignedByteType); this.U.tM = T(M, THREE.RGBAFormat, THREE.UnsignedByteType, true);
+    this.H = w.h; const S = this.S = new Uint8Array(n * ND * 4), M = new Uint8Array(n * ND * 4), O = new Uint8Array(n * ND * 4); for (let k = 0, q = 0; k < n * ND; k++, q += 4) { O[q] = w.clay[k]; O[q + 1] = w.burnt[k]; O[q + 2] = w.green[k]; M[q] = w.sand[k]; M[q + 1] = w.black[k]; M[q + 2] = w.rock[k]; M[q + 3] = w.grass[k]; } this.U.tH = T(w.h, THREE.RedFormat, THREE.FloatType); this.U.tS = T(S, THREE.RGBAFormat, THREE.UnsignedByteType); this.U.tM = T(M, THREE.RGBAFormat, THREE.UnsignedByteType, true); this.U.tO = T(O, THREE.RGBAFormat, THREE.UnsignedByteType, true);
     const g = new THREE.InstancedBufferGeometry(), v = [], id = []; for (let a = 0; a <= 16; a++) for (let b = 0; b <= 16; b++) { v.push(a, b, 0); if (a < 16 && b < 16) { const q = a * 17 + b; id.push(q, q + 17, q + 1, q + 1, q + 17, q + 18); } }
     g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('at', this.at = new THREE.InstancedBufferAttribute(new Float32Array(4 * MOST), 4)); this.at.setUsage(THREE.DynamicDrawUsage); g.setIndex(id);
     const m = this.fine = new THREE.Mesh(g, this.soil = this.material(true)); m.frustumCulled = false; m.receiveShadow = true; m.matrixAutoUpdate = false; m.renderOrder = LAST; m.onBeforeRender = (r, sc, c) => { this.cam = c; this.whole = false; }; this.group.add(m); this.mat = this.material(false); this.refresh();
   }
-  row(r) { const w = this.w, S = this.S; for (let j = 0, q = r * ND, k = q * 4; j < ND; j++, q++, k += 4) { const hol = (w.h[q - Math.min(j, 4)] + w.h[q + Math.min(ND - 1 - j, 4)]) / 2 - w.h[q]; S[k] = 255 * w.tread[q]; S[k + 1] = Math.min(255, w.soft[q] * 510); S[k + 2] = clamp(hol * 2.5 + 0.5, 0, 1) * 255; S[k + 3] = w.road[q]; } }
+  row(r) { const w = this.w, S = this.S; for (let j = 0, q = r * ND, k = q * 4; j < ND; j++, q++, k += 4) { const hol = (w.h[q - Math.min(j, 4)] + w.h[q + Math.min(ND - 1 - j, 4)]) / 2 - w.h[q]; S[k] = 255 * w.tread[q]; S[k + 1] = w.line[q]; S[k + 2] = clamp(hol * 2.5 + 0.5, 0, 1) * 255; S[k + 3] = w.road[q]; } }
   refresh() { for (let i = 0; i < this.w.ns; i++) this.row(i); this.w.dirty.clear(); for (const t of [this.U.tH, this.U.tS]) { t.value.clearUpdateRanges(); t.value.needsUpdate = true; } this.whole = true; }
   update(s, dt, eye, far) {
     this.U.uT.value += dt; const w = this.w, { tH, tS } = this.U; this.U.uSoak.value = w.soaked || 0;
