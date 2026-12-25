@@ -1,7 +1,7 @@
-# Sabah '93
+# Trophy Years
 
-A driving game that runs in the browser: one day of the 1993 Camel Trophy in Borneo, in a Land Rover
-of your choice: Defender 110, Defender 90 or Discovery. You get a winch, four sand ladders and a co-driver. The track is deep clay, and it keeps
+A driving game that runs in the browser, about the years of the Camel Trophy. Sabah '93 is one day in the mud of Borneo,
+Tanzania '91 a plain with seven trials, animals, dust and deep sand. You drive a Land Rover of your choice: Defender 110, Defender 90 or Discovery. You get a winch, four sand ladders and a co-driver. The track is deep clay, and it keeps
 every mark you leave in it.
 
 ![A muddy yellow Discovery in knee-deep red ruts, with rainforest on both sides](docs/ruts.jpg)

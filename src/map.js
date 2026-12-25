@@ -39,7 +39,7 @@ export const chart = TRIAL ? draw() : PLAIN ? plains() : null;
 let goal = 0, at = 0;
 /** How far the loading has got, 0 to 1: the dot drives there, and creeps on a little while the next piece takes its time. */
 export const loaded = (k) => { goal = Math.min(1, k / 0.88); };      // the last step, making the shaders ready, begins at 0.85
-if (PLAIN) for (const h of document.querySelectorAll('#load h1, #menu h1')) h.textContent = 'Tanzania ’91';
+if (PLAIN) { document.querySelector('#load .year').textContent = 'Tanzania ’91'; document.getElementById('sabah').removeAttribute('aria-current'); document.getElementById('plain').setAttribute('aria-current', 'page'); }
 if (chart) {
   const css = document.createElement('style'), box = document.getElementById('load'); css.textContent = STYLE; document.head.append(css); box.append(chart.svg); chart.along(0);
   let last = 0; const drive = (t) => { if (box.hidden) return; const dt = Math.min(0.1, (t - last) / 1000 || 0); last = t; at += Math.max((goal - at) * (1 - Math.exp(-dt * 4)), at < Math.min(0.995, goal + 0.14) ? 0.02 * dt : 0); chart.along(at); requestAnimationFrame(drive); }; requestAnimationFrame(drive);
