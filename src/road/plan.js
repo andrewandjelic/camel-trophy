@@ -43,9 +43,14 @@ export function thicket(s, d) {
 }
 /** How far from the middle it begins, on the side e (1 left, -1 right). */
 export const wide = (s, e) => { const task = e < 0 ? smooth(80, 92, s) * (1 - smooth(208, 220, s)) : 0; return s < 690 ? lerp(70.6, 72.6, task) + 0.6 * noise(s / 9, 3 * e) : lerp(70.6, 66.5, smooth(690, 720, s)) - 5.5 * smooth(1080, 1104, s) + 0.9 * noise(s / 11, 5 * e); };
-/** What the thorns do to a truck, for every step of the physics: they hold like a net, the harder the deeper a corner of her is in them. A nose that has come up goes over the top of them: held just as hard up there, she would be pushed over backwards. Returns how deep. */
+/** Where the last thorns are closed: so many metres from the middle nobody gets any further, a little before the finely drawn ground ends. Across the near end it is so many metres past the edge. */
+const SHUT = 74.4, BACK = 5;
+/** What the thorns do to a truck, for every step of the physics. The one who minds the edge is the rhino (warden.js): there are gaps in it wide enough for a truck, and nothing may hold her there that one does not see. So whoever is slow feels nothing, brush brakes whoever comes fast, and only some metres further out the last thorns hold like a net, softly at first and firmly from SHUT on. None of it holds her when she goes back in. What brakes her takes hold as high as her weight lies, what only holds her down at the wheels: pushed as high up while she stands on her tyres she would tip over inwards. A nose that has come up goes over the top of it: held just as hard up there, she would be pushed over backwards. Returns how deep she is in the net, m. */
 export function hold(t) {
-  if (Math.abs(t.p[2]) < 58 && t.p[0] > 14) return 0; const m = Math.max(1, 0.8 * t.S.mass / 2200); let deep = 0; for (const x of [-0.86, 0.86]) for (const z of [2.0, -2.2]) { const r = [x, -0.35, z], p = t.point(r), [e, ns, nd] = thicket(p[0], -p[2]); if (e <= 0) continue; const w = t.velAt(r), v = Math.hypot(w[0], w[2]) + 1e-6, f = Math.min(30000, 6000 * e) * m * (1 - 0.85 * smooth(0.8, 1.7, p[1] - t.w.height(p[0], p[2]))), g = Math.min(e, 2) * v * (2500 / (v + 0.5) + 900) * m; (t.extra ||= []).push({ f: [ns * f - g * w[0] / v, 0, -nd * f - g * w[2] / v], r }); deep = Math.max(deep, e); } return deep;
+  if (Math.abs(t.p[2]) < 57 && t.p[0] > 13) return 0; const m = (t.S.mass + 2 * t.S.axleMass) / 4, L = t.extra ||= []; let deep = 0; for (const x of [-0.86, 0.86]) for (const z of [2.0, -2.2]) {
+    const r = [x, 0.05, z], p = t.point(r), [e, ns, nd] = thicket(p[0], -p[2]); if (e <= 0) continue; const v = t.velAt(r), out = Math.max(0, nd * v[2] - ns * v[0]), far = nd ? Math.max(1.6, SHUT - wide(p[0], -nd)) : BACK, from = Math.min(4, 0.45 * far), k = (e - from) / (far - from), q = m * (1 - 0.85 * smooth(1.2, 2.1, p[1] - t.w.height(p[0], p[2])));
+    const push = (f, y) => { if (f > 0) L.push({ f: [ns * f * q, 0, -nd * f * q], r: [x, y, z] }); }; push(Math.min(24, 0.10 * out * out) * Math.min(1, e) + (k > 0 ? 6 * Math.min(1.5, k) * out : 0), 0.05); if (k > 0) { push(Math.min(40, 5.2 * k * k + 30 * Math.max(0, k - 0.9)), -0.55); deep = Math.max(deep, e - from); }
+  } return deep;
 }
 
 /** Builds the new land on the squares behind the plain, whose own rows it leaves alone. land: the land of the plain. */
