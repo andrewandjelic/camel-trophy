@@ -122,8 +122,8 @@ export class Trials {
       const [a, b] = this.from(r.q, P.length - 1, s, d); if (k > P.length - 30 && a > 0 && Math.abs(b) < (wide || 7)) this.end(true); else if (e > (wide ? wide + 6 : r.q.id === 'rock' ? 16 : 24)) { this.end(false); if (r.q.off) go.say(r.q.off, 6); else if (wide && !S.free) { this.lost = r.q; go.say('That is off the course, and the clock has stopped. Hold [R], and you begin it again.', 6); } else go.say(`That is off the course. The clock is stopped: start again at the board with the ${r.q.n}.`, 6, true); } else if (wide) this.aid(dt, r);
     }
     if (!this.shut) this.photo(dt, s, d); if (!S.free && S.road) { this.wait(this.u); if (this.near < 60 && this.u > 364) this.close(); if (this.lost && this.near < 60 && this.u > this.lost.legs.at(-1)[2] + 6) this.lost = null; if (this.run ? this.run.q.road : !this.squall.on) w0.rained = Math.min(w0.rained || 0, !this.run && this.open(third) && this.u < third.legs[0][1] ? third.first : third.most); }      // whoever drives on without having done it has left it out
-    // the thorns let nobody through
-    if (this.deep > 0.8 && !S.said.has('thorn')) { S.said.add('thorn'); go.say('Out here the thorns close up, and they let nobody through. Back out of them.', 4); } if (this.deep <= 0 && S.said.has('thorn') && (this.calm = (this.calm || 0) + dt) > 12) { this.calm = 0; S.said.delete('thorn'); }
+    // where the rhino is not, the last thorns let nobody through. Whoever hangs in them for a while is told
+    if ((this.hung = this.deep > 0.8 ? (this.hung || 0) + dt : 0) > 2.5 && !S.said.has('thorn')) { S.said.add('thorn'); go.say('Out here the thorns close up, and they let nobody through. Back out of them.', 4); } if (this.deep <= 0 && S.said.has('thorn') && (this.calm = (this.calm || 0) + dt) > 12) { this.calm = 0; S.said.delete('thorn'); }
     this.passes(dt, s, d, drive); this.last = this.beyond(s, d)[0]; if ((this.tip -= dt) < 0) { this.tip = 0.12; this.hint(s, d); }
   }
   /** The gate, where the plain ends and the road begins, and the banner at its other end. A last lap that is still running does not close the banner; but then she has to drive towards it. */

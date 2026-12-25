@@ -33,7 +33,7 @@ export class Warden {
   constructor({ world, truck, foot, S, trees = [], outside = () => [], busy = () => false, seed = 1991 }) {
     Object.assign(this, { w: world, truck, foot, S, outside, busy, R: rng(seed), trees, news: [], T: 0 }); this.trails = edges().map((E) => trail(E, trees)); this.beside = []; this.reset();
   }
-  reset() { Object.assign(this, { here: false, k: 0, u: 0, x: 0, y: 0, z: -300, yaw: 0, v: 0, back: 0, state: GRAZE, t: 0, hits: 0, calm: 0, lead: 5.5, ph: 0, L: 0.6, lift: 0, run: 0, turned: 0, look: 0, low: 0, graze: 1, toss: 0, paw: 0, pawing: 0, shake: 0, sx: 0, sz: 0, rest: 0, puff: 0, idle: 2, b: null, q: null, scare: null, gone: 0, beaten: 0, late: 0, lost: 0, dodge: null, done: false, facing: false, held: 0 }); this.news.length = 0; }
+  reset() { Object.assign(this, { here: false, k: 0, u: 0, x: 0, y: 0, z: -300, yaw: 0, v: 0, back: 0, state: GRAZE, t: 0, hits: 0, calm: 0, lead: 5.5, ph: 0, L: 0.6, lift: 0, run: 0, turned: 0, look: 0, low: 0, graze: 1, toss: 0, paw: 0, pawing: 0, shake: 0, sx: 0, sz: 0, rest: 0, puff: 0, idle: 2, b: null, q: null, scare: null, gone: 0, beaten: 0, late: 0, lost: 0, dodge: null, asked: 0, spot: null, done: false, facing: false, held: 0 }); this.news.length = 0; }
   say(what, a = 1, x = this.x, y = this.y, z = this.z) { if (this.news.length < 40) this.news.push({ what, a, x, y, z }); }
   go(state) { this.state = state; this.t = 0; }
 
@@ -61,9 +61,15 @@ export class Warden {
   }
   /** Where she wants to be: where he is on his way out, or beside him and a little ahead, the further the more room there is between them. */
   wish(q) {
-    const t = q.out > 0.8 && q.deep < 0 ? clamp(-q.deep / q.out, 0, 8) : 0, N = this.nearest(q.x + clamp(q.vx * t, -130, 130), q.z + clamp(q.vz * t, -130, 130)), { E, U, n } = this.trails[N.k], i = N.i, a = E[Math.max(0, i - 1)], b = E[Math.min(n, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, along = (q.vx * (b[0] - a[0]) - q.vz * (b[1] - a[1])) / l; const side = clamp(-q.deep, 0, 26) + SHE.off, lead = Math.abs(along) > 1.2 ? Math.sign(along) * clamp(1.7 * side - 6, 7, 20) : Math.sign(this.lead) * 5.5; this.lead += clamp(lead - this.lead, -0.12, 0.12);      // so far ahead that he sees her: his eyes are seven metres behind him, and take in some 37 degrees to either side
+    const t = q.out > 0.8 && q.deep < 0 ? clamp(-q.deep / q.out, 0, 8) : 0, N = this.nearest(q.x + clamp(q.vx * t, -130, 130), q.z + clamp(q.vz * t, -130, 130)), { E, U, n } = this.trails[N.k], i = N.i, a = E[Math.max(0, i - 1)], b = E[Math.min(n, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, along = (q.vx * (b[0] - a[0]) - q.vz * (b[1] - a[1])) / l; const side = clamp(-q.deep, 0, 26) + SHE.off, waits = Math.abs(along) < 1.2 && q.deep > -15, lead = waits ? this.stage(N.k, U[i], q) : Math.abs(along) > 1.2 ? Math.sign(along) * clamp(1.7 * side - 6, 7, 20) : Math.sign(this.lead) * (q.on ? 8.5 : 5.5); this.lead += clamp(lead - this.lead, -0.12, 0.12);      // so far ahead that he sees her: his eyes are seven metres behind him, and take in some 37 degrees to either side
    
     return { k: N.k, u: clamp(U[i] + this.lead * (t > 0 ? 0.6 : 1), 0, U[n]), t, along, e: N.e };
+  }
+  /** Somebody stands before the edge: she warns him where he can see her, from beside him rather than straight ahead, and not from behind a trunk or a thick bush. Metres along her trail from u. */
+  stage(k, u, q) {
+    if ((this.asked = (this.asked ?? 0) - 1) > 0) return this.spot ?? this.lead; this.asked = 75; const E = this.eye || { x: q.x, z: q.z, c: 1, s: 0, half: 3 }, [cx, cz] = this.at(k, clamp(u, 0, this.trails[k].U[this.trails[k].n])), mx = (E.x + cx) / 2, mz = (E.z + cz) / 2, far = Math.hypot(cx - E.x, cz - E.z) / 2 + 9, L = this.trees.filter((t) => Math.abs(t.x - mx) < far && Math.abs(t.z - mz) < far); let best = 1e9, b = this.lead;
+    for (let l = -9; l <= 9; l += 1.5) { const v = u + l; if (v < 0 || v > this.trails[k].U[this.trails[k].n]) continue; const [x, z] = this.at(k, v), dx = x - E.x, dz = z - E.z, D = Math.hypot(dx, dz) || 1; let c = 0.05 * Math.abs(l - this.lead) + 0.07 * Math.abs(Math.abs(l) - 5) + ((dx * E.c + dz * E.s) / D < Math.cos(Math.max(0.2, E.half - 0.12)) ? 1.2 : 0); for (const t of L) { const f = ((t.x - E.x) * dx + (t.z - E.z) * dz) / D, o = Math.abs((t.x - E.x) * dz - (t.z - E.z) * dx) / D; if (f < 1 || f > D - 0.8) continue; c += t.kind === 3 ? (o < 0.55 * t.w + 0.5 ? clamp((t.h - 0.9) / 1.6, 0, 1) : 0) : o < t.r + 0.9 ? 0.9 : 0; } if (c < best) { best = c; b = l; } }
+    return (this.spot = b);
   }
   at(k, u) { const { U, X, Z, n } = this.trails[k]; let a = 0, b = n; while (b - a > 1) { const m = (a + b) >> 1; if (U[m] > u) b = m; else a = m; } const f = clamp((u - U[a]) / (U[b] - U[a] || 1), 0, 1); return [lerp(X[a], X[b], f), lerp(Z[a], Z[b], f), Math.atan2(-(Z[b] - Z[a]), X[b] - X[a])]; }
   /** She is somewhere else, where nobody looks just now: as near as can be to where she wants to be. Returns whether there is such a place that is better than where she is. */
@@ -74,15 +80,15 @@ export class Warden {
   mind(dt, q, play) {
     const W = this.wish(q), gap = -q.deep, near = play && gap < SHE.near + 2.2 * Math.max(0, q.out), soon = near || (play && (gap < 46 || (W.t > 0 && W.t < 6))); if (soon && (!this.here || !this.seen(this.x, this.z)) && (!this.here || this.k !== W.k || Math.abs(this.u - W.u) > 16)) { if ((this.late -= dt) < 0) { this.late = 0.1; this.leap(W); } } if (!this.here) return;
     this.state = near ? WATCH : GRAZE; const mine = this.k === W.k, d = mine ? W.u - this.u : 0, far = Math.abs(d); if (mine && near && play && this.leaving(q)) return;
-    const move = mine && soon && far > (this.v > 0.3 ? 0.9 : 2.4) && !(this.pawing > 0 && far < 5);
+    const [, , a, b] = this.trails[this.k].E[this.i ?? 0] || [0, 0, 0, 0], away = q.on ? 4.5 : 0, spot = (u) => { const p = this.at(this.k, u); return [p[0] + a * away, p[1] - b * away]; }, move = mine && soon && far > (this.v > 0.3 ? 0.9 : 2.4) && !(this.pawing > 0 && far < 5), [sx, sz] = q.on && mine && !move ? spot(this.u) : [this.x, this.z];      // from somebody on foot she keeps more of a distance: she needs it for her run
     if (move) {      // along her trail, as fast as it takes to be there in time
-      const time = W.t > 0 ? Math.max(0.5, W.t - 1.3) : near ? 2.4 : 9; let want = clamp(far / time + (near && Math.sign(W.along) === Math.sign(d) ? Math.abs(W.along) : 0), 1.1, near ? SHE.top : W.t > 0 ? SHE.top : 1.5); if (want > 1.7 && want < 2.7) want = this.v > 2 ? 2.7 : 1.6; want = Math.min(want, 0.9 + 1.1 * far + (near && Math.sign(W.along) === Math.sign(d) ? Math.abs(W.along) : 0)); const [x, z] = this.at(this.k, this.u + Math.sign(d) * Math.min(far, 2.2 + 0.32 * this.v)); this.walk(x, z, want, dt); this.graze = 0; this.pawing = 0; this.rest = 0.5;
-    } else { this.v = Math.max(0, this.v - 5 * dt); if (near) this.warn(dt, q); else this.feed(dt); }
+      const time = W.t > 0 ? Math.max(0.5, W.t - 1.3) : near ? 2.4 : 9; let want = clamp(far / time + (near && Math.sign(W.along) === Math.sign(d) ? Math.abs(W.along) : 0), 1.1, near ? SHE.top : W.t > 0 ? SHE.top : 1.5); if (want > 1.7 && want < 2.7) want = this.v > 2 ? 2.7 : 1.6; want = Math.min(want, 0.9 + 1.1 * far + (near && Math.sign(W.along) === Math.sign(d) ? Math.abs(W.along) : 0)); const [x, z] = spot(this.u + Math.sign(d) * Math.min(far, 2.2 + 0.32 * this.v)); this.walk(x, z, want, dt); this.graze = 0; this.pawing = 0; this.rest = 0.5;
+    } else if (near && Math.hypot(sx - this.x, sz - this.z) > (this.v > 0.3 ? 0.6 : 2)) { this.walk(sx, sz, 1.4, dt); this.graze = this.pawing = 0; } else { this.v = Math.max(0, this.v - 5 * dt); if (near) this.warn(dt, q); else this.feed(dt); }
     this.along(); this.gaze(q, near ? 1.05 : 0); this.low += ((near && gap < 9 && !move ? 0.35 : 0) - this.low) * Math.min(1, 3 * dt); if (near && (this.puff -= dt) < 0) { this.puff = this.v > 6 ? 0.36 : 3.4 + 4 * this.R(); this.say(this.v > 6 ? 'puff' : 'snort', this.v > 6 ? 0.6 : 0.8); }
   }
   /** Whether he is going over the edge, or is over it already: then she goes, so that she meets him a metre or two outside of it. A slow one she sees coming half a second before, and stops if he does. */
   leaving(q) {
-    const trip = this.trip, over = q.deep > trip, will = q.out > 1.2 && q.deep + q.must > trip + 0.5, soon = !this.busy() && q.out > 0.4 && q.deep + 0.5 * q.out > trip; if (!over && !will && !soon) return false; if (q.on) { if (q.deep > 3 || Math.hypot(q.x - this.x, q.z - this.z) < 6.5) { this.go(BLUFF); return true; } return false; }
+    if (q.on) { if (q.deep < 0.2 && Math.hypot(q.x - this.x, q.z - this.z) > 7) return false; this.go(BLUFF); this.say('snort', 1); return true; } const trip = this.trip, over = q.deep > trip, will = q.out > 1.2 && q.deep + q.must > trip + 0.5, soon = !this.busy() && q.out > 0.4 && q.deep + 0.5 * q.out > trip; if (!over && !will && !soon) return false; 
     if (this.beaten > 1 && this.truck.S.mass > SHE.heavy) return false; const his = clamp((1.6 - q.deep) / Math.max(0.12, q.out), 0, 4), D = Math.max(0, Math.hypot(q.x + q.vx * his - this.x, q.z + q.vz * his - this.z) - SHE.reach - 1.6); if (!over && !soon && this.time(D) < his - 0.15) return false;
     if (this.spares) { this.go(BLUFF); return true; } this.go(CHARGE); this.rest = 0; this.lost = 0; this.pawing = 0; this.say('snort', 1); return true;
   }
@@ -170,7 +176,7 @@ export class Warden {
   /** She comes at him as if she meant it, and stops three metres off in a cloud of dust. Nobody is ever touched: whoever is out there walks some steps back (steps()). */
   bluff(dt, q) {
     const gap = q.on ? 3.1 : 5.4, dx = q.x - this.x, dz = q.z - this.z, d = Math.hypot(dx, dz) - SHE.reach, stop = this.v * this.v / 30; this.low += ((this.done ? 0.2 : 0.8) - this.low) * Math.min(1, 6 * dt); this.graze = 0; this.look *= 0.9;
-    if (!this.done && d > gap + stop && this.t < 4) { this.walk(q.x, q.z, SHE.top * 0.8, dt); if ((this.puff -= dt) < 0) { this.puff = 0.33; this.say('puff', 1); } return; }
+    if (!this.done && d > gap + stop && this.t < 4) { this.walk(q.x, q.z, SHE.top * 0.8, dt); this.v = Math.min(SHE.top, this.v + 2.5 * dt); if ((this.puff -= dt) < 0) { this.puff = 0.33; this.say('puff', 1); } return; }
     if (!this.done) { this.done = true; this.t = 0; this.say('skid', 1); if (q.on) this.scare = { x: q.ns, z: -q.nd, t: 1.7 }; } this.v = Math.max(0, this.v - 15 * dt); this.x += Math.cos(this.yaw) * this.v * dt; this.z -= Math.sin(this.yaw) * this.v * dt; this.face(Math.atan2(-dz, dx), 1.6, dt); if (this.t > 0.4 && this.t - dt <= 0.4) { this.shake = 0.8; this.say('snort', 1); } if (this.t > 2.6) { this.done = false; this.go(HOME); }
   }
   /** Where somebody on foot really gets to who wants to go to x, z: back, as long as the fright lasts, and never close to her. */
