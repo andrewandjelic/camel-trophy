@@ -47,24 +47,24 @@ const ROLL = [prof([[0, 1, 0], [0.16, 1.10, 0], [0.55, 0.22, 0.05], [0.85, 0, 0.
 const slope = (g) => (g > 0 ? { pace: 1 / (1 + 1.9 * g + 3.6 * g * g), len: 1 - 0.40 * Math.min(g, 0.5) } : { pace: 1 / (1 - 0.8 * g + 6 * g * g), len: 1 + 0.86 * Math.max(g, -0.36) });
 
 export class Crew {
-  constructor({ scene, world, truck, ned, model, fx, trees, S, foot, look, noise }) {
-    Object.assign(this, { scene, world, truck, ned, model, fx, S, foot, look, noise, o: {} }); this.fig = new Figure(); this.mat = this.fig.mat; scene.add(this.fig.mesh); this.fins = trees.filter((t) => t.but);
+  constructor({ scene, world, truck, ned, model, fx, trees, S, foot, look, noise, who = 'him' }) {
+    Object.assign(this, { scene, world, truck, ned, model, fx, S, foot, look, noise, o: {} }); this.fig = new Figure(who); this.mat = this.fig.mat; scene.add(this.fig.mesh); this.fins = trees.filter((t) => t.but);
     this.planks = [0, 1].map(() => { const m = fx.ladder.clone(); m.visible = m.matrixAutoUpdate = false; scene.add(m); return m; });
     this.iron = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.010, 6, 14, 4.4), fx.steel); const eye = new THREE.Mesh(new THREE.TorusGeometry(0.020, 0.008, 5, 10), fx.steel); eye.position.y = 0.055; eye.rotation.y = PI / 2; this.iron.add(eye);
     const front = [], rear = []; for (let i = 0; i <= 11; i++) { const y = lerp(1.518, 1.100, i / 11), t = lerp(0.10, 0.80, (1.518 - y) / 0.418), [, w, f, b, z] = trunk(t), x = clamp((1.365 - y) / 1.55, -w * 0.97, w * 0.97), k = Math.sqrt(1 - (x / w) ** 2); front.push(V(x * 1.06, y, z + (f + 0.014) * k)); rear.unshift(V(x * 1.06, y, z - (b + 0.014) * k)); }
-    this.sash = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([...front, ...rear], true), 56, 0.018, 5, true), fx.web); this.sash.matrixAutoUpdate = false; this.sash.castShadow = this.iron.castShadow = true; scene.add(this.sash, this.iron);
+    this.sash = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([...front, ...rear], true), 56, 0.018, 5, true), fx.web); if (who !== 'him') this.sash.geometry = this.fig.sash = strap(this.fig.trunk); this.sash.matrixAutoUpdate = false; this.sash.castShadow = this.iron.castShadow = true; scene.add(this.sash, this.iron);
     this.strand = fx.tube(8, 0.026); this.strand.material = fx.web; this.strand.castShadow = true;
     for (const k of ['row', 'was', 'out', 'show']) this[k] = new Float32Array(ROW); this.boneIndex = BONE; this.board(model); this.reset();
   }
-  /** Who gets out and does the work from now on: 'him' or 'her'. Nothing that is going on is interrupted. After board() it has to be called once more, so that the same one sits in the other truck too. */
+  /** Who gets out and does the work from now on: 'him' or 'her'. Nothing that is going on is interrupted. */
   dress(who = 'him') {
     const old = this.fig, all = (this.figs ||= { [old.who]: old }), fig = (this.fig = all[who] ||= new Figure(who)); this.mat = fig.mat; if (fig !== old) {
       if (!fig.lit) { fig.lit = old.lit = true; for (const k of ['envMap', 'envMapIntensity']) Object.defineProperty(fig.mat, k, { get: () => old.mat[k], set: (v) => { old.mat[k] = v; } }); }      // the sky that main.js hands to the first of them mirrors in the other one as well
        this.scene.remove(old.mesh); this.scene.add(fig.mesh); this.sash.geometry = fig.sash ||= strap(fig.trunk); }
     this.model.mate?.(who); this.draw(); return fig;
   }
-  /** Another truck for the crew. */
-  board(model) { this.model = model; if (!model.gate) this.hinge(); this.gate = model.gate; this.fx.metal(model.ladders[0], this.planks); }
+  /** Another truck for the crew: whoever it is sits in that one too. */
+  board(model) { this.model = model; model.mate?.(this.fig.who); if (!model.gate) this.hinge(); this.gate = model.gate; this.fx.metal(model.ladders[0], this.planks); }
   /** His door, cut out of the body so that it can swing. lean: above the waist the front edge of a Defender's runs back along the windscreen; what stands ahead of it, the post, the hoop and the lamp on that, is not the door. His mirror is bolted to it. */
   hinge() {
     const { shell, S, pieces } = this.model, lean = S.kind === '110' || S.kind === '90' ? 0.483 : 0, [out, y0, y1, w = 0, long = 0] = S.door, sill = S.sill && lin(S.sill.map(([a, h]) => [a, h + S.hub])), low = (z) => (sill ? sill(S.zF - z) : y0 - 0.004), D = this.model.gate = new THREE.Group(), H = [-out, 0, 0.638 + S.fore], e = 0.004, z0 = S.fore - 0.2265 - long + w - 0.002 * !!w, z1 = S.fore + 0.6385 + w;
