@@ -43,8 +43,8 @@ const flags = {
 };
 
 // ---------- 1991 ----------
-/** Who drove in 1991, as it stood on the front wings. */
-const CREW91 = { USA: ['Webb Arnold', 'Bill Burke'], NED: ['Jan Pepers', 'Marcel van Bemmel'], FRA: ['Jean-Pierre Chautagnat', 'J\u00e9r\u00f4me Krief'], GER: ['Andreas Bublat', 'Wolfram Ettgen'], TUR: ['Menderes Utku', 'B\u00fclent \u00d6zler'] };
+/** Who drove in 1991, as it stood on the front wings. Without accents: the two lines stand so close that dots over a capital would run into the upper one. */
+const CREW91 = { USA: ['Webb Arnold', 'Bill Burke'], NED: ['Jan Pepers', 'Marcel van Bemmel'], FRA: ['Jean-Pierre Chautagnat', 'Jerome Krief'], GER: ['Andreas Bublat', 'Wolfram Ettgen'], TUR: ['Menderes Utku', 'Bulent Ozler'] };
 /** Everything stuck on a Discovery of 1991 that was the same for all teams, in one picture that all of them share: where each lies in it says STUCK in body.js. After the slides Toshiharu Urabe took on the way, drawn simply. */
 let common = null;
 const stickers = () => common ||= canvas(1024, 512, (g) => {
