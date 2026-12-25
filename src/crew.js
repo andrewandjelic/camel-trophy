@@ -210,7 +210,7 @@ export class Crew {
   }
   /** An ankle bends only so far, uphill hardly at all: then the heel comes up, and he climbs on his toes. r: how far the boot is turned already, over the heel (+) or the ball (-). */
   ankle(q, r, s) {
-    const { m, b, k: size } = this, h = this.me(s ? -0.092 : 0.092, b.up - b.low - 0.02, b.fwd), side = this.dir(1, 0, 0), flat = euler(q.yaw, q.pitch, q.roll), most = lerp(lerp(1.3, 0.45, smooth(0.50, 0.90, b.up - b.low)), 0.14, smooth(0.06, 0.36, m.hill)); let was = r;
+    const { SOLE } = this.fig.body, { m, b, k: size } = this, h = this.me(s ? -0.092 : 0.092, b.up - b.low - 0.02, b.fwd), side = this.dir(1, 0, 0), flat = euler(q.yaw, q.pitch, q.roll), most = lerp(lerp(1.3, 0.45, smooth(0.50, 0.90, b.up - b.low)), 0.14, smooth(0.06, 0.36, m.hill)); let was = r;
     for (let k = 0; k < 5; k++) { const c = r > 0 ? SOLE.heel : [s ? -SOLE.ball[0] : SOLE.ball[0], SOLE.ball[1], SOLE.ball[2]], R = by(flat, turn([1, 0, 0], -r)), a = add(add([q.x, q.y, q.z], go(flat, c), size), go(R, sub(SOLE.ankle, c)), size), K = this.fig.two(h, a, LEN.thigh * size, LEN.shin * size, cross(sub(a, h), side)), over = Math.asin(clamp(dot(unit(sub(K.mid, a)), R[2]), -1, 1)) - most; if (over < 0.01) break; r = Math.max(Math.min(was, -0.95), r - 0.75 * over); }
     return r;
   }
@@ -253,7 +253,7 @@ export class Crew {
   }
   /** Everything in one row of numbers. */
   fill() {
-    const { b, m, g, row: P, k: size } = this, k = g.a, bounce = -0.026 * g.run * Math.min(1, k) * Math.cos(TAU * ((g.x || 0) - 0.36)), T = b.pull;
+    const { J, JOINT } = this.fig.body, { b, m, g, row: P, k: size } = this, k = g.a, bounce = -0.026 * g.run * Math.min(1, k) * Math.cos(TAU * ((g.x || 0) - 0.36)), T = b.pull;
     P.set([m.x, m.y, m.z, m.yaw, (b.side + 0.026 * g.s * Math.min(1, k) * (1 - 0.6 * g.run)) * size, Math.max(Math.min(this.least, b.up), b.up + bounce + 0.10 * b.tip - 0.06 * T - b.low) * size, (b.fwd - 0.17 * T) * size, -0.11 * g.c * k, b.hp - 0.10 * T, 0.065 * g.s * k, b.cy + 0.10 * g.c * k, b.cp - 0.34 * T, b.cr - 0.03 * g.s * k, b.ny, b.np, 0]);
     this.feet.forEach((q, s) => P.set([q.x, q.y, q.z, q.yaw, q.pitch, q.roll, q.rho, q.toe], FOOT + s * 8));
     // shoulders, for the arms of the next tick; where a hand is out of reach he bends a little more, and what he carries comes along with his arms
