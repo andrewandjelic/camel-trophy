@@ -1,8 +1,8 @@
 /* 14, The last lap: the way along the lake to the banner, against the clock. There is no other: the lagoon, the bay and the rocks lie between. Round the reeds, over the trunks, through the outlet of the lagoon, past the village, up the dune, along the open lake and round the point. The land is in shore.js, the water in water.js.
  * It can be driven as often as one likes, the best time counts: behind its last flags [R] takes her back to the first ones for nothing (twice() in trials.js). Under the banner, some metres further on, the day is over. */
-const CALLS = [[1334, 'Slowly round the bend, left past the reeds.'], [1394, 'Palm trunks. Straight over them.'], [1427, 'One more trunk, then water. Hold her straight.'], [1484, 'Past the boats, and keep the run.'], [1560, 'Soft sand up to the top. Do not lift now.'], [1606, 'Over the top, then right, along the lake.'], [1714, 'Round the point, to the right. Mind the stones.'], [1768, 'There it is!']];      // at which metre your co-driver says what
+const CALLS = [[1334, 'Slowly round the bend, left past the reeds.'], [1394, 'Palm trunks. Straight over them.'], [1427, 'One more trunk, then water. Hold her straight.'], [1484, 'Past the boats, and keep the run.'], [1560, 'Soft sand up to the top. Do not lift now.'], [1606, 'Over the top, then right, along the lake.'], [1706, 'Round the point, to the right. Mind the stones.'], [1750, 'There it is!']];      // at which metre your co-driver says what
 export default {
-  id: 'lap', name: 'The last lap', par: 64, star: 46, wide: 20, far: 58, again: 1303, legs: [['west', 1330, 1786]],
+  id: 'lap', name: 'The last lap', par: 64, star: 46, wide: 20, far: 58, again: 1303, legs: [['west', 1330, 1770]],
   brief: 'The last one: along the lake, all the way round the bay to the banner on the other side. Watch for trunks, water and soft sand. As often as you like, the best time counts.',
   hint: 'If the sand holds her: [U] lets the tyres down. Or [B] for the ladders.',
   reset() { this.next = 0; },
