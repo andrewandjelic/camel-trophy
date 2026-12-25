@@ -794,12 +794,17 @@ export class Crew {
     [0, 1].forEach((s) => { const i = ARM + s * 9, v = { p: at(i), b: at(i + 3), f: P[i + 6], w: P[i + 7], e: P[i + 8], k: 0 }; this.hands[s].set(() => v); this.rest(s, 0.5); });
   }
   update(dt) {
-    this.weigh(dt); const { S, truck, last } = this, [x, , z] = truck.p; this.last = [x, z]; if (last && Math.hypot(x - last[0], z - last[1]) > 2.5 || !this.rows && this.seat < 1 && truck.speed > 2 && Math.hypot(x - this.m.x, z - this.m.z) > 25) return this.reset();                    // set down somewhere else by the support crew, or gone without him: he jumped on behind
+    this.swish(dt); this.weigh(dt); const { S, truck, last } = this, [x, , z] = truck.p; this.last = [x, z]; if (last && Math.hypot(x - last[0], z - last[1]) > 2.5 || !this.rows && this.seat < 1 && truck.speed > 2 && Math.hypot(x - this.m.x, z - this.m.z) > 25) return this.reset();                    // set down somewhere else by the support crew, or gone without him: he jumped on behind
     if (this.rows) {
       this.job ||= S.job; if (!this.job || S.job !== this.job) this.cancel(); else { const t = Math.min((this.job.all - this.job.t) / DT * PACE, this.rows.length - 1); while (this.events.length && this.events[0][0] <= t) this.events.shift()[1](); this.between(this.rows[Math.floor(t)], this.rows[Math.min(this.rows.length - 1, Math.floor(t) + 1)], t % 1); return this.watch(dt, t); }
     }
     if (this.seat < 1 || this.jobs.length) { this.acc += dt; while (this.acc >= DT) { this.acc -= DT; this.was.set(this.row); this.tick(); } this.between(this.was, this.row, this.acc / DT); }
     this.watch(dt);
+  }
+  /** Loose hair hangs on a spring: it trails when she runs, bounces with every step and swings on when she stops. */
+  swish(dt) {
+    const { fig, out: P } = this; if (!fig.sway || !(dt > 0)) return; dt = Math.min(dt, 0.033); const h = [P[0], P[1] + P[5], P[2], P[3] + P[13]], q = (this.hair ||= { h, a: 0, b: 0, x: 0, y: 0 }), v = h.map((c, i) => (i < 3 ? c - q.h[i] : wrap(c - q.h[i])) / dt), s = Math.sin(P[3]), c = Math.cos(P[3]); q.h = h; if (Math.hypot(v[0], v[1], v[2]) > 11) v.fill(0);
+    const a = clamp(-0.07 * (v[0] * s + v[2] * c) - 0.45 * v[1], -0.4, 0.4), b = clamp(-0.06 * (v[0] * c - v[2] * s) - 0.10 * v[3], -0.35, 0.35), w = 13; q.x += (w * w * (a - q.a) - 0.7 * w * q.x) * dt; q.a += q.x * dt; q.y += (w * w * (b - q.b) - 0.7 * w * q.y) * dt; q.b += q.y * dt; fig.sway[0] = q.a; fig.sway[1] = q.b;
   }
   /** The numbers between two pictures. What was just picked up or put down does not fly there. */
   between(A, B, t) { const o = this.out; for (let i = 0; i < ROW; i++) o[i] = A[i] + (B[i] - A[i]) * t; for (const i of [3, FOOT + 3, FOOT + 11]) o[i] = A[i] + wrap(B[i] - A[i]) * t; for (const [i, n] of [[PLANK, 9], [PLANK + 10, 9], [HOOK, 3]]) if ((A[i + n] > 0) !== (B[i + n] > 0)) { const S = A[i + n] > 0 ? A : B; for (let k = 0; k <= n; k++) o[i + k] = S[i + k]; } o[STROP] = B[STROP]; o[HELD] = B[HELD]; o[FLANK] = B[FLANK]; }
