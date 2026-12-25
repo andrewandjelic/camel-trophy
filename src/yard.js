@@ -3,7 +3,7 @@
  * This file is the plan: where the ridge stands, where the tracks run, which logs lie in them. s runs east along the yard, d to the left (north), in metres.
  * tools/make_yard.mjs heaps the land up from it, lets it rain on it for a few years and writes assets/yard.bin. World reads that and adds what is finer than its squares.
  * Whoever moves a track or a hill here has to run that tool again (the tests say so if somebody forgets). Pure arithmetic, no three.js. */
-import { noise } from './noise.js'; import { bumps, grade, lie, loosen, pile, rut, spot, wall } from './rough.js';
+import { noise } from './noise.js'; import { bumps, grade, lie, loosen, near, piece, pile, rut, spot, wall } from './rough.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, hump = (x, c, w) => { const t = Math.abs(x - c) / w; return t >= 1 ? 0 : (1 - t * t) * (1 - t * t); };
 export const SIZE = { len: 480, half: 76, cell: 0.4 };      // the yard, and the squares of yard.bin
 
@@ -120,7 +120,7 @@ export function raise(W, bin, { ND, DS, DD, base }) {
       h[k] = base + y; soft[k] = mud; slick[k] = clamp(grease, 0, 1); churn[k] = clamp(work, 0, 1); bare[k] = 255 * b;
     }
   }
-  hard(W, { ...G, ND, DS, DD, around, base }); logs(W, { ND, DS, DD });
+  hard(W, { ND, DS, DD, ns: NS, base }); logs(W, { ND, DS, DD });
 }
 /** Whether she can be set down there: dry, level, and not in the bog. */
 export function safe(W, s, d) { const h = (a, b) => W.gridH(s + a, d + b); return s > 24 && s < SIZE.len - 24 && Math.abs(d) < 64 && Math.abs(s - creek(d)) > 8 && bogAt(s, d) < -0.25 && Math.hypot(h(1.8, 0) - h(-1.8, 0), h(0, 1.8) - h(0, -1.8)) < 0.62 && Math.hypot(s - SPAN.s, d - SPAN.d) > 10; }
@@ -132,7 +132,7 @@ export function lens(W, s, d, fs, fd) {
   const ahead = L.TS[k] * fs + L.TD[k] * fd > 0 ? 1 : -1, q = Math.round((k * L.step + 13 * ahead) / 26), u = q * 26 + 3, i = L.closed ? (Math.round(u / L.step) % L.n + L.n) % L.n : clamp(Math.round(u / L.step), 0, L.n), o = (q % 2 ? 1 : -1) * (w + 1.2); return { s: L.S[i] - L.TD[i] * o, d: L.D[i] + L.TS[i] * o, up: q % 3 ? 0.8 : 2.3 };
 }
 /** What the co-driver says where it matters, once: [s, d, how near, a word for it, the text]. low: only if she is still in high range. */
-export const SAY = [[296, 10, 11, 'low', 'Three ways up. Low range and slowly: stop and press [L]. [K] locks the centre diff.'], [371, -11.5, 4, 'span', 'Bare logs, and nothing between them. Go at a crawl, then your co-driver waves you on to them.'], [371.6, -35, 4, 'span', 'Bare logs, and nothing between them. Go at a crawl, then your co-driver waves you on to them.'], [126, -17, 7, 'bog', 'Soft in there. If she sticks, [Q] takes a cable to a tree.'], [70, -13, 10, 'lap', 'Under the SPECIAL TASK banner the clock starts. One lap is 900 metres.'], [368, 25, 5, 'drop', 'Steep down there on the far side. Low range, first gear, and off the throttle.'], [224, 55, 9, 'whoops', 'Whoops behind the ford. Take them slowly the first time.']];
+export const SAY = [[110, 20.2, 6, 'twist', 'Holes and heaps, left and right in turn. Low range, [K] for the diff lock, and then at a walk.'], [335, 13.6, 4, 'heap', 'A heap of logs ahead, higher than her belly. Keep left, there is room past its end.'], [317, 32.6, 4, 'rut', 'A rut like a V. Keep it between your wheels.'], [296, 10, 11, 'low', 'Three ways up. Low range and slowly: stop and press [L]. [K] locks the centre diff.'], [371, -11.5, 4, 'span', 'Bare logs, and nothing between them. Go at a crawl, then your co-driver waves you on to them.'], [371.6, -35, 4, 'span', 'Bare logs, and nothing between them. Go at a crawl, then your co-driver waves you on to them.'], [126, -17, 7, 'bog', 'Soft in there. If she sticks, [Q] takes a cable to a tree.'], [70, -13, 10, 'lap', 'Under the SPECIAL TASK banner the clock starts. One lap is 900 metres.'], [368, 25, 5, 'drop', 'Steep down there on the far side. Low range, first gear, and off the throttle.'], [224, 55, 9, 'whoops', 'Whoops behind the ford. Take them slowly the first time.']];
 /** The nearest such place on one of the ways, looking the way that one runs. */
 export function home(W, s, d) { let best = { s: 84, d: 0, yaw: 0 }, e = 1e9; for (const T of Object.values(W.lines)) for (let i = 0; i < T.n; i += 4) { const r = Math.hypot(T.S[i] - s, T.D[i] - d); if (r < e && Math.hypot(T.S[i] - 88, T.D[i] - 11) > 14 && safe(W, T.S[i], T.D[i])) { e = r; best = { s: T.S[i], d: T.D[i], yaw: Math.atan2(T.TD[i], T.TS[i]) }; } } return best; }
 
@@ -147,16 +147,16 @@ export const RUT = { half: 0.38, p: [[32.6, -1.15, 0.16], [35.0, -0.90, 0.38], [
 /** What is hard on purpose, finer than yard.bin as well. */
 function hard(W, G) {
   bumps(W, W.lines.twist, TWISTER, G); rut(W, W.lines.steep, RUT.p, RUT.half, G);
-  { const L = W.lines.logs, M = MIDDLE, [a, b, by] = M.lean; G.around(L, 4.6, G, (k, u, v, end) => { if (!end && u > a && u < b) W.h[k] += by * smooth(a, a + 2.5, u) * (1 - smooth(b - 2.5, b, u)) * clamp(v, -3, 3) * (1 - smooth(3.2, 4.6, Math.abs(v))); }); bumps(W, L, M.wash, G); pile(W, L, M.heap);
-    for (const [u, r, turn] of M.loose) { G.around(L, 3.3, G, (k, x, v, end) => { const e = x - u - v * Math.sin(turn), f = Math.abs(e) / 0.55; if (!end && f < 1) W.h[k] -= 0.05 * (1 - f * f) * (1 - smooth(2.6, 3.2, Math.abs(v))); }); loosen(W, lie(W, L, { u, from: -2.6, to: 2.5, r, out: 1.4 * r, turn }), { room: 0.22, deep: 0.06 }); } }
+  { const L = W.lines.logs, M = MIDDLE, [a, b, by] = M.lean; near(piece(L, a, b), 4.6, G, (k, u, v, end) => { if (!end) W.h[k] += by * smooth(a, a + 2.5, u) * (1 - smooth(b - 2.5, b, u)) * clamp(v, -3, 3) * (1 - smooth(3.2, 4.6, Math.abs(v))); }); bumps(W, L, M.wash, G); pile(W, L, M.heap);
+    for (const [u, r, turn] of M.loose) { near(piece(L, u - 2, u + 2), 3.3, G, (k, x, v, end) => { const e = x - u - v * Math.sin(turn), f = Math.abs(e) / 0.55; if (!end && f < 1) W.h[k] -= 0.05 * (1 - f * f) * (1 - smooth(2.6, 3.2, Math.abs(v))); }); loosen(W, lie(W, L, { u, from: -2.6, to: 2.5, r, out: 1.4 * r, turn }), { room: 0.22, deep: 0.06 }); } }
   W.steps = [bank(W, G)]; W.twists = [{ L: W.lines.twist, from: 28, to: 59 }];
 }
 
 export function bank(W, G, B = BANK) {
   const { base } = G, L = W.lines[B.way], T = trace({ p: B.round.map(([u, v]) => { const q = spot(L, u, v); return [q.s, q.d]; }) }), Y = B.round.map((p, i) => { let k = 0; while (k < T.n && T.K[k] < i) k++; return [k * T.step, p[2]]; });
   grade(W, L, [...B.up, [B.u + B.ramp[0], B.foot], [B.u + B.ramp[1], B.foot + B.high - 0.02], ...B.on], { half: 2.8, soft: 1.5, keep: 0.35, base }, G); grade(W, T, Y, { half: 1.25, soft: 1.5, keep: 0.5, base, tilt: () => 0.10 }, G);
-  G.around(L, 3.2, G, (k, u, v) => { const f = smooth(B.u - 7.2, B.u - 5.6, u) * (1 - smooth(B.u - 0.5, B.u, u)) * (1 - smooth(2.2, 3.1, Math.abs(v))); if (f > 0) { W.soft[k] = lerp(W.soft[k], B.mud, f); W.slick[k] = lerp(W.slick[k], 1, f); W.churn[k] = lerp(W.churn[k], 0.9, f); } });
-  return Object.assign(wall(W, L, { u: B.u, foot: base + B.foot, high: B.high, r: B.r, n: B.n, back: B.back, line: [[B.from, 0], [B.to, 0]], seed: 3 }), { id: 'bank', tree: B.tree, grip: 1.25 });
+  near(piece(L, B.u - 8, B.u + 1), 3.2, G, (k, u, v) => { const f = smooth(B.u - 7.2, B.u - 5.6, u) * (1 - smooth(B.u - 0.5, B.u, u)) * (1 - smooth(2.2, 3.1, Math.abs(v))); if (f > 0) { W.soft[k] = lerp(W.soft[k], B.mud, f); W.slick[k] = lerp(W.slick[k], 1, f); W.churn[k] = lerp(W.churn[k], 0.9, f); } });
+  return Object.assign(wall(W, L, { u: B.u, foot: base + B.foot, high: B.high, r: B.r, n: B.n, back: B.back, line: [[B.from, 0], [B.to, 0]], seed: 3 }), { id: 'bank', tree: B.tree, grip: 1.25, say: 'Too high for her. [Q] sends the cable to the tree above, then hold [T]. Or go round it on the right.' });
 }
 
 /** Lays the logs of the plan into the finished ground, straight, so that they stick out more here and less there. Above each one the soil has gathered, below it the wheels have dug holes. */

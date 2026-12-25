@@ -1,7 +1,7 @@
 /* The road to Burundi, 1991: the land behind the gate of the savannah, s 480 to 1600, as a plan. x stays s and z stays -d, as on the plain.
  * LINE is the way with its heights, LAP the last lap on the palm flat, LEDGES the steps of the wall. raise() lays the land on behind the plain; thicket() says how deep a place lies in the thorns that close it on all sides, hold() what they do to a truck; zone() how green, how red and how overgrown the country is.
  * LINE and its heights are fixed: trials, trees and tests count on them. Pure arithmetic, no three.js, so that tools/test_road.mjs can drive on it in Node. It must not import savannah.js: that one imports this. */
-import { noise } from '../noise.js'; import { clamp, lerp, smooth, rng, DS, DD, ND, HALF } from '../world.js'; import { trace, around } from '../yard.js';
+import { noise } from '../noise.js'; import { clamp, lerp, smooth, rng, DS, DD, ND, HALF } from '../world.js'; import { trace, around } from '../yard.js'; import { cliff, HIGH } from '../slow91.js';
 const hump = (x, c, w) => { const t = Math.abs(x - c) / w; return t >= 1 ? 0 : (1 - t * t) * (1 - t * t); };
 export const FROM = 480, LEN = 1600, LAKE = -8.9, GOAL = 1576, DEPTH = 0.5;      // FROM: where the plain ends, LAKE: how high the lake stands, GOAL: where the banner hangs over the way, DEPTH: how much water stands over the ford (it does not rise yet)
 /** The way: [s, d, how high it runs]. */
@@ -9,8 +9,8 @@ export const LINE = [[466, -9.4, -0.6], [480, -6.7, -0.6], [500, -2, -0.9], [520
   [1113, 7, 4.4], [1126, 14, 8.0], [1136, 17, 8.4], [1145, 15.5, 8.8], [1151, 11, 10.4], [1172, -9, 16.8], [1180, -15, 17.2], [1190, -17, 17.4], [1199, -14.5, 17.7], [1206, -11, 19.6], [1232, 2, 26.4], [1248, 6, 27.1], [1266, 3, 27.3], [1282, -4, 26.8],
   [1294, -18, 25.4], [1304, -36, 23.6], [1314, -50, 21.9], [1327, -55, 20.6], [1338, -46, 19.4], [1344, -24, 17.3], [1348, 0, 15], [1352, 24, 12.7], [1358, 44, 10.8], [1371, 54, 9.6], [1383, 45, 8.4], [1389, 22, 6.2], [1393, 0, 4], [1397, -22, 1.8], [1404, -42, -0.1], [1417, -51, -1.4], [1429, -42, -2.7], [1437, -24, -4.5], [1448, -8, -6.2], [1462, -1, -7], [1500, 3, -7.2], [1540, 4, -7.32], [1580, 6, -7.42], [1590, 6, -8.4], [1600, 6, -9.4]];
 export const LAP = { closed: 1, p: [[1456, -12], [1474, -35], [1503, -50], [1532, -52], [1556, -41], [1567, -17], [1568, 13], [1557, 38], [1533, 53], [1506, 50], [1482, 32], [1463, 9]] };
-/** Ledges across the way on the wall: [metres from its foot at s 1100, height]. */
-export const LEDGES = [[12, 0.20], [21, 0.20], [62, 0.25], [70, 0.25], [78, 0.25], [124, 0.25], [132, 0.25], [140, 0.30]], FOOT = 34;      // FOOT: which point of LINE the wall begins at
+/** Ledges across the way on the wall: [metres from its foot at s 1100, height]. The sixth is for the cable (slow91.js). */
+export const LEDGES = [[12, 0.20], [21, 0.20], [62, 0.25], [70, 0.25], [78, 0.25], [HIGH.at, HIGH.high], [132, 0.25], [140, 0.30]], FOOT = 34;      // FOOT: which point of LINE the wall begins at
 export const river = (d) => 790 + 7 * Math.sin(d / 24 + 1) - 7 * Math.sin(1), gully = (d) => 1087.8 + 2.4 * noise(d / 23, 3) * smooth(3, 12, Math.abs(d));      // the middle of the river, and the edge of the bank behind the dry gully, d metres to the left
 /** The black cotton soil of the road: 0 outside, 1 on it. From border to border: nobody gets round it. */
 export const clay = (s, d) => (s < 540 || s > 688 ? 0 : smooth(547, 551, s + 2 * noise(d / 9, 4)) * (1 - smooth(676, 681, s + 2 * noise(d / 7, 5))));
@@ -75,8 +75,10 @@ export function raise(W, land) {
   }
   // the ledges of the wall: steps in the ground, no more. A bar let into their edges, as on the granite of the plain, hangs her up here (tried: at 5 km/h the One Ten got up 3 times in 20, the others 15 times)
   const u0 = L.foot = L.at(FOOT); for (const [x, up] of LEDGES) {
+    if (x === HIGH.at) continue;
     const i = Math.round((u0 + x) / L.step), s0 = L.S[i], d0 = L.D[i], ts = L.TS[i], td = L.TD[i]; for (let a = Math.round((s0 - 7) / DS); a <= (s0 + 7) / DS; a++) for (let b = Math.round((d0 - 7 + HALF) / DD); b <= (d0 + 7 + HALF) / DD; b++) { const s = a * DS - s0, d = b * DD - HALF - d0, f = s * ts + d * td, v = d * ts - s * td; if (Math.abs(v) > 5.8 || f < -5.6 || f > 6) continue; const e = 1 - smooth(4.2, 5.2, Math.abs(v)), k = a * ND + b, bare = smooth(0.1, 0.8, Math.min(f + 5, 5.4 - f, 5.1 - Math.abs(v)) + 1.2 * noise(a * DS / 1.7, b * DD / 1.7)); if (f > -5 && f < 5.4) h[k] += e * up * (f < 0 ? -0.5 * smooth(-5, 0, f) : 0.5 * (1 - smooth(0, 5.4, f))); rock[k] = Math.max(rock[k], 255 * bare); road[k] *= 1 - bare; line[k] *= 1 - bare; grass[k] *= 1 - bare; if (bare > 0.5) soft[k] = 0; }
   }
+  cliff(W, L, { ND, DS, DD, ns: W.ns }, trace);
   // the water: a river that stands still so far, and the lake
   let bed = 1e9; for (let s = 783; s < 797; s++) bed = Math.min(bed, W.gridH(s, 0)); W.level = bed + DEPTH; const run = 0.5 + 0.9 * DEPTH; W.water = { y: (x, z) => (x > 1586 ? LAKE : x > 760 && x < 820 && Math.abs(z) < 300 && Math.abs(x - river(-z)) < 17 ? W.level : -1e9), flow: (x, z) => { if (x > 1000) return 0; const k = (x - river(-z)) / 10; return run * (1.5 - clamp(k * k, 0, 1)); } };
   return { L, loop };

@@ -1,6 +1,6 @@
 /* Your co-driver at the places where patience counts (rough.js): before a wall that only the cable gets her over, and in a twister with two wheels in the air. One short line, when she stands there or has slid back from it twice; not again and again.
  * It also knows which tree the cable goes to there, and has the logs drawn that have rolled. Nothing here changes how she drives. */
-const AGAIN = 40, WALL = '[Q] sends the cable to the tree above. Then hold [T], and keep off the gas.';      // s before the same line may come again
+const AGAIN = 40, WALL = 'Too high for her. [Q] sends the cable to the tree above, then hold [T].', TANK = 'Too high for her belts. [Q] sends the cable to the tree above, then hold [T] and keep off the gas.';      // s before the same line may come again
 export class Steps {
   /** world.steps: the walls, as wall() in rough.js returns them, each with its tree: [s, d], and with a line of its own (say) if the usual one does not fit. world.twists: [{ L: a way, from, to: metres of it }]. */
   constructor({ S, world, say, lumber }) { Object.assign(this, { S, w: world, say, lumber }); for (const q of world.steps || []) { const t = this.at(q); if (t) t.grip = q.grip; } this.reset(); }
@@ -17,7 +17,7 @@ export class Steps {
     this.t += dt; if (this.w.rolls && this.lumber?.roll && this.w.rolls.some((b) => b.moved)) this.lumber.roll(); if (this.S.mode !== 'drive' || !this.w.steps) return; const S = this.S, v = Math.abs(T.speed), busy = T.lineSet || S.job, b = busy ? null : this.before(T); this.still = v < 0.3 ? this.still + dt : 0;
     if (b?.q !== this.q) { this.q = b?.q; this.far = -99; this.slid = 0; }
     if (b) {      // far: how far up she has got at this try. She has slid back when she is a metre below that, and her nose had touched it
-      const nose = -(T.S.zF + 1.25); if (b.f > this.far) this.far = b.f; else if (this.far > nose && b.f < this.far - 1) { this.slid++; this.far = b.f; } if ((this.still > 0.9 && b.f > -7.5) || this.slid > 1) { this.slid = 0; this.tell(b.q.say || WALL); } return; }
+      const nose = -(T.S.zF + 1.25); if (b.f > this.far) this.far = b.f; else if (this.far > nose && b.f < this.far - 1) { this.slid++; this.far = b.f; } if ((this.still > 0.9 && b.f > -7.5) || this.slid > 1) { this.slid = 0; this.tell(T.track ? TANK : b.q.say || WALL); } return; }
     if (T.track || busy) return; this.spin = T.wheelSlip > 1 && v < 0.35 ? this.spin + dt : 0; if (this.spin < 1.1) return; const s = this.w.locate(T.p[0], T.p[2], Q); for (const { L, from, to } of this.w.twists || []) for (let i = Math.round(from / L.step); i <= to / L.step; i += 3) if (Math.hypot(L.S[i] - s.s, L.D[i] - s.d) < 2.6) { this.spin = 0; return this.tell(!T.lock ? 'Two wheels hang in the air, and they get all the drive. Lift off, then lock the diff with [K].' : T.dog ? 'Back a metre, and at it again with a little more way on her. Or [B] for the ladders.' : 'Lift off, and the diff lock goes in.'); }
   }
 }

@@ -143,7 +143,7 @@ export class Savannah extends World {
       over(BANK.u, BANK.up + 8, (k, x, v) => { const e = 1 - smooth(BANK.half, BANK.half + (v > 0 ? BANK.left : BANK.side), Math.abs(v) + 0.25 * noise(x / 1.7, v)), up = x < -BANK.up ? 0 : x < 0 ? ((x + BANK.up) / BANK.up) ** 1.15 : x < BANK.flat ? 1 : 1 - smooth(BANK.flat, BANK.flat + BANK.down, x); h[k] += BANK.h * up * e; if (up * e > 0.1) { this.grass[k] *= 0.3; soft[k] = 0.012; } }, BANK.half + BANK.left + 0.4);
       const i = Math.round(HEAP.u / T.step), ts = T.TS[i], td = T.TD[i], y = this.gridH(T.S[i], T.D[i]); over(HEAP.u, 3.2, (k, x, v) => { h[k] = Math.max(h[k], y + 0.44 * hump3(x, -3.0, -0.25, 0.40, 1.25) * (1 - smooth(HEAP.half - 0.5, HEAP.half + 0.2, Math.abs(v)))); this.grass[k] = 0; });
       HEAP.trunks.forEach(([x, up, r], n) => { const a = 0.02 * (n % 2 ? 1 : -1), l = HEAP.half - 0.12 * n, c = [T.S[i] + ts * x, T.D[i] + td * x], w = [-td * Math.cos(a) - ts * Math.sin(a), ts * Math.cos(a) - td * Math.sin(a)], at = (e) => [c[0] + w[0] * e, y + up + 0.02 * e / l, -(c[1] + w[1] * e)]; this.addLog(at(-l), at(l), r); }); this.task = T; }
-    lay(this, { ...G, ND, DS, DD, around }); this.bridge = Object.assign(this.bridge, { s0: 1e6, s1: 1e6 + 1, y0: -1e3, y1: -1e3, r: 0.2, logs: [], x: 1e6, z: 1e6, bars: [] }); this.bridges = []; this.h0 = h.slice(); this.soft0 = soft.slice();
+    lay(this, { ND, DS, DD, ns: N }); this.bridge = Object.assign(this.bridge, { s0: 1e6, s1: 1e6 + 1, y0: -1e3, y1: -1e3, r: 0.2, logs: [], x: 1e6, z: 1e6, bars: [] }); this.bridges = []; this.h0 = h.slice(); this.soft0 = soft.slice();
   }
   /** What a wheel finds, and what that is made of. */
   ground(x, z, y, o, soil) {
