@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
-import { World, ROUTE, RIVER, TRIAL, PLAIN, ROAM, clamp, lerp, smooth } from './world.js'; import * as yard from './yard.js'; import * as savannah from './savannah.js'; import { Plain } from './plain.js'; import { Bush } from './bush.js'; import { Dust, lump } from './dust.js'; import { soak, dry } from './soil.js'; import { chart } from './map.js';
+import { World, ROUTE, RIVER, TRIAL, PLAIN, ROAM, clamp, lerp, smooth } from './world.js'; import * as yard from './yard.js'; import * as savannah from './savannah.js'; import { Plain } from './plain.js'; import { Bush } from './bush.js'; import { KINDS as DUSTY, Dust, lump } from './dust.js'; import { soak, dry } from './soil.js'; import { chart } from './map.js';
 import { Truck, SPEC, KINDS, leverRpm, inside } from './vehicle.js';
 import { Scimitar } from './scimitar.js'; import { Defender, viewOf, canvas, badge, DIM } from './defender.js';
 import { gamepad, pad, padName, move } from './pad.js';
@@ -419,6 +419,11 @@ function camera(dt) {
 }
 
 // ---------- tasks and points ----------
+/** What the animals raise in dust, and what they say. */
+function herd() {
+  for (const q of jungle.herds.dust()) dust.add(q.x, q.y + 0.12, q.z, 0, 0.5, 0, 0.45, DUSTY.earth[0], q.a * (1 - (S.damp || 0)), q.y, 1.6 + 1.6 * q.a, 1.4);
+  for (const q of jungle.herds.events()) { const far = Math.hypot(q.x - ear.x, q.z - ear.z); if (far < (q.what === 'hooves' ? 110 : 320)) noise(q.what, q.a, [q.x, q.y + 1, q.z], { far }); }
+}
 /** How far she flew, on the savannah: from the moment no wheel touches anything until one does again. */
 function flight(dt) {
   const T = truck, up = T.up > 0.5 && !T.wheel.some((W) => W.contact), F = S.fly; if (up) { if (F) F.t += dt; else S.fly = { t: 0, x: T.p[0], z: T.p[2] }; return; }
@@ -434,7 +439,7 @@ function progress(dt) {
   // the map ends in the forest. Out there the crew turns her round, before she has lost the trail altogether
   const o = S.mode === 'foot' ? world.locate(foot.x, foot.z, {}) : pos, out = o.far ? 99 : ROAM ? Math.max(Math.abs(o.d) - (PLAIN ? 74 : 68), 14 - o.s, o.s - world.len + 14) : Math.abs(o.d) - 36;
   if (out > 0 && !S.said.has('edge')) { S.said.add('edge'); say(PLAIN ? 'Only bush that way, for a hundred miles. Turn round.' : 'Only forest that way. Turn round.', 4); } if (out < -4) S.said.delete('edge'); if (out > (ROAM ? 9 : 22) && S.mode === 'drive') { say('The support crew turns you round.', 4); return recover(); }
-  if (PLAIN && !S.saved && nedOff() < 42 && !S.said.has('dutch')) { S.said.add('dutch'); say('The Dutch have rolled. Stop two lengths from them, and press [Q]: your co-driver takes the cable over.', 9); }
+  if (PLAIN && !S.saved && nedOff() < 32 && !S.said.has('dutch')) { S.said.add('dutch'); say('The Dutch have rolled. Stop two lengths from them, and press [Q]: your co-driver takes the cable over.', 9); }
   if (PLAIN) { coming(dt); flight(dt); }
   if (ROAM) {                                                               // nothing to win and nothing to lose here. But the crew has to know where she last stood well
     const l = S.trace.at(-1); if (S.mode === 'drive' && truck.up > 0.93 && Math.abs(truck.speed) > 0.8 && (!l || Math.hypot(l.s - pos.s, l.d - pos.d) > 4) && safe(world, pos.s, pos.d)) { S.trace.push({ s: pos.s, d: pos.d, yaw: Math.atan2(truck.R[2], truck.R[8]) - world.at(pos.s, 0).yaw }); if (S.trace.length > 50) S.trace.shift(); }
@@ -603,7 +608,8 @@ function frame(dt) {
   const real = dt; if (S.mode === 'finish' || S.mode === 'end') { S.slow += dt; dt *= SLOW(); if (S.slow > 5 && S.mode === 'finish') end(); } else if (S.mode === 'pause' && S.back) dt = 0;      // paused, time stands still. The flicker checks set the mode by hand, without S.back: they need the wind
   const play = S.mode !== 'pause' && S.mode !== 'load'; if (play && S.mode !== 'menu') sim(dt); weather(dt); model.update(truck, world.wet); if (!S.saved) nedModel.update(ned, world.wet); else if (nedModel.at !== S.saved) { nedModel.update(ned, world.wet); }
   const T = truck, night = S.lights || (S.day.dark > 0.5 ? 1 : 0); model.lights(night, T.input.brake > 0.05); const dirt = smooth(0.3, 0.9, T.mud); const [head, spots] = night ? model.lit() : [0, 0]; beam.intensity = (200 * head + (night > 1 ? 220 * spots : 0)) * (1 - 0.55 * dirt) * (ROAM ? lerp(1, 1.9, smooth(0.30, 0.11, S.day.A)) : 1); beam.color.setRGB(1, lerp(0.81, 0.62, dirt), lerp(0.54, 0.30, dirt)); const bp = T.track ? T.on(0, 1.12, 2.2) : T.on(0, 0.95, 2.0), bt = T.on(0, 0.2, 16); beam.position.set(...bp); beam.target.position.set(...bt);
-  camera(real); aim(); world.locate(cam.position.x, cam.position.z, camP); const cs = camP.far ? pos.s : camP.s; ground.U.uTruck.value[0].set(T.p[0], T.p[2], T.R[2], T.R[8]); ground.U.uTruck.value[1].set(ned.p[0], ned.p[2], ned.R[2], ned.R[8]); const sight = 1.8 / S.day.d; ground.update(cs, dt, cam.position, sight); ground.strew(cam.position, cs, T); jungle.update(cam, cs, dt, S.day.gust, T.p, shade(), sight, PLAIN && { sun, high: renderer.domElement.height, trucks: [T, ned].map((t) => [t.p[0], t.p[2], t.R[2], t.R[8]]) });      // sight: past it, the haze leaves 4 parts in 100
+  camera(real); aim(); world.locate(cam.position.x, cam.position.z, camP); const cs = camP.far ? pos.s : camP.s; ground.U.uTruck.value[0].set(T.p[0], T.p[2], T.R[2], T.R[8]); ground.U.uTruck.value[1].set(ned.p[0], ned.p[2], ned.R[2], ned.R[8]); const sight = 1.8 / S.day.d; ground.update(cs, dt, cam.position, sight); ground.strew(cam.position, cs, T); jungle.update(cam, cs, dt, S.day.gust, T.p, shade(), sight, PLAIN && { sun, high: renderer.domElement.height, trucks: [T, ned].map((t) => [t.p[0], t.p[2], t.R[2], t.R[8]]), wild: { hour: S.hour, rain: S.day.rain || 0, trucks: [T, ned, ...convoy.map((c) => c.t)].map((t) => ({ x: t.p[0], z: t.p[2], vx: t.v?.[0] || 0, vz: t.v?.[2] || 0 })).concat(S.mode === 'foot' ? { x: foot.x, z: foot.z, vx: 0, vz: 0 } : []), horn: false, winch: T.winch.power > 0 } });      // sight: past it, the haze leaves 4 parts in 100
+  if (PLAIN) herd();
   for (const c of convoy) { const p = c.t.p, q = c.root.position; if (p[0] !== q.x || p[1] !== q.y || p[2] !== q.z) { c.t.moved = true; c.update(c.t, 0.4); } }      // somebody ran into it
   const sees = PLAIN ? 420 : 130; for (const c of convoy) c.root.visible = Math.abs(c.s - cs) < sees; nedModel.root.visible = nedModel.root.position.distanceTo(cam.position) < sees; for (const c of [model, ...convoy, nedModel]) c.near.visible = c.root.position.distanceToSquared(cam.position) < 1600;      // forty metres off, a shock absorber is one pixel wide
   if (play && S.mode !== 'menu') { if (PLAIN) fx.clod.mesh.material.uniforms.mud.value.set(...lump(T.wheel[2].g, world.soaked)); fx.truck(T, dt, world.wet); dust?.truck(T, dt, 1 - smooth(0, 0.3, S.damp || 0), S.day.rain); cables(); if (world.items.length) fx.ladders(); } if (play && (S.mode !== 'menu' || T.track)) crew.draw(); const cabin = S.cam === 2 && !S.orbit && ['drive', 'cut'].includes(S.mode === 'pause' ? S.back : S.mode) && !T.track; fx.update(play ? dt : 0, cam, world.wet, S.day.rain, scene.fog, cabin && model); pane.update(play && S.mode !== 'menu' ? dt : 0, T, { rain: S.day.rain, cab: cabin, cam, sky: ground.sky.material.uniforms.k.value });

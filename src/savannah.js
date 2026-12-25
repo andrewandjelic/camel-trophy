@@ -27,6 +27,8 @@ export const WAYS = {
   task: { w: 2.6, soft: 10, grade: 0.22, worn: 0.03, p: [[64, 0], [66, -16], [70, -34], [80, -52], [94, -62], [110, -65.5], [130, -67], [150, -68], [170, -68.5], [188, -67], [203, -58], [212, -47]] },
   back: { w: 2.3, soft: 6, grade: 0.46, worn: 0.02, p: [[392, 36], [400, 32], [407, 25], [414, 17], [421, 8], [430, -3], [440, -14]] },
 };
+/** The same road outside the area, where nobody gets to: how far to the left it is at s. */
+export const roadOut = (s) => (s < 0 ? 4.2 - 9 * Math.sin(s / 90) : -6.65 + 12.2 * Math.sin((s - 480) / 90));
 /** The flat where the water stands in the rains and leaves its black clay: middle, and how far it reaches along and across. */
 export const FLAT = { s: 160, d: -38, a: 46, b: 25 };
 export const flatAt = (s, d) => 1 - Math.hypot((s - FLAT.s) / FLAT.a, (d - FLAT.d) / FLAT.b) + 0.16 * noise(s / 13, d / 13) + 0.05 * noise(s / 4, d / 4);
