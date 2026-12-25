@@ -467,7 +467,7 @@ How it works:
 - **In the rain** only the skin of the sand gets wet, what is under it stays loose: a run carries hard tyres as far as when it is dry, the one with the V8 ten metres further, and nobody across.
 - `node tools/test_road.mjs same` has two rows of fingerprints now: the plain up to s 186 and from s 317 on, which must stay what it was in build 2026.12.25.4, and all of it with the river.
 
-Measured: @@COST@@
+What it costs, against build 2026.12.25.4 with the same camera: in the bed, on the island and looking along the river 70,000 to 100,000 triangles fewer, from the camp and the two banks 19,000 to 38,000 more (of 1.1 to 2.4 million), at the gate the same; five drawing calls more at the most; no difference in milliseconds that stands out from the noise. The driftwood is 15,000 of them. The plain takes a quarter of a second longer to work out on the PC (2.9 to 3.2 s in Node).
 
 Known: driven over the brink of a cut bank at speed she lands on her nose and may roll, there as everywhere; above 75 km/h on soft tyres she may roll over on the far ramp; the tank does not care about any of this; the herds may stand in the bed, and it is them who go away.
 
