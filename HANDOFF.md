@@ -685,7 +685,7 @@ What was learned, by trying some thousand runs in Node:
 | | Low range and lock, 5 to 8 km/h, steering late, some with nothing but the key [W] | The same pace, lock open | Lock in, at 15 km/h or with a run-up of 25 |
 |---|---|---|---|
 | The twister of the yard | 54 of 54 get through, 42 at the first go | 0 of 36 (4 and 8 km/h) | 15 of 36; 17 go over |
-| The waterhole | 74 of 75 (5 to 9 km/h, three trucks), none on her side | 8 of 30 stand (5 and 6 km/h) | 8 of 45 go over at 16 to 25 km/h, and it costs points |
+| The waterhole | 88 of 90 (five vehicles, 5 to 8 km/h, hands a fifth of a second late), 85 at the first go | every second one stands (5 and 6 km/h) | one in ten goes over at 16 to 25 km/h, and it costs points |
 | The middle climb, past its heap | 6 of 6 | 0 of 36 | 25 of 36 |
 | The rut, between the wheels | 6 of 6 | 12 of 36 | 32 of 36 |
 
