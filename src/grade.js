@@ -15,20 +15,21 @@ const guess = (name) => (/M\d+ (Pro|Max|Ultra)|RTX|GTX|Quadro|Radeon (RX|Pro)|\b
 export class Pace {
   /** apply(share): draws at that share of the lines from now on. store: what the browser remembers. */
   constructor({ gl, store, apply }) {
-    this.name = chip(gl); this.store = store; this.apply = apply; this.sum = this.n = this.from = this.cap = this.top = this.tries = 0; this.hold = 26; const kept = store('ct-grade'); this.mode = RUNGS[kept] ? kept : 'auto'; const r = parseInt(store('ct-rung'), 10); this.at = this.mode !== 'auto' ? 0 : r >= 0 && r < RUNGS.auto.length ? r : RUNGS.auto.findIndex((q) => q[0] === guess(this.name)); this.go(this.at);
+    this.name = chip(gl); this.store = store; this.apply = apply; this.from = this.cap = this.top = this.tries = this.good = 0; this.wall = -1; this.hold = 26; const kept = store('ct-grade'); this.mode = RUNGS[kept] ? kept : 'auto'; const r = parseInt(store('ct-rung'), 10); this.at = this.mode !== 'auto' ? 0 : r >= 0 && r < RUNGS.auto.length ? r : RUNGS.auto.findIndex((q) => q[0] === guess(this.name)); this.go(this.at);
   }
-  go(at) { this.at = at; const [name, share] = RUNGS[this.mode][at]; if (NOW.name !== name) { Object.assign(NOW, GRADES[name], { name }); NOW.n++; } this.apply(share); }
+  go(at) { this.at = at; this.calm = 0; const [name, share] = RUNGS[this.mode][at]; if (NOW.name !== name) { Object.assign(NOW, GRADES[name], { name }); NOW.n++; } this.apply(share); }
   /** 'auto' or one of the grades: whoever plays has chosen. */
-  set(mode) { this.mode = mode; this.store('ct-grade', mode); this.sum = this.n = this.hold = this.from = this.cap = this.tries = 0; this.go(mode === 'auto' ? RUNGS.auto.findIndex((q) => q[0] === guess(this.name)) : 0); }
+  set(mode) { this.mode = mode; this.store('ct-grade', mode); this.hold = this.from = this.cap = this.tries = this.good = 0; this.wall = -1; this.go(mode === 'auto' ? RUNGS.auto.findIndex((q) => q[0] === guess(this.name)) : 0); }
   next() { const L = ['auto', ...Object.keys(GRADES)]; this.set(L[(L.indexOf(this.mode) + 1) % L.length]); }
-  /** Once a picture. One long stall is not a slow computer, so it goes by the average of 45. */
+  /** Once a picture. A few long stalls are not a slow computer, so it goes by the average of 45 without the five slowest. */
   frame(dt) {
-    this.sum += dt; if (++this.n < 45) return; const f = this.sum / this.n, L = RUNGS[this.mode], last = L.length - 1; this.sum = this.n = 0; this.hold--;
+    const Q = this.took ||= []; if (Q.push(dt) < 45) return; Q.sort((a, b) => a - b); let f = 0; for (let i = 0; i < 40; i++) f += Q[i] / 40; Q.length = 0; const L = RUNGS[this.mode], last = L.length - 1; this.hold--;
+    if (f < 0.0172 && ++this.calm > 8) this.good = this.at;
     if (f > 0.0195 && f > this.cap * 1.12 && this.at < last) {
-      if (!this.from) { this.from = f; this.top = this.at; } const at = Math.min(last, this.at + (f > 0.028 ? 2 : 1)); this.hold = 80 * 2 ** Math.min(3, this.tries++);
+      if (!this.from) { this.from = f; this.top = this.at; } const at = this.good > this.at ? this.good : Math.min(last, this.at + (f > 0.028 ? 2 : 1)); this.hold = 80 * 2 ** Math.min(3, this.tries++); this.wall = this.at;      // from a rung that was one too high back to the one before it, where it ran well
       this.go(at); this.low = at === last ? 2 : 0;
     } else if (this.low && !--this.low && f > this.from * 0.93) { this.cap = f; this.from = 0; this.go(this.top); }      // a quarter of the work and no faster: it is not the picture. Browsers draw 30 a second to save the battery, some monitors show 50
-    else if (f < 0.0172 && this.at > 0 && this.hold < 0) { this.hold = 14; this.from = 0; this.go(this.at - 1); }
+    else if (f < 0.0172 && this.at > 0 && this.hold < (this.at - 1 === this.wall ? -400 : 0)) { this.hold = 14; this.from = 0; this.go(this.at - 1); }      // where it has stumbled before it tries again after five minutes only
     if (this.mode === 'auto' && this.at !== this.kept && this.hold < 66) { this.kept = this.at; this.store('ct-rung', this.at); }      // the next time it begins where it ran well
   }
   says() { const s = (q) => q[0].toUpperCase() + q.slice(1); return this.mode === 'auto' ? `Auto (${s(NOW.name)})` : s(this.mode); }
