@@ -1,0 +1,18 @@
+/* What gives way beside the road: bamboo canes, boards on stakes, the tall poles of a banner, empty drums. main.js calls them by name: hit('cane' | 'reed' | 'plank' | 'drum', how hard, { g, pan }).
+ * Built like the bodywork (metal.js): a blow of some length goes into a body, and the body answers with its own notes. A cane is a tube shut by its knots: short, dry, high, gone within some 20 ms. A drum is a big thin can full of air: a boom near 100 Hz, clanging hoops and lids over it, and it rings for most of a second when nothing lies on it.
+ * All notes and all loudness ASSUMED, by ear memory and by what tubes and cans of that size have to sound like; nobody has compared them yet. */
+import { Bodies, Body, panel } from './metal.js';
+export default class Knocks extends Bodies {
+  constructor(sr, rnd) {
+    super(sr, rnd); let own = 1991; const mine = () => (own = (own * 16807) % 2147483647) / 2147483647, B = (...a) => new Body(sr, mine, ...a);
+    this.b = { cane: B('mid', [870, 1420, 2130, 2890, 3950, 5200], 0.045, 0.10, 1, 0, 0.5), reed: B('mid', [265, 420, 655, 930, 1380, 1990, 2900], 0.05, 0.25, 1, 0, 0.5), ply: B('mid', panel(140, 1900, 10), 0.085, 0.7, 1, 0, 0.7), drum: B('mid', [92, 131, 178, 236, 318, 402, 530, 668, 845, 1060, 1390, 1820, 2450, 3300], 0.016, 0.7, 1, 0, 0.35) }; this.list = Object.values(this.b); this.at = {};
+  }
+  hit(name, a, o) {
+    const { b, rnd: r } = this, at = { g: o?.g ?? 1, pan: o?.pan ?? 0 }, soft = Math.max(a, 0.05) ** -0.2, P = (body, J, ms, t = 0, crush = 0) => { body.at = at; this.push(body, J * a, ms * soft, t, crush); };
+    if (name === 'cane') { P(b.cane, 2.6, 0.35); P(b.cane, 1.1, 0.3, 0.006 + 0.005 * r()); P(b.reed, 0.7, 1.2); if (a > 0.4) for (let k = 0; k < 3; k++) P(b.cane, 0.9 * r(), 0.25, 0.012 + 0.05 * r(), 0.5); }      // struck hard, it splinters
+    if (name === 'reed') { P(b.reed, 3.4, 0.9); P(b.cane, 1.0, 0.4, 0.002); P(b.reed, 1.4, 1.3, 0.02 + 0.03 * r()); }
+    if (name === 'plank') { P(b.ply, 3.6, 2.2); P(b.ply, 1.6, 1.2, 0.010 + 0.015 * r()); P(b.reed, 1.3, 0.8, 0.003); P(b.cane, 0.8, 0.35, 0.016 + 0.02 * r()); }
+    if (name === 'drum') { P(b.drum, 3.2, 2.6); P(b.drum, 1.1, 0.6, 0.002); P(b.drum, 0.9, 1.4, 0.035 + 0.04 * r()); }
+  }
+  render(o, c, n) { let busy = this.np > 0; for (const B of this.list) busy = busy || B.live; if (!busy) return; this.noise(n); this.pour(n); this.ring(o, c, n, 0, this.at, 0); }
+}
