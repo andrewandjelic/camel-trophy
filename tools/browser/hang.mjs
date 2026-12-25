@@ -1,0 +1,9 @@
+/* Drive on to the bare logs, drop through, then winch out. node hang.mjs <port> [d] */
+import { open } from './cdp.mjs'; const [, , port, d = 0] = process.argv, c = await open(`http://localhost:${port}/`, { w: 1280, h: 720 });
+const st = async (n) => console.log(n.padEnd(22), await c.ev(`JSON.stringify({s:+G.pos.s.toFixed(1),d:+G.pos.d.toFixed(2),roll:+G.truck.rollDeg.toFixed(0),pitch:+G.truck.pitchDeg.toFixed(0),kmh:+(G.truck.speed*3.6).toFixed(1),dmg:+G.truck.damage.toFixed(0),pull:+(G.truck.winch.tension/1000).toFixed(1),line:!!G.truck.lineSet,say:document.getElementById('say').textContent,prompt:document.getElementById('prompt').textContent})`));
+try {
+  await c.until('window.ready===true', 25000); await c.ev(`G.S.mute=true; G.begin(3); document.getElementById('brief').style.display='none'; G.truck.place(583,${d}); G.S.cam=0; G.S.snap=1`); await c.ev(`G.key.add('KeyW'); if (${process.argv[4] ? 1 : 0}) G.key.add('ShiftLeft'); G.run(${process.argv[4] || 7}); G.key.clear(); G.run(1.5); G.S.snap=1`); await st('on the logs, no poles'); await c.sleep(500); await c.shot(`hang-${d}.jpg`);
+  await c.ev("G.key.add('KeyS'); G.run(3); G.key.clear(); G.run(.5)"); await st('trying to reverse out');
+  await c.ev("G.tap('KeyQ')"); let i = 0; while (!(await c.ev('G.run(2), !!G.truck.lineSet')) && i++ < 14); await st('co-driver on the cable');
+  await c.ev("G.key.add('KeyT')"); for (let k = 0; k < 14; k++) { await c.ev('G.run(4)'); if (k % 3 === 2) await st(`winching ${(k + 1) * 4} s`); if (await c.ev('G.pos.s > 606')) break; } await st('after winching'); await c.ev('G.S.snap=1'); await c.sleep(400); await c.shot(`hang-${d}-out.jpg`);
+} catch (e) { console.log('ERR', e.message); } console.log(c.logs.filter((l) => !l.includes('toNonIndexed')).slice(0, 8).join('\n')); await c.close();

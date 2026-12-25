@@ -1,0 +1,469 @@
+# Handoff
+
+State on 23 December 2026. The game was begun on a Mac (Apple M2, 16 GB) and is now built on two computers. This file is what a new session on
+another computer needs: how to start, what is where, what comes next and how to check it.
+
+**In short:** the game is playable from start to camp. `vehicles` is the newest version; `main` is where the Mac's two branches were cut off. The public
+game page runs an upload that the owner has agreed to, often an older one. Unfinished work sits on branches of its own.
+
+## 1. Start on a Windows PC
+
+You need Git, Python 3, Node 22 or newer, and Chrome or Edge. There is nothing to install in the project.
+
+```
+git clone -c core.autocrlf=false https://github.com/andrewandjelic/camel-trophy.git
+cd camel-trophy
+py tools/serve.py
+```
+
+The game is at <http://localhost:8093>. In a second terminal:
+
+```
+node tools/test_physics.mjs
+node tools/test_sound.mjs
+node tools/browser/cost.mjs 8093 pc "1,200" "2,370" "5,890" "7,1120"
+```
+
+The last one says which graphics card draws the game and how many milliseconds a frame takes at 2367 x 1200. Read `best`, with nothing
+else running. The M2 needs about 18, 16, 12 and 15.
+
+**It runs on Windows (checked 2026-12-22, RTX 2080 Super, no change was needed).** Two numbers sit on the edge there: `still` at 700 m reads 2.0 to 2.2 %, and one last climb in seven sometimes fails. If something fails on another PC, look here first:
+
+- file types: `serve.py` and `pack.py` do not trust the Windows registry, where `.js` can be plain text
+- line endings: without `core.autocrlf=false` Git gives half of the files Windows line endings. The game does not mind, but searching and
+  replacing over several lines does
+- `tools/browser/cdp.mjs` looks for Chrome, then Edge, in the usual folders. `CHROME=<path>` overrides it
+- the first start takes longer than on the Mac, because Direct3D first has to make the shaders ready. Chrome keeps them for the next time, but
+  the checks start with an empty browser every time, so they wait longer on Windows
+- the ground reads textures inside `if`. Direct3D may do that work anyway, so look at the ground first if a frame takes long:
+  `node tools/browser/costs.mjs 8093 "1,200,0" nothing track ground`
+- popping and sparkling (`flick.mjs`) were measured on the Mac. Measure `main` on the PC before you change anything, and use those numbers
+- `serve.py` stops with an error if the port is taken. Then give it another one: `py tools/serve.py 8100`
+- hidden browsers may stand still while the PC is locked
+- on a PC with two graphics chips, Windows may give Chrome the slow one: Settings, Display, Graphics, add Chrome, "High
+  performance". `cost.mjs` shows which one is in use
+
+`PORT=8100 node …` works in Git Bash. In PowerShell it is `$env:PORT=8100; node …`, and every argument with a comma needs its quotes.
+
+## 2. Branches
+
+| Branch | What is in it | State |
+|---|---|---|
+| `main` | What the Mac works from. Measured truck body, mud that is dark when fresh and dries lighter, rooster tails, new ground and jungle, a winch that keeps running, a shorter last climb and a driver who keeps a foot on the brake there, trucks that are solid, lamps that get dirty, a co-driver who gets out and does the work, a progress bar for every job, points for the last climb, one-file download, these checks | Finished |
+| `next` | The same as `main`. The first start message names it | Delete it when nobody uses it any more |
+| `mud-and-water-sound` | New water and mud sounds, and the bench they were measured on (`tools/sound/`) | Runs. Somebody has to listen and choose |
+| `all-together` | `main` plus the four branches below, merged and tested as one | Contained in `vehicles` |
+| `truck-underside` | Chassis, axles, links that move, drive line, exhaust, tank (`src/under.js`) | Done, in `all-together` |
+| `mud-spray` | Lumps of mud hit the wheel wells and the flaps (`FLAPS` in `body.js`) and fly 2 m high at most | Done, in `all-together` |
+| `free-roam` | A second map, a clearing to play in: `#trial` in the address, a button on the menu | Done, in `all-together` |
+| `pause-and-finish` | The camera goes round her while paused; slow motion over the finish line | Done, in `all-together` |
+| `steam-deck` | `vehicles` as it was on the morning of 23 December, plus gamepads and the Steam Deck | Was on itch.io as build 2026.12.23.7. Contained in `vehicles` |
+| `trial-ground` | `vehicles` plus the new free roam (3.3): the log yard, hill climbs over logs, a bare bridge, the circuit with laps and a ghost; gearboxes that know a hill | Done on 24 December, contained in `vehicles` |
+| `day-night` | `vehicles` plus a stronger sun, a day, a night and rain in the free roam, new paint, more detail on the trucks, a wet windscreen with wipers (3.3j to 3.3l) | Done on 24 December, contained in `vehicles` |
+| `savannah` | `vehicles` plus the first piece of 1991: a dry plain to try things on (3.7), `docs/1991.md` | The first piece is done since 24 December and contained in `vehicles`. The trail of 1991 goes on here |
+| `vehicles` | Everything: a choice of trucks, damage, a co-driver who hangs out on the side, a bog, river, ladders and gates that behave, two hidden vehicles, gamepads, day and night, a wet windscreen (3.3b to 3.3l), the savannah of 1991 (3.7) | On itch.io as build 2026.12.24.6. **The newest version, start here** |
+| `better-graphics` | More picture quality at the same speed, light worked out once instead of every frame | Being built on the Mac |
+| `ink-notebook-ui` | The interface as an ink-drawn field notebook, faint until the mouse is over it | Being built on the Mac |
+
+The last two (`better-graphics`, `ink-notebook-ui`) are not on GitHub yet. Do not start them again: they arrive as branches when they are done. Both were cut off before the latest changes in `main`. When
+you merge `better-graphics`, take its `pace.js` in place of `adapt()` in `main.js`, but keep three things from `main`: whole physics steps in
+`sim()`, `compileAsync` with the render target set (without it every shader is made twice), and the redrawing after `webglcontextrestored`,
+to which its stored light has to be added. From `vehicles` keep `coarse()` as well (half the shadow resolution on a slow chip), and in every material the few
+lines that `dents.js` and `squash()` put into its shader: without them the dents and the flat tyres are gone.
+
+To work on several pieces at once, give each its own folder: `git worktree add ../ct-free-roam -b free-roam main`, and its own
+port for `serve.py`. Free roam and better graphics both change
+`ground.js` and `jungle.js`: merge one before starting the other. The underside stays in `body.js`, `kit.js` and `defender.js`,
+plus one line in `main.js`, and can run beside anything.
+
+## 3. What comes next
+
+All of this was asked for by the owner after playing. The
+numbers are decisions already thought through against the code, not yet tried.
+
+### 3.1 The co-driver: small flaws left
+
+He works in every job (`src/crew.js`), all lessons and the whole day pass with him.
+
+- `PORT=8093 node tools/browser/crew/check.mjs lay collectHere cableDouble` measures him frame by frame. Its limits are strict, so the
+  ladder cases still say `BAD`: when he crouches, the ladder in his hands goes through his thigh, twice through his hip (`collectFar`,
+  6.4 s and 14.4 s); and when a wheel stands on a ladder he picks up, the one he carries goes 0.3 m into that wheel (`collectBog`,
+  5.6 s, and 0.2 m at 1.5 s). The 6 to 9 cm at the edge of a tyre in the other cases last up to 10 frames. Run every case afterwards, a
+  few at a time; without a name it runs all.
+- `node tools/browser/crew/film.mjs lay "at(2,330,0)" "G.tap('KeyB')" 12 1.0 side` makes a sheet of pictures. Look at one.
+- Ladder jobs now take 10 to 17 s instead of 5 to 6. Ask the owner if that is still fun.
+- Not done: the convoy crew lashing the poles at the bridge (a black screen with a sentence), and what the driver does on foot (only the bar).
+
+### 3.2 A detailed underside
+
+Built, see `docs/UNDERSIDE.md` for the measurements and `node tools/browser/under.mjs <port>` for pictures. The small parts are drawn within 40 m only.
+
+### 3.3 A place to try things: free roam
+
+Built twice. The flat clearing with its straight lanes is gone; since 24 December (branch `trial-ground`) the free roam is an old log yard, 480 x 150 m, that the rain has cut to pieces.
+
+**The plan is `src/yard.js`**: where the ridge stands, where the creek runs, the ways (`WAYS`: points, width, how smooth, how steep beside it), the logs that lie across them (`LOGS`), whoops and jump on the circuit, the bridge
+(`SPAN`), the trees that were left. `node tools/make_yard.mjs` heaps the land up from it, lets it rain (water that gathers and cuts, 70 rounds; then single drops for the fine rills), sends the bulldozer along the ways and writes
+`assets/yard.bin`: height, bare, wet for every 40 cm. **Whoever changes the plan runs it again** (15 to 30 s; `test_yard.mjs` says so if somebody forgets). `raise()` puts it on the fine grid when the game loads and adds what is finer: ruts,
+whoops, holes, the logs with the soil that has gathered above them. Where two ways meet, the one that comes first in `ROW` decides how high both are; the climbs are graded after the trail on the ridge, or that one would lie across their upper ends like a side slope.
+
+**Logs** (`beams` in `world.js`, `touch()` in `vehicle.js`): every tyre has a contact of its own with every log near it, a disc against a round trunk, so she climbs up the round side; belts, boots and skid plates feel a bump in the ground instead (`ground()`).
+The trail has no beams and drives as before, to the last bit. **The bare bridge**: two pairs of trunks, each with a thin pole in its groove, or a tyre is squeezed down between them. At a crawl the driver is waved on to it (`waved()` in `hands.js`):
+he keeps her in the grooves by himself unless one pulls the wheel hard the other way. `world.bridges` holds both bridges; `turn` is one that runs across the route.
+
+**The bare trunks against her body** (`barred()` in `vehicle.js`, `bars` in `world.js`): until 24 December only her corners felt the trunks of a bridge, so one could slide in through the panels between two corners and then hold her: the owner's picture showed her hanging upside down from a log by her rear cross-member. Now each trunk is a round bar against the same boxes that another truck feels. The frame (`S.beams`) only rests on a trunk that is under her while she stands upright.
+What lies on a trunk higher than her middle while she is tipped over loses its grip after about a second (`hung`), and she slides off. `falls()` in `test_physics.mjs` drives crooked over both bridges and checks that no trunk runs through her and none holds her.
+
+**The three climbs**, driven with keys, low range and diff lock (12 to 40 runs each): "easy" works 12 times out of 12 for all three trucks up to 14 km/h, and 34 to 37 out of 40 with W simply held; "logs" 9 to 12 out of 12; "steep" is for the tank (11 of 12) or the winch,
+the Bowler makes it only now and then. Every line in `LOGS` has a number of its own for the dice at its end, so a change to one climb leaves the others as they are. In front of a log the rain has washed out a hollow: it grows with how far the log stands out, or on the easy climb a log 3 cm high was a step of 20.
+A Defender has no locks in its axles: with one wheel in the air on either axle she stops, as the real one does.
+
+**The automatic** (`drive()` in `main.js`) knows since then what holds her back (`S.load`) and what each gear can push (`truck.push()`, for the trucks from the torque curve of the pump bench): uphill it only changes up if the next gear can hold her after the
+change, and drops straight to the one that can, in low range to the first as well, but never to one that would over-rev. What the next gear can push is reckoned with the foot as it is, not flat out: at half throttle the Bowler used to hunt between two gears on 25 of 64 slopes, now on 1, the tank on 10 of 32, now on none. That also counts on the trail, and most with a gamepad or a Steam Deck. **His hands** point the wheels where she is going while the front is light (`fly`): with the lock on she was thrown round on landing, every second run over the whoops ended on her side.
+
+**The diff lock** goes in when front and rear turn alike. Until 24 December that was measured after the ground had had its say, so on a slope of 20 degrees and more it never went in while she stood there. Now what the wheels really turn at counts as well.
+
+**The circuit** (907 m, `race.js`, `map.js`, `trackside.js`): cross the line under the banner and the clock runs; 14 hidden checkpoints, three sector times, the best lap for each vehicle in `ct-lap-<kind>` together with its ghost. Old times stop counting when the
+circuit changes. The map on the loading screen and in the pause menu is drawn from the plan; the names on it are placed by hand (`NAMES`). Posts, boards, signs and tape fall when she touches them and stand again after a restart. The idea for map, sector times and ghost came
+from a browser rally game the owner likes (RallyBench by Matthew Abides); no code of it is in here. So did the haze that brightens towards the sun and the leaves that let it through (24 December): ideas only, written anew. Whoever translates one of its shaders has to carry its MIT notice in every copy, the one-file download of `pack.py` included.
+
+`R` takes her back to the last place where she stood well (`S.trace`), never past what she failed at. In the open, grass is only a colour on the ground from 40 m on (`FIELD` in `ground.js`), or the yard would look brown from afar.
+
+**What three independent testers found** (24 December, all of it fixed): logs drawn inside out; a shaft 20 m deep where the drops of rain ran away at the edge of the grid (they may now change no place by more than 0.9 m, and the tool complains about a hole); whoops of 28 cm every 7.2 m that rolled the trucks from 35 km/h on (now 20 cm every 9 m);
+the tank dropping from 7th to 1st on a gentle rise; the ridge looking like a green hill from afar (in the yard the fine ground now reaches 300 m); dyke walls beside the circuit (`fill`); an edge of 60 cm where the descent leaves the ridge (a way that ends on another one fades into it, `into` in `make_yard.mjs`).
+
+**How often one goes over on the circuit**, with a clumsy keyboard driver (150 to 250 ms late, keys full on or off): at 30 km/h once in 72 laps of the three trucks; at 40 km/h, in 20 laps, the 110 not at all, the 90 nine times and the Discovery six, spread all round. The Scimitar gets round 20 laps at 35 without going over, at 45 she hits the wall beside the cut now and then. On the old convoy road the same driver rolled the 90 twice in 8 runs at 40. The trucks are meant to be tippy.
+What made the difference was the line itself: straight through the cut (it opens like a funnel, with a flat apron before it, `far` and `apron` in `make_yard.mjs`), the bends as even arcs of 25 m or more, sides that fall away gently. **After moving the circuit**: put `WHOOPS.from` back behind the ford (the lap gets longer or shorter), run `laps.mjs` with the tank too, and look whether trees or heaps stand in the way.
+
+Seen but not fixed: the ghost has no springs and no mud; the circuit has no other cars on it.
+
+### 3.3b Three trucks (`vehicles`)
+
+`KINDS` in `vehicle.js` holds what differs: weight, axles, springs, gearing, door, rack. `bend(z)` carries a place measured on the 110 over to the
+other two, and `truck.on(x, y, z)` gives it in the world. `body.js` builds the 110 and the 90, `disco.js` the Discovery. Pages and tests take the
+truck from the menu (`ct-truck` in localStorage), `KIND=disco node tools/browser/...` or `tools/truck.html?kind=disco`.
+`node tools/browser/vehicles.mjs <port>` drives all three and puts the co-driver to work on each. Weight and springs of the 90 and the Discovery
+are ASSUMED. The Discovery's doors, windows, pillars, arches, bull bar and rear end were measured from photographs: Wikimedia Commons (one of a 1993 event truck) and five of the rear that Andrew supplied, two of them from the event. The Dutch truck stays a 110, so the rescue is the same for every truck. The French trucks in the convoy are Discoverys.
+
+The last climb with the test driver (22 December 2026): 110 up in 15 of 17 runs, 90 in 7 of 7, Discovery in 13 of 18. Most failures are the ledge at
+1175.5 m, where the bumper digs in. `chin` in `KINDS` is how far the Discovery's bumper is cut back for it.
+
+### 3.3c Tyres, diff lock, brakes and parked trucks (`vehicles`)
+
+- **Tyres.** The physics always let a tyre give (250 kN/m, about 3 cm under a standing truck; past 11 cm the rim meets the ground). Now it shows: each wheel
+  keeps `flat` (metres pressed in), `lean` (tread pushed sideways) and `hit` (where the ground is), and `squash()` in `defender.js` bends the rubber in the
+  shader: a flat spot, walls that bulge, tread that leans in a corner. The spare wheel has its own material and stays round.
+- **Centre diff.** As in the LT230: open, all four wheels get the same torque; locked, front and rear shafts turn together, and each axle still has an open diff.
+  `lock` is the lever, `dog` whether the dog clutch is really in. It goes in only when the shafts turn nearly alike (so before the mud, not in it), and comes
+  out only when the wind-up is gone. The lamp blinks while lever and clutch differ.
+- **Handbrake.** A drum on the rear output shaft: it holds the rear wheels, and the front ones only through the locked diff. `input.hold` is the driver's foot on the
+  brake at a standstill, on all four. On foot only the handbrake is on, so on a steep slope she can roll unless the diff is locked.
+- **Trucks touching.** `meet()` keeps a note for each pair, treats corners as round (0.22 m) and pushes out the side they came in. A parked truck gives way when hit hard,
+  then sleeps again (`awake`); the trunks that make it solid on foot move with it. "trucks do not stick" in `test_physics.mjs` crashes 48 times and backs out.
+- **The co-driver's feet.** When the truck moved while he walked back, `go()` planned a new way and forgot where his feet were: a leg up to 25 m long. Now a new
+  way starts from his last footprints, the step he is in ends as planned, and `home()` only plans anew when the truck has moved by a fair share of the way.
+- **On foot** you can walk about and get back in while the co-driver works; only your own jobs (digging, lashing poles) hold you: `job(..., mine)`. Check: `walk.mjs`.
+
+### 3.3d How she drives now: tipping, the bog, ladders, the river, the gates
+
+- **Tipping.** She used to roll over on flat ground from 25 km/h with the steering at full lock. Now full lock
+  only makes her lean 10 degrees, up to 65 km/h, the fastest that was tried; an abrupt left-right can still roll her from 55. Banks and ledges still do, as in the films of the event. The centre of gravity stayed where it was (0.87 m). What changed: stiffer against roll, real roll centres (`link`), 14 % less grip
+  sideways than lengthways on dirt (`side`), less extra grip for a heavily loaded tyre, and a driver who gives her no more lock than the front tyres can use (`hands.js`). Measured on a real
+  110: Cronje and Els, Journal of Terramechanics 47, 2010. On her side the shoulders of the tyres dig in (`side` in `step()`), or the Dutch truck slides along instead of coming up.
+- **The bog** gets deeper and thinner for its first 34 m (`mire()` in `world.js`), and the soup in the middle slows her down (`thin` in `step()`). Speed takes her further in, never through: the three trucks stick at metre 385 to 390. The
+  cable gets them out with two or three trees in two to four minutes, from the middle and from either side. Do not make deep mud carry less than it does: then the wheels in the middle sink, those on the firm edge do not, and she rolls over on the cable. The tank crosses, the Wildcat from about 30 km/h on.
+- **Sand ladders** are planks with two ends (`lay`, `rung`, `press` in `world.js`). The tyre finds the edge before its hub is over it, bites there, and her weight presses that end down. Before, a sunk wheel got
+  nothing from a ladder until its hub had passed the edge.
+- **Ladders get dirty and never get lost.** `truck.caked` is the mud on them: it grows while they lie on the ground, fast when a wheel stands on one, and stays for the day (`caked()` in `defender.js`; those
+  that hang low, on the Wildcat and the tank, also catch what flies up). Lying more than `FETCH` = 30 m away, they come back with the support crew for a minute and a half: he used to plan the whole walk back, and
+  the picture stood still for up to 50 s. If the support crew steps in while he carries some, all four are back on the rack.
+- **The river** pushes at 1.4 m/s, sideways more than from the front, and he says so. Faster than walking pace a bow wave comes over the bonnet: at 18 km/h she coughs, at 23 she drowns (`bow()`).
+- **Failed means again** (`recover()`, `AGAIN` in `main.js`). Whoever holds `R` in the bog, at the bridge or in the river is set down in front of it, with the briefing and the hint once more. She used to be put down 3 m behind it: the owner watched a first-time player fail the bridge and the river who was never asked to try again.
+  So that nobody is stuck for good, from the second time on the crew offers to take her across (`enough()`): hold `R` again on the spot, 10 points. Everywhere else the crew still sets her upright where she is.
+- **The Dutch truck** can be right side down, left side down, on its roof or shoved about. The hook used to go to one fixed place, the left edge of its roof, which was the low side once it had gone right over: the winch only dragged it along the ground. Now it goes to the edge that is on top (`high()` in `vehicle.js`), and comes off as soon as the truck falls on to its wheels by itself, or
+  whoever holds the winch key pulls it over to the other side. A pull can only right it while its wheels face us (`eased()`): from every other position it slides or rolls to and fro, tried with four vehicles in twelve positions. Then `Q`, or `R`, has the convoy crew drag it back the way it lay (`drag()`, 30 points), and you try again.
+- **The gates** stand where a truck can go, 65 cm wider than she is on either side, on ruts shallow enough to steer out of.
+- **Behind the finish** there are 84 m of road, because she may cross the line at 70 km/h. `sow()` in `jungle.js` draws the trees of that last part from a random row of their own: otherwise every tree of the day would move.
+
+### 3.3e The co-driver outside
+
+- `J`, or L1 without a cable: he climbs on to the front wing on her high side and hangs out (`perch`, `flank` in `crew.js`, `balance()` in `vehicle.js`). 85 kg at 1 m are worth about two degrees of slope, no more.
+  Stuck and on the throttle, he swings in time and the mud holds her wheels less (`LOOSE`, ASSUMED): 10 to 24 m in 12 seconds, and in a minute and a half through the whole bog, without the winch. The owner knows and wants it so: rocking and winching both get you through.
+  Once she has stood on one spot for a few seconds, the mud in front of her wheels caves in as well (`stood`, `slump`): their own holes held her like solid ground, always at metre 390. Not while she leans with her wheels turned uphill, though: with the bank caving in as well, she climbed it and went over. Limits tried and dropped: by her lean alone (then she stood still at metre 392 again), and only what her own wheels had dug (then he could not get her out of the bog in the free roam, whose holes are part of the ground).
+- Orders (`ORDERS` in `main.js`) are done one after the other, and you can give them on foot too. While he works you may take the hook, winch, dig or carry; only your own jobs hold you.
+
+### 3.3f Damage
+
+- `dents.js`: every truck carries a coarse picture of itself in three dimensions, 6 cm a cell; a blow pushes the metal there, rubbing takes the paint off, and the shaders look it up. Any number of blows costs the same.
+- `loose.js`: whatever is made with `Kit.piece({ what, mass, hold, weak })` can come off: `hold` in g, `weak` is how deep a dent beside it breaks it off. It falls, rolls, floats and stays until the next start.
+  Whatever sits on a part that can come off belongs inside the same `piece`, or it stays behind in the air. The places of the turret's parts (`p.c`) turn with the turret, so what has fallen keeps its own copy.
+- 11 km/h into a tree costs nothing, 25 km/h five to seven things, a roll about twenty. The numbers are ASSUMED, the folds are after photographs of rolled Land Rovers.
+- **Trees are solid** (`stand` in `vehicle.js`). Before, one pushed back with 70 kN at most, whoever came: every vehicle got through any tree from 20 to 40 km/h on, the tank through all of them ("I can run through some trees with enough speed").
+  Now the push grows with her mass and with how deep the trunk is in her, and she gets out of it on the side she came in by. Two things in there must stay, reviewers found out what happens without them: no step may send her off faster than a slow walk (`heft`), or a vehicle that rolls back on to its wheels right on top of a trunk is flung away at hundreds of km/h;
+  and the bark holds up and down as well, or the tank walks backwards up a stout tree and comes down behind it. Because she stops in a hand's width, the jerk is three times as hard as it was: `ease` in `loose.js` takes most of that away again for what she carries, so a truck loses about as much as before.
+
+### 3.3g Two hidden vehicles
+
+The old code of ten keys on the start menu (up, up, down, down, left, right, left, right, B, A) opens them for good (`ct-secret`). `SECRET=1` does the same for the checks. Ask the owner before you mention them in public.
+
+- **Bowler Wildcat** (`wildcat.js`): her own body, a V8 put together in `voices/motor.js`, long travel, and more grip in mud on purpose: the owner wants her to be fun. A hand holds her level in the air (`fly`), which nothing real does.
+- **FV107 Scimitar** (`scimitar.js`, `tracks.js`, `gun.js`, `voices/armour.js`): ten road wheels on torsion bars, belts, steering by the difference of the belts, a turret that follows the view, a gun (`F`, mouse button) that makes craters. It never fires
+  at people or while somebody is outside. **Left is left** (`drive` in `tracks.js`): `A` turns her nose to the left forwards, backwards and standing still. It used to turn the other way in reverse, like a car, and stay that way until she drove forwards again; the owner took that for a glitch.
+  **Her armour is closed and cannot be damaged**, the owner wants it so ("its a tank!"): it takes scratches, nothing else. What bends and tears off is thin: mudguards, bins, boxes, flaps, lamps, the exhaust (`SOFT`, `BIN`, `FENDER` in `scimitar.js`). The first hard blow crumples a mudguard or a box, the second one tears it off,
+  and with it what stands on it (`on`). The plates under the overhang and at the joints in front and behind are there so that nobody can look into her once a mudguard is gone; `damage.mjs` counts the pixels.
+  **She pushes thin trees over** (`SNAP`, `LEAN` in `vehicle.js`, `timber.js` draws it): 20 cm at a walking pace, 30 cm from about 10 km/h, 48 cm from about 35; stout ones stop her. A felled tree lies there until the next start and is in nobody's way; its crown is drawn from close by too, unlike those overhead. None falls while somebody works outside, nor the one her cable is on (`world.keeps`). Tree ferns go down under every vehicle.
+  She sinks in much less than a car, but her tracks carry the mud up, so she collects three times what the sinking says. ASSUMED: that, the winch, how fast the turret turns, inertia, every sound.
+
+**Gearboxes (24 December, `drive()` in `main.js`).** The automatic goes by the revs. With her wheels spinning it used to stay where it was: a whole launch in first, on the limiter. Now it hangs on the limiter for a moment (0.55 s in the first gear, 0.2 s in the others; the owner loves the noise and the mud, so no traction control) and then takes the next gear, if that one would pull at the speed she really has (`revs.pulls`). Stuck in the mud she stays in her gear as before.
+The Scimitar changes under power (`hot`, `ratio()` blends the two gears for a third of a second), as the real gearbox does, and only changes up a hill if the next gear can hold her there (`S.load` against `truck.push(gear)`). The last climb: 31 s with 8 changes instead of 44 s with 18, and she no longer stops. She cannot drown any more (`dry`): it is a tank, said the owner. She smokes black when she works (`diesel()`, `fx.js`); a cloud that is large and close to the camera fades, or one could not see the way.
+
+### 3.3h Gamepads and the Steam Deck
+
+- **The Scimitar's engine and sound.** She has the Cummins diesel that the army put into the later ones, not the Jaguar: at 4,000 rpm that droned at 200 Hz, higher than the Defender, and the owner said "It doesn't sound like a tank" and
+  "It should be beefier". Gears, torque and flywheel are scaled together (half the revs, twice the torque), so she drives as before: 0 to 48 km/h in 16 s, a quarter turn on the spot in 3.7 s. If you change one of them, change all three.
+  The voice is `six` in `voices/motor.js`: six pulses into a split manifold (the growl an octave below the firing), the block that rings under every firing, and the turbo. Films of the real Mk 2 have their firing tone between 88 and 129 Hz while
+  driving, so does she now. Nobody has compared the two by ear yet. `bare`, `gulp` and `CLACK` are measured, not chosen: they make the loudness come out as `db`, `suck` and `clack` say, and have to be measured again after any other change to a voice: `node tools/motor_levels.mjs six`.
+  On the crawl throttle the clutch bites the lower, the less the lever asks for (`set` in `tracks.js`); with one speed for
+  every setting she stood still on the steep part of the last climb.
+- **Her belts** (`voices/armour.js`) clank. The owner's words, version by version: "sounds weird. should be metallic and clanky" (every link at every wheel: a dull rush with bird calls in it), "What is that squeaking in the recording?" (dry pins, and clanks of a few clean notes),
+  "the tracks sound very much like glass. I guess their tones are too similar?" and "maybe 30% less loud" (20 to 25 quick knocks a second round 2 kHz, two half tones apart, all notes dying alike). Now a belt hops: after a blow it takes 130 to 240 ms to come down again (`hop`),
+  so there are 12 to 15 heavy blows a second at any speed, on four sizes of steel (`SIZE`) four half tones and more apart, strongest at 500 to 1000 Hz, the low notes ringing longest. That is what bulldozers, an M41 and a hammer on a steel tank measure; bottles have their strongest from 2 kHz up.
+  A real Scimitar runs on rubber and only rushes, so do not "correct" this. To tune it: `loud` in `belt` (how loud, and how much harder under load and when she turns), `hop` (how many blows), `SIZE` (how high), the `Math.sqrt(f)` line in `blow` (how long they ring), `CRACK` (the hard edge). `tools/test_sound.mjs` fails if they rush, ring on or fall silent.
+- `pad.js` gives each button the key that does the same, so a new key needs one entry there and one in `AT_WHEEL`, the name on the screen.
+- `deck.js` is for a Deck that sends keys and mouse clicks instead: that is what it does until somebody switches it over. Triggers are the mouse buttons there, the stick is the arrow keys, the rest are buttons on the screen.
+- Browsers show a gamepad only after a press on it. Chrome from Flathub needs one permission before it sees any: `flatpak --user override --filesystem=/run/udev:ro com.google.Chrome`.
+- Tried with pretended ones only, and by one player on a real Deck, whose reports led to `deck.js`.
+
+### 3.3i What a check by nine testers turned up (23 December)
+
+They played and read everything before build .8. What was wrong is fixed; this is how it works now.
+
+- **Off the trail.** All trees are solid, also deep in the forest (`deep` in `jungle.js`: no cable goes there from the trail). From 36 m to the side the game says so, at 58 m the support crew turns her round, and in a special task every
+  metre more than 14 m off the route costs 1.5 points. Before, she could drive round a task and get full points, and far out the game lost her place and set her back to metre 4.
+- **`tidy()`** puts everything back before she is moved: cable, strop, hook, ladders, poles, the co-driver. Whatever moves the truck to another place must call it.
+- **The Dutch truck.** Too close, and she is dragged to him instead of pulling him up. `clear` in `KINDS` is the distance each vehicle needs; the Wildcat (`light`) needs ladders under her wheels as well. He is worked out wherever she is near him (`nedOff()`), not only at the rescue.
+- **The bridge.** Ladders laid on it lie on the poles (`deck()` in `world.js`). There is no room to get out on it: `onBridge()` refuses his orders. He crosses the gully only on the bridge (the boxes from `GULLY` in `web()`), and waits at its end while she stands on it. The same goes for the last bit before and behind it: 0.7 m, for the tank 3.2 m (`berth` in `KINDS`).
+- **The way back to her.** He gets in while she creeps along (up to 1.2 m/s) and keeps 4 m away when she lies on her side. 
+- **Which tree he takes.** `bestTree()` looks along the trail, not along her nose, which may point anywhere once she has slid: about 17 m away, close to the trail, no other tree beside it or in the way. Before, he often went up the bank, and she tipped over on the
+  last climb every time. A tree whose bank would lean her more than 22 degrees on the last metres (`leans()`) he only takes when there is no other. Do not let smaller slopes count: on the last climb that sent her to worse trees, and she went over again.
+  If you hook on to such a tree yourself, he shouts at 26 degrees; stop there, and she stays on her wheels.
+- **The sides of the bog.** Its muddy floor is 1.3 m wider on each side than the trail (`out` in `world.js`), because she used to climb the bank with one side and go over, and the deep soup takes a third of the tyres' grip (`soup`; not from the Wildcat, she is there for
+  fun). Without that there was a way through along the right edge, and with a quarter the 90 still slipped through 0.8 m left of the middle. While he rocks her the grip is all there.
+- **Steam Deck.** Its right trigger arrives as a mouse button. A pointer that jumps to a new place and presses within 150 ms is a finger; one that lies still or came in small steps is the trigger (`deck.js`). While a finger lies there its trembling does not count. On the picture it only looks around, and never gives gas. When one trigger is held already, the browser reports the other one, or a finger, only as a `pointermove`.
+- **Keys that are still held** when a menu or the result sheet opens do nothing until they are pressed again.
+
+### 3.3j Light, a day and a night, paint (`day-night`)
+
+- **Sun against shade.** The owner: "some areas during the day look very flat". The sun was hardly stronger than the light from the sky, so nothing had a bright and a dark side. Now it is about three times as strong (`DAY` in `main.js`; `ev` is the exposure, or everything would only be brighter), and the light from the sky comes more from the side of the sun (`LEAN`). It must not lean in windows and paint, or the glass turns white: `getHemisphereLightRadiance` in `ground.js`.
+- **The free roam has a day** (`hours.js`): `hourAt(h)` gives the same record as `dayAt(s)` on the trail. Once round takes four minutes, the hours after sunrise and before sunset go by slowly (`PACE`). A slider under the clock and one in the pause menu set the hour; Hold stops it. Both are kept in the browser (`ct-hour`, `ct-flow`). The night is ten times as bright as a real one, so that one can drive.
+- **Rain in the free roam** (`storm()`): a button beside the slider. Clouds draw up in 6 s, the clay is soaked after a quarter of a minute and stays wet for a minute and a half, so the climbs get harder. It is not kept: every start is dry.
+- **Paint.** `SAND` was set by measuring the finished picture against the photographs of 1993: hue 34 to 35, saturation 0.37 to 0.42 in the shade. `GLOSS` puts sky, forest and red ground into the lacquer. Chassis and bumpers are black, and stay black until mud covers them; mud starts at the bottom and climbs.
+- **Smoke.** The engine bench counts soot in percent, the game in parts of one: every truck smoked at full strength. Now: none while cruising, half when she pulls away, all of it when she is lugged at low revs.
+- **It is dark in the cab at night** (`DIM` in `defender.js`). By day the cab keeps its own light, because an eye gets used to it.
+
+### 3.3k The windscreen (`pane.js`)
+
+- **Two small pictures of the glass, seen square on**, hold what lies on it: water (how high, how misty) and mud (how much, how fresh). A drop is stamped into them once, when it lands, and lies there for nothing. Only what moves is redrawn: drops that run, blades, jets. Cost: 0.1 ms a picture on a GeForce 2080 Super, 0.1 ms of JavaScript.
+- **A drop is a lens.** It shows the forest upside down, taken from a small copy of the last picture (`look()`), and towards its lower edge the sky. `seen()` never looks beside the glass or behind the mirror in the cab, or the drops would show the roof.
+- **What gets on it:** rain; dew at dawn; splats as the truck gets dirty (`t.mud`); water from puddles at speed; a sheet of brown water when the wave comes over the bonnet (`t.wash`); dust, the painted film the trucks always had.
+- **The wipers** start by themselves when the driver can no longer see, and stop at rest. Dry mud he washes off first. `V` washes at any time. They are part of the bodywork and turn in the vertex shader (`swing()`), so they give way with it when it is dented. Their measures are in `WIPERS`; the angles are ASSUMED so that the blades stay on the glass, and the check makes sure they do.
+- **Only the truck one drives has this.** The others keep a painted film. The tank has no windscreen. It does not rain into the cab any more (`cab` in `fx.update`).
+- **Sound:** `voices/wiper.js`, made by ear memory, not measured. The idea of water on the glass came from RallyBench; the method and the code are our own.
+
+### 3.3l More detail on the trucks
+
+The owner: "look back at the reference images of the vehicles ... some more detail would be good on these trucks". Three builders worked through the photographs of 1993, a critic compared each result with them again. Roughly 18,000 triangles and two draw calls more for each truck; what nobody sees from afar is in `near` and left out past forty metres.
+
+- **Defenders** (`body.js`): snorkel with its ribbed hose, hinges, locks and rubbers of the doors, wire guards on the rear lamps, bolts, clamps and struts at the front, mud flaps with a rim and a steel strip, stickers on the glass that go with it when a pane falls out (`peel()`), number plate in a frame.
+- **Discovery** (`disco.js`): the painted band with DISCOVERY above the windscreen, a low wide snorkel cap, names and flags in the size of the photographs, tailgate with its hinges, step and spare wheel as there, black bumpers underneath as well.
+- **The roof load** (`rackAndLoad()` in `body.js`): a tarpaulin that drapes over what lies under it, a net, straps, rolled tents, sleeping mats, cases, jack, spades, axe, a roll of tape, the winch with its synthetic rope, the hook and its ribbon. It is one mesh for each material, and what can fall off still does.
+- **The co-driver's door** (`hinge()` in `crew.js`) no longer takes the windscreen post, the hoop and the lamp along.
+- **Mud** reaches the rear wall of the 90, the rear pillars of the Discovery and the gutter of the Defenders. The box in which no mud gets in (`cab` in `materials()`) used to reach their outer skin, so that stayed clean with a hard edge.
+- **Pictures** (plates, badges, flags) are drawn four steps of the depth buffer nearer, or they flicker from forty metres on.
+- What is ASSUMED, because no photograph shows it, says so in the code.
+
+### 3.4 Sound (`mud-and-water-sound`)
+
+Outside, the levels are within 3 dB of today's sounds. In the cab, mud is 6 to 10 dB quieter, so compare from outside first. Which ones are
+better is a question for ears: switch to the branch, drive the bog and the river, and choose. `tools/sound/CONTRACT.md` explains how a sound file is built and measured. Measuring needs `py -m pip install numpy scipy
+pillow`; type `py` where it says `python3`.
+
+### 3.5 Seen but not fixed
+
+- A window of 844 x 390 (a phone): texts lie over each other. 1024 x 640 and larger are fine.
+- Backing past the very start of the trail, she bumps against a step that cannot be seen.
+- From outside, the driver's seat looks empty.
+- Contact shadows are missing: the sun throws shadows of the trucks on themselves, but nothing gets darker under the rack or between the boxes when it is cloudy. That is work for `better-graphics`.
+- Reversing off the bare logs of the bridge can tip her into the gully. Then only `R` helps.
+- The first start in Safari can take much longer than in Chrome. Firefox was never tried.
+
+### 3.6 Other years
+
+Written down on 24 December 2026 at the owner's wish. **1991 has their go-ahead since that evening** and is being built on the Windows PC, branch `savannah`: leave it there. **The others are plans only; do not start before they say so.** Years, vehicles, starts and finishes were checked that day (Wikipedia's table of events, the Camel Trophy Club's pages on 1991 and 1994). Ground, plants, places and routes in between are from memory: check them against photographs and maps before building.
+
+**Next: 1991, Tanzania to Burundi, with Discoverys.** The real one ran from Dar es Salaam to Bujumbura on Lake Tanganyika, 1,600 to 1,800 km (the sources differ), with 17 teams in the first five-door Discovery 200 Tdi and One Tens in support. The rains came late, the tracks through the black cotton soil turned into swamps, and the winches hardly stopped. What the owner wants in the game:
+
+- Dry plains: long views, golden grass, acacias, a trail of dust instead of mud.
+- Black cotton soil: hard when dry, like glue after a few minutes of rain. The rain button of the free roam (3.3j) is there for it.
+- Dry riverbeds: steep banks, soft sand at the bottom.
+- Rocky climbs: granite outcrops, an escarpment of the Rift Valley.
+- The finish: down towards Lake Tanganyika, getting greener on the way.
+
+New work: ground, plants, sky, dust, animal sounds, the route. The open view has to stay smooth on a Steam Deck; the forest hides most of the world, a plain does not.
+
+Order: (1) the version with day, night and the wet windscreen online; (2) `better-graphics` from the Mac merged, because it changes the same ground and plant code (it was not on GitHub yet when 1991 began, so the savannah lives in files of its own and touches `ground.js` and `jungle.js` as little as it can); (3) a small savannah test area; (4) photographs and the real route; (5) the trail.
+
+**Later, and the owner wants all of them:**
+
+| Year | Where | Teams drove | Wanted |
+|---|---|---|---|
+| 1994 | Argentina, Paraguay, Chile: from the Iguazú Falls through the Chaco and over the Andes to the Pacific near Antofagasta | Discovery 200 Tdi | Chaco scrub, Andes, Atacama desert; thin air, scree, snow, soft sand |
+| 1986 | Australia, from Cooktown to Darwin | Ninety | Red outback, with the 90 |
+| 1990 | Siberia, around Lake Baikal | Discovery 200 Tdi with three doors (a body the game does not have yet) | Taiga, bogs, rivers |
+| 1997 | Mongolia | Discovery 300 Tdi | Steppe and Gobi |
+| 1998 | Tierra del Fuego | Freelander (a new vehicle) | Patagonia |
+
+### 3.7 The savannah of 1991 (`savannah`, `#plain`)
+
+The first piece of 1991: a test area of 480 by 152 m, reached with a button on the menu or with `#plain` in the address. A dust road runs through it to a dry river; right of the road lies a flat of black cotton soil, behind the river a granite hill, along the southern edge the special task. What is known about the real event, with all sources, colours and the best scenes for the trail, is in `docs/1991.md`: **read that before building the trail.**
+
+It lives in files of its own and leaves the trail and the yard alone. `world.js` knows `PLAIN` (this map) and `ROAM` (this one or the yard). The other two maps drive exactly as before, to the last bit, with all five vehicles; that was checked against the live version and has to stay so.
+
+| File | What it is |
+|---|---|
+| `savannah.js` | The plan and the grid: ways, river (`korongo`), black flat, granite domes, termite hills, burnt grass, heap and bank of the special task, where every tree and rock stands, what the co-driver says. Takes the place of `yard.js` |
+| `soil.js` | How the ground drives. `Savannah.ground()` says with `earth` what a tyre stands on, and `vehicle.js` then takes its numbers from here. `law(t, top)` sets them: `t` is the rain still in the black soil, `top` in all the others, which are dry again after a minute of sun. `soak()` runs once a picture |
+| `plain.js` | The ground as one sees it, near and out to the wall of the rift 4 km away. Takes the place of `ground.js`; colours are measured on photographs (linear, what a surface must throw back under this sun) |
+| `clouds.js` | The sky: scattering, clouds worked out once and lit afresh by every hour, their shadows on the plain, dusk, and the colour of the haze, so that plain and sky meet without an edge |
+| `bush.js`, `grass.js`, `acacia.js`, `rocks.js` | What grows and lies about. Grass is real triangles to 140 m and then only the colour of the ground; trees become pictures of themselves past 95 m. Takes the place of `jungle.js` |
+| `dust.js` | The trail behind every wheel, dust on the paint (`truck.dust`), what flies in lumps |
+| `convoy.js` | The two trucks at the start pull out after 22 seconds and drive a round of 389 m, with full physics (0.2 ms each on the PC). A plain autopilot: follows the way, slows for bends, takes a run at the sand, keeps 34 m, drives round whoever stands there, stops in the rain. They let the tyres down before they set off: on hard ones they stuck in the river twice a round |
+| `herd.js` | Zebras, wildebeest, giraffes, impala, elephants far off, vultures: grown by code, moved in the shader, pictures of themselves from 90 m. They look up at 80 m, run at 30 to 50, sometimes cross the road before a slow truck, and are never touched |
+| `chart91.js` | The map |
+| `voices/plains.js`, `beasts.js`, `passing.js`, `air.js` | Doves, cicadas, francolins, crickets, hyenas, hardly ever a lion, wind in grass and thorn galls. The herds close by. Other trucks that drive past. The valve and the compressor |
+
+How it plays:
+
+- **Black cotton soil** is a road when dry. Rain: greasy after 40 seconds, sliding after two minutes, stuck after four, 36 cm deep at most. The sun dries it at half that speed, ruts stay. After rain the plain turns green within a few minutes (`world.lush`): in truth that takes a week.
+- **Sand** swallows a standing start on hard tyres within a few metres; with a run-up of 34 km/h she crosses, at 20 she does not. [U] at a stop lets the tyres down to 0.9 bar (`truck.let`, nine seconds) and pumps them up again (28 seconds); soft, she drives through the whole river bed. How she gets out again depends on how long the wheels spun: after some six seconds soft tyres are enough, after ten a shovel as well, and with the sand ladders always.
+- **Trees** stop everything, the tank too, and the cable goes to them: low round the bole, below the first fork (`grip`). Boulders are for running into only. Three candelabra trees on top of the hill are there for the cable.
+- **The trucks of 1991** (`YEAR` in `world.js`): black bull bar and rack, sand ladders outside, names on the wing, that year's stickers and plates, no mud flaps. Built beside slides of the event; what still differs is in `docs/1991.md`. Trail and yard keep those of 1993.
+- **The Dutch** lie on their side on the old track, as they did in 1991 (`ROUTE.rescue`, `ROUTE.aside`); the rescue is that of the trail. Reached from the river they lie the wrong way round, and the co-driver sends her round to the other side.
+- **The special task**: palm trunks and an earth bank. Jumps longer than two metres are measured.
+- Everybody drives a Discovery to begin with; the choice is remembered apart from that of the trail (`ct-truck-91`).
+
+Speed on the PC at 1280 x 800, the same day: savannah 4.6 to 5.6 ms a picture, forest 6.6. The trucks cost more than the land.
+
+Traps: a `sampler2DShadow` read with `textureLod` in a vertex shader kills Chrome's graphics process on Direct3D. The haze is written down twice, in `ground.js` (`K.fog_fragment`) and in `grass.js` (`HAZE`). `grass.js` has a `uTruck` of its own; the ground calls its one `uUnder`. A block of rock on a slope has to sit as low as the ground on its lower side.
+
+Checked by two reviewers on 24 December: 21 points, all of them dealt with; `plain.mjs rules` looks after the worst.
+
+Not there yet: a tank that knows these soils (she drives over all of them) and pushes acacias down (`timber.js` cannot move them), people, the trail itself (a proposal for it is in `docs/1991.md`).
+
+## 4. What the owner wants
+
+- As real as possible: the event, the truck, the mud. Fun counts as much. The last climb should stay hard.
+- No popping plants, no flickering or wandering shadows, smooth on most computers.
+- Every key visible on the screen, but quiet. The notebook look should not shout.
+- They play between steps and write down what they notice. Show pictures early, answer short and in plain words.
+- They decide what goes public: ask before pushing to GitHub or changing the game page. They upload files themselves.
+
+## 5. House rules
+
+- Plain JavaScript modules, no build step, no packages. Three.js 0.188 is in `vendor/`.
+- Little code, compact, few files. Comments say in plain English why a number has its value. Texts in the game are short. The truck is "she".
+- Assets: only what is here, all CC0 or public data, plus the owner's engine recording. Ask before downloading anything else.
+- Photographs, manuals and other people's 3D models are for measuring only. They never go into the game or the repository.
+- An AI cannot hear the game. Measure sounds, say that it was only measured, and let the owner listen.
+- Look at your own pictures before you call something good.
+
+## 6. Checks
+
+Start `serve.py` first. The scripts in `tools/browser/` open a hidden Chrome and put pictures into `tools/browser/out/`, which Git ignores.
+Each stops after 110 s (300 s on Windows) unless `LIMIT` says otherwise. Run one or two at a time: on the Mac, seven at once brought everything to a stop.
+
+| Command (`B` = `tools/browser`) | What it looks at | Good is |
+|---|---|---|
+| `node --expose-internals tools/lint.cjs` | Names that are defined nowhere, and a comment in the middle of a line that switches off the code behind it. That happened three times, once in a version that was almost out | "all good" |
+| `node tools/test_physics.mjs` | The truck in every section, trees, the tank's steering, without a browser | 22 times ok |
+| `node tools/test_yard.mjs [kind]` | The same along every way of the free roam: climbs, both bridges, circuit, whoops, jump, bog | 30 times ok; a truck that goes over in the whoops at 40 km/h now and then is not a fault |
+| `node tools/test_sound.mjs` | Random driving through the sound thread, and the tank's belts | 5 times ok |
+| `node B/cost.mjs 8093 pc "1,200" "2,370" "5,890" "7,1120"` | Time for a frame, graphics card included | No slower than before your change |
+| `node B/costs.mjs 8093 "1,200,0"` | What each part of a frame costs | |
+| `node B/still.mjs 8093 x "1,200" "4,700"` | Light on the ground stands still while driving | Under 2 % differ clearly, under 0.5 % strongly |
+| `node B/flick.mjs 8093 x "parked:1,200" "creep:1,200" "glide:4,700"` | Popping and sparkling | pop 0, 0, 56 and spark 1.3, 2.0, 11.4, or less |
+| `node B/dash.mjs 8093 dash "1470,745" "1024,640" "1280,800"` | Nothing on the screen lies over something else | 4 times ok for each size |
+| `node B/panels.mjs 8093 1024 640 panels` | Menus in a small window | `wide false` everywhere. The pause list may scroll |
+| `LIMIT=200 node B/learn.mjs 8093 0 7`, then `7 14` | A beginner takes the practice drive with real keys | 14 times ok, each with the name of the lesson |
+| `node B/teachbreak.mjs 8093` | Leaving, skipping and pausing it at bad moments | "all good" |
+| `node B/crawlkeys.mjs 8093` | Crawl throttle and pause menu | 11 times ok |
+| `node B/winch.mjs 8093` | Every way to start the winch, keep it running and stop it | 17 times ok |
+| `node B/score.mjs 8093` | The climb counts even if the Dutch are left lying | ok |
+| `node B/pad.mjs 8093` | A simulated gamepad: the sticks | Values in between, not only 0 and 1 |
+| `node B/padplay.mjs 8093 menu`, then `wheel`, `crew`, `foot`, `lesson` | The whole game with nothing but that gamepad | 17, 11, 12, 8, 9 times ok |
+| `node B/deckplay.mjs 8093 menu`, then `wheel stick`, `crew foot`, `lesson` | The same as a Steam Deck that sends keys | 13, 27, 17, 6 times ok |
+| `node B/vehicles.mjs 8093` | Each vehicle drives, winches, lays ladders | 8 times ok for each |
+| `node B/walk.mjs 8093`, `outside.mjs` | Walking and working outside while he works | 9 and 18 times ok |
+| `node B/side.mjs 8093 level`, then `slope`, `bog`, `orders`, `roll`, `drive` | The co-driver out on her side | "all good" |
+| `node B/damage.mjs 8093` | Dents and lost parts: none from driving, some from a tree, many from a roll, all repaired at the next start. With the tank also: her armour stays straight and closed | 15 times ok, 19 with the tank |
+| `KIND=scimitar node B/timber.mjs 8093`, then `KIND=110` | Trees that go over: thin ones before the tank, none before a truck, ferns before both; all stand again at the next start | 8 and 4 times ok |
+| `node B/dutch.mjs 8093` | The Dutch truck whichever way it lies: hook on the high side, one pull, hook off in time; dragged back when it lies the wrong way round | 18 times ok, 21 with the tank |
+| `node B/again.mjs 8093` | Bog, bridge and river: failed, she is set down in front of it; the offer to be taken across; 10 points | 25 times ok |
+| `node B/garage.mjs 8093` | The way to the hidden vehicles | 9 times ok |
+| `node B/hang.mjs 8093` | The bare logs of the bridge | First picture: she lies on the logs, not through them. Then the script reverses: sometimes the winch saves her, sometimes she tips into the gully (3.5) |
+| `LIMIT=460 node B/day.mjs 8093` | A robot drives the whole day | Reaches camp, points in every row. The robot is rough: condition 0 is normal |
+| `node B/climbs.mjs 8093` | The last climb, seven times | Up nearly every time, rolled back 0 m. About 95 points in 7 minutes if she stays upright, 25 if she tips over twice |
+| `PORT=8093 node B/play.mjs bog river` | Single sections; the names are in the file | |
+| `PORT=8093 node B/g3.mjs name "ruts=at(1,200)"` | A picture from anywhere: section, metre | |
+| `node B/yard.mjs 8093` | The free roam from the menu and back, with keys: climbs, bridges, ford, bog, ladders, winch, rescue, jump, whoops, on foot over the bare logs | "all good" |
+| `node B/hours.mjs 8093` | The day and the night of the free roam: clock, sliders, Hold, lamps in the dark, nothing of it on the trail | "all good" |
+| `node B/pane.mjs 8093` | The windscreen: rain, dew, mud, wave, wipers, washing, no rain in the cab, blades that stay on the glass, the rain button | "all good" |
+| `node B/plain.mjs 8093`, or one part of it: `pages`, `ground`, `rules`, `dutch`, `convoy` | The savannah: its first page and map, the sky at four hours, black soil dry and wet, sand with hard and soft tyres, river, granite, special task, dust, the rescue, the convoy's round | "all good" |
+| `node tools/test_plains.mjs` | Animals and wind of the savannah: no bad numbers, silence when it should be silent, no louder than the forest | 6 times ok |
+| `node B/laps.mjs 8093` | Laps: the clock to a hundredth, sectors, best lap, ghost, cut corners, the map | "all good" |
+| `node B/trackside.mjs 8093` | Posts, boards, signs, stumps: nothing in a way, falls and stands again, everybody fits under the banner | "all good" |
+| `node B/finish.mjs 8093` | Turning the camera while paused, slow motion over the line at up to 70 km/h | "all good" |
+| `node B/one.mjs "Sabah 93.html" one.jpg` | The one-file version, opened like a double-click | All ok |
+
+`KIND=90` (`110`, `disco`, `wildcat`, `scimitar`) before a command picks the vehicle, and `SECRET=1` opens the hidden ones. Run what concerns driving with all of them.
+
+The game has a door for tests, `window.G`: `G.begin(2)` starts a section (0 road to 8 camp), `G.truck.place(s, d)` puts her on metre `s`, `d` to the
+side, `G.run(5)` lets five seconds pass, `G.tap('KeyQ')` and `G.key.add('KeyW')` press keys, `G.S` is the state.
+
+## 7. Learned the hard way
+
+- The sun must not move while it throws shadows. It once followed the distance driven, and every metre dragged all shadows along. Now only
+  colours and haze change with the distance (`S.far`).
+- `python -m http.server` drops connections, because the game asks for more than 80 files at once. Use `tools/serve.py`.
+- Sound starts only after a real click. Scripts must send mouse events (`click()` in `tape.mjs`), not call `click()` in the page.
+- In the one-file version the sound thread must come from a `data:` address. Chrome refuses a `blob:` one there. `pack.py` does this.
+- The trail is one grid: 0.2 m along, 0.16 m across, 161 points wide. The tyres feel it, dig into it, and it is also what you see. Change one and
+  you change both.
+- Physics runs about 240 steps a second, whole ones for every picture: a remainder left for the next picture is seen as judder on monitors
+  faster than 60 Hz. The scripts step 1/60 s, so numbers from two versions can be compared exactly.
+- What is drawn once and kept (the pictures of the plants, the reflections) is lost when the graphics driver starts anew, after an update or
+  sleep. `webglcontextrestored` in `main.js` draws it again. Whatever else is worked out once has to be added there.
+- She used to roll 40 m back down the last climb when the cable came off. The clay was not to blame, on her brakes she stands anywhere on
+  it: the driver let go of the brake as soon as she moved. `idle` in `drive()` (`main.js`) now keeps the foot there.
+- Keys pressed while the screen is black count afterwards. Before that fix, holding `W` too early did nothing.
+- A `//` comment in the middle of a line swallows the code behind it, and nothing complains: that is how the axle twisters of the free roam went flat, the rescue on the trail stopped and the drops on the windscreen showed nonsense, each time in the very last edit, after the pictures had been looked at. Comments go to the end of a line; `tools/lint.cjs` finds the others. Run it, and look once more, after the last edit.
+- A shadow map counts its texels from somewhere. While the sun moves that place has to be near the truck (`nail` in `shade()`), or every edge trembles.
+- The ground gets wetter through the day (`wet` in the table at the top of `main.js`: 0.32 at the start, 0.9 at the Dutch truck, 1 on the last climb). A check at the default passed while the rescue had become impossible in the game.
+- Test drivers steer by the clock of the PC. With five browsers at once the game runs slower than that clock, and they leave the road. Run a failed lesson again on its own before you look for a mistake.
+- Things that come out of one random row (trees, plants) all move when the row gets one more number. Give what is new a row of its own.
+- `git archive` leaves out what is not committed. Commit before building the upload.
+
+## 8. Release
+
+```
+git archive --format=zip -o ../sabah93-itch.zip HEAD index.html src vendor assets
+py tools/pack.py "Sabah 93.html"
+```
+
+The first file is for playing in the browser on itch.io ("This file will be played in the browser" ticked, 1280 x 720, fullscreen button on).
+The second is the download: put it into a ZIP, and run `one.mjs` on it first.
+
+On the Windows PC, itch.io's own tool is signed in: `butler push <folder> andjel-games/sabah-93:html5 --userversion 2026.12.23.8`, with a folder that holds only those four things. Ask the owner before every upload, and look at the live page afterwards.
+
+The game shows the names of real people on the door, and the badges of Camel Trophy, Land Rover and Defender, which are trademarks of others. The README
+says that this is a fan project. No licence has been chosen for the code or the engine recording.

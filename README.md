@@ -1,0 +1,160 @@
+# Sabah '93
+
+A driving game that runs in the browser: one day of the 1993 Camel Trophy in Borneo, in a Land Rover
+of your choice: Defender 110, Defender 90 or Discovery. You get a winch, four sand ladders and a co-driver. The track is deep clay, and it keeps
+every mark you leave in it.
+
+![A muddy yellow Discovery in knee-deep red ruts, with rainforest on both sides](docs/ruts.jpg)
+
+**Status: playable, three trucks, one route and an old log yard to roam in, still being worked on.**
+Play it in the browser: <https://andjel-games.itch.io/sabah-93>
+
+## Play it
+
+You need Python 3 and a recent browser. There is nothing to install or build.
+
+```bash
+git clone https://github.com/andrewandjelic/camel-trophy.git
+cd camel-trophy
+python3 tools/serve.py
+```
+
+Then open <http://localhost:8093>. On Windows, type `py` instead of `python3`, here and below. So far it has been
+tested on an Apple M2 and on a Windows 10 PC, mostly in Chrome.
+
+To get the whole game as one file that opens with a double-click, without a server or the internet:
+
+```bash
+python3 tools/pack.py "Sabah 93.html"
+```
+
+## The day
+
+The route is 1.3 km long and climbs through rainforest to the foot of the Maliau escarpment. Every
+section can be practised on its own from the menu.
+
+| | |
+|---|---|
+| **1. The ruts** | The trucks ahead have cut the clay knee deep. Keep a wheel up on the ridges, or the axles hang up on the middle. |
+| **2. The bog** | Forty metres that get deeper and thinner all the way. Speed takes you further in, not through. Then the cable goes to a tree. |
+| **3. The log bridge** | Four round trunks over a five-metre gully, with gaps a wheel drops straight through. Carry poles and lash them across first. |
+| **4. The side slope** | Six gates across a bank that wants to roll you. Your co-driver can hang out on the high side. |
+| **5. The river** | Walk it first if you want to know the depth. The current pushes you downstream, and if you charge in, the wave goes over the bonnet and into the engine. |
+| **Team spirit** | The Dutch crew is on its side across the track. Pull them back on to their wheels. |
+| **6. The escarpment** | Twenty-three degrees of wet clay with two steps in it. |
+
+The last climb is meant to be hard. Take a run at it, then winch. When the wheels only dig, have the
+sand ladders laid (`B`), pull yourself on to them (`T`), then move the cable to the next tree.
+
+The truck keeps every dent and scratch of the day, exactly where she was hit. Roll her or meet a tree,
+and the load, the lamps and the mirrors come off as well.
+
+<p>
+  <img src="docs/bog.jpg" width="49%" alt="The co-driver carrying a sand ladder past a Defender 110 that is stuck in the bog">
+  <img src="docs/river.jpg" width="49%" alt="The Discovery wading a brown river in the rain, water up to its bonnet">
+  <img src="docs/climb.jpg" width="49%" alt="The Defender 110 pulling itself up the escarpment on the winch cable, the co-driver walking back to his door">
+  <img src="docs/logs.jpg" width="49%" alt="A muddy Defender 90 with one wheel up on a half-buried log, on one of the hill climbs of the free roam">
+  <img src="docs/wreck.jpg" width="49%" alt="A dented Defender 110 after a roll, its load scattered on the ground behind it">
+</p>
+
+## Controls
+
+New to it? **Learn to drive**, on the start screen, teaches the most important keys in the mud in about three minutes.
+The keys also stay on screen while you drive; `Tab` hides them.
+
+| Key | |
+|---|---|
+| `W` `S` `A` `D` | Drive, brake and steer. Hold `S` at a stop for reverse |
+| `+` `-` | Crawl: a throttle that stays where you set it |
+| `Shift` with `W` | Half throttle |
+| `Space` | Handbrake |
+| `L` / `K` | Low range / centre diff lock |
+| `,` `.` / `X` | Gear down, gear up / manual or automatic |
+| `Q` | Co-driver rigs or brings in the winch cable |
+| `T` / `G` | Winch in / pay out. Hold for a second or tap twice, and it keeps running until the next tap |
+| `B` | Co-driver lays or collects the sand ladders |
+| `J` | Co-driver climbs out and hangs on her high side. Stuck in the mud, stay on the throttle and he rocks her |
+| `E` | Get out or in, and use what is in front of you |
+| Hold `R` | The support crew puts you back on the track, for points. Whoever fails the bog, the bridge or the river tries it again from the front |
+| `C`, mouse | Camera, look around |
+| `H` / `M` / `P` | Lights / sound / pause |
+| `Tab` | Show or hide the keys on screen |
+
+**Gamepad.** Press any button on it, and the game shows its controls instead of the keys. The triggers drive and
+brake, the left stick steers, and everything except changing gear by hand can be done with it, menus and lessons included.
+
+**Steam Deck.** It plays in the Deck's browser. To make its sticks and triggers a gamepad: in Desktop Mode hold the ≡
+button for about two seconds; in Gaming Mode press STEAM and choose the template "Gamepad with Mouse Trackpad" under
+Controller settings. Without that, R2 and L2 still drive and brake, the left stick steers, and the rest are buttons to
+touch on the screen.
+
+## What is real
+
+- **The ground.** Its shape is real elevation data from the foot of the Maliau escarpment. The track
+  on it is made up, and so are its ruts, its bridge and its river.
+- **The event.** Team USA, Tim Hensley and Michael Hussey, won in Sabah in 1993, the only American win
+  ([Camel Trophy Club](https://www.cameltrophyclub.com/history/sabah-malaysia-1993),
+  [Wikipedia](https://en.wikipedia.org/wiki/Camel_Trophy)). The teams drove Discoverys that year and the
+  Defender 110s carried the support crews. You can choose
+  either of them, or a Defender 90, which ran in 1985 and 1986.
+- **The truck.** Drawn from published dimensions and from measurements taken off photographs. The springs,
+  dampers and axle travel come from [oleo-suspension](https://github.com/andrewandjelic/oleo-suspension),
+  the engine and its fuel pump from
+  [digital-boost-compensator](https://github.com/andrewandjelic/digital-boost-compensator).
+- **The sound.** Rain, mud, water, gears, metal and animals are worked out as they happen, from how such
+  sounds are made. The engine is a recording of my own truck, cut into short pieces that follow the
+  engine speed.
+
+## What it is not
+
+- **Not a training tool.** How tyres sink, dig and grip in clay is an estimate, set so that the truck
+  behaves believably.
+- **Not finished.** Three trucks, one route and one yard. The rest of the convoy only stands and watches. The gamepad
+  and Steam Deck controls have only been tested with simulated ones.
+- **Not official.** Land Rover, Defender and Discovery are trademarks of JLR, and the Camel Trophy name and
+  badge belong to their owners. This is a fan project and has no connection with either.
+
+## How it is built
+
+Like my other projects, this is built by directing AI coding agents. It is plain JavaScript and
+[Three.js](https://threejs.org), with no build step.
+
+| File | What it does |
+|---|---|
+| `src/world.js` | The land and the track: a fine grid that the tyres feel, dig into and that you see |
+| `src/yard.js`, `logs.js` | The free roam: the plan of the log yard, its hill climbs, bridges and half-buried logs |
+| `src/race.js`, `map.js`, `trackside.js` | The circuit round it: laps, ghost, map, posts and signs |
+| `src/vehicle.js` | The truck as a moving thing: body, axles, tyres, gears, winch, 240 steps a second |
+| `src/main.js` | The day: sections, scoring, cameras, keys |
+| `src/crew.js` | The co-driver: the figure, the way it walks and the work it does |
+| `src/hands.js`, `pad.js`, `deck.js` | Steering: the driver's hands on the wheel, gamepads, the Steam Deck |
+| `src/body.js`, `disco.js`, `under.js`, `kit.js`, `defender.js` | The bodywork of the Defenders and the Discovery, the underside, running gear and mud |
+| `src/dents.js`, `loose.js` | Damage: dents and scratches, and what falls off |
+| `src/ground.js`, `jungle.js`, `timber.js`, `fx.js` | Mud, water, plants and trees, rain, smoke and spray |
+| `src/voices.js`, `src/voices/` | The sound thread, one file per family of sounds |
+| `assets/engine/` | The engine recording, and a list of where each piece starts |
+| `vendor/sim.js` | The engine model from the pump project |
+| `tools/pack.py` | Packs the game into one HTML file |
+| `tools/make_dem.py` | Cuts the elevation tiles down to the piece the game uses |
+| `tools/make_yard.mjs` | Heaps up the log yard and lets it rain on it for some years |
+| `tools/truck.html` | The truck on its own, for laying it over photographs |
+| `tools/browser/` | Checks that play the game in a hidden Chrome |
+
+Three checks run in Node:
+
+```bash
+node tools/test_physics.mjs   # drives the truck through every section
+node tools/test_yard.mjs      # and along every way of the free roam
+node tools/test_sound.mjs     # throws random driving at the sound thread
+```
+
+Where the work stands, what comes next and how to check it is in [HANDOFF.md](HANDOFF.md).
+
+## Credits
+
+- [Three.js](https://threejs.org), MIT (`vendor/three/LICENSE`)
+- Plants, ground, bark and sky from [Poly Haven](https://polyhaven.com), CC0
+- Elevation from [Terrain Tiles on AWS](https://registry.opendata.aws/terrain-tiles/): GMTED2010 and SRTM
+  terrain data courtesy of the U.S. Geological Survey
+
+No licence has been chosen for the game's own code or the engine recording yet.
