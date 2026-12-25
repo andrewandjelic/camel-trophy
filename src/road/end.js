@@ -11,5 +11,5 @@ export function sheet({ all, condition, spirit }) {
   const sum = got + condition + open.reduce((a) => a + Math.round(got / made.length), 0), at = place(sum), others = CREWS.filter((_, i) => i !== OURS), crews = CREWS.map((_, i) => (i + 1 === at ? [at, CREWS[OURS], true] : [i + 1, others[i < at - 1 ? i : i - 1], false]));
   const prizes = [at === 1 && 'the Camel Trophy', spirit && 'the prize for team spirit', stars >= STARS && 'the prize for the special tasks'].filter(Boolean);
   const verdict = prizes.length ? `You take home ${prizes.length > 1 ? prizes.slice(0, -1).join(', ') + ' and ' + prizes.at(-1) : prizes[0]}.` : at < OURS + 1 ? `Place ${at} of 17: better than this car did in 1991.` : at === OURS + 1 ? 'Place 6 of 17: exactly where this car came in 1991.' : `Place ${at} of 17. In 1991 this car came sixth. But you have seen the lake.`;
-  return { rows, sum, stars, place: at, crews, prizes, verdict, note: open.length ? `${open.map((q) => q.n).join(' and ')} are still to be built and count like your average.` : '' };
+  return { rows, sum, stars, place: at, crews, prizes, verdict, note: open.length ? `${open.map((q) => q.n).join(' and ')} ${open.length > 1 ? 'are still to be built and count' : 'is still to be built and counts'} like your average.` : '' };
 }

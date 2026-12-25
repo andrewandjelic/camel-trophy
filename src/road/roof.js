@@ -1,2 +1,9 @@
-/* 10, Eyes on the roof: elephant grass at night, the co-driver on the rack with a lamp, and one steers for the light. Not built yet (package J): until then a road through the tall grass by day. The grass is there: zone() in plan.js, grass.js. */
-export default { id: 'roof', name: 'Eyes on the roof', todo: true, legs: [['west', 430, 588]] };
+/* 10, the tall grass. One day this is "Eyes on the roof": at night, your co-driver on the rack with a lamp, and one steers for the light (package J). Until then the same road by day, with nothing to go by but your co-driver's calls: from the wheel one does not see over the grass. The grass itself: zone() in plan.js, grass.js. */
+const OFF = 4.2, CALLS = [[434, 'Left, an easy one.'], [461, 'And left again.'], [504, 'Right, and tighter.'], [535, 'Right again.'], [570, 'Straight on now, and out of the grass.']];      // OFF: m from the middle where all her wheels are in the grass. CALLS: at which metre what is said, some 18 m before the bend
+export default {
+  id: 'roof', name: 'The tall grass', par: 24, star: 15, far: 60, wide: 30, again: 418, legs: [['west', 430, 588]],
+  brief: 'The grass stands higher than her roof, and the road winds through it. Your co-driver calls the bends: listen, and stay on the road, for every time you leave it costs ten points.',
+  hint: 'Back up a little, and look for the wheel marks.',
+  reset() { this.next = 0; this.out = false; },
+  step(dt, u, v, { S, say }) { if (S.task?.stage !== this) return; const e = Math.abs(v); if (!this.out && e > OFF) { this.out = true; S.task.pen += 10; say('Off the road. Ten points.', 2.5); } else if (e < 2.4) this.out = false; while (this.next < CALLS.length && u > CALLS[this.next][0]) { const [at, text] = CALLS[this.next++]; if (u < at + 10) say(text, 2.6); } },
+};
