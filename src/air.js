@@ -48,7 +48,7 @@ export class Air {
   }
   /** It stays at what it is. */
   stop() { this.quiet(); this.job0 = null; this.say(`Your co-driver comes back in. The tyres are at ${bar(this.truck.let)} now.`, 4); }
-  done(w) { this.quiet(); this.job0 = null; if (w !== 'dig') this.truck.let = this.to; this.said.sink = this.said.stuck = 0; this.still = 0; this.say(w === 'in' ? `Tyres hard again, ${bar(0)}.` : this.sand() > 1 ? 'Now gently on, and keep her rolling.' : w === 'dig' ? 'The wheels are free.' : `Tyres at ${bar(1)}. Now she floats over sand. Do not hurry on firm ground, and pump them up again after it.`, 5); }
+  done(w) { this.quiet(); this.job0 = null; if (w !== 'dig') this.truck.let = this.to; this.said.sink = this.said.stuck = 0; this.still = 0; this.say(w === 'in' ? `Tyres hard again, ${bar(0)}.` : this.sand() > 1 ? 'Now gently on, and keep her rolling.' : w === 'dig' ? 'The wheels are free.' : `Tyres at ${bar(1)}. Now she floats over sand. Take it easy on firm ground, and pump them up again there.`, 5); }
 
   /** The convoy does the same at the top of the bank: one hears it, and somebody who still drives on hard tyres gets a hint. */
   watch(column) { if (column) column.hiss = (t, s) => { const far = Math.hypot(t.p[0] - this.truck.p[0], t.p[2] - this.truck.p[2]); if (far < 70 && !this.busy) this.noise('air', 0.9, [...t.p], { up: 0, s }); if (far < 120 && !(this.truck.let > 0.5) && !this.truck.track && !this.said.seen) { this.said.seen = 1; this.chat('See that? They let air out of their tyres before the sand.', 5); } }; }
@@ -64,14 +64,14 @@ export class Air {
     this.near = false; if (!n && t.let < 0.5) for (const a of [6, 6 + 1.6 * v, 9 + 3.4 * v]) { const l = Math.hypot(t.v[0], t.v[2]), [x, y] = l > 1 ? [t.v[0] / l, -t.v[2] / l] : [t.R[2], -t.R[8]], p = s + x * a, q = d + y * a; if (Math.abs(q) > 72 || p < 2 || p > w.len - 2) continue; if (loose(w, p, q) && loose(w, p + 3 * x, q + 3 * y)) { this.near = true; if (v > 1.5 && !S.task && !S.said.has('ahead')) { S.said.add('ahead'); this.say(s < 480 ? 'Sixty metres of sand. Let some air out first: stop, and press [U].' : 'Soft sand by the lake. Hard tyres dig in there: [U] lets some air out.', 6, true); } break; } }
     if (n) { this.wade += v * dt; this.far = 0; } else { this.far += v * dt; if (this.far > 60 && !this.near) { this.wade = this.said.sink = this.said.stuck = 0; S.said.delete('ahead'); } }      // far: m on firm ground since, wade: m through sand before that
     // she sinks
-    this.still = n > 1 && v < 0.3 && t.wheelSlip > 0.6 ? this.still + dt : v > 1 || !n ? 0 : this.still; if (n > 1 && !S.job && !this.want) { if (t.let < 0.5 && v < 2 && t.input.throttle > 0.3) say('sink', 'She sinks in on hard tyres. Off the gas, and press [U]: the air goes out, and the wheels get dug free.', 7, true); else if (this.still > 2.2) say('stuck', t.let < 0.5 ? 'Off the gas. [U] lets the air out and digs her free, [B] lays the ladders.' : 'Off the gas. [U] digs the wheels out, [B] lays the ladders.', 6); }
+    this.still = n > 1 && v < 0.3 && t.wheelSlip > 0.6 ? this.still + dt : v > 1 || !n ? 0 : this.still; if (n > 1 && !S.job && !this.want) { if (t.let < 0.5 && v < 2 && t.input.throttle > 0.3) say('sink', 'She sinks in on hard tyres. Off the gas, and press [U]: air out, and she gets dug free.', 7, true); else if (this.still > 2.2) say('stuck', t.let < 0.5 ? 'Off the gas. [U] lets the air out and digs her free, [B] lays the ladders.' : 'Off the gas. [U] digs the wheels out, [B] lays the ladders.', 6); }
     // and firm ground again
     if (n) S.said.delete('firm'); else if (t.let > 0.5 && this.wade > 8 && this.far > 22 && !S.task && !(S.sayT > 0) && !S.said.has('firm')) { S.said.add('firm'); this.say('Firm ground again. Stop, and [U] pumps the tyres up.', 6); }
     this.warm(dt, v, n);
   }
   /** Soft tyres knead themselves hot on firm ground, the faster the more. Your co-driver says so long before it does any harm. */
   warm(dt, v, n) {
-    const { truck: t, say } = this, k = n ? 0 : (t.let || 0) * Math.max(0, (v - HOT) / 6) ** 1.5, was = this.hot; this.hot = clamp(was + dt * (k / 15 - (k ? 0 : lerp(0.012, 0.03, smooth(9, 0, v)))), 0, 1.05); if (was < FROM && this.hot >= FROM) say('Slower on soft tyres: above 35 they get hot. Or stop, and [U] pumps them up.', 6); if (this.hot > 1) { t.hurt(1.1 * dt); if (was <= 1) say('The tyres are smoking, and that wears her down. Slower!', 5); }
+    const { truck: t, say } = this, k = n ? 0 : (t.let || 0) * Math.max(0, (v - HOT) / 6) ** 1.5, was = this.hot; this.hot = clamp(was + dt * (k / 26 - (k ? 0 : lerp(0.012, 0.03, smooth(9, 0, v)))), 0, 1.05); if (was < FROM && this.hot >= FROM) say('Slower on soft tyres: above 35 they get hot. Or stop, and [U] pumps them up.', 6); if (this.hot > 1) { t.hurt(1.1 * dt); if (was <= 1) say('The tyres are smoking, and that wears her down. Slower!', 5); }
     if (this.hot > 0.85 && this.dust && Math.random() < 14 * dt * smooth(4, 12, v)) { const c = t.wheel[Math.floor(Math.random() * 4)].c; this.dust.add(c[0], c[1] - 0.2, c[2], t.v[0] * 0.5, 0.5, t.v[2] * 0.5, 0.35, [0.30, 0.29, 0.28], 0.34, c[1] - 0.4, 1.7, 1.4); }
   }
 
