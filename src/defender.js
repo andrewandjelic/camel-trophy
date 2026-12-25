@@ -137,6 +137,11 @@ export function mudify(m, U, wheel = false, lamp = false) {
   m.customProgramCacheKey = () => 'mud' + wheel + lamp + !!m.map; return m;
 }
 
+/** The skin of a lean double (lean.js): mud, dust and dents as on the truck itself. Its corners hold the root of the colour, and the roughness in place of the opacity. */
+export function leanSkin(U) {
+  const m = mudify(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), U), f = m.onBeforeCompile, key = m.customProgramCacheKey(); m.customProgramCacheKey = () => key + 'lean';
+  m.onBeforeCompile = (s) => { f(s); s.vertexShader = s.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\nvColor.rgb *= vColor.rgb;'); s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = vColor.a;'); }; return m;
+}
 /** All cloth, webbing and rope she carries (CLOTH in body.js), seen from both sides: u says how dirty or bleached it is there, v which of them it is, and within its row how far off the hem lies (0.2 at it, 0.8 from 8 cm on). Canvas is never smooth: long creases that run down from what it hangs on, a little dirt in them, a seam and a hem with their stitches.
  * The dyes are no map, or a dent would draw the cloth nearer than it is, as it does with stickers, and the ghost of the race would go without its tarp: race.js leaves out whatever has a picture, and takes the plain colour of the rest. */
 function crumpled(m) {
@@ -368,10 +373,10 @@ export class Defender {
     for (const q of L) {
       const who = OWNER.get(q.geometry.attributes.position), was = q.geometry.index.array, T = new Map(); for (let j = 0; j < was.length; j += 3) { const n = who[was[j]]; if (n && out.has(n) && was[j] !== was[j + 1]) (T.get(n) || T.set(n, []).get(n)).push(j); } if (!T.size) continue;
       if (!q.userData.all) { q.userData.all = was; q.userData.bits = new Map(); q.geometry = share(q.geometry, was); } const I = q.geometry.index.array, bits = q.userData.bits;
-      for (const [n, J] of T) { let b = bits.get(n); if (!b) { b = new THREE.Mesh(share(q.geometry, J.flatMap((j) => [I[j], I[j + 1], I[j + 2]])), LAMPS.includes(q.name) ? this.m.dead : q.material); b.castShadow = q.castShadow; b.receiveShadow = q.receiveShadow; b.customDepthMaterial = q.customDepthMaterial; bits.set(n, b); } out.get(n).add(b); for (const j of J) I[j] = I[j + 1] = I[j + 2] = 0; }
+      for (const [n, J] of T) { let b = bits.get(n); if (!b) { b = new THREE.Mesh(share(q.geometry, J.flatMap((j) => [I[j], I[j + 1], I[j + 2]])), LAMPS.includes(q.name) ? this.m.dead : q.material); b.castShadow = q.userData.cast ?? q.castShadow; b.receiveShadow = q.receiveShadow; b.customDepthMaterial = q.customDepthMaterial; bits.set(n, b); } out.get(n).add(b); for (const j of J) I[j] = I[j + 1] = I[j + 2] = 0; }
       q.geometry.index.needsUpdate = true;
     }
-    return ids.map((i) => out.get(i + 1));
+    this.lean?.drop(ids); return ids.map((i) => out.get(i + 1));
   }
   /** Where the sand ladders lie flat on her flanks, a flank that crumples pushes them out. */
   press() {
@@ -388,7 +393,7 @@ export class Defender {
   crew(mate, driver) { if (mate) this.co = mate; if (driver) this.pilot = driver; if (this.sat) this.seat(...this.sat); }
   mate(who) { this.crew(who); }
   /** Every part back in its place, its lashings not quite as tight as last time. */
-  whole() { this.shell?.traverse((q) => { if (q.userData.all) { q.geometry.index.array.set(q.userData.all); q.geometry.index.needsUpdate = true; } }); for (const p of this.pieces) { p.gone = false; p.rest = 0; p.worn = 0.22 * Math.random(); } }
+  whole() { this.lean?.whole(); this.shell?.traverse((q) => { if (q.userData.all) { q.geometry.index.array.set(q.userData.all); q.geometry.index.needsUpdate = true; } }); for (const p of this.pieces) { p.gone = false; p.rest = 0; p.worn = 0.22 * Math.random(); } }
   /** How much of her light is left: the two headlamps, the spotlights. */
   lit() { const fine = (y, h, a) => { const [x, Y, z] = spots(this.S)(y, h, a); return this.dents.at(x, Y + this.S.cg, z) < 0.2; }, H = this.S.head, s = this.pieces.filter((p) => LIGHTS.includes(p.what)); return [[1, -1].filter((e) => fine(e * H[0], H[1], H[2])).length / 2, s.length ? s.filter((p) => !p.gone).length / s.length : 1]; }
   setLadders(n) { this.ladders.forEach((l, i) => { l.visible = i < n; }); }
