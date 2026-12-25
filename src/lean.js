@@ -1,8 +1,6 @@
 /* Lean doubles of the trucks. One truck is some 280,000 triangles in ninety draw calls: right for one that stands before one's nose, absurd for one a hundred metres off, and for the shadow of any. So each gets doubles, poured into one mesh whose corners are pulled together within a few centimetres, with the colour and the gloss of its paint kept in the corners.
  * `mid`: her solid parts only, a third of the triangles, with sharp edges; what one sees through, her pictures, lamps, tyres and the seats stay as they are. `far` and `dot` take the place of the whole truck. `cast` throws the shadow for all of them and is never seen itself. Mud, dust and dents are those of the truck (the same U and the same shader), so the change does not show. What falls off her falls off her doubles too. */
-import * as THREE from 'three'; import { OWNER } from './kit.js';
-/** From how many metres on which double is drawn: mid, far, dot. Counted for a camera as wide as the one behind her; a long lens brings them closer. main.js sets it by how fast the graphics chip is. */
-export const STEPS = [6.5, 26, 60];
+import * as THREE from 'three'; import { OWNER } from './kit.js'; import { NOW } from './grade.js';
 const INSIDE = new Set(['trim', 'belt', 'inner', 'dash', 'lining', 'seat', 'gauges', 'crew', 'dirt', 'mesh', 'mirror', 'tarp']), CLEAR = { glass: [0.018, 0.026, 0.026, 0.22], screen: [0.018, 0.026, 0.026, 0.22], glassd: [0.018, 0.026, 0.026, 0.22], wiper: [0.02, 0.02, 0.02, 0.6], lens: [0.42, 0.41, 0.37, 0.5], spot: [0.42, 0.41, 0.37, 0.5], clear: [0.4, 0.4, 0.37, 0.5], amber: null, red: null, fog: null, back: null }, LADDER = 250;      // what stays as it is close by; what one sees through or what glows: solid from afar, so that nothing shows behind it: colour (linear) and roughness, null: its own. LADDER: whose part the first sand ladder is
 const picture = (q) => (q.material.alphaTest && q.material.map) || ['names', 'flag', 'defender', 'number', 'banner', 'plate', 'plate2'].includes(q.name), poured = new Map(), MAT = new THREE.Matrix4();
 
@@ -42,9 +40,9 @@ export class Lean {
   whole() { if (!this.gone.size) return; this.gone.clear(); this.sift(); }
   /** Only the triangles of parts that are still on her. */
   sift() { const off = (w) => this.gone.has(w) || (w >= LADDER && w - LADDER >= this.rack); for (const { s, g } of [this.mid, this.far, this.dot]) { const L = []; for (let i = 0; i < s.W.length; i++) if (!off(s.W[i])) L.push(s.T[3 * i], s.T[3 * i + 1], s.T[3 * i + 2]); g.index.array.set(L); g.setDrawRange(0, L.length); g.index.needsUpdate = true; } }
-  /** Which of them is to be seen from d metres away, and where the wheels are now. */
+  /** Which of them is to be seen from d metres away (grade.js says from where on each, for a camera as wide as the one behind her; a long lens brings them closer), and where the wheels are now. */
   update(d) {
-    const m = this.m, was = this.step; let to = 0; for (let i = 0; i < 3; i++) if (d > STEPS[i] * (was > i ? 0.92 : 1)) to = i + 1; const rack = m.ladders.reduce((n, l) => n + l.visible, 0); if (rack !== this.rack) { this.rack = rack; this.sift(); }      // a little closer again before the finer one is back, or it would flicker between two
+    const m = this.m, was = this.step; let to = 0; for (let i = 0; i < 3; i++) if (d > NOW.steps[i] * (was > i ? 0.92 : 1)) to = i + 1; const rack = m.ladders.reduce((n, l) => n + l.visible, 0); if (rack !== this.rack) { this.rack = rack; this.sift(); }      // a little closer again before the finer one is back, or it would flicker between two
     if (to !== was) { this.step = to; for (const L of this.shows) for (const o of L) o.visible = false; for (const o of this.shows[to]) o.visible = true; m.body.visible = to < 2; for (const o of this.hides) o.visible = to < 1; for (const l of m.ladders) l.children.forEach((q) => { q.visible = to < 1; }); }
     const A = this.list.array; let moved = false; m.wheels.forEach((o, i) => { for (const q of [o.pivot, o.spin, o.w]) q.updateMatrix(); const e = MAT.multiplyMatrices(o.pivot.matrix, o.spin.matrix).multiply(o.w.matrix).elements; for (let j = 0; j < 16; j++) if (Math.abs(A[16 * i + j] - e[j]) > 1e-5) { A[16 * i + j] = e[j]; moved = true; } }); if (moved) this.list.needsUpdate = true;
   }

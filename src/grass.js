@@ -8,7 +8,7 @@
  *   material.onBeforeCompile = (s) => sward.onGround(s);      // the ground under it and far behind it (any lit material of three.js)
  *   sward.update(cam, dt, { gust, sun: directionalLight, high: canvas.height, trucks: [[x, z, sin, cos], ...] });      // every frame, before the picture */
 import * as THREE from 'three';
-import { SUNS, DRIFT } from './jungle.js'; import { ZONE, zone } from './road/plan.js';
+import { SUNS, DRIFT } from './jungle.js'; import { ZONE, zone } from './road/plan.js'; import { NOW } from './grade.js';
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
@@ -79,7 +79,7 @@ const VERTEX = `
   #define PI 3.14159265
   precision highp sampler2DShadow;
   attribute vec4 p, q, a, b;      // blade: root x, z, how much it bends, rank | the way it leans, hue, width (an ear: minus). Tuft: where, how tall | rank, slope x, z, spin
-  uniform float uPx; uniform vec3 uGo; uniform vec4 uTruck[2], uDrift, uPressBox; uniform sampler2D uSuns, uPress; varying vec3 vC;      // uPx: metres to a pixel at 1 m; uGo: how far the camera moves in 1/60 s
+  uniform float uPx, uReach; uniform vec3 uGo; uniform vec4 uTruck[2], uDrift, uPressBox; uniform sampler2D uSuns, uPress; varying vec3 vC;      // uPx: metres to a pixel at 1 m; uGo: how far the camera moves in 1/60 s
   struct DirectionalLight { vec3 direction; vec3 color; }; struct HemisphereLight { vec3 direction; vec3 skyColor; vec3 groundColor; }; struct SpotLight { vec3 position; vec3 direction; vec3 color; float distance; float decay; float coneCos; float penumbraCos; };
   #if NUM_DIR_LIGHTS > 0
     uniform DirectionalLight directionalLights[NUM_DIR_LIGHTS];
@@ -95,16 +95,16 @@ const VERTEX = `
   #endif
   ${STAND}${HAZE}
   void main(){
-    vec3 eye = cameraPosition - a.xyz; float d = length(eye), t = position.x, side = position.y; eye /= d; float cs = cos(b.w*6.2832), sn = sin(b.w*6.2832); mat2 spin = mat2(cs, sn, -sn, cs);
+    vec3 eye = cameraPosition - a.xyz; float d = length(eye), l = d*uReach, t = position.x, side = position.y; eye /= d; float cs = cos(b.w*6.2832), sn = sin(b.w*6.2832); mat2 spin = mat2(cs, sn, -sn, cs);
     vec4 g = svGrows(a.xz); float thick = svThick(g), w, H = a.w*position.z*(1. + 2.*svTall), big = 1. + .8*svTall; vec2 way = spin*q.xy; vec3 up = normalize(vec3(b.y*2.-1., 1., b.z*2.-1.)), at;
     #ifdef FAN
       // from 46 m on: spikes side by side, seen square on. They grow out of the ground from 52 to 40 m before the last tufts go, and sink back into it from 108 to 140 m
-      float there = smoothstep(40., 54., d - b.x*4.)*(1.-smoothstep(108., 138., d + b.x*6.)), own = smoothstep(p.w + .12, p.w, smoothstep(60., 150., d)*.7 - .02); vec2 across = normalize(vec2(-eye.z, eye.x) + 1e-5);
-      H *= there*mix(.35, 1., own); w = .024*big*(1. + d*.028); at = vec3(across.x*p.x*1.15, 0., across.y*p.x*1.15) + vec3(eye.x, 0., eye.z)*p.y*1.4;
+      float there = smoothstep(40., 54., l - b.x*4.)*(1.-smoothstep(108., 138., l + b.x*6.)), own = smoothstep(p.w + .12, p.w, smoothstep(60., 150., l)*.7 - .02); vec2 across = normalize(vec2(-eye.z, eye.x) + 1e-5);
+      H *= there*mix(.35, 1., own); w = .024*big*(1. + l*.028); at = vec3(across.x*p.x*1.15, 0., across.y*p.x*1.15) + vec3(eye.x, 0., eye.z)*p.y*1.4;
     #else
       // fewer tufts from 16 m on, fewer blades from 5 m on; those that stay get broader, so that the plain stays as closed as it is
-      float there = smoothstep(b.x - .10, b.x + .02, mix(1.02, .34, smoothstep(16., 52., d)))*(1.-smoothstep(50., 60., d + b.x*3.)), keep = d < 10. ? mix(1.05, .42, smoothstep(4., 9., d)) : d < 24. ? mix(.42, .195, smoothstep(12., 22., d)) : .195, own = smoothstep(p.w - .02, p.w + .05, keep);
-      H *= there*own; w = .0028*big*abs(q.w)*(1. + max(0., d - 3.)*.125); at = vec3(spin*p.xy, 0.).xzy*(1. + .02*d);
+      float there = smoothstep(b.x - .10, b.x + .02, mix(1.02, .34, smoothstep(16., 52., l)))*(1.-smoothstep(50., 60., l + b.x*3.)), keep = l < 10. ? mix(1.05, .42, smoothstep(4., 9., l)) : l < 24. ? mix(.42, .195, smoothstep(12., 22., l)) : .195, own = smoothstep(p.w - .02, p.w + .05, keep);
+      H *= there*own; w = .0028*big*abs(q.w)*(1. + max(0., l - 3.)*.125); at = vec3(spin*p.xy, 0.).xzy*(1. + .02*d);
     #endif
     // wheels and belly press it down, and it stays down behind them for a while. uTruck holds x, z, and the sine and cosine of the way she points
     float flat_ = 0.; for (int i = 0; i < 2; i++) { vec2 o = a.xz + at.xz - uTruck[i].xy; o = abs(vec2(o.x*uTruck[i].w - o.y*uTruck[i].z, dot(o, uTruck[i].zw))); flat_ = max(flat_, 1.-smoothstep(0., .45, length(max(o - vec2(.72, 2.1), 0.)))); }
@@ -145,7 +145,8 @@ const VERTEX = `
 /** What is in the picture has to be found out anew only when the camera has moved 30 cm or turned by one degree. view is a little wider than the picture, so nothing is missing at its edges until then. */
 export class Look {
   constructor() { this.p = new THREE.Vector3(1e9, 0, 0); this.q = new THREE.Quaternion(); this.lens = 0; this.wide = new THREE.PerspectiveCamera(); this.view = new THREE.Frustum(); }
-  moved(cam) { const lens = cam.fov * 1000 + cam.aspect; P0.setFromMatrixPosition(cam.matrixWorld); Q0.setFromRotationMatrix(cam.matrixWorld); if (lens === this.lens && P0.distanceToSquared(this.p) < 0.09 && Math.abs(Q0.dot(this.q)) > 0.99996) return false; this.p.copy(P0); this.q.copy(Q0); this.lens = lens; Object.assign(this.wide, { fov: cam.fov + 5, aspect: cam.aspect, near: cam.near, far: cam.far }).updateProjectionMatrix(); this.view.setFromProjectionMatrix(MAT.multiplyMatrices(this.wide.projectionMatrix, cam.matrixWorldInverse)); return true; }
+  moved(cam) { const lens = cam.fov * 1000 + cam.aspect + NOW.n * 1e7;      // another grade: everything is laid out anew
+    P0.setFromMatrixPosition(cam.matrixWorld); Q0.setFromRotationMatrix(cam.matrixWorld); if (lens === this.lens && P0.distanceToSquared(this.p) < 0.09 && Math.abs(Q0.dot(this.q)) > 0.99996) return false; this.p.copy(P0); this.q.copy(Q0); this.lens = lens; Object.assign(this.wide, { fov: cam.fov + 5, aspect: cam.aspect, near: cam.near, far: cam.far }).updateProjectionMatrix(); this.view.setFromProjectionMatrix(MAT.multiplyMatrices(this.wide.projectionMatrix, cam.matrixWorldInverse)); return true; }
 }
 const P0 = new THREE.Vector3(), Q0 = new THREE.Quaternion();
 
@@ -153,7 +154,7 @@ export class Sward {
   constructor({ height, cover = () => 1, box, seed = 3, most = [1300, 4200, 12000, 4200] }) {
     this.height = height; this.cover = cover; this.group = new THREE.Group(); this.cells = new Map(); this.fans = new Map(); this.seed = seed; this.time = 0; this.eye = new THREE.Vector3(); this.look = new Look();
     const none = new THREE.DataTexture(new Uint8Array(4), 1, 1); none.needsUpdate = true; const V = (...v) => ({ value: new THREE.Vector4(...v) });
-    this.U = { uLand: { value: land() }, uTufts: { value: tufts().map }, uCover: { value: this.coverMap(box) }, uCoverBox: V(box[0], box[1], 1 / (box[2] - box[0]), 1 / (box[3] - box[1])), uShade: { value: none }, uShadeBox: V(0, 0, 1e-6, 0), uAir: V(0, 0, 0.3, 0), uSunW: { value: new THREE.Vector3(0, 1, 0) }, uLush: { value: 0 }, uPx: { value: 0.001 }, uGo: { value: new THREE.Vector3() }, uTruck: { value: [new THREE.Vector4(1e6, 0, 0, 1), new THREE.Vector4(1e6, 0, 0, 1)] }, uSuns: { value: SUNS }, uDrift: { value: DRIFT }, uPress: { value: none }, uPressBox: V(1e6, 1e6, 1, 1) };
+    this.U = { uLand: { value: land() }, uTufts: { value: tufts().map }, uCover: { value: this.coverMap(box) }, uCoverBox: V(box[0], box[1], 1 / (box[2] - box[0]), 1 / (box[3] - box[1])), uShade: { value: none }, uShadeBox: V(0, 0, 1e-6, 0), uAir: V(0, 0, 0.3, 0), uSunW: { value: new THREE.Vector3(0, 1, 0) }, uLush: { value: 0 }, uPx: { value: 0.001 }, uGo: { value: new THREE.Vector3() }, uTruck: { value: [new THREE.Vector4(1e6, 0, 0, 1), new THREE.Vector4(1e6, 0, 0, 1)] }, uSuns: { value: SUNS }, uDrift: { value: DRIFT }, uPress: { value: none }, uPressBox: V(1e6, 1e6, 1, 1), uReach: { value: 1 } };
     this.levels = KINDS.map((k, i) => {
       const g = tuft(k), n = most[i], A = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4), B = new THREE.InstancedBufferAttribute(new Uint8Array(n * 4), 4, true); A.setUsage(THREE.DynamicDrawUsage); B.setUsage(THREE.DynamicDrawUsage); g.setAttribute('a', A); g.setAttribute('b', B); g.instanceCount = 0;
       const m = new THREE.ShaderMaterial({ lights: true, side: THREE.DoubleSide, defines: k.fan ? { FAN: '' } : {}, uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.lights, THREE.UniformsLib.fog]), vertexShader: VERTEX, fragmentShader: 'varying vec3 vC; void main(){ gl_FragColor = vec4(vC, 1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' }); Object.assign(m.uniforms, this.U); m.fog = true;
@@ -179,12 +180,12 @@ export class Sward {
   blows(x, z) { const D = land().image.data, A = this.U.uAir.value, f = (v) => Math.floor((v - Math.floor(v)) * 256); return D[(f((z - A.y) * 0.0125) * 256 + f((x - A.x) * 0.0125)) * 4 + 3] / 255; }
   update(cam, dt, { gust = 0.35, sun = null, high = 800, trucks = [] } = {}) {
     const U = this.U, E = GO.setFromMatrixPosition(cam.matrixWorld).clone(); GO.sub(this.eye).multiplyScalar(dt > 0 ? Math.min(1, 1 / 60 / dt) : 0); if (GO.length() < 1.5) U.uGo.value.lerp(GO, 0.35); this.eye.copy(E); this.time += dt; U.uAir.value.set(U.uAir.value.x + dt * 6.2 * 0.83, U.uAir.value.y + dt * 6.2 * 0.56, gust, this.time % 6283); if (sun) U.uSunW.value.copy(sun.position).sub(sun.target.position).normalize(); U.uPx.value = 2 * Math.tan(cam.fov * Math.PI / 360) / high; trucks.forEach((t, i) => { if (i < 2) U.uTruck.value[i].set(...t); });
-    if (!this.look.moved(cam)) return; const VIEW = this.look.view; for (const l of this.levels) l.n = 0;
+    U.uReach.value = 1 / NOW.plants; if (!this.look.moved(cam)) return; const VIEW = this.look.view, near = 1 / NOW.plants; for (const l of this.levels) l.n = 0;      // near: with a lower grade everything counts as further away
     for (const [S, map, fan] of [[CELL, this.cells, 0], [FAR, this.fans, 1]]) {
-      const to = fan ? KINDS[3].to : KINDS[2].to, r = Math.ceil(to / S), ci = Math.floor(E.x / S), cj = Math.floor(E.z / S);
+      const to = (fan ? KINDS[3].to : KINDS[2].to) * NOW.plants, r = Math.ceil(to / S), ci = Math.floor(E.x / S), cj = Math.floor(E.z / S);
       for (let j = cj - r; j <= cj + r; j++) for (let i = ci - r; i <= ci + r; i++) {
         const dx = Math.max(i * S - E.x, 0, E.x - (i + 1) * S), dz = Math.max(j * S - E.z, 0, E.z - (j + 1) * S), flat = Math.hypot(dx, dz); if (flat > to) continue; const key = i * 65536 + j; let c = map.get(key); if (!c) { map.set(key, c = this.sow(i, j, fan)); } if (!c.n || !VIEW.intersectsBox(c.box)) continue;
-        const d = Math.hypot(flat, Math.max(0, E.y - c.box.max.y + 1.2)); if (d > to || (fan && Math.hypot(Math.max(E.x - i * S, (i + 1) * S - E.x), Math.max(E.z - j * S, (j + 1) * S - E.z)) < KINDS[3].from)) continue;
+        const d = Math.hypot(flat, Math.max(0, E.y - c.box.max.y + 1.2)) * near; if (d * NOW.plants > to || (fan && Math.hypot(Math.max(E.x - i * S, (i + 1) * S - E.x), Math.max(E.z - j * S, (j + 1) * S - E.z)) * near < KINDS[3].from)) continue;
         const l = this.levels[fan ? 3 : d < KINDS[0].to ? 0 : d < KINDS[1].to ? 1 : 2]; let n = c.n; if (!fan) { const keep = lerp(1.02, 0.34, smooth(16, 52, d)) + 0.1; let k = n; while (k > 0 && c.B[k * 4 - 4] > keep * 255) k--; n = k; } n = Math.min(n, l.max - l.n); if (n <= 0) continue;      // sorted by rank: whoever has gone at this distance is at the end of the list
         l.A.array.set(n === c.n ? c.A : c.A.subarray(0, n * 4), l.n * 4); l.B.array.set(n === c.n ? c.B : c.B.subarray(0, n * 4), l.n * 4); l.n += n;
       }

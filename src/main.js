@@ -5,7 +5,7 @@ import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { World, ROUTE, RIVER, TRIAL, PLAIN, ROAM, clamp, lerp, smooth } from './world.js'; import * as yard from './yard.js'; import * as savannah from './savannah.js'; import { Plain } from './plain.js'; import { Bush } from './bush.js'; import { KINDS as DUSTY, Dust, lump } from './dust.js'; import { soak, renew } from './soil.js'; import { chart } from './map.js'; import { Convoy } from './convoy.js'; import { Trials, GATE } from './trials.js'; import { thicket } from './road/plan.js'; import { Album } from './photo.js';
 import { Truck, SPEC, KINDS, leverRpm, inside } from './vehicle.js';
-import { Scimitar } from './scimitar.js'; import { Defender, viewOf, canvas, badge, DIM, leanSkin } from './defender.js'; import { Lean, shadowsOnly, STEPS } from './lean.js'; import { postman } from './send.js'; import { shadowOf } from './dents.js';
+import { Scimitar } from './scimitar.js'; import { Defender, viewOf, canvas, badge, DIM, leanSkin } from './defender.js'; import { Lean, shadowsOnly } from './lean.js'; import { postman } from './send.js'; import { NOW, Pace } from './grade.js'; import { shadowOf } from './dents.js';
 import { gamepad, pad, padName, move } from './pad.js';
 import { isDeck, DECK_KEYS, deckName, deckSays, fingers } from './deck.js';
 import { Ground, CLOUD, SUNLIT } from './ground.js';
@@ -78,24 +78,19 @@ const finish = new FullScreenQuad(new THREE.ShaderMaterial({ depthTest: false, d
       gl_FragColor = vec4(max(k,0.), 1.);
       #include <colorspace_fragment>
     }` }));
-let scale = 1; const frames = { sum: 0, n: 0, hold: 0, from: 0, cap: 0 };
+let scale = 1, pace = null;      // scale: the share of the lines of the present grade (grade.js)
 function resize() {
-  const w = innerWidth, h = innerHeight, r = Math.min(devicePixelRatio, 1200 / h) * scale; renderer.setPixelRatio(r); renderer.setSize(w, h, false);
+  const w = innerWidth, h = innerHeight, r = Math.min(devicePixelRatio, NOW.lines / h) * scale; renderer.setPixelRatio(r); renderer.setSize(w, h, false);
   const { width, height } = renderer.domElement; rt.setSize(width, height); spill.setSize(Math.ceil(width / 8), Math.ceil(height / 8)); for (const q of [spread, finish]) q.material.uniforms.px.value.set(1 / width, 1 / height); cam.aspect = w / h; cam.updateProjectionMatrix();
 }
 addEventListener('resize', () => { S.still = 0; resize(); });
-function adapt(dt) {                                                          // drop resolution before dropping frames
-  frames.sum += dt; if (++frames.n < 45) return; const f = frames.sum / frames.n; frames.sum = frames.n = 0; frames.hold--;      // one long stall is not a slow computer
-  if (f > 0.0195 && f > frames.cap * 1.12 && scale > 0.55) {
-    if (scale === 1) frames.from = f; frames.hold = 130; scale = Math.max(0.55, scale * 0.9); if (scale < 0.85) coarse(); if (scale < 0.56 && f > frames.from * 0.93) { frames.cap = f; scale = 1; } resize();      // a third of the pixels and no faster: it is not the picture. (Not sooner: a browser that waits for the screen shows 24 and 32 ms alike as two of its beats.) Browsers draw 30 a second to save the battery, some monitors 50
-  } else if (f < 0.0172 && scale < 1 && frames.hold < 0) { scale = Math.min(1, scale * 1.08); frames.hold = 12; resize(); }
-}
-
 const sun = new THREE.DirectionalLight('#fff', 4), sky = new THREE.HemisphereLight('#dfe8f0', '#5b4028', 1.2), beam = new THREE.SpotLight('#ffe9c2', 0, 70, 0.62, 0.65, 1.6); scene.add(sun, sun.target, sky, beam, beam.target);
 const SHADE = 24; let MAP = 3072; sun.castShadow = true; sun.shadow.mapSize.set(MAP, MAP); Object.assign(sun.shadow.camera, { left: -SHADE, right: SHADE, top: SHADE, bottom: -SHADE, near: 1, far: 110 }); sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.035;      // SHADE: half the width of the square that has real shadows
-/** Coarser shadows, for a graphics chip like the one in a Steam Deck: they take half of its time. Not back again, or the edges would jump. */
-function coarse() { if (MAP < 3072) return; const s = sun.shadow; MAP = 1536; s.mapSize.set(MAP, MAP); s.normalBias = 0.06; s.map?.dispose(); s.map = null; }
-let DECK = isDeck(renderer.getContext()); if (DECK) coarse();      // no need to find out how slow it is
+/** Draws by the present grade, at this share of its lines. */
+function regrade(share) {
+  const s = sun.shadow; scale = share; if (MAP !== NOW.map) { MAP = NOW.map; s.mapSize.set(MAP, MAP); s.normalBias = MAP > 2500 ? 0.035 : MAP > 1700 ? 0.047 : 0.06; s.map?.dispose(); s.map = null; } if (rt.samples !== NOW.msaa) { rt.samples = NOW.msaa; rt.dispose(); } resize();
+}
+let DECK = isDeck(renderer.getContext());
 const sunDir = V(0, 1, 0);
 
 // ---------- game state ----------
@@ -525,6 +520,7 @@ const LESSONS = [
 ];
 const CODES = { W: 'KeyW ArrowUp', S: 'KeyS ArrowDown', A: 'KeyA ArrowLeft', D: 'KeyD ArrowRight', '+': 'Equal NumpadAdd', '−': 'Minus NumpadSubtract', Space: 'Space', Shift: 'ShiftLeft ShiftRight' };
 const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { /* private window: it just is not kept */ } };
+pace = new Pace({ gl: renderer.getContext(), store, apply: regrade });
 function learn(i = 0) { while (!LESSONS[i].at) i--; begin(0); S.practice = true; teach(i); }
 const words = (l) => $('lText').replaceChildren(...((S.pad && l.pad) || (S.who === 'deck' && l.deck) || l.text).split(/\[(.+?)\]/).map((t, j) => { if (j % 2 === 0) return t; const b = cap(t); b.dataset.key = CODES[t] || 'Key' + t; return b; }));
 /** On to lesson i, driving over to where it happens */
@@ -646,15 +642,16 @@ function frame(dt) {
 const camP = {};
 /** Your co-driver, if out there on foot: for the convoy, the animals and yourself, to go round. */
 const mate = { x: 0, z: 0 }, outside = () => { const p = S.mode === 'menu' ? null : crew.abroad; if (!p) return []; [mate.x, mate.z] = p; return [mate]; };
-/** ?ms behind the address: a small line at the bottom of the picture with what a picture takes, on average and at worst over the last second or so, and how much the picture has been made smaller to keep up (adapt()). For a computer nobody can measure on, such as a Steam Deck. */
-const METER = /[?&]ms\b/.test(location.search) && document.body.appendChild(Object.assign(document.createElement('output'), { style: 'position:fixed;left:50%;bottom:.3rem;transform:translateX(-50%);z-index:9;padding:.1rem .6rem;border-radius:4px;background:rgb(0 0 0/.55);color:#f4e9d2;font:600 .85rem/1.4 monospace;pointer-events:none' })), meter = { n: 0, sum: 0, most: 0, work: 0 };
-function gauge(real, work) { const q = meter; q.n++; q.sum += real; q.work += work; q.most = Math.max(q.most, real); if (q.n < 60) return; METER.textContent = `${(1000 * q.sum / q.n).toFixed(1)} ms a picture, at worst ${(1000 * q.most).toFixed(0)}, of it script ${(q.work / q.n).toFixed(1)}; scale ${scale.toFixed(2)}, ${renderer.domElement.width} x ${renderer.domElement.height}`; Object.assign(q, { n: 0, sum: 0, most: 0, work: 0 }); }
-function loop(t) { requestAnimationFrame(loop); const real = (t - last) / 1000 || 0.016, dt = Math.min(0.05, real); last = t; if (S.mode === 'load' || S.stop) return; if (S.mode === 'pause' && S.still > 1 && (!S.orbit || S.orbit.rest)) return; S.still = S.mode === 'pause' ? (S.still || 0) + 1 : 0; if (!document.hidden) adapt(Math.min(0.12, real)); const t0 = METER && performance.now(); frame(dt); if (METER) gauge(real, performance.now() - t0); }      // paused: one picture is enough, until the camera is turned
+/** A small line at the bottom of the picture: what a picture takes, on average and at worst over the last second or so, how finely it is drawn, and by what. For a computer nobody can measure on, such as a friend's. The pause menu shows it, or ?ms behind the address. */
+const METER = document.body.appendChild(Object.assign(document.createElement('output'), { hidden: !(/[?&]ms\b/.test(location.search) || store('ct-speed')), style: 'position:fixed;left:50%;bottom:.3rem;transform:translateX(-50%);z-index:9;padding:.1rem .6rem;border-radius:4px;background:rgb(0 0 0/.55);color:#f4e9d2;font:600 .85rem/1.4 monospace;white-space:nowrap;pointer-events:none' })), meter = { n: 0, sum: 0, most: 0, work: 0 };
+function gauge(real, work) { const q = meter; q.n++; q.sum += real; q.work += work; q.most = Math.max(q.most, real); if (q.n < 60) return; METER.textContent = `${Math.round(q.n / q.sum)} pictures a second, at worst ${(1000 * q.most).toFixed(0)} ms, script ${(q.work / q.n).toFixed(1)} ms; ${pace.says()}, ${renderer.domElement.width} x ${renderer.domElement.height}, ${Math.round(S.tris / 1000)}k in ${S.calls}; ${pace.name}`; Object.assign(q, { n: 0, sum: 0, most: 0, work: 0 }); }
+const graded = () => { $('grade').textContent = pace.says(); $('meter').textContent = METER.hidden ? 'Show the speed' : 'Hide the speed'; }; $('grade').onclick = () => { pace.next(); S.still = 0; graded(); }; $('meter').onclick = () => { METER.hidden = !METER.hidden; store('ct-speed', METER.hidden ? '' : 1); graded(); };
+function loop(t) { requestAnimationFrame(loop); const real = (t - last) / 1000 || 0.016, dt = Math.min(0.05, real); last = t; if (S.mode === 'load' || S.stop) return; if (S.mode === 'pause' && S.still > 1 && (!S.orbit || S.orbit.rest)) return; S.still = S.mode === 'pause' ? (S.still || 0) + 1 : 0; if (!document.hidden) pace.frame(Math.min(0.12, real)); const t0 = performance.now(); frame(dt); if (!METER.hidden) gauge(real, performance.now() - t0); }      // paused: one picture is enough, until the camera is turned
 
 // ---------- menus and input ----------
 { const k = $('keys').cloneNode(true); k.removeAttribute('id'); for (const e of k.querySelectorAll('.once')) e.remove(); $('pause').append(k); }      // the same list of controls in the pause menu
 function show(id) { if (id) document.exitPointerLock?.(); for (const n of ['menu', 'pause', 'end', 'load']) $(n).hidden = n !== id; $('hud').hidden = !!id; const b = id && $(id).querySelector('.main'); if (!S.gone) b?.focus({ preventScroll: true }); }      // gone: somebody is writing a comment beside the game, and goes on doing so
-function pause() { if (S.mode === 'pause') return resume(); if (S.mode !== 'drive' && S.mode !== 'foot') return; S.back = S.mode; S.mode = 'pause'; S.orbit = null; $('skip').hidden = !S.lesson; if (PLAIN) { const f = S.back === 'foot', a = world.locate(f ? foot.x : truck.p[0], f ? foot.z : truck.p[2], {}); $('pause').append(chart.svg); chart.here(a.s, a.d, f ? foot.yaw : heading()); } show('pause'); }
+function pause() { if (S.mode === 'pause') return resume(); if (S.mode !== 'drive' && S.mode !== 'foot') return; S.back = S.mode; S.mode = 'pause'; S.orbit = null; $('skip').hidden = !S.lesson; if (PLAIN) { const f = S.back === 'foot', a = world.locate(f ? foot.x : truck.p[0], f ? foot.z : truck.p[2], {}); $('pause').append(chart.svg); chart.here(a.s, a.d, f ? foot.yaw : heading()); } graded(); show('pause'); }
 function resume() { if (S.mode !== 'pause') return; S.mode = S.back; S.back = null; if (S.orbit) S.snap = 1; S.orbit = null; $('pause').classList.remove('aside'); show(null); $('view').focus(); }
 /** The two of the crew: who drives while the other one is the co-driver. On the first page both stand beside the truck. */
 const partner = (who) => (who === 'blond' ? 'her' : 'blond');
@@ -776,5 +773,5 @@ function furniture() {                                                        //
     const G = g.clone(), U = G.attributes.uv; for (let i = 0; i < U.count; i++) U.setX(i, 1 - U.getX(i)); const n = new THREE.Mesh(G, m.material.clone()); m.material.side = THREE.FrontSide; n.material.side = THREE.BackSide; shiny.push(n.material); n.position.copy(m.position); n.rotation.copy(m.rotation); scene.add(n); }      // the back, so that it does not read backwards
 }
 /** For testing: drive the clock by hand and jump about. */
-window.G = { S, scene, cam, renderer, begin, sim, get world() { return world; }, get truck() { return truck; }, get model() { return model; }, get ned() { return ned; }, get sound() { return sound; }, ground: () => ground, jungle: () => jungle, fx: () => fx, dust: () => dust, crew: () => crew, get loose() { return loose; }, get gun() { return gun; }, get race() { return race; }, get side() { return side; }, get pane() { return pane; }, get column() { return column; }, get trials() { return trials; }, get album() { return album; }, buddy: () => buddy, key, tap, foot, pos, look, weather, run(secs, dt = 1 / 60) { S.stop = true; for (let t = 0; t < secs; t += dt) sim(dt); frame(dt); S.stop = false; }, draw() { frame(1 / 60); } };
+window.G = { S, scene, cam, renderer, rt, pace, begin, sim, get world() { return world; }, get truck() { return truck; }, get model() { return model; }, get ned() { return ned; }, get sound() { return sound; }, ground: () => ground, jungle: () => jungle, fx: () => fx, dust: () => dust, crew: () => crew, get loose() { return loose; }, get gun() { return gun; }, get race() { return race; }, get side() { return side; }, get pane() { return pane; }, get column() { return column; }, get trials() { return trials; }, get album() { return album; }, buddy: () => buddy, key, tap, foot, pos, look, weather, run(secs, dt = 1 / 60) { S.stop = true; for (let t = 0; t < secs; t += dt) sim(dt); frame(dt); S.stop = false; }, draw() { frame(1 / 60); } };
 load().catch((e) => { console.error(e); $('what').textContent = `The game could not start: ${e.message}`; $('bar').style.transform = 'scaleX(0)'; }); requestAnimationFrame(loop);
