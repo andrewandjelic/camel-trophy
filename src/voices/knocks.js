@@ -1,11 +1,12 @@
 /* What gives way beside the road: bamboo canes, boards on stakes, the tall poles of a banner, empty drums. main.js calls them by name: hit('cane' | 'reed' | 'plank' | 'drum', how hard, { g, pan }).
- * Built like the bodywork (metal.js): a blow of some length goes into a body, and the body answers with its own notes. A cane is a tube shut by its knots: short, dry, high, gone within some 20 ms. A drum is a big thin can full of air: a boom near 100 Hz, clanging hoops and lids over it, and it rings for most of a second when nothing lies on it.
+ * Built like the bodywork (metal.js): a blow of some length goes into a body, and the body answers with its own notes. A cane is a tube shut by its knots: short, dry, high, 20 dB down after 30 to 40 ms. A drum is a big thin can full of air: a boom between 90 and 400 Hz, clanging hoops and lids over it, and it rings on for some four tenths of a second.
  * All notes and all loudness ASSUMED, by ear memory and by what tubes and cans of that size have to sound like; nobody has compared them yet. */
 import { Bodies, Body, panel } from './metal.js';
+const RING = [92, 131, 178, 236, 318, 402, 530, 668, 845, 1060, 1390, 1820, 2450, 3300];
 export default class Knocks extends Bodies {
   constructor(sr, rnd) {
     super(sr, rnd); let own = 1991; const mine = () => (own = (own * 16807) % 2147483647) / 2147483647, B = (...a) => new Body(sr, mine, ...a);
-    this.b = { cane: B('mid', [870, 1420, 2130, 2890, 3950, 5200], 0.045, 0.10, 1, 0, 0.5), reed: B('mid', [265, 420, 655, 930, 1380, 1990, 2900], 0.05, 0.25, 1, 0, 0.5), ply: B('mid', panel(140, 1900, 10), 0.085, 0.7, 1, 0, 0.7), drum: B('mid', [92, 131, 178, 236, 318, 402, 530, 668, 845, 1060, 1390, 1820, 2450, 3300], 0.016, 0.7, 1, 0, 0.35) }; this.list = Object.values(this.b); this.at = {};
+    this.b = { cane: B('mid', [870, 1420, 2130, 2890, 3950, 5200], 0.045, 0.10, 1, 0, 0.5), reed: B('mid', [265, 420, 655, 930, 1380, 1990, 2900], 0.05, 0.25, 1, 0, 0.5), ply: B('mid', panel(140, 1900, 10), 0.085, 0.7, 1, 0, 0.7), drum: B('mid', RING, 0.016, 0.7, 1, 0, 0.35) }; this.list = Object.values(this.b); this.at = {}; const d = this.b.drum; for (let k = 0; k < d.n; k++) { const f = RING[k], r = Math.exp(-(Math.PI * d.loss * f / (1 + f / 2500) + 4) / sr); d.a1[k] = 2 * r * Math.cos(2 * Math.PI * f / sr); d.a2[k] = -r * r; }      // no bolts and no straps hold it, so it loses less than what sits on a truck
   }
   hit(name, a, o) {
     const { b, rnd: r } = this, at = { g: o?.g ?? 1, pan: o?.pan ?? 0 }, soft = Math.max(a, 0.05) ** -0.2, P = (body, J, ms, t = 0, crush = 0) => { body.at = at; this.push(body, J * a, ms * soft, t, crush); };
