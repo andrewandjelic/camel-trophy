@@ -427,7 +427,7 @@ How long it takes: a steady robot needs 407 s from the camp to the sheet with an
 
 Known: the wall is a question of pace (a steady robot, 60 climbs each, dry and wet: at 5 and 6 km/h it always got up, at 8 it went over in 3, at 9 in 6, at 10 in 15, nearly always with the Ninety; the star is for 9 and more); the ford can be taken at a run, as long as the water does not rise; at 60 km/h the gully still turns her over; a mound or a bank seen from a hundred metres is a little lower than from close by; the map on the pause page shows the plain in detail and the road as a line only; `plain.mjs trials2` now and then misses one of the four pictures, as it did before.
 
-### 3.9 The bay of Lake Tanganyika and the last lap (`lake`)
+### 3.18 The bay of Lake Tanganyika and the last lap (`lake`)
 
 The owner found the last lap useless with the banner straight ahead, and the lake a sheet of water with a flat shore. Now the banner stands at the far end of a bay, and the last lap is the only way there: 550 m from the end of the red road, round an arm of the lagoon full of reeds, over fallen palms, through its outlet (30 cm), past the place for the village, up a dune of soft sand, along the open lake and round a point of granite. From the hill one sees all of it, the banner too, across the water.
 
@@ -672,7 +672,7 @@ Measured on 25 December 2026, with several other programs running on the PC, so 
 
 Known: stones and limbs give a jolt (up to 5 g at 30 km/h) but never do damage, because logs in the ground do none; a fallen trunk stops her like a wall, also the tank; in the yard and on the trail things are as good as air, so no stone there is higher than 12 cm, and thin limbs crack; who drives fast and looks for it sees small things grow in 25 to 45 m ahead; hoof prints and gravel lie on the ground as pictures, a wheel does not feel them (but hears the gravel).
 
-### 3.9 Slow ground: twisters, walls for the cable, logs (`hard`)
+### 3.17 Slow ground: twisters, walls for the cable, logs (`hard`)
 
 The owner, after the first drive through all of Tanzania '91: *"The trials sections with the logs aren't very hard, we should add more stuff there like axle twisters, ledges that require winching."* So there are now places where speed does not help. Every one of them can be done by a beginner who does what your co-driver says, and every one has a way round.
 
