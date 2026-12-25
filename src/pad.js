@@ -22,7 +22,7 @@ export function move(box, dx, dy) {
   if (dx && a.type === 'range') { a.value = +a.value + dx * a.step; for (const w of ['input', 'change']) a.dispatchEvent(new Event(w)); return; }
   const mid = (e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, [x0, y0] = mid(a); let best = null, least = 1e9;
   const r = a.getBoundingClientRect(), b = box.getBoundingClientRect(); if (dy < 0 ? r.bottom < b.top + 8 : dy > 0 && r.top > b.bottom - 8) return box.scrollBy(0, dy * 160);      // reading further down, or back up
-  for (const e of all) { const [x, y] = mid(e), on = (x - x0) * dx + (y - y0) * dy, off = Math.abs((x - x0) * dy - (y - y0) * dx), far = on + 2 * off; if (on > 8 && far < least && (dy || off < 20)) { least = far; best = e; } }
+  for (const e of all) { const [x, y] = mid(e), on = (x - x0) * dx + (y - y0) * dy, off = Math.abs((x - x0) * dy - (y - y0) * dx), far = on + (dy ? 0.35 : 2) * off; if (on > 8 && far < least && (dy || off < 20)) { least = far; best = e; } }      // up and down go to the next row, wherever its buttons are
   if (best) { best.focus(); best.scrollIntoView({ block: 'nearest' }); } else if (dy) box.scrollBy(0, dy * 160);
 }
 /** A in a menu. On a list, that means: this one, and on to the button beside it. */

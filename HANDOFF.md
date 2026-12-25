@@ -96,7 +96,8 @@ He works in every job (`src/crew.js`), all lessons and the whole day pass with h
 - `node tools/browser/crew/film.mjs lay "at(2,330,0)" "G.tap('KeyB')" 12 1.0 side` makes a sheet of pictures. Look at one.
 - Ladder jobs now take 10 to 17 s instead of 5 to 6. Ask the owner if that is still fun.
 - **On slopes** (`slope`, `grade`, `ankle`, `thigh` in `crew.js`): the slope ahead sets the pace and the length of each step; his body climbs with the ground instead of lagging behind it (that lag once had him running on his knees); he leans into the hill, his ankle bends only so far, then the heel comes up and he climbs on his toes; past 27 degrees he pushes with a hand on each thigh. Downhill short steps, knees bent, elbows out.
-- **On the first page** he stands beside the rear wheel (`lounge`, `idle`), a hand on his hip. The owner likes that the brim of the hat hides his face, "a man of mystery": keep it so. The texts of the game say "your co-driver", never he or she, because there are two to choose from.
+- **Two to choose from** (`ct-mate` in the browser): the man with the hat (`figure.js`) and a shorter woman with orange hair, sunglasses and tattoos (`her.js`, her tattoos `ink.js`, the arithmetic both share `limbs.js`). Same skeleton, she is 0.915 of his size: what belongs to a body counts in his units and is multiplied by `k`, the ground and the truck are in metres (`me()`, `get k()` in `crew.js`). Only the one that is chosen gets built. `Crew.dress(who)` swaps them, `Defender.mate(who)` the one in the cab. She is a character of her own and has no name; the tattoos are drawn by the code and are nobody's.
+- **On the first page** he stands beside the rear wheel (`lounge`, `idle`), a hand on his hip, and touches the brim of his hat. She waves, then holds a hand flat under her chin (`chin`), which is her pose. The owner likes that the brim of the hat hides his face, "a man of mystery": keep it so. The texts of the game say "your co-driver", never he or she, because there are two to choose from.
 - Not done: the convoy crew lashing the poles at the bridge (a black screen with a sentence), and what the driver does on foot (only the bar).
 
 ### 3.2 A detailed underside
@@ -418,6 +419,7 @@ Each stops after 110 s (300 s on Windows) unless `LIMIT` says otherwise. Run one
 | `node B/dutch.mjs 8093` | The Dutch truck whichever way it lies: hook on the high side, one pull, hook off in time; dragged back when it lies the wrong way round | 18 times ok, 21 with the tank |
 | `node B/again.mjs 8093` | Bog, bridge and river: failed, she is set down in front of it; the offer to be taken across; 10 points | 25 times ok |
 | `node B/garage.mjs 8093` | The way to the hidden vehicles | 9 times ok |
+| `node B/mates.mjs 8093` | The two co-drivers: choosing, remembering, every truck, ladders, out on the side | "all good". The crew's own checks take `WHO=her` |
 | `node B/hang.mjs 8093` | The bare logs of the bridge | First picture: she lies on the logs, not through them. Then the script reverses: sometimes the winch saves her, sometimes she tips into the gully (3.5) |
 | `LIMIT=460 node B/day.mjs 8093` | A robot drives the whole day | Reaches camp, points in every row. The robot is rough: condition 0 is normal |
 | `node B/climbs.mjs 8093` | The last climb, seven times | Up nearly every time, rolled back 0 m. About 95 points in 7 minutes if she stays upright, 25 if she tips over twice |
