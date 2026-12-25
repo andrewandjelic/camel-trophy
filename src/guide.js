@@ -73,6 +73,7 @@ export class Guide {
     for (let k = 0; k < 60; k++) { a += clamp(turned(Math.atan2(-y, Math.max(8, 5 - x)) - a), -1 / 8.5, 1 / 8.5); x += Math.cos(a); y += Math.sin(a); if (x > 0) return Math.abs(y) < half && Math.abs(a) < 1; } return false;
   }
   leg(q, i, j, f) { return { q, i, j, f, m: span(q, i, j, f) }; }
+  soon(t) { return soon(t); }
 
   // ---------- the way there ----------
   /** Everything that can be known from one place: what it costs from there to every corner of the net (cost; long: metres since she last turned round), and to have just turned off on to that way there (turnoff, aside). Whoever has turned off drives on first: or a junction would do for turning round on the spot, half on one way and half on the other. a: which way she looks; null for somebody on foot, who turns round for nothing. ways: never over open ground. goals: which ones one has to choose from; then only those short cuts are looked into that could make one of them the nearest, or the nearest one nearer, for that is what takes the time. */
