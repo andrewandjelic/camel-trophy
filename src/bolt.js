@@ -1,10 +1,10 @@
-/* Lightning one can see: a crooked line from the cloud down to the ground, far out over the land, for a third of a second. One drawing call while it stands there, none at all otherwise. When and where it strikes is decided in weather.js; how it lights up sky and land as well. */
+/* Lightning one can see: a crooked line from the cloud down to the ground, far out over the land, bright for a third of a second and gone after one. One drawing call while it stands there, none at all otherwise. When and where it strikes is decided in weather.js; how it lights up sky and land as well. */
 import * as THREE from 'three';
 const MOST = 80, TALL = 1150;      // MOST: pieces it is made of, TALL: m from the ground to the cloud
 export class Bolt {
   constructor(scene) {
     this.P = new Float32Array(MOST * 12); const g = this.g = new THREE.BufferGeometry(), I = []; for (let i = 0; i < MOST; i++) for (const k of [0, 1, 2, 2, 1, 3]) I.push(4 * i + k); g.setAttribute('position', new THREE.BufferAttribute(this.P, 3)); g.setIndex(I);
-    this.m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide })); this.m.frustumCulled = false; this.m.visible = false; this.m.renderOrder = 7; scene.add(this.m); this.far = 1e9;
+    this.m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide, forceSinglePass: true })); this.m.frustumCulled = false; this.m.visible = false; this.m.renderOrder = 7; scene.add(this.m); this.far = 1e9;
   }
   /** eye: where one stands. far: m, at: which way ([x, y, z], weather.bolts). */
   strike(eye, { far, at: [x, , z] }) {
