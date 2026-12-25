@@ -24,6 +24,7 @@ export const WAYS = {
   bed: { w: 1.8, soft: 6, grade: 0.30, worn: 0.03, p: [[238, -7], [250, 2], [258, 13], [262, 26], [257, 38], [246, 49], [240, 58], [226, 61], [206, 56]] },
   north: { w: 1.7, soft: 8, grade: 0.30, worn: 0.05, p: [[206, 56], [180, 52], [150, 46], [120, 42], [92, 34], [76, 18], [70, 1]] },
   slab: { w: 2.3, soft: 5, grade: 0.52, worn: 0, p: [[334, 0], [344, 8], [356, 17], [369, 25], [381, 31.5], [392, 36]] },
+  task: { w: 2.6, soft: 10, grade: 0.22, worn: 0.03, p: [[64, 0], [66, -16], [70, -34], [80, -52], [94, -62], [110, -65.5], [130, -67], [150, -68], [170, -68.5], [188, -67], [203, -58], [212, -47]] },
   back: { w: 2.3, soft: 6, grade: 0.46, worn: 0.02, p: [[392, 36], [400, 32], [407, 25], [414, 17], [421, 8], [430, -3], [440, -14]] },
 };
 /** The flat where the water stands in the rains and leaves its black clay: middle, and how far it reaches along and across. */
@@ -40,8 +41,10 @@ export function granite(s, d) {
   return y + 0.55 * w + 0.24 * (smooth(0.0, 0.16, f) - f) * shell;
 }
 /** Hills of termites: [s, d, radius, height]. As hard as brick. */
-export const MOUNDS = [[84, 27, 1.7, 1.9], [136, 27, 1.5, 1.5], [118, -52, 1.3, 1.2], [205, 22, 1.8, 2.1], [207, -17, 1.4, 1.4], [292, 27, 1.7, 1.8], [300, -52, 1.6, 1.6], [330, 62, 1.5, 1.7], [356, -34, 1.6, 1.8], [420, -46, 1.4, 1.3], [462, 58, 1.7, 1.9], [52, -44, 1.5, 1.6], [174, 66, 1.4, 1.5]];
+export const MOUNDS = [[84, 27, 1.7, 1.9], [136, 27, 1.5, 1.5], [104, -50, 1.3, 1.2], [205, 22, 1.8, 2.1], [207, -17, 1.4, 1.4], [292, 27, 1.7, 1.8], [300, -52, 1.6, 1.6], [330, 62, 1.5, 1.7], [356, -34, 1.6, 1.8], [420, -46, 1.4, 1.3], [462, 58, 1.7, 1.9], [52, -44, 1.5, 1.6], [174, 66, 1.4, 1.5]];
 
+/** The special task, as it was driven on the palm flat near Bujumbura (slides by Toshiharu Urabe): over a heap of palm trunks, and further on off an earth bank between two rows of posts. u: how far along its way. trunks: [along the way, height of the middle, r]. */
+export const HEAP = { u: 113, half: 2.9, trunks: [[-1.15, 0.12, 0.16], [-0.34, 0.31, 0.17], [0.02, 0.36, 0.17], [0.37, 0.27, 0.17], [0.80, 0.08, 0.16]] }, BANK = { u: 147, up: 7, flat: 3, down: 2.5, h: 1.05 };
 /** Where a grass fire has gone through a few days ago. The road has stopped it. */
 export const burnt = (s, d) => (d > 1 || s < 300 || s > 372 ? -1 : Math.min(1 - Math.hypot((s - 338) / 34, (d + 40) / 38), (-d - 6.5 - 0.14 * Math.abs(s - 330)) / 9) + 0.16 * noise(s / 9, d / 9) + 0.07 * noise(s / 2.7, d / 2.7));
 
@@ -115,6 +118,11 @@ export class Savannah extends World {
       this.grass[k] = 255 * clamp(clump * (1 - 0.72 * black) * (1 - path), 0, 1) * (1 - smooth(-0.55, 0.45, -e) * (way && Math.abs(v) < 0.35 && l === FLATW ? 0.45 : 1)) * (1 - smooth(0.25, -0.05, t)) * (1 - smooth(0.12, 0.45, rock)) * (1 - heap) * (1 - 0.93 * fire);
       soft[k] = lerp(lerp(0.012 + 0.012 * patch, 0.018 + 0.030 * patch, on), 0.004, black) * (1 - sand) * (1 - rock) + sand * (0.30 + 0.08 * patch - (l === BED ? 0.06 : 0)); slick[k] = clamp(0.10 + 0.10 * patch * on, 0, 1) * (1 - rock); churn[k] = clamp(on * (0.35 + 0.5 * patch), 0, 1) * (1 - rock);
     } }
+    // the heap and the bank of the special task
+    { const T = this.lines.task, hump3 = (x, a, b, c, d) => smooth(a, b, x) * (1 - smooth(c, d, x)), over = (u0, reach, f) => around(T, WAYS.task.w + 1.6, G, (k, u, v, end) => { if (!end && Math.abs(u - u0) < reach) f(k, u - u0, v); });
+      over(BANK.u, BANK.up + 8, (k, x, v) => { const e = 1 - smooth(WAYS.task.w + 0.1, WAYS.task.w + 1.4, Math.abs(v) + 0.25 * noise(x / 1.7, v)), up = x < -BANK.up ? 0 : x < 0 ? ((x + BANK.up) / BANK.up) ** 1.15 : x < BANK.flat ? 1 : 1 - smooth(BANK.flat, BANK.flat + BANK.down, x); h[k] += BANK.h * up * e; if (up * e > 0.1) { this.grass[k] *= 0.3; soft[k] = 0.012; } });
+      const i = Math.round(HEAP.u / T.step), ts = T.TS[i], td = T.TD[i], y = this.gridH(T.S[i], T.D[i]); over(HEAP.u, 3.2, (k, x, v) => { h[k] = Math.max(h[k], y + 0.44 * hump3(x, -3.0, -0.25, 0.40, 1.25) * (1 - smooth(HEAP.half - 0.5, HEAP.half + 0.2, Math.abs(v)))); this.grass[k] = 0; });
+      HEAP.trunks.forEach(([x, up, r], n) => { const a = 0.02 * (n % 2 ? 1 : -1), l = HEAP.half - 0.12 * n, c = [T.S[i] + ts * x, T.D[i] + td * x], w = [-td * Math.cos(a) - ts * Math.sin(a), ts * Math.cos(a) - td * Math.sin(a)], at = (e) => [c[0] + w[0] * e, y + up + 0.02 * e / l, -(c[1] + w[1] * e)]; this.addLog(at(-l), at(l), r); }); this.task = T; }
     this.bridge = Object.assign(this.bridge, { s0: 1e6, s1: 1e6 + 1, y0: -1e3, y1: -1e3, r: 0.2, logs: [], x: 1e6, z: 1e6, bars: [] }); this.bridges = []; this.h0 = h.slice(); this.soft0 = soft.slice();
   }
   /** What a wheel finds, and what that is made of. */
@@ -157,4 +165,4 @@ export function further(W, s, d, fs, fd, m) { const q = nearest(W, s, d, 7); if 
 export function lens(W, s, d, fs, fd) { const w = nearest(W, s, d, 10); if (!w) return null; const { L, k } = w, ahead = L.TS[k] * fs + L.TD[k] * fd > 0 ? 1 : -1, q = Math.round((k * L.step + 13 * ahead) / 26), i = clamp(Math.round((q * 26 + 3) / L.step), 0, L.n), o = (q % 2 ? 1 : -1) * (L.w + 1.4); return { s: L.S[i] - L.TD[i] * o, d: L.D[i] + L.TS[i] * o, up: q % 3 ? 0.8 : 2.3 }; }
 export function home(W, s, d) { const q = nearest(W, s, d, 1e9, (T, i) => safe(W, T.S[i], T.D[i])); return q ? { s: q.L.S[q.k], d: q.L.D[q.k], yaw: Math.atan2(q.L.TD[q.k], q.L.TS[q.k]) } : { s: 60, d: 0, yaw: 0 }; }
 /** What the co-driver says where it matters, once. */
-export const SAY = [[213, -6, 12, 'river', 'Dry river ahead. Keep her rolling through the sand, and do not spin the wheels.'], [118, -16, 10, 'flat', 'Black cotton soil. Hard as a road now, and glue as soon as it rains.'], [338, 3, 9, 'low', 'Bare rock. Low range and slowly: stop and press [L].']];
+export const SAY = [[82, -53, 9, 'task', 'Special task. Over the palm trunks, then off the bank between the posts. Low range is for later.'], [213, -6, 12, 'river', 'Dry river ahead. Keep her rolling through the sand, and do not spin the wheels.'], [118, -16, 10, 'flat', 'Black cotton soil. Hard as a road now, and glue as soon as it rains.'], [338, 3, 9, 'low', 'Bare rock. Low range and slowly: stop and press [L].']];

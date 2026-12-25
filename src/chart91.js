@@ -3,7 +3,7 @@ import { clamp } from './world.js'; import { SIZE, trace } from './yard.js';
 import { WAYS, FLAT, MOUNDS, flatAt, korongo, half, granite, burnt } from './savannah.js';
 const NS = 'http://www.w3.org/2000/svg', INK = '#17224a', PAPER = '#f4e9d2', YELLOW = '#e9ab18';
 /** s, d: the middle of the name, metres. */
-const NAMES = [['Start', 58, 13], ['Black cotton soil', 158, -56], ['Dry river', 236, 19], ['River bed', 275, 60], ['Rocks', 396, 47], ['Old track', 134, 58], ['Burnt grass', 338, -47], ['To Burundi', 446, -26]];
+const NAMES = [['Start', 58, 13], ['Black cotton soil', 160, -33], ['Special task', 128, -54], ['Dry river', 236, 19], ['River bed', 275, 60], ['Rocks', 396, 47], ['Old track', 134, 58], ['Burnt grass', 338, -47], ['To Burundi', 446, -26]];
 export function plains() {
   const el = (n, a = {}, to = svg) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); to?.append(e); return e; }, q = (v) => v.toFixed(1), line = (P) => 'M' + P.map(([s, d]) => `${q(s)} ${q(-d)}`).join('L');
   const svg = el('svg', { class: 'chart', viewBox: '0 -76 480 152', role: 'img', 'aria-label': 'Map of the savannah: road, dry river, black cotton soil and granite hill' }, null), ways = Object.fromEntries(Object.keys(WAYS).map((k) => [k, trace(WAYS[k])])), span = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i / n)), pick = (T, every = 5) => { const P = []; for (let i = 0; i < T.n; i += every) P.push([T.S[i], T.D[i]]); P.push([T.S[T.n], T.D[T.n]]); return P; };

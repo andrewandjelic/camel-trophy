@@ -419,6 +419,11 @@ function camera(dt) {
 }
 
 // ---------- tasks and points ----------
+/** How far she flew, on the savannah: from the moment no wheel touches anything until one does again. */
+function flight(dt) {
+  const T = truck, up = T.up > 0.5 && !T.wheel.some((W) => W.contact), F = S.fly; if (up) { if (F) F.t += dt; else S.fly = { t: 0, x: T.p[0], z: T.p[2] }; return; }
+  S.fly = null; if (F && F.t > 0.32) { const far = Math.hypot(T.p[0] - F.x, T.p[2] - F.z), best = far > (S.leap || 0) + 0.1; S.leap = Math.max(S.leap || 0, far); if (far > 2) say(`${far.toFixed(1)} metres through the air${best && S.flown ? ', your best so far' : ''}.`, 3); S.flown = true; }
+}
 /** Is the Dutch truck back on her wheels? */
 function coming(dt) {
   // the Dutch truck comes over. Once it falls on to its wheels by itself the hook comes off: pulled any further, it would go over again, to the other side
@@ -427,10 +432,10 @@ function coming(dt) {
 }
 function progress(dt) {
   // the map ends in the forest. Out there the crew turns her round, before she has lost the trail altogether
-  const o = S.mode === 'foot' ? world.locate(foot.x, foot.z, {}) : pos, out = o.far ? 99 : ROAM ? Math.max(Math.abs(o.d) - 68, 14 - o.s, o.s - world.len + 14) : Math.abs(o.d) - 36;
+  const o = S.mode === 'foot' ? world.locate(foot.x, foot.z, {}) : pos, out = o.far ? 99 : ROAM ? Math.max(Math.abs(o.d) - (PLAIN ? 74 : 68), 14 - o.s, o.s - world.len + 14) : Math.abs(o.d) - 36;
   if (out > 0 && !S.said.has('edge')) { S.said.add('edge'); say(PLAIN ? 'Only bush that way, for a hundred miles. Turn round.' : 'Only forest that way. Turn round.', 4); } if (out < -4) S.said.delete('edge'); if (out > (ROAM ? 9 : 22) && S.mode === 'drive') { say('The support crew turns you round.', 4); return recover(); }
   if (PLAIN && !S.saved && nedOff() < 42 && !S.said.has('dutch')) { S.said.add('dutch'); say('The Dutch have rolled. Stop two lengths from them, and press [Q]: your co-driver takes the cable over.', 9); }
-  if (PLAIN) coming(dt);
+  if (PLAIN) { coming(dt); flight(dt); }
   if (ROAM) {                                                               // nothing to win and nothing to lose here. But the crew has to know where she last stood well
     const l = S.trace.at(-1); if (S.mode === 'drive' && truck.up > 0.93 && Math.abs(truck.speed) > 0.8 && (!l || Math.hypot(l.s - pos.s, l.d - pos.d) > 4) && safe(world, pos.s, pos.d)) { S.trace.push({ s: pos.s, d: pos.d, yaw: Math.atan2(truck.R[2], truck.R[8]) - world.at(pos.s, 0).yaw }); if (S.trace.length > 50) S.trace.shift(); }
     for (const [s, d, r, id, text] of SAY) if (!S.said.has(id) && Math.hypot(pos.s - s, pos.d - d) < r && S.mode === 'drive' && !(id === 'low' && (truck.low || truck.track))) { S.said.add(id); say(text, 7); }

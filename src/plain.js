@@ -2,7 +2,7 @@
  * It takes the place of Ground (ground.js) and answers to the same names, but shares no code with it except the sky: dry earth needs no mirrors and no mud, and the forest needs no horizon. */
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
-import { ND, DS, DD, HALF, CHUNK, clamp, lerp, smooth, noise, rng } from './world.js'; import { land, hills, korongo, flatAt, granite, SIZE } from './savannah.js'; import { Heaven } from './clouds.js';
+import { ND, DS, DD, HALF, CHUNK, clamp, lerp, smooth, noise, rng } from './world.js'; import { land, hills, korongo, flatAt, granite, SIZE } from './savannah.js'; import { Heaven } from './clouds.js'; import { lumber } from './logs.js';
 const LAST = 5, MOST = 2400, LOD = [5, 9.5, 17.5, 33, 1e9], MID = (ND - 1) / 2, SEE = 300;      // the same ladder of squares as in ground.js: 5, 10, 20, 40, 80 cm, up to these distances
 const Q = {}, VIEW = new THREE.Frustum(), MAT = new THREE.Matrix4(), BALL = new THREE.Sphere(), TILE = 2.4;
 
@@ -46,7 +46,7 @@ export class Plain {
     this.w = world; this.r = renderer; this.size = coarse ? 512 : 1024; this.group = new THREE.Group(); const V4 = (n, z = 0) => Array.from({ length: n }, () => new THREE.Vector4(1e6, 0, z, 1));
     this.U = { uRain: { value: 0 }, uWet: { value: 0 }, uSoak: { value: 0 }, uT: { value: 0 }, uTruck: { value: V4(5) }, uWheel: { value: V4(4) }, uEye: { value: new THREE.Vector3() }, uFog: { value: new THREE.Color() }, uSun: { value: new THREE.Vector3(0, 1, 0) }, tL: { value: null } }; this.pileAt = { x: 1e6, z: 1e6 }; this.river = { material: {} }; this.clod = { material: {} };
   }
-  async load() { this.again(); this.track(); this.country(); this.heaven = new Heaven(this.r, this.U, this.size < 1024); this.sky = this.heaven.mesh; this.sky.renderOrder = LAST + 3; this.group.add(this.sky); }
+  async load() { this.again(); this.track(); this.country(); this.group.add(this.lumber = lumber(this.w)); this.heaven = new Heaven(this.r, this.U, this.size < 1024); this.sky = this.heaven.mesh; this.sky.renderOrder = LAST + 3; this.group.add(this.sky); }
   /** The hour's light and air, before anything is lit by them. */
   air(D, sun, grey, dt) { this.heaven.air(D, sun, grey, dt); }
   /** What the graphics card has made itself has to be made again when it was taken away. */

@@ -23,6 +23,7 @@ if (!only || only === 'ground') {
   ok('deep sand swallows hard tyres', d.hard < 9, d.hard + ' m'); ok('let down, they carry her out again', d.soft > 0.98 && d.freed > 4, d.freed + ' m, let down ' + d.soft.toFixed(2)); ok('and let down from the start', d.easy > 12, d.easy + ' m');
   const e = await J(c, async () => along('road', 200, 300, 34)); ok('with a run-up she crosses the river', e[0] >= 299, e.join());
   const f = await J(c, async () => along('slab', 6, 66, 12, 40)); ok('the granite can be climbed', f[0] >= 65, f.join());
+  const h = await J(c, async () => { const r = await along('task', 70, 172, 45, 30); return [...r, +G.truck.up.toFixed(2), +G.truck.damage.toFixed(1), document.getElementById('say').textContent]; }); ok('the special task ends on her wheels', h[0] >= 171 && h[3] > 0.9 && h[4] < 8, h.join());
   const g = await J(c, async () => { await fresh(100, 4); const was = G.truck.dust, L = G.world.lines.road; G.key.add('KeyW'); for (let i = 0; i < 420; i++) { G.draw(); if (i % 60 === 0) await rest(); } G.key.clear(); return { was, dust: G.truck.dust, puffs: G.scene.children.some((o) => o.visible && o.renderOrder === 5 && o.geometry.attributes.d) }; }); ok('she raises dust, and it settles on her', g.dust > g.was + 0.01 && g.puffs, JSON.stringify(g)); await end(c);
 }
 if (!only || only === 'dutch') {
