@@ -13,7 +13,7 @@ const PUSH = (back) => `if (uHurt > 0.) { vec3 dq = dentAt(position).xyz; float 
 /** For a vertex shader. A sticker is drawn a little nearer than it is, so that it never sinks into a panel that folds in larger steps than itself. */
 const vertex = (s, back) => s.replace('#include <common>', '#include <common>\nuniform highp sampler3D uGrain; attribute float stiff; varying float vStiff; ' + LOOK).replace('#include <begin_vertex>', '#include <begin_vertex>\nvStiff = stiff; ' + PUSH(back));
 export const DENT = { vertex, stick: (s) => s.replace('#include <project_vertex>', `#include <project_vertex>
-    if (uHurt > 0.) { float way = length(mvPosition.xyz); vec4 q = projectionMatrix*vec4(mvPosition.xyz*(1.-.022/way/max(.1, abs(dot(normalize(normalMatrix*normal), mvPosition.xyz))/way)), 1.); gl_Position.z = q.z/q.w*gl_Position.w; }`), look: `${LOOK} varying float vStiff; uniform mat3 normalMatrix; vec3 dentN = vec3(0.); float dentK = 0., bareK = 0., foldH = 0., whole = 1.;`,
+    if (uHurt > 0.) { float way = length(mvPosition.xyz); vec4 q = projectionMatrix*vec4(mvPosition.xyz*(1.-.022/way/max(.1, abs(dot(normalize(normalMatrix*normal), mvPosition.xyz))/way)), 1.); gl_Position.z = q.z/q.w*gl_Position.w; }`), look: `${LOOK} uniform vec4 uHole[8]; varying float vStiff; uniform mat3 normalMatrix; vec3 dentN = vec3(0.); float dentK = 0., bareK = 0., foldH = 0., whole = 1.;`,
   // for a surface that has the mud's noise mg() and lay(), at the place mp seen px large: folds, paint cracked off along them, streaks where something rubbed along. lamp: its glass breaks and it goes out
   paint: (lamp) => `if (uHurt > 0.) { vec4 dn = dentAt(mp); dn.xyz *= 1.-vStiff; dentK = length(dn.xyz); if (dentK+dn.w > .01) {
       vec2 o = vec2(${CELL}, 0.); vec3 nn = normalize(vMN), g = vec3(dot(dentAt(mp+o.xyy).xyz-dentAt(mp-o.xyy).xyz, nn), dot(dentAt(mp+o.yxy).xyz-dentAt(mp-o.yxy).xyz, nn), dot(dentAt(mp+o.yyx).xyz-dentAt(mp-o.yyx).xyz, nn))*(1.-vStiff)*${(DEEP / 2 / CELL).toFixed(4)};
@@ -24,6 +24,7 @@ export const DENT = { vertex, stick: (s) => s.replace('#include <project_vertex>
       vec3 under = diffuseColor.r > .12 ? vec3(.42,.42,.40) : vec3(.10,.10,.105);      // aluminium under the paint, paler plastic and grey steel under black
       diffuseColor.rgb *= 1.-.34*smoothstep(.04, .7, dentK); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*.62+.06, worn*step(.01, gone)); diffuseColor.rgb = mix(diffuseColor.rgb, under, bareK);
       diffuseColor.rgb *= 1.-.55*deep*smoothstep(.028, .0, fold)-.9*smoothstep(.62, .85, dentK)*smoothstep(.030, .018, abs(F.a-.5));      // dirt in the folds; where it is worst the sheet has torn
+      for (int i = 0; i < 4; i++) { vec4 H = uHole[2*i], W = uHole[2*i+1]; if (H.w <= 0.) break; vec3 o = mp-H.xyz; o -= W.xyz*clamp(dot(o, W.xyz), 0., .45); o.y *= o.y > 0. ? .42 : 1.; float r = length(o)/H.w+(F.a-.5)*.7+(P.b-.5)*.4, e = px/H.w; bareK = max(bareK, .7*smoothstep(1.7, 1.25, r)); diffuseColor.rgb = mix(mix(diffuseColor.rgb, under, smoothstep(1.7+e, 1.2, r)), vec3(.006), smoothstep(1.05+e, .95, r)); }      // where a horn has gone in: a hole that is torn upwards, with a bright rim
       ${lamp ? 'whole = 1.-smoothstep(.17, .23, dentK+(P.r-.5)*.05); diffuseColor.rgb = mix(mix(vec3(.012), vec3(.34), lay(P.b, .16, px*9.)), diffuseColor.rgb, whole);' : ''} } }` };
 const bind = (s, U) => Object.assign(s.uniforms, { uDent: U.dent, uHurt: U.hurt, uGrain: U.grain });
 /** The shadow must take the same dents, or the panel as it was would keep the sun off the dent. */
@@ -44,9 +45,13 @@ export function brittle(m, U, glued) {
 /** Every pane of a list of them learns where its middle is. */
 export const panes = (L) => (L || []).map((g) => { g.computeBoundingBox(); const c = g.boundingBox.getCenter(new THREE.Vector3()), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, c.x, c.z); return [c.x, c.z]; });
 
+/** Where something pointed has gone through the sheet, four at most: place and half the width; the way it went in. */
+export const holes = () => ({ value: Array.from({ length: 8 }, () => new THREE.Vector4()) });
 export class Dents {
-  constructor(U) { this.U = U; this.n = 0; this.panes = []; this.out = new Set(); }
-  clear() { if (this.n) { for (let i = 0; i < this.D.length; i++) this.D[i] = (i & 3) === 3 ? 0 : 128; this.tex.needsUpdate = true; } this.n = this.U.hurt.value = 0; this.out.clear(); }
+  constructor(U) { this.U = U; U.hole ||= holes(); this.holes = 0; this.n = 0; this.panes = []; this.out = new Set(); }
+  clear() { if (this.n) { for (let i = 0; i < this.D.length; i++) this.D[i] = (i & 3) === 3 ? 0 : 128; this.tex.needsUpdate = true; } this.n = this.U.hurt.value = 0; this.out.clear(); if (this.holes) for (const h of this.U.hole.value) h.set(0, 0, 0, 0); this.holes = 0; }
+  /** Something as thick as r goes in at x, y, z in the direction dx, dy, dz, through every sheet that is in its way. */
+  pierce([x, y, z, r, dx, dy, dz]) { const H = this.U.hole.value, k = 2 * (this.holes++ % 4); H[k].set(x, y, z, r); H[k + 1].set(dx, dy, dz, 0); }
   dispose() { this.tex?.dispose(); }
   /** How far the metal has moved at a place, as a share of the furthest it can. */
   at(x, y, z) { if (!this.n) return 0; const [i, j, k] = [x, y, z].map((v, a) => Math.min(N[a] - 1, Math.max(0, Math.round((v - LO[a]) / CELL - 0.5)))), q = 4 * ((k * N[1] + j) * N[0] + i), D = this.D; return Math.hypot(D[q] - 128, D[q + 1] - 128, D[q + 2] - 128) / 127; }

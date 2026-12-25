@@ -18,7 +18,7 @@ export class Album {
   /** Takes the picture: herd as in herd.js, name for the line below it. */
   shoot(herd, name) {
     const t = this.truck, L = [...herd.list].sort((p, q) => Math.hypot(p.x - t.p[0], p.z - t.p[2]) - Math.hypot(q.x - t.p[0], q.z - t.p[2])).slice(0, 8);
-    this.high = [1.4, 4.4, 1.35, 0.95][herd.kind]; this.at = this.pose(L, this.high); this.far = this.at.far; this.name = name; this.left = 3; this.flash.classList.add('on');
+    this.high = herd.high ?? [1.4, 4.4, 1.35, 0.95][herd.kind]; this.at = this.pose(L, this.high); this.far = this.at.far; this.name = name; this.left = 3; this.flash.classList.add('on');
   }
   /** After the game has set its camera for this picture, and before anything is drawn. */
   before() {

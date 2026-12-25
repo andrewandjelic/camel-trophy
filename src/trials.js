@@ -108,7 +108,7 @@ export class Trials {
     }
     if (!this.shut) this.photo(dt, s, d); this.barrier(dt); if (!S.free && S.road) { this.wait(this.u); if (this.near < 60 && this.u > 364) this.close(); if (this.lost && this.near < 60 && this.u > this.lost.legs.at(-1)[2] + 6) this.lost = null; if (this.run ? this.run.q.road : !this.ready) w0.rained = Math.min(w0.rained || 0, !this.run && this.open(third) && this.u < third.legs[0][1] ? third.first : third.most); }      // whoever drives on without having done it has left it out
     // the thorns let nobody through
-    if (this.deep > 0.8 && !S.said.has('thorn')) { S.said.add('thorn'); go.say('Thorn bush, as far as one can see, and it lets nobody through. Back out of it.', 4); } if (this.deep <= 0 && S.said.has('thorn') && (this.calm = (this.calm || 0) + dt) > 12) { this.calm = 0; S.said.delete('thorn'); }
+    if (this.deep > 0.8 && !S.said.has('thorn')) { S.said.add('thorn'); go.say('Out here the thorns close up, and they let nobody through. Back out of them.', 4); } if (this.deep <= 0 && S.said.has('thorn') && (this.calm = (this.calm || 0) + dt) > 12) { this.calm = 0; S.said.delete('thorn'); }
     this.passes(dt, s, d, drive); this.last = s; if ((this.tip -= dt) < 0) { this.tip = 0.12; this.hint(s, d); }
   }
   /** The gate, where the plain ends and the road begins, and the banner at its other end. A last lap that is still running does not close the banner, for the card invites to as many as one likes; but she has to drive towards it, and not only slide wide in the bend before it. */

@@ -1,7 +1,7 @@
 /* The Camel Trophy Defender 110: materials, mud, running gear and the object the game moves about. The bodywork itself is in body.js.
  * Truck space: x left, y up from the ground, z forward from the centre of gravity. */
 import * as THREE from 'three';
-import { rng, YEAR, PLAIN } from './world.js'; import { SPEC, KINDS } from './vehicle.js'; import { Kit, round, OWNER } from './kit.js'; import { bodyKit, spots, LIFT, CLOTH, STUCK } from './body.js'; import { discoKit } from './disco.js'; import { wildKit, wildWheel } from './wildcat.js'; import { axle, small, Links } from './under.js'; import { DENT, NONE, Dents, brittle, follow, panes, shadowOf } from './dents.js'; import { still, swing } from './pane.js';
+import { rng, YEAR, PLAIN } from './world.js'; import { SPEC, KINDS } from './vehicle.js'; import { Kit, round, OWNER } from './kit.js'; import { bodyKit, spots, LIFT, CLOTH, STUCK } from './body.js'; import { discoKit } from './disco.js'; import { wildKit, wildWheel } from './wildcat.js'; import { axle, small, Links } from './under.js'; import { DENT, NONE, Dents, holes, brittle, follow, panes, shadowOf } from './dents.js'; import { still, swing } from './pane.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI;
 
 // ---------- drawing surfaces: badges, plates, flags ----------
@@ -85,7 +85,7 @@ export const MUD_GLSL = `
 let trucks = 0;
 export function mudify(m, U, wheel = false, lamp = false) {
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uMud: U.mud, uWet: U.wet, uFresh: U.fresh, uDust: U.dust, uSeed: U.seed, uTip: U.tip, uAxles: U.axles, uCab: U.cab, uPane: U.pane, uGrain: U.grain, uSoilA: SOIL[0], uSoilB: SOIL[1] }, wheel ? {} : { uDent: U.dent, uHurt: U.hurt });
+    Object.assign(s.uniforms, { uMud: U.mud, uWet: U.wet, uFresh: U.fresh, uDust: U.dust, uSeed: U.seed, uTip: U.tip, uAxles: U.axles, uCab: U.cab, uPane: U.pane, uGrain: U.grain, uSoilA: SOIL[0], uSoilB: SOIL[1] }, wheel ? {} : { uDent: U.dent, uHurt: U.hurt, uHole: U.hole || holes() });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMP; varying vec3 vMN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMP = position; vMN = normal;'); if (!wheel) { s.vertexShader = DENT.vertex(s.vertexShader); if (m.map && !lamp) s.vertexShader = DENT.stick(s.vertexShader); }
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMP; varying vec3 vMN; uniform float uMud, uWet, uFresh, uDust, uSeed, uTip; uniform vec4 uAxles, uCab; uniform vec2 uPane; float mudK, mudW, mudH, dustK = 0.;' + MUD_GLSL + (wheel ? '' : '\n' + DENT.look))
       .replace('#include <color_fragment>', `#include <color_fragment>

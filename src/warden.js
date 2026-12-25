@@ -20,11 +20,11 @@ function edges() {
   const side = (e, a, b) => { const L = [], n = Math.round(Math.abs(b - a) / 2); for (let i = 0; i <= n; i++) { const s = lerp(a, b, i / n); L.push([s, e * wide(s, e), 0, e]); } return L; }, bend = (e, out) => { const L = [], d = e * (wide(12, e) - 3); for (let i = 1; i < 6; i++) { const a = i / 6 * Math.PI / 2, c = out ? Math.sin(a) : Math.cos(a), n = out ? Math.cos(a) : Math.sin(a); L.push([12 - 3 * c, d + e * 3 * n, -c, e * n]); } return L; }, back = []; for (let d = -66; d <= 66; d += 2) back.push([9 + 0.8 * noise(d / 7, 2), d, -1, 0]);
   return [[...side(-1, 760, 14), ...bend(-1, 1), ...back, ...bend(1, 0), ...side(1, 14, 760)], side(-1, 798, 1558), side(1, 798, 1558)];
 }
-/** From every edge a trail beside it: round the trunks, where there is room round the bushes as well, and in no sharper bends than she likes to walk. The cheapest of all ways through a net of places, step by step. */
+/** From every edge a trail beside it (off: further out beside the palm flat, where a course runs close to the edge): round the trunks, where there is room round the bushes as well, and in no sharper bends than she likes to walk. The cheapest of all ways through a net of places, step by step. */
 function trail(E, trees) {
   const N = 19, at = (j) => 4 + 0.5 * j, plot = new Map(), key = (a, b) => Math.floor(a / 8) * 4096 + Math.floor(b / 8); for (const t of trees) { const k = key(t.x, -t.z); if (!plot.has(k)) plot.set(k, []); plot.get(k).push(t); }
-  const cost = (s, d) => { let c = 0; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const t of plot.get(key(s + 8 * a, d + 8 * b)) || []) { const r = Math.hypot(t.x - s, -t.z - d); if (r < t.r + 1) c += 900; else if (t.kind === 3 && r < 0.75 * t.w + 0.5) c += 5; } return c; };
-  let was = new Float64Array(N); const from = []; E.forEach(([s, d, a, b], i) => { const now = new Float64Array(N), w = new Uint8Array(N); for (let j = 0; j < N; j++) { let m = 1e9; for (let q = Math.max(0, j - 3); q <= Math.min(N - 1, j + 3); q++) { const c = i ? was[q] + 0.7 * (q - j) ** 2 : 0; if (c < m) { m = c; w[j] = q; } } now[j] = m + 0.05 * (at(j) - SHE.off) ** 2 + cost(s + a * at(j), d + b * at(j)); } from.push(w); was = now; });
+  const off = (s, d) => SHE.off + (d < 0 && s > 66 && s < 226 ? 2.8 : 0), cost = (s, d) => { let c = 0; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const t of plot.get(key(s + 8 * a, d + 8 * b)) || []) { const r = Math.hypot(t.x - s, -t.z - d); if (r < t.r + 1) c += 900; else if (t.kind === 3 && r < 0.75 * t.w + 0.5) c += 5; } return c; };
+  let was = new Float64Array(N); const from = []; E.forEach(([s, d, a, b], i) => { const now = new Float64Array(N), w = new Uint8Array(N); for (let j = 0; j < N; j++) { let m = 1e9; for (let q = Math.max(0, j - 3); q <= Math.min(N - 1, j + 3); q++) { const c = i ? was[q] + 0.7 * (q - j) ** 2 : 0; if (c < m) { m = c; w[j] = q; } } now[j] = m + 0.05 * (at(j) - off(s, d)) ** 2 + cost(s + a * at(j), d + b * at(j)); } from.push(w); was = now; });
   let j = was.indexOf(Math.min(...was)); const O = new Float64Array(E.length); for (let i = E.length - 1; i >= 0; i--) { O[i] = at(j); j = from[i][j]; } for (let r = 0; r < 2; r++) for (let i = 1; i < O.length - 1; i++) O[i] = (O[i - 1] + 2 * O[i] + O[i + 1]) / 4;
   const X = [], Z = [], U = [0]; E.forEach(([s, d, a, b], i) => { X.push(s + a * O[i]); Z.push(-d - b * O[i]); if (i) U.push(U[i - 1] + Math.hypot(X[i] - X[i - 1], Z[i] - Z[i - 1])); }); return { E, X, Z, U, n: E.length - 1 };
 }
@@ -48,8 +48,8 @@ export class Warden {
   }
   /** Whether anybody would see her at that place. */
   seen(x, z) { const E = this.eye; if (!E) return false; const a = x - E.x, b = z - E.z, r = Math.hypot(a, b); if (r > E.far) return false; return r < 9 || (a * E.c + b * E.s) / r > Math.cos(E.half + 0.05 + 2 / r); }
-  /** How far past the edge somebody may be before she comes. She has less and less patience with one who has tried before; but on a course she waits until it is no mistake any more. */
-  get trip() { return this.busy() ? 0.6 : -Math.min(2.4, 0.9 * this.hits); }
+  /** How far past the edge somebody may be before she comes. She has less and less patience with one who has tried before; but on a course one may get off the line, or go round something on the outside: there she waits until it is no mistake any more. */
+  get trip() { return this.busy() ? 2.6 : -Math.min(2.4, 0.9 * this.hits); }
   /** Whom she would hurt: then she only threatens. */
   get spares() { const { truck: T } = this; return T.R[4] < 0.55 || !!T.lineSet || this.outside().some((p) => Math.hypot(p.x - T.p[0], p.z - T.p[2]) < 5) || !!T.man; }
 
@@ -59,9 +59,10 @@ export class Warden {
     const st = this.state; if (st === CHARGE || st === BLOW) this.rush(dt, q); else if (st === BLUFF) this.bluff(dt, q); else if (st === STAND) this.stand(dt, q, play); else if (st === HOME) this.home(dt, q, play); else this.mind(dt, q, play);
     if (this.dodge) { const D = this.dodge, k = Math.min(1, dt / D.t); this.x += D.x * D.m * k; this.z += D.z * D.m * k; D.m *= 1 - k; if ((D.t -= dt) <= 0) this.dodge = null; } this.feet(dt); this.keep(dt); this.leaves(dt);
   }
-  /** Where she wants to be: where he is on his way out, or beside him and a little ahead. */
+  /** Where she wants to be: where he is on his way out, or beside him and a little ahead, the further the more room there is between them. */
   wish(q) {
-    const t = q.out > 0.8 && q.deep < 0 ? clamp(-q.deep / q.out, 0, 8) : 0, N = this.nearest(q.x + clamp(q.vx * t, -130, 130), q.z + clamp(q.vz * t, -130, 130)), { E, U, n } = this.trails[N.k], i = N.i, a = E[Math.max(0, i - 1)], b = E[Math.min(n, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, along = (q.vx * (b[0] - a[0]) - q.vz * (b[1] - a[1])) / l; if (Math.abs(along) > 0.9) this.lead = Math.sign(along) * clamp(4.5 + 0.3 * Math.abs(along), 4.5, 7.5);
+    const t = q.out > 0.8 && q.deep < 0 ? clamp(-q.deep / q.out, 0, 8) : 0, N = this.nearest(q.x + clamp(q.vx * t, -130, 130), q.z + clamp(q.vz * t, -130, 130)), { E, U, n } = this.trails[N.k], i = N.i, a = E[Math.max(0, i - 1)], b = E[Math.min(n, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, along = (q.vx * (b[0] - a[0]) - q.vz * (b[1] - a[1])) / l; const side = clamp(-q.deep, 0, 26) + SHE.off, lead = Math.abs(along) > 1.2 ? Math.sign(along) * clamp(1.7 * side - 6, 7, 20) : Math.sign(this.lead) * 5.5; this.lead += clamp(lead - this.lead, -0.12, 0.12);      // so far ahead that he sees her: his eyes are seven metres behind him, and take in some 37 degrees to either side
+   
     return { k: N.k, u: clamp(U[i] + this.lead * (t > 0 ? 0.6 : 1), 0, U[n]), t, along, e: N.e };
   }
   at(k, u) { const { U, X, Z, n } = this.trails[k]; let a = 0, b = n; while (b - a > 1) { const m = (a + b) >> 1; if (U[m] > u) b = m; else a = m; } const f = clamp((u - U[a]) / (U[b] - U[a] || 1), 0, 1); return [lerp(X[a], X[b], f), lerp(Z[a], Z[b], f), Math.atan2(-(Z[b] - Z[a]), X[b] - X[a])]; }
@@ -75,14 +76,15 @@ export class Warden {
     this.state = near ? WATCH : GRAZE; const mine = this.k === W.k, d = mine ? W.u - this.u : 0, far = Math.abs(d); if (mine && near && play && this.leaving(q)) return;
     const move = mine && soon && far > (this.v > 0.3 ? 0.9 : 2.4) && !(this.pawing > 0 && far < 5);
     if (move) {      // along her trail, as fast as it takes to be there in time
-      const time = W.t > 0 ? Math.max(0.5, W.t - 1.3) : near ? 2.4 : 9; let want = clamp(far / time + (near && Math.sign(W.along) === Math.sign(d) ? Math.abs(W.along) : 0), 1.1, near ? SHE.top : W.t > 0 ? SHE.top : 1.5); if (want > 1.7 && want < 2.7) want = this.v > 2 ? 2.7 : 1.6; want = Math.min(want, 0.9 + 1.1 * far); const [x, z] = this.at(this.k, this.u + Math.sign(d) * Math.min(far, 2.2 + 0.32 * this.v)); this.walk(x, z, want, dt); this.graze = 0; this.pawing = 0; this.rest = 0.5;
+      const time = W.t > 0 ? Math.max(0.5, W.t - 1.3) : near ? 2.4 : 9; let want = clamp(far / time + (near && Math.sign(W.along) === Math.sign(d) ? Math.abs(W.along) : 0), 1.1, near ? SHE.top : W.t > 0 ? SHE.top : 1.5); if (want > 1.7 && want < 2.7) want = this.v > 2 ? 2.7 : 1.6; want = Math.min(want, 0.9 + 1.1 * far + (near && Math.sign(W.along) === Math.sign(d) ? Math.abs(W.along) : 0)); const [x, z] = this.at(this.k, this.u + Math.sign(d) * Math.min(far, 2.2 + 0.32 * this.v)); this.walk(x, z, want, dt); this.graze = 0; this.pawing = 0; this.rest = 0.5;
     } else { this.v = Math.max(0, this.v - 5 * dt); if (near) this.warn(dt, q); else this.feed(dt); }
     this.along(); this.gaze(q, near ? 1.05 : 0); this.low += ((near && gap < 9 && !move ? 0.35 : 0) - this.low) * Math.min(1, 3 * dt); if (near && (this.puff -= dt) < 0) { this.puff = this.v > 6 ? 0.36 : 3.4 + 4 * this.R(); this.say(this.v > 6 ? 'puff' : 'snort', this.v > 6 ? 0.6 : 0.8); }
   }
-  /** Whether he is going over the edge, or is over it already: then she goes, so that she meets him a metre or two outside of it. */
+  /** Whether he is going over the edge, or is over it already: then she goes, so that she meets him a metre or two outside of it. A slow one she sees coming half a second before, and stops if he does. */
   leaving(q) {
-    const trip = this.trip, over = q.deep > trip, will = q.out > 1.2 && q.deep + q.must > trip + 0.5; if (!over && !will) return false; if (q.on) { if (q.deep > 3 || Math.hypot(q.x - this.x, q.z - this.z) < 6.5) { this.go(BLUFF); return true; } return false; }
-    if (this.beaten > 1 && this.truck.S.mass > SHE.heavy) return false; const D = Math.max(0, Math.hypot(q.x - this.x, q.z - this.z) - SHE.reach - 1.4), run = this.time(D), his = (1.6 - q.deep) / Math.max(0.12, q.out); if (over || run > his - 0.12) { if (this.spares) { this.go(BLUFF); return true; } this.go(CHARGE); this.rest = 0; this.lost = 0; this.pawing = 0; this.say('snort', 1); return true; } return false;
+    const trip = this.trip, over = q.deep > trip, will = q.out > 1.2 && q.deep + q.must > trip + 0.5, soon = !this.busy() && q.out > 0.4 && q.deep + 0.5 * q.out > trip; if (!over && !will && !soon) return false; if (q.on) { if (q.deep > 3 || Math.hypot(q.x - this.x, q.z - this.z) < 6.5) { this.go(BLUFF); return true; } return false; }
+    if (this.beaten > 1 && this.truck.S.mass > SHE.heavy) return false; const his = clamp((1.6 - q.deep) / Math.max(0.12, q.out), 0, 4), D = Math.max(0, Math.hypot(q.x + q.vx * his - this.x, q.z + q.vz * his - this.z) - SHE.reach - 1.6); if (!over && !soon && this.time(D) < his - 0.15) return false;
+    if (this.spares) { this.go(BLUFF); return true; } this.go(CHARGE); this.rest = 0; this.lost = 0; this.pawing = 0; this.say('snort', 1); return true;
   }
   /** How long she takes for so many metres from the speed she has. */
   time(D) { const v = Math.max(0, this.v), a = SHE.push * 0.85, m = (SHE.top ** 2 - v * v) / (2 * a); return D < m ? (Math.sqrt(v * v + 2 * a * D) - v) / a : (SHE.top - v) / a + (D - m) / SHE.top; }
@@ -117,8 +119,8 @@ export class Warden {
   // ---------- the charge ----------
   rush(dt, q) {
     this.low += (1 - this.low) * Math.min(1, 7 * dt); this.graze = 0; this.look *= 1 - Math.min(1, 6 * dt); if (this.state === CHARGE) { if ((this.puff -= dt) < 0) { this.puff = 0.33; this.say('puff', 1); }
-      // he has thought better of it, or is out of her reach: she breaks off, and never follows anybody into the land
-      this.lost = q.deep + q.must < this.trip - 1.2 && q.out < 0.6 ? this.lost + dt : 0; if (this.lost > 0.12 || this.t > 4.5 || thicket(this.x, -this.z)[0] < -3.5 || this.spares) { this.say('skid', 0.9); this.go(STAND); this.rest = 1.2; } }
+      // he has thought better of it, or stands before the edge: she breaks off in a cloud of dust, and never follows anybody into the land
+      this.lost = (q.deep + q.must < this.trip - 1.2 && q.out < 0.6) || (q.deep < this.trip - 0.1 && q.out < 0.3) ? this.lost + dt : 0; if (this.lost > 0.12 || this.t > 4.5 || thicket(this.x, -this.z)[0] < -3.5 || this.spares) { this.say('skid', 0.9); this.go(STAND); this.rest = 1.2; } }
   }
   /** Every step of the physics. */
   tick(h) { if (this.state === CHARGE) this.dash(h); else if (this.state === BLOW) this.shove(h); if (this.held > 0) this.steady(h); }
@@ -132,21 +134,25 @@ export class Warden {
   /** Her horn is in the metal. m: where, seen from the truck. fx, fz: the way she runs. */
   strike(m, fx, fz) {
     const T = this.truck, q = this.q, S = T.S, [w, , , r, f] = S.boxes[0], e = [w - m[0], w + m[0], f - m[2], m[2] - r], i = e.indexOf(Math.min(...e)), at = [i === 0 ? w : i === 1 ? -w : clamp(m[0], -w + 0.12, w - 0.12), m[1], i === 2 ? f : i === 3 ? r : clamp(m[2], r + 0.15, f - 0.15)], ix = q.ns, iz = -q.nd, a = 0.45, l = Math.hypot(fx * (1 - a) + ix * a, fz * (1 - a) + iz * a) || 1, n = [(fx * (1 - a) + ix * a) / l, (fz * (1 - a) + iz * a) / l], M = S.mass + 2 * S.axleMass, v = T.velAt(at), hard = Math.max(2, this.v * (fx * n[0] + fz * n[1]) - v[0] * n[0] - v[2] * n[1]);
-    this.b = { r: at, n, M, side: i < 2, hard, t: 0, slow: Math.max(0, -(T.v[0] * n[0] + T.v[2] * n[1])), v0: this.v, lift: 0.92 + 0.22 * this.R(), luck: this.R() < 0.05 ? 0.2 : 1 }; this.held = 2.8; this.hits++; this.calm = 0; const deep = clamp(0.55 + 0.03 * hard, 0.6, 0.95), way = [n[0], 0.15, n[1]];
+    this.b = { r: at, n, M, side: i < 2, hard, t: 0, slow: Math.max(0, -(T.v[0] * n[0] + T.v[2] * n[1])), v0: this.v, lift: 0.92 + 0.22 * this.R(), down: this.fall(n), luck: this.R() < 0.05 ? 0.2 : 1 }; this.held = 2.8; this.hits++; this.calm = 0; const deep = clamp(0.55 + 0.03 * hard, 0.6, 0.95), way = [n[0], 0.15, n[1]];
     if (S.mass > SHE.heavy) { const j = 1.3 * SHE.mass * this.v * 240; (T.extra ||= []).push({ f: [n[0] * j, 0, n[1] * j], r: at }); T.bump('body', 1, at); T.mark(at, 0, 0.5, 0, way); this.say('clang', 1, ...T.point(at)); this.back = 4.2; this.v = 0; this.beaten++; this.go(STAND); this.rest = 3.4; this.shake = 1.6; return; }
     // tin gives where the horn goes in, tears upwards as she lifts her head, and the wing beside it folds
-    T.mark(at, deep, 0.7, 0, way); T.mark([at[0], at[1] + 0.20, at[2]], 0.45 * deep, 0.6, 1, way); T.bump('body', 1, at); T.hurt(3.2 + 0.35 * hard); T.knock = 1; (T.holes ||= []).push([at[0], at[1] + S.cg, at[2], 0.05]); this.say('ram', clamp(0.5 + hard / 24, 0.6, 1), ...T.point(at)); this.go(BLOW);
+    T.mark(at, deep, 0.7, 0, way); T.mark([at[0], at[1] + 0.20, at[2]], 0.45 * deep, 0.6, 1, way); T.bump('body', 1, at); T.hurt(3.2 + 0.35 * hard); T.knock = 1; (T.holes ||= []).push([at[0], at[1] + S.cg, at[2], 0.045, ...T.toBody([fx, 0, fz])]); this.say('ram', clamp(0.5 + hard / 24, 0.6, 1), ...T.point(at)); this.go(BLOW);
   }
+  /** How steeply the land falls the way she pushes, 0 on the level: downhill he goes further by himself, and over sooner. */
+  fall(n) { const T = this.truck, H = (a) => this.w.height(T.p[0] + n[0] * a, T.p[2] + n[1] * a); return clamp((H(-1) - H(5)) / 6, 0, 0.4); }
   /** The blow: a tenth of a second in which metal gives and both come to one speed; then she drives on with all four legs and her head under it. Her horn holds him: what speed he had along the edge goes as well. The lift takes weight off his tyres, so he slides the further. When he leans too far she pushes lower down and lifts no more, as if she knew. */
   shove(h) {
-    const T = this.truck, b = this.b, { r, n, M } = b, t = (b.t += h), R = T.R, go = T.v[0] * n[0] + T.v[2] * n[1], slip = T.v[2] * n[0] - T.v[0] * n[1], tip = b.side ? R[1] * n[0] + R[7] * n[1] : 0, rate = b.side ? T.om[2] * Math.sign(r[0]) : 0, want = b.side ? 6.6 : 5.7, most = (t < 0.11 ? 5.2 : t < 0.45 ? 2.5 : 1.7) * G * M * smooth(0, 0.018, t) + b.slow * M * 2.2, f = clamp(26 * M * (want - go), 0, most), g = clamp(-7 * M * slip, -0.45 * most, 0.45 * most), calm = 1 - smooth(0.18, 0.42, tip + 0.16 * Math.max(0, rate)), up = (b.side ? 0.56 : 0.36) * M * G * b.lift * smooth(0.03, 0.14, t) * (1 - smooth(0.34, 0.52, t)) * calm, low = smooth(0.10, 0.34, tip + 0.14 * rate);
+    const T = this.truck, b = this.b, { r, n, M } = b, t = (b.t += h), R = T.R, go = T.v[0] * n[0] + T.v[2] * n[1], slip = T.v[2] * n[0] - T.v[0] * n[1], tip = R[1] * n[0] + R[7] * n[1], rate = b.side ? T.om[2] * Math.sign(r[0]) : -T.om[0] * Math.sign(r[2]), want = (b.side ? 6.5 : r[2] > 0 ? 6.0 : 7.2) * (1 - 1.5 * b.down), most = (t < 0.11 ? 5.2 : t < 0.45 ? 2.5 : 1.7) * G * M * smooth(0, 0.018, t) + b.slow * M * 2.2, f = clamp(26 * M * (want - go), 0, most), g = clamp(-7 * M * slip, -0.45 * most, 0.45 * most), calm = 1 - (b.side ? smooth(0.18, 0.42, tip + 0.16 * Math.max(0, rate)) : smooth(0.06, 0.20, tip + 0.22 * Math.max(0, rate))), up = (b.side ? 0.56 : r[2] > 0 ? 0.34 : 0.26) * (1 - 2 * b.down) * M * G * b.lift * smooth(0.03, 0.14, t) * (1 - smooth(0.34, 0.52, t)) * calm, low = smooth(0.10, 0.34, tip + 0.14 * rate);
     (T.extra ||= []).push({ f: [n[0] * f - n[1] * g, up, n[1] * f + n[0] * g], r: [r[0] * (b.side ? 1 : 0.55), lerp(r[1], -T.S.cg + 0.42, low), r[2] * (b.side ? 0.45 : 1)] });
     const p = T.point(r), v = T.velAt(r), to = Math.atan2(-n[1], n[0]); this.yaw = turn(this.yaw + clamp(turn(to - this.yaw), -1.6 * h, 1.6 * h)); const reach = SHE.reach - 0.16 * smooth(0, 0.3, t); this.x += (p[0] - Math.cos(this.yaw) * reach - this.x) * Math.min(1, 60 * h); this.z += (p[2] + Math.sin(this.yaw) * reach - this.z) * Math.min(1, 60 * h); this.v = clamp(v[0] * Math.cos(this.yaw) - v[2] * Math.sin(this.yaw), -4, 8);
     if (t > 0.66 || (t > 0.3 && go > want * 0.97) || T.R[4] < 0.45) { this.go(STAND); this.v = Math.min(this.v, 3.4); this.rest = 2.0 + 1.2 * this.R(); this.shake = 0; this.say('skid', 0.7); }
   }
-  /** For some seconds after a blow a hand steadies her as she slides sideways over rough ground, or one in three would end on its side. Nothing real does that (ASSUMED, for the fun of it); now and then it is not there. */
+  /** For some seconds after a blow a hand steadies him as he slides over rough ground, or one in three would end on his side, and some on their noses. Nothing real does that (ASSUMED, for the fun of it); now and then it is not there. */
   steady(h) {
-    const T = this.truck, a = Math.atan2(T.R[3], T.R[4]), k = Math.abs(a); this.held -= h; if (k < 0.12 || k > 1.25) return; const M = this.b.M, f = -clamp((13 * Math.sign(a) * smooth(0.12, 0.42, k) + 5.5 * T.om[2]) * M / 2.8 * this.b.luck / 1.4, -9 * M, 9 * M), up = [T.R[1], T.R[4], T.R[7]]; (T.extra ||= []).push({ f: up.map((e) => e * f), r: [0.7, 0, 0] }, { f: up.map((e) => -e * f), r: [-0.7, 0, 0] });
+    const T = this.truck, { M, luck, down } = this.b, up = [T.R[1], T.R[4], T.R[7]], roll = Math.atan2(T.R[3], T.R[4]), nod = Math.asin(clamp(T.R[5], -1, 1)), lift = (f, r) => (T.extra ||= []).push({ f: up.map((e) => e * f), r }, { f: up.map((e) => -e * f), r: r.map((e) => -e) }); this.held -= h; if (T.R[4] < 0.3) return;
+    if (Math.abs(roll) > 0.12) lift(-clamp(((13 + 30 * down) * Math.sign(roll) * smooth(0.12, 0.42, Math.abs(roll)) + (5.5 + 8 * down) * T.om[2]) * M / 2.8 * luck / 1.4, -11 * M, 11 * M), [0.7, 0, 0]);
+    if (Math.abs(nod) > 0.26) lift(-clamp((26 * Math.sign(nod) * smooth(0.26, 0.60, Math.abs(nod)) - 9 * T.om[0]) * M / 2.8 * luck / 2.4, -9 * M, 9 * M), [0, 0, 1.2]);
   }
   /** Afterwards: she stops, shakes her head, looks after him, and goes home. Whoever comes again finds her still there. */
   stand(dt, q, play) {
