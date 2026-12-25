@@ -52,15 +52,17 @@ export class Plain {
   /** What the graphics card has made itself has to be made again when it was taken away. */
   again() { this.baked?.dispose(); this.baked = bake(this.r, this.size); this.U.tL.value = this.baked.texture; this.heaven?.again(); }
   setBridge() {}
+  /** The grass goes on where its blades end, and lies flat where a tyre has been. */
+  grass(sward) { this.sward = sward; sward.U.uPress.value = this.U.tS.value; sward.U.uPressBox.value.set(-0.5 * DS, HALF + 0.5 * DD, 1 / (this.w.ns * DS), -1 / (ND * DD)); for (const m of [this.soil, this.mat]) m.needsUpdate = true; }
 
   material(track) {
     const m = new THREE.MeshLambertMaterial(), n = this.w.ns; if (track) m.defines = { TRACK: '' };
     m.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, this.U);
+      const { uTruck, ...U } = this.U; Object.assign(s.uniforms, U, { uUnder: uTruck });      // the grass has a uTruck of its own
       s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
         ${SHARED}
         #ifdef TRACK
-        attribute vec4 at; uniform highp sampler2D tH, tS; uniform vec3 uEye; uniform vec4 uTruck[5], uWheel[4];
+        attribute vec4 at; uniform highp sampler2D tH, tS; uniform vec3 uEye; uniform vec4 uUnder[5], uWheel[4];
         #define HT(a, b) texelFetch(tH, ivec2(clamp(i.y+(b), 0, ${ND - 1}), clamp(i.x+(a), 0, ${n - 1})), 0).r
         #else
         attribute vec4 mat;
@@ -70,7 +72,7 @@ export class Plain {
         ivec2 i = ivec2(min(floor(g), vec2(${n - 2}., ${ND - 2}.))); vec2 f = g-vec2(i); float h0 = HT(0,0), h1 = HT(0,1), h2 = HT(1,0), h3 = HT(1,1), y = mix(mix(h0,h1,f.y), mix(h2,h3,f.y), f.x);
         vec2 sl = vec2(mix(mix(h2-HT(-1,0), HT(2,0)-h0, f.x), mix(h3-HT(-1,1), HT(2,1)-h1, f.x), f.y)/${2 * DS}, mix(mix(h1-HT(0,-1), HT(0,2)-h0, f.y), mix(h3-HT(1,-1), HT(1,2)-h2, f.y), f.x)/${2 * DD}), vS = vec2(g.x*${DS}, (g.y-${MID}.)*${DD});
         vec4 S = textureLod(tS, vec2((g.y+.5)/${ND}., (g.x+.5)/${n}.), 0.); float foot = 0., sa = 1.; for (int q = 0; q < 4; q++) { vec2 a = abs(vS-uWheel[q].xy); float r = length(max(a-vec2(.12,.07), 0.)); foot = max(foot, uWheel[q].z*(1.-smoothstep(.02,.24,r))); y += uWheel[q].w*smoothstep(.02,.10,r)*(1.-smoothstep(.12,.30,r)); }
-        for (int q = 0; q < 5; q++) { vec2 a = vec2(vS.x,-vS.y)-uTruck[q].xy, c = abs(vec2(a.x*uTruck[q].w - a.y*uTruck[q].z, dot(a, uTruck[q].zw))); sa *= mix(.24, 1., smoothstep(0., 1.05, length(max(c-vec2(.55,1.75), 0.)))); }      // under a truck it is dark
+        for (int q = 0; q < 5; q++) { vec2 a = vec2(vS.x,-vS.y)-uUnder[q].xy, c = abs(vec2(a.x*uUnder[q].w - a.y*uUnder[q].z, dot(a, uUnder[q].zw))); sa *= mix(.24, 1., smoothstep(0., 1.05, length(max(c-vec2(.55,1.75), 0.)))); }      // under a truck it is dark
         vA = vec4(sa, S.z*2.-1., S.x, foot); vM = vec4(0.); vRoad = S.w; vLine = S.y; vec3 objectNormal = normalize(vec3(-sl.x, 1., sl.y));
         #else
         vec3 objectNormal = normal; vM = mat; vA = vec4(1.,0.,0.,0.); vRoad = vLine = 0.;
@@ -88,7 +90,7 @@ export class Plain {
         #ifdef TRACK
         uniform sampler2D tM, tO;
         #endif
-        vec3 gN; float gA = 1., gSun = 1., gWet = 0.;
+        vec3 gN; float gA = 1., gSun = 1., gWet = 0., gGrass = 1.;
         vec4 L(float l, vec2 u){ return texture(tL, vec3(u, l)); }
         float edge(float w, float n){ return smoothstep(.30, .70, w + (n-.5)*2.4*w*(1.-w)); }`)
         .replace('#include <map_fragment>', `
@@ -114,14 +116,14 @@ export class Plain {
         // granite: grey under its lichen, pinkish where it lies bare, dark streaks where the rain runs off
         float rok = smoothstep(.35, .65, M.b + (m2-.5)*.25); if (rok > .01) { vec3 w = pow(abs(N), vec3(4.)); w /= w.x+w.y+w.z; vec4 b = L(4., vW.xz*.31)*w.y + L(4., vW.xy*.31)*w.z + L(4., vW.zy*.31)*w.x; float l = gn(vW.xz*.7+vW.y)*.5+gn(vW.xz*2.9+vW.y*2.)*.3+gn(vW.xz*9.)*.2, st = smoothstep(.52,.80, gn(vec2(dot(vW.xz, normalize(N.zx*vec2(1.,-1.)+1e-3))*1.1, vW.y*.10+3.)))*smoothstep(.97,.80,N.y);
           vec3 d = mix(vec3(.098,.064,.043), vec3(.245,.166,.113), clamp(b.a*1.15 + (m1-.5)*.30, 0., 1.)); d = mix(d, vec3(.095,.086,.067)*(.65+.7*b.a), .78*smoothstep(.44,.60,l+(m3-.5)*.25)); d = mix(d, vec3(.172,.090,.057), .60*smoothstep(.72,.80,l)); d = mix(d, vec3(.036,.029,.023), .55*st); c = mix(c, d, rok); sl = mix(sl, (b.xy*2.-1.)*.8, rok); gA *= mix(1., 1.-.5*clamp(vA.y,0.,1.), rok); }
-        // grass from afar: the tufts themselves are drawn near by (bush.js). Looked at flatly one sees only them, looked at from above the earth between them
-        { float up = clamp(V.y, .02, 1.), see = 1.-exp(-M.a*.55/up), far = smoothstep(22., 70., dist), k = see*mix(.18, 1., far)*(1.-road)*(1.-rok)*(1.-snd); float cl = gn(vW.xz*.9)*.5+gn(vW.xz*3.1)*.3+gn(vW.xz*.16)*.2; vec3 g = mix(vec3(.231,.122,.058), vec3(.172,.126,.080), smoothstep(.3,.7,m3))*mix(.72, 1.22, cl); g = mix(g, vec3(.112,.108,.047), .5*O.b); c = mix(c, g, k); sl *= 1.-k; }
+        gGrass = vM.a > 0. ? vM.a : (1.-rok)*(1.-snd)*(1.-.9*road);      // where grass may cover all this from afar: the grass itself knows how it looks (grass.js)
         float damp = clamp(uWet*1.25-.25, 0., 1.)*(1.-blk); c *= 1.-.42*damp; ro = mix(ro, .5, damp*.7);
         c *= 1.-.45*vA.w; gA *= vA.x*(1.-.30*clamp(vA.y,0.,1.)); gWet = (1.-ro);
         gN = normalize(N - vec3(sl.x, 0., -sl.y)*mix(.55, .0, smoothstep(40., 160., dist))*vec3(1.,1.,-1.)); diffuseColor.rgb = c;`)
         .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix*vec4(gN,0.)).xyz);')
         .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse *= gA; reflectedLight.directDiffuse *= mix(1., gA, .35);
         if (gWet > .02) { vec3 r = reflect(-V, gN); float f = .03+.60*pow(1.-clamp(dot(V,gN),0.,1.), 5.); reflectedLight.indirectDiffuse += hemisphereLights[0].skyColor*f*gWet*(.25+.75*clamp(r.y*2.,0.,1.)); reflectedLight.directDiffuse += directionalLights[0].color*pow(clamp(dot(r,uSun),0.,1.), 60.)*gWet*1.4; }`);
+      if (this.sward) { this.sward.onGround(s); s.fragmentShader = s.fragmentShader.replace('svC *= .12 + .88*svThick(svG);', 'svC *= (.12 + .88*svThick(svG))*gGrass;'); }
     }; m.customProgramCacheKey = () => 'plain' + !!track; return m;
   }
 
