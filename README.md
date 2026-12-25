@@ -78,6 +78,7 @@ The keys also stay on screen while you drive; `Tab` hides them.
 | Hold `R` | The support crew puts you back on the track, for points. Whoever fails the bog, the bridge or the river tries it again from the front |
 | `C`, mouse | Camera, look around |
 | `H` / `M` / `P` | Lights / sound / pause |
+| `N` | Small map on or off (free roam and 1991). On the big one, behind `P`, a click on a number leads the arrow there |
 | `Tab` | Show or hide the keys on screen |
 
 **Gamepad.** Press any button on it, and the game shows its controls instead of the keys. The triggers drive and

@@ -13,7 +13,7 @@ export const DECK_KEYS = { Enter: 'KeyE', NumpadEnter: 'KeyE', ControlLeft: 'Key
 
 // what a text calls a key: a trigger, a stick, or the button on the screen. '': there is nothing for it, and its row goes
 const NAMES = { W: 'R2', S: 'L2', A: 'Stick', D: '', Shift: 'R2', Space: 'Handbrake', Q: 'Winch cable', B: 'Sand ladders', J: 'Co-driver out', E: 'Get out', F: 'Fire', T: 'Winch in', G: 'Pay out', R: 'Support crew', P: 'Pause', N: 'Skip this lesson', H: 'Lights', V: 'Wash the glass', C: 'Camera', L: 'Low range', K: 'Diff lock', ',': '', '.': '', X: '', Tab: '' };
-export const deckName = (k, foot) => (foot && k === 'W' ? 'Stick' : foot && 'ASEF'.includes(k) ? { A: '', S: '', E: 'Use', F: 'Dig' }[k] : NAMES[k] ?? k);
+export const deckCalls = (k, name) => { NAMES[k] = name; }, deckName = (k, foot) => (foot && k === 'W' ? 'Stick' : foot && 'ASEF'.includes(k) ? { A: '', S: '', E: 'Use', F: 'Dig' }[k] : NAMES[k] ?? k);
 /** The same in a sentence, where the name of a button on the screen needs its quotation marks. */
 export const deckSays = (k, foot) => { const n = deckName(k, foot); return /^(R2|L2|Stick)$/.test(n) ? n.replace('S', 's') : `“${n}”`; };
 
