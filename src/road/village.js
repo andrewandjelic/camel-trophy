@@ -149,8 +149,9 @@ export class Village {
   }
   /** Once a picture. moved: whether the camera has (Eye in kit91.js). Otherwise nothing changes but the wind. */
   update(eye, moved, dt, { box = null, hour = 12, gust = 0.3, wet = 0 } = {}) {
-    const U = this.U; U.uHour.value = ((hour % 24) + 24) % 24; U.uGust.value = 0.25 + gust; U.uDamp.value = wet; U.uT.value = (U.uT.value + dt) % 6283; if (!moved && !this.stir) return; this.stir = false; this.stock.update(eye.p, eye.view, eye.near, box, this.much); const N = eye.near; for (const s of this.sets) s.n = 0;
+    const U = this.U; U.uHour.value = ((hour % 24) + 24) % 24; U.uGust.value = 0.25 + gust; U.uDamp.value = wet; U.uT.value = (U.uT.value + dt) % 6283; if (!moved && !this.stir) return; const cold = (this.drawn = (this.drawn || 0) + 1) < 4; this.stir = cold; this.stock.update(eye.p, eye.view, eye.near, box, this.much); const N = eye.near; for (const s of this.sets) s.n = 0;
     for (let i = 0; i < this.plants.length; i++) { const p = this.plants[i], d = Math.hypot(p.x - eye.p.x, p.z - eye.p.z); if (d > 420 || (i * 0.618) % 1 > this.much) continue; BALL.center.set(p.x, p.y + 1.8, p.z); BALL.radius = p.r; if (!eye.view.intersectsSphere(BALL)) continue; for (const s of this.sets) { if ((s.fine ? d > N + 2.5 : d < N - 2.5) || s.n >= s.max) continue; const A = s.A.array, o = s.n++ * 12; A[o] = p.x; A[o + 1] = p.y; A[o + 2] = p.z; A[o + 3] = p.yaw; A[o + 4] = p.size; A[o + 5] = p.tone; A[o + 6] = s.fine ? 1 - smooth(N, N + 2.5, d) : smooth(N - 2.5, N, d); A[o + 7] = p.bunch; A[o + 8] = p.down; A[o + 9] = p.way; } }
+    if (cold) for (const s of this.sets) if (!s.n) { const p = this.plants[0]; s.A.array.set([p.x, p.y, p.z, 0, 1, 0, 0, 0, 0, 0, 0, 0], 0); s.n = 1; }      // one that nobody sees: the first drawing of a kind takes the graphics card up to two seconds, and that had better be while the game loads than on the red road
     for (const s of this.sets) { s.g.instanceCount = s.n; s.o.visible = s.n > 0; if (s.n) { s.A.clearUpdateRanges(); s.A.addUpdateRange(0, s.n * 12); s.A.needsUpdate = true; } }
   }
 }

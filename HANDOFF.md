@@ -428,7 +428,7 @@ Known: the wall is a question of pace (a steady robot, 60 climbs each, dry and w
 
 ### 3.9 The villages along the road, and who lives there (`village`)
 
-In 1991 whole villages came to the road to see the cars. Now they do: a small village of the plain right of the start, eight homesteads (*rugos*) round the hairpins of the red road, ten more houses beyond the thorns, a fishing village at the lake, four baobabs at the river, and the pale blue train that has stopped on its bank left of the tall grass. 40 people, 37 cattle, goats and hens.
+In 1991 whole villages came to the road to see the cars. Now they do: a small village of the plain right of the start, eight homesteads (*rugos*) round the hairpins of the red road and fifteen more houses on the hills beyond the thorns, a fishing village at the lake, four baobabs at the river, and the pale blue train that has stopped on its bank left of the tall grass. 40 people, most of them where one passes: in their yards, on the hill above the hairpins, and in three groups on the bank beside the red road. 37 cattle, goats and hens.
 
 | File in `src/road/` | What it is |
 |---|---|
@@ -444,10 +444,10 @@ In 1991 whole villages came to the road to see the cars. Now they do: a small vi
 
 What to know before you change something:
 
-- **Nobody is ever hit.** Everyone sees two seconds ahead where each truck will be and goes in time (`danger`, `escape`); whatever happens, `move()` keeps them 0.75 m from the bodywork (`KEEP`). `test_village.mjs hit` steers a truck after every single one of them, from seven sides, at 12, 30 and 55 km/h. The tank never fires where somebody stands near the line or the end of it (`line()`, asked for in `gun.js`).
+- **Nobody is ever hit.** Everyone sees two seconds ahead where each truck will be and goes in time (`danger`, `escape`); whatever happens, `move()` puts them 0.75 m clear of the bodywork (`KEEP`). `test_village.mjs hit` steers a truck after every single one of them, from seven sides, at 12, 30 and 55 km/h: some 1,200 runs for each vehicle, nobody hit, the nearest 0.42 m. The tank never fires where somebody stands near the line or the end of it (`line()`, asked for in `gun.js`).
 - **Nothing stands within three metres of a way**, nobody within five and a half. `test_village.mjs plan` says so for every way there is, so run it whenever a way moves.
 - **The village at the lake moves as a whole**: change `s`, `d` and `turn` of `SHORE`. `front` is the low hedge towards the lap, where the thorn trees of the border make room so that one can see it; the thorns still hold a truck there.
-- **Hedges** brake what goes in, and only that: at 30 km/h she stops with her nose in them and backs out again, at more than 45 she may break through. With a hedge that pushed back she was tipped over on the banks. The banks themselves are no steeper than 45 degrees and the steps of the fields 30 cm: with fields twice as level she stood on her tail at 14 km/h.
+- **Hedges** brake what goes in, and only that: at 30 km/h she stops with her nose in them and backs out again, at more than 45 she may break through. With a hedge that pushed back she was tipped over on the banks. The banks themselves are not much steeper than 45 degrees, and the steps of the fields a quarter of a metre: with fields twice as level she stood on her tail at 14 km/h.
 - **The same dice for both shapes** of a thing, or it changes its form 25 m off.
 - **Whoever plants more trees** asks `built(s, d)` first, or they grow through the roofs. The wild herds do it already (`shunned` in `people.js`).
 - Colours are quiet on purpose. The first greens looked like plastic beside the acacias.

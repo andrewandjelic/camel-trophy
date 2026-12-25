@@ -16,7 +16,8 @@ export class Spots {
   }
   begin() { this.q.n = 0; }
   put(x, y, z, tall, r, dark, sx = 0, sz = 0) { const { q } = this; if (q.n >= q.max || dark < 0.02) return; q.A.array.set([x, y, z, tall, r, dark, sx, sz], q.n++ * 8); }
-  end(sun, shade) { const { q } = this; this.U.uSun.value.copy(sun); this.U.uShade.value = shade; q.g.instanceCount = q.n; this.mesh.visible = q.n > 0; if (q.n) { q.A.clearUpdateRanges(); q.A.addUpdateRange(0, q.n * 8); q.A.needsUpdate = true; } }
+  end(sun, shade) { const { q } = this; if (!q.n && (this.drawn = (this.drawn || 0) + 1) < 4) q.A.array.fill(0, 0, 8 * q.n++ + 8);      // as with the bananas: the first drawing takes long, so one that nobody sees comes first
+    this.U.uSun.value.copy(sun); this.U.uShade.value = shade; q.g.instanceCount = q.n; this.mesh.visible = q.n > 0; if (q.n) { q.A.clearUpdateRanges(); q.A.addUpdateRange(0, q.n * 8); q.A.needsUpdate = true; } }
 }
 
 const PUFFS = 14, HIGH = 9;      // so many puffs to a fire, and how high they rise, m
