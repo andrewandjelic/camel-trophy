@@ -77,8 +77,8 @@ export class Crew {
   }
   /** In his seat, nothing in hand. */
   reset() {
-    this.t = this.acc = 0; this.jobs = []; this.rows = this.plan = this.job = this.walk = this.kick = this.hook = this.last = null; this.events = []; this.load = []; this.strop = this.h = this.pull = this.lean = 0; this.least = 0.345; this.one = false; this.bias = this.nod = 0; this.aim = null; this.seat = 1; this.perch = 0; this.flank = -1; this.truck.man = null; this.g = { a: 0, c: 0, s: 0, run: 0, v: 0, acc: 0 }; this.view = { a: 0, up: 0, x: 0, z: 0, s: 1 };
-    this.m = { x: 0, y: 0, z: 0, yaw: 0, hill: 0, v: {}, foot: [] }; this.b = { side: 0, up: 0.966, fwd: 0, hp: 0.02, cy: 0, cp: 0.05, cr: 0, ny: 0, np: 0.1, pull: 0, tip: 0, low: 0, v: {} }; this.dip = 0.13; this.stand(this.spot(...this.step)); this.stride();
+    this.t = this.acc = 0; this.jobs = []; this.rows = this.plan = this.job = this.walk = this.kick = this.hook = this.last = null; this.events = []; this.load = []; this.strop = this.h = this.pull = this.lean = 0; this.least = 0.345; this.one = false; this.bias = this.nod = this.tilt = 0; this.aim = null; this.seat = 1; this.perch = 0; this.flank = -1; this.truck.man = null; this.g = { a: 0, c: 0, s: 0, run: 0, v: 0, acc: 0 }; this.view = { a: 0, up: 0, x: 0, z: 0, s: 1 };
+    this.m = { x: 0, y: 0, z: 0, yaw: 0, hill: 0, v: {}, foot: [] }; this.b = { side: 0, up: 0.966, fwd: 0, hp: 0.02, cy: 0, cp: 0.05, cr: 0, ny: 0, np: 0.1, nr: 0, pull: 0, tip: 0, low: 0, v: {} }; this.dip = 0.13; this.stand(this.spot(...this.step)); this.stride();
     this.sh = [0, 1].map((s) => this.me(s ? -0.18 : 0.18, 1.44, 0)); this.hands = [0, 1].map((s) => new Track(this.swing(s), (a, b, t) => mixHand(a, b, t, this.sh[s]))); this.fill(); this.was.set(this.row); this.out.set(this.row); this.draw();
   }
 
@@ -87,12 +87,17 @@ export class Crew {
   lounge() {
     if (this.truck.track) return; this.reset(); this.seat = 0; this.stand(this.spot(1.46, -1.25, 0.95, { wide: 0.13, split: 0.07 })); this.jobs = [this.idle()]; for (let i = 0; i < 40; i++) this.tick(); this.was.set(this.row); this.out.set(this.row); this.model.seat(false, true);
   }
+  /** Her pose for the camera: the left hand flat under her chin, elbow out, head a little on one side. */
+  chin() {
+    const at = () => { const { k, b } = this, m = mix(this.sh[0], this.sh[1], 0.5), o = go(euler(b.ny, b.np, b.nr), [0, -0.068, 0.080]), t = go(euler(0.7 * b.ny, 0, 0), [0.10, 0.10, -1]); return { p: add(m, this.dir((0.022 + o[0]) * k, (0.156 + o[1]) * k, (0.015 + o[2]) * k)), b: unit(this.dir(...t)), f: 0.02, w: -1.12, e: -0.2, k: 0 }; };
+    this.hold(0, at, 0.6); this.tilt = -0.20; this.nod = -0.12;
+  }
   *idle() {
     const { b } = this, eye = () => { const c = this.S.eye; return c ? [c.x, c.y, c.z] : null; }, away = (a) => () => add(this.me(0, 1.60, 0), this.dir(Math.sin(a) * 6, -0.25, Math.cos(a) * 6)), hip = () => ({ p: this.me(0.215, 1.075, -0.015), b: unit(this.dir(0.1, -0.35, 1)), f: 0.45, w: 0, e: 1.1, k: 0 }), her = this.k < 1; let n = 0;
     this.hands[0].set(hip); this.hands[1].set(this.swing(1)); this.bias = 1; this.nod = her ? 0 : 0.24;      // his eyes stay under the brim
     for (;;) {
       this.aim = eye; yield* this.wait(1.1);
-      if (her) { const t0 = this.t, up = () => { const a = 0.32 * Math.sin((this.t - t0) * 10.5), q = this.me(-0.34 - 0.13 * Math.sin(a), 1.60 + 0.03 * Math.cos(a), 0.22); return { p: q, b: unit(this.dir(0.95 * Math.cos(a), 0.95 * Math.sin(a) + 0.02, -0.15)), f: 0.05, w: 0, e: 0.25, k: 0 }; }; this.hold(1, up, 0.45); yield* this.wait(2.0); this.rest(1, 0.55); }      // a wave
+      if (her) { const t0 = this.t, up = () => { const a = 0.32 * Math.sin((this.t - t0) * 10.5), q = this.me(-0.34 - 0.13 * Math.sin(a), 1.60 + 0.03 * Math.cos(a), 0.22); return { p: q, b: unit(this.dir(0.95 * Math.cos(a), 0.95 * Math.sin(a) + 0.02, -0.15)), f: 0.05, w: 0, e: 0.25, k: 0 }; }; this.hold(1, up, 0.45); yield* this.wait(2.0); this.rest(1, 0.55); yield* this.wait(1.3); this.chin(); yield* this.wait(3.6); this.hold(0, hip, 0.6); this.tilt = 0; this.nod = 0; }      // a wave, then her pose
       else { const brim = () => ({ p: this.me(-0.105, 1.735, 0.125), b: unit(this.dir(0.75, 0.10, 0.45)), f: 0.62, w: 0, e: 0.45, k: 0 }); this.hold(1, brim, 0.55); yield* this.wait(0.8); this.nod = 0.48; yield* this.wait(0.65); this.nod = 0.24; yield* this.wait(0.3); this.rest(1, 0.6); }      // two fingers at the brim
       yield* this.wait(2.6); this.aim = away(n++ % 2 ? 0.9 : -0.7); this.bias = -this.bias; yield* this.wait(3.4); this.aim = away(n % 2 ? 0.2 : -1.0); yield* this.wait(3.0); this.aim = eye; yield* this.wait(2.0); void b;
     }
@@ -221,7 +226,8 @@ export class Crew {
   /** An arm with nothing to do: it hangs, and swings against the legs. */
   swing(s) {
     return () => {
-      const g = this.g, o = s ? -1 : 1, c = -o * g.c, on = Math.min(1, g.a * 1.3), run = g.run * on, up = Math.max(0, this.m.hill) * on, down = Math.min(0.6, Math.max(0, -this.m.hill)) * on, a = 0.05 + c * g.a * lerp(0.40, 0.60, g.run) - 0.14 * run + 0.35 * up - 0.10 * down, e = a + 0.30 + 0.85 * run + 0.16 * Math.max(0, c) * g.a + 0.5 * up + 0.9 * down, n = o * lerp(0.05, -0.32, run);
+      const g = this.g, o = s ? -1 : 1, c = -o * g.c, on = Math.min(1, g.a * 1.3), run = g.run * on, up = Math.max(0, this.m.hill) * on, down = Math.min(0.6, Math.max(0, -this.m.hill)) * on, a = 0.05 + c * g.a * lerp(0.40, 0.60, g.run) - 0.14 * run + 0.35 * up - 0.10 * down, e = a + 0.30 + 0.85 * run + 0.16 * Math.max(0, c) * g.a + 0.5 * up + 0.9 * down, n = o * lerp(0.05, -0.10, run);      // the forearms come in a little when he runs, but never across the chest
+     
       const p = add(add(this.sh[s], unit(this.dir(o * (0.15 + 0.07 * run + 0.55 * down), -Math.cos(a), Math.sin(a))), LEN.arm * this.k), unit(this.dir(n, -Math.cos(e), Math.sin(e))), (LEN.fore + 0.092) * this.k), push = smooth(0.50, 0.66, this.m.hill) * Math.min(1, 2 * g.v) * (1 - run), v = { p, b: unit(this.dir(-o * 0.25, Math.sin(e), Math.cos(e))), f: 0.30 + 0.25 * run, w: 0, e: -0.18 - 0.5 * down, k: 0 };
       if (push > 0) { const T = this.thigh(s); v.p = mix(p, T.p, push); v.b = unit(mix(v.b, T.b, push)); v.e = lerp(v.e, 0.35, push); v.f = lerp(v.f, 0.30, push); } return v;      // where it is really steep he pushes with a hand on each thigh
     };
@@ -249,12 +255,12 @@ export class Crew {
     settle(b, 'up', lerp(lerp(0.966, lerp(0.945, 0.915, g.run), walk) - 0.05 * Math.max(0, -hill), up, K), 15); settle(b, 'cp', lerp(lean, cp + lean * 0.5, K), 13); settle(b, 'hp', lerp(lean * 0.45, hp, K), 13); settle(b, 'fwd', lerp(0.02 * g.run + (hill > 0 ? 0.15 * smooth(0.75, 0.35, hill) : 0.10) * hill, fwd, K), 17); settle(b, 'side', (this.lean || 0) + 0.030 * this.bias, this.bias ? 3 : 11); settle(b, 'cy', K * 0.5 * clamp(Math.atan2(X, Math.max(0.3, Z)), -0.9, 0.9), 9); settle(b, 'cr', load, 8); settle(b, 'pull', this.pull, 12); settle(b, 'tip', 0.55 * K * smooth(1.95, 2.12, Y), 10);
     // where he looks: at what the hands do, or down the way ahead
     const W = this.walk, e = this.aim ? this.aim() : K > 0.4 ? add(add(at, L, X * k), F, Z * k).map((q, i) => (i === 1 ? m.y + Y * k : q)) : W ? (() => { const s = W.S(this.t), q = W.path.at(Math.min(W.D, s + 3.2)); return W.D - s < 0.5 ? null : [q[0], Math.min(this.floor(q[0], q[1], m.y + 4) + 0.55, m.y + (b.up + 0.75) * k), q[1]]; })() : null;
-    const d = e && sub(e, [m.x + F[0] * b.fwd * k, m.y + (b.up + 0.62) * k, m.z + F[2] * b.fwd * k]); settle(b, 'ny', d ? clamp(Math.atan2(dot(d, L), dot(d, F)), b.cy - 1.15, b.cy + 1.15) : b.cy * 0.5, 9); settle(b, 'np', this.nod + (d ? clamp(Math.atan2(-d[1], Math.hypot(d[0], d[2])), b.cp - 0.75, b.cp + 0.70) : 0.12 + b.cp * 0.35), 9);
+    const d = e && sub(e, [m.x + F[0] * b.fwd * k, m.y + (b.up + 0.62) * k, m.z + F[2] * b.fwd * k]); settle(b, 'ny', d ? clamp(Math.atan2(dot(d, L), dot(d, F)), b.cy - 1.15, b.cy + 1.15) : b.cy * 0.5, 9); settle(b, 'nr', this.tilt, 6); settle(b, 'np', this.nod + (d ? clamp(Math.atan2(-d[1], Math.hypot(d[0], d[2])), b.cp - 0.75, b.cp + 0.70) : 0.12 + b.cp * 0.35), 9);
   }
   /** Everything in one row of numbers. */
   fill() {
     const { J, JOINT } = this.fig.body, { b, m, g, row: P, k: size } = this, k = g.a, bounce = -0.026 * g.run * Math.min(1, k) * Math.cos(TAU * ((g.x || 0) - 0.36)), T = b.pull;
-    P.set([m.x, m.y, m.z, m.yaw, (b.side + 0.026 * g.s * Math.min(1, k) * (1 - 0.6 * g.run)) * size, Math.max(Math.min(this.least, b.up), b.up + bounce + 0.10 * b.tip - 0.06 * T - b.low) * size, (b.fwd - 0.17 * T) * size, -0.11 * g.c * k, b.hp - 0.10 * T, 0.065 * g.s * k, b.cy + 0.10 * g.c * k, b.cp - 0.34 * T, b.cr - 0.03 * g.s * k, b.ny, b.np, 0]);
+    P.set([m.x, m.y, m.z, m.yaw, (b.side + 0.026 * g.s * Math.min(1, k) * (1 - 0.6 * g.run)) * size, Math.max(Math.min(this.least, b.up), b.up + bounce + 0.10 * b.tip - 0.06 * T - b.low) * size, (b.fwd - 0.17 * T) * size, -0.11 * g.c * k, b.hp - 0.10 * T, 0.065 * g.s * k, b.cy + 0.10 * g.c * k, b.cp - 0.34 * T, b.cr - 0.03 * g.s * k, b.ny, b.np, b.nr]);
     this.feet.forEach((q, s) => P.set([q.x, q.y, q.z, q.yaw, q.pitch, q.roll, q.rho, q.toe], FOOT + s * 8));
     // shoulders, for the arms of the next tick; where a hand is out of reach he bends a little more, and what he carries comes along with his arms
     const o = turn(UP, P[3]), pel = by(o, euler(P[7], P[8], P[9])), chest = by(o, euler(P[10], P[11], P[12])), c = add(add(add([P[0], P[1], P[2]], go(o, [P[4], P[5], P[6]])), go(pel, sub(JOINT.waist, JOINT.hips)), size), go(half(pel, chest), sub(JOINT.chest, JOINT.waist)), size);
@@ -532,7 +538,7 @@ export class Crew {
   /** Goes on by himself from the posture in P. */
   adopt(P) {
     const { m, b } = this, at = (i) => [P[i], P[i + 1], P[i + 2]]; this.walk = this.kick = this.hook = null; this.one = false; this.pull = this.lean = 0; this.load = [];
-    Object.assign(m, { x: P[0], y: P[1], z: P[2], yaw: P[3], hill: 0, v: {}, foot: [0, 1].map((s) => { const i = FOOT + s * 8; return { x: P[i], y: P[i + 1], z: P[i + 2], yaw: P[i + 3], pitch: P[i + 4], roll: P[i + 5], sink: 0 }; }) }); Object.assign(b, { side: P[4] / this.k, up: P[5] / this.k, fwd: P[6] / this.k, hp: P[8], cy: P[10], cp: P[11], cr: P[12], ny: P[13], np: P[14], pull: 0, tip: 0, low: 0, v: {} });
+    Object.assign(m, { x: P[0], y: P[1], z: P[2], yaw: P[3], hill: 0, v: {}, foot: [0, 1].map((s) => { const i = FOOT + s * 8; return { x: P[i], y: P[i + 1], z: P[i + 2], yaw: P[i + 3], pitch: P[i + 4], roll: P[i + 5], sink: 0 }; }) }); Object.assign(b, { side: P[4] / this.k, up: P[5] / this.k, fwd: P[6] / this.k, hp: P[8], cy: P[10], cp: P[11], cr: P[12], ny: P[13], np: P[14], nr: P[15], pull: 0, tip: 0, low: 0, v: {} });
     [0, 1].forEach((s) => { const i = ARM + s * 9, v = { p: at(i), b: at(i + 3), f: P[i + 6], w: P[i + 7], e: P[i + 8], k: 0 }; this.hands[s].set(() => v); this.rest(s, 0.5); });
   }
   update(dt) {
