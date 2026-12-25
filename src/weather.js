@@ -5,7 +5,7 @@
 import { clamp, lerp, smooth, noise } from './world.js';
 /** Seconds from the first sign to full rain, and from the first gap in the clouds to a clear sky: for a shower that comes by itself, and for one that somebody has ordered with the button. */
 export const COME = 40, LEAVE = 40, SOON = 15, GONE = 22;
-const SOFT = 0.16, RAGGED = 0.10, SOUND = 343, FASTEST = 0.32, PI = Math.PI;      // FASTEST: none of its numbers goes from nothing to all in less than three seconds. SOFT: half the width of an edge, as a cosine. RAGGED: how far its shreds hang out
+const SOFT = 0.16, RAGGED = 0.10, SOUND = 343, FASTEST = 0.32, PI = Math.PI, CALM = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0.3 : 1;      // FASTEST: none of its numbers goes from nothing to all in less than three seconds. SOFT: half the width of an edge, as a cosine. RAGGED: how far its shreds hang out. CALM: whoever has asked the computer for less movement gets weaker flashes
 /** Where an edge stands in the sky, as a cosine: 1 is the horizon the storm comes from, 0 overhead, -1 the other horizon. Far off it rises slowly, overhead it races. */
 const edge = (f) => { const g = f ** 1.55; return Math.cos(PI * g) + (SOFT + RAGGED + 0.02) * (1 - 2 * g); };
 const past = (w, c) => smooth(c - 0.42, c + 0.42, w), share = (c) => { c = clamp(c, -1, 1); return (Math.acos(c) - c * Math.sqrt(1 - c * c)) / PI; };      // past: how much of a light that stands at w is behind the edge c: thin clouds run ahead of the wall, so the sun does not go out like a lamp. share: how much of the light of the sky comes from behind it
@@ -20,9 +20,9 @@ export const WALL = `
 /** Lightning, and the thunder that comes after it, 343 m a second. */
 class Bolts {
   constructor() { this.off = false; this.clear(); }      // off: for checks that look for jumps
-  clear() { this.light = 0; this.t = 99; this.power = 0; this.gap = 0.2; this.at = [1, 0.3, 0]; this.due = []; this.wait = 4 + 8 * Math.random(); }
+  clear() { this.light = 0; this.fresh = false; this.t = 99; this.power = 0; this.gap = 0.2; this.at = [1, 0.3, 0]; this.due = []; this.wait = 4 + 8 * Math.random(); }
   /** It has lightened far metres off, in the direction a (radians, x towards z). Two flickers at most: more of them in a second are bad for some people. */
-  strike(far, a) { if (this.off) return; const up = clamp(500 / far, 0.10, 0.5), l = Math.hypot(1, up); this.at = [Math.cos(a) / l, up / l, Math.sin(a) / l]; this.power = clamp((420 / far) ** 0.75, 0.10, 1); this.far = far; this.t = 0; this.gap = 0.17 + 0.16 * Math.random(); this.due.push({ t: far / SOUND, a: clamp(1 - 0.8 * Math.log(Math.max(90, far) / 90) / Math.log(55), 0.12, 1), x: Math.cos(a), z: Math.sin(a) }); }
+  strike(far, a) { if (this.off) return; this.fresh = true; const up = clamp(500 / far, 0.10, 0.5), l = Math.hypot(1, up); this.at = [Math.cos(a) / l, up / l, Math.sin(a) / l]; this.power = CALM * clamp((420 / far) ** 0.75, 0.10, 1); this.far = far; this.t = 0; this.gap = 0.17 + 0.16 * Math.random(); this.due.push({ t: far / SOUND, a: clamp(1 - 0.8 * Math.log(Math.max(90, far) / 90) / Math.log(55), 0.12, 1), x: Math.cos(a), z: Math.sin(a) }); }
   /** rain: how hard it pours. Returns the thunder that is to be heard now: [{ a: how near, x, z }]. */
   step(dt, rain) {
     this.t += dt; const p = (t) => (t < 0 ? 0 : t < 0.03 ? t / 0.03 : Math.exp((0.03 - t) / 0.085)); this.light = this.t > 1.6 ? 0 : this.power * Math.min(1, p(this.t) + 0.7 * p(this.t - this.gap) + 0.16 * smooth(0, 0.1, this.t) * smooth(1.5, 0.3, this.t));
@@ -46,6 +46,7 @@ export class Weather {
     this.front = clamp(this.front + this.vf * dt, 0, Math.max(this.most, this.front)); this.back = Math.max(0, this.back + this.vb * dt); if (this.back > 0 && (this.back >= 1 || edge(this.back) < edge(this.front) - 2 * SOFT)) this.front = this.back = this.vf = this.vb = 0;      // it has moved on
     this.read(sun, 1 - Math.exp(-dt / 0.5), dt * FASTEST); this.wet = clamp(this.wet + dt * (this.rain > 0.04 ? this.rain / 15 : -1 / 90), 0, 1);      // the clay is soaked after a quarter of a minute, and dries in a minute and a half
     for (const [k, at, far] of [[1, 0.13, 2500], [2, 0.36, 2100], [3, 0.55, 1500]]) if (want && this.told < k && this.front > at) { this.told = k; this.bolts.strike(far * (0.9 + 0.25 * Math.random()), Math.atan2(this.from[1], this.from[0]) + 0.9 * (Math.random() - 0.5)); }      // it announces itself: a gleam in the wall, and seconds later a rumble
+    if (want && this.most < 1 && this.front > this.most - 0.03 && (this.bolts.wait -= dt) < 0) { this.bolts.wait = 7 + 9 * Math.random(); this.bolts.strike(1900 + 1200 * Math.random(), Math.atan2(this.from[1], this.from[0]) + 1.1 * (Math.random() - 0.5)); }      // a storm that waits grumbles
     return this.bolts.step(dt, this.rain);
   }
   /** What comes of it. e: how far these numbers follow in this step, 1: all the way; most: and by no more than this. */
@@ -65,10 +66,10 @@ export class Weather {
   bow(high) { return smooth(0.35, 0.95, 1 - this.hid) * smooth(0.10, 0.45, this.back) * smooth(0.001, 0.03, this.rain) * smooth(0.5, 4, high) * smooth(41, 34, high); }
 }
 
-/** The record of a place on the trail (dayAt() in main.js), but no part of it faster than an eye would believe. D: as the table has it, now: at once. */
+/** The record of a place on the trail (dayAt() in main.js), but no part of it faster than an eye would believe. D: as the table has it, now: at once, and so it is when she has been set down somewhere else behind a black screen. */
 export class Eased {
   step(D, dt, now) {
-    const o = this.o ||= {}, e = now ? 1 : 1 - Math.exp(-dt / 2.4); for (const k in D) { const v = D[k]; o[k] = now || o[k] === undefined ? (Array.isArray(v) ? [...v] : v) : Array.isArray(v) ? v.map((x, i) => lerp(o[k][i], x, e)) : k === 'az' ? o[k] + (((v - o[k] + 540) % 360) - 180) * e : lerp(o[k], v, e); }
+    if (Math.abs(D.s - this.s) > 25) now = true; this.s = D.s; const o = this.o ||= {}, e = now ? 1 : 1 - Math.exp(-dt / 2.4), still = !now && o.I > 0.45; for (const k in D) { const v = D[k]; o[k] = now || o[k] === undefined ? (Array.isArray(v) ? [...v] : v) : Array.isArray(v) ? v.map((x, i) => lerp(o[k][i], x, e)) : k === 'az' || k === 'el' ? (still ? o[k] : o[k] + (((v - o[k] + 540) % 360) - 180) * e) : lerp(o[k], v, e); }      // still: as long as the sun throws shadows it does not move
     const r = o.rain / 0.95; return { ...o, rain: o.rain * lerp(0.25, 1, smooth(0.02, 0.35, r)), first: smooth(0.005, 0.03, r) * (1 - smooth(0.10, 0.4, r)) };      // single drops first
   }
 }

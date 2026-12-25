@@ -35,11 +35,11 @@ export function law(t, top = Math.min(t, SKIN)) {
 }
 law(0);
 /** Every picture: the rain sinks in, the sun takes it out again. rain, sun: 0..1. W.rained: seconds of full rain in the black soil, W.top: in all the others, W.soaked: the same for the picture, 0..1. The black soil gets softer square by square, a sixtieth of it at a time, or all at once (now).
- * W.haste, for the first trial (squall.js): { rain: so many times as fast it gets wet until `most` seconds are in it, sun: so many times as fast it dries }. W.holds: so much of it the black soil does not give back. */
+ * W.haste, for the first trial (squall.js): { rain: so many times as fast it gets wet until `most` seconds are in it, then: and after that, sun: so many times as fast it dries }. W.holds: so much of it, from the nights before, the black soil does not give back; all the others have dried. */
 export function soak(W, rain, sun, dt, now = false) {
-  const Q = W.haste, slow = dt; if (Q) dt *= rain > 0.2 ? 1 + (Q.rain - 1) * smooth(Q.most, Q.most - 30, W.rained || 0) : Q.sun;
+  const Q = W.haste, slow = dt; if (Q) dt *= rain > 0.2 ? lerp(Q.then, Q.rain, smooth(Q.most, Q.most - 30, W.rained || 0)) : Q.sun;
   const C = (W.glue ||= (() => { const at = []; W.black.forEach((v, k) => { if (v > 40) at.push(k); }); return { at: Int32Array.from(at), was: new Float32Array(at.length), next: 0 }; })());
-  const T = W.rained = clamp((W.rained || 0) + dt * (rain > 0.2 ? rain : -lerp(0.15, 0.6, sun)), Math.min(W.holds || 0, W.rained || 0), 800); W.soaked = smooth(5, 90, T); const top = W.top = now ? Math.min(T, SKIN) : clamp((W.top || 0) + dt * (rain > 0.2 ? rain : -lerp(0.35, 1, sun)), 0, SKIN); W.lush = clamp((W.lush || 0) + slow * (rain > 0.2 ? rain / 260 : -lerp(0.2, 1, sun) / 1100), 0, 1); law(T, top);      // lush: new grass comes up. In truth that takes a week, here as long as the glue does
+  const T = W.rained = clamp((W.rained || 0) + dt * (rain > 0.2 ? rain : -lerp(0.15, 0.6, sun)), Math.min(W.holds || 0, W.rained || 0), 800); W.soaked = smooth(5, 90, T); const top = W.top = now ? (T > (W.holds || 0) ? Math.min(T, SKIN) : 0) : clamp((W.top || 0) + dt * (rain > 0.2 ? rain : -lerp(0.35, 1, sun)), 0, SKIN); W.lush = clamp((W.lush || 0) + slow * (rain > 0.2 ? rain / 260 : -lerp(0.2, 1, sun) / 1100), 0, 1); law(T, top);      // lush: new grass comes up. In truth that takes a week, here as long as the glue does
   const { at, was } = C, g = glue(T), n = now ? at.length : Math.ceil(at.length / 60); let q = C.next;
   for (let i = 0; i < n; i++) { const k = at[q], to = g * W.black[k] / 255, old = was[q]; if (to > old) W.soft[k] += to - old; else if (old > 0) W.soft[k] = Math.max(0.004, W.soft[k] * to / old); was[q] = to; if (++q >= at.length) q = 0; }
   C.next = q;

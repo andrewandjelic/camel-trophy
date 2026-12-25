@@ -1,8 +1,8 @@
 /* The storm of the first trial, "Race the rain". It draws up behind her when she comes near for the first time, breaks about when she is at the line, and an hour of rain comes down in half a minute: whoever goes at once has soap under the wheels, whoever waits has glue. When the trial is over, won or lost, or when she drives away, it moves on, and the sun dries the soil and closes the ruts, quickened as well, but in view. After that the next try begins like the first.
  * How the storm looks and sounds is in weather.js, how the soil gets wet in soil.js. */
 import { clamp } from './world.js'; import { mend } from './soil.js';
-/** rain: so many seconds of it fall into the soil in one, until about `most` are in it, then it goes on as any rain does. By trying, with somebody who holds [W] down and steers late: up to 125 s all three trucks get over, from there on they begin to stick, and at 170 it takes a steady 27 km/h. sun: so many times as fast it dries afterwards. */
-export const HASTE = { rain: 12, most: 104, sun: 14 };
+/** rain: so many seconds of it fall into the soil in one, until about `most` are in it, then: and from then on. By trying, with somebody who holds [W] down and steers late: with up to 140 s in it when they set off all three trucks get over, at 195 the Discovery sticks half-way. sun: so many times as fast it dries afterwards. */
+export const HASTE = { rain: 12, most: 104, then: 2, sun: 14 };
 /** So much of the rain of the last nights the black soil still holds when the day begins, and until the trial is won, s of a downpour: such clay keeps water for days. It is greasy with it, and no more. (Above 45 the convoy would not drive.) */
 const HOLDS = 42;
 const NEAR = 62, AGAIN = 112, GONE = 68, SOON = 7.5, WAIT = 0.56, BREAK = 0.80;      // m from the line: from where on it draws up at the beginning of the day, and later on, when she comes back for it; and how far off it lets go of her again. SOON: s before she is at the line it breaks. WAIT: how far the front comes over the sky until then: dark, but not a drop. BREAK: how far it is when it pours
@@ -26,6 +26,6 @@ export class Squall {
     // it draws up at the beginning of the day, for she stands near it then; later when she comes back for it, but only when the last one has gone and the soil has dried. In the free roam the rain is up to whoever plays, until she stands before the flags
     if (S.pour || (X.run && !run) || !X.may(q) || S.score.rain >= 90) return; const before = Math.abs(b) < 8 && a > -30 && a < 3 && T.R[2] * X.dir(q, 0)[0] - T.R[8] * X.dir(q, 0)[1] > 0.75; if (!this.drying && !W.front && (run || (this.t > 1.5 && (S.free ? before : this.first ? far < NEAR : far < AGAIN && nearer > 0 && T.speed > 2 && X.next(s, d).n === q.n)))) { this.on = true; this.met = run; this.idle = 0; S.pour = true; W.course(22, 18, Math.atan2(-0.56, -0.83)); W.most = run ? 1 : WAIT; G.haste = HASTE; S.said.delete('deeper'); }
   }
-  /** Where the convoy waits until this is over, for it comes from the end of the course: beyond the river, or, if it is through that already, thirty metres behind the flags. null: the way is free. */
-  get gate() { if (!this.on && this.X.run?.q !== this.q) return null; const L = this.X.world.lines.flat; return this.bars ||= [200, 147].map((u) => { const i = Math.round(u / L.step); return [L.S[i], L.D[i]]; }); }
+  /** For the convoy, which comes from the end of the course (closed() in convoy.js): it waits beyond the river, or, if it is through that already, thirty metres behind the flags; and where the way to the course leaves the road it is free again. null: nobody has to wait. */
+  get gate() { if (!this.on && this.X.run?.q !== this.q) return null; const L = this.X.world.lines.flat; return this.bars ||= [200, 147, 3].map((u) => { const i = Math.round(u / L.step); return [L.S[i], L.D[i]]; }); }
 }
