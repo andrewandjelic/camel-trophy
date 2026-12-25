@@ -27,11 +27,13 @@ export class Air {
   constructor(o) { Object.assign(this, o); this.dial(); this.reset(); }
   reset() { this.quiet(); this.job0 = null; this.open = [-1, -1, -1, -1]; this.want = 0; this.show = 0; this.hot = 0; this.said = {}; this.far = this.wade = this.still = 0; this.T = 0; }
   quiet() { if (this.job0) this.noise('air', 0); }
+  /** Down in the bed of the river? There sand is deep sand, also where a wheel has dug down to the firm or hangs in the air. */
+  bed() { const p = this.truck.p; return p[0] < 480 && beyond(p[0], -p[2]) < -1; }
   /** On how many wheels she stands in deep sand, and how deep they have dug themselves in, m. */
-  sand() { let n = 0; for (const W of this.truck.wheel) if (W.contact && W.g.sand > 0.35 && W.g.soft > 0.06) n++; return n; }
+  sand() { const b = this.bed(); let n = 0; for (const W of this.truck.wheel) if (W.g.sand > 0.35 && (b || (W.contact && W.g.soft > 0.06))) n++; return n; }
   hole() { const w = this.world; let e = 0; for (const W of this.truck.wheel) e = Math.max(e, w.bil(w.h0, W.c[0], -W.c[2]) - w.bil(w.h, W.c[0], -W.c[2])); return e; }
   /** What [U] would do just now: 'out', 'in', 'dig' (on soft tyres already), or '' for nothing. */
-  what() { const t = this.truck; return t.track ? '' : this.sand() > 1 ? (t.let < 0.85 ? 'out' : this.hole() > 0.05 || this.still > 1 ? 'dig' : '') : t.let > 0.5 ? 'in' : 'out'; }
+  what() { const t = this.truck; return t.track ? '' : this.bed() || this.sand() > 1 ? (t.let < 0.85 ? 'out' : this.hole() > 0.05 || this.still > 1 ? 'dig' : '') : t.let > 0.5 ? 'in' : 'out'; }
   /** For the screen: a key and what it does, when it helps. stuck: her wheels only spin. */
   hint(stuck) { const { S } = this, w = this.want ? '' : this.what(), n = this.sand() > 1; return !w || this.busy ? [] : stuck && n ? [['U', w === 'dig' ? 'Dig the wheels out' : 'Let some air out']] : !stuck && w === 'out' && this.near && this.truck.let < 0.5 ? [['U', 'Let some air out']] : !stuck && w === 'in' && S.said.has('firm') && Math.abs(this.truck.speed) < 6 ? [['U', 'Pump the tyres up']] : []; }
   get busy() { return this.job0 && this.job0 === this.S.job; }

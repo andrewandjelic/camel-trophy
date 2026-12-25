@@ -32,7 +32,7 @@ export function law(t, top = Math.min(t, SKIN)) {
   Object.assign(plain, { firm: lerp(0.70, 0.45, skin), mud: lerp(0.60, 0.40, skin), bear: lerp(60000, 34000, skin), stick: 0.15 * skin, dirt: 0.6 * skin });
   Object.assign(road, { firm: lerp(0.62, 0.50, wet), mud: lerp(0.54, 0.45, wet), bear: lerp(60000, 40000, wet), give: lerp(0.7, 1, wet), stick: 0.05 * wet, dirt: 0.7 * wet });
   Object.assign(black, { firm: lerp(0.72, 0.30, film), mud: lerp(0.60, 0.36, film), bear: lerp(60000, 24000, smooth(0, 0.10, g)), roll: lerp(1, 1.35, film), bald: lerp(0.10, 0.32, film), stick: smooth(30, 100, t) * (1 - 0.4 * smooth(500, 800, t)), shed: lerp(0.08, 0.01, film), arch: 0.13 * film, give: lerp(1, 0.6, film), side: lerp(1, 0.25, smooth(40, 150, t)), plough: lerp(1, 0.3, film), dig: lerp(1, 1.6, film), dirt: film });
-  Object.assign(sand, { bear: lerp(32000, 40000, wet), roll: lerp(2.0, 1.7, wet), mud: lerp(0.42, 0.47, wet), firm: lerp(0.68, 0.62, wet), spun: lerp(0.40, 0.30, wet), dig: lerp(6, 4, wet), give: lerp(0.25, 0.4, wet), dirt: 0.12 * wet });      // a shower only wets its skin: what is under that stays loose
+  Object.assign(sand, { bear: lerp(32000, 35500, wet), roll: 2.0, mud: lerp(0.42, 0.47, wet), firm: lerp(0.68, 0.62, wet), spun: lerp(0.40, 0.30, wet), dig: lerp(6, 4, wet), give: lerp(0.25, 0.4, wet), dirt: 0.12 * wet });      // a shower only wets its skin: what is under that stays loose
   Object.assign(rock, { firm: lerp(0.95, 0.66, wet), mud: 0.6 });
 }
 law(0);

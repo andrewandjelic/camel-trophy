@@ -499,7 +499,19 @@ The owner, after driving all of Tanzania '91 for the first time: "the sand traps
 
 **The rule: no truck gets across on hard tyres by speed alone.** On soft ones she floats, also after a stop. `node B/sand.mjs 8093 table` proves it. With the keys, W held down, how many metres of the 61 her nose gets, or how many seconds from the near foot of the bank to the top of the far one (25 December 2026; with somebody who starts crooked and steers a fifth of a second late the numbers are the same to within a few metres and a second):
 
-@@TABLE@@
+| | from a stop | 20 km/h | 35 | 50 | 70 |
+|---|---|---|---|---|---|
+| Discovery, 2.2 bar | 8 m | 10 m | 19 m | 22 m | 33 m |
+| 110, 2.2 bar | 8 m | 10 m | 20 m | 23 m | 34 m |
+| 90, 2.2 bar | 8 m | 12 m | 15 m | 24 m | 34 m |
+| the one with the V8, 2.2 bar | 8 m | 17 m | 22 m | 33 m | 47 m |
+| Discovery, 0.9 bar | 12 s | 11 s | 8 s | 8 s | 7 s |
+| 110, 0.9 bar | 14 s | 11 s | 8 s | 8 s | 6 s |
+| 90, 0.9 bar | 13 s | 9 s | 10 s | 7 s | 6 s |
+| the one with the V8, 0.9 bar | 12 s | 7 s | 6 s | 6 s | 4 s, or on her side on the far bank |
+| the tank | 11 s | 9 s | 7 s | 6 s | 5 s |
+
+70 km/h is more than anybody reaches: with the throttle open all the way from the first metre of the road the three trucks come to the bank with 62 to 65 km/h and get 25 to 31 m into the sand, the one with the V8 with 84 and 42 m; from the gate back it is the same.
 
 | File | What it is |
 |---|---|
@@ -513,17 +525,17 @@ How it works:
 - **Why speed does not help** (`sand` in `soil.js`). A tyre at 2.2 bar presses with 2.2 bar, wide or narrow (`even`), and sinks to 15 cm; at 0.9 bar its print is two and a half times as large and it sinks to 5 or 6 (`spread`). Whatever lies in front of it has to be thrown aside, and that costs half its weight times speed squared (`fling`), while the faster she goes the higher she skims (`skim`). Together that brakes her at half a g at any speed, as the gravel beds beside steep motorways do with runaway lorries. Whoever touches one of these numbers runs `table` again.
 - **Wheels that race dig** (`dig`, `spun`). The walls of the hole are loose and hold nobody back (`hole` in `vehicle.js`), but her axles come to rest on the sand between the wheels. `clear()` in `soil.js` shovels that away and leaves a slope: with [U] as well as before the ladders go down, or a deep hole would keep her off them.
 - **Never the end.** From everywhere in the bed [U] alone gets her out, or [B] on hard tyres, six metres at a time (some nine layings and six minutes for all of it), and nearly everywhere [Q]: from the road the cable goes to the first tree of the island and from there to the one beside the far ramp (five minutes). The support crew is the last one.
-- **[U] always does what helps.** On firm ground it lets the air out or pumps it up again; in the sand it lets it out and digs her free, and on soft tyres it only digs. Pressed while she rolls, it is kept in mind until she stands. The same key again, or driving off, and the tyres stay at what they are. Nine seconds to let it out, thirteen to pump it up, fifteen with the shovel. It is an order like [Q], [B] and [J] now (`ORDERS` in `main.js`), so it also works on foot and waits its turn.
+- **[U] always does what helps.** On firm ground it lets the air out or pumps it up again; in the sand it lets it out and digs her free, and on soft tyres it only digs. Pressed while she rolls, it is kept in mind until she stands. The same key again, or driving off, and the tyres stay at what they are. Nine seconds to let it out, twelve to pump it up, seventeen with the shovel. It is an order like [Q], [B] and [J] now (`ORDERS` in `main.js`), so it also works on foot and waits its turn.
 - **What your co-driver says**: some 35 m before any deep sand, once; when she sinks; when she only digs; on firm ground again. When the convoy stops at the top of the bank and lets its air out, a hint to do the same.
 - **Trial 4** starts its clock at the flags on the near bank. Whoever stops before them and presses [U] has full points and the star with a little care (10 to 14 s, par is 17); whoever sinks in first loses about half.
-- **The price on firm ground** (`wall`, `turn` in `vehicle.js`, `flex` in `soil.js`): she needs 13 s to 50 km/h instead of 12, the wheel turns a third slower, she runs twice as wide in a fast bend and leans 10 degrees instead of 7; a lap by the lake at full tilt costs three seconds. Above 35 km/h soft tyres get hot (`warm()` in `air.js`): your co-driver says so after some ten seconds at 60, and about 15 s later they smoke and wear her down, a point a second.
-- **The sand by the lake** takes hard tyres down to a walk and costs them five seconds or more on the first lap; driven over a few times it is pressed firm.
-- **In the rain** only the skin of the sand gets wet. A run then carries her ten metres further, not across.
+- **The price on firm ground** (`wall`, `turn` in `vehicle.js`, `flex` in `soil.js`): she needs 13 s to 50 km/h instead of 12, the wheel turns a third slower, she runs twice as wide in a fast bend and leans 10 degrees instead of 7; a lap at full tilt costs her three seconds more. Above 35 km/h soft tyres get hot (`warm()` in `air.js`): your co-driver says so after some ten seconds at 60, and about 15 s later they smoke and wear her down, a point a second.
+- **The sand by the lake** (trial 14 and the last metres before the banner) lies over some 60 of the 342 m of the lap. Hard tyres get through it at a walk and lose five seconds or more on the first lap, soft ones run over it; by the second lap it is pressed firm and costs both the same. Whoever stops in it on hard tyres drives off again. The par of the lap is 40 s now, the star 33.
+- **In the rain** only the skin of the sand gets wet, what is under it stays loose: a run carries hard tyres as far as when it is dry, the one with the V8 ten metres further, and nobody across.
 - `node tools/test_road.mjs same` has two rows of fingerprints now: the plain up to s 186 and from s 317 on, which must stay what it was in build 2026.12.25.4, and all of it with the river.
 
 Measured: @@COST@@
 
-Known: driven over the brink of a cut bank at speed she lands on her nose and may roll, there as everywhere; the one with the V8 can still make it on hard tyres from about 90 km/h on, for she flies over the first channel; the tank does not care about any of this; the herds may stand in the bed, and it is them who go away.
+Known: driven over the brink of a cut bank at speed she lands on her nose and may roll, there as everywhere; above 75 km/h on soft tyres she may roll over on the far ramp; the tank does not care about any of this; the herds may stand in the bed, and it is them who go away.
 
 ### 3.13 What the land does when she drives over it: dust, grass, bushes (`feel`)
 
