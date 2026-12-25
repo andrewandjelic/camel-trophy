@@ -13,7 +13,7 @@ export const TRIALS = [
   { id: 'rain', n: 1, name: 'Race the rain', legs: [['flat', 15, 116]], par: 24, brief: 'A hundred metres of black cotton soil, and here comes the rain. After an hour of it the soil is soap, a little later it is glue. Take a run, keep her rolling, and do not stop.' },
   { id: 'task', n: 2, name: 'The palm flat', legs: [['task', 64, 172]], past: [[HEAP.u, 3.4, 'the trunks'], [BANK.u, 3.5, 'the bank']], par: 12, brief: 'A special task against the clock. Over the heap of palm trunks, then up the bank and off it between the posts. Keep her straight in the air.' },
   { id: 'rescue', n: 3, name: 'Team spirit', at: [137, 45], par: 70, brief: 'The Dutch have rolled. Stop two lengths from them, on the side their wheels point to. Press [Q], and your co-driver takes the cable over. Then pull steadily with [T].' },
-  { id: 'river', n: 4, name: 'The dry river', legs: [['road', 236, 290]], par: 9, brief: 'Deep sand between two banks. Take a run and keep her rolling. If she sinks, stop at once: [U] lets the tyres down, and then she floats.' },
+  { id: 'river', n: 4, name: 'The dry river', legs: [['road', 228, 314]], par: 17, far: 32, brief: 'Sixty metres of deep sand, and no run-up carries you over on hard tyres. Stop before the flags, and [U] lets some air out. The clock starts at the flags; then keep her rolling.', tank: 'Sixty metres of deep sand. Your belts carry you over it: keep her rolling, and straight up the far bank.' },
   { id: 'rock', n: 5, name: 'The rock', legs: [['slab', 6, 68], ['back', 1, 48]], par: 34, brief: 'Bare granite, up one side and down the other. Stop and press [L] for low range, then slowly. She grips better than you think.', tank: 'Bare granite, up one side and down the other. Slowly: your belts grip better than you think.' },
   { id: 'slalom', n: 6, name: 'The slalom', gates: [[392, -28], [399, -41], [391, -54], [403, -66], [418, -61], [431, -50], [441, -40], [439, -28.5], [427, -25], [413, -28]], par: 28, brief: 'Ten gates across the open plain, and back to where you began. Every pole you touch costs ten points, and so does every gate you miss.' },
   { id: 'photo', n: 7, name: 'The photographer', par: 1, brief: 'Four pictures are wanted: zebra, wildebeest, impala and giraffe. Roll up slowly, stop within forty metres, and wait. Whoever hurries only sees them from behind.' },
@@ -227,7 +227,7 @@ export class Trials {
   }
 }
 /** From how far off the card of a trial comes up, m. */
-const reach = (q) => (q.id === 'rescue' ? 24 : q.road ? q.far || 27 : 17);
+const reach = (q) => q.far || (q.id === 'rescue' ? 24 : q.road ? 27 : 17);
 /** How far to the left the road runs at s. */
 const yAt = (T, s) => { let i = 0; while (i < T.n && T.S[i] < s) i++; return T.D[i]; };
 /** A smooth line through the gates, a point every half metre, and the gates themselves among them. */
