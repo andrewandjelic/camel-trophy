@@ -728,7 +728,7 @@ Measured on this PC while seven other builders used it, so only the differences 
 
 Known: the wave that comes in is drawn, she does not feel it; the surf was measured and never heard by anybody.
 
-### 3.17 She who minds the border (`rhino`)
+### 3.19 She who minds the border (`rhino`)
 
 The owner: "Maybe a rhino should follow your truck around the border and if you try to leave the area it smashes into your truck with its horn and sends you knocked back". Only in Tanzania '91. A black rhino, 1.5 m at the shoulder, lives just outside the edge. Far off she grazes; within 26 m of the edge she walks, trots or gallops along with the truck, further out than it and a little ahead; whoever stands before the edge is looked at, snorted at, and sees her paw the ground. Whoever goes over it is charged at up to 45 km/h and thrown back into the land.
 

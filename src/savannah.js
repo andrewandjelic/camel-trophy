@@ -36,7 +36,7 @@ export function granite(s, d) {
 /** Where the rock leaves the plain without a step earth lies over it: 0 there, 1 where it is bare. */
 export const rim = (s, d) => smooth(0.2, 2.6, Math.min(s - 336, 462 - s, d - 6, 74 - d) + 1.5 * noise(s / 1.7, d / 1.7));
 /** Hills of termites: [s, d, radius, height]. As hard as brick. */
-export const MOUNDS = [[84, 27, 1.7, 1.9], [136, 27, 1.5, 1.5], [104, -50, 1.3, 1.2], [205, 22, 1.8, 2.1], [207, -17, 1.4, 1.4], [292, 27, 1.7, 1.8], [300, -52, 1.6, 1.6], [330, 62, 1.5, 1.7], [356, -34, 1.6, 1.8], [420, -46, 1.4, 1.3], [462, 58, 1.7, 1.9], [52, -44, 1.5, 1.6], [174, 66, 1.4, 1.5]];
+export const MOUNDS = [[84, 27, 1.7, 1.9], [136, 27, 1.5, 1.5], [104, -50, 1.3, 1.2], [205, 22, 1.8, 2.1], [207, -17, 1.4, 1.4], [292, 27, 1.7, 1.8], [309, -47, 1.6, 1.6], [330, 62, 1.5, 1.7], [356, -34, 1.6, 1.8], [420, -46, 1.4, 1.3], [462, 58, 1.7, 1.9], [52, -44, 1.5, 1.6], [174, 66, 1.4, 1.5]];
 
 /** The special task, as it was driven on the palm flat near Bujumbura (slides by Toshiharu Urabe): over a heap of palm trunks, and further on off an earth bank between two rows of posts. u: how far along its way. trunks: [along the way, height of the middle, r]. */
 export const HEAP = { u: 113, half: 3.7, trunks: [[-1.15, 0.12, 0.16], [-0.34, 0.31, 0.17], [0.02, 0.36, 0.17], [0.37, 0.27, 0.17], [0.80, 0.08, 0.16]] }, BANK = { u: 147, up: 7, flat: 3, down: 2.5, h: 1.05, half: 3.3, side: 2.7, left: 4.4 };      // half: half its width on top, side, left: how far its flanks reach; on the left the land lies a metre lower. So wide and so gentle that a wheel over the edge does not turn her over

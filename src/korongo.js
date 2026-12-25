@@ -35,7 +35,7 @@ export const isle = (s, d) => { const y = d - ISLAND.d; if (Math.abs(y) > 17 || 
 export function floor(s, d, q = section(d)) {
   const bar = (1 - chan(s, d, q)) * (1 - q.k) * lerp(0.35, 1, smooth(2, 7, ford(s, d))); let y = -DEEP + 0.07 * noise(s / 7, d / 9); if (bar > 0) y += bar * (0.40 + 0.07 * noise(s / 2.3, d / 3.6)); const i = isle(s, d); return i > 0 ? y + (ISLAND.up - 0.40 * bar) * i : y;
 }
-const GULLIES = [[-66, -1, 13, 1.7], [-59, 1, 15, 2.0], [-22, 1, 11, 1.5], [18, 1, 17, 2.2], [31, -1, 14, 1.8], [46, 1, 11, 1.3], [68, -1, 12, 1.6], [71, 1, 12, 1.5]];      // where the rains run into it they have cut gullies back into the plain: [d where it opens, side (1: the far bank), how long, how wide at its mouth]
+const GULLIES = [[-66, -1, 13, 1.7], [-22, 1, 11, 1.5], [18, 1, 17, 2.2], [31, -1, 14, 1.8], [46, 1, 11, 1.3], [68, -1, 12, 1.6], [71, 1, 12, 1.5]];      // where the rains run into it they have cut gullies back into the plain: [d where it opens, side (1: the far bank), how long, how wide at its mouth]
 const gully = (d, side, t) => { let y = 0; for (const [d0, e, L, w] of GULLIES) { if (e !== side || t > L || t < -2 || Math.abs(d - d0) > 9) continue; const k = 1 - clamp(t / L, 0, 1), c = d0 + 2.6 * noise(t / 6.5 + d0, 3) * smooth(0, 5, t), b = w * (0.35 + 0.65 * k) * (1 + 0.3 * noise(t / 1.7, d0)); y = Math.max(y, (1.75 * k ** 0.8) * smooth(b, 0.15 * b, Math.abs(d - c))); } return y; };
 /** From 0 to 1 as an even ramp whose two ends are rounded off, so that nobody is thrown up at its foot. */
 const ramp = (x, w = 0.17) => (x < w ? x * x / (2 * w) : x > 1 - w ? 1 - w - (1 - x) ** 2 / (2 * w) : x - w / 2) / (1 - w);
