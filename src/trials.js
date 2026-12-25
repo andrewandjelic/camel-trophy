@@ -11,7 +11,7 @@ export const TRIALS = [
   { id: 'river', n: 4, name: 'The dry river', legs: [['road', 236, 290]], par: 9, brief: 'Deep sand between two banks. Take a run and keep her rolling. If she sinks, stop at once: [U] lets the tyres down, and then she floats.' },
   { id: 'rock', n: 5, name: 'The rock', legs: [['slab', 6, 68], ['back', 1, 48]], par: 34, brief: 'Bare granite, up one side and down the other. Stop and press [L] for low range, then slowly. She grips better than you think.', tank: 'Bare granite, up one side and down the other. Slowly: your belts grip better than you think.' },
   { id: 'slalom', n: 6, name: 'The slalom', gates: [[392, -28], [399, -41], [391, -54], [403, -66], [418, -61], [431, -50], [437, -37], [449, -46], [460, -36], [461, -23]], par: 28, brief: 'Ten gates across the open plain, and back to the road. Every pole you touch costs ten points, and so does every gate you miss.' },
-  { id: 'photo', n: 7, name: 'The photographer', par: 1, brief: 'He wants four pictures: zebra, wildebeest, impala and giraffe. Roll up slowly, stop within forty metres, and wait. Whoever hurries only sees them from behind.' },
+  { id: 'photo', n: 7, name: 'The photographer', par: 1, brief: 'Four pictures are wanted: zebra, wildebeest, impala and giraffe. Roll up slowly, stop within forty metres, and wait. Whoever hurries only sees them from behind.' },
 ];
 const NAMES = ['Zebras', 'Giraffes', 'Wildebeest', 'Impala'], LANE = 2.1, GATE = 463;      // LANE: half a gate of the slalom, m. GATE: where the road to Burundi leaves
 
@@ -53,7 +53,7 @@ export class Trials {
   photo(dt, s, d) {
     const { S, truck: t, go } = this, q = TRIALS[6], H = this.herds()?.herds; if (!H || this.shot.size === 4) return; if ((this.look = (this.look || 0) - dt) < 0) { this.look = 4; for (let k = 0; k < 4; k++) if (!this.shot.has(k)) this.herds().bring(k); } const p = S.mode === 'foot' ? this.foot : { x: t.p[0], z: t.p[2] }; let best = null, near = 43;
     for (const h of H) { if (h.kind > 3 || this.shot.has(h.kind)) continue; let e = 1e9; for (const a of h.list) e = Math.min(e, Math.hypot(a.x - p.x, a.z - p.z)); if (e < 95 && h.state !== 2 && !S.said.has('w' + h.kind) && !this.run) { S.said.add('w' + h.kind); if (!S.said.has('bphoto')) { S.said.add('bphoto'); go.brief(q); } else go.say(`${NAMES[h.kind]}. Slowly now, and stop within forty metres.`, 4); } if (e < near && h.state !== 2) { near = e; best = h; } }
-    if (best && S.day.dark < 0.6 && Math.abs(t.speed) < 0.4) { this.hold += dt; if (this.hold > 1.6) { this.hold = 0; this.shot.add(best.kind); S.score.photo = 25 * this.shot.size; go.click(best, NAMES[best.kind]); const n = 4 - this.shot.size; go.say(n ? `${NAMES[best.kind]}: he has the picture. ${n} to go.` : `${NAMES[best.kind]}, and that is all four. The photographer is happy.`, 5); this.mark(); } } else this.hold = 0;
+    if (best && S.day.dark < 0.6 && Math.abs(t.speed) < 0.4) { this.hold += dt; if (this.hold > 1.6) { this.hold = 0; this.shot.add(best.kind); S.score.photo = 25 * this.shot.size; go.click(best, NAMES[best.kind]); const n = 4 - this.shot.size; go.say(n ? `${NAMES[best.kind]}: a good one. ${n} to go.` : `${NAMES[best.kind]}, and that is all four. The photographer is happy.`, 5); this.mark(); } } else this.hold = 0;
   }
   /** What to do next: the nearest trial that is still open, or the gate. n, name, m away, and how far to the left of where she looks (radians). */
   next(s, d) {
