@@ -1,0 +1,60 @@
+/* How the ground of 1991 drives: black cotton soil, river sand, granite, dust road, plain. Pure arithmetic, so tools/ can drive on it in Node.
+ * Savannah.ground() says with `earth` what a tyre stands on, and vehicle.js then takes its numbers from here instead of those of the red clay. The trail and the yard have no earth and drive as before, to the last bit. */
+import { clamp, lerp, smooth, DS, DD, ND } from './world.js';
+const MID = (ND - 1) / 2;
+/** What a wheel finds. bear: how much the soft layer carries, N/m² (the clay of the trail: 40000 dry, 25000 wet). plane: how much more at speed. spread: how much more with the tyres let down, their print is so much longer. mud, firm: grip in the soft layer and on what lies under it. bald: how much of it a full tread loses.
+ * roll: how hard the soft layer is to push through, against that clay. give: how stiffly the ground holds the tread, 1 = only the tyre gives; sand gives way first, so it takes a fifth of slip before she pulls. side: how much of the grip is left sideways. plough: how much the soft layer beside the tyre holds against sliding, and brakes a wheel that is turned. spun: how much grip goes when the wheels race.
+ * dig: how fast a spinning wheel digs. stick, shed: how fast the tread fills, and clears itself, for every metre it rolls. arch: how hard clay in the arches brakes. dirt: how much of it stays on the paint. */
+class Earth {
+  constructor(id, o) { this.id = id; this.bear = 40000; this.plane = 0; this.spread = 0.5; this.mud = 0.5; this.firm = 0.7; this.bald = 0.15; this.roll = 1; this.give = 1; this.side = 1; this.plough = 1; this.spun = 0.16; this.dig = 1; this.stick = 0; this.shed = 0.1; this.arch = 0; this.dirt = 0; Object.assign(this, o); }
+  /** v: m/s over the ground, low: 0..1, how far the tyres are let down */
+  carry(v, low) { return this.bear * (1 + this.plane * smooth(2, 8, Math.abs(v))) * (1 + this.spread * low); }
+  /** What holds a wheel back, N: z deep in the soft layer, with N on it. Clay that has packed the arch rubs on the tyre like a brake. free: the co-driver rocks her. */
+  drag(W, z, N, v, free, low) { return 6000 * z * (1 + 3 * z) * this.roll * free + (0.02 + 0.012 * low + this.arch * (W.cake || 0)) * N; }
+  /** The tread fills within a few metres (returned: how full it is), the arch in 30 to 40 (W.cake). Fast wheels throw it off, water washes it out, hard ground wears it away. */
+  fill(W, z, v, dt) {
+    const u = Math.abs(W.om) * 0.405, m = u * dt, c = W.cake || 0, wash = 0.5 * W.wade * Math.min(1, u * 0.5);
+    W.cake = clamp(c + m * (this.stick * smooth(0.02, 0.07, z) * (1 - c) / 30 - (this.stick > 0.2 ? 0 : 1 / 70) * c) - dt * (0.10 * smooth(8, 16, u) + wash) * c, 0, 1);
+    return clamp(W.clog + m * (this.stick * smooth(0.004, 0.03, z) * (1 - W.clog) / 5 - this.shed * W.clog) - dt * (0.05 * Math.max(0, Math.abs(W.om) - (this.stick > 0.2 ? 26 : 16)) + wash) * W.clog, 0, 1);
+  }
+}
+export const plain = new Earth('plain', { roll: 1.6 }), road = new Earth('road'), black = new Earth('black'), sand = new Earth('sand', { plane: 0.6, spread: 0.9, bald: 0, plough: 1.5, shed: 0.2 }), rock = new Earth('rock', { shed: 0.15, spun: 0.22 });
+/** What it is that the tyre stands on: the record of Savannah.ground(). */
+export const under = (o) => (o.on || o.deck ? null : o.rock > 0.5 ? rock : o.sand > 0.5 ? sand : o.black > 0.5 ? black : o.road > 0.4 ? road : plain);
+/** How deep the glue is after t seconds of rain. The first 40 only fill the cracks and make it greasy, then it grows by 5 cm for every 100 s, to 36 cm at most (ASSUMED: a real one needs days for that, and many wheels). */
+export const glue = (t) => Math.min(0.36, Math.max(0, t - 40) * 0.0005);
+/** Sets the numbers for so much water in the ground: t, seconds of full rain that have not dried yet. */
+export function law(t) {
+  const film = smooth(5, 60, t), wet = smooth(5, 45, t), g = glue(t);
+  Object.assign(plain, { firm: lerp(0.70, 0.45, film), mud: lerp(0.60, 0.40, film), bear: lerp(60000, 34000, film), stick: 0.15 * film, dirt: 0.6 * film });
+  Object.assign(road, { firm: lerp(0.62, 0.50, wet), mud: lerp(0.54, 0.45, wet), bear: lerp(60000, 40000, wet), give: lerp(0.7, 1, wet), stick: 0.05 * wet, dirt: 0.7 * wet });
+  Object.assign(black, { firm: lerp(0.72, 0.30, film), mud: lerp(0.60, 0.36, film), bear: lerp(60000, 24000, smooth(0, 0.10, g)), roll: lerp(1, 1.35, film), bald: lerp(0.10, 0.32, film), stick: smooth(30, 100, t) * (1 - 0.4 * smooth(500, 800, t)), shed: lerp(0.08, 0.01, film), arch: 0.13 * film, give: lerp(1, 0.6, film), side: lerp(1, 0.25, smooth(40, 150, t)), plough: lerp(1, 0.3, film), dig: lerp(1, 1.6, film), dirt: film });
+  Object.assign(sand, { bear: lerp(52000, 100000, wet), roll: lerp(1.7, 1.2, wet), mud: lerp(0.46, 0.56, wet), firm: lerp(0.50, 0.62, wet), spun: lerp(0.36, 0.16, wet), dig: lerp(9, 2, wet), give: lerp(0.25, 0.5, wet), dirt: 0.12 * wet });
+  Object.assign(rock, { firm: lerp(0.95, 0.66, wet), mud: 0.6 });
+}
+law(0);
+/** Every picture: the rain sinks in, the sun takes it out again. rain, sun: 0..1. W.rained: seconds of full rain in the ground, W.soaked: the same for the picture, 0..1. The black soil gets softer square by square, a sixtieth of it at a time, or all at once (now). */
+export function soak(W, rain, sun, dt, now = false) {
+  const C = (W.glue ||= (() => { const at = []; W.black.forEach((v, k) => { if (v > 40) at.push(k); }); return { at: Int32Array.from(at), was: new Float32Array(at.length), next: 0 }; })());
+  const T = W.rained = clamp((W.rained || 0) + dt * (rain > 0.2 ? rain : -lerp(0.15, 0.6, sun)), 0, 800); W.soaked = smooth(5, 90, T); law(T);
+  const { at, was } = C, g = glue(T), n = now ? at.length : Math.ceil(at.length / 60); let q = C.next;
+  for (let i = 0; i < n; i++) { const k = at[q], to = g * W.black[k] / 255, old = was[q]; if (to > old) W.soft[k] += to - old; else if (old > 0) W.soft[k] = Math.max(0.004, W.soft[k] * to / old); was[q] = to; if (++q >= at.length) q = 0; }
+  C.next = q;
+}
+/** After a restart: dry, and as it was built (main.js has just put W.soft back). */
+export function dry(W) { W.rained = W.soaked = 0; W.glue?.was.fill(0); law(0); }
+/** Dry sand never stands steeper than 33 degrees: what the wheels throw up runs back into their ruts. Not under the tyre itself. For the end of Savannah.deform(). */
+export function slump(W, s, d) {
+  const ci = Math.round(s / DS), cj = Math.round(d / DD + MID); if (ci < 9 || ci > W.ns - 10 || cj < 11 || cj > ND - 12 || W.sand[ci * ND + cj] < 128) return;
+  const { h, soft } = W, t = lerp(0.65, 1.1, smooth(5, 45, W.rained || 0));
+  for (let r = 0; r < 2; r++) for (let i = ci - 4; i <= ci + 4; i++) for (let j = cj - 7; j <= cj + 7; j++) {
+    const k = i * ND + j, own = Math.abs(i - ci) < 2 && Math.abs(j - cj) < 2; if (W.sand[k] < 128) continue; for (const [n, m] of [[k + 1, t * DD], [k + ND, t * DS]]) { if (W.sand[n] < 128) continue; const e = h[k] - h[n], a = Math.abs(e) - m; if (a <= 0) continue; const f = Math.sign(e) * Math.min(a * 0.25, 0.02); if (own && f < 0) continue; h[k] -= f; h[n] += f; soft[k] = Math.max(0.02, soft[k] - f); soft[n] = Math.max(0.02, soft[n] + f); }
+  }
+}
+/** A boulder for the tyres: a thick bar with round ends, like a log (touch() in vehicle.js), so they climb it as round as it is. Bumpers, belly and boots feel the grid, which is heaped up to 2 cm below its skin. up: how far it stands out. r at most 0.59, logs are looked for within a metre. */
+export function stone(W, s, d, r, up, half = 0.2, turn = 0) {
+  const y = W.gridH(s, d) + up - r, c = Math.cos(turn), n = Math.sin(turn), at = (e) => { const p = W.at(s + c * e, d + n * e); return [p.x, y, p.z]; }; W.addLog(at(-half), at(half), r);
+  const a = Math.ceil((half + r) / DS), b = Math.ceil((half + r) / DD), i0 = Math.round(s / DS), j0 = Math.round(d / DD + MID); for (let i = Math.max(0, i0 - a); i <= Math.min(W.ns - 1, i0 + a); i++) for (let j = Math.max(0, j0 - b); j <= Math.min(ND - 1, j0 + b); j++) { const x = i * DS - s, z = (j - MID) * DD - d, u = x * c + z * n, e = Math.hypot(u - clamp(u, -half, half), z * c - x * n); if (e >= r) continue; const k = i * ND + j, top = y + Math.sqrt(r * r - e * e) - 0.02; if (top > W.h[k]) { W.h[k] = top; W.soft[k] = 0; W.rock[k] = 255; W.sand[k] = W.black[k] = W.road[k] = 0; } }
+}
+/** The edge of a slab, from [s, d] to [s, d], y0 and y1 high: a round bar let into it. The grid makes a slope of 20 cm out of every step; with this the tyre hooks over an edge. */
+export function lip(W, [s0, d0], [s1, d1], y0, y1, r = 0.10) { const p = W.at(s0, d0), q = W.at(s1, d1); W.addLog([p.x, y0 - r, p.z], [q.x, y1 - r, q.z], r); }

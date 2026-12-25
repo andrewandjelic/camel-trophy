@@ -5,6 +5,9 @@ import { clamp, lerp, smooth, noise } from './world.js'; import { canvas } from 
 const MOST = 320;
 /** What the dust of each kind of ground looks like (linear), how much of it a wheel raises, and how long it hangs: the powder of the road, baked earth, dry black clay, river sand, rock. ASSUMED, by eye from films of rallies there. */
 export const KINDS = { road: [[0.62, 0.38, 0.235], 1, 1], earth: [[0.58, 0.39, 0.255], 0.42, 0.9], black: [[0.36, 0.315, 0.27], 0.62, 1], sand: [[0.70, 0.57, 0.40], 0.45, 0.42], rock: [[0.50, 0.43, 0.36], 0.05, 0.5] };
+/** What flies in lumps off the tyres: dry, and soaked (linear). */
+const LUMPS = { road: [[0.26, 0.125, 0.070], [0.075, 0.034, 0.018]], earth: [[0.21, 0.11, 0.062], [0.066, 0.034, 0.020]], black: [[0.085, 0.072, 0.063], [0.030, 0.0265, 0.0225]], sand: [[0.46, 0.33, 0.215], [0.17, 0.125, 0.085]], rock: [[0.2, 0.15, 0.11], [0.08, 0.06, 0.05]] };
+export const lump = (g, wet) => { const [a, b] = LUMPS[kindOf(g)]; return a.map((v, i) => lerp(v, b[i], wet)); };
 /** Which one a wheel stands on. */
 export const kindOf = (g) => (g.rock > 0.5 ? 'rock' : g.sand > 0.5 ? 'sand' : g.black > 0.5 ? 'black' : g.road > 0.4 ? 'road' : 'earth');
 

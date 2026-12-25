@@ -4,7 +4,7 @@
  * Pure arithmetic, no three.js: tools/test_plain.mjs drives on it in Node. How it looks is in plain.js and bush.js.
  *
  * What the ground is made of, for every square of the grid, 0..255: sand, black (cotton soil), rock, road (driven bare, dust on it), grass (how thick it stands). */
-import { noise } from './noise.js'; import { World, ND, DS, DD, HALF, clamp, lerp, smooth, rng } from './world.js'; import { trace, around, SIZE } from './yard.js';
+import { noise } from './noise.js'; import { World, ND, DS, DD, HALF, clamp, lerp, smooth, rng } from './world.js'; import { trace, around, SIZE } from './yard.js'; import { under, slump } from './soil.js';
 const hump = (x, c, w) => { const t = Math.abs(x - c) / w; return t >= 1 ? 0 : (1 - t * t) * (1 - t * t); }, PI = Math.PI;
 export { SIZE };
 
@@ -101,22 +101,24 @@ export class Savannah extends World {
     const soft = this.soft, slick = this.slick, churn = this.churn, [ROAD, FLATW, BED] = [1, 2, 3];
     for (let i = 0, k = 0; i < N; i++) { const s = i * DS; for (let j = 0; j < ND; j++, k++) {
       const d = j * DD - HALF, l = lane[k], v = V[k], u = U[k], e = l ? Math.abs(v) - WAYS[ids[l - 1]].w : 9, on = l ? 1 - smooth(-0.5, 0.5, e + 0.35 * noise(s / 1.9, d / 1.9)) : 0, n1 = noise(s * 1.7, d * 1.7), n2 = noise(s * 3.9, d * 3.9), n3 = noise(s / 2.3, d / 2.3), patch = clamp(0.5 + 0.5 * noise(s / 5.5, d / 5.5) + 0.25 * n3, 0, 1);
-      const c = s - korongo(d), t = Math.abs(c) - half(d), rock = this.rock[k] / 255, low = smooth(0.7, -0.5, t + 0.5 * n3), f = flatAt(s, d), black = smooth(-0.02, 0.12, f) * (1 - rock) * (1 - low), sand = low * (1 - rock) * smooth(-DEEP + 1.15, -DEEP + 0.55, h[k] + 0.9 * Math.exp(-((c / 46) ** 2)));
+      const c = s - korongo(d), t = Math.abs(c) - half(d), rock = this.rock[k] / 255, low = smooth(0.7, -0.5, t + 0.5 * n3), f = flatAt(s, d), black = smooth(-0.02, 0.12, f) * (1 - rock) * (1 - low), sand = low * (1 - rock) * smooth(-DEEP + 1.15, -DEEP + 0.55, h[k]);
       let y = 0, lump = lerp(0.050, 0.014, on), way = l ? WAYS[ids[l - 1]] : null;
       let line = 0; if (on > 0 && way.worn) { const wob = 0.22 * noise(u / 17, l), r = hump(v - wob, 0.74, 0.40) + hump(v - wob, -0.74, 0.40); line = clamp(1.25 * r + (l === ROAD ? 0.25 : 0) + 0.3 * n3, 0, 1); y -= on * way.worn * r * (1 + 0.5 * noise(u / 9, l + 3)); y += on * 0.35 * way.worn * hump(v - wob, 0, 0.36); }
-      if (l === ROAD) { const shake = smooth(0.1, 0.55, noise(u / 23, 8)) * (1 - low) * on; y += 0.017 * shake * Math.sin(u / 0.72 * 2 * PI + 0.7 * noise(v * 0.8, u / 6)) * (1 - 0.4 * hump(v, 0, 0.5)); const wash = Math.max(0, noise(u / 7.5, 21) - 0.42); y -= on * 0.30 * wash * hump(v - 1.1 * noise(u / 11, 2), 0, 1.4); }      // washboard, a span and a half to each wave, where everybody brakes and pulls away; and holes the last rains have washed out
+      if (l === ROAD) { const shake = smooth(0.1, 0.55, noise(u / 23, 8)) * (1 - low) * on; y += 0.021 * shake * Math.sin((u + 0.7 * noise(u / 8, 3)) / 0.75 * 2 * PI + 0.7 * noise(v * 0.8, u / 6)) * (1 - 0.4 * hump(v, 0, 0.5)); const wash = Math.max(0, noise(u / 7.5, 21) - 0.42); y -= on * 0.30 * wash * hump(v - 1.1 * noise(u / 11, 2), 0, 1.4); }      // washboard, three quarters of a metre to a wave, where everybody brakes and pulls away (the spacing wanders, or it would cancel out at the seat of a truck whose wheels stand just so far apart); and holes the last rains have washed out
       y += (1 - sand) * (1 - 0.75 * black) * (1 - 0.7 * rock) * (lump * (n1 + 0.6 * n2) + 0.045 * (1 - on) * n3); if (sand > 0) y += sand * (0.020 * noise(s / 0.55, d / 1.6) + 0.05 * noise(s / 3.4, d / 2.6)); if (rock > 0) y += rock * (0.035 * noise(s / 1.4, d / 1.4) + 0.012 * n2);
       const heap = MOUNDS.reduce((a, [ms, md, r]) => (Math.abs(s - ms) < 5 && Math.abs(d - md) < 5 ? Math.max(a, smooth(1.35, 0.75, Math.hypot(s - ms, d - md) / r + 0.12 * n3)) : a), 0), fire = smooth(0.02, 0.10, burnt(s, d) + 0.05 * n3) * (1 - on);
       h[k] += y; this.line[k] = 255 * line * on * (1 - rock) * (1 - 0.85 * sand); this.clay[k] = 255 * heap; this.burnt[k] = 255 * fire * (1 - sand) * (1 - black); this.green[k] = 255 * clamp(0.9 * smooth(14, 2, t) + 0.8 * MOUNDS.reduce((a, [ms, md, r]) => Math.max(a, Math.abs(s - ms) < 7 && Math.abs(d - md) < 7 ? smooth(r + 3.4, r + 0.6, Math.hypot(s - ms, d - md)) : 0), 0) - 0.1 + 0.4 * n3, 0, 1); this.sand[k] = 255 * sand; this.black[k] = 255 * black; this.road[k] = 255 * on * (1 - rock) * (1 - (l === BED ? 1 : 0.85) * sand);
       // thirst: tufts stand in clumps, thinner on the black flat, none where wheels, water or rock are. Along the river it is thickest, on the foot of the mounds greenest
       const clump = clamp(0.62 + 0.55 * noise(s / 3.3, d / 3.3) + 0.35 * noise(s / 11, d / 11 + 40), 0, 1), path = Math.abs(noise(s / 26 + 7, d / 26)) < 0.014 ? 0.75 : 0;      // paths that the game has trodden
       this.grass[k] = 255 * clamp(clump * (1 - 0.72 * black) * (1 - path), 0, 1) * (1 - smooth(-0.55, 0.45, -e) * (way && Math.abs(v) < 0.35 && l === FLATW ? 0.45 : 1)) * (1 - smooth(0.25, -0.05, t)) * (1 - smooth(0.12, 0.45, rock)) * (1 - heap) * (1 - 0.93 * fire);
-      soft[k] = lerp(lerp(0.012 + 0.012 * patch, 0.018 + 0.030 * patch, on), 0.004, black) * (1 - sand) * (1 - rock) + sand * (0.10 + 0.05 * patch + (l === BED ? -0.02 : 0)); slick[k] = clamp(0.10 + 0.10 * patch * on, 0, 1) * (1 - rock); churn[k] = clamp(on * (0.35 + 0.5 * patch), 0, 1) * (1 - rock);
+      soft[k] = lerp(lerp(0.012 + 0.012 * patch, 0.018 + 0.030 * patch, on), 0.004, black) * (1 - sand) * (1 - rock) + sand * (0.30 + 0.08 * patch - (l === BED ? 0.06 : 0)); slick[k] = clamp(0.10 + 0.10 * patch * on, 0, 1) * (1 - rock); churn[k] = clamp(on * (0.35 + 0.5 * patch), 0, 1) * (1 - rock);
     } }
     this.bridge = Object.assign(this.bridge, { s0: 1e6, s1: 1e6 + 1, y0: -1e3, y1: -1e3, r: 0.2, logs: [], x: 1e6, z: 1e6, bars: [] }); this.bridges = []; this.h0 = h.slice(); this.soft0 = soft.slice();
   }
   /** What a wheel finds, and what that is made of. */
-  ground(x, z, y, o, soil) { super.ground(x, z, y, o, soil); const s = o.s, d = o.d; if (Math.abs(d) < HALF - 0.4 && s > 0.4 && s < this.len - 0.4 && !o.on) { const k = Math.round(s / DS) * ND + Math.round(d / DD + (ND - 1) / 2); o.sand = this.sand[k] / 255; o.black = this.black[k] / 255; o.rock = this.rock[k] / 255; o.road = this.road[k] / 255; } else o.sand = o.black = o.rock = o.road = 0; return o; }
+  ground(x, z, y, o, soil) { super.ground(x, z, y, o, soil); const s = o.s, d = o.d; if (Math.abs(d) < HALF - 0.4 && s > 0.4 && s < this.len - 0.4 && !o.on) { const k = Math.round(s / DS) * ND + Math.round(d / DD + (ND - 1) / 2); o.sand = this.sand[k] / 255; o.black = this.black[k] / 255; o.rock = this.rock[k] / 255; o.road = this.road[k] / 255; } else o.sand = o.black = o.rock = o.road = 0; o.earth = under(o); return o; }
+  /** Dry sand runs back into the ruts. */
+  deform(s, d, press, dig, width) { super.deform(s, d, press, dig, width); slump(this, s, d); }
 }
 
 // ---------- what stands on it ----------
