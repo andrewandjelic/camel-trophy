@@ -63,7 +63,8 @@ export class Pilot {
   plate(n) {
     const box = $('turn'), b = n?.bend; let t = null; if (n && Math.abs(n.turn) > (this.round > 8 ? 1.5 : 2.4)) this.round = Math.min(14, this.round + 1); else this.round = 0;      // she looks the other way for a second or longer
     if (b) { const same = this.turn && Math.hypot(this.turn.s - b.s, this.turn.d - b.d) < 9 && this.turn.side === b.side; if (same || (b.m < SOON && (!b.join || b.m > 14))) t = b; }      // join: whoever has only strayed off the road a little is not told to turn on to it
-    this.turn = t; const back = this.round > 8, on = back || (t && t.m < SOON + 2); if (on) { const text = back ? 'Turn round' : `${t.side > 0 ? 'Left' : 'Right'} ${t.m < 8 ? 'now' : `in ${Math.round(t.m / 5) * 5} m`}`; if (text !== this.text) { this.text = text; box.lastChild.textContent = text; } box.classList.toggle('u', back); box.classList.toggle('r', back ? n.turn < 0 : t.side < 0); } if (on !== this.up) { this.up = on; box.classList.toggle('on', !!on); }
+    const here = !!t && (t.m < 8 || (this.close && t.m < 16 && t.side === this.turn?.side && Math.hypot(this.turn.s - t.s, this.turn.d - t.d) < 14)); this.close = here; this.turn = t; const back = this.round > 8, on = back || (t && t.m < SOON + 2);      // here: at the turn, and once it is there it does not go away from her again
+    if (on) { const text = back ? 'Turn round' : `${t.side > 0 ? 'Left' : 'Right'} ${here ? 'now' : `in ${Math.round(t.m / 5) * 5} m`}`; if (text !== this.text) { this.text = text; box.lastChild.textContent = text; } box.classList.toggle('u', back); box.classList.toggle('r', back ? n.turn < 0 : t.side < 0); } if (on !== this.up) { this.up = on; box.classList.toggle('on', !!on); }
   }
   /** Your co-driver says it, once for every turn, as small talk: never while a trial runs, a card stands there to be read or something that matters is on the line, and not at all when one simply drives on. */
   speak(n) {
