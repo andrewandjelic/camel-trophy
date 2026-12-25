@@ -1,14 +1,15 @@
 /* Who lives along the road of 1991. This file puts the villages (village.js) into the game and draws the people and their animals, all of them in one call; how they are built and move is in bodies.js, what they do in folk.js, where everything stands in plots.js.
  * Contract: new People(G), its group goes into the scene, update(cam, dt, hour) once a picture. */
 import * as THREE from 'three';
-import { clamp } from '../world.js'; import { uniforms, Eye, stuff, buffers } from './kit91.js'; import { Village } from './village.js'; import { walls, built } from './plots.js'; import { Folk } from './folk.js'; import { Body, build, numbers, MOVE, TEXELS } from './bodies.js'; import { Spots, Air } from './glow.js';
+import { clamp, smooth } from '../world.js'; import { uniforms, Eye, stuff, buffers } from './kit91.js'; import { Village } from './village.js'; import { walls, built, PLACES, THINGS, HOUSES, BAOBABS, PLAINS } from './plots.js'; import { from } from '../hear.js'; import { Folk } from './folk.js'; import { Body, build, numbers, MOVE, TEXELS } from './bodies.js'; import { Spots, Air } from './glow.js';
+const CARRY = { laugh: 85, cheer: 110, call: 70, goat: 120, moo: 170, cluck: 34, cock: 260 };      // how many metres off one hears them
 const BALL = new THREE.Sphere(), SMALL = { hen: 70, cock: 75, goat: 200, calf: 230 };      // from how many metres on one is less than three pixels high
 export class People {
   /** G: { S, world, jungle (bush.js), trucks: () => every truck that drives about, walker: () => whoever plays, on foot, or null, sun: which way the light comes from }. */
   constructor(G) {
     Object.assign(this, G); this.group = new THREE.Group(); this.U = uniforms(); this.eye = new Eye(this.U); this.much = 1; const { world, jungle } = this, g = jungle?.grove; walls(world);
     if (g) { g.trees = g.trees.filter((t) => !((t.kind === 3 || Math.abs(t.z) > 61) && built(t.x, -t.z))); }      // no shrub stands in a house or in a swept yard
-    this.village = new Village(world, this.U, { trees: (g?.trees || []).map((t) => ({ s: t.x, d: -t.z })) }); this.folk = new Folk(world); this.crowd(); this.spots = new Spots(this.U); this.air = new Air(this.U, this.village.fires, this.village.lamps); this.group.add(this.village.group, this.mesh, this.spots.mesh, this.air.mesh); this.old = 0;
+    this.village = new Village(world, this.U, { trees: (g?.trees || []).map((t) => ({ s: t.x, d: -t.z })) }); this.folk = new Folk(world); this.crowd(); this.spots = new Spots(this.U); this.air = new Air(this.U, this.village.fires, this.village.lamps); this.group.add(this.village.group, this.mesh, this.spots.mesh, this.air.mesh); world.folk = this.folk; this.groups = PLACES.map((q) => ({ q, L: this.folk.list.filter((f) => f.q === q && !f.beast) })).filter((g) => g.L.length); this.radios = THINGS.filter((t) => t.what === 'radio'); if (g) g.casters.push(...this.casters()); if (jungle?.shunned) { const old = jungle.shunned.bind(jungle), q = PLAINS; jungle.shunned = () => { const no = old(); return (x, z) => Math.hypot(x - q.s, z + q.d) < q.reach + 9 || no(x, z); }; }      // the wild herds keep away from where people live. folk: for the gun of the hidden one, which is never fired near anybody
   }
   /** Everybody in one list of triangles. Which of them are drawn, and in which shape, is found out when the camera or one of them has moved. */
   crowd() {
@@ -16,6 +17,8 @@ export class People {
     const A = this.state = new Float32Array(TEXELS * L.length * 4), t = this.tex = new THREE.DataTexture(A, TEXELS, L.length, THREE.RGBAFormat, THREE.FloatType); for (const f of L) numbers(A, f); t.needsUpdate = true; this.corners = k.n; const o = this.mesh = new THREE.Mesh(g, stuff('folk', { ...this.U, uFolk: { value: t } }, MOVE)); o.frustumCulled = o.matrixAutoUpdate = false; o.receiveShadow = true; o.visible = false;
   }
   reset() { this.folk.reset(); this.stir = true; }
+  /** What throws a shadow further off than the real ones reach: roofs and the large trees (acacia.js, casters). */
+  casters() { const y = (s, d) => this.world.height(s, -d), L = []; for (const t of HOUSES) { const r = t.what === 'round' ? t.size + 0.55 : t.size * 0.52; L.push({ x: t.s, y: y(t.s, t.d), z: -t.d, up: 2.3, r, thick: 1.7, dark: 0.9 }); } for (const t of THINGS) if (t.what === 'mango') L.push({ x: t.s, y: y(t.s, t.d), z: -t.d, up: 5.2, r: 4.6, thick: 4.6, dark: 0.9, stem: 0.4 }); for (const [s, d, h, r] of BAOBABS) L.push({ x: s, y: y(s, d), z: -d, up: h * 0.74, r: h * 0.30, thick: h * 0.34, dark: 0.45, stem: r }); return L; }
   update(cam, dt, hour, { box = null, high = 800, gust = 0.3, wet = 0, rain = 0, D = null, sun = null } = {}) {
     const { eye, folk } = this, v = this.village; v.much = this.much; const moved = eye.moved(cam, high, box, this.much); folk.update(dt, { trucks: this.trucks?.() || [], walker: this.walker?.() || null, hour, rain, eye: eye.p }); v.update(eye, moved, dt, { box, hour, gust, wet });
     if (folk.stirred) { for (const f of folk.list) if (f.dirty) { numbers(this.state, f); f.dirty = false; } this.tex.needsUpdate = true; } if (moved || folk.stirred || this.stir) this.show(); if (this.stir) { for (const f of folk.list) numbers(this.state, f); this.tex.needsUpdate = true; } this.stir = false; if (D && sun) { this.shade(sun, D.shade ?? 0); this.air.update(sun, D, hour, gust, folk.far < 420 || !!this.close); }
@@ -28,6 +31,12 @@ export class People {
     for (const f of this.folk.list) { if (!f.seen_ || f.far_ > 110) continue; const q = slope(f), r = f.who === 'cow' ? 0.62 : f.who === 'calf' ? 0.42 : f.who === 'goat' ? 0.30 : f.beast ? 0.13 : 0.22; S.put(f.x, f.y, f.z, f.tall * (1 - 0.3 * f.sit), r, f.there * (1 - clamp((f.far_ - 80) / 30, 0, 1)), q.sx, q.sz); }
     for (const p of this.village.plants) { const d = Math.hypot(p.x - eye.p.x, p.z - eye.p.z); if (d > 46 || p.down > 0.5) continue; const q = slope(p); S.put(p.x, p.y + 0.05, p.z, 2.6 * p.size, 0.62, 0.8 * (1 - clamp((d - 34) / 12, 0, 1)), q.sx, q.sz); } S.end(sun, shade);
   }
-  /** What there was to hear since the last call. */
-  events() { return this.folk.events(); }
+  /** For the ears: what was to be heard since the last call goes to noise(what, how loud, where, more). Returned is what goes on all the time: people who talk behind their hedge, and a radio. ear, noise: as in main.js. */
+  sound(ear, noise) {
+    for (const q of this.folk.events()) { const far = Math.hypot(q.x - ear.x, q.z - ear.z); if (far < CARRY[q.what]) noise(q.what, q.a, [q.x, q.y, q.z], { far, f: q.f }); } const h = this.folk.hour ?? 12, M = (this.hum ||= { talk: { g: 0, pan: 0 }, radio: { g: 0, pan: 0, far: 30 } }); M.talk.g = M.radio.g = 0; let best = 0;
+    for (const { q, L } of this.groups) { const d = Math.hypot(q.s - ear.x, q.d + ear.z); if (d > 62) continue; let n = 0; for (const f of L) if (!f.gone && f.mode !== 'flee') n++; const k = Math.min(1, n / 4) * smooth(62, 24, d); if (n > 1 && k > best) { best = k; const o = from(ear, [q.s, L[0].y + 1.4, -q.d]); M.talk.g = 0.55 * k * Math.min(1, o.g); M.talk.pan = o.pan; } }
+    if (h > 6.2 && h < 21.6) for (const t of this.radios) { const d = Math.hypot(t.s - ear.x, t.d + ear.z), k = smooth(80, 30, d), o = k > 0 && from(ear, [t.s, ear.y - 1, -t.d]); if (o && 0.6 * k * Math.min(1, o.g) > M.radio.g) { M.radio.g = 0.6 * k * Math.min(1, o.g); M.radio.pan = o.pan; M.radio.far = d; } } return M;
+  }
+  /** For a horn, should she ever get one: the children cheer. */
+  cheer(p) { this.folk.cheer(p[0], p[2]); }
 }
