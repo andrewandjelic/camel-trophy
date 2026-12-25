@@ -432,7 +432,7 @@ Asked for by the owner after his first drive through all of 1991: "navigation hi
 
 | File | What it is |
 |---|---|
-| `guide.js` | The net of all ways with its junctions, made from `world.lines` when the game loads, and the best way through it. Pure arithmetic. `netFor()` makes the one of 1991; the yard's is made in `pilot.js`. Everything is counted in metres: open ground costs 2.2 a metre, sand 4.5, a course against its direction 2.5 to 4, turning right round 26. A way that is moved, added or taken away needs nothing done here |
+| `guide.js` | The net of all ways with its junctions, made from `world.lines` when the game loads, and the best way through it. Pure arithmetic. `netFor()` makes the one of 1991; the yard's is made in `pilot.js`. Everything is counted in metres: open ground costs 2.2 a metre, sand 7, another trial's course 3 and against its direction up to 5, turning right round 26. A way that is moved, added or taken away needs nothing done here |
 | `trials.js` | Says where to: `next()` (what somebody has clicked on; or the open trial that is nearest **by way**; or the gate; on the road the next in the row) and `hint()`, the arrow. `choose(n)` is the click |
 | `pilot.js` | What one sees and hears of it: the plate, the co-driver's words, the number over the goal, the clicks on the map, the arrow of the log yard |
 | `mini.js` | The small map: the sheet of the pause page without its names, and the country behind the gate drawn in the same hand |
@@ -447,7 +447,7 @@ How it works:
 - **The co-driver** says a turn once, 40 to 16 m before it, through `chat()`, which has a third number now: for how many seconds that is still worth saying. Never during a trial, over a card or over points, and it never pushes anybody else's words out.
 - **The number over the goal** is drawn by the page, not in the scene. Eight times a second a line is drawn to it through land, trees, rocks and trucks. [Tab] takes it away.
 - **The small map** is moved ten times a second with a transform and slides in between by itself. [N] switches it, `ct-mini` remembers; on a gamepad and a Steam Deck a **short** press of View (held, it is still the rescue), and a row to tap. [M] stays the sound.
-- **The signposts** are one mesh of some 1,000 triangles. A board never sends anybody through a course the wrong way or down into the river of sand, and no post stands where somebody else would read a wrong arrow on it. To let them fall: `for (const [name, w, h, f] of pictures(L)) stand.paint(name, w, h, f)`, then `for (const p of L) stand.put('board', p.s, p.d, p.parts, { yaw: p.yaw, h: p.h, pts: p.pts, r: 0.5, flat: true })` with `L = trials.posts()`, and leave out `raise()`.
+- **The signposts** are one mesh of some 1,000 triangles. A board never sends anybody through a course the wrong way or down into the river of sand, and no post stands where somebody else would read a wrong arrow on it. To let them fall: `for (const [name, w, h, f] of pictures(L)) stand.paint(name, w, h, f)`, then `for (const p of L) stand.put('board', p.s, p.d, p.parts, { yaw: p.yaw, h: p.h, pts: p.pts, r: 0.5, flat: true })` with `L = trials.signs()`, and leave out `raise()`.
 - **In the log yard** there is no arrow until somebody clicks on a name of its map; on the trail nothing of all this.
 
 ## 4. What the owner wants

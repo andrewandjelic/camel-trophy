@@ -43,9 +43,9 @@ export class Guide {
   room(s, d, a) { if (!this.high) return ROOM; const h = this.high(s, d), x = Math.sin(a), y = Math.cos(a); return [[2.4, 0.5], [-2.4, 0.5], [3.7, 0.9], [-3.7, 0.9]].some(([v, most]) => Math.abs(this.high(s - v * x, d + v * y) - h) > most) ? TIGHT : ROOM; }
   /** What stands within m metres of s, d. */
   wood(s, d, m) { const out = []; for (const L of this.trees()) for (let i = 0; i < L.length; i++) { const t = L[i]; if (t.s > s - m && t.s < s + m && t.d > d - m && t.d < d + m && !t.of) out.push(t); } return out; }
-  /** How much dearer the straight line from one place to another is than grass: what is steep, and what stands in it. */
+  /** How much dearer the straight line from one place to another is than grass: every metre up or down a bank, sand, and what stands in the way. */
   rough([a, b], [s, d], wood) {
-    const m = Math.hypot(s - a, d - b), x = (s - a) / (m || 1), y = (d - b) / (m || 1); let c = 0; if (this.high) { let h = this.high(a, b); for (let f = 1.8; f < m; f += 1.8) { const g = this.high(a + x * f, b + y * f), k = Math.abs(g - h) / 1.8; h = g; if (k > 0.32) c += 45 * (k - 0.32) + (k > 0.8 ? 25 : 0); if (this.ground) c += 1.8 * (this.ground(a + x * f, b + y * f) - 1); } }
+    const m = Math.hypot(s - a, d - b), x = (s - a) / (m || 1), y = (d - b) / (m || 1); let c = 0; if (this.high) { let h = this.high(a, b); for (let f = 1.8; f < m; f += 1.8) { const g = this.high(a + x * f, b + y * f), h0 = h, k = Math.abs(g - h) / 1.8; h = g; if (k > 0.32) c += (Math.abs(g - h0) - 0.58) * (k > 0.6 ? 60 : 25); if (this.ground) c += 1.8 * (this.ground(a + x * f, b + y * f) - 1); } }
     for (const t of wood) { const f = (t.s - a) * x + (t.d - b) * y; if (f > 0 && f < m && Math.abs((t.d - b) * x - (t.s - a) * y) < t.r + 1.4) c += 9; } return c;
   }
   /** Beside a tree that stands on the straight way to p, or p itself. */
@@ -78,7 +78,7 @@ export class Guide {
     const here = [s, d], on = [], leads = [], L = this.ways.map((q) => [q, ...near(q, s, d)]), most = Math.max(FREE, 4 + Math.min(...L.map((q) => q[2]))), F = { here, a, ways, most, guide: this, face: (h) => (a === null ? 0 : bend(h - a)), get wood() { return this.trees ||= this.guide.wood(s, d, most + 9); } }; for (const [q, i, e] of L) if (e < q.w + 1.6) for (const f of [1, 0]) on.push({ q, i, f, c: 0.6 * e + F.face(head(q, i, f)), lead: null });
     if (on.length || ways) { this.spread(F, on); if (ways) return F; } const C = on.length && goals ? goals.map((g) => this.price(F, g).c) : null, low = C && Math.min(...C) + 20, best = C && goals.map((g, i) => [g.at, Math.min(C[i], low)]);
     for (const [q, i, e] of L) { if (e > most || e < q.w + 1.6) continue;
-      for (const k of [0, 0.35, -0.35, 0.7, -0.7, 1.2, -1.2]) { const x = i + Math.round(k * e / q.T.step), j = q.closed ? ((x % q.n) + q.n) % q.n : clamp(x, 0, q.n); if (k && j !== x && !q.closed) continue; const p = [q.T.S[j], q.T.D[j]], m = Math.hypot(p[0] - s, p[1] - d); if ((k && m > most) || (best && best.every(([g, c]) => m * GRASS + Math.hypot(g[0] - p[0], g[1] - p[1]) > c))) continue; const lead = free(here, p), c = m * GRASS + this.rough(here, p, F.wood) + 0.6 * F.face(lead.h); for (const f of [1, 0]) leads.push({ q, i: j, f, c: c + bend(head(q, j, f) - lead.h) + this.run(q, j, f), lead }); } }      // from beside a way she comes on to it straight or at an angle, whichever leads on
+      for (const k of [0, 0.35, -0.35, 0.7, -0.7, 1.2, -1.2, ...(this.entry?.q === q ? [null] : [])]) { const x = k === null ? this.entry.i : i + Math.round(k * e / q.T.step), j = q.closed ? ((x % q.n) + q.n) % q.n : clamp(x, 0, q.n); if (k && j !== x && !q.closed) continue; const p = [q.T.S[j], q.T.D[j]], m = Math.hypot(p[0] - s, p[1] - d); if ((k && m > most) || (best && best.every(([g, c]) => m * GRASS + Math.hypot(g[0] - p[0], g[1] - p[1]) > c))) continue; const lead = free(here, p), c = m * GRASS + this.rough(here, p, F.wood) + 0.6 * F.face(lead.h); for (const f of [1, 0]) leads.push({ q, i: j, f, c: c + bend(head(q, j, f) - lead.h) + this.run(q, j, f), lead }); } }      // from beside a way she comes on to it straight or at an angle, whichever leads on; and where it was a moment ago (entry), or the arrow would wander along the way while she drives towards it
     return leads.length || !on.length ? this.spread(F, [...on, ...leads]) : F;
   }
   spread(F, starts) {
@@ -102,7 +102,7 @@ export class Guide {
   route(F, G, o = this.price(F, G)) {
     if (o.c > 1e8) return null; let L = o.legs; if (!L) { L = []; const { q, i } = o.end; let k = o.at, p = o.start; const steps = []; if (o.off) { steps.push(k); k = F.via[k]; } while (!p) { const b = F.by[k]; steps.push(k); if (typeof b !== 'number') p = b; else if (b < 0) { steps.push(-1 - b); k = F.via[-1 - b]; } else k = b; } steps.reverse(); if (p.lead) L.push(p.lead);
       let at = p.i, w = p.q, f = p.f; const go = (j) => { if (j === at) return; const l = last(L); if (l?.q === w && l.f === f) { l.j = j; l.m += span(w, at, j, f); } else L.push(this.leg(w, at, j, f)); at = j; }; for (const k of steps) { const b = this.stops[k >> 1], g = k & 1; if (b.q === w && g === f) go(b.i); else { if (b.q !== w) { const x = [w.T.S[at], w.T.D[at]], y = this.spot(b); if (Math.hypot(x[0] - y[0], x[1] - y[1]) > 0.8) L.push(free(x, y)); } w = b.q; at = b.i; f = g; } } go(i); L.push(...o.end.tail); }
-    return new Route(this, L.filter((l) => l.m > 0.01), F, G, o.c);
+    L = L.filter((l) => l.m > 0.01); this.entry = L[0] && !L[0].q && L[1]?.q ? { q: L[1].q, i: L[1].i } : null; return new Route(this, L, F, G, o.c);
   }
   /** The next turn on a way there that is a decision, and not only a bend: { m: metres to it, side: 1 left, -1 right, 0 straight on, to: the way it leads on to, null over open ground, knot, last: she turns off for the goal itself, join: she comes on to it from open ground }. Null if there is none before the goal. all: also where one drives straight on and nobody has to be told. */
   turn(R, all = false) {
@@ -115,10 +115,10 @@ export class Guide {
     } return null;
   }
 }
-/** The net of the savannah and its road. trials: as in trials.js, bushes: [{ s, d, r }], what one would rather drive round. Nobody is sent through a course against its direction, least of all over the palm trunks and the bank, or through the mud of the first trial; and over the river by the road, where one can take a run at the sand: on the way over the black flat there is a bend before it, and she sinks in. */
+/** The net of the savannah and its road. trials: as in trials.js, bushes: [{ s, d, r }], what one would rather drive round. Nobody is sent through a trial to get somewhere else, and least of all against its direction, over the palm trunks and the bank or through the mud of the first one; and over the river by the road, where one can take a run at the sand: on the way over the black flat there is a bend before it, and she sinks in. */
 export function netFor(w, trials, bushes = []) {
-  const dear = trials.flatMap((q) => (q.legs || []).map(([n, a, b]) => [n, a, b, 1.15, n === 'road' || n === 'west' ? 1.2 : q.past || q.id === 'rain' ? 4 : 2.5])).concat([['flat', 132, 172, 4, 4]]);
-  return new Guide(w.lines, { dear, high: (s, d) => w.height(s, -d), ground: (s, d) => (Math.abs(d) > HALF - 1 || s < 1 || s > w.len - 1 ? 1 : 1 + 3.5 * w.bil(w.sand, s, d) / 255 + 0.6 * w.bil(w.rock, s, d) / 255), trees: () => [w.trunks, bushes] });
+  const dear = trials.flatMap((q) => (q.legs || []).map(([n, a, b]) => (n === 'road' || n === 'west' ? [n, a, b, 1.15, 1.2] : [n, a, b, 3, q.past || q.id === 'rain' ? 5 : 3.5]))).concat([['flat', 132, 172, 4, 4]]);
+  return new Guide(w.lines, { dear, high: (s, d) => w.height(s, -d), ground: (s, d) => (Math.abs(d) > HALF - 1 || s < 1 || s > w.len - 1 ? 1 : 1 + 6 * w.bil(w.sand, s, d) / 255 + 0.6 * w.bil(w.rock, s, d) / 255), trees: () => [w.trunks, bushes] });
 }
 /** The place on a line to steer for: up to AHEAD metres on, and less where it bends, so that whoever drives straight at it stays within room(x) metres of the line. at(x): where the line is after x metres, here: where she is, v: how fast, m/s; the faster, the further one has to look. */
 export function sight(at, [s, d], v = 0, room = () => ROOM, most = AHEAD) {
