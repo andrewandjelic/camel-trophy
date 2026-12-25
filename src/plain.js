@@ -2,7 +2,7 @@
  * It takes the place of Ground (ground.js) and answers to the same names, but shares no code with it except the sky: dry earth needs no mirrors and no mud, and the forest needs no horizon. */
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
-import { ND, DS, DD, HALF, clamp, smooth, noise } from './world.js'; import { country, hills, korongo, rim, SIZE, PART } from './savannah.js'; import { LAKE, clay, turf } from './road/plan.js'; import { Water, SHORE, SHORE_PARS } from './road/water.js'; import { Heaven } from './clouds.js'; import { weather, ROCK, STONE } from './granite.js'; import { lumber } from './logs.js';
+import { ND, DS, DD, HALF, clamp, smooth, noise } from './world.js'; import { country, hills, korongo, rim, SIZE, PART } from './savannah.js'; import { LAKE, clay, turf } from './road/plan.js'; import { Water, SHORE, SHORE_PARS } from './road/water.js'; import { Strand } from './road/strand.js'; import { Heaven } from './clouds.js'; import { weather, ROCK, STONE } from './granite.js'; import { lumber } from './logs.js';
 const LAST = 5, MOST = 2400, LOD = [5, 9.5, 17.5, 33, 85, 190, 1e9], TOP = LOD.length - 1, ROOT = 16 * 2 ** (TOP - 2), MID = (ND - 1) / 2;      // a ladder of squares as in ground.js, two steps longer: 5, 10, 20, 40, 80, 160, 320 cm, up to these distances
 const Q = {}, VIEW = new THREE.Frustum(), MAT = new THREE.Matrix4(), BALL = new THREE.Sphere(), TILE = 2.4;
 
@@ -52,12 +52,12 @@ export class Plain {
   }
   async load() { this.again(); this.track(); this.country(); this.group.add(this.lumber = lumber(this.w)); this.water = new Water(this.w, this.U, this.r); this.group.add(this.water.group); this.heaven = new Heaven(this.r, this.U, this.size < 1024); this.sky = this.heaven.mesh; this.sky.renderOrder = LAST + 3; this.group.add(this.sky); }
   /** The hour's light and air, before anything is lit by them. */
-  air(D, sun, grey, dt) { this.heaven.air(D, sun, grey, dt); this.water.draw(D, this.heaven); }
+  air(D, sun, grey, dt) { this.heaven.air(D, sun, grey, dt); this.water.draw(D, this.heaven); this.D = D; }
   /** What the graphics card has made itself has to be made again when it was taken away. */
   again() { this.baked?.dispose(); this.baked = bake(this.r, this.size); this.U.tL.value = this.baked.texture; this.worn?.dispose(); this.worn = weather(this.r); this.U.tK.value = this.worn.texture; this.heaven?.again(); this.water?.again(); if (this.S) this.kinds(); }
   setBridge() {}
   /** The grass goes on where its blades end, and lies flat where a tyre has been. */
-  grass(sward) { this.sward = sward; this.water.wind(sward.U); sward.U.uPress.value = this.U.tS.value; sward.U.uPressBox.value.set(-0.5 * DS, HALF + 0.5 * DD, 1 / (this.w.ns * DS), -1 / (ND * DD)); for (const m of [this.soil, this.mat]) m.needsUpdate = true; }
+  grass(sward) { this.sward = sward; this.water.wind(sward.U); this.strand = new Strand(this.w, this.U); this.group.add(this.strand.group); sward.U.uPress.value = this.U.tS.value; sward.U.uPressBox.value.set(-0.5 * DS, HALF + 0.5 * DD, 1 / (this.w.ns * DS), -1 / (ND * DD)); for (const m of [this.soil, this.mat]) m.needsUpdate = true; }
 
   material(track) {
     const m = new THREE.MeshLambertMaterial(), n = this.w.ns; if (track) m.defines = { TRACK: '' };
@@ -153,7 +153,7 @@ export class Plain {
   update(s, dt, eye, far) {
     this.U.uT.value += dt; const w = this.w, { tH, tS } = this.U; this.U.uSoak.value = w.soaked || 0;
     for (const r of w.rows) { this.row(r); if (!this.whole) for (const t of [tH, tS]) { t.value.addUpdateRange(r * ND * 4, ND * 4); t.value.needsUpdate = true; } } w.rows.clear(); w.dirty.clear();      // three.js counts in fours, whatever the texture holds. rows: those that wheels, spades and shells have touched (Savannah.mark)
-    w.locate(eye.x, eye.z, Q); this.water.see(eye); s = clamp(eye.x, -200, SIZE.len + 200); const d = clamp(-eye.z, -300, 300), up = Math.max(0.3, eye.y - w.height(eye.x, eye.z)), c = this.cam, F = c && c.position === eye, A = this.at.array; this.U.uEye.value.set(s, d, up); if (F) VIEW.setFromProjectionMatrix(MAT.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); let n = 0;
+    w.locate(eye.x, eye.z, Q); this.water.see(eye); s = clamp(eye.x, -200, SIZE.len + 200); const d = clamp(-eye.z, -300, 300), up = Math.max(0.3, eye.y - w.height(eye.x, eye.z)), c = this.cam, F = c && c.position === eye, A = this.at.array; if (F && this.D) this.strand.update(c, this.D, this.U.uTruck.value[0]); this.U.uEye.value.set(s, d, up); if (F) VIEW.setFromProjectionMatrix(MAT.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); let n = 0;
     const put = (l, i, j) => {
       const q = 2 ** (l - 2), z = 16 * q, a = z / 2 * DS, b = z / 2 * DD; if (j >= ND - 1 || j + z <= 0 || i >= w.ns - 1 || i + z <= 0) return; const ms = (i + z / 2) * DS, md = (j + z / 2 - MID) * DD, e = Math.hypot(Math.max(0, Math.abs(ms - s) - a), Math.max(0, Math.abs(md - d) - b), up);
       if (F) { const r = clamp(Math.round(i + z / 2), 0, w.ns - 1); BALL.center.set(ms, w.h[r * ND + clamp(Math.round(j + z / 2), 0, ND - 1)], -md); BALL.radius = Math.hypot(a, b) + 0.6 + z * 0.10; if (!VIEW.intersectsSphere(BALL)) return; }
