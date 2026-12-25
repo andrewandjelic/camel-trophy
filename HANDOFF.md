@@ -383,7 +383,7 @@ Not there yet: a tank that knows these soils (she drives over all of them) and p
 
 ### 3.8 The road to Burundi (`road`)
 
-Tanzania '91 is one long stage since Christmas 2026: the plain (3.7) with its seven trials in any order, and behind its gate 1.4 km of road to Lake Tanganyika with seven more in a fixed order. The plan is `design-1991/PLAN.md` beside the worktrees: **read it before you build on.** What stands is its step 1, the skeleton: everything can be driven, from the camp to the sheet at the end. Twelve of the fourteen trials are there. **Left out on purpose:** the crust that breaks (8), water that rises (9), the night in the tall grass (10), alloy ramps (11; a slope of earth lies there), whoops, trunks and ghost on the last lap (14), rain-worn ground, forest of its own, huts, people, the train.
+Tanzania '91 is one long stage since Christmas 2026: the plain (3.7) with its seven trials in any order, and behind its gate 1.4 km of road to Lake Tanganyika with seven more in a fixed order. The plan is `design-1991/PLAN.md` beside the worktrees: **read it before you build on.** What stands is its step 1, the skeleton: everything can be driven, from the camp to the sheet at the end. Thirteen of the fourteen trials are there, the tenth in a simple form by day. **Left out on purpose:** the crust that breaks (8), water that rises (9), the night in the tall grass and your co-driver on the roof (10), alloy ramps (11; a slope of earth lies there), whoops, trunks and ghost on the last lap (14), rain-worn ground, forest of its own, huts, people, the train. A fresh tester has driven it on 25 December; what came of that is below under *Checked by a tester*.
 
 | File | What it is |
 |---|---|
@@ -391,19 +391,19 @@ Tanzania '91 is one long stage since Christmas 2026: the plain (3.7) with its se
 | `savannah.js` | `plainGrid()` builds the first 480 m exactly as ever; then the arrays grow to 8,001 rows and `raise()` fills them. `mark()` notes the rows that wheels and spades touch: only those are drawn anew, and only those are put back by `reset()`. `water`, `plates` (boards to drive on), `on()` (where a place lies along the road) |
 | `road/water.js` | One material for the river and the lake. Still and flat so far |
 | `trials.js` | The seven trials of the plain and all rules. It walks through the trials of the road, each a file in `road/`; what such a file may have is written at the top of `trials.js` |
-| `road/third.js`, `river.js`, `wall.js`, `red.js`, `lap.js` | Trials 8, 9, 12, 13, 14. `roof.js` (10) and `ramps.js` (11) say `todo` and do nothing |
+| `road/third.js`, `river.js`, `roof.js`, `wall.js`, `red.js`, `lap.js` | Trials 8, 9, 10, 12, 13, 14. `ramps.js` (11) says `todo` and does nothing |
 | `road/day.js` | Hour and rain by place. They only run forward, never faster than the clock of the free roam |
 | `road/end.js` | The sheet: points out of 1,500, the place among the 17 crews (countries only), three prizes |
 | `road/hedge.js`, `people.js` | Empty, for later |
 
 How it works:
 
-- **The day and the free roam** (`S.free`). *Start the day*: the hour belongs to the place, the sliders are hidden, the gate leads to the road, behind the ford what was left out on the plain stays open for good, and the day ends under the banner on the beach. *Free roam*: everything open, no order, no end, hour and rain up to whoever plays.
+- **The day and the free roam** (`S.free`). *Start the day*: the hour belongs to the place, the sliders are hidden, the gate leads to the road, behind the ford what was left out on the plain stays open for good, and the day ends under the banner on the beach, also in the middle of another last lap. As long as a trial of the road is open she has to stand under it for five seconds, and after one the screen says so. *Free roam*: everything open, no order, no end, hour and rain up to whoever plays.
 - **The day is kept** behind the gate and after every trial of the road (`ct-91-day`), and the first page offers *Carry on*. The best day is in `ct-best-91-day`.
-- **Failing**: [R] sets her down in front of the trial with its card (30 points), on the wall on the bench below; after the second time, or after 75 s without headway, the crew takes her across for 10 points. After 25 s the co-driver says which key helps.
-- **The points of 10 and 11** count like the average of the others, so that today's best days can be compared with later ones.
+- **Failing**: [R] sets her down in front of the trial with its card (30 points), on the wall on the bench below; after the second time, after 75 s without headway, or after three times the par (three minutes at least), the crew takes her across for 10 points. After 25 s the co-driver says which key helps.
+- **The points of 11** count like the average of the others, so that today's best days can be compared with later ones.
 - **The compass** is turned by one number, `COMPASS` in `hours.js`: 180 now, 0 as it was.
-- **Borders**: thorn bush 70 m off the middle (61 m in the hills) holds like a net, 6 kN for every metre a corner of her is in it. Nobody got further than 76 m out.
+- **Borders**: thorn bush 70 m off the middle (61 m in the hills) holds like a net, 6 kN for every metre a corner of her is in it. Nobody got further than 76 m out. On foot one gets two metres into it, and into water up to the chest (1.3 m).
 - **The two trucks** wait behind the ends of the trials ahead, turn and turn about, with their lamps on. The convoy drives its rounds on the plain only.
 - **The ground one sees**: the ladder of squares has two more steps (160 and 320 cm from 85 and 190 m on). From 15 m on the vertex shader evens the heights out, over half a square, the more the further away (`wide` in `plain.js`): before that every steep bank was cut like a saw. The country round it is three frames of squares, each coarser than the last, 44,000 triangles instead of 106,000, in pieces that are left out when nobody looks that way.
 - `?ms` in the address (`?ms#plain`) shows what a picture takes and how much it has been made smaller.
