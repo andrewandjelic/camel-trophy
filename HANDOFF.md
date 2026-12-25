@@ -591,7 +591,7 @@ Known: the reflections in the paint are still taken anew only every 110 m, so th
 
 ### 3.15 The villages along the road, and who lives there (`village`)
 
-In 1991 whole villages came to the road to see the cars. Now they do: a small village of the plain right of the start, eight homesteads (*rugos*) round the hairpins of the red road, ten more houses beyond the thorns, a fishing village at the lake, four baobabs at the river, and the pale blue train that has stopped on its bank left of the tall grass. 40 people, 37 cattle, goats and hens.
+In 1991 whole villages came to the road to see the cars. Now they do: a small village of the plain right of the start, eight homesteads (*rugos*) round the hairpins of the red road and fifteen more houses on the hills beyond the thorns, a fishing village at the lake, four baobabs at the river, and the pale blue train that has stopped on its bank left of the tall grass. 40 people, most of them where one passes: in their yards, on the hill above the hairpins, and in three groups on the bank beside the red road. 37 cattle, goats and hens.
 
 | File in `src/road/` | What it is |
 |---|---|
@@ -607,15 +607,15 @@ In 1991 whole villages came to the road to see the cars. Now they do: a small vi
 
 What to know before you change something:
 
-- **Nobody is ever hit.** Everyone sees two seconds ahead where each truck will be and goes in time (`danger`, `escape`); whatever happens, `move()` keeps them 0.75 m from the bodywork (`KEEP`). `test_village.mjs hit` steers a truck after every single one of them, from seven sides, at 12, 30 and 55 km/h. The tank never fires where somebody stands near the line or the end of it (`line()`, asked for in `gun.js`).
+- **Nobody is ever hit.** Everyone sees two seconds ahead where each truck will be and goes in time (`danger`, `escape`); whatever happens, `move()` puts them 0.75 m clear of the bodywork (`KEEP`). `test_village.mjs hit` steers a truck after every single one of them, from seven sides, at 12, 30 and 55 km/h: some 1,200 runs for each vehicle, nobody hit, the nearest 0.42 m. The tank never fires where somebody stands near the line or the end of it (`line()`, asked for in `gun.js`).
 - **Nothing stands within three metres of a way**, nobody within five and a half. `test_village.mjs plan` says so for every way there is, so run it whenever a way moves.
 - **The village at the lake moves as a whole**: change `s`, `d` and `turn` of `SHORE`. `front` is the low hedge towards the lap, where the thorn trees of the border make room so that one can see it; the thorns still hold a truck there.
-- **Hedges** brake what goes in, and only that: at 30 km/h she stops with her nose in them and backs out again, at more than 45 she may break through. With a hedge that pushed back she was tipped over on the banks. The banks themselves are no steeper than 45 degrees and the steps of the fields 30 cm: with fields twice as level she stood on her tail at 14 km/h.
+- **Hedges** brake what goes in, and only that: at 30 km/h she stops with her nose in them and backs out again, at more than 45 she may break through. With a hedge that pushed back she was tipped over on the banks. The banks themselves are not much steeper than 45 degrees, and the steps of the fields a quarter of a metre: with fields twice as level she stood on her tail at 14 km/h.
 - **The same dice for both shapes** of a thing, or it changes its form 25 m off.
 - **Whoever plants more trees** asks `built(s, d)` first, or they grow through the roofs. The wild herds do it already (`shunned` in `people.js`).
 - Colours are quiet on purpose. The first greens looked like plastic beside the acacias.
 
-Measured on 25 December 2026 (1280 x 800, sixteen places): at most 7 drawing calls and 44,000 triangles, 23,000 of them bananas in the worst picture, with `much` 0.25 at most 26,000. On the small graphics chip of the processor (`WEAK=1`) a picture takes 1 to 2 ms longer, nearly 4 on the pass, of 40 to 55. The script needs 0.1 to 0.3 ms while the camera turns. Everything is built in about 0.7 s while the game loads.
+Measured on 25 December 2026 (1280 x 800, sixteen places, `village.mjs cost`): 2 to 7 drawing calls and 4,000 to 41,000 triangles, most of them in a yard and at the beach; with `much` 0.25 at most 25,000. On the small graphics chip of the processor (`WEAK=1`) a picture takes 1.3 ms longer on average, and up to 3.7 on the pass, of 37 to 55. The script needs 0.1 to 0.3 ms while the camera turns or somebody moves, and next to nothing otherwise. Everything is built in about a second while the game loads, and drawn once at the start: a kind that is drawn for the first time holds the graphics card up.
 
 Known: the figures have no fingers and walk over steps in the ground without lifting their feet more; whoever is pushed aside at the last moment at 50 km/h jumps half a metre; bananas go down before her, but do not hold her; the faces are painted, and only close by; the train never moves off; there is no horn in the game yet.
 
