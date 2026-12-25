@@ -25,11 +25,11 @@ export function answer(T, dt) {
   return a + (T.shimmy ? 0.016 * T.shimmy * Math.sin(T.t * 46) : 0);
 }
 /** The outer tyre folds under: pushed far to the side, with much weight on it, at speed. 0 to 1. push: how far its tread has moved sideways, m; load: how much weight is on it against standing. */
-export function fold(W, k, push, load, v, dt) { const to = k * smooth(0.030, 0.062, Math.abs(push)) * smooth(0.9, 1.4, load) * smooth(5, 11, Math.abs(v)), f = W.fold || 0; return (W.fold = f + (to - f) * (1 - Math.exp(-dt / (to > f ? 0.12 : 0.35)))); }
+export function fold(W, k, push, load, v, dt) { const to = (W.ax ? 0.7 : 1) * k * smooth(0.030, 0.062, Math.abs(push)) * smooth(0.9, 1.4, load) * smooth(8, 15, Math.abs(v)), f = W.fold || 0; return (W.fold = f + (to - f) * (1 - Math.exp(-dt / (to > f ? 0.12 : 0.35)))); }
 
 // ---------- heat, and the end of a tyre ----------
 /** degrees C. A soft tyre at a steady speed would in the end be so much hotter than the air: AT50 at 50 km/h, and by the power MORE of the speed. It gets there within some TAU seconds. WARM: your co-driver says so; HOT: it smokes and shimmies; BURST: it goes. */
-export const HEAT = { air: 30, AT50: 105, MORE: 2.5, TAU: 45, WARM: 72, HOT: 98, BURST: 121 };
+export const HEAT = { air: 30, AT50: 116, MORE: 2.5, TAU: 45, WARM: 78, HOT: 98, BURST: 121 };
 /** How hot that tyre would get in the end. */
 const ends = (W, k, v) => HEAT.air + HEAT.AT50 * (v * 3.6 / 50) ** HEAT.MORE * k ** 1.5 * clamp((W.flat || 0) / 0.062, 0, 1.5) * (1 + 0.6 * (W.fold || 0));      // flat: how far it is pressed in: in sand and mud the ground gives way in its place
 /** Every picture, for the truck somebody plays: heat, the bead that works loose, and what a burst one does to her. Returns the wheels that have just gone: [{ W, why: 'heat' or 'rim' }]. */
@@ -38,10 +38,10 @@ export function wear(T, dt) {
   for (const W of T.wheel) {
     const hot = W.hot ?? HEAT.air; if (!k && hot <= HEAT.air + 0.5 && !W.gone) { W.hot = HEAT.air; W.peel = 0; continue; }      // hard and cold: nothing to do
     const to = W.contact && !W.gone ? ends(W, k, v) : HEAT.air, tau = to > hot ? HEAT.TAU : (W.wade > 0.1 ? 5 : lerp(60, 32, smooth(0, 6, v))); W.hot = hot + (to - hot) * (1 - Math.exp(-dt / tau)); if (W.gone) continue;
-    W.peel = clamp((W.peel || 0) + dt * (0.75 * smooth(0.5, 0.95, W.fold || 0) * smooth(7, 13, v) - 0.10), 0, 1); most = Math.max(most, W.hot); f = Math.max(f, W.fold || 0);      // a second and a half of a hard bend at 45 km/h, and the bead is off its seat
+    W.peel = clamp((W.peel || 0) + dt * (0.65 * smooth(0.45, 0.85, W.fold || 0) - 0.12), 0, 1); most = Math.max(most, W.hot); f = Math.max(f, W.fold || 0);      // two seconds of a hard bend at 45 km/h and more, and the bead is off its seat
     const why = W.hot > HEAT.BURST + [0, 3, 2, 5][W.i] ? 'heat' : W.peel >= 1 && k > 0.4 ? 'rim' : ''; if (why && !out.length && !(T.flats > 1)) { W.gone = 1; W.up = W.peel = W.fold = 0; T.flats = (T.flats || 0) + 1; out.push({ W, why }); }
   }
   T.hot = most; T.folds = f; T.shimmy = k * smooth(HEAT.WARM + 8, HEAT.BURST, most) * smooth(9, 14, v); return out;
 }
 /** All her tyres are whole again, cold, and hard or as soft as they were. */
-export function whole(T, let_ = T.let) { for (const W of T.wheel) { W.gone = W.up = W.off = W.peel = W.fold = 0; W.hot = HEAT.air; } T.flats = T.shimmy = T.folds = 0; T.hot = HEAT.air; T.let = let_; T.tread = undefined; }
+export function whole(T, let_ = T.let) { if (T.track) { T.let = 0; return; } for (const W of T.wheel) { W.gone = W.up = W.off = W.peel = W.fold = 0; W.hot = HEAT.air; } T.flats = T.shimmy = T.folds = 0; T.hot = HEAT.air; T.let = let_; T.tread = undefined; }
