@@ -1,7 +1,7 @@
 /* Sand off a spinning wheel. It is no spray: it comes away as a dense curtain, as opaque as the ground it was, with dark folds where it shades itself; then it frays into fine streaks, and what is left drops out of the air (after photographs of wheels in sand).
  * Every handful is written down once, with where it leaves the tyre and how fast. The graphics card works out its flight, turns it into the way it flies, and lets it dissolve: a picture of folds and streaks, of which less and less stands above a rising level. */
 import * as THREE from 'three';
-import { clamp, lerp, smooth, noise } from './world.js'; import { canvas } from './defender.js';
+import { clamp, lerp, smooth, noise } from './world.js'; import { canvas } from './defender.js'; import { shallows, over } from './shallows.js';
 const MOST = 1400;
 /** Four handfuls of it. Red: how thick, green: its folds, blue: grains drawn out to streaks along the way it flies (x). */
 const picture = () => canvas(1024, 1024, (x, w) => {
@@ -36,7 +36,7 @@ export class Sand {
   truck(t, dt, T, damp = 0) {
     const fwd = [t.R[2], t.R[5], t.R[8]], left = [t.R[0], t.R[3], t.R[6]], R = () => Math.random() - 0.5, key = t.uid ??= Math.random(), n = this.acc.get(key) || this.acc.set(key, [0, 0, 0, 0]).get(key);
     t.wheel.forEach((W, i) => {
-      if (!W.contact || !(W.g.sand > 0.5) || W.wade > 0.02) return; const tread = Math.abs(W.om) * 0.405, spin = Math.abs(W.spin || 0), v = Math.hypot(t.v[0], t.v[2]), s = Math.sign(W.om) || 1, much = (smooth(0.8, 5, spin) + 0.34 * smooth(3, 12, v)) * smooth(1.5, 7, tread) * (1 - 0.6 * damp) * (1 - 0.9 * (W.g.damp || 0)); if (much < 0.02) return;
+      if (!W.contact || !(W.g.sand > 0.5)) return; const wet = shallows(t.w, W).wet; if (wet > 0.6) return; const tread = Math.abs(W.om) * 0.405, spin = Math.abs(W.spin || 0), v = Math.hypot(t.v[0], t.v[2]), s = Math.sign(W.om) || 1, much = (smooth(0.8, 5, spin) + 0.34 * smooth(3, 12, v)) * smooth(1.5, 7, tread) * (1 - 0.6 * damp) * (1 - 0.9 * (W.g.damp || 0)) * (1 - smooth(0, 0.6, wet)) * (1 - over(t.w, W.c[0], W.c[2], t.v[0], t.v[2])); if (much < 0.02) return;      // over: a curtain of it would go on with her over the water
       const fly = 15 * (1 - Math.exp(-tread / 15)), cs = Math.cos(W.steer || 0) * s, sn = Math.sin(W.steer || 0) * s, h = [0, 1, 2].map((d) => fwd[d] * cs + left[d] * sn), c = W.c, y = W.g.h ?? c[1] - 0.4; n[i] += (i < 2 ? 110 : 230) * much * dt;
       while (n[i] > 1) { n[i]--; const q = Math.random() * dt, front = i < 2, low = Math.random() < (front ? 0.8 : 0.38), w = noise((T - q) * 2.3, i * 17.3), a = low ? 0.10 + 0.22 * Math.random() : front ? 0.10 + 0.12 * Math.random() : 0.28 + 0.30 * (0.5 + w) + 0.26 * Math.random(), f = fly * (low ? 0.22 + 0.30 * Math.random() : 0.42 + 0.46 * Math.random()) * (front ? 0.55 : 1), side = (R() + R()) * 0.24 + 0.16 * noise((T - q) * 1.7, i * 9.1 + 4), sa = Math.sin(a), ca = Math.cos(a);      // low: the heavy part, which only slides away behind the wheel and stays there as a heap
         const V = [0, 1, 2].map((d) => f * ((d === 1 ? sa : 0) - ca * h[d] + side * left[d]) + t.v[d]); this.add(T - q, c[0] - h[0] * (0.16 + 0.12 * Math.random()) + left[0] * R() * 0.24, y + 0.03 + 0.10 * Math.random(), c[2] - h[2] * (0.16 + 0.12 * Math.random()) + left[2] * R() * 0.24, V[0], V[1], V[2], low ? 0.26 + 0.18 * Math.random() : 0.20 + 0.22 * Math.random(), low ? 0.45 + 0.30 * Math.random() : 0.62 + 0.06 * f + 0.40 * Math.random(), y, lerp(0.72, 1, Math.min(1, much))); }

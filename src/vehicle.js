@@ -415,7 +415,7 @@ export class Truck {
       this.bow(dt, yW, cur, addW, o); if (k > 0) this.raft ||= new Raft(this); this.raft?.step(dt, k, yW, this.stream(cur), addW);
       this.wetIn = clamp(this.wetIn + dt * (under > 0.35 ? 0.03 * under : -0.02), 0, 1);
       this.mud = Math.max(0.12, this.mud - dt * 0.05 * under); this.fresh = Math.min(1, this.fresh + dt * under);       // the river washes it off, and leaves the rest wet
-      if (!S.dry && this.point(this.S.snorkel)[1] < yW) { if (!this.stalled) this.hurt(25); this.stalled = true; }        // the snorkel went under
+      if (!S.dry && this.point(this.S.snorkel)[1] < yW) { if (!this.stalled) { this.hurt(25); this.hits.push(['hiss', 0.8, 0, 0, S.prow[3]]); } this.stalled = true; }        // the snorkel went under
     } else { this.wetIn = Math.max(0, this.wetIn - dt * 0.03); this.wash = 0; this.swamp = Math.max(0, this.swamp - dt * 0.14); this.raft?.step(dt, 0, -1e9, null, addW); }
 
     if (onLogs && this.barred(onLogs.bars, up, grasp, dt, addW)) hung = true;
@@ -492,7 +492,7 @@ export class Truck {
     if (over > 0 && dip > 0) {
       if (!S.dry) this.swamp = Math.min(1, this.swamp + dt * over * 1.9 * S.seal); addW([0, -9000 * over * o, 0], b);      // dry: her engine deck is sealed, and she wades through whatever there is. The real ones even swam, with a screen put up all round (ASSUMED without one)
       if (sp > 5) this.hurt((sp - 5) * over * dt * 9);
-      if (this.swamp >= 1 && !this.stalled) this.stalled = true;
+      if (this.swamp >= 1 && !this.stalled) { this.stalled = true; this.hits.push(['hiss', 0.8, 0, 0, S.prow[3]]); }
     } else this.swamp = Math.max(0, this.swamp - dt * 0.14);
   }
   /** The current at her nose and at her tail, where she is in deep water: in the middle of a river it is faster than along the banks, and that turns her. On the lake wind and waves carry her along. */

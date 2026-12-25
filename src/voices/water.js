@@ -54,6 +54,10 @@ export default class Water {
     if (name === 'splash') {                      // the slam, the sheet thrown up, the hole closing on its air 0.1-0.25 s later (that whoomp near 50 Hz), the spray coming down again
       const s = g * a, many = 0.4 + 0.9 * a; this.once(s, 0, 0.003, 0.03, 1500 * many, 150, 2500, 0.17, 0.16, 520, pan, 0.3, 0, 90 + 40 * R()); this.once(s, 0.01, 0.03, 0.18, 2600 * many, 260, 3600, 0.10, 0.12, 1500, pan, 0.45);
       this.once(s, 0.1 + 0.14 * a, 0.02, 0.11, 900 * many, 70, 1000, 0.14, 0.06, 300, pan, 0.25, 0, 62 - 14 * a); this.once(s, 0.14 + 0.1 * a, 0.14, 0.32, 5000 * many, 900, 4600, 0.08, 0.05, 3400, pan, 0.6); this.once(s, 0.4, 0.25, 0.6, 1100 * many, 900, 4600, 0.055, 0.012, 4200, pan, 0.6);
+    } else if (name === 'gulp') {                 // air that leaves a sinking truck: a few round pockets, each a little higher than the last, and what they tear open at the top
+      const s = g * a, n = 3 + 4 * R() | 0, f = 95 + 90 * R(); for (let i = 0; i < n; i++) this.once(s * (0.6 + 0.5 * R()), 0.09 * i + 0.05 * R(), 0.012, 0.07, 700, 240, 2100, 0.07, 0.035, 900, pan, 0.25, 0, f * (1 + 0.16 * i)); this.once(0.5 * s, 0.1, 0.1, 0.4, 1200, 900, 4200, 0.05, 0.02, 3200, pan, 0.4);
+    } else if (name === 'hiss') {                 // hot iron goes under: the engine drowns with a gulp, and steams
+      const s = g * a; this.once(s, 0, 0.02, 0.10, 900, 120, 1500, 0.16, 0.10, 420, pan, 0.2, 0, 70); this.once(s, 0.12, 0.10, 0.9, 600, 1500, 6000, 0.03, 0.10, 5200, pan, 0.35); this.once(0.7 * s, 0.35, 0.03, 0.12, 700, 150, 1300, 0.12, 0.05, 480, pan, 0.2, 0, 88);
     } else if (name === 'wadestep') {             // the leg ploughs in, the hole behind it closes, the water runs off
       const s = g * (0.3 + 0.55 * a); this.once(s, 0, 0.06, 0.12, 1100, 260, 2600, 0.07, 0.065, 800, pan); this.once(s * 0.65, 0.17, 0.03, 0.09, 600, 170, 900, 0.12, 0.025, 420, pan, 0.2, 0, 150 + 60 * R()); this.once(s, 0.3, 0.08, 0.25, 450, 900, 4000, 0.055, 0.009, 3500, pan, 0.3);
     }

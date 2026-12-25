@@ -24,6 +24,8 @@ export class Raft {
   clear() { this.on = this.afloat = this.power = this.t = 0; this.in = [0, 0, 0]; this.level = [0, -1e9, -1e9]; this.sunk = this.dark = false; this.deepest = 0; }
   /** How full the cab is. */
   get cab() { return this.room[2] ? this.in[2] / this.room[2] : 0; }
+  /** Which way the water gets shallow soonest: [x, z], one long. */
+  get shore() { const { w, p } = this.T; let e = 1e9, o = [0, 1]; for (let i = 0; i < 16; i++) { const a = i / 16 * 2 * Math.PI, x = Math.sin(a), z = Math.cos(a); let m = 0; for (const r of [4, 8, 13]) m += w.waterY(p[0] + x * r, p[2] + z * r) - w.height(p[0] + x * r, p[2] + z * r); if (m < e) { e = m; o = [x, z]; } } return o; }
   /** How deep the water is under her, at its deepest from nose to tail, m. */
   static depth(T, yW) { const w = T.w, R = T.R, p = T.p; let m = 0; for (const z of [1.9, 0, -1.9]) m = Math.max(m, yW - w.height(p[0] + R[2] * z, p[2] + R[8] * z)); return m; }
   /** One step. k: how much of all this holds here, yW: how high the water stands, cur: the current [x, 0, z] at her nose and at her tail. add(force, place in body axes). */
