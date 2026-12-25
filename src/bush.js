@@ -1,6 +1,7 @@
 /* What grows and lies about on the dry savannah: grass (grass.js), acacias, whistling thorn and shrubs (acacia.js), granite (rocks.js). It takes the place of Jungle (jungle.js) and answers to the same names. Where everything stands is in savannah.js. */
 import * as THREE from 'three';
 import { clamp, lerp, smooth, noise, ND, DS, HALF } from './world.js'; import { plants, boulders, korongo, granite, SIZE, PART } from './savannah.js'; import { grown, hedge, river, turf } from './road/plan.js'; import { Timber } from './timber.js'; import { Sward } from './grass.js'; import { Grove } from './acacia.js'; import { Rocks } from './rocks.js'; import { Herds } from './herd.js';
+import { strewn } from './litter.js';      // fallen trees, boulders and the like: they are laid out before the animals choose their places
 const TALL = [7.4, 5.6, 9.2, 4.3, 14, 7.2];      // the heights of the sorts of tree in acacia.js, m
 /** Which of them a tree of this height is grown from, and how large it is then. */
 const sort = (p) => { const k = p.kind === 'palm' ? 4 : p.kind === 'candle' ? 5 : p.kind !== 'umbrella' ? 3 : p.h > 8.4 ? 2 : p.h > 6.4 ? (p.s * 7 + p.d) % 3 > 1 ? 1 : 0 : 1; return [k, p.h / TALL[k]]; };
@@ -24,6 +25,7 @@ export class Bush {
   shunned() {
     const w = this.w, near = new Map(), key = (x, z) => Math.floor(x / 8) * 65536 + Math.floor(z / 8), note = (x, z, r) => { for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const k = key(x + i * 8, z + j * 8); if (!near.has(k)) near.set(k, []); near.get(k).push([x, z, r]); } }, ways = ['road', 'flat', 'north'].map((n) => w.lines[n]);
     for (const t of this.grove.trees) note(t.x, t.z, t.kind === 3 ? 0.5 + t.w * 0.55 : 1.1 + t.r); for (const b of this.rocks.list) if (b.r > 0.25) note(b.x, b.z, b.r + 0.7);
+    for (const q of strewn(w, this).large) note(q.x, q.z, q.r + 0.6);
     return (x, z) => { if (near.get(key(x, z))?.some(([a, b, r]) => (a - x) ** 2 + (b - z) ** 2 < r * r)) return true; if (granite(x, -z) > 0.1 || (Math.abs(x - river(-z)) < 16 && Math.abs(z) < 300)) return true; if (Math.abs(z) < 262 && Math.abs(x - korongo(-z)) < 11 && !(Math.abs(z) < HALF && ways.some((T) => { for (let i = 0; i <= T.n; i += 3) if (Math.hypot(T.S[i] - x, T.D[i] + z) < T.w + 0.4) return true; return false; }))) return true; const e = 0.9, H = (a, b) => w.height(a, b); return Math.hypot(H(x + e, z) - H(x - e, z), H(x, z + e) - H(x, z - e)) / (2 * e) > 0.42; };
   }
   async load(renderer) { this.herds = new Herds({ height: (x, z) => this.w.height(x, z), avoid: this.shunned(), box: [-420, -480, 900, 480], area: [0, -HALF, PART, HALF], seed: 1991, U: this.sward.U }); this.group.add(this.herds.group); this.again(renderer); }
