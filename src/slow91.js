@@ -1,4 +1,4 @@
-/* What is slow in the chapter of 1991: the dried-up waterhole and the step on the plain, and the high ledge of the wall on the road to Burundi. Where it lies, what the ground does there, which trees the cable goes to, and the slabs that lie along the edges.
+/* What is slow in the chapter of 1991: the dried-up waterhole and the step on the plain, and the high ledge of the wall on the road to Burundi. Where it lies, what the ground does there, which trees the cable goes to, and the blocks that have fallen off the edge.
  * savannah.js and road/plan.js call this while they build the land, bush.js for what stands on it. Pure arithmetic, no three.js; it must not import those files, or they would need each other. */
 import { noise } from './noise.js'; import { bumps, grade, lineAt, near, piece, spot, wall } from './rough.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };

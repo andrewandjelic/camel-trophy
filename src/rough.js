@@ -57,7 +57,7 @@ export function lie(W, L, { u, from, to, r, out, turn = 0, up = 0 }) {
 }
 /** A heap of them: n side by side on the ground and the others in the gaps between. from, to: v of the lowest ones; every row is shorter by step at the end where one gets past. seed: no two lie alike. Returns how high it is. */
 export function pile(W, L, { u, from, to, r, rows, step = 0.8, sunk = 0.05, seed = 1 }) {
-  const R = (i) => noise(seed * 5.7 + i * 2.3, seed); let first = null; rows.forEach((n, j) => { for (let i = 0; i < n; i++) { const e = (i - (n - 1) / 2) * 2.02 * r, b = lie(W, L, { u: u + e, from: from - 0.25 * R(9 * j + i), to: to - step * j + 0.45 * R(9 * j + i + 4), r: r * (1 - 0.06 * Math.abs(R(9 * j + i + 7))), out: 2 * r - sunk, turn: 0.03 * R(9 * j + i + 20), up: j * 1.70 * r }); first ||= b; } }); return 2 * r - sunk + (rows.length - 1) * 1.70 * r;
+  const R = (i) => noise(seed * 5.7 + i * 2.3, seed); rows.forEach((n, j) => { for (let i = 0; i < n; i++) lie(W, L, { u: u + (i - (n - 1) / 2) * 2.02 * r, from: from - 0.25 * R(9 * j + i), to: to - step * j + 0.45 * R(9 * j + i + 4), r: r * (1 - 0.06 * Math.abs(R(9 * j + i + 7))), out: 2 * r - sunk, turn: 0.03 * R(9 * j + i + 20), up: j * 1.70 * r }); }); return 2 * r - sunk + (rows.length - 1) * 1.70 * r;
 }
 /** A log that lies loose in a hollow. What the tyres do to it rolls it out of the way, some hand's widths, and its weight brings it back; so it gives where one wants to climb, and pushes where one is over it already. It rolls on the ground without sliding: once and a half its mass has to be moved. room: how far to either side, deep: how much higher it lies there. */
 export function loosen(W, B, { room = 0.24, deep = 0.11, heavy = 850 } = {}) {

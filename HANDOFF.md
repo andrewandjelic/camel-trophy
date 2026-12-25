@@ -450,11 +450,12 @@ Trial 2 stays what it is, the fast one. The two new ones stand behind the photog
 
 What was learned, by trying some thousand runs in Node:
 
-- **Heights alone stop nobody.** A step in the grid, however high, is climbed by every truck, or she goes over backwards. What holds her is round bars one above the other (`addLog`), nearly upright, with level ground before them. 16 cm of mud or 18 cm of sand at the foot take her run-up; with half of that the One Ten still got up in one run of ten, always at 10 to 16 km/h from ten metres off: slower her wheels stop her, faster her bumper does. The earth behind the bars has to rise at 45 degrees (`ramp`), or its edge throws her over when the gas is on.
+- **Heights alone stop nobody.** A step in the grid, however high, is climbed by every truck, or she goes over backwards. What holds her is round bars one above the other (`addLog`), nearly upright, with level ground before them. 18 cm of mud or sand at the foot take her run-up; with half of that the One Ten still got up in one run of six, always at 10 to 16 km/h from ten metres off: slower her wheels stop her, faster her bumper does. The earth behind the bars has to rise at 45 degrees (`ramp`), or its edge throws her over when the gas is on.
 - **The cable has to pull upwards**: the tree stands 11 to 15 m behind the edge on higher ground, and the strop goes round it at 1.25 m (`grip`). With the usual 0.85 m, or a tree on the same level, she hangs.
 - **Ladders under her wheels before a wall** give her the grip to climb it and fall over backwards, so `ladders()` in `main.js` says no there and names the cable.
 - **The lock does not help when two wheels hang**, one on each axle: the axles are open. She needs a little way on her. That is what decides over a twister, and why `test_slow.mjs` drives at 5, 6.5 and 8 km/h, on the line and 30 cm beside it, a fifth of a second late. The shapes were bred like that: patience has to get through every time, no lock hardly ever, speed seldom.
 - **A single line is just too weak for the bank** now and then (36 kN). Your co-driver sees that and says how to lay it double.
+- **A piece of way that begins across another one** needs `ease` in `grade()`: the way round the bank began with an edge of 30 cm across the slope, and that turned the One Ten over on the cable.
 - `loosen()` makes a beam roll in a shallow hollow under the tyres: `touch()` in `vehicle.js` asks a log how fast it moves (`vel`) and tells it the force (`feel`). Logs without that take exactly the old numbers.
 
 **Hard, but fair?** Measured on 25 December 2026 (`test_slow.mjs`, three trucks, on the line and 25 to 30 cm beside it):
@@ -466,20 +467,20 @@ What was learned, by trying some thousand runs in Node:
 | The middle climb, past its heap | 6 of 6 | 0 of 36 | 25 of 36 |
 | The rut, between the wheels | 6 of 6 | 12 of 36 | 32 of 36 |
 
-| | Alone, six paces from 4 to 35 km/h | On the cable, nothing but [T], from four places | With the foot on the gas |
+| | Alone, 90 runs of the three trucks, 4 to 35 km/h | On the cable, nothing but [T], from four places | With the foot on the gas |
 |---|---|---|---|
-| The bank in the yard, 90 cm | nobody gets up, 3 of 18 go over | all, 26 to 34 s, leaning 36 degrees at most | 21 of 24 |
-| From the slope below it, one line for both | nobody | all, 84 to 107 s; twice in 21 the line had to be laid double for the bank (124 and 129 s) | 31 of 36: there your co-driver says "no gas" |
-| The step, 97 cm | nobody, none goes over | all, 27 to 36 s, 31 degrees | 24 of 24 |
-| The high ledge, 97 cm | nobody, none goes over | all, 27 to 35 s, 41 degrees; the same in the wet | 24 of 24 |
+| The bank in the yard, 90 cm | nobody gets up, 2 go over | all, 27 to 36 s, leaning 36 degrees at most | 24 of 24 |
+| From the slope below it, one line for both | nobody gets up the slope | all, 85 to 113 s; twice in 21 the line had to be laid double for the bank (126 and 133 s) | there your co-driver says "no gas" |
+| The step, 97 cm | nobody, none goes over | all, 29 to 39 s, 31 degrees | 24 of 24 |
+| The high ledge, 97 cm | nobody, none goes over; the same in the wet | all, 29 to 37 s, 41 degrees; the same in the wet | 24 of 24 |
 
-The Bowler drives through both twisters at any pace and gets up the bank on its own; the tank does too, but falls over backwards at every wall when it is driven at it, so there it is told to stop before it gets there. On the cable without gas both come up everywhere (tank 41 to 51 s). `slow.mjs` plays all of it in the page: the step takes a beginner 1:05 to 1:30 from the board, in real time 99 s; the whole wall 2:35; the steep climb 2:00 to 2:25.
+The Bowler and the tank drive through both twisters at nearly any pace. The Bowler stands before the walls like the trucks; the tank climbs them and falls over backwards, so it is told to stop before it gets there. On the cable without gas both come up everywhere (Bowler 31 to 38 s, tank 41 to 51). `slow.mjs` plays all of it in the page: the step takes a beginner 1:01 to 1:33 from the board, in real time 82 s; the whole wall 2:35 to 2:45; the steep climb 2:15 to 2:25.
 
 **What it costs**: no draw call more in the yard (the logs stay one mesh); on the plain one for each broken edge in view, and one more for each of its shadows; 5,750 triangles for the step and 4,200 for the high ledge. Right before the step it comes to 3 draw calls of 283 and 13,500 triangles of 1.08 million. Loading takes 0.2 s longer.
 
 **What stayed the same, to the last bit**: how all five vehicles drive on the trail; the yard outside the three lanes (`test_yard.mjs`, 3.5 % of it changed); the plain outside its two lanes (`test_road.mjs same`); the road outside 10 m round the high ledge.
 
-Known: the way round the bank is a slippery climb that wants a run-up of 12 km/h. In the waterhole the lock only decides at a walk: at 8 km/h she rolls through without it. The heads of the files in `road/` still count the trials from 8 to 14.
+Known: the way round the bank is a slippery climb that wants a run-up. In the waterhole the lock only decides at a walk: at 8 km/h she rolls through without it. The heads of the files in `road/` still count the trials from 8 to 14.
 
 ## 4. What the owner wants
 
