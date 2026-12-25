@@ -280,7 +280,7 @@ export function materials(team, kind = '110') {
   const pane = (color, opacity) => { const m = new THREE.MeshStandardMaterial({ color, roughness: 0.05, transparent: true, opacity, side: THREE.DoubleSide, forceSinglePass: true, depthWrite: false }); m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `{ float o = gl_FrontFacing ? 1. : 0., f = o*(.10+.90*pow(1.-saturate(dot(normal, geometryViewDir)), 5.)), t = mix(.07, opacity, o), a = 1.-(1.-t)*(1.-f); outgoingLight = (totalDiffuse*t + totalSpecular*2.4*o)/a; diffuseColor.a = a; }
     #include <opaque_fragment>`); }; m.customProgramCacheKey = () => 'pane'; return m; };
   // the crew behind the glass, seen from outside only: from the cab they are gone, and the driver as well for someone standing beside the truck
-  const crew = S('#ffffff', 0.9, 0, { map: canvas(4, 1, (g) => ['#7d6f47', '#8f6246', '#2a211b', '#3c3a35'].forEach((c, i) => { g.fillStyle = c; g.fillRect(i, 0, 1, 1); })) }); crew.map.magFilter = crew.map.minFilter = THREE.NearestFilter; crew.customProgramCacheKey = () => 'crew' + kind; crew.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\nif (distance(cameraPosition, (modelMatrix * vec4(0., 1.55, ${(Q.fore - 0.1).toFixed(2)}, 1.)).xyz) < (position.x > 0. ? 2.8 : 1.3)) transformed = vec3(0., 1., 0.);`); };
+  const crew = S('#ffffff', 0.9, 0, { map: canvas(16, 1, (g) => ['#7d6f47', '#8f6246', '#2a211b', '#3c3a35', '#c98f1c', '#cf9a78', '#ec7420', '#22356e', '#15161a', '#d08a2a', '#3f5444', '#b03a4c', '#45474b'].forEach((c, i) => { g.fillStyle = c; g.fillRect(i, 0, 1, 1); })) }); crew.map.magFilter = crew.map.minFilter = THREE.NearestFilter; crew.customProgramCacheKey = () => 'crew' + kind; crew.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\nif (distance(cameraPosition, (modelMatrix * vec4(0., 1.55, ${(Q.fore - 0.1).toFixed(2)}, 1.)).xyz) < (position.x > 0. ? 2.8 : 1.3)) transformed = vec3(0., 1., 0.);`); };
   const old = YEAR === 1991 && !wild, reg = wild ? 'K93 CAT' : old ? `H91 ${CREW91[team] ? team : 'TAN'}` : { USA: 'K93 USA', NED: 'K93 NED', FRA: 'K93 FRA' }[team] || 'K93 SBH';      // H: the letter of that year, as K was in 1993
   const wire = canvas(64, 64, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, 5, h); g.fillRect(0, 0, w, 9); }); wire.wrapS = wire.wrapT = THREE.RepeatWrapping; wire.repeat.set(1 / 0.05, 1 / 0.03); wire.offset.set(0.5, 0.5);      // one cell of 50 x 30 mm wire mesh
   const { cloth, vinyl, glasses, panel } = inside ||= pictures();
@@ -359,7 +359,7 @@ export class Defender {
     this.ladders = [0, 1, 2, 3].map((i) => { const l = P.ladder.build(m), s = i & 1 ? 1 : -1; const [h, a, out, lean, turn] = Q.rack; l.rotation.set(0, s * turn, PI / 2 - s * lean, 'YXZ'); l.position.set(...spot(s * (out + (i >> 1) * 0.045), h - Q.hub, a + (i >> 1) * 0.04)); this.body.add(l); return l; });
     this.steer = P.steer.build(m); this.steer.position.set(...spot(0.40, 0.898 - Q.sit[0], 1.083 + Q.sit[1])); this.steer.rotation.order = 'YXZ'; this.steer.rotation.set(-0.49, PI, 0); this.body.add(this.steer);
     this.hook = P.hook.build(m); this.hook.position.y = -Q.cg; this.body.add(this.hook);
-    this.q = new THREE.Quaternion();
+    this.q = new THREE.Quaternion(); this.seat(true, true);
   }
   /** Takes parts off, by their numbers in pieces: an object for each, still in the truck's own coordinates (y from the ground). The trucks of one kind share their geometry, so this one gets lists of triangles of its own first. */
   shed(ids) {
@@ -381,9 +381,11 @@ export class Defender {
   peel() { this.pieces.forEach((p, i) => { if (!p.pane || p.gone) return; const far = ([x, z]) => Math.hypot(x - p.c[0], z - p.c[2]), [x, z] = this.dents.panes.reduce((a, b) => (far(b) < far(a) ? b : a)); if (Math.max(this.dents.at(x, 1.5, z), 0.6 * this.dents.at(x, 1.8, z)) > 0.10) this.shed([i]); }); }
   /** Who sits behind the glass. Whoever is outside is not in his seat as well. */
   seat(mate, driver) {
-    const q = (this.sitters ??= this.shell.children.find((c) => c.name === 'crew') || 0), n = mate + 2 * driver; if (!q || (q.userData.n ?? 3) === n) return; q.userData.n = n;
-    const G = (q.userData.sit ||= [, , , q.geometry]), g = G[3], x = g.attributes.position, I = g.index.array; q.geometry = (G[n] ||= share(g, I.filter((v, i) => (x.getX(I[i - i % 3]) < 0 ? mate : driver))));
+    const q = (this.sitters ??= this.shell.children.find((c) => c.name === 'crew') || 0), her = this.co === 'her', n = mate + 2 * driver + 4 * her; if (!q || q.userData.n === n) return; q.userData.n = n; this.sat = [mate, driver];
+    const G = (q.userData.sit ||= { all: q.geometry }), g = G.all, x = g.attributes.position, u = g.attributes.uv, I = g.index.array; q.geometry = (G[n] ||= share(g, I.filter((v, i) => { const k = I[i - i % 3]; return x.getX(k) < 0 ? mate && u.getX(k) > 0.25 === her : driver; })));
   }
+  /** Which of the two sits in the co-driver's seat: 'him' or 'her'. Both are in the geometry, see cabin() in body.js. */
+  mate(who) { this.co = who; if (this.sat) this.seat(...this.sat); }
   /** Every part back in its place, its lashings not quite as tight as last time. */
   whole() { this.shell?.traverse((q) => { if (q.userData.all) { q.geometry.index.array.set(q.userData.all); q.geometry.index.needsUpdate = true; } }); for (const p of this.pieces) { p.gone = false; p.rest = 0; p.worn = 0.22 * Math.random(); } }
   /** How much of her light is left: the two headlamps, the spotlights. */
