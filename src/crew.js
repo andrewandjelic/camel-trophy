@@ -55,7 +55,9 @@ export class Crew {
   }
   /** Who gets out and does the work from now on: 'him' or 'her'. Nothing that is going on is interrupted. After board() it has to be called once more, so that the same one sits in the other truck too. */
   dress(who = 'him') {
-    const old = this.fig, all = (this.figs ||= { [old.who]: old }), fig = (this.fig = all[who] ||= new Figure(who)); this.mat = fig.mat; if (fig !== old) { this.scene.remove(old.mesh); this.scene.add(fig.mesh); this.sash.geometry = fig.sash ||= strap(fig.trunk); }
+    const old = this.fig, all = (this.figs ||= { [old.who]: old }), fig = (this.fig = all[who] ||= new Figure(who)); this.mat = fig.mat; if (fig !== old) {
+      if (!fig.lit) { fig.lit = old.lit = true; for (const k of ['envMap', 'envMapIntensity']) Object.defineProperty(fig.mat, k, { get: () => old.mat[k], set: (v) => { old.mat[k] = v; } }); }      // the sky that main.js hands to the first of them mirrors in the other one as well
+       this.scene.remove(old.mesh); this.scene.add(fig.mesh); this.sash.geometry = fig.sash ||= strap(fig.trunk); }
     this.model.mate?.(who); this.draw(); return fig;
   }
   /** Another truck for the crew. */
