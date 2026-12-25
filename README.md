@@ -74,10 +74,12 @@ The keys also stay on screen while you drive; `Tab` hides them.
 | `T` / `G` | Winch in / pay out. Hold for a second or tap twice, and it keeps running until the next tap |
 | `B` | Co-driver lays or collects the sand ladders |
 | `J` | Co-driver climbs out and hangs on her high side. Stuck in the mud, stay on the throttle and he rocks her |
+| `U` | Tanzania: at a stop, some air out of the tyres for deep sand, or back in. Dug in, the wheels are shovelled free as well |
 | `E` | Get out or in, and use what is in front of you |
 | Hold `R` | The support crew puts you back on the track, for points. Whoever fails the bog, the bridge or the river tries it again from the front |
 | `C`, mouse | Camera, look around |
 | `H` / `M` / `P` | Lights / sound / pause |
+| `N` | Small map on or off (free roam and 1991). On the big one, behind `P`, a click on a number leads the arrow there |
 | `Tab` | Show or hide the keys on screen |
 
 **Gamepad.** Press any button on it, and the game shows its controls instead of the keys. The triggers drive and

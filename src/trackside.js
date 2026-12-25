@@ -1,10 +1,10 @@
 /* What stands beside the tracks of the free roam: marker posts and tape round the circuit, boards in front of its bends, the start with its banner, signposts, and what the loggers left behind.
- * The convoy put it up in an afternoon, so nothing is quite upright and no two gaps are alike. Whatever stands on canes goes over when she touches it and stays down until the next start; stumps and stacks of logs do not give.
+ * The convoy put it up in an afternoon, so nothing is quite upright and no two gaps are alike. Whatever stands on canes goes over when she touches it and stays down until she has been far away for a while (away() in standing.js) or starts anew; stumps and stacks of logs do not give.
  * All that can fall is one BatchedMesh with one picture on it: one draw call, and one for its shadow. Tape, banner, lime and bark are one more each. */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { clamp, lerp, smooth, noise, rng, across } from './world.js'; import { WAYS, SPAN, HEAPS, PADDOCK, bogAt, edge } from './yard.js'; import { canvas, badge } from './defender.js';
+import { clamp, lerp, smooth, noise, rng, across } from './world.js'; import { WAYS, SPAN, HEAPS, PADDOCK, bogAt, edge } from './yard.js'; import { canvas, badge } from './defender.js'; import { away, LONG } from './standing.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI, UP = V(0, 1, 0), Q = new THREE.Quaternion(), M = new THREE.Matrix4(), P = V(0, 0, 0), YELLOW = '#e9ab18', BLUE = '#17224a', CLAY = '150,82,52';
 const W = WAYS.race.w, TIGHT = 1 / 45, BEND = 1 / 70;      // TIGHT: a real bend, with boards and tape. BEND: one that has more posts
 
@@ -14,7 +14,7 @@ const ABC = {
   A: [.72, [[0, 1], [.5, 0], [1, 1]], [[.2, .66], [.82, .64]]], B: [.62, [[0, 0], [.02, 1]], [1, [0, .02], [.75, .04], [.88, .24], [.7, .45], [.05, .48]], [1, [.05, .48], [.85, .54], [1, .76], [.8, .97], [0, 1]]], C: [.68, [1, [.96, .17], [.62, 0], [.2, .1], [0, .5], [.2, .9], [.62, 1], [.98, .83]]], D: [.68, [[.02, 0], [0, 1]], [1, [0, .02], [.62, .06], [1, .5], [.6, .95], [0, 1]]],
   E: [.58, [[.98, 0], [0, .02], [0, 1], [1, .98]], [[0, .48], [.8, .47]]], F: [.56, [[1, 0], [0, .02], [.02, 1]], [[0, .49], [.82, .47]]], G: [.72, [1, [.96, .17], [.62, 0], [.2, .1], [0, .5], [.2, .9], [.6, 1], [.95, .86]], [[.96, .9], [.96, .56], [.58, .57]]], H: [.68, [[0, 0], [.02, 1]], [[1, 0], [.98, 1]], [[0, .5], [1, .48]]], I: [.05, [[.5, 0], [.5, 1]]],
   L: [.54, [[0, 0], [.02, 1], [1, .98]]], M: [.86, [[0, 1], [.06, 0], [.5, .72], [.95, 0], [1, 1]]], O: [.76, [1, [.5, 0], [.14, .14], [0, .5], [.14, .87], [.5, 1], [.86, .87], [1, .5], [.86, .13], [.46, .01]]], P: [.60, [[0, 0], [.02, 1]], [1, [0, .02], [.8, .05], [1, .28], [.8, .52], [.02, .55]]], R: [.64, [[0, 0], [.02, 1]], [1, [0, .02], [.78, .05], [.96, .26], [.78, .48], [.02, .52]], [[.42, .52], [1, 1]]],
-  S: [.60, [1, [.95, .15], [.55, 0], [.08, .12], [.1, .38], [.55, .5], [.95, .64], [.92, .9], [.45, 1], [.02, .86]]], T: [.62, [[0, .02], [1, 0]], [[.5, 0], [.52, 1]]], U: [.66, [1, [0, 0], [.02, .62], [.2, .95], [.5, 1], [.82, .94], [.98, .62], [1, 0]]], Y: [.68, [[0, 0], [.5, .5]], [[1, 0], [.5, .5], [.48, 1]]],
+  S: [.60, [1, [.95, .15], [.55, 0], [.08, .12], [.1, .38], [.55, .5], [.95, .64], [.92, .9], [.45, 1], [.02, .86]]], T: [.62, [[0, .02], [1, 0]], [[.5, 0], [.52, 1]]], W: [.94, [[0, 0], [.24, 1], [.5, .30], [.76, 1], [1, 0]]], U: [.66, [1, [0, 0], [.02, .62], [.2, .95], [.5, 1], [.82, .94], [.98, .62], [1, 0]]], Y: [.68, [[0, 0], [.5, .5]], [[1, 0], [.5, .5], [.48, 1]]],
 };
 /** One line of them, its middle at x, y, h high. The hand is never quite steady and the brush runs dry. */
 function letters(g, text, x, y, h, wide, R) {
@@ -27,7 +27,7 @@ const grain = (g, w, h, R, n, dark, up) => { for (let i = 0; i < n; i++) { const
 /** Clay that the rain and the wheels have thrown up against it: the most at the bottom. */
 const dirt = (g, w, h, R, up = 0.45, n = 160) => { const q = g.createLinearGradient(0, h, 0, h * (1 - up)); q.addColorStop(0, `rgba(${CLAY},.72)`); q.addColorStop(0.35, `rgba(${CLAY},.26)`); q.addColorStop(1, `rgba(${CLAY},0)`); g.fillStyle = q; g.fillRect(0, 0, w, h); for (let i = 0; i < n; i++) { const y = h * (1 - 1.5 * up * R() ** 1.8), r = 0.8 + 3.4 * R() ** 3; g.fillStyle = `rgba(${CLAY},${0.25 + 0.5 * R()})`; g.beginPath(); g.ellipse(R() * w, y, r, r * (1 + R()), 0, 0, 7); g.fill(); } };
 const long = (t) => 0.42 + 0.075 * Math.max(4, t.length);      // a plank is as long as its word
-const WORDS = ['HILL CLIMBS', 'BOG', 'CIRCUIT', 'DEEP FORD', 'LOG BRIDGE', 'EASY', 'LOGS', 'STEEP'], AW = 2048, AH = 1024;
+const WORDS = ['HILL CLIMBS', 'BOG', 'CIRCUIT', 'DEEP FORD', 'LOG BRIDGE', 'EASY', 'LOGS', 'STEEP', 'TWISTER'], AW = 2048, AH = 1024;
 const CELL = { ...Object.fromEntries(WORDS.map((t, i) => [t, [6 + (i % 3) * 680, 6 + Math.floor(i / 3) * 130, 668, 118]])), board: [6, 398, 756, 440], ply: [774, 398, 376, 216], wood: [774, 626, 376, 212], cane: [1162, 398, 92, 612], tape: [1266, 398, 92, 200], post: [1370, 398, 156, 612], rings: [1538, 398, 316, 316], can: [1538, 726, 196, 284], paper: [1746, 726, 108, 148], steel: [1746, 886, 60, 60], crate: [1866, 398, 176, 150] };
 function atlas() {
   const R = rng(93), pale = '#8c7654', brown = '80,52,28', draw = {
@@ -148,7 +148,7 @@ export class Trackside {
 
   // ---------- signposts ----------
   signs() {
-    const R = this.R, w = this.w; this.guides = []; for (const [at, from, L] of [[[100, 5], [84, 0], [['HILL CLIMBS', [124, 2.5]], ['BOG', [116, -12]]]], [[72, -12], [85, -1], [['CIRCUIT', [61, -20]]]], [[205, 4], [188, 1], [['DEEP FORD', [211, -8]], ['LOG BRIDGE', [224, 0]]]], [[302, 14], [286, 8], [['STEEP', [314, 30]], ['LOGS', [318, 19.5]], ['EASY', [320, 3]]]]]) {
+    const R = this.R, w = this.w; this.guides = []; for (const [at, from, L] of [[[100, 5], [84, 0], [['HILL CLIMBS', [124, 2.5]], ['TWISTER', [106, 15]], ['BOG', [116, -12]]]], [[72, -12], [85, -1], [['CIRCUIT', [61, -20]]]], [[205, 4], [188, 1], [['DEEP FORD', [211, -8]], ['LOG BRIDGE', [224, 0]]]], [[302, 14], [286, 8], [['STEEP', [314, 30]], ['LOGS', [318, 19.5]], ['EASY', [320, 3]]]]]) {
       const q = this.near(...at, 12, (s, d) => this.off(s, d) > 0.75 && this.race(s, d) > W + 1.6 && this.wood(s, d) > 0.9 && Math.abs(across(s, d)) > 7 && this.dry(s, d)); if (!q) continue; const p = w.at(...q), o = w.at(...from), h = 1.42 + 0.23 * L.length, way = Math.atan2(p.x - o.x, p.z - o.z);
       const parts = L.flatMap(([t, to], i) => { const g = w.at(...to); let e = Math.atan2(g.x - p.x, g.z - p.z) - way; e = Math.atan2(Math.sin(e), Math.cos(e)); e = (e < 0 ? -1 : 1) * clamp(Math.abs(e), 0.85, 2.3); const b = way + e; return plank(t, h - 0.17 - 0.245 * i, b - PI / 2, Math.sin(e) < 0 ? 1 : -1, R); });      // a plank that points straight ahead shows whoever comes nothing but its end: at least some fifty degrees to the side
       const g = new THREE.CylinderGeometry(0.043, 0.056, h + 0.3, 9, 4, true), A = g.attributes.position; g.translate(0, h / 2 - 0.15, 0); for (let i = 0; i < A.count; i++) { const k = 1 + 0.10 * noise(A.getY(i) * 3, Math.atan2(A.getZ(i), A.getX(i)) * 1.3 + 9); A.setX(i, A.getX(i) * k); A.setZ(i, A.getZ(i) * k); } g.computeVertexNormals(); const c = new THREE.CircleGeometry(0.044, 9); c.rotateX(-PI / 2); c.translate(0, h, 0);
@@ -241,14 +241,14 @@ export class Trackside {
   }
   /** She has touched it: over it goes, the way she is going. */
   knock(t, x, z, v) {
-    const l = Math.hypot(x, z) || 1; let a = x / l, b = z / l; if (t.flat) { const nx = Math.sin(t.yaw), nz = Math.cos(t.yaw), e = a * nx + b * nz < 0 ? -1 : 1; a = nx * e; b = nz * e; } t.dir = [a, b]; t.th = 1e-3; t.om = clamp(v / 0.75, 0.9, 7); t.rest = false; const E = this.shapes[t.shape].pts.map((p) => V(...p).applyMatrix4(t.m0)), q = V(0, 0, 0); let end = 2.1;
+    const l = Math.hypot(x, z) || 1; let a = x / l, b = z / l; if (t.flat) { const nx = Math.sin(t.yaw), nz = Math.cos(t.yaw), e = a * nx + b * nz < 0 ? -1 : 1; a = nx * e; b = nz * e; } t.dir = [a, b]; t.th = 1e-3; t.om = clamp(v / 0.75, 0.9, t.what === 'post' ? 14 : 7); t.gone = 0; const E = this.shapes[t.shape].pts.map((p) => V(...p).applyMatrix4(t.m0)), q = V(0, 0, 0); let end = 2.1;
     for (let th = 0.4; th < 2.1; th += 0.04) { Q.setFromAxisAngle(P.set(b, 0, -a), th); if (E.some((p) => { q.copy(p); q.x -= t.x; q.y -= t.y; q.z -= t.z; q.applyQuaternion(Q); return t.y + q.y < this.w.height(t.x + q.x, t.z + q.z) + 0.004; })) { end = th; break; } } t.end = end; this.falling.add(t);      // until some part of it lies on the ground as it runs there
-    if (t.what === 'pole' && this.banner.torn === null) this.banner.torn = this.poles.indexOf(t); if (this.quiet <= 0) { this.quiet = 0.07; this.sound(t.what === 'post' ? 'lash' : 'crate', t.what === 'post' ? 0.22 : 0.4, [t.x, t.y + 0.6, t.z]); }
+    if (t.what === 'pole' && this.banner.torn === null) this.banner.torn = this.poles.indexOf(t); if (this.quiet <= 0) { this.quiet = 0.07; this.sound({ post: 'cane', pole: 'reed', board: 'plank', sign: 'plank', can: 'can' }[t.what] || 'crate', clamp(0.16 + v / 13, 0.16, 1), [t.x, t.y + 0.6, t.z]); }
   }
   pose(t) { M.makeRotationFromQuaternion(Q.setFromAxisAngle(P.set(t.dir[1], 0, -t.dir[0]), t.th)); P.set(t.x, t.y, t.z).applyMatrix4(M); M.setPosition(t.x - P.x, t.y - P.y, t.z - P.z); t.m.multiplyMatrices(M, t.m0); this.batch.setMatrixAt(t.id, t.m); }
   rip(s) { s.torn = true; s.k = Math.max(s.k, 1e-3); this.moving.add(s); }
-  update(dt, T) {
-    if (!(dt > 0)) return; this.T.value = (this.T.value + dt) % 3600; this.quiet -= dt; const px = T.p[0], pz = T.p[2], [wide, floor] = T.S.boxes[0]; if (this.kind !== T.S.kind || !this.hull) { this.kind = T.S.kind; const Z = T.hull.filter((h) => h.r[1] < 0.5).map((h) => h.r[2]); this.hull = [Math.min(T.S.boxes[0][3], ...Z) - 0.05, Math.max(T.S.boxes[0][4], ...Z) + 0.05]; }
+  update(dt, T, cam) {
+    if (!(dt > 0)) return; if (cam && (this.tick = (this.tick ?? 1) - dt) < 0) { this.tick = 1; for (const t of this.things) if (t.th && !this.falling.has(t)) { const k = away([[t.x, t.z]], T, cam); t.gone = k ? (t.gone || 0) + 1 : 0; if (k > 1 && t.gone >= LONG) this.stand(t); } } this.T.value = (this.T.value + dt) % 3600; this.quiet -= dt; const px = T.p[0], pz = T.p[2], [wide, floor] = T.S.boxes[0]; if (this.kind !== T.S.kind || !this.hull) { this.kind = T.S.kind; const Z = T.hull.filter((h) => h.r[1] < 0.5).map((h) => h.r[2]); this.hull = [Math.min(T.S.boxes[0][3], ...Z) - 0.05, Math.max(T.S.boxes[0][4], ...Z) + 0.05]; }
     const [back, front] = this.hull, low = floor - T.S.cg - 0.12, inside = (p) => { const m = T.toBody([p[0] - px, p[1] - T.p[1], p[2] - pz]); return Math.abs(m[0]) < wide + 0.03 && m[2] > back && m[2] < front && m[1] > low && m[1] < 1.3; };
     for (const t of this.things) if (!t.th && Math.abs(t.x - px) < 5 && Math.abs(t.z - pz) < 5 && t.at.some(inside)) { const v = T.velAt(T.toBody([t.x - px, 0, t.z - pz])), l = Math.hypot(v[0], v[2]); if (l > 0.25) this.knock(t, v[0], v[2], l); else this.knock(t, t.x - px, t.z - pz, 0); }
     for (const t of this.falling) { t.om += 1.5 * 9.81 / t.h * Math.sin(t.th) * dt; t.th += t.om * dt; if (t.th >= t.end) { t.th = t.end; if (t.om < 0.9) this.falling.delete(t); t.om *= -0.24; } this.pose(t); for (const s of t.ties) this.moving.add(s); }      // it comes up a little once or twice before it lies still
@@ -256,6 +256,10 @@ export class Trackside {
     for (const s of this.moving) { if (s.torn) s.k = Math.min(1, s.k + dt * 2.1); this.hang(s); if ((!s.torn || s.k === 1) && !this.falling.has(s.a) && !this.falling.has(s.b)) this.moving.delete(s); }
     const B = this.banner; if (B.torn !== null && (B.k < 1 || this.poles.some((t) => this.falling.has(t)))) { B.k = Math.min(1, B.k + dt * 1.1); this.drape(); }
     const o = this.lime; if ((o.t -= dt) < 0) { o.t = 0.1; const [x, z] = o.P[146]; if (Math.hypot(x - px, z - pz) < 7 && Math.abs(T.speed) > 0.05) this.dust(); }
+  }
+  /** One of them stands again, and what was tied to it hangs again once both its ends stand. */
+  stand(t) {
+    t.th = t.om = 0; t.m.copy(t.m0); this.batch.setMatrixAt(t.id, t.m); for (const s of t.ties) { if (!s.a.th && !s.b.th) { s.torn = false; s.k = 0; } this.hang(s); } if (t.what === 'pole' && !this.poles.some((p) => p.th)) { this.banner.k = 0; this.banner.torn = null; this.drape(); }
   }
   /** Everything stands again. */
   clear() {

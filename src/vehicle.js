@@ -218,7 +218,7 @@ export class Truck {
     const up = [R[1], R[4], R[7]], fwd = [R[2], R[5], R[8]], left = [R[0], R[3], R[6]];
     const om = this.om, vb = this.toBody(this.v);
     const addW = (f, r) => { F[0] += f[0]; F[1] += f[1]; F[2] += f[2]; const b = this.toBody(f, TB); T[0] += r[1] * b[2] - r[2] * b[1]; T[1] += r[2] * b[0] - r[0] * b[2]; T[2] += r[0] * b[1] - r[1] * b[0]; };
-    const turn = (this.track ? 1.15 : S.quick * lerp(1.15, 0.55, smooth(3, 9, Math.abs(vb[2])))) * dt; this.steer += clamp(I.steer * S.steer - this.steer, -turn, turn);      // at speed the wheel is heavy: about one and a half turns of it a second
+    const turn = (this.track ? 1.15 : S.quick * lerp(1.15, 0.55, smooth(3, 9, Math.abs(vb[2])))) * (1 - 0.35 * (this.let || 0)) * dt; this.steer += clamp(I.steer * S.steer - this.steer, -turn, turn);      // at speed the wheel is heavy: about one and a half turns of it a second, and heavier still on soft tyres
     const onLogs = w.bridges?.find((b) => Math.abs(this.p[0] - b.x) < 10 && Math.abs(this.p[2] - b.z) < 10), beams = w.beams?.length ? w.beams : null, tipped = !!onLogs && up[1] < 0.6, grasp = tipped ? 1 - smooth(0.4, 1.3, this.hung) : 1; let hung = false;      // hung: something of her that is higher than her middle lies on a trunk while she is on her side or her roof. No round log holds a truck like that for long: its grasp lets go
     /** Something solid at r (body), moving at v, pressed l.pen deep into a log: pushed out, and rubbed. Returns the push. */
     const press = (l, r, v, k, c, lift = 1) => { const vn = v[0] * l.nx + v[1] * l.ny + v[2] * l.nz, n = clamp(k * l.pen - c * vn, 0, 80000), tx = v[0] - vn * l.nx, ty = v[1] - vn * l.ny, tz = v[2] - vn * l.nz, vt = Math.hypot(tx, ty, tz) + 1e-6, fr = -0.35 * n * Math.tanh(vt / 0.12) / vt; addW([l.nx * n + tx * fr, (l.ny * n + ty * fr) * lift, l.nz * n + tz * fr], r); this.scrape = Math.max(this.scrape, clamp(n * vt / 9000, 0, 0.8));
@@ -246,7 +246,7 @@ export class Truck {
 
     // ----- tyres on the ground -----
     const rest = (S.mass + 2 * S.axleMass) * G / 4; let crawl = 0; this.scrape *= Math.exp(-dt * 6); this.knock *= Math.exp(-dt * 8);
-    const wet = w.wet, TK = S.tyreK * (1 - 0.55 * (this.let || 0)), delta = this.steer * (1 - 0.5 * (this.cake || 0)), swing = this.man?.swing || 0, free = 1 - LOOSE * swing, slump = 0.8 * swing * smooth(4, 10, this.man?.stood || 0) * (1 - smooth(6, 12, Math.abs(R[3]) * 57.3) * smooth(0.1, 0.4, delta / S.steer * Math.sign(R[3]))), side = lerp(1.45, S.side, smooth(0.35, 0.65, R[4])); let onGround = 0;      // side: tipped far over she stands on the shoulders of her tyres, and those dig in instead of sliding (ASSUMED). Without it the Dutch truck would slide along on the cable, and never come up
+    const wet = w.wet, TK = S.tyreK * (1 - 0.55 * (this.let || 0)), wall = 1 - 0.5 * (this.let || 0), delta = this.steer * (1 - 0.5 * (this.cake || 0)), swing = this.man?.swing || 0, free = 1 - LOOSE * swing, slump = 0.8 * swing * smooth(4, 10, this.man?.stood || 0) * (1 - smooth(6, 12, Math.abs(R[3]) * 57.3) * smooth(0.1, 0.4, delta / S.steer * Math.sign(R[3]))), side = lerp(1.45, S.side, smooth(0.35, 0.65, R[4])); let onGround = 0;      // side: tipped far over she stands on the shoulders of her tyres, and those dig in instead of sliding (ASSUMED). Without it the Dutch truck would slide along on the cable, and never come up
     for (const W of tyres) {
       const a = this.axle[W.ax], sx = W.side * S.track / 2, cx = sx * Math.cos(a.a), cy = y0 + a.y + sx * Math.sin(a.a), r = RB; r[0] = cx; r[1] = cy; r[2] = a.z;
       const c = this.toWorld(r, W.c); c[0] += this.p[0]; c[1] += this.p[1]; c[2] += this.p[2];
@@ -255,9 +255,9 @@ export class Truck {
       W.steer = st; const cs = Math.cos(st), sn = Math.sin(st);
       const hx = fwd[0] * cs + left[0] * sn, hy = fwd[1] * cs + left[1] * sn, hz = fwd[2] * cs + left[2] * sn;
       const Rw = lerp(S.R, 0.11, smooth(0.6, 0.98, Math.abs(left[1]))), g = w.ground(c[0], c[2], c[1] - Rw, W.g, beams);        // a wheel on its side is only as tall as it is wide
-      // a step ahead of or behind the hub lifts the tyre before the hub reaches it. While it stands on a sand ladder, the mud beyond the ladder's end is no step: only what is firm under it
+      // a step ahead of or behind the hub lifts the tyre before the hub reaches it. While it stands on a sand ladder, the mud beyond the ladder's end is no step: only what is firm under it. Nor is loose sand (even), which gives way
       let hB = g.h, soft = g.soft, ex = 0;
-      for (const q of [-0.27, 0.27]) { const o = w.ground(c[0] + hx * q, c[2] + hz * q, c[1] - Rw, GT, beams), e = o.h - 0.103 - (g.on && !o.on ? o.soft : 0); if (e > hB) { hB = e; soft = o.soft; ex = q; } }
+      for (const q of [-0.27, 0.27]) { const o = w.ground(c[0] + hx * q, c[2] + hz * q, c[1] - Rw, GT, beams), e = o.h - 0.103 - (g.on && !o.on ? o.soft : g.earth?.even && !o.on ? 0.8 * o.soft : 0); if (e > hB) { hB = e; soft = o.soft; ex = q; } }
       let nx = lerp(g.nx, ex ? -hx * Math.sign(ex) * 0.55 : g.nx, ex ? 0.6 : 0), nz = lerp(g.nz, ex ? -hz * Math.sign(ex) * 0.55 : g.nz, ex ? 0.6 : 0), ny = Math.sqrt(Math.max(0.05, 1 - nx * nx - nz * nz));
       // the end of a sand ladder under the tyre: firm, as far as the mud holds the ladder up, with whatever mud is above it
       const rung = w.items.length && !g.on && w.rung(c[0], c[2], Rw, RUNG) && RUNG.h > hB - soft ? RUNG : null; if (rung) { soft = Math.max(0, hB - rung.h); hB = Math.max(hB, rung.h); }
@@ -278,11 +278,11 @@ export class Truck {
         TOUCH.length = 0; for (const B of w.beamsAt(c[0], c[2])) { const l = touch(B, c, [cs * left[0] - sn * fwd[0], cs * left[1] - sn * fwd[1], cs * left[2] - sn * fwd[2]], Rw); if (l) TOUCH.push(l); } if (!TOUCH.length) W.bark = null;
         if (TOUCH.length) { TOUCH.sort((p, q) => q.pen - p.pen); if (!W.contact) { W.flat -= W.flat * ease; W.lean -= W.lean * ease; W.N = W.slip = W.soft = W.Fx = 0; } let n = 0, slip = 0, load = 0;
           for (const l of TOUCH) {
-            const vn = vx * l.nx + vy * l.ny + vz * l.nz, N = clamp(l.pen * S.tyreK * 0.9 + 1.4e6 * Math.max(0, l.pen - 0.10) - vn * (S.tyreC + 1400), 0, 60000), q = l.t, vf = vx * q[0] + vy * q[1] + vz * q[2], ll = [l.ny * q[2] - l.nz * q[1], l.nz * q[0] - l.nx * q[2], l.nx * q[1] - l.ny * q[0]], vl = vx * ll[0] + vy * ll[1] + vz * ll[2], Re = Rw - 0.4 * Math.min(l.pen, 0.08), sv = vf - W.om * Re, slide = Math.hypot(sv, vl);
+            const B = l.B, [Bx, , Bz] = B.vel || FAST, vn = (vx - Bx) * l.nx + vy * l.ny + (vz - Bz) * l.nz, N = clamp(l.pen * S.tyreK * 0.9 + 1.4e6 * Math.max(0, l.pen - 0.10) - vn * (S.tyreC + 1400), 0, 60000), q = l.t, vf = (vx - Bx) * q[0] + vy * q[1] + (vz - Bz) * q[2], ll = [l.ny * q[2] - l.nz * q[1], l.nz * q[0] - l.nx * q[2], l.nx * q[1] - l.ny * q[0]], vl = (vx - Bx) * ll[0] + vy * ll[1] + (vz - Bz) * ll[2], Re = Rw - 0.4 * Math.min(l.pen, 0.08), sv = vf - W.om * Re, slide = Math.hypot(sv, vl);
             const above = tipped && c[1] > this.p[1] + 0.2; if (above) hung = true; const mu = lerp(0.88, 0.62, wet) * (1 - 0.15 * W.clog) * (above ? grasp : 1), lim = mu * N * (1 - 0.16 * smooth(0.4, 3.5, slide)) + 20; let fx, fy;      // bark, with the lugs of a mud tyre hooked over it: more than on the peeled poles of the bridge (ASSUMED)
             if (!n) { const C = W.contact ? (W.bark ||= { ux: 0, uy: 0 }) : W, K = 26 * N + 20000, relax = Math.exp(-dt * Math.abs(W.om * Re) / 0.32); C.ux = (C.ux + sv * dt) * relax; C.uy = (C.uy + vl * dt) * relax; const m = Math.hypot(C.ux, C.uy) * K; if (m > lim) { C.ux *= lim / m; C.uy *= lim / m; } if (m >= lim * 0.98) slip = Math.max(slip, slide); fx = -K * C.ux - 600 * clamp(sv, -0.4, 0.4); fy = -K * C.uy - 900 * clamp(vl, -0.4, 0.4); const e = Math.hypot(fx, fy); if (e > lim) { fx *= lim / e; fy *= lim / e; } }
             else { const f = -lim * Math.tanh(slide / 0.12) / (slide + 1e-6); fx = f * sv; fy = f * vl; if (slide > 0.4) slip = Math.max(slip, slide * 0.7); } n++;
-            wood += fx * Re / S.R; load += N; const f = [q[0] * fx + ll[0] * fy, q[1] * fx + ll[1] * fy, q[2] * fx + ll[2] * fy], U = f[0] * up[0] + f[1] * up[1] + f[2] * up[2] + N * (l.nx * up[0] + l.ny * up[1] + l.nz * up[2]), a1 = this.toBody(f, TB), f0 = a1[0], f1 = a1[1], f2 = a1[2], a2 = this.toBody([l.nx * N, l.ny * N, l.nz * N], TB), n0 = a2[0], n2 = a2[2], b0 = f0 + n0, b2 = f2 + n2, h = this.toBody([-l.nx * Re, -l.ny * Re, -l.nz * Re], TB);
+            wood += fx * Re / S.R; load += N; const f = [q[0] * fx + ll[0] * fy, q[1] * fx + ll[1] * fy, q[2] * fx + ll[2] * fy]; if (B.feel) B.feel([f[0] + l.nx * N, f[1] + l.ny * N, f[2] + l.nz * N], [l.nx, l.ny, l.nz]); const U = f[0] * up[0] + f[1] * up[1] + f[2] * up[2] + N * (l.nx * up[0] + l.ny * up[1] + l.nz * up[2]), a1 = this.toBody(f, TB), f0 = a1[0], f1 = a1[1], f2 = a1[2], a2 = this.toBody([l.nx * N, l.ny * N, l.nz * N], TB), n0 = a2[0], n2 = a2[2], b0 = f0 + n0, b2 = f2 + n2, h = this.toBody([-l.nx * Re, -l.ny * Re, -l.nz * Re], TB);
             Fax[W.ax][0] += U; Fax[W.ax][1] += sx * U + (S.link[W.ax] - h[1]) * f0 + S.link[W.ax] * n0; F[0] += R[0] * b0 + R[2] * b2; F[1] += R[3] * b0 + R[5] * b2; F[2] += R[6] * b0 + R[8] * b2; const yc = y0 + a.y + S.link[W.ax]; T[0] += cy * n2 + (cy + h[1]) * f2 - h[2] * f1; T[1] += a.z * b0 - cx * b2; T[2] += -yc * b0;
             if (vn < -0.7 && !(W.knock > 0)) { this.bump('belly', Math.min(0.7, -vn / 4), [cx, cy, a.z]); W.knock = 0.2; }
           }
@@ -294,12 +294,13 @@ export class Truck {
       onGround++;
       // soft mud carries the tyre a little for every centimetre it sinks; the firm ground beneath carries the rest. The deeper the mud, the thinner it is: past knee-deep it is soup. That only brakes her: soup that carried less as well let one side drop in, and on the winch she went over
       const pen = -gap, inMud = Math.min(pen, soft), firm = Math.max(0, pen - soft), E = g.on || top ? null : g.earth; W.sink = inMud; W.soft = soft;
-      const thin = E ? 0 : smooth(0.30, 0.64, soft), Km = S.tread * (E ? E.carry(vx * hx + vz * hz, this.let || 0) : lerp(40000, 25000, wet)) * (0.5 + 4.2 * inMud), Nm = Km * inMud, Nf = firm * TK + 1.6e6 * Math.max(0, firm - 0.11);      // past 11 cm the rim itself comes down on the tyre
+      const thin = E ? 0 : smooth(0.30, 0.64, soft), Km = S.tread * (E ? E.carry(vx * hx + vz * hz, this.let || 0, S.tread) : lerp(40000, 25000, wet)) * (0.5 + 4.2 * inMud), Nm = Km * inMud, Nf = firm * TK + 1.6e6 * Math.max(0, firm - 0.11);      // past 11 cm the rim itself comes down on the tyre
       { const mm = Rw < S.R - 0.03 ? 0 : Math.min(0.12, firm + 0.4 * Nm / TK); W.flat += (mm - W.flat) * ease; W.hit[0] += (nx - W.hit[0]) * ease; W.hit[1] += (ny - W.hit[1]) * ease; W.hit[2] += (nz - W.hit[2]) * ease; }
       let Nn = Math.max(0, Nm + Nf - vn * (firm > 0 ? S.tyreC + 1600 : 2600 * clamp(inMud / 0.04, 0, 1)));
       Nn = Math.min(Nn, 60000); W.N = Nn; const share = Nf / (Nm + Nf + 1);
       if (rung) { const e = rung.k * rung.e / Rw, m = rung.m; nx = lerp(nx, m.fx * e, share); nz = lerp(nz, m.fz * e, share); ny = Math.sqrt(Math.max(0.05, 1 - nx * nx - nz * nz)); }      // the weight on that end pushes the tyre back, away from it
       if (slump) { const k = 1 - slump * (1 - share); nx *= k; nz *= k; ny = Math.sqrt(Math.max(0.05, 1 - nx * nx - nz * nz)); }      // hung up in the holes her own wheels have dug: he rocks her until the mud in front of them caves in. Not while she leans with her wheels turned uphill: with the bank caving in as well, she climbed it and went over
+      if (g.hole > 0.02 && !g.on && !rung) { const k = 1 - 0.7 * smooth(0.02, 0.12, g.hole); nx *= k; nz *= k; ny = Math.sqrt(Math.max(0.05, 1 - nx * nx - nz * nz)); }      // hole: how deep the wheels have already dug here. Its walls are loose sand: they run down before her and do not hold her like a bank
       // directions along the ground
       const hn = hx * nx + hy * ny + hz * nz; let fx = hx - hn * nx, fy = hy - hn * ny, fz = hz - hn * nz; const fl = 1 / Math.hypot(fx, fy, fz); fx *= fl; fy *= fl; fz *= fl;
       const lx = ny * fz - nz * fy, ly = nz * fx - nx * fz, lz = nx * fy - ny * fx;                    // n x f = left
@@ -307,7 +308,7 @@ export class Truck {
       const slipV = vf - W.om * Re; W.spin = -slipV; W.vf = vf;
       // grip. Treads fill with clay and lose their bite; spinning them fast throws it off again
       const clay = g.slick * (0.35 + 0.65 * wet);
-      const muFirm = E ? E.firm : g.deck === 1 ? lerp(0.55, 0.3, wet) : g.fixed ? 0.78 : lerp(0.76, 0.42, clay), muMud = E ? E.mud : lerp(0.54, 0.42, wet) * (1 - S.soup * thin * (1 - swing));      // in deep soup the lugs find less to hold on to: that is what stops her, on whichever line she tries it. Rocked, they bite afresh with every swing
+      const muFirm = E ? E.firm : g.deck === 1 ? lerp(0.55, 0.3, wet) : g.fixed ? 0.78 : lerp(0.76, 0.42, clay), muMud = E ? E.mud * (1 + E.bite * (this.let || 0)) : lerp(0.54, 0.42, wet) * (1 - S.soup * thin * (1 - swing));      // in deep soup the lugs find less to hold on to: that is what stops her, on whichever line she tries it. Rocked, they bite afresh with every swing
       const mu = (lerp(muMud, g.on ? 1.02 : rung ? 1.3 : muFirm, share) * (1 - (E ? E.bald : 0.24) * W.clog * (g.fixed ? 0.4 : 1))) * (1 - 0.12 * clamp(W.wade, 0, 1)) * (1 - 0.13 * share * clamp(Nn / rest - 1, -0.6, 1.4));      // a tyre with twice the load grips less than twice as well: that is what makes the more heavily loaded end run wide first
       // a sand ladder: the lugs hook into its rungs, and best of all over its edge. Her weight presses that end down into the mud
       if (g.on || rung) { w.press(g.on || rung.m, rung ? rung.a : g.a, Nf, dt); if (g.on && g.over > 0.01) w.deform(g.s, g.d, Math.min(g.over, 0.6 * dt), 0, 0.22); }
@@ -315,10 +316,10 @@ export class Truck {
       // the carcass: a spring between rim and tread that winds up, then lets go
       const K = (26 * Nn * (1 - 0.3 * clamp(Nn / rest - 1, -0.8, 1.2)) + 20000) * (E ? E.give : 1), relax = Math.exp(-dt * Math.abs(W.om * Re) / 0.32);
       W.ux = (W.ux + slipV * dt) * relax; W.uy = (W.uy + vl * dt) * relax;
-      const slide = Math.hypot(slipV, vl), sd = E ? side * E.side : side, lim = mu * Nn * (1 - (E ? E.spun : 0.16) * smooth(0.4, 3.5, slide)) + 40;
-      const m = Math.hypot(W.ux, W.uy / sd) * K; if (m > lim) { W.ux *= lim / m; W.uy *= lim / m; }
+      const slide = Math.hypot(slipV, vl), sd = E ? side * E.side : side, lim = mu * Nn * (1 - (E ? (E.even ? lerp(E.spun, 0.16, share) : E.spun) : 0.16) * smooth(0.4, 3.5, slide)) + 40;      // even: river sand. Once the wheels have dug down to firm ground, racing them costs no more than anywhere else
+      const m = Math.hypot(W.ux, W.uy * wall / sd) * K; if (m > lim) { W.ux *= lim / m; W.uy *= lim / m; }      // wall: with little air in it a tyre gives way sideways, and she wallows
       W.slip = m >= lim * 0.98 ? slide : 0;
-      let Fx = -K * W.ux - 600 * clamp(slipV, -0.4, 0.4), Fy = -K * W.uy - 900 * clamp(vl, -0.4, 0.4);
+      let Fx = -K * W.ux - 600 * clamp(slipV, -0.4, 0.4), Fy = -K * wall * W.uy - 900 * clamp(vl, -0.4, 0.4);
       const mm = Math.hypot(Fx, Fy / sd); if (mm > lim) { Fx *= lim / mm; Fy *= lim / mm; }
       W.Fx = Fx + wood; W.lean += (clamp(-W.uy, -0.035, 0.035) - W.lean) * ease;
       // pushing a bow wave of mud, plus the tyre's own rolling drag. Soup has to be thrown aside, and that takes the speed out of her: half its density times the front of the tyre in it times speed squared
@@ -340,7 +341,7 @@ export class Truck {
       }
       crawl = Math.max(crawl, W.slip);
     }
-    if (this.track) [onGround, crawl] = this.track.stand(dt, F, T, addW, up, fwd, left, onLogs, press);
+    if (this.track) [onGround, crawl] = this.track.stand(dt, F, T, addW, up, fwd, left, onLogs, press); if (w.rolls) for (const b of w.rolls) b.roll(dt);      // logs that lie loose: what the tyres have just done to them (rough.js)
     this.airT = onGround ? 0 : this.airT + dt;
 
     // ----- the diff housings plough when the ruts are deeper than the wheels are tall: then she rests on them, and the wheels turn with little weight on them -----
@@ -607,7 +608,7 @@ export class Truck {
   }
 }
 
-const ROUTE_RIVER = ROUTE.river, TB = v3(), RB = v3(), GT = {}, RUNG = {}, LQ = {}, LOGS = [], TOUCH = [], RIM = 0.09;
+const ROUTE_RIVER = ROUTE.river, TB = v3(), RB = v3(), GT = {}, RUNG = {}, LQ = {}, LOGS = [], TOUCH = [], FAST = [0, 0, 0], RIM = 0.09;
 /** Where a tyre and a log touch. The tyre: a disc round the hub c that turns about ax, R high, its edge rounded by RIM. The distance from a place on the log's middle line to the disc first falls and then rises again along the log: halving finds the nearest one.
  * Returns how deep it is, n: away from the log, t: the way the tread would run over it there, y: how high that is. */
 function touch(B, c, ax, R) {
@@ -615,6 +616,6 @@ function touch(B, c, ax, R) {
   const Rc = R - RIM; let d0 = 0, d1 = 0, d2 = 0; const at = (t) => { const p0 = w0 + u[0] * t, p1 = w1 + u[1] * t, p2 = w2 + u[2] * t, h = p0 * ax[0] + p1 * ax[1] + p2 * ax[2], q0 = p0 - ax[0] * h, q1 = p1 - ax[1] * h, q2 = p2 - ax[2] * h, l = Math.hypot(q0, q1, q2), k = l > Rc ? Rc / l : 1; d0 = p0 - q0 * k; d1 = p1 - q1 * k; d2 = p2 - q2 * k; return d0 * u[0] + d1 * u[1] + d2 * u[2]; };
   let lo = clamp(t0 - 0.7, 0, L), hi = clamp(t0 + 0.7, 0, L), t = lo; if (at(lo) < 0) { t = hi; if (at(hi) > 0) { for (let i = 0; i < 13; i++) { t = (lo + hi) / 2; if (at(t) < 0) lo = t; else hi = t; } at(t); } }
   const D = Math.hypot(d0, d1, d2), pen = r + RIM - D; if (pen <= 0 || D < 1e-4) return null; const nx = -d0 / D, ny = -d1 / D, nz = -d2 / D; let q0 = ax[1] * nz - ax[2] * ny, q1 = ax[2] * nx - ax[0] * nz, q2 = ax[0] * ny - ax[1] * nx; const l = Math.hypot(q0, q1, q2) || 1; q0 /= l; q1 /= l; q2 /= l;
-  return { pen: Math.min(pen, 0.16), nx, ny, nz, t: [q0, q1, q2], y: c[1] - ny * R };
+  return { B, pen: Math.min(pen, 0.16), nx, ny, nz, t: [q0, q1, q2], y: c[1] - ny * R };
 }
 

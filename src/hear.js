@@ -5,9 +5,9 @@ import { ROUTE, RIVER, PLAIN, clamp } from './world.js';
 /** How loud (1 at 6.5 m) and where between left and right a point of the world is for this ear. */
 export const from = (ear, p) => { const dx = p[0] - ear.x, dy = p[1] - ear.y, dz = p[2] - ear.z, d = Math.max(1, Math.hypot(dx, dy, dz)); return { g: Math.min(2.5, 6.5 / d), pan: clamp((dx * ear.rx + dz * ear.rz) / d, -1, 1) * 0.8 }; };
 
-/** What a wheel stands on, for the sound of 1991; nothing of it on the trail and in the yard. grit: 0 fine dust to 1 gravel. rib, wave: how far up and down the washboard goes and from crest to crest, m. glue: how thick black cotton soil has packed the arch, 0 to 1. */
-const dry = (w) => (w.g.earth ? { grit: clamp(0.38 - 0.2 * w.g.road - 0.28 * w.g.black, 0, 1), sand: w.g.sand, rock: w.g.rock, rib: w.g.rib, wave: 0.75, glue: w.cake } : null);
-/** ear: {x, y, z, rx, rz (unit vector to the listener's right), cab, foot}. sky: {rain, day, gust, hour}. crank: the starter is turning. */
+/** What a wheel stands on, for the sound of 1991; nothing of it on the trail and in the yard. grit: 0 fine dust to 1 gravel (more of it where litter.js has strewn some). rib, wave: how far up and down the washboard goes and from crest to crest, m. glue: how thick black cotton soil has packed the arch, 0 to 1. */
+const dry = (w) => (w.g.earth ? { grit: clamp(0.38 - 0.2 * w.g.road - 0.28 * w.g.black + (w.grit || 0), 0, 1), sand: w.g.sand, rock: w.g.rock, rib: w.g.rib, wave: 0.75, glue: w.cake } : null);
+/** ear: {x, y, z, rx, rz (unit vector to the listener's right), cab, foot}. sky: {rain, first (single fat drops, 0 to 1), day, gust, hour}. crank: the starter is turning. */
 export function hear(T, W, ear, sky, crank = 0) {
   const at = (x, y, z) => from(ear, T.on(x, y, z));
   const q = W.locate(ear.x, ear.z, {}), a = W.at(q.s, 0), along = ROUTE.river - q.s, off = Math.max(0, Math.abs(along) - RIVER.half);
@@ -20,7 +20,7 @@ export function hear(T, W, ear, sky, crank = 0) {
     track: T.track ? { l: T.track.side[0].u, r: T.track.side[1].u, turret: T.gun?.turned || 0 } : 0, jolt: T.accUp, scrape: T.scrape, depth: T.depth, wash: T.wash || 0, pipe: Math.max(-1, yW - pipe[1]), flow: Math.hypot(T.v[0], T.v[2]),
     winch: T.winch.motor, pull: clamp(T.winch.tension / S.winch.pull, 0, 1.3), slack: T.lineSet ? 0 : 1,
     mid: at(0, 1, 0.9), nose: at(0, 0.7, 2.1), tail: at(...S.pipe), rack: at(0, 2.1, -0.6),
-    rain: sky.rain, wet: W.wet, day: sky.day, gust: sky.gust, hour: sky.hour, open: PLAIN ? 1 : 0, thorn: PLAIN ? W.thorns?.(q.s, q.d) ?? 0 : 0, puff: sky.puff,      // thorn: how near the whistling thorns are, puff: the gust one sees in the grass 25 m to the left, here, and 25 m to the right, 0 to 1 each
+    rain: sky.rain, first: sky.first || 0, wet: W.wet, day: sky.day, gust: sky.gust, hour: sky.hour, open: PLAIN ? 1 : 0, thorn: PLAIN ? W.thorns?.(q.s, q.d) ?? 0 : 0, puff: sky.puff, surf: W.surf?.(ear),      // surf: the waves of the lake (road/water.js). thorn: how near the whistling thorns are, puff: the gust one sees in the grass 25 m to the left, here, and 25 m to the right, 0 to 1 each
     river: { g: 1 / (1 + (off / 13) ** 2), pan: clamp(along / 14, -1, 1) * 0.7 * (Math.sin(a.yaw) * ear.rx + Math.cos(a.yaw) * ear.rz) },
   };
 }

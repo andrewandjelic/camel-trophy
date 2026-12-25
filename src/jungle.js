@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
-import { clamp, lerp, smooth, noise, rng, ROUTE, TRIAL, PLAIN, ROAM, ND, DD, across } from './world.js'; import { TREES, edge, creek } from './yard.js'; import { CLOUD, SUNLIT } from './ground.js'; import { Timber, clump } from './timber.js';
+import { clamp, lerp, smooth, noise, rng, ROUTE, TRIAL, PLAIN, ROAM, ND, DD, across } from './world.js'; import { TREES, edge, creek } from './yard.js'; import { CLOUD, SUNLIT } from './ground.js'; import { Timber, clump } from './timber.js'; import { SHOVE, SHOVED } from './brush.js'; import { LAID, MOVERS, Press } from './press.js';
 
 const NEAR = 26, ATLAS = 4096;
 // name, node letters, how much bigger than the potted specimen it grows here
@@ -14,7 +14,7 @@ const SPECIES = [
   ['calathea_orbifolia_01', 'calathea_orbifolia_01_b', 3.4, 'leaf'], ['calathea_orbifolia_01', 'calathea_orbifolia_01_c', 3.6, 'leaf'], ['calathea_orbifolia_01', 'calathea_orbifolia_01_d', 3.4, 'low'], ['anthurium_botany_01', 'anthurium_botany_04_d', 3.4, 'leaf'], ['anthurium_botany_01', 'anthurium_botany_05_e', 3.4, 'low'],
   ['weed_plant_02', 'weed_plant_02_c', 3.2, 'low'], ['weed_plant_02', 'weed_plant_02_d', 3.4, 'low'], ['shrub_03', 'shrub_03_c', 2.6, 'low'],
 ];
-const TIME = { value: 0 }, GUST = { value: 0.3 }, CLOSE = { value: NEAR }, EYE = { value: new THREE.Vector3() }, WET = { value: 0.3 }, HERE = { value: new THREE.Vector3(0, 1e6, 0) }, NOW = { value: new THREE.Matrix4() }, WAS = { value: new THREE.Matrix4() };
+const TIME = { value: 0 }, GUST = { value: 0.3 }, CLOSE = { value: NEAR }, EYE = { value: new THREE.Vector3() }, WET = { value: 0.3 }, NOW = { value: new THREE.Matrix4() }, WAS = { value: new THREE.Matrix4() };
 
 // ---------- light under a canopy ----------
 // Every lit thing gets it, by patching three's own light loop as ground.js does. OPEN is a map of how much of the sky the leaves leave free: all of it over the road, little inside
@@ -64,11 +64,12 @@ const SMEAR = [`
 function plant(m, leaf) {
   m.defines = { LIFT: 'vUp' };
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uT: TIME, uG: GUST, uNear: CLOSE, uEye: EYE, uWet: WET });
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT, uG, uNear; uniform vec3 uEye; varying float vK, vUp; varying vec2 vPl;').replace('#include <begin_vertex>', `#include <begin_vertex>
+    Object.assign(s.uniforms, SHOVED, { uT: TIME, uG: GUST, uNear: CLOSE, uEye: EYE, uWet: WET });
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>' + SHOVE + '\nuniform float uT, uG, uNear; uniform vec3 uEye; varying float vK, vUp; varying vec2 vPl;').replace('#include <begin_vertex>', `#include <begin_vertex>
       vK = 1.; vUp = 0.; vPl = vec2(position.x*9.+position.z*5., position.y*11.-position.z*7.);
       #ifdef USE_INSTANCING
-      { vec3 b = instanceMatrix[3].xyz; float k = position.y*position.y*.02; transformed.x += k*(sin(uT*1.6+b.x+position.y*2.)+.5*sin(uT*4.1+b.z*3.))*uG; transformed.z += k*cos(uT*1.9+b.z+position.x*3.)*uG; vK = smoothstep(uNear, uNear-2.5, distance(uEye.xz, b.xz)); vUp = .25 + .55*smoothstep(0., 3., position.y*instanceMatrix[1].y); }
+      { vec3 b = instanceMatrix[3].xyz; float k = position.y*position.y*.02; transformed.x += k*(sin(uT*1.6+b.x+position.y*2.)+.5*sin(uT*4.1+b.z*3.))*uG; transformed.z += k*cos(uT*1.9+b.z+position.x*3.)*uG; vK = smoothstep(uNear, uNear-2.5, distance(uEye.xz, b.xz)); vUp = .25 + .55*smoothstep(0., 3., position.y*instanceMatrix[1].y);
+        if (uTouch > 0. && distance(b.xz, uCarP[0].xz) < 6.4) { mat3 M = mat3(instanceMatrix); vec3 P = b + M*transformed; transformed += inverse(M)*(shove(P, b)-P)*uTouch; } }
       #endif`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uWet; varying float vK, vUp; varying vec2 vPl;' + THERE).replace('#include <alphatest_fragment>', `
       #ifdef USE_ALPHAMAP
@@ -107,7 +108,7 @@ class Crowd {
 }
 
 export class Jungle {
-  constructor(world) { this.w = world; this.group = new THREE.Group(); this.kinds = []; this.trees = []; this.ferns = []; this.timber = new Timber(this); }      // ferns: the tree ferns of every row
+  constructor(world) { this.w = world; this.U = { uPress: { value: null }, uPressBox: { value: new THREE.Vector4() }, uPressN: { value: new THREE.Vector3() }, uBody: { value: Array.from({ length: 2 * MOVERS }, () => new THREE.Vector4(1e6, 0, 0, 1)) } }; this.press = new Press(this.U); this.group = new THREE.Group(); this.kinds = []; this.trees = []; this.ferns = []; this.timber = new Timber(this); }      // ferns: the tree ferns of every row
   async load(renderer) {
     const L = new GLTFLoader(), T = new THREE.TextureLoader(), names = [...new Set(SPECIES.map((s) => s[0]))];
     const files = Object.fromEntries(await Promise.all(names.map(async (n) => { const g = await L.loadAsync(`assets/plants/${n}/${n}.gltf`), a = await T.loadAsync(`assets/plants/${n}/textures/${n}_${n.startsWith('pachira') ? 'leaves_' : ''}alpha_1k.jpg`); a.flipY = false; a.anisotropy = 4; return [n, { g, a }]; })));
@@ -275,15 +276,15 @@ export class Jungle {
     const quad = new THREE.PlaneGeometry(1, 1); quad.translate(0.5, 0.5, 0); const N = this.pics.length, I = (c, n, i) => new THREE.InstancedBufferAttribute(new Float32Array(c.flatMap((k) => k.slice(i, i + n))), n);
     const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, alphaTest: 0.5, alphaToCoverage: true, map: this.atlas }); m.defines = { LIFT: '(vUp < 0. ? .7 : vUp)' }; if (turned) m.defines.TURNED = 1;
     m.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, { uT: TIME, uG: GUST, uNear: CLOSE, uEye: EYE, uHere: HERE, uWet: WET, uNow: NOW, uWas: WAS, uAt: { value: this.pics.map((p) => p.at) }, uM: { value: this.pics.map((p) => p.m) } });
+      Object.assign(s.uniforms, SHOVED, this.U, { uT: TIME, uG: GUST, uNear: CLOSE, uEye: EYE, uWet: WET, uNow: NOW, uWas: WAS, uAt: { value: this.pics.map((p) => p.at) }, uM: { value: this.pics.map((p) => p.m) } });
       s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-        uniform float uNear, uT, uG; uniform vec3 uEye, uHere; uniform vec4 uAt[${N}], uM[${N}]; attribute vec4 a, b, c; varying float vS, vK, vUp; varying vec2 vC;          // a: where, how big; b: picture, shade. Facing: how far out of the dark, whether a plant takes its place close by. Turned: how far it is seen, how far out of the dark; 1 for a tuft, which a wheel presses down
-        vec3 turn(vec3 v){ return v + 2.*cross(c.xyz, cross(c.xyz, v) + c.w*v); }` + SMEAR[0])
+        uniform float uNear, uT, uG; uniform vec3 uEye; uniform vec4 uAt[${N}], uM[${N}]; attribute vec4 a, b, c; varying float vS, vK, vUp; varying vec2 vC;          // a: where, how big; b: picture, shade. Facing: how far out of the dark, whether a plant takes its place close by. Turned: how far it is seen, how far out of the dark; 1 for a tuft, which a wheel presses down
+        vec3 turn(vec3 v){ return v + 2.*cross(c.xyz, cross(c.xyz, v) + c.w*v); }` + SMEAR[0] + SHOVE + (turned ? LAID : ''))
         .replace('#include <uv_vertex>', 'vec4 A = uAt[int(b.x)], M = uM[int(b.x)]; vMapUv = A.xy + uv*A.zw; vS = b.y; vC = uv;')
         .replace('#include <beginnormal_vertex>', `vec3 toC = uEye - a.xyz; float dist = length(toC); vec2 p = (M.xy + uv*M.zw)*a.w;
           #ifdef TURNED
             toC /= dist; vec3 rt = turn(vec3(1.,0.,0.)), upv = turn(vec3(0.,1.,0.)), out_ = cross(rt, upv); float on = dot(out_, toC); float soft = step(.9, b.w); vUp = soft > .5 ? -max(p.y-.03, .001) : b.w;
-            vK = smoothstep(.14, .42, abs(on))*smoothstep(b.z, b.z*.7, dist)*smoothstep(1., 2.4, dist); p.y *= 1. - .8*soft*smoothstep(1.9, 1.1, distance(uHere.xz, a.xz)); vec3 objectNormal = normalize(out_*sign(on)*.5 + rt*(uv.x-.5)*.9 + upv*(uv.y-.4)*.5 + vec3(0.,.7+soft,0.));
+            vK = smoothstep(.14, .42, abs(on))*smoothstep(b.z, b.z*.7, dist)*smoothstep(1., 2.4, dist); if (soft > .5 && dist < 62.) { float gone; vec3 l = svLaid(a.xz, a.w*.6, fract(a.xz*vec2(3.7, 5.3)), gone); if (l.z > 0.) { upv = normalize(mix(upv, vec3(l.x, .10, l.y), l.z*.96)); p *= 1.-gone; } } vec3 objectNormal = normalize(out_*sign(on)*.5 + rt*(uv.x-.5)*.9 + upv*(uv.y-.4)*.5 + vec3(0.,.7+soft,0.));
           #else
             toC.y *= b.z*.55; toC = normalize(toC); if (c.x > .5) p.x = -p.x; vec3 rt = normalize(cross(vec3(0.,1.,0.), toC)), upv = cross(toC, rt); vK = b.w > .5 ? smoothstep(uNear-5., uNear-2.5, distance(uEye.xz, a.xz)) : 1.; vUp = max(b.z, .15 + .55*smoothstep(0., 5., p.y));
             vec3 objectNormal = normalize(rt*(uv.x-.5)*1.5 + upv*(uv.y-.35)*1.3 + toC*.45 + vec3(0.,.35,0.));
@@ -291,6 +292,8 @@ export class Jungle {
         .replace('#include <begin_vertex>', `vec3 transformed = a.xyz + (rt*p.x + upv*p.y)*step(.001, vK);
           #ifndef TURNED
             transformed += toC*b.z*.45;      // leaves in front of the end of the trunk, not behind it
+          #else
+            if (uTouch > 0. && distance(a.xz, uCarP[0].xz) < 6.4) transformed += (shove(transformed, a.xyz)-transformed)*uTouch;      // the boughs at the edge of the forest
           #endif
           transformed += rt*(sin(uT*1.1+a.x+uv.y) + .4*sin(uT*2.7+a.z*3.))*uG*.035*uv.y*uv.y*min(a.w, 1.); smear(transformed);`);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uWet; varying float vS, vK, vUp; varying vec2 vC;' + THERE + SMEAR[1])
@@ -333,7 +336,7 @@ export class Jungle {
 
   /** What is drawn this frame. s: where the camera is along the route; sun: the square the shadow map covers; far: how far one sees in this haze. */
   update(cam, s, dt, gust, truck, sun, far) {
-    TIME.value += dt; GUST.value = gust; WET.value = this.w.wet; HERE.value.fromArray(truck); const near = CLOSE.value = NEAR * clamp(0.466 / Math.tan(cam.fov * Math.PI / 360), 1, 1.6);      // a long lens brings pictures close enough to give them away
+    TIME.value += dt; GUST.value = gust; WET.value = this.w.wet; const near = CLOSE.value = NEAR * clamp(0.466 / Math.tan(cam.fov * Math.PI / 360), 1, 1.6);      // a long lens brings pictures close enough to give them away
     const a = NOW.value.elements, b = WAS.value.elements, k = Math.min(1, 1 / 60 / dt || 1); MAT.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); for (let i = 0; i < 16; i++) b[i] = lerp(MAT.elements[i], a[i], k); NOW.value.copy(MAT);
     this.fill(cam.position, s, far, near, VIEW.setFromProjectionMatrix(MAT), sun, truck);
   }
@@ -349,7 +352,7 @@ export class Jungle {
       if ((p.x - eye.x) ** 2 + (p.z - eye.z) ** 2 > near * near) continue;
       if (truck) { const f = Math.hypot(p.x - truck[0], p.z - truck[2]); if (f < 1.7 && 1 - f / 1.8 > (p.flat || 0)) { p.flat = 1 - f / 1.8; p.m = null; } }                     // driven over, it stays down
       if (!p.m) { const o = this.o, t = p.k.h * p.sc < 1.2 ? 1 : 0.3, H = (a, b) => this.w.height(p.x + a, p.z + b); o.position.set(p.x, p.y, p.z);      // low plants lie along a slope, or half of each would be buried in it; tall ones stand up
-        o.quaternion.setFromUnitVectors(UP, LEAN.set((H(-0.4, 0) - H(0.4, 0)) * t + p.tilt * Math.sin(p.r), 1, (H(0, -0.4) - H(0, 0.4)) * t + p.tilt * Math.cos(p.r)).normalize()).multiply(TURN.setFromAxisAngle(UP, p.r)); o.scale.set(p.sc, p.sc * (1 - 0.85 * (p.flat || 0)), p.sc); o.updateMatrix(); p.m = o.matrix.clone(); }
+        o.quaternion.setFromUnitVectors(UP, LEAN.set((H(-0.4, 0) - H(0.4, 0)) * t + p.tilt * Math.sin(p.r) + (p.bx || 0), 1, (H(0, -0.4) - H(0, 0.4)) * t + p.tilt * Math.cos(p.r) + (p.bz || 0)).normalize()).multiply(TURN.setFromAxisAngle(UP, p.r)); o.scale.set(p.sc, p.sc * (1 - 0.85 * (p.flat || 0)), p.sc); o.updateMatrix(); p.m = o.matrix.clone(); }
       add(p.k.crowd, p, p.k.h * p.sc, p.k.r * p.sc);
     }
     for (const t of this.stands) for (const q of t.list) { const e = (q.x - eye.x) ** 2 + (q.z - eye.z) ** 2; if (!(e < far * far)) continue; if (!q.ball) { add(t.far && e > 2025 ? t.far : t.near, q, q.h, 1); continue; } const v = !view || view.intersectsSphere(BALL.set(EYES.copy(q.ball), q.ball.r)); if (v || sun) { t.near.put(q, v); if (q.fall) this.clumps.put({ m: q.clump }, v); } }      // one that leans or lies is not where its foot says
