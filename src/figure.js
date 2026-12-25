@@ -2,7 +2,7 @@
  * Axes of a body: x to its left, y up, z the way it faces; metres. */
 import * as THREE from 'three';
 import { clamp, lerp, smooth, rng } from './world.js'; import { canvas, badge } from './defender.js'; import { her } from './her.js'; import { blond } from './blond.js';
-import { PI, V, TAU, JOINT, skeleton, needles, brushes, slopes, loom, gloves, boots, trousers, trouserFolds, trouserPaint, ring, oval, both, CLOTH, SKIN, add, sub, mul, dot, cross, len, unit, mix, off, go, by, tr, turn, frame, half, euler, prof, pw, hump } from './limbs.js';
+import { turns } from './send.js'; import { PI, V, TAU, JOINT, skeleton, needles, brushes, slopes, loom, gloves, boots, trousers, trouserFolds, trouserPaint, ring, oval, both, CLOTH, SKIN, add, sub, mul, dot, cross, len, unit, mix, off, go, by, tr, turn, frame, half, euler, prof, pw, hump } from './limbs.js';
 export * from './limbs.js';
 const HIM = skeleton(JOINT); export const { J, LEN, BONE, HAND, D0 } = HIM;
 const NOISE = `
@@ -190,7 +190,7 @@ export class Figure {
       const t0 = add(wr, go(R, sub(J('thumb', s), J('hand', s)))); let t1 = by(R, by(turn(mul(D.d, out), 0.15 + 0.75 * f), turn(ax, 0.35 * f))), t2 = by(t1, turn(ax, 0.15 + 0.75 * f)); if (lift) { const a = unit(sub(J('thumb2', s), J('thumb', s))), b = unit(add(D.b, D.d, -0.16)), up = by(R, turn(unit(cross(a, b)), Math.acos(clamp(dot(a, b), -1, 1)))); t1 = half(t1, up, ease(lift)); t2 = half(t2, up, ease(lift)); } bone('thumb' + s, t1, t0); bone('thumb2' + s, t2, add(t0, go(t1, sub(J('thumb2', s), J('thumb', s)))));      // the fist closes from 0 to 1; from 1 to 2 the thumb rises until it stands straight up
       A['bar' + s] = S(add(wr, go(R, D.bar))); A['flex' + s] = E.bend; A['pole' + s] = E.pole; A['kpole' + s] = K.pole; A['heel' + s] = F.rho;
     }
-    this.skel.boneTexture && (this.skel.boneTexture.needsUpdate = true); const C = this.U.uCap.value, cap = (i, a, b, r) => { C[2 * i].set(a[0], a[1], a[2], r * k); C[2 * i + 1].set(b[0], b[1], b[2], 0); };
+    if (this.skel.boneTexture) this.skel.boneTexture = (this.next ||= turns(this.skel.boneTexture))(); const C = this.U.uCap.value, cap = (i, a, b, r) => { C[2 * i].set(a[0], a[1], a[2], r * k); C[2 * i + 1].set(b[0], b[1], b[2], 0); };
     cap(0, S(add(hips, pel[1], -0.03)), S(add(hips, pel[1], 0.12)), 0.125); cap(1, S(add(c, chest[1], -0.02)), S(add(c, chest[1], 0.15)), 0.125); cap(2, A.head, add(A.head, head[1], 0.09 * k), 0.085); for (const s of [0, 1]) { cap(3 + s * 4, A['arm' + s], A['elbow' + s], 0.050); cap(4 + s * 4, A['fore' + s], A['bar' + s], 0.040); cap(5 + s * 4, A['thigh' + s], A['knee' + s], 0.082); cap(6 + s * 4, A['shin' + s], A['foot' + s], 0.066); }
   }
   /** Two bones from a to e, bent towards the pole. */

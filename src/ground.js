@@ -1,6 +1,6 @@
 /* Everything underfoot: the deformable track, the land around it, the far escarpment, the river, the log bridge, the sky. */
 import * as THREE from 'three';
-import { clamp, lerp, smooth, noise, rng, DS, DD, ND, HALF, CHUNK, ROUTE, mire, RIVER, TRIAL, ROAM, across } from './world.js'; import { bogAt, creek } from './yard.js'; import { lumber } from './logs.js';
+import { clamp, lerp, smooth, noise, rng, DS, DD, ND, HALF, CHUNK, ROUTE, mire, RIVER, TRIAL, ROAM, across } from './world.js'; import { sendRows } from './send.js'; import { bogAt, creek } from './yard.js'; import { lumber } from './logs.js';
 
 /** Sun this weak is behind cloud: an even light, no shadows, no flecks. Above the second figure it casts both in full. */
 export const CLOUD = [0.45, 1.2], SUNLIT = 0.36;      // SUNLIT: how much of the sun's figure in DAY (main.js) falls on things
@@ -292,8 +292,8 @@ export class Ground {
   update(s, dt, eye, far) {                                                  // s: where the camera is along the route; far: how far one sees in this haze
     this.U.uT.value += dt; for (const m of this.tiles) m.visible = Math.hypot(m.userData.x - eye.x, m.userData.z - eye.z) < far + 70; this.wood.visible = Math.abs(ROUTE.bridge - s) < far + 15; this.river.visible = Math.abs(ROUTE.river - s) < far + 45;
     const w = this.w, H = this.H, m = this.soil, { tH, tS, tP } = this.U; for (const o of [m, this.clod.material]) if (o.envMap !== this.mat.envMap) { o.needsUpdate = !o.envMap; o.envMap = this.mat.envMap; o.envMapIntensity = this.mat.envMapIntensity; }
-    for (const c of w.dirty) for (let r = Math.max(0, c * CHUNK - 1); r <= Math.min(w.ns - 1, (c + 1) * CHUNK); r++) { let j = 0; const i = r + EXT; while (j < ND && H[2 * (i * ND + j)] === w.h[r * ND + j]) j++; if (j === ND) continue; this.row(i); if (!this.whole) for (const t of [tH, tS]) { t.value.addUpdateRange(i * ND * 4, ND * 4); t.value.needsUpdate = true; } } w.dirty.clear();      // three.js counts in fours, whatever the texture holds
-    if (!this.whole) for (const i of this.marks) { tP.value.addUpdateRange(i * 8 + 4, 4); tP.value.needsUpdate = true; } this.marks.clear();
+    const fresh = []; for (const c of w.dirty) for (let r = Math.max(0, c * CHUNK - 1); r <= Math.min(w.ns - 1, (c + 1) * CHUNK); r++) { let j = 0; const i = r + EXT; while (j < ND && H[2 * (i * ND + j)] === w.h[r * ND + j]) j++; if (j === ND) continue; this.row(i); fresh.push(i); } w.dirty.clear();
+    if (!this.whole) sendRows([[tH.value, new Set(fresh)], [tS.value, new Set(fresh)], [tP.value, this.marks]]); this.marks.clear();
     // which squares to draw, and how fine: by their distance from the camera, whichever way it looks
     w.locate(eye.x, eye.z, Q); const d = Q.far ? 0 : Q.d, up = Math.max(0.3, eye.y - w.height(eye.x, eye.z)), c = this.cam, F = c && c.position === eye, A = this.at.array, P = this.P; this.U.uEye.value.set(s, d, up); if (F) VIEW.setFromProjectionMatrix(MAT.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); let n = 0; far = Math.min(TRIAL ? 300 : 170, far + 12);
     const put = (l, i, j) => {

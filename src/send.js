@@ -1,0 +1,15 @@
+/* Numbers that change while one plays, sent to the graphics card so that neither it nor the script has to wait for the other. Handed over directly, as three.js does it, some drivers (those of a Mac above all) let the script wait each time until the card has done with the last picture, and then the two work one after the other instead of side by side. */
+import * as THREE from 'three';
+const FORMS = { [THREE.RedFormat]: ['RED', 1], [THREE.RGFormat]: ['RG', 2], [THREE.RGBAFormat]: ['RGBA', 4] }, KEY = {}; let R = null, box = new Uint8Array(1 << 17);
+export const postman = (renderer) => { R = renderer; };
+/** Some rows of some pictures: [[texture, their numbers], ...]. They go into a buffer of the card's own, all in one parcel, and it fetches them from there when it gets to it. A picture that is about to be sent as a whole anyway is left alone. */
+export function sendRows(list) {
+  const jobs = []; let size = 0; for (const [t, rows] of list) { const q = R.properties.get(t), n = rows.size ?? rows.length; if (!n || !q.__webglTexture || q.__version !== t.version) continue; const { data, width } = t.image, [form, k] = FORMS[t.format], bytes = width * k * data.BYTES_PER_ELEMENT; jobs.push({ t, q, rows: [...rows].sort((a, b) => a - b), form, bytes, from: size }); size += Math.ceil(n * bytes / 16) * 16; }      // every one begins at a whole texel, the largest have 16 bytes: Direct3D would silently begin at the one before
+  if (!jobs.length) return; if (box.length < size) box = new Uint8Array(2 * size); const gl = R.getContext(), st = R.state, mine = R.properties.get(KEY), P = gl.PIXEL_UNPACK_BUFFER;
+  for (const j of jobs) { const { data } = j.t.image, all = new Uint8Array(data.buffer, data.byteOffset, data.byteLength); j.rows.forEach((r, i) => box.set(all.subarray(r * j.bytes, (r + 1) * j.bytes), j.from + i * j.bytes)); }
+  gl.bindBuffer(P, mine.buf ||= gl.createBuffer()); gl.bufferData(P, box, gl.STREAM_DRAW, 0, size); for (const [k, v] of [['FLIP_Y_WEBGL', false], ['PREMULTIPLY_ALPHA_WEBGL', false], ['ALIGNMENT', 1], ['ROW_LENGTH', 0], ['SKIP_ROWS', 0], ['SKIP_PIXELS', 0]]) st.pixelStorei(gl['UNPACK_' + k], v);
+  for (const { t, q, rows, form, bytes, from } of jobs) { st.bindTexture(gl.TEXTURE_2D, q.__webglTexture); const w = t.image.width, type = t.type === THREE.FloatType ? gl.FLOAT : gl.UNSIGNED_BYTE; for (let i = 0, k; i < rows.length; i = k) { k = i + 1; while (k < rows.length && rows[k] === rows[k - 1] + 1) k++; gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, rows[i], w, k - i, gl[form], type, from + i * bytes); } }
+  st.unbindTexture(); gl.bindBuffer(P, null);
+}
+/** For a small picture that is new every time, like the bones of a figure: three of it, taken in turn, so that the one that is written has long been read. */
+export function turns(t) { const { data, width, height } = t.image, L = [t]; for (let i = 0; i < 2; i++) { const q = new THREE.DataTexture(data, width, height, t.format, t.type); q.minFilter = t.minFilter; q.magFilter = t.magFilter; L.push(q); } let i = 0; return () => { const q = L[(i = (i + 1) % 3)]; q.needsUpdate = true; return q; }; }

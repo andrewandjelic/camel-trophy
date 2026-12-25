@@ -5,7 +5,7 @@ import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { World, ROUTE, RIVER, TRIAL, PLAIN, ROAM, clamp, lerp, smooth } from './world.js'; import * as yard from './yard.js'; import * as savannah from './savannah.js'; import { Plain } from './plain.js'; import { Bush } from './bush.js'; import { KINDS as DUSTY, Dust, lump } from './dust.js'; import { soak, renew } from './soil.js'; import { chart } from './map.js'; import { Convoy } from './convoy.js'; import { Trials, GATE } from './trials.js'; import { thicket } from './road/plan.js'; import { Album } from './photo.js';
 import { Truck, SPEC, KINDS, leverRpm, inside } from './vehicle.js';
-import { Scimitar } from './scimitar.js'; import { Defender, viewOf, canvas, badge, DIM, leanSkin } from './defender.js'; import { Lean, shadowsOnly, STEPS } from './lean.js'; import { shadowOf } from './dents.js';
+import { Scimitar } from './scimitar.js'; import { Defender, viewOf, canvas, badge, DIM, leanSkin } from './defender.js'; import { Lean, shadowsOnly, STEPS } from './lean.js'; import { postman } from './send.js'; import { shadowOf } from './dents.js';
 import { gamepad, pad, padName, move } from './pad.js';
 import { isDeck, DECK_KEYS, deckName, deckSays, fingers } from './deck.js';
 import { Ground, CLOUD, SUNLIT } from './ground.js';
@@ -53,7 +53,7 @@ const KEYS = { KeyE: 'E', KeyF: 'F', KeyR: 'R', KeyQ: 'Q', KeyT: 'T', KeyG: 'G',
 
 // ---------- renderer: the scene goes to a high-range picture, then through one finishing pass ----------
 let renderer; try { renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: false, powerPreference: 'high-performance' }); } catch (e) { $('what').textContent = 'This browser cannot draw in 3D at the moment. Switch on graphics acceleration in its settings, under System, and start it again.'; throw e; }
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+postman(renderer); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 THREE.ShaderChunk.opaque_fragment = 'outgoingLight = min(outgoingLight, vec3(8.));\n' + THREE.ShaderChunk.opaque_fragment;      // a headlight mirrored in water is thousands of times white, and the glow pass would smear it into boxes
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(50, 1, 0.08, 6000); scene.fog = new THREE.FogExp2('#888', 0.01);
 const rt = new THREE.WebGLRenderTarget(8, 8, { format: THREE.RGBFormat, type: THREE.UnsignedInt101111Type, samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });      // 4 bytes a pixel, half of what half-floats take

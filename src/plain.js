@@ -2,7 +2,7 @@
  * It takes the place of Ground (ground.js) and answers to the same names, but shares no code with it except the sky: dry earth needs no mirrors and no mud, and the forest needs no horizon. */
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
-import { ND, DS, DD, HALF, clamp, smooth, noise } from './world.js'; import { country, hills, korongo, rim, SIZE, PART } from './savannah.js'; import { LAKE, clay, turf } from './road/plan.js'; import { Water } from './road/water.js'; import { Heaven } from './clouds.js'; import { weather, ROCK, STONE } from './granite.js'; import { lumber } from './logs.js';
+import { ND, DS, DD, HALF, clamp, smooth, noise } from './world.js'; import { sendRows } from './send.js'; import { country, hills, korongo, rim, SIZE, PART } from './savannah.js'; import { LAKE, clay, turf } from './road/plan.js'; import { Water } from './road/water.js'; import { Heaven } from './clouds.js'; import { weather, ROCK, STONE } from './granite.js'; import { lumber } from './logs.js';
 const LAST = 5, MOST = 2400, LOD = [5, 9.5, 17.5, 33, 85, 190, 1e9], TOP = LOD.length - 1, ROOT = 16 * 2 ** (TOP - 2), MID = (ND - 1) / 2;      // a ladder of squares as in ground.js, two steps longer: 5, 10, 20, 40, 80, 160, 320 cm, up to these distances
 const Q = {}, VIEW = new THREE.Frustum(), MAT = new THREE.Matrix4(), BALL = new THREE.Sphere(), TILE = 2.4;
 
@@ -151,7 +151,7 @@ export class Plain {
   refresh() { for (let i = 0; i < this.w.ns; i++) this.row(i); this.w.dirty.clear(); this.w.rows.clear(); for (const t of [this.U.tH, this.U.tS]) { t.value.clearUpdateRanges(); t.value.needsUpdate = true; } this.whole = true; }
   update(s, dt, eye, far) {
     this.U.uT.value += dt; const w = this.w, { tH, tS } = this.U; this.U.uSoak.value = w.soaked || 0;
-    for (const r of w.rows) { this.row(r); if (!this.whole) for (const t of [tH, tS]) { t.value.addUpdateRange(r * ND * 4, ND * 4); t.value.needsUpdate = true; } } w.rows.clear(); w.dirty.clear();      // three.js counts in fours, whatever the texture holds. rows: those that wheels, spades and shells have touched (Savannah.mark)
+    for (const r of w.rows) this.row(r); if (!this.whole) sendRows([[tH.value, w.rows], [tS.value, w.rows]]); w.rows.clear(); w.dirty.clear();      // rows: those that wheels, spades and shells have touched (Savannah.mark)
     w.locate(eye.x, eye.z, Q); s = clamp(eye.x, -200, SIZE.len + 200); const d = clamp(-eye.z, -300, 300), up = Math.max(0.3, eye.y - w.height(eye.x, eye.z)), c = this.cam, F = c && c.position === eye, A = this.at.array; this.U.uEye.value.set(s, d, up); if (F) VIEW.setFromProjectionMatrix(MAT.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); let n = 0;
     const put = (l, i, j) => {
       const q = 2 ** (l - 2), z = 16 * q, a = z / 2 * DS, b = z / 2 * DD; if (j >= ND - 1 || j + z <= 0 || i >= w.ns - 1 || i + z <= 0) return; const ms = (i + z / 2) * DS, md = (j + z / 2 - MID) * DD, e = Math.hypot(Math.max(0, Math.abs(ms - s) - a), Math.max(0, Math.abs(md - d) - b), up);
