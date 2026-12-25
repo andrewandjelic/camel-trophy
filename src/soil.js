@@ -34,10 +34,12 @@ export function law(t, top = Math.min(t, SKIN)) {
   Object.assign(rock, { firm: lerp(0.95, 0.66, wet), mud: 0.6 });
 }
 law(0);
-/** Every picture: the rain sinks in, the sun takes it out again. rain, sun: 0..1. W.rained: seconds of full rain in the black soil, W.top: in all the others, W.soaked: the same for the picture, 0..1. The black soil gets softer square by square, a sixtieth of it at a time, or all at once (now). */
+/** Every picture: the rain sinks in, the sun takes it out again. rain, sun: 0..1. W.rained: seconds of full rain in the black soil, W.top: in all the others, W.soaked: the same for the picture, 0..1. The black soil gets softer square by square, a sixtieth of it at a time, or all at once (now).
+ * W.haste, for the first trial (squall.js): { rain: so many times as fast it gets wet until `most` seconds are in it, then: and after that, sun: so many times as fast it dries }. W.holds: so much of it, from the nights before, the black soil does not give back; all the others have dried. */
 export function soak(W, rain, sun, dt, now = false) {
+  const Q = W.haste, slow = dt; if (Q) dt *= rain > 0.2 ? lerp(Q.then, Q.rain, smooth(Q.most, Q.most - 30, W.rained || 0)) : Q.sun;
   const C = (W.glue ||= (() => { const at = []; W.black.forEach((v, k) => { if (v > 40) at.push(k); }); return { at: Int32Array.from(at), was: new Float32Array(at.length), next: 0 }; })());
-  const T = W.rained = clamp((W.rained || 0) + dt * (rain > 0.2 ? rain : -lerp(0.15, 0.6, sun)), 0, 800); W.soaked = smooth(5, 90, T); const top = W.top = now ? Math.min(T, SKIN) : clamp((W.top || 0) + dt * (rain > 0.2 ? rain : -lerp(0.35, 1, sun)), 0, SKIN); W.lush = clamp((W.lush || 0) + dt * (rain > 0.2 ? rain / 260 : -lerp(0.2, 1, sun) / 1100), 0, 1); law(T, top);      // lush: new grass comes up. In truth that takes a week, here as long as the glue does
+  const T = W.rained = clamp((W.rained || 0) + dt * (rain > 0.2 ? rain : -lerp(0.15, 0.6, sun)), Math.min(W.holds || 0, W.rained || 0), 800); W.soaked = smooth(5, 90, T); const top = W.top = now ? (T > (W.holds || 0) ? Math.min(T, SKIN) : 0) : clamp((W.top || 0) + dt * (rain > 0.2 ? rain : -lerp(0.35, 1, sun)), 0, SKIN); W.lush = clamp((W.lush || 0) + slow * (rain > 0.2 ? rain / 260 : -lerp(0.2, 1, sun) / 1100), 0, 1); law(T, top);      // lush: new grass comes up. In truth that takes a week, here as long as the glue does
   const { at, was } = C, g = glue(T), n = now ? at.length : Math.ceil(at.length / 60); let q = C.next;
   for (let i = 0; i < n; i++) { const k = at[q], to = g * W.black[k] / 255, old = was[q]; if (to > old) W.soft[k] += to - old; else if (old > 0) W.soft[k] = Math.max(0.004, W.soft[k] * to / old); was[q] = to; if (++q >= at.length) q = 0; }
   C.next = q;
@@ -46,8 +48,15 @@ export function soak(W, rain, sun, dt, now = false) {
 export function renew(W) {
   if (!W.glue) soak(W, 1, 0, 0, true); const { at, was } = W.glue, rows = new Set(); for (const k of at) { W.h[k] = W.h0[k]; W.soft[k] = W.soft0[k]; W.tread[k] = 0; rows.add(Math.floor(k / ND)); } was.fill(0); for (const r of rows) W.mark(r, r); soak(W, 1, 0, 0, true);
 }
+/** The ruts in the black soil close again, for it swells and crumbles as it dries: near metre s0 to s1 of the grid, so many metres a second. A few rows at a time, each of them five times a second, so nothing is seen to jump. Returns false when there is nothing left to do. */
+export function mend(W, s0, s1, rate, dt) {
+  if (!W.glue) return false; const M = W.mends ||= { rows: [], next: 0, look: 0 }; if (!M.rows.length) { if ((M.look -= dt) > 0) return false; M.look = 1.5; const a = Math.round(s0 / DS), b = Math.round(s1 / DS); for (const i of W.trod || []) if (i >= a && i <= b) M.rows.push(i); M.rows.sort((p, q) => p - q); M.next = 0; if (!M.rows.length) return false; }
+  const g = glue(W.rained || 0), n = Math.min(M.rows.length, Math.ceil(M.rows.length / 12)), step = rate * dt * M.rows.length / n; for (let c = 0; c < n; c++) {
+    if (M.next >= M.rows.length) { M.rows = M.rows.filter((i) => i >= 0); M.next = 0; if (!M.rows.length) return false; } const q = M.next++, i = M.rows[q]; if (i < 0) continue; let left = 0; for (let k = i * ND, e = k + ND; k < e; k++) { if (W.black[k] < 41) continue; const h = W.h0[k] - W.h[k], z = W.soft0[k] + g * W.black[k] / 255 - W.soft[k]; if (Math.abs(h) < 1e-4 && Math.abs(z) < 0.012 && !W.tread[k]) continue; W.h[k] += clamp(h, -step, step); W.soft[k] = Math.max(0.004, W.soft[k] + clamp(z, -step, step)); W.tread[k] = Math.max(0, W.tread[k] - step * 9); left = Math.max(left, Math.abs(h) - step); }
+    W.rows.add(i); if (left <= 0) M.rows[q] = -1; } return true;
+}
 /** After a restart: dry, and as it was built (main.js has just put W.soft back). */
-export function dry(W) { W.rained = W.top = W.soaked = W.lush = 0; W.glue?.was.fill(0); law(0); }
+export function dry(W) { W.rained = W.top = W.soaked = W.lush = 0; W.haste = W.mends = null; W.holds = 0; W.glue?.was.fill(0); law(0); }
 /** Dry sand never stands steeper than 33 degrees: what the wheels throw up runs back into their ruts. Not under the tyre itself. For the end of Savannah.deform(). */
 export function slump(W, s, d) {
   const ci = Math.round(s / DS), cj = Math.round(d / DD + MID); if (ci < 9 || ci > W.ns - 10 || cj < 11 || cj > ND - 12 || W.sand[ci * ND + cj] < 128) return;
