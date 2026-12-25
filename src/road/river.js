@@ -3,7 +3,7 @@ import * as THREE from 'three'; import { mergeGeometries } from 'three/addons/ut
 import { river } from './plan.js';
 export default {
   id: 'ford', name: 'The rising river', par: 60, star: 30, again: 288, legs: [['west', 300, 358]],
-  brief: 'The sticks mark the ford: between them it is knee deep, beside them deeper than she is tall. Low range, walking pace, and steer a little against the current. It pushes to the right.',
+  brief: 'The sticks mark the ford: between them it is knee deep, a few steps beside them up to your chest. Low range, walking pace, and steer a little against the current. It pushes to the right.',
   tank: 'The sticks mark the ford. Walking pace, and steer a little against the current: it pushes to the right.',
   hint: 'Low range: stop and press [L]. Then slowly on, between the sticks.',
   /** Sticks on both sides of the ford, and a post painted with half metres where she goes in. */

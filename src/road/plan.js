@@ -26,7 +26,7 @@ const rise = curve([[380, -0.4], [480, -0.6], [505, -0.9], [540, -1.6], [682, -1
 export function west(s, d) {
   const ad = Math.abs(d), hill = smooth(1094, 1116, s) * (1 - smooth(1414, 1446, s)); let y = rise(s) + (1.0 * noise(s / 80 + 3, d / 80) + 0.4 * noise(s / 27, d / 27 + 7) + 0.12 * noise(s / 9, d / 9)) * smooth(480, 540, s) * lerp(0.6, 1.3, hill) * (1 - 0.7 * smooth(1436, 1456, s));
   y += hill * (5 * smooth(52, 84, ad + 5 * noise(s / 37, Math.sign(d) * 5)) + 2.6 * smooth(67.5, 69, ad + 1.6 * noise(s / 14, Math.sign(d) * 9)));      // the valley is shut on both sides. The cut bank at its edge stands behind the hedge: alone it rolled the trucks over at 30 km/h
-  { const c = Math.abs(s - river(d)), h = 8.5 + 1.5 * noise(d / 19, 8), ford = 1 - smooth(2.6, 10, ad), bank = lerp(4, 19, 1 - smooth(6, 15, ad)); if (c < 60 && ad < 300) y = lerp(y, -2.75 - lerp(1.55, 0.55, ford) + 0.10 * noise(s / 1.3, d / 1.3), (1 - smooth(h - 2, h + bank, c)) * (1 - smooth(240, 300, ad))); }
+  if (s > 710 && s < 870) { const c = Math.abs(s - river(d)), h = 8.5 + 1.5 * noise(d / 19, 8), ford = 1 - smooth(2.6, 10, ad), bank = lerp(4, 19, 1 - smooth(6, 15, ad)); if (c < 60 && ad < 300) y = lerp(y, -2.75 - lerp(1.55, 0.55, ford) + 0.10 * noise(s / 1.3, d / 1.3), (1 - smooth(h - 2, h + bank, c)) * (1 - smooth(240, 300, ad))); }
   return y;
 }
 /** The land everywhere: that of the plain (land), into which the new one runs over its first forty metres. */
@@ -34,7 +34,7 @@ export const country = (s, d, land) => { const k = smooth(480, 522, s); return k
 /** The dry gully before the wall: a slope down on this side, a cut bank on the other. As long as there are no ramps to lay, a slope of earth leads up through the bank, as steep as the ramps will be. Fine, so it is worked out for every square of the grid. */
 export const cut = (s, d, y) => { const g = gully(d), x = s - g; if (x < -17 || x > 6) return y; const ad = Math.abs(d), low = y - lerp(3.0, 1.80, 1 - smooth(3, 8, ad)); return x < -7 ? lerp(y, low, smooth(-15.5, -7, x)) : lerp(low, y, Math.max(smooth(0, lerp(2.4, 0.5, 1 - smooth(4, 9, ad)), x), clamp((x + 4.6) / 4.9, 0, 1) * (1 - smooth(2.8, 4.4, ad)))); };
 /** How thick the grass stands, 0 to 1, where no wheels go: the same clumps as on the plain, closed where it is green, thin on black soil and red earth, hardly any on the palm flat, none in the river and on the beach. clump: 0 without the clumps, for squares too large to show them. */
-export const turf = (s, d, clump = 1) => { const z = zone(s); return clamp(0.62 + (clump && 0.55 * noise(s / 3.3, d / 3.3) + 0.35 * noise(s / 11, d / 11 + 40)) + 0.35 * z.green * (1 - z.red) + z.tall, 0, 1) * (1 - 0.72 * clay(s, d)) * (1 - 0.35 * z.red) * smooth(9, 14, Math.abs(s - river(d))) * (1 - 0.78 * smooth(1446, 1470, s)) * (1 - smooth(1564, 1580, s)); };
+export const turf = (s, d, clump = 1) => { const z = zone(s); return clamp(0.62 + (clump && 0.55 * noise(s / 3.3, d / 3.3) + 0.35 * noise(s / 11, d / 11 + 40)) + 0.35 * z.green * (1 - z.red) + z.tall, 0, 1) * (1 - 0.72 * clay(s, d)) * (1 - 0.35 * z.red) * (s > 760 && s < 820 ? smooth(9, 14, Math.abs(s - river(d))) : 1) * (1 - 0.78 * smooth(1446, 1470, s)) * (1 - smooth(1564, 1580, s)); };
 
 /** How deep a place lies in the thicket that closes the land, m (nothing outside of it), and the way out of it: [deep, along s, along d]. The plain keeps its ways: beside the palm flat it stands further off. In the hills cut banks stand behind it, and at the far end is the lake. */
 export function thicket(s, d) {
@@ -81,10 +81,10 @@ export function raise(W, land) {
 }
 
 // ---------- what grows along the road ----------
-/** Trees that the cable goes to, beside the black plain, the ford and the wall: [metre of the way, m to its left, kind, height]. They may be dressed otherwise, but not moved. */
+/** Trees that the cable goes to, beside the black plain, the ford and the wall: [metre of the way, m to its left, kind, height]. They may be dressed otherwise, but not moved. On the wall they are candelabra trees: under an umbrella the camera behind her would hang in the leaves, because she climbs and the tree behind her does not. */
 const TREES = [[62, 7.5, 'umbrella', 6.4], [89, -7.5, 'umbrella', 5.4], [103, 8, 'umbrella', 5.0], [117, -8, 'umbrella', 5.7], [131, 7.5, 'umbrella', 5.2], [145, -7.5, 'umbrella', 5.5], [159, 8, 'umbrella', 5.1], [173, -8, 'umbrella', 5.8], [187, 7.5, 'umbrella', 5.2], [201, -7.5, 'umbrella', 5.5], [215, 8, 'umbrella', 6.2], [229, -8, 'umbrella', 7.4],
   [279, 8.5, 'umbrella', 9.6], [293, -8.5, 'palm', 13], [301, 9.5, 'umbrella', 8.8], [356, -9, 'umbrella', 9.2], [363, 9, 'palm', 12], [374, -7.5, 'umbrella', 9.8], [386, 8, 'umbrella', 8.4],
-  [685, 6.8, 'candle', 5.6], [696, -6.6, 'umbrella', 5.6], [710, 6.8, 'umbrella', 6.0], [722, -7, 'umbrella', 6.6], [735, 7, 'umbrella', 5.8], [748, -6.8, 'candle', 5.8], [760, 6.8, 'umbrella', 5.7], [772, -7, 'umbrella', 6.2], [786, 7.2, 'umbrella', 6.4], [799, -6.8, 'umbrella', 5.6], [811, 6.8, 'umbrella', 5.8], [824, -6.8, 'candle', 5.6], [837, 7, 'umbrella', 6.4], [850, -7.4, 'umbrella', 6.8]];
+[685, 6.8, 'candle', 5.6], [696, -6.6, 'candle', 5.2], [710, 6.8, 'candle', 5.8], [722, -7, 'candle', 5.4], [735, 7, 'candle', 5.0], [748, -6.8, 'candle', 5.8], [760, 6.8, 'candle', 5.3], [772, -7, 'candle', 5.7], [786, 7.2, 'candle', 5.5], [799, -6.8, 'candle', 5.1], [811, 6.8, 'candle', 5.8], [824, -6.8, 'candle', 5.4], [837, 7, 'candle', 5.2], [850, -7.4, 'umbrella', 6.8]];
 /** All trees and shrubs of the road, as plants() in savannah.js has them for the plain: { kind, s, d, h, r, room, yaw, lean }. The same every time. */
 export function grown(W) {
   const R = rng(9112), out = [], L = W.lines.west, Q = W.lines.lap, put = (kind, s, d, h, r, room) => out.push({ kind, s, d, h, r, room, yaw: R() * 6.2832, lean: (R() - 0.5) * 0.16 }), thick = { umbrella: (h) => 0.10 + 0.014 * h, palm: (h) => 0.02 * h, candle: () => 0.27, bush: () => 0.03, thorn: () => 0.035 };
@@ -95,7 +95,7 @@ export function grown(W) {
   sow(7, 'umbrella', 486, 546, 14, 5, [5, 8.4]); sow(24, 'bush', 484, 548, 4, 2, [0.9, 2.2]); sow(46, 'thorn', 552, 674, 5, 5.5, [1.2, 2.6]);
   sow(34, 'umbrella', 690, 772, 7.5, 5, [7, 11]); sow(16, 'palm', 740, 846, 7, 5, [10, 15], (s, d) => Math.abs(s - river(d)) < 34); sow(34, 'umbrella', 806, 884, 7.5, 5, [7, 11]); sow(70, 'bush', 690, 884, 3.4, 2.6, [1.1, 2.6]);
   sow(11, 'umbrella', 890, 1062, 16, 6, [6, 9.5]); sow(8, 'bush', 1046, 1066, 4, 2, [1, 2]);
-  sow(26, 'umbrella', 1100, 1440, 12, 5, [4.8, 7.6]); sow(9, 'candle', 1100, 1440, 14, 4.5, [4.8, 6.6]); sow(150, 'bush', 1100, 1444, 3.6, 1.6, [0.9, 2.3]);
+  sow(9, 'umbrella', 1100, 1256, 12, 11, [4.8, 7.6]); sow(19, 'umbrella', 1256, 1440, 12, 5, [4.8, 7.6]); sow(9, 'candle', 1100, 1440, 14, 4.5, [4.8, 6.6]); sow(150, 'bush', 1100, 1444, 3.6, 1.6, [0.9, 2.3]);
   sow(26, 'palm', 1452, 1572, 9, 5.5, [9, 15], (s, d) => { const x = s - 1460, y = d + 3, u = clamp((x * 23 - y * 38) / 1973, 0, 1); return Math.hypot(x - 23 * u, y + 38 * u) > 8; });      // none where one turns off to the last lap
   sow(22, 'bush', 1450, 1566, 5, 4, [0.8, 1.7]); return out;
 }
