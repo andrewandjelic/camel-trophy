@@ -160,7 +160,7 @@ const SHADE = [`
 
 export class Litter {
   constructor({ world, jungle, ground, noise = () => {}, much = 1 }) {
-    this.w = world; this.group = new THREE.Group(); this.noise = noise; this.strew = strewn(world, jungle); this.cells = new Map(); this.look = new Look(); this.moved = new Map(); this.fly = []; this.wait = []; this.news = true; this.at = null; this.rest = {}; this.time = 0; this.E = new THREE.Vector3(1e9, 0, 0); this.ball = new THREE.Sphere(); this.n = {}; this.made = 0;
+    this.w = world; this.group = new THREE.Group(); this.noise = noise; this.strew = strewn(world, jungle); this.cells = new Map(); this.look = new Look(); this.moved = new Map(); this.fly = []; this.wait = []; this.news = true; this.at = null; this.time = 0; this.E = new THREE.Vector3(1e9, 0, 0); this.ball = new THREE.Sphere(); this.made = 0;
     const T = (D, w, h) => { const t = new THREE.DataTexture(D, w, h, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t; }, h = hardTable(), l = leafyTable(), skin = this.skin = new THREE.DataArrayTexture(paint(), PIC, PIC, SKINS.length), none = new THREE.DataTexture(new Uint8Array(4), 1, 1), full = new THREE.DataTexture(new Uint8Array(4).fill(255), 1, 1); Object.assign(skin, { format: THREE.RGBAFormat, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, anisotropy: 4, needsUpdate: true }); none.needsUpdate = full.needsUpdate = true;
     const G = jungle.sward?.U || {}, g = ground.U; this.U = { uSkin: { value: skin }, uSuns: { value: SUNS }, uOpen: { value: OPEN }, uBox: { value: BOX }, uDrift: { value: DRIFT }, uShade: G.uShade || { value: none }, uShadeBox: G.uShadeBox || V4(0, 0, 1e-6, 0), uSunW: { value: new THREE.Vector3(0, 1, 0) }, uAir: G.uAir || V4(0, 0, 0.3, 0), uLand: { value: PLAIN ? land() : full }, uPress: G.uPress || { value: none }, uPressBox: G.uPressBox || V4(1e6, 1e6, 1, 1), uTruck: { value: [new THREE.Vector4(1e6, 0, 0, 1), new THREE.Vector4(1e6, 0, 0, 1)] }, uLush: G.uLush || { value: 0 }, uGo: G.uGo || { value: new THREE.Vector3() }, uWet: { value: 0 }, uSoak: g.uSoak || { value: 0 }, uPx: { value: 0.001 }, uMuch: { value: much }, uNear: { value: 26 }, tH: g.tH || { value: none }, uGrid: V4(PLAIN ? 0 : world.px[0], PLAIN ? 0 : world.pz[0], 0, ROAM && g.tH ? 1 : 0) };
     const forms = { hard: { value: T(h.data, h.width, h.height) }, leafy: { value: T(l.data, l.width, l.height) } }, ids = (from, n) => Float32Array.from({ length: n }, (_, i) => from + i), id = (from, n) => new THREE.BufferAttribute(ids(from, n), 1), plate = (n) => { const P = [], I = []; for (let a = 0; a <= n; a++) for (let b = 0; b <= n; b++) { P.push(a / n * 2 - 1, b / n * 2 - 1); if (a < n && b < n) { const k = a * (n + 1) + b; I.push(k, k + 1, k + n + 2, k, k + n + 2, k + n + 1); } } return [new THREE.BufferAttribute(new Float32Array(P), 2), I]; };
@@ -176,7 +176,7 @@ export class Litter {
   get much() { return this.U.uMuch.value; }
   set much(v) { this.U.uMuch.value = clamp(v, 0.25, 1); this.news = true; }
   /** Nothing lies or grows within r of that place any more, large things included. */
-  sweep(s, d, r) { this.strew.bare.push([s, d, r]); this.w.trunks = this.w.trunks.filter((t) => !t.litter || !this.strew.swept(...t.site)); this.cells.clear(); this.ci = null; this.news = true; this.at = null; }
+  sweep(s, d, r) { this.strew.bare.push([s, d, r]); const L = this.w.trunks; for (let i = L.length - 1; i >= 0; i--) if (L[i].litter && this.strew.swept(...L[i].site)) L.splice(i, 1); this.cells.clear(); this.ci = null; this.news = true; this.at = null; }
 
   // ---------- squares ----------
   /** The square i, j; made if nobody has been near it yet. What wheels have moved in it stays where it went. */
@@ -219,19 +219,20 @@ export class Litter {
   }
 
   // ---------- what the wheels do ----------
-  step(dt, T, foot = null) {
-    const x = T.p[0], z = T.p[2]; if (!this.at || hypot(x - this.at[0], z - this.at[1]) > 1.2) { this.at = [x, z]; if (PLAIN) this.strew.feel(x, z, (i, j) => this.cell(i, j)); this.gather(x, z); } void foot;
-    const v = hypot(T.v[0], T.v[2]); this.quiet = (this.quiet || 0) - dt; if (v > 0.25 && !T.track) this.tread(dt, T, v); this.flight(dt);
+  step(dt, T) {
+    const x = T.p[0], z = T.p[2]; if (!this.at || hypot(x - this.at[0], z - this.at[1]) > 1.2) { this.at = [x, z]; if (PLAIN) this.strew.feel(x, z, (i, j) => this.cell(i, j)); this.gather(x, z); }
+    const v = hypot(T.v[0], T.v[2]); this.quiet = (this.quiet || 0) - dt; if (v > 0.25) this.tread(T, T.track ? T.track.side.flatMap((q) => q.wheels) : T.wheel, T.track ? 0.20 : 0.10, v); this.flight(dt);
   }
   /** Small things close to her: those that can jump, break or rustle. */
   gather(x, z) { const L = this.close = { loose: [], brittle: [], grit: [], loud: [] }, [ci, cj] = this.of(x, z), by = (F, o, r) => abs(F[o] - x) < r && abs(F[o + 2] - z) < r; for (let i = ci - 1; i <= ci + 1; i++) for (let j = cj - 1; j <= cj + 1; j++) { const c = this.cell(i, j); if (abs(c.x - x) > CELL / 2 + 6 || abs(c.z - z) > CELL / 2 + 6) continue; for (const n of c.loose) if (by(c.hard, n * NUM, 4.2)) L.loose.push([c, n]); for (const n of c.brittle) if (by(c.hard, n * NUM, 6)) L.brittle.push([c, n]); for (let o = 0; o < c.layers.length; o += NUM) if ((c.layers[o + 6] === 0 || c.layers[o + 6] === 6) && by(c.layers, o, 6)) L.grit.push([c.layers[o], c.layers[o + 2], c.layers[o + 3]]); for (let o = 0; o < c.leafy.length; o += NUM) if (LOUD.has(c.leafy[o + 7]) && by(c.leafy, o, 4)) L.loud.push([c.leafy[o], c.leafy[o + 2], c.leafy[o + 3], c.leafy[o + 7]]); } }
-  tread(dt, T, v) {
-    const L = this.close, R = T.R, left = [R[0], R[6]], fwd = [R[2], R[8]]; for (const W of T.wheel) {
+  /** on: the wheels, or the road wheels inside the belts of a tank. wide: half as wide as what they stand on, m. */
+  tread(T, on, wide, v) {
+    const L = this.close, R = T.R, left = [R[0], R[6]], fwd = [R[2], R[8]]; for (const W of on) {
       W.grit = 0; if (!W.contact) continue; const c = W.c; for (const [x, z, r] of L.grit) if (hypot(x - c[0], z - c[2]) < r) W.grit = 0.45;
-      for (let i = L.loose.length - 1; i >= 0; i--) { const [q, n] = L.loose[i], F = q.hard, o = n * NUM, x = F[o] - c[0], z = F[o + 2] - c[2], a = x * left[0] + z * left[1], b = x * fwd[0] + z * fwd[1], s = F[o + 3]; if (abs(a) > 0.10 + 0.4 * s || abs(b) > 0.16 + 0.3 * s || abs(F[o + 1] - c[1] + T.S.R) > 0.3) continue; L.loose.splice(i, 1); W.grit = 0.8; this.kick(q, n, W, T, v, a, left, fwd); }
-      for (let i = L.brittle.length - 1; i >= 0; i--) { const [q, n] = L.brittle[i], F = q.hard, o = n * NUM, qx = F[o + 4], qy = F[o + 5], qz = F[o + 6], qw = F[o + 7], ux = 1 - 2 * (qy * qy + qz * qz), uz = 2 * (qx * qz - qy * qw), l = F[o + 9], t = clamp(((c[0] - F[o]) * ux + (c[2] - F[o + 2]) * uz) / (ux * ux + uz * uz || 1), 0, l), e = hypot(c[0] - F[o] - ux * t, c[2] - F[o + 2] - uz * t); if (e > 0.17 || t < 0.04 * l) continue; L.brittle.splice(i, 1); this.snap(q, n, v); }
+      for (let i = L.loose.length - 1; i >= 0; i--) { const [q, n] = L.loose[i], F = q.hard, o = n * NUM, x = F[o] - c[0], z = F[o + 2] - c[2], a = x * left[0] + z * left[1], b = x * fwd[0] + z * fwd[1], s = F[o + 3]; if (abs(a) > wide + 0.4 * s || abs(b) > 0.16 + 0.3 * s || abs(F[o + 1] - c[1] + T.S.R) > 0.3) continue; L.loose.splice(i, 1); W.grit = 0.8; this.kick(q, n, W, T, v, a, left, fwd); }
+      for (let i = L.brittle.length - 1; i >= 0; i--) { const [q, n] = L.brittle[i], F = q.hard, o = n * NUM, qx = F[o + 4], qy = F[o + 5], qz = F[o + 6], qw = F[o + 7], ux = 1 - 2 * (qy * qy + qz * qz), uz = 2 * (qx * qz - qy * qw), l = F[o + 9], t = clamp(((c[0] - F[o]) * ux + (c[2] - F[o + 2]) * uz) / (ux * ux + uz * uz || 1), 0, l), e = hypot(c[0] - F[o] - ux * t, c[2] - F[o + 2] - uz * t); if (e > wide + 0.07 || t < 0.04 * l) continue; L.brittle.splice(i, 1); this.snap(q, n, v); }
     }
-    if (this.quiet <= 0) for (const [x, z, s, k] of L.loud) { if (!T.wheel.some((W) => W.contact && hypot(W.c[0] - x, W.c[2] - z) < 0.16 + 0.35 * s)) continue; const a = clamp(v / 9, 0.1, 1); if (SNAPS.has(k)) this.noise('crack', 0.05 + 0.10 * a, [x, this.w.height(x, z), z]); else this.noise('fern', 0.10 + 0.22 * a, [x, this.w.height(x, z), z]); this.quiet = 0.16 + 0.3 * Math.random(); break; }
+    if (this.quiet <= 0) for (const [x, z, s, k] of L.loud) { if (!on.some((W) => W.contact && hypot(W.c[0] - x, W.c[2] - z) < wide + 0.06 + 0.35 * s)) continue; const a = clamp(v / 9, 0.1, 1); if (SNAPS.has(k)) this.noise('crack', 0.05 + 0.10 * a, [x, this.w.height(x, z), z]); else this.noise('fern', 0.10 + 0.22 * a, [x, this.w.height(x, z), z]); this.quiet = 0.16 + 0.3 * Math.random(); break; }
   }
   /** A stone shoots out from under a tyre. */
   kick(c, n, W, T, v, a, left, fwd) { const F = c.hard, o = n * NUM, r = Math.random, go = min(1, v / 5), out = (a < 0 ? -1 : 1) * (0.5 + 2.4 * r()) * go, on = (0.35 * v * (0.3 + 0.7 * r()) - 0.12 * abs(W.spin || 0)) * Math.sign(T.speed || 1); this.fly.push({ c, n, v: [left[0] * out + fwd[0] * on, 0.4 + 1.9 * r() * go, left[1] * out + fwd[1] * on], w: 9 * (r() - 0.5) }); if (this.quiet <= 0) { this.quiet = 0.05 + 0.08 * r(); this.noise('crack', 0.02 + 0.03 * go * F[o + 3] / 0.1, [F[o], F[o + 1], F[o + 2]]); } }
