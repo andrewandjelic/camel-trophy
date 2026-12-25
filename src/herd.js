@@ -342,6 +342,16 @@ Object.assign(Herds.prototype, {
     // far away and at peace: every eighth picture is enough
     const lazy = h.state === EASE && eye > 110 && near > 90 ? 8 : 1; if ((this.tick + i) % lazy) return; const step = Math.min(dt * lazy, 0.2); for (const a of h.list) this.live(a, h, step, trucks, eye);
   },
+  /** Somebody is about to shoot from p in the direction d, far metres. Whoever stands near that line leaps aside, and its herd runs. Returns for how long the line is not clear yet, s. No round ever touches an animal. */
+  leap([px, , pz], [dx, , dz], far) {
+    const R = this.R, l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l, from = { x: px, z: pz, vx: 0, vz: 0 }; let most = 0;
+    for (const h of this.herds) { let hit = false; for (const a of h.list) { const K = KINDS[a.kind], x = a.x - px, z = a.z - pz, u = x * ux + z * uz, c = z * ux - x * uz, need = 2.6 + 0.45 * K.long * a.size; if (u < 1 || u > far + 8 || Math.abs(c) > need) continue; hit = true; if (a.j > 0) { if (Math.abs(c) < 0.5 * need) most = Math.max(most, 0.42 * a.j); continue; }
+      const s = c ? Math.sign(c) : a.side, way = [s, -s].find((q) => this.free(a.x - uz * q * need, a.z + ux * q * need)) ?? s; a.j = 1; a.jl = need - c * way + 0.8 * R(); a.jx = -uz * way; a.jz = ux * way; a.wait = 0; a.hop = 0; if (Math.abs(c) < 0.5 * need) most = 0.3; }
+      if (hit || Math.hypot(h.x - px, h.z - pz) < 105) { if (h.state !== RUN) this.flee(h, from); else h.gone = Math.min(h.gone, 20); } }
+    return most;
+  },
+  /** A round has gone off at x, z: whoever is close leaps away from it, and every herd within sixty metres runs. */
+  burst(x, z) { const from = { x, z, vx: 0, vz: 0 }; for (const h of this.herds) { if (Math.hypot(h.x - x, h.z - z) > 60) continue; for (const a of h.list) { const u = a.x - x, w = a.z - z, d = Math.hypot(u, w) || 1; if (d < 13 && !(a.j > 0)) { a.j = 1; a.jl = 3 + 2 * this.R(); a.jx = u / d; a.jz = w / d; a.hop = 0; } } this.flee(h, from); } },
   /** Nobody is afraid any more: everyone has a place again where the herd now stands. */
   settle(h) { const R = this.R; h.state = EASE; h.t = 8 + 10 * R(); h.gx = h.x; h.gz = h.z; h.line = null; for (const a of h.list) { a.t = 0.5 + 4 * R(); a.act = 1; a.want = 0; a.ax = a.x; a.az = a.z; } },
   /** The herd wanders a few metres on, back towards the part of the land it belongs to. */
@@ -395,8 +405,9 @@ Object.assign(Herds.prototype, {
     for (const t of trucks) { const x = a.x - t.x, z = a.z - t.z, d = Math.hypot(x, z) || 0.01, v = Math.hypot(t.vx, t.vz), c = v > 0.5 ? (x * t.vx + z * t.vz) / (d * v) : 0, least = 6.6 + K.long * 0.2 + 1.8 * c * c; if (d < least) { const s = v > 0.5 ? Math.sign(x * t.vz - z * t.vx) || a.side : 0, w = c > 0 ? 7 * dt * s : 0, nx = x / d + z / d * w, nz = z / d - x / d * w, l = Math.hypot(nx, nz), r = Math.max(least - 0.9, Math.min(least, d + 13 * dt)); a.x = t.x + nx / l * r; a.z = t.z + nz / l * r; a.v = Math.max(a.v, Math.min(race, v)); } }
     // how it goes: length and place of the stride. Who turns on the spot steps as well
     const v = Math.max(a.v, Math.min(0.8, Math.abs(y) / dt * 0.42 * K.high)), on = v > 0.06, S = K.step, long = (a.run > 0.5 ? S[2] + S[3] * v : S[0] + S[1] * v) * a.size; a.run += clamp((a.v > walk * 2.1 ? 1 : 0) - a.run, -3.2 * dt, 3.6 * dt); a.lift += clamp((on ? 1 : 0) - a.lift, -3 * dt, 5 * dt); if (on) { a.L += (long - a.L) * Math.min(1, 6 * dt); if (!(a.hop > 0 && a.kind === IMPALA)) a.ph = (a.ph + v * dt / Math.max(0.12, a.L)) % 1; }
-    // impala leap, wildebeest buck
-    if (a.hop > 0) { const w = 1 - a.hop, up = 4 * w * (1 - w); if (a.kind === IMPALA) { a.up = 0.75 * a.tall * up; a.ph = (0.72 + 0.27 * w) % 1; a.hop -= dt / Math.sqrt(8 * 0.75 * a.tall / G); } else { a.lie = -up; a.hop -= dt / 0.55; } if (a.hop <= 0) { a.hop = 0; a.up = 0; a.lie = Math.max(0, a.lie); if (a.kind === IMPALA) a.ph = 0; } } else if (a.run > 0.9 && a.v > 6 && (a.kind === IMPALA || a.kind === GNU)) { const often = a.kind === IMPALA ? 0.55 : 0.10; if (R() < dt * often) { a.hop = 1; a.tall = 0.6 + 0.7 * R(); } }
+    // out of the line of fire, in one leap to the side; impala leap, wildebeest buck
+    if (a.j > 0) { const w = 1 - a.j, q = Math.min(a.j, dt / 0.42); a.j -= dt / 0.42; const x = a.x + a.jx * a.jl * q, z = a.z + a.jz * a.jl * q; if (this.free(x, z) || !this.free(a.x, a.z)) { a.x = x; a.z = z; } a.up = a.kind > 3 ? 0 : (a.kind === IMPALA ? 1.5 : a.kind === GIRAFFE ? 0.35 : 0.75) * 4 * w * (1 - w); a.lie = 0; a.run = 1; a.lift = 1; a.ph = (0.72 + 0.27 * w) % 1; if (a.j <= 0) { a.j = 0; a.up = 0; a.v = Math.max(a.v, race * 0.6); } }
+    else if (a.hop > 0) { const w = 1 - a.hop, up = 4 * w * (1 - w); if (a.kind === IMPALA) { a.up = 0.75 * a.tall * up; a.ph = (0.72 + 0.27 * w) % 1; a.hop -= dt / Math.sqrt(8 * 0.75 * a.tall / G); } else { a.lie = -up; a.hop -= dt / 0.55; } if (a.hop <= 0) { a.hop = 0; a.up = 0; a.lie = Math.max(0, a.lie); if (a.kind === IMPALA) a.ph = 0; } } else if (a.run > 0.9 && a.v > 6 && (a.kind === IMPALA || a.kind === GNU)) { const often = a.kind === IMPALA ? 0.55 : 0.10; if (R() < dt * often) { a.hop = 1; a.tall = 0.6 + 0.7 * R(); } }
     a.head += clamp(head - a.head, -2.2 * dt, 2.6 * dt); a.look += clamp((a.run > 0.5 ? 0 : look) - a.look, -2.4 * dt, 2.4 * dt); if (go || a.hx > 1e8) this.foot(a);
     if (a.run > 0.5 && a.v > 3.5 && eye < 170 && this.wet < 0.3 && !a.up) { a.puff -= dt * a.v * 0.34; if (a.puff < 0) { a.puff = 0.7 + 0.6 * R(); const L = this.puffs[0]; if (L.length < 60) L.push({ x: a.x - Math.cos(a.yaw) * 0.3, y: a.y, z: a.z + Math.sin(a.yaw) * 0.3, a: clamp(0.03 * a.v * K.girth / 0.6, 0.05, 0.6) }); } }
   },

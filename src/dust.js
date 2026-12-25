@@ -1,10 +1,10 @@
 /* Dust. On dry ground every wheel raises it: low and thick right behind the tyre, then wider and thinner while the wind carries it off, and golden when the sun stands behind it.
  * Each puff is written down once. From then on the graphics card works out where it is, how large it has grown and how much of it is left. */
 import * as THREE from 'three';
-import { clamp, lerp, smooth, noise } from './world.js'; import { canvas, SOIL } from './defender.js';
+import { clamp, lerp, smooth, noise } from './world.js'; import { canvas, SOIL } from './defender.js'; import { Sand } from './sand.js';
 const MOST = 2048;      // in the air at once: hers, two more trucks' and what the herds raise
 /** What the dust of each kind of ground looks like (linear), how much of it a wheel raises, and how long it hangs: the powder of the road, baked earth, dry black clay, river sand, rock. ASSUMED, by eye from films of rallies there. */
-export const KINDS = { road: [[0.62, 0.38, 0.235], 1, 1], earth: [[0.58, 0.39, 0.255], 0.42, 0.9], black: [[0.36, 0.315, 0.27], 0.62, 1], sand: [[0.70, 0.57, 0.40], 0.45, 0.42], rock: [[0.50, 0.43, 0.36], 0.05, 0.5] };
+export const KINDS = { road: [[0.62, 0.38, 0.235], 1, 1], earth: [[0.58, 0.39, 0.255], 0.42, 0.9], black: [[0.36, 0.315, 0.27], 0.62, 1], sand: [[0.50, 0.375, 0.245], 0.90, 0.80], rock: [[0.50, 0.43, 0.36], 0.05, 0.5] };
 /** What flies in lumps off the tyres: dry, and soaked (linear). */
 const LUMPS = { road: [[0.26, 0.125, 0.070], [0.075, 0.034, 0.018]], earth: [[0.21, 0.11, 0.062], [0.066, 0.034, 0.020]], black: [[0.085, 0.072, 0.063], [0.030, 0.0265, 0.0225]], sand: [[0.46, 0.33, 0.215], [0.17, 0.125, 0.085]], rock: [[0.2, 0.15, 0.11], [0.08, 0.06, 0.05]] };
 export const lump = (g, wet) => { const [a, b] = LUMPS[kindOf(g)]; return a.map((v, i) => lerp(v, b[i], wet)); };
@@ -29,13 +29,13 @@ export class Dust {
       fragmentShader: `uniform sampler2D t; uniform vec3 fogC; uniform float fogD; varying vec2 vQ; varying vec3 vC, vS; varying vec4 vI; varying float vF;
         void main(){ float r = dot(vQ,vQ); if (r > 1.) discard; float n = texture2D(t, vI.zw).r*.62 + texture2D(t, vI.zw*2.7+.3).r*.38, h = sqrt(1.-r), al = vI.y*clamp(pow(1.-r,1.35)*(.42+2.6*(n-.36)), 0., 1.)*smoothstep(0.,.55,vI.x+.03); if (al < .004) discard;      // where it meets the ground it thins out: no edge
           vec3 q = vC*(.80+.34*dot(normalize(vec3(vQ,h+.35)), vS)+.45*(n-.5)); gl_FragColor = vec4(mix(fogC, q, exp(-fogD*fogD*vF*vF)), al); }` });
-    this.m = m; this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 5; this.mesh.visible = false; scene.add(this.mesh);
+    this.m = m; this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 5; this.mesh.visible = false; scene.add(this.mesh); this.sand = new Sand(scene, air, sun);
   }
   add(x, y, z, vx, vy, vz, size, col, thick, ground, life, grow) { this.A.set([x, y, z, this.T, vx, vy, vz, size, col[0], col[1], col[2], thick, ground, Math.random(), life, grow], this.i * 16); this.i = (this.i + 1) % MOST; this.end = Math.max(this.end, this.T + life); }
   /** What the wheels of a truck raise in dt seconds. dry: 1 after weeks without rain, 0 when all is wet. */
   truck(t, dt, dry, rain = 0) {
     if (t.dust > 0) t.dust = Math.max(0, t.dust - dt * (0.02 * rain + 0.25 * Math.min(1, t.depth || 0)));      // rain washes it off, and a ford
-    if (dry < 0.05) return; const v = Math.hypot(t.v[0], t.v[2]), R = () => Math.random() - 0.5, back = [t.R[2], t.R[5], t.R[8]];
+    this.sand.truck(t, dt, this.T, 1 - dry); if (dry < 0.05) return; const v = Math.hypot(t.v[0], t.v[2]), R = () => Math.random() - 0.5, back = [t.R[2], t.R[5], t.R[8]];
     t.dust = clamp((t.dust || 0) + dt * dry * smooth(2, 14, v) * 0.010 * KINDS[kindOf(t.wheel[2].g)][1], 0, 0.95);      // it settles on her as well: after a mile one no longer sees what colour she is
     t.wheel.forEach((W, i) => {
       if (!W.contact || W.wade > 0.02) return; const g = W.g, spin = Math.abs(W.spin || 0), [col, much, hang] = KINDS[kindOf(g)], rear = i > 1, go = v + 0.55 * spin, k = dry * (kindOf(g) === 'black' ? 1 - smooth(0.02, 0.25, this.w.soaked || 0) : 1) * much * smooth(1.6, 11, go) * (rear ? 1 : 0.55); if (k < 0.02) return;
@@ -46,8 +46,8 @@ export class Dust {
   /** near: 1 while the camera follows her from behind. gust: how hard the wind blows. */
   update(dt, sun, near, gust) {
     this.T += dt; const u = this.m.uniforms, { i, sent: j, b } = this; u.T.value = this.T; u.wind.value.set(this.wind[0] * (0.5 + 1.4 * gust), this.wind[1] * (0.5 + 1.4 * gust)); u.beam.value.copy(sun.color).multiplyScalar(sun.intensity * this.cloud()); u.near.value += (near - u.near.value) * Math.min(1, dt * 3);
-    if (i !== j) { if (i > j) b.addUpdateRange(j * 16, (i - j) * 16); else { b.addUpdateRange(j * 16, (MOST - j) * 16); b.addUpdateRange(0, i * 16); } b.needsUpdate = true; this.sent = i; } this.mesh.visible = this.T < this.end;
+    if (i !== j) { if (i > j) b.addUpdateRange(j * 16, (i - j) * 16); else { b.addUpdateRange(j * 16, (MOST - j) * 16); b.addUpdateRange(0, i * 16); } b.needsUpdate = true; this.sent = i; } this.mesh.visible = this.T < this.end; this.sand.update(this.T, sun, 1 - (this.dry ?? 1));
   }
   cloud() { return 1; }
-  clear() { this.A.fill(-99); this.end = -1; this.b.clearUpdateRanges(); this.b.addUpdateRange(0, MOST * 16); this.b.needsUpdate = true; this.sent = this.i; }      // all of it by name: single puffs that are added before the next picture would otherwise go alone
+  clear() { this.sand.clear(); this.A.fill(-99); this.end = -1; this.b.clearUpdateRanges(); this.b.addUpdateRange(0, MOST * 16); this.b.needsUpdate = true; this.sent = this.i; }      // all of it by name: single puffs that are added before the next picture would otherwise go alone
 }

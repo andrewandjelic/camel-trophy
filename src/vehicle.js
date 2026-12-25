@@ -336,7 +336,7 @@ export class Truck {
       if (g.deck === 0 && !g.fixed) {
         const roll = Math.abs(vf) * dt / 0.3, press = inMud * 0.30 * Math.min(1, roll), dig = Math.min(0.004, Math.min(W.slip, 6) * dt * 0.0028 * smooth(0, 0.12, soft + 0.03 * wet) * clamp(Nn / 6000, 0.2, 1.4) * (E ? E.dig : 1));
         W.acP = (W.acP || 0) + press; W.acD = (W.acD || 0) + dig;
-        if (W.acP + W.acD > 0.0025) { w.deform(g.s, g.d, W.acP, W.acD, 0.19); W.acP = W.acD = 0; }
+        if (W.acP + W.acD > 0.0025) { w.deform(g.s, g.d, W.acP, W.acD, 0.19); if (E && E.id === 'sand' && W.acD > 0.0008) { const q = Math.sign(W.om) * (0.62 + 0.45 * ((this.p[0] * 7.3 + W.om) % 1 + 1) % 1); w.heap(g.s - fwd[0] * q, g.d + fwd[2] * q, 0.75 * W.acD); } W.acP = W.acD = 0; }
       }
       crawl = Math.max(crawl, W.slip);
     }

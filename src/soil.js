@@ -1,6 +1,6 @@
 /* How the ground of 1991 drives: black cotton soil, river sand, granite, dust road, plain. Pure arithmetic, so tools/ can drive on it in Node.
  * Savannah.ground() says with `earth` what a tyre stands on, and vehicle.js then takes its numbers from here instead of those of the red clay. The trail and the yard have no earth and drive as before, to the last bit. */
-import { clamp, lerp, smooth, DS, DD, ND } from './world.js';
+import { clamp, lerp, smooth, DS, DD, ND, CHUNK } from './world.js';
 const MID = (ND - 1) / 2;
 /** What a wheel finds. bear: how much the soft layer carries, N/m² (the clay of the trail: 40000 dry, 25000 wet). plane: how much more at speed. spread: how much more with the tyres let down, their print is so much longer. mud, firm: grip in the soft layer and on what lies under it. bald: how much of it a full tread loses.
  * roll: how hard the soft layer is to push through, against that clay. give: how stiffly the ground holds the tread, 1 = only the tyre gives; sand gives way first, so it takes a fifth of slip before she pulls. side: how much of the grip is left sideways. plough: how much the soft layer beside the tyre holds against sliding, and brakes a wheel that is turned. spun: how much grip goes when the wheels race.
@@ -51,6 +51,12 @@ export function slump(W, s, d) {
   for (let r = 0; r < 2; r++) for (let i = ci - 4; i <= ci + 4; i++) for (let j = cj - 7; j <= cj + 7; j++) {
     const k = i * ND + j, own = Math.abs(i - ci) < 2 && Math.abs(j - cj) < 2; if (W.sand[k] < 128) continue; for (const [n, m] of [[k + 1, t * DD], [k + ND, t * DS]]) { if (W.sand[n] < 128) continue; const e = h[k] - h[n], a = Math.abs(e) - m; if (a <= 0) continue; const f = Math.sign(e) * Math.min(a * 0.25, 0.02); if (own && f < 0) continue; h[k] -= f; h[n] += f; soft[k] = Math.max(0.02, soft[k] - f); soft[n] = Math.max(0.02, soft[n] + f); }
   }
+}
+/** What a spinning wheel throws out of its hole comes down behind it: a heap at s, d, so and so much higher in its middle. Never more than a third of a metre above the bed as it was. */
+export function heap(W, s, d, up) {
+  const ci = Math.round(s / DS), cj = Math.round(d / DD + MID), R = 0.52; if (ci < 9 || ci > W.ns - 10 || cj < 11 || cj > ND - 12 || W.sand[ci * ND + cj] < 128) return;
+  for (let i = ci - 3; i <= ci + 3; i++) for (let j = cj - 4; j <= cj + 4; j++) { const e = Math.hypot((i - ci) * DS, (j - cj) * DD) / R, k = i * ND + j; if (e >= 1 || W.sand[k] < 128) continue; const f = up * (1 - e * e) ** 2 * clamp(1 - (W.h[k] - W.h0[k]) / 0.33, 0, 1); W.h[k] += f; W.soft[k] += f; W.tread[k] *= 0.9; }
+  W.dirty.add(Math.floor((ci - 3) / CHUNK)); W.dirty.add(Math.floor((ci + 3) / CHUNK));
 }
 /** A boulder for the tyres: a thick bar with round ends, like a log (touch() in vehicle.js), so they climb it as round as it is. Bumpers, belly and boots feel the grid, which is heaped up to 2 cm below its skin. up: how far it stands out. r at most 0.59, logs are looked for within a metre. */
 export function stone(W, s, d, r, up, half = 0.2, turn = 0) {

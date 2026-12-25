@@ -56,6 +56,7 @@ export class Gun {
   }
   shoot({ p, d }, out) {
     if (out || this.friend) { if (this.told !== (out ? 1 : 2) || this.quiet > 5) this.say(out ? 'Not while your commander is outside.' : 'Not with friends in the way.', 3); this.told = out ? 1 : 2; this.quiet = 0; this.want = 0; this.wait = 0.4; return; }
+    if (this.scatter && (this.held || 0) < 0.45) { const t = this.scatter(p, d, this.hit.far); if (t > 0) { this.held = (this.held || 0) + 0.04; this.wait = 0.04; this.want = Math.max(this.want, 0.1); return; } } this.held = 0;      // scatter: the animals of the savannah leap out of the line of fire. That takes them a blink, and so long it waits
     const { T, fx } = this, S = T.S; this.told = 0; this.wait = PACE; this.quiet = 0; this.ran = 0; if (!--this.left) this.load = LOAD; this.lit = 0.05; this.noise('gun', 1, p); this.shots.push({ p, d, t: 0, hit: this.hit });
     // she rocks on her springs: 0.4 kg at 1,070 m/s and the gases behind it, twice over because it looks right
     const J = 1500, f = T.toBody(d), a = T.gun.yaw, r = [Math.sin(a) * AHEAD, HIGH - S.cg, RING + Math.cos(a) * AHEAD]; for (let i = 0; i < 3; i++) T.v[i] -= d[i] * J / S.mass; T.om[0] -= (r[1] * f[2] - r[2] * f[1]) * J / S.I[1]; T.om[1] -= (r[2] * f[0] - r[0] * f[2]) * J / S.I[2]; T.om[2] -= (r[0] * f[1] - r[1] * f[0]) * J / S.Iroll; T.still = false;
@@ -64,7 +65,7 @@ export class Gun {
   }
   /** What a round does where it lands: earth, water or splinters. */
   burst({ d, hit: { at: [x, y, z], what, tree, far } }) {
-    if (what === 'air') return; const { fx, w } = this, T = fx.T, wet = what === 'water', wood = what === 'tree'; this.burn = 0.05; this.spot = [x, y + (wood ? 0 : 0.15), z];
+    if (what === 'air') return; this.landed?.(x, z); const { fx, w } = this, T = fx.T, wet = what === 'water', wood = what === 'tree'; this.burn = 0.05; this.spot = [x, y + (wood ? 0 : 0.15), z];
     if (!wood && !wet) w.crater(x, z, 0.55, 0.20); const y0 = wood ? y : Math.max(y, wet ? y : w.height(x, z));
     let n = [0, 1, 0]; if (wood) { const a = x - tree.x, b = z - tree.z, l = Math.hypot(a, b) || 1; n = [a / l, 0.25, b / l]; }
     for (let i = 0; i < (wet ? 150 : wood ? 60 : 110); i++) { const b = Math.random() * 6.283, c = (wet ? 0.35 : wood ? 0.9 : 0.75) * Math.sqrt(Math.random()), k = (wet ? 3 + 7.5 * Math.random() : wood ? 1.5 + 6 * Math.random() : 2 + 7.5 * Math.random()), q = Math.random(), s = [Math.sin(c) * Math.cos(b), Math.cos(c), Math.sin(c) * Math.sin(b)], D = wood ? [n[0] * s[1] + s[0], s[2] * 0.9 + 0.25, n[2] * s[1] + s[0] * -n[2] + s[2] * 0.4] : [s[0] - d[0] * 0.18, s[1], s[2] - d[2] * 0.18];

@@ -4,7 +4,7 @@
  * Pure arithmetic, no three.js: tools/test_plains.mjs drives on it in Node. How it looks is in plain.js and bush.js.
  *
  * What the ground is made of, for every square of the grid, 0..255: sand, black (cotton soil), rock, road (driven bare, dust on it), grass (how thick it stands). */
-import { noise } from './noise.js'; import { World, ND, DS, DD, HALF, clamp, lerp, smooth, rng } from './world.js'; import { trace, around, SIZE } from './yard.js'; import { under, slump } from './soil.js';
+import { noise } from './noise.js'; import { World, ND, DS, DD, HALF, clamp, lerp, smooth, rng } from './world.js'; import { trace, around, SIZE } from './yard.js'; import { under, slump, heap } from './soil.js';
 const hump = (x, c, w) => { const t = Math.abs(x - c) / w; return t >= 1 ? 0 : (1 - t * t) * (1 - t * t); }, PI = Math.PI;
 export { SIZE };
 
@@ -134,6 +134,8 @@ export class Savannah extends World {
   ground(x, z, y, o, soil) { super.ground(x, z, y, o, soil); const s = o.s, d = o.d; if (s < 0 || s > this.len) { const e = 0.4, h = (a, b) => this.height(a, b); o.h = h(x, z); o.soft = 0.02; o.slick = 0.2; o.nx = (h(x - e, z) - h(x + e, z)) / (2 * e); o.nz = (h(x, z - e) - h(x, z + e)) / (2 * e); } if (Math.abs(d) < HALF - 0.4 && s > 0.4 && s < this.len - 0.4 && !o.on) { const k = Math.round(s / DS) * ND + Math.round(d / DD + (ND - 1) / 2); o.sand = this.sand[k] / 255; o.black = this.black[k] / 255; o.rock = this.rock[k] / 255; o.road = this.road[k] / 255; o.rib = 0.021 * this.shake[k] / 255; } else o.sand = o.black = o.rock = o.road = o.rib = 0; o.earth = under(o); return o; }
   /** How much whistling thorn stands about: the wind plays on its hollow galls. */
   thorns(s, d) { return smooth(-0.6, 0.2, flatAt(s, d)); }
+  /** Where a wheel throws the sand it digs out. */
+  heap(s, d, up) { heap(this, s, d, up); }
   /** Dry sand runs back into the ruts. */
   deform(s, d, press, dig, width) { super.deform(s, d, press, dig, width); slump(this, s, d); }
 }
