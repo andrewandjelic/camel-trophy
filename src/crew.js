@@ -73,7 +73,7 @@ export class Crew {
       for (let i = 0; i < I.length; i += 3) (his(I[i]) && his(I[i + 1]) && his(I[i + 2]) ? b : a).push(I[i], I[i + 1], I[i + 2]); if (!b.length) continue;
       const cut = (q) => { const n = new THREE.BufferGeometry(); for (const k in g.attributes) n.setAttribute(k, g.attributes[k]); n.setIndex(q); return n; }, d = m.clone(); d.geometry = cut(b); d.position.set(-H[0], 0, -H[2]); m.geometry = cut(a); D.add(d);
     }
-    D.position.set(...H); shell.add(D);
+    D.position.set(...H); shell.add(D); this.model.doorway = (x, y, z, who) => pieces[who - 1]?.id === 'mirrorR' || (x < -0.65 && z > z0 && z < z1 - lean * Math.max(0, y - S.hub - 0.868) && y > low(z) && y < y1);      // for her doubles (lean.js): who is the part a triangle belongs to
   }
   /** In his seat, nothing in hand. */
   reset() {
