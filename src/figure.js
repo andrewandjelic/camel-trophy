@@ -100,7 +100,7 @@ function skin(H) {
   const { sheet, done } = loom(H, PIC, REG, BONE);
   // ----- shirt -----
   const cloak = (a, t) => { const [y, w, f, b, z, n] = trunk(t), q = oval(a, w, f, b, n), c = ring(a)[1]; return [q[0], y - (c + 1) * 0.024 * smooth(0.34, 0, t) + 0.005 * smooth(0.74, 0.86, t) * smooth(0.95, 0.88, t) * Math.sin(a * 6 * TAU), z + q[1]]; };
-  const cut = (a, t) => { const v = 0.235 * smooth(0.60, 0, TAU * Math.abs(a - 0.5)); return v + (1 - v) * t; };
+  const cut = (a, t) => { const v = 0.235 * clamp(1 - TAU * Math.abs(a - 0.5) / 0.62, 0, 1); return v + (1 - v) * t; };
   sheet('shirt', 40, 24, (a, t) => cloak(a, cut(a, t)), (p) => {
     const y = p[1], x = Math.abs(p[0]), s = p[0] > 0 ? 0 : 1, lo = smooth(1.11, 1.03, y), up = smooth(1.13, 1.28, y), k = 0.8 * smooth(0.06, 0.15, x) * smooth(1.38, 1.47, y), m = 0.42 * smooth(0.135, 0.185, x) * smooth(1.27, 1.40, y); return { hips: lo, waist: 1 - lo - up, chest: up * (1 - k) * (1 - m), ['clav' + s]: up * k * (1 - m), ['arm' + s]: up * m };
   }, CLOTH, { at: (a, t) => [a, cut(a, t)] });
@@ -132,7 +132,8 @@ function skin(H) {
   };
   sheet('head', 40, 26, face, () => ({ head: 1 }), SKIN, { fold: 1, at: (a, t) => [0.5 + wrap(a) / TAU, Math.min(1, t * 1.2)] });
   both((side) => sheet('head', 8, 6, (a, t) => { const o = PI * t, s = Math.sin(o), q = ring(a); return [0.0755 + 0.010 * s * Math.max(0, q[0]) - 0.004 * s * Math.max(0, -q[0]) + 0.006 * s * smooth(0.2, -1, q[1]), HY + 0.010 + 0.028 * Math.cos(o) + 0.002 * s, HZ - 0.010 + 0.0165 * s * q[1] - 0.005 * Math.cos(o)]; }, () => ({ head: 1 }), SKIN, { side, fold: 0, at: (a, t) => [0.5 + 0.035 * a, 0.62 + 0.05 * t] }));
-  sheet('neck', 20, 9, (a, t) => { const k = Math.min(1, t / 0.6), q = oval(a, lerp(0.056, 0.063, k), lerp(0.050, 0.056, k), lerp(0.056, 0.064, k), 2), p = [q[0], lerp(1.622, 1.512, k), lerp(-0.024, -0.034, k) + q[1]], c = cloak(a, 0.06 + 0.24 * (t - 0.6) / 0.4), o = ring(a); return t < 0.6 ? p : mix(p, add(c, [o[0], 0.6, o[1]], -0.008), smooth(0.6, 0.8, t)); }, (p, a, t) => { const h = smooth(0.45, 0, t), c = smooth(0.4, 0.75, t); return { head: h, neck: 1 - h - c, chest: c }; }, SKIN, { fold: 0.6 });
+  sheet('neck', 40, 16, (a, t) => { const k = Math.min(1, t / 0.6), q = oval(a, lerp(0.056, 0.063, k), lerp(0.050, 0.056, k), lerp(0.056, 0.064, k), 2), p = [q[0], lerp(1.622, 1.512, k), lerp(-0.024, -0.034, k) + q[1]], v = 0.06 + 0.24 * (t - 0.6) / 0.4, c = cloak(a, v), o = ring(a), under = smooth(-0.025, 0.015, v - cut(a, 0));      // where the cloth begins his skin dives under it, or its edge looks torn
+     return t < 0.6 ? p : mix(p, add(c, [o[0], 0.6, o[1]], lerp(-0.0040, -0.0130, under)), smooth(0.6, 0.76, t)); }, (p, a, t) => { const h = smooth(0.45, 0, t), c = smooth(0.4, 0.75, t); return { head: h, neck: 1 - h - c, chest: c }; }, SKIN, { fold: 0.6 });
   // ----- hat: creased crown, dark band, a brim gone soft with rain -----
   const hat = prof([[0, 0.088, 0.02, 0], [0.07, 0.089, 0.42, 0], [0.15, 0.084, 0.76, 0], [0.22, 0.070, 0.915, 0], [0.31, 0.044, 0.98, 0], [0.42, 0.015, 1.0, 0], [0.54, -0.002, 1.015, 0.001], [0.60, -0.005, 1.02, 0.008], [0.74, -0.009, 1.02, 0.026], [0.88, -0.014, 1.02, 0.047], [1, -0.019, 1.02, 0.066]]), top = (a, t, low) => {
     const [y, r, w] = hat(t), o = TAU * (a - 0.5), s = Math.sin(o), c = Math.cos(o), b = (Math.max(0, w) / 0.066) ** 1.4, d = smooth(0.30, 0, t), x = (0.0855 * r + w * 0.95) * s, z = (0.1050 * r + w) * c; return [x, HY + 0.074 + y - low + b * (0.012 * Math.cos(2 * o + 0.35) * -1 + 0.005 * Math.sin(3 * o + 1.1) + 0.004 * Math.sin(5 * o)) - d * 0.014 * hump(x / 0.022, z / 0.075) + z * 0.055 * -1, HZ - 0.002 + z]; };
