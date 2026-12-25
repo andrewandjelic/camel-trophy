@@ -38,8 +38,8 @@ export class Gun {
     for (let t = 0.4, was = 0; was < end; was = t, t += 0.5 + t * 0.03) { const q = Math.min(t, end); if (deep(q) < 0) continue; let a = was, b = q; for (let k = 0; k < 7; k++) { const m = (a + b) / 2; if (deep(m) < 0) a = m; else b = m; } const x = p[0] + d[0] * b, z = p[2] + d[2] * b; end = b; what = w.waterY(x, z) > w.height(x, z) ? 'water' : 'ground'; tree = null; break; }
     return { far: end, at: [0, 1, 2].map((i) => p[i] + d[i] * end), what, tree };
   }
-  /** Is one of the other trucks, or where they stand, too close to that line? */
-  friendly({ p, d }, end) { return this.T.others.some((o) => { const x = [0, 1, 2].map((i) => o.p[i] - p[i]), a = clamp(x[0] * d[0] + x[1] * d[1] + x[2] * d[2], 0, end); return Math.hypot(...x.map((v, i) => v - d[i] * a)) < 4; }); }
+  /** Is one of the other trucks, or where they stand, too close to that line, or anybody who lives there (road/folk.js)? */
+  friendly({ p, d }, end) { return this.w.folk?.line(p, d, end) || this.T.others.some((o) => { const x = [0, 1, 2].map((i) => o.p[i] - p[i]), a = clamp(x[0] * d[0] + x[1] * d[1] + x[2] * d[2], 0, end); return Math.hypot(...x.map((v, i) => v - d[i] * a)) < 4; }); }
 
   /** want: where to point, [left, up] in radians from straight ahead, or null to stay. pull: the trigger. out: somebody is outside. */
   update(dt, { want, pull, out }) {

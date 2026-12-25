@@ -384,7 +384,7 @@ Not there yet: a tank that knows these soils (she drives over all of them) and p
 
 ### 3.8 The road to Burundi (`road`)
 
-Tanzania '91 is one long stage since Christmas 2026: the plain (3.7) with its seven trials in any order, and behind its gate 1.4 km of road to Lake Tanganyika with seven more in a fixed order. The plan is `design-1991/PLAN.md` beside the worktrees: **read it before you build on.** What stands is its step 1, the skeleton: everything can be driven, from the camp to the sheet at the end. Thirteen of the fourteen trials are there, the tenth in a simple form by day. **Left out on purpose:** the crust that breaks (8), water that rises (9), the night in the tall grass and your co-driver on the roof (10), alloy ramps (11; a slope of earth lies there), whoops, trunks and ghost on the last lap (14), rain-worn ground, forest of its own, huts, people, the train. A fresh tester has driven it on 25 December; what came of that is below under *Checked by a tester*.
+Tanzania '91 is one long stage since Christmas 2026: the plain (3.7) with its seven trials in any order, and behind its gate 1.4 km of road to Lake Tanganyika with seven more in a fixed order. The plan is `design-1991/PLAN.md` beside the worktrees: **read it before you build on.** What stands is its step 1, the skeleton: everything can be driven, from the camp to the sheet at the end. Thirteen of the fourteen trials are there, the tenth in a simple form by day. **Left out on purpose:** the crust that breaks (8), water that rises (9), the night in the tall grass and your co-driver on the roof (10), alloy ramps (11; a slope of earth lies there), whoops, trunks and ghost on the last lap (14), rain-worn ground, forest of its own. Huts, people and the train came later (3.9). A fresh tester has driven it on 25 December; what came of that is below under *Checked by a tester*.
 
 | File | What it is |
 |---|---|
@@ -395,7 +395,7 @@ Tanzania '91 is one long stage since Christmas 2026: the plain (3.7) with its se
 | `road/third.js`, `river.js`, `roof.js`, `wall.js`, `red.js`, `lap.js` | Trials 8, 9, 10, 12, 13, 14. `ramps.js` (11) says `todo` and does nothing |
 | `road/day.js` | Hour and rain by place. They only run forward, never faster than the clock of the free roam |
 | `road/end.js` | The sheet: points out of 1,500, the place among the 17 crews (countries only), three prizes |
-| `road/hedge.js`, `people.js` | Empty, for later |
+| `road/hedge.js` | Empty, for later |
 
 How it works:
 
@@ -525,7 +525,33 @@ Measured: @@COST@@
 
 Known: driven over the brink of a cut bank at speed she lands on her nose and may roll, there as everywhere; the one with the V8 can still make it on hard tyres from about 90 km/h on, for she flies over the first channel; the tank does not care about any of this; the herds may stand in the bed, and it is them who go away.
 
-### 3.9 Weather that takes its course, and a day that never stops (`sky`)
+### 3.13 What the land does when she drives over it: dust, grass, bushes (`feel`)
+
+Asked for by the owner on 25 December: "If I floor it, there should be a puff of dirt and dust. especially in the bowler. I should see the grass get pushed down in front of the trucks and lay down behind them before it slowly stands back up over a min. ... if I clip a bush that the branches get pushed a bit before I knock it out". All of it works on all three maps, and nothing of it changes how she drives on the trail and in the yard, to the last bit.
+
+| File | What it is |
+|---|---|
+| `dust.js` | What wheels raise, and why: the wake of a truck that drives, and the *work* of a tyre that spins, slides, stands locked or comes down from a jump. Colours by the ground (`KINDS`, `LUMPS`) and by the country (`under()`: red on the red road, pale on the palm flat) |
+| `billow.js` | How a cloud looks and moves: up to 640 puffs, moved and sorted by the processor (0.07 ms), one drawing call |
+| `bits.js` | Clods, torn blades, leaves, twigs: 2,000 small things, thrown once, one drawing call |
+| `press.js` | The map of what has gone over the grass, and `LAID`, what a shader makes of it |
+| `brush.js` | Bushes and ferns that give way, `SHOVE` and `BOW` for their shaders |
+| `feel.js` | Asks once who moves, and calls the last two |
+
+**Dust.** `P` in `truck()` is the power that a tyre loses to the ground, in kW: its force times how fast it slips, a little more for one that grips (6 % of its speed) and for pulling away with the foot down. 1 kW at a wheel of the One Ten, 50 at one of the fast car; `q` makes 0 to 1 of it on a scale that goes by doublings, and rate, size, height, thickness and life of the puffs follow from `q`. Whoever wants more or less of all of it turns the 7.2 in there. Closed grass keeps its dust, green grass most of it (`turf`, `green`), on rock there is next to nothing, on wet ground lumps and a brown mist. In the yard it is three quarters as dry as on the savannah, on the trail 0.4, and neither has any once `world.wet` is past 0.6.
+
+**The cloud.** Four heaps of lumps are worked out once as solids, with the light that gets into them from each of six sides, so the sun may stand anywhere (some 0.2 s while the game loads). For every pixel the shader knows how long the way through a puff is: the ground cuts it short, and so does the camera (nothing within 2 m of the eye counts, 3.6 m when it follows her). Beside a truck a puff thins out before it touches her body or a wheel (`clear`). What drives through a cloud pushes it out at her sides and draws it in behind her.
+*What costs is the area*, not the shader: one screen full of puffs takes 1.2 ms on the small Intel chip at 1280 x 800, 0.9 of it for mixing colours four times a pixel. So all puffs together may cover 3.5 screens (`COVER`, less for a larger picture), and those nearest to the camera are left out first, a little more of each with every picture, or they would jump. That also keeps the truck in sight.
+
+**Grass** (`press.js`). One square for every 25 cm: which way it was laid, how hard (wheel, belly, flank, boot), when, and how worn it is. The shader works out how far a blade has come up since: a third within nine seconds, all of it after 66, every blade at its own pace. So a square is written once, and only the changed pieces of rows go to the graphics card: two a picture for a truck at 25 km/h. After 88 s it is forgotten, before the clock of 255 steps comes round. A wheel wears it a little each time; after six runs it stays down for good, and a spinning wheel tears it out. What is under her now and right before her bumper the shader works out from where she stands (`uBody`, the three nearest trucks), for that has to follow her smoothly. Belly and axles hang 30 to 50 cm over the ground: short grass they only brush, elephant grass they lay down. On the savannah the map is as large as the land (16 MB, twice), on trail and yard a square of 128 m that goes round with her.
+
+**Bushes** (`brush.js`). Everything within reach of a truck gets one of 16 places in a table: how far it leans and which way, how much it shakes, how flat it is. That is an elastic rod: pushed while she is there, then it swings (1.75 Hz for one a metre high) until it is still. In the shader every branch is moved out of her outline besides, to the side her foot of the plant stands on. All others cost one comparison. *Broken off:* one of 0.8 m at 38 km/h, one of 1.5 m at 24, one of 2 m and more at 12 (ASSUMED), if its foot is under her nose. It goes along on the bumper for a moment, is dropped and lies there until the next start. On the savannah a bush holds her (380 N and more by its size, and a knock of 190 N s for one a metre high that breaks): a large one costs 2 to 3 km/h. Not in glue and deep sand: there she has nothing to spare, and whoever steers badly stayed in the black soil of the road because of the thorns beside it (`road.mjs rough`). The thorns at the edge bend and never break. Ferns and leaves of the forest lean the same way as whole plants, and the boughs at its edge are pushed aside.
+
+Traps: `i1.w` in `acacia.js` says four things now: 1 without leaves, 0 nothing, -1 to -16 its place in the table, below -99 that it lies there and which way. `grove.stale = true` has to be set when one of them changes, or the trees are only written down anew when the camera moves. Uniforms are handed over when a shader is made: what `press.js` puts into `sward.U` has to change the *value* there, not the uniform. Bending the lower half of a puff towards the eye, so that the ground does not cut it, brought it in front of her wheels: not beside a truck.
+
+Not there: her lamps do not light the dust; a trunk still cuts a puff with an edge; a bush that lies is in nobody's way, and from some 66 m on it is not drawn; nobody has compared the rustle (`rustle` in `voices/metal.js`) by ear, it was only measured: as loud as a tree fern going down.
+
+### 3.14 Weather that takes its course, and a day that never stops (`sky`)
 
 The owner, after his first drive through the whole of 1991: "Weather should transition, not suddenly change" and "day time should move a bit faster. you can complete an area before even seeing sunset". What 3.3j, 3.7 and 3.8 say about the rain button, the black screen "An hour of rain later", a clock that stops at 10:30, an hour that belongs to the place and a convoy that goes home in the rain no longer holds.
 
@@ -551,31 +577,35 @@ Checks: `node B/sky.mjs 8093`, or one part of it: `plain`, `yard`, `trail`, `roa
 
 Known: the reflections in the paint are still taken anew only every 110 m, so there her colour can change by 3 of 255 from one picture to the next; nobody has heard the first drops yet, they were only measured.
 
-### 3.9 What the land does when she drives over it: dust, grass, bushes (`feel`)
+### 3.15 The villages along the road, and who lives there (`village`)
 
-Asked for by the owner on 25 December: "If I floor it, there should be a puff of dirt and dust. especially in the bowler. I should see the grass get pushed down in front of the trucks and lay down behind them before it slowly stands back up over a min. ... if I clip a bush that the branches get pushed a bit before I knock it out". All of it works on all three maps, and nothing of it changes how she drives on the trail and in the yard, to the last bit.
+In 1991 whole villages came to the road to see the cars. Now they do: a small village of the plain right of the start, eight homesteads (*rugos*) round the hairpins of the red road, ten more houses beyond the thorns, a fishing village at the lake, four baobabs at the river, and the pale blue train that has stopped on its bank left of the tall grass. 40 people, 37 cattle, goats and hens.
 
-| File | What it is |
+| File in `src/road/` | What it is |
 |---|---|
-| `dust.js` | What wheels raise, and why: the wake of a truck that drives, and the *work* of a tyre that spins, slides, stands locked or comes down from a jump. Colours by the ground (`KINDS`, `LUMPS`) and by the country (`under()`: red on the red road, pale on the palm flat) |
-| `billow.js` | How a cloud looks and moves: up to 640 puffs, moved and sorted by the processor (0.07 ms), one drawing call |
-| `bits.js` | Clods, torn blades, leaves, twigs: 2,000 small things, thrown once, one drawing call |
-| `press.js` | The map of what has gone over the grass, and `LAID`, what a shader makes of it |
-| `brush.js` | Bushes and ferns that give way, `SHOVE` and `BOW` for their shaders |
-| `feel.js` | Asks once who moves, and calls the last two |
+| `plots.js` | **Where everything stands**, as data, without three.js: `SHORE`, `PLAINS`, `RUGOS`, `BEYOND`, `STANDS`, `GROVES`, `FIELDS`, `PATHS`, `BAOBABS`, `RAIL`. A place has a middle (s, d), a turn and lists in its own axes: `plots` (houses and things), `folk`, `herd`. `lay()` works yards, field steps and paths into the grid (called at the end of `buildGrid` in `savannah.js`), `walls()` puts round things into `world.trunks`, `fence()` is what a hedge does to a truck (called first thing in `hold()` of `plan.js`), `built()` says where no shrub may stand, `worn()` where the grass is trodden away |
+| `village.js` | The shapes: houses, granaries, hedges, thorn kraal, mango, baobab, bananas, fields, boats, nets, train. All of them out of dice, each in a fine and a coarse shape |
+| `kit91.js` | What they are put together with. `Kit` collects corners, `Stock` keeps all pieces that stand still in **one** list of corners: when the camera has moved, only the list of triangles is written anew, so everything is one drawing call and one for its shadow. `stuff()` is the one material |
+| `skins.js` | 23 pictures of 256 x 256 (mud, brick, thatch, cloth, hide ...), painted while loading, in one texture. They hold no colours, only light and shade and how much of the second colour of a thing shows |
+| `folk.js` | What people and animals do, without three.js: looking up, turning, waving, running along behind their hedge, going in when it rains and at night, stepping aside, and the noises they make |
+| `bodies.js` | How they are built, and the shader that moves them: one call for all of them, 28 numbers each in a small texture |
+| `glow.js` | Two calls: soft shadows under people and things, and smoke, lamps and fires |
+| `people.js` | Puts all of it into the game. `much` (0.25 to 1) thins it out, `cheer(p)` is there for a horn, `sound()` hands the noises over |
+| `src/voices/folk.js` | Talk and laughter without a word, goats, cattle, hens, a cock in the morning, a radio with a tune of its own. **Only measured so far, nobody has listened to it** |
 
-**Dust.** `P` in `truck()` is the power that a tyre loses to the ground, in kW: its force times how fast it slips, a little more for one that grips (6 % of its speed) and for pulling away with the foot down. 1 kW at a wheel of the One Ten, 50 at one of the fast car; `q` makes 0 to 1 of it on a scale that goes by doublings, and rate, size, height, thickness and life of the puffs follow from `q`. Whoever wants more or less of all of it turns the 7.2 in there. Closed grass keeps its dust, green grass most of it (`turf`, `green`), on rock there is next to nothing, on wet ground lumps and a brown mist. In the yard it is three quarters as dry as on the savannah, on the trail 0.4, and neither has any once `world.wet` is past 0.6.
+What to know before you change something:
 
-**The cloud.** Four heaps of lumps are worked out once as solids, with the light that gets into them from each of six sides, so the sun may stand anywhere (some 0.2 s while the game loads). For every pixel the shader knows how long the way through a puff is: the ground cuts it short, and so does the camera (nothing within 2 m of the eye counts, 3.6 m when it follows her). Beside a truck a puff thins out before it touches her body or a wheel (`clear`). What drives through a cloud pushes it out at her sides and draws it in behind her.
-*What costs is the area*, not the shader: one screen full of puffs takes 1.2 ms on the small Intel chip at 1280 x 800, 0.9 of it for mixing colours four times a pixel. So all puffs together may cover 3.5 screens (`COVER`, less for a larger picture), and those nearest to the camera are left out first, a little more of each with every picture, or they would jump. That also keeps the truck in sight.
+- **Nobody is ever hit.** Everyone sees two seconds ahead where each truck will be and goes in time (`danger`, `escape`); whatever happens, `move()` keeps them 0.75 m from the bodywork (`KEEP`). `test_village.mjs hit` steers a truck after every single one of them, from seven sides, at 12, 30 and 55 km/h. The tank never fires where somebody stands near the line or the end of it (`line()`, asked for in `gun.js`).
+- **Nothing stands within three metres of a way**, nobody within five and a half. `test_village.mjs plan` says so for every way there is, so run it whenever a way moves.
+- **The village at the lake moves as a whole**: change `s`, `d` and `turn` of `SHORE`. `front` is the low hedge towards the lap, where the thorn trees of the border make room so that one can see it; the thorns still hold a truck there.
+- **Hedges** brake what goes in, and only that: at 30 km/h she stops with her nose in them and backs out again, at more than 45 she may break through. With a hedge that pushed back she was tipped over on the banks. The banks themselves are no steeper than 45 degrees and the steps of the fields 30 cm: with fields twice as level she stood on her tail at 14 km/h.
+- **The same dice for both shapes** of a thing, or it changes its form 25 m off.
+- **Whoever plants more trees** asks `built(s, d)` first, or they grow through the roofs. The wild herds do it already (`shunned` in `people.js`).
+- Colours are quiet on purpose. The first greens looked like plastic beside the acacias.
 
-**Grass** (`press.js`). One square for every 25 cm: which way it was laid, how hard (wheel, belly, flank, boot), when, and how worn it is. The shader works out how far a blade has come up since: a third within nine seconds, all of it after 66, every blade at its own pace. So a square is written once, and only the changed pieces of rows go to the graphics card: two a picture for a truck at 25 km/h. After 88 s it is forgotten, before the clock of 255 steps comes round. A wheel wears it a little each time; after six runs it stays down for good, and a spinning wheel tears it out. What is under her now and right before her bumper the shader works out from where she stands (`uBody`, the three nearest trucks), for that has to follow her smoothly. Belly and axles hang 30 to 50 cm over the ground: short grass they only brush, elephant grass they lay down. On the savannah the map is as large as the land (16 MB, twice), on trail and yard a square of 128 m that goes round with her.
+Measured on 25 December 2026 (1280 x 800, sixteen places): at most 7 drawing calls and 44,000 triangles, 23,000 of them bananas in the worst picture, with `much` 0.25 at most 26,000. On the small graphics chip of the processor (`WEAK=1`) a picture takes 1 to 2 ms longer, nearly 4 on the pass, of 40 to 55. The script needs 0.1 to 0.3 ms while the camera turns. Everything is built in about 0.7 s while the game loads.
 
-**Bushes** (`brush.js`). Everything within reach of a truck gets one of 16 places in a table: how far it leans and which way, how much it shakes, how flat it is. That is an elastic rod: pushed while she is there, then it swings (1.75 Hz for one a metre high) until it is still. In the shader every branch is moved out of her outline besides, to the side her foot of the plant stands on. All others cost one comparison. *Broken off:* one of 0.8 m at 38 km/h, one of 1.5 m at 24, one of 2 m and more at 12 (ASSUMED), if its foot is under her nose. It goes along on the bumper for a moment, is dropped and lies there until the next start. On the savannah a bush holds her (380 N and more by its size, and a knock of 190 N s for one a metre high that breaks): a large one costs 2 to 3 km/h. Not in glue and deep sand: there she has nothing to spare, and whoever steers badly stayed in the black soil of the road because of the thorns beside it (`road.mjs rough`). The thorns at the edge bend and never break. Ferns and leaves of the forest lean the same way as whole plants, and the boughs at its edge are pushed aside.
-
-Traps: `i1.w` in `acacia.js` says four things now: 1 without leaves, 0 nothing, -1 to -16 its place in the table, below -99 that it lies there and which way. `grove.stale = true` has to be set when one of them changes, or the trees are only written down anew when the camera moves. Uniforms are handed over when a shader is made: what `press.js` puts into `sward.U` has to change the *value* there, not the uniform. Bending the lower half of a puff towards the eye, so that the ground does not cut it, brought it in front of her wheels: not beside a truck.
-
-Not there: her lamps do not light the dust; a trunk still cuts a puff with an edge; a bush that lies is in nobody's way, and from some 66 m on it is not drawn; nobody has compared the rustle (`rustle` in `voices/metal.js`) by ear, it was only measured: as loud as a tree fern going down.
+Known: the figures have no fingers and walk over steps in the ground without lifting their feet more; whoever is pushed aside at the last moment at 50 km/h jumps half a metre; bananas go down before her, but do not hold her; the faces are painted, and only close by; the train never moves off; there is no horn in the game yet.
 
 ## 4. What the owner wants
 
@@ -650,6 +680,8 @@ Each stops after 110 s (300 s on Windows) unless `LIMIT` says otherwise. Run one
 | `node B/guide.mjs 8093`, or parts of it: `arrow`, `held`, `back` (`KIND=110`), `first`, `page`, `real`, `signs`, `yard`, `cost` | A driver who sees nothing but the arrow, from the start to every trial and back to the gate; what a newcomer sees and hears; the clicks and the key; the untouched page in real time; what the signposts say and where they stand; what it costs | "all good" |
 | `node tools/test_plains.mjs` | Animals and wind of the savannah: no bad numbers, silence when it should be silent, no louder than the forest; the photographer's camera | 7 times ok |
 | `node B/sky.mjs 8093`, or one part of it: `plain`, `yard`, `trail`, `road`, `real` | Nothing about the sky jumps (3.9): sixty numbers every tenth of a second over whole days with and without rain; `real` plays the first minute of the day and the rain button in real time, with keys. `SHOTS=1`: rows of pictures of a storm | "all good" |
+| `node tools/test_village.mjs`, or one part: `plan`, `fence`, `hit`, `ease`, `sound`; vehicles and `s1` to `s3` (a third of the people) behind it | The villages without a browser: nothing on or near a way, no house in a tree, everybody has room; hedges hold her, on her wheels, and let her out again; a truck steered after every single one of them hits nobody; everybody finds home again, goes in when it rains; the voices. `hit disco s1` alone takes one to two minutes | "all good" |
+| `node B/village.mjs 8093`, or one part: `cost`, `day`, `drive`, `rough`, `walk`, `hidden`, `real` | The same in the game: what it costs at sixteen places (`WEAK=1` on the small chip), rain, night and a new start, down the red road at two paces and with late hands, into every hedge, on foot into a yard, the hidden vehicles, the untouched page in real time | "all good" |
 | `node B/laps.mjs 8093` | Laps: the clock to a hundredth, sectors, best lap, ghost, cut corners, the map | "all good" |
 | `node B/trackside.mjs 8093` | Posts, boards, signs, stumps: nothing in a way, falls and stands again, everybody fits under the banner | "all good" |
 | `node B/standing.mjs 8093`, or one part of it: `draw`, `fall`, `roll`, `banner`, `rules`, `others` (`KIND=scimitar` as well), `trail`, `yard`, `first`, `real` | What gives way beside the road: one drawing call, every kind of thing struck at four speeds, drums, banners, points, when things stand again, somebody who steers late, and the untouched page in real time | "all good" |

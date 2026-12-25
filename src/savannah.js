@@ -4,7 +4,7 @@
  * Pure arithmetic, no three.js: tools/test_plains.mjs drives on it in Node. How it looks is in plain.js and bush.js.
  *
  * What the ground is made of, for every square of the grid, 0..255: sand, black (cotton soil), rock, road (driven bare, dust on it), grass (how thick it stands). */
-import { noise } from './noise.js'; import { World, ND, DS, DD, HALF, clamp, lerp, smooth, rng } from './world.js'; import { trace, around, forget } from './yard.js'; import { under, slump, heap, dry, strand } from './soil.js'; import * as ROAD from './road/plan.js'; import { inland } from './road/shore.js'; import { DEEP, old, section, beyond, ford, carve, floor, bed, trample, stranded, riverside } from './korongo.js'; export { korongo, half, DEEP } from './korongo.js'; import { PATHS, lay, aside, fallen } from './slow91.js';
+import { noise } from './noise.js'; import { World, ND, DS, DD, HALF, clamp, lerp, smooth, rng } from './world.js'; import { trace, around, forget } from './yard.js'; import { under, slump, heap, dry, strand } from './soil.js'; import * as ROAD from './road/plan.js'; import { inland } from './road/shore.js'; import { DEEP, old, section, beyond, ford, carve, floor, bed, trample, stranded, riverside } from './korongo.js'; export { korongo, half, DEEP } from './korongo.js'; import { PATHS, lay, aside, fallen } from './slow91.js'; import { lay as settled } from './road/plots.js';
 const hump = (x, c, w) => { const t = Math.abs(x - c) / w; return t >= 1 ? 0 : (1 - t * t) * (1 - t * t); }, PI = Math.PI;
 /** The grid: how long it is, half its width, and the squares it is drawn out from. PART: so long is the plain, where the seven trials lie and the herds graze. */
 export const SIZE = { len: ROAD.LEN, half: 76, cell: 0.4 }, PART = ROAD.FROM;
@@ -82,7 +82,7 @@ export class Savannah extends World {
   /** The plain is built exactly as it always was, on a grid that ends with it; then the arrays grow longer and the road is laid on behind it. slick and churn stay as short as they are: nobody asks for them out there. */
   buildGrid() {
     const all = this.ns, len = this.len; this.ns = Math.round(PART / DS) + 1; this.len = PART; this.rows = new Set(); this.trod = new Set(); this.plates = []; const t0 = performance.now(); this.plainGrid(); const t1 = performance.now(); this.churn = new Float32Array(0); this.h0 = this.soft0 = null;
-    for (const k of ['h', 'soft', 'tread', 'sand', 'black', 'rock', 'road', 'grass', 'line', 'clay', 'burnt', 'green', 'shake']) { const a = this[k], b = this[k] = new a.constructor(all * ND); b.set(a); } this.ns = all; this.len = len; ROAD.raise(this, land); this.h0 = this.h.slice(); this.soft0 = this.soft.slice(); forget(); this.took = [t1 - t0, performance.now() - t1];      // took: ms for the plain, and for the road
+    for (const k of ['h', 'soft', 'tread', 'sand', 'black', 'rock', 'road', 'grass', 'line', 'clay', 'burnt', 'green', 'shake']) { const a = this[k], b = this[k] = new a.constructor(all * ND); b.set(a); } this.ns = all; this.len = len; ROAD.raise(this, land); settled(this); this.h0 = this.h.slice(); this.soft0 = this.soft.slice(); forget(); this.took = [t1 - t0, performance.now() - t1];      // took: ms for the plain, and for the road
   }
   /** Rows a to b of the grid have changed: rows, for the picture, trod, for the next start. */
   mark(a, b) { for (let i = Math.max(0, a); i <= Math.min(this.ns - 1, b); i++) { this.rows.add(i); this.trod.add(i); } }

@@ -12,7 +12,7 @@ export const LAGOON = [[1502, 5], [1510, -8], [1514, -21], [1514.5, -33], [1518,
 export const WAY = [[1478, 0.5], [1489, -7], [1496, -19.5], [1499.5, -34], [1505, -49], [1516, -60.5], [1532, -63.5], [1545, -56], [1552, -42], [1554.5, -26], [1556, -9], [1559, 8], [1568, 24], [1583, 33], [1602, 36], [1621, 35.8], [1640, 38.6], [1658, 47], [1675, 57], [1692, 60.5], [1708, 60], [1723, 54], [1734, 41], [1739.5, 22], [1740.4, 4], [1740, -14], [1737.7, -27.9], [1731.2, -39.2], [1721.3, -47.6], [1709, -52], [1696, -52], [1682.1, -46.6], [1672, -40], [1662, -33.5]];
 /** The rocks of the headland: domes of granite as on the plain, [s, d, half length, half width, height, turned by, how flat on top]. They reach into the bay, so that nobody gets round by that side. */
 export const ROCKS = [[1688, 4, 21, 14, 5.6, 0.35, 1.9], [1672, 14, 15, 10, 4.4, -0.35, 2.2], [1704, -9, 14, 10, 4.3, 0.9, 1.8], [1661, 7, 9, 9, 3.0, 0.2, 2.0], [1700, 21, 13, 9, 3.2, -0.5, 1.7], [1714, 7, 9, 7, 2.2, 0.3, 1.4], [1710, 35, 9, 6, 1.9, 0.2, 1.6], [1684, 30, 8, 6, 1.7, -0.6, 1.5], [1716, -24, 8, 6, 1.6, 0.6, 1.5]];
-export const VILLAGE = [1588, 1628, 48, 72];      // room for the huts: s from, to, d from, to
+export const VILLAGE = [1570, 1648, 45, 84];      // room for the huts: s from, to, d from, to
 /** Of a long line only the stretch round the bay. */
 const near = (T) => { const on = [...T.S.keys()].filter((i) => Math.abs(T.D[i]) < 420 && T.S[i] < 1900), a = on[0], b = on.at(-1) + 1, cut = (A) => A.subarray(a, b); return { ...T, n: b - a - 1, S: cut(T.S), D: cut(T.D), TS: cut(T.TS), TD: cut(T.TD) }; };
 const line = (P, closed, step = 2.5) => trace({ p: P, closed }, step), EDGE = near(line(COAST)), WIDE = line(COAST, 0, 16), POND = line(LAGOON, 1), GUT = line(OUTLET);
