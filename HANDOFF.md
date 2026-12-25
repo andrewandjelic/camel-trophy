@@ -619,6 +619,33 @@ Measured on 25 December 2026 (1280 x 800, sixteen places): at most 7 drawing cal
 
 Known: the figures have no fingers and walk over steps in the ground without lifting their feet more; whoever is pushed aside at the last moment at 50 km/h jumps half a metre; bananas go down before her, but do not hold her; the faces are painted, and only close by; the train never moves off; there is no horn in the game yet.
 
+### 3.9 What lies and grows on the ground (`litter`)
+
+Stones, dead wood, bones, dung, termite chimneys, herbs, tall grasses with seed heads, aloes, ferns, reeds, and thin layers of gravel, cracked clay, dead leaves, short turf and hoof prints: one system for all of it, on the plain, along the road to Burundi, in the log yard and beside the jungle trail. Shapes and pictures are made by code.
+
+| File | What it is |
+|---|---|
+| `litter/shapes.js` | 35 hard shapes and 26 that grow, each in a fine and a coarse version, as rows of two number tables |
+| `litter/skins.js` | Nine pictures of 512 x 512 for layers, stone and wood: slope, light and dark, and in which order their stones or leaves thin out |
+| `litter/where.js` | What lies where (`Strew`). Numbers only, so that Node can look at it. Squares of 16 m, each out of its own dice |
+| `litter.js` | Draws it (`Litter`) in seven drawing calls, makes the lists for them, and does what the wheels do to it |
+
+How it works:
+
+- **One call for many shapes.** A corner of a mesh knows only its number. What it looks like it reads out of the table, from the row its thing names, so one call draws a skull beside a stone beside a branch. The calls: hard things fine and coarse, plants fine and coarse, layers near and far, shadows.
+- **Where**: `cell()` asks the maps of the savannah (grass, green, black, sand, rock, burnt, road), the zones of `road/plan.js`, the slope, the trees, and the ways and courses themselves. If somebody moves a way, a trial or the river, it follows. Large things have places of their own (`found()`): 37 fallen trees, two of them pushed over by elephants and one in sight of the camp, 30 stumps, some 50 chimneys, 34 boulders, the bones of four buffaloes.
+- **Room for houses**: push `[s, d, radius]` into `world.swept` while the page loads, or call `litter.sweep(s, d, r)` later. Nothing lies or grows there then, large things included.
+- **What is felt** (in 1991 only): from 12 to 35 cm it lifts a wheel, as a log of `addLog()` that is in the world only within 11 m of her. What is higher stands in `world.trunks` (`litter: 1`) and stops her; the herds go round it (`shunned()` in `bush.js`). Nothing hard within 2.5 m of a way, a course, the convoy's round or the straight line from the camp to a board and from one trial to the next (`lanes()`), on black soil, in the ford, in the gully, or where grass would hide it. In the yard and on the trail nothing is felt: they drive as ever, to the last bit.
+- **Wheels and belts**: small stones jump away, branches crack and lie flat, gravel crunches (`W.grit`, for `hear.js`), plants bend with the grass and its map of what is pressed. A new start puts everything back.
+- **Layers** are drawn after the ground and before all that stands on it (`renderOrder` 6.2 to 6.4; the ground has 5) and only pretend, for the depth, to lie a few centimetres higher. Near her they are cut into pieces of a metre that follow the ground. From 15 m on they follow it as `plain.js` evens it out: `groundSeen()` is a copy of that, so **whoever changes `wide` in `plain.js` has to change it there too**.
+- **The haze** now stands in three places: `ground.js`, `grass.js`, `litter.js`.
+- **`litter.much`**, 0.25 to 1, thins it out and lets it end nearer: for slow machines. What is felt always stays in sight.
+- `bend()` takes what was laid out along `s` and `d` to the curves of the jungle trail. There are no layers there, because the trail has no map of heights that a shader could ask by x and z.
+
+Measured on 25 December 2026, with several other programs running on the PC, so the graphics card was asked itself (timer queries, middle of 24 to 80 pictures at 1280 x 800). On the small Intel chip (`WEAK=1`) it adds 0.7 to 3.5 ms to pictures of 39 to 51 ms, on the PC's own card 0.2 to 0.4 ms. It is 13,000 (black soil) to 38,000 triangles (the wood before the ford) in 7 calls on the plain and the road, 2,000 in the yard, 3,000 in 5 calls on the trail. The lists take 0.2 to 0.7 ms and are made anew only after 30 cm or one degree; at rest it is 0.02 ms. A square takes 1 to 4 ms, six of them a second at 36 km/h. Loading: half a second for the nine pictures, a tenth for the rest, shaders not counted.
+
+Known: stones and limbs give a jolt (up to 5 g at 30 km/h) but never do damage, because logs in the ground do none; a fallen trunk stops her like a wall, also the tank; in the yard and on the trail things are as good as air, so no stone there is higher than 12 cm, and thin limbs crack; who drives fast and looks for it sees small things grow in 25 to 45 m ahead; hoof prints and gravel lie on the ground as pictures, a wheel does not feel them (but hears the gravel).
+
 ## 4. What the owner wants
 
 - As real as possible: the event, the truck, the mud. Fun counts as much. The last climb should stay hard.
@@ -666,6 +693,8 @@ Each stops after 110 s (300 s on Windows) unless `LIMIT` says otherwise. Run one
 | `node B/side.mjs 8093 level`, then `slope`, `bog`, `orders`, `roll`, `drive` | The co-driver out on her side | "all good" |
 | `node B/damage.mjs 8093` | Dents and lost parts: none from driving, some from a tree, many from a roll, all repaired at the next start. With the tank also: her armour stays straight and closed | 15 times ok, 19 with the tank |
 | `KIND=scimitar node B/timber.mjs 8093`, then `KIND=110` | Trees that go over: thin ones before the tank, none before a truck, ferns before both; all stand again at the next start | 8 and 4 times ok |
+| `node tools/test_litter.mjs`, or its parts `shapes`, `places`, `feel`, `fair` | What lies and grows on the ground, without a browser: sound shapes, the same every time, nothing hard near a way, a course or the convoy's round, stones that lift a wheel, three trucks aimed at the highest of them at 30 km/h | "all good"; `fair` takes a minute |
+| `node B/litter.mjs 8093`, or its parts `cost`, `rules`, `first`, `yard` | The same in the browser: at most 8 calls and 60,000 triangles more, no work while nothing moves, stones jump, branches break, a start puts it all back, a beginner off the road, and in the log yard and on the trail nothing is felt. `rules` also with `KIND=scimitar SECRET=1` | "all good" |
 | `node B/dutch.mjs 8093` | The Dutch truck whichever way it lies: hook on the high side, one pull, hook off in time; dragged back when it lies the wrong way round | 18 times ok, 21 with the tank |
 | `node B/again.mjs 8093` | Bog, bridge and river: failed, she is set down in front of it; the offer to be taken across; 10 points | 25 times ok |
 | `node B/garage.mjs 8093` | The way to the hidden vehicles | 9 times ok |
