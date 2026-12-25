@@ -9,7 +9,7 @@ const pale = (h) => { let v = MEMO.get(h); if (!v) { const c = new THREE.Color(h
 export const tint = (a, b, t) => { const p = new THREE.Color(a).lerp(new THREE.Color(b), t); return '#' + p.getHexString(); }, shade = (a, k) => { const p = new THREE.Color(a).multiplyScalar(k); return '#' + new THREE.Color(Math.min(1, p.r), Math.min(1, p.g), Math.min(1, p.b)).getHexString(); };
 
 export class Kit {
-  constructor() { Object.assign(this, { P: [], N: [], U: [], A: [], B: [], K: [], C: [], I: [], X: [], cx: 0, cz: 0, lod: 1, gone: 255 }); this.pose(0, 0, 0); this.ink('#888888'); }
+  constructor() { this.cuts = null; Object.assign(this, { P: [], N: [], U: [], A: [], B: [], K: [], C: [], I: [], X: [], cx: 0, cz: 0, lod: 1, gone: 255 }); this.pose(0, 0, 0); this.ink('#888888'); }
   get n() { return this.P.length / 3; }
   /** Where the next things stand: x, y, z, turned by yaw (0: x ahead, then to the left), size. */
   pose(x, y, z, yaw = 0, size = 1) { Object.assign(this, { px: x, py: y, pz: z, c: Math.cos(yaw), s: Math.sin(yaw), size }); return this; }
@@ -21,6 +21,8 @@ export class Kit {
     this.A.push(this.a[0] * k, this.a[1] * k, this.a[2] * k, clamp(own?.sky ?? this.sky, 0, 1) * 255); this.B.push(this.b[0] * k, this.b[1] * k, this.b[2] * k, clamp(own?.lamp ?? this.lamp, 0, 1) * 255); this.K.push(this.skin, this.leaf, this.lod, this.gone); this.C.push(this.cx, this.cz); this.extra?.(p, own); return i;
   }
   tri(a, b, c) { this.I.push(a, b, c); }
+  /** From here on it is another part of the thing, one that can move by itself. key: its name (give.js). */
+  cut(key) { this.cuts?.push([key, this.n]); return this; }
   /** A sheet of nu by nv squares, f(u, v) gives each corner. Its outer side is the one from which u runs to the right while v runs up. uv(u, v): metres in the picture; own(u, v): as in put(). round: the two ends meet, so they are smoothed into each other. */
   sheet(nu, nv, f, { uv = (u, v) => [u, v], own, round = false, flip = false, us, vs } = {}) {
     const U = us || Array.from({ length: nu + 1 }, (_, i) => i / nu), V = vs || Array.from({ length: nv + 1 }, (_, i) => i / nv), w = U.length, h = V.length, G = []; for (const v of V) for (const u of U) G.push(f(u, v)); const at = (i, j) => G[j * w + i], first = this.n;
@@ -89,7 +91,18 @@ const STILL = { head: 'attribute vec2 c; uniform vec3 uEye; uniform float uNear,
 export class Stock {
   constructor(U) { this.kit = new Kit(); this.pieces = []; this.U = U; }
   /** One piece round x, y, z, r wide. fine, coarse: (kit) => builds it. cast: whether it throws a real shadow. gone: from how many metres on nobody sees it any more. rank: 0 always there, up to 1: what is left out first on a slow machine. */
-  add(x, y, z, r, fine, coarse, { cast = true, gone = 500, rank = 0 } = {}) { const { kit } = this, p = { x, y, z, r, cast, gone: Math.min(gone, 504), rank }; kit.cx = x; kit.cz = z; kit.gone = Math.ceil(p.gone / 2); for (const [f, lod, key] of [[fine, 1, 'f'], [coarse, 0, 'c']]) { kit.lod = lod; const a = kit.I.length; f?.(kit); p[key] = [a, kit.I.length - a]; } this.pieces.push(p); return p; }
+  add(x, y, z, r, fine, coarse, { cast = true, gone = 500, rank = 0 } = {}) { const { kit } = this, p = { x, y, z, r, cast, gone: Math.min(gone, 504), rank }; kit.cx = x; kit.cz = z; kit.gone = Math.ceil(p.gone / 2); for (const [f, lod, key] of [[fine, 1, 'f'], [coarse, 0, 'c']]) { kit.lod = lod; const a = kit.I.length, n = kit.n, C = kit.cuts = []; f?.(kit); p[key] = [a, kit.I.length - a]; if (!C.length || C[0][1] > n) C.unshift(['', n]); p[key + 'v'] = C.map(([k, i], j) => [k, i, j + 1 < C.length ? C[j + 1][1] : kit.n]); } kit.cuts = null; this.pieces.push(p); return p; }
+  /** The corners of a piece, for whoever moves it: as they were built, and where they are now. */
+  corners_(p) { const g = this.mesh.geometry.attributes, a = p.fv[0][1], b = p.cv.at(-1)[2]; p.was ||= { P: g.position.array.slice(3 * a, 3 * b), N: g.normal.array.slice(4 * a, 4 * b) }; return { a, b, P: g.position, N: g.normal, was: p.was }; }
+  sent({ a, b, P, N }) { P.addUpdateRange(3 * a, 3 * (b - a)); P.needsUpdate = true; N.addUpdateRange(4 * a, 4 * (b - a)); N.needsUpdate = true; }
+  /** Puts a piece where f says: f(key) gives for each of its parts (Kit.cut) a function that changes a place and the way it faces, or null for where it was built. Only the corners of this piece are worked out and sent. */
+  bend(p, f) {
+    const C = this.corners_(p), { a, P, N, was } = C, q = [0, 0, 0], m = [0, 0, 0, 0], whole = (v) => Math.max(-127, Math.min(127, Math.round(v))); for (const [key, i0, i1] of [...p.fv, ...p.cv]) { if (i1 <= i0) continue; const h = f(key); if (!h) { P.array.set(was.P.subarray(3 * (i0 - a), 3 * (i1 - a)), 3 * i0); N.array.set(was.N.subarray(4 * (i0 - a), 4 * (i1 - a)), 4 * i0); continue; } for (let i = i0; i < i1; i++) { const u = 3 * (i - a), w = 4 * (i - a); for (let k = 0; k < 3; k++) q[k] = was.P[u + k]; for (let k = 0; k < 4; k++) m[k] = was.N[w + k]; h(q, m); for (let k = 0; k < 3; k++) P.array[3 * i + k] = q[k]; for (let k = 0; k < 4; k++) N.array[4 * i + k] = whole(m[k]); } } this.sent(C);
+  }
+  /** Presses a piece down where f says, on top of what is pressed already: f(x, z, h) as pressed() in give.js returns it, h: so high above the ground a corner stood. Without f it stands again. */
+  flatten(p, f, height) {
+    const C = this.corners_(p), { a, b, P, N, was } = C; if (!f) { p.low = null; P.array.set(was.P, 3 * a); N.array.set(was.N, 4 * a); return this.sent(C); } const L = p.low ||= new Float32Array(b - a).fill(1); let any = false; for (let i = a; i < b; i++) { const j = i - a, x = was.P[3 * j], y = was.P[3 * j + 1], z = was.P[3 * j + 2], q = f(x, z, 1); if (!q) continue; const g = height(x, z), h = y - g; if (h < 0.03) continue; const [k, dx, dz] = f(x, z, h) || q; if (k >= L[j]) continue; L[j] = k; const e = 0.55 * h * (1 - k); P.array[3 * i] = x + dx * e; P.array[3 * i + 1] = g + h * k; P.array[3 * i + 2] = z + dz * e; N.array[4 * i + 3] = 0; any = true; } if (any) this.sent(C);
+  }
   load(name = 'still') {
     const g = buffers(this.kit); this.all = new Uint32Array(this.kit.I); g.setIndex(this.index = new THREE.BufferAttribute(new Uint32Array(this.all.length), 1)); this.index.setUsage(THREE.DynamicDrawUsage); this.corners = this.kit.n; this.kit = null; const o = this.mesh = new THREE.Mesh(g, stuff(name, this.U, STILL)); o.customDepthMaterial = shadow(name, this.U, STILL); o.frustumCulled = o.matrixAutoUpdate = false; o.receiveShadow = true; o.visible = false; this.main = [0, 0]; this.dark = [0, 0];
     o.onBeforeRender = () => g.setDrawRange(...this.main); o.onBeforeShadow = () => g.setDrawRange(...this.dark); return o;

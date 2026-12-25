@@ -135,9 +135,8 @@ export function reeds(at) {
   for (let k = 0; k < 5200; k++) { const s = lerp(1470, 1531, R()), d = lerp(-156, -68, R()), q = inland(s, d), thick = noise(s / 8, d / 8 + 31) + 0.5 * noise(s / 2.6, d / 2.6), end = smooth(1531, 1518, s + 5 * thick); if (q > 0.6 || q < -7.5 * end - 2.5 * thick || thick < -0.35 || end < 0.1) continue; put(s, d, lerp(1.9, 3.0, R()) * (0.85 + 0.2 * thick)); }
   return out.sort((a, b) => a.order - b.order);
 }
-/** What of all this a truck runs into: round posts for world.trunks. A boat is a row of them. */
+/** What of all this a truck runs into: round posts for world.trunks. The boats are in give.js, for they slide. */
 export function solids(W, list) {
   const out = [], post = (s, d, r, top, more) => out.push({ x: s, z: -d, r, s, d, heap: 1, top: W.gridH(s, d) + top, ...more }); for (const q of list) if (q.r > 0.42) post(q.s, q.d, q.r * 0.88, 0.9 * q.r, { rock: 1 });
-  for (const [s, d, turn, l, , how] of BOATS) if (!how) for (let e = -0.40; e <= 0.41; e += 0.16) post(s + Math.cos(turn / 57.3) * l * e, d + Math.sin(turn / 57.3) * l * e, 0.40 * (1 - 0.5 * Math.abs(e)), 0.6); 
   for (const [s, d, , , h] of LEANING) { post(s, d, 0.02 * h, h); delete out.at(-1).heap; out.at(-1).grip = 0.5; } return out;
 }

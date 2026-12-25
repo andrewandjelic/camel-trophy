@@ -388,7 +388,7 @@ export class Truck {
     }
     // the outline of the bodywork at waist height, all the way round
     if (R[4] > 0.6) for (const t of w.near2 || w.trunks) {
-      if (t.solid || Math.abs(t.x - this.p[0]) > 4 || Math.abs(t.z - this.p[2]) > 4) continue;
+      if (t.solid || Math.abs(t.x - this.p[0]) > 4 + Math.max(0, t.r - 1) || Math.abs(t.z - this.p[2]) > 4 + Math.max(0, t.r - 1)) continue;      // a baobab is thicker than she is wide: her nose was half a metre inside it before she felt it
       const m = this.toBody([t.x - this.p[0], 0, t.z - this.p[2]]), k = (0.05 - m[1]) / R[4], x = m[0] + R[3] * k, z = m[2] + R[5] * k, [W, , , back, front] = S.boxes[0], a = W - 0.10, b = back + 0.13, c = front - 0.21;
       const r = [clamp(x, -a, a), 0.05, clamp(z, b, c)], v = this.velAt(r); let nx = r[0] - x, nz = r[2] - z, D = Math.hypot(nx, nz), e = t.r + 0.06 - D; if (e <= 0) continue;
       if (D < 1e-3) {                                                        // so deep that its middle is inside the outline: out again the way it came in, however deep it got. That is the side it must have crossed last, going as she does
