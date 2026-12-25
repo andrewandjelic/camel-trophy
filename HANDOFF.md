@@ -337,8 +337,10 @@ It lives in files of its own and leaves the trail and the yard alone. `world.js`
 | `clouds.js` | The sky: scattering, clouds worked out once and lit afresh by every hour, their shadows on the plain, dusk, and the colour of the haze, so that plain and sky meet without an edge |
 | `bush.js`, `grass.js`, `acacia.js`, `rocks.js` | What grows and lies about. Grass is real triangles to 140 m and then only the colour of the ground; trees become pictures of themselves past 95 m. Takes the place of `jungle.js` |
 | `dust.js` | The trail behind every wheel, dust on the paint (`truck.dust`), what flies in lumps |
+| `convoy.js` | The two trucks at the start pull out after 22 seconds and drive a round of 389 m, with full physics (0.2 ms each on the PC). A plain autopilot: follows the way, slows for bends, takes a run at the sand, keeps 34 m, drives round whoever stands there, lets the tyres down when stuck, stops in the rain |
+| `herd.js` | Zebras, wildebeest, giraffes, impala, elephants far off, vultures: grown by code, moved in the shader, pictures of themselves from 90 m. They look up at 80 m, run at 30 to 50, sometimes cross the road before a slow truck, and are never touched |
 | `chart91.js` | The map |
-| `voices/plains.js`, `voices/air.js` | Doves, cicadas, francolins, crickets, hyenas, hardly ever a lion; wind in grass and thorn galls. The valve and the compressor |
+| `voices/plains.js`, `beasts.js`, `passing.js`, `air.js` | Doves, cicadas, francolins, crickets, hyenas, hardly ever a lion, wind in grass and thorn galls. The herds close by. Other trucks that drive past. The valve and the compressor |
 
 How it plays:
 
@@ -352,7 +354,7 @@ Speed on the PC at 1280 x 800, the same day: savannah 4.6 to 5.6 ms a picture, f
 
 Traps: a `sampler2DShadow` read with `textureLod` in a vertex shader kills Chrome's graphics process on Direct3D. The haze is written down twice, in `ground.js` (`K.fog_fragment`) and in `grass.js` (`HAZE`). `grass.js` has a `uTruck` of its own; the ground calls its one `uUnder`. A block of rock on a slope has to sit as low as the ground on its lower side.
 
-Not there yet: a tank that knows these soils (she drives over all of them), a convoy that moves, people, the trail itself.
+Not there yet: a tank that knows these soils (she drives over all of them), people, the trail itself (a proposal for it is in `docs/1991.md`).
 
 ## 4. What the owner wants
 
@@ -412,7 +414,7 @@ Each stops after 110 s (300 s on Windows) unless `LIMIT` says otherwise. Run one
 | `node B/yard.mjs 8093` | The free roam from the menu and back, with keys: climbs, bridges, ford, bog, ladders, winch, rescue, jump, whoops, on foot over the bare logs | "all good" |
 | `node B/hours.mjs 8093` | The day and the night of the free roam: clock, sliders, Hold, lamps in the dark, nothing of it on the trail | "all good" |
 | `node B/pane.mjs 8093` | The windscreen: rain, dew, mud, wave, wipers, washing, no rain in the cab, blades that stay on the glass, the rain button | "all good" |
-| `node B/plain.mjs 8093`, or one part of it: `pages`, `ground`, `dutch` | The savannah: its first page and map, the sky at four hours, black soil dry and wet, sand with hard and soft tyres, river, granite, special task, dust, the rescue | "all good" |
+| `node B/plain.mjs 8093`, or one part of it: `pages`, `ground`, `dutch`, `convoy` | The savannah: its first page and map, the sky at four hours, black soil dry and wet, sand with hard and soft tyres, river, granite, special task, dust, the rescue, the convoy's round | "all good" |
 | `node tools/test_plains.mjs` | Animals and wind of the savannah: no bad numbers, silence when it should be silent, no louder than the forest | 6 times ok |
 | `node B/laps.mjs 8093` | Laps: the clock to a hundredth, sectors, best lap, ghost, cut corners, the map | "all good" |
 | `node B/trackside.mjs 8093` | Posts, boards, signs, stumps: nothing in a way, falls and stands again, everybody fits under the banner | "all good" |

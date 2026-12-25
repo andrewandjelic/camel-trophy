@@ -2,7 +2,7 @@
  * Each puff is written down once. From then on the graphics card works out where it is, how large it has grown and how much of it is left. */
 import * as THREE from 'three';
 import { clamp, lerp, smooth, noise } from './world.js'; import { canvas, SOIL } from './defender.js';
-const MOST = 320;
+const MOST = 640;
 /** What the dust of each kind of ground looks like (linear), how much of it a wheel raises, and how long it hangs: the powder of the road, baked earth, dry black clay, river sand, rock. ASSUMED, by eye from films of rallies there. */
 export const KINDS = { road: [[0.62, 0.38, 0.235], 1, 1], earth: [[0.58, 0.39, 0.255], 0.42, 0.9], black: [[0.36, 0.315, 0.27], 0.62, 1], sand: [[0.70, 0.57, 0.40], 0.45, 0.42], rock: [[0.50, 0.43, 0.36], 0.05, 0.5] };
 /** What flies in lumps off the tyres: dry, and soaked (linear). */
