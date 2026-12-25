@@ -1,6 +1,6 @@
 /* Granite as a few hundred thousand years of sun and rain leave it: one map of the whole hill behind the river, 6 cm a texel, painted once by the graphics card. Nothing on it repeats, because nothing is laid twice.
  * It knows the shape of the hill (the same sums as granite() in savannah.js) and changes none of it: only where the sheets of stone end that have come off like the skins of an onion, where the water runs down, what is old and overgrown and what has just come to light.
- * Red: how far it is to the nearest edge of a sheet, above it (more than a half) or below. Green: how thick that sheet is. Blue: dark where water runs. Alpha: how old the skin is. ROCK is what plain.js and rocks.js make of it: the hill and its boulders are the same stone. */
+ * Red: how far it is to the nearest edge of a sheet, above it (more than a half) or below. Green: how thick that sheet is. Blue: dark where water runs. Alpha: how old the skin is. ROCK is what plain.js makes of that; STONE, the stone itself and its lichen, belongs to the boulders as well (rocks.js). */
 import * as THREE from 'three'; import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'; import { DOMES } from './savannah.js';
 export const HILL = [334, 4, 130, 72], REACH = 0.5;      // where the map lies: s, d, how long, how wide; and how far from an edge red still counts, m
 const V = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', LAND = `
@@ -13,9 +13,9 @@ const V = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.
   float hill(vec2 p){ float y = -9.; for (int i = 0; i < 8; i++) { float e = dome(uA[i], uB[i], p), k = max(0., 1.5-abs(y-e))/1.5; y = max(y, e)+.375*k*k; } return y; }
   float skins(vec2 p, float y){ return (y+1.5*jn(p/10.5+vec2(0.,5.)))/.9; }
   vec2 at(){ return vec2(${HILL[0]}.,${HILL[1]}.)+vUv*vec2(${HILL[2]}.,${HILL[3]}.); }`;
-/** First the lie of the land, coarse: height, and the way up. */
+/** First the lie of the land, coarse: height, the way up, and how high above the soil. */
 const LIE = `${LAND}
-  void main(){ vec2 p = at(); float y = hill(p), g = y+.33*jn(p/7.3)+.14*jn(p/2.9); gl_FragColor = vec4(y, dFdx(g)/dFdx(p.x), dFdy(g)/dFdy(p.y), 1.); }`;
+  void main(){ vec2 p = at(), q = (p-vec2(396.,32.))/vec2(58.,50.); float y = hill(p), g = y+.33*jn(p/7.3)+.14*jn(p/2.9); gl_FragColor = vec4(y, dFdx(g)/dFdx(p.x), dFdy(g)/dFdy(p.y), g-1.5*jn(p/95.+vec2(3.,0.))-.42*jn(p/31.+vec2(0.,7.))-1.3*exp(-dot(q,q))); }`;      // the soil round the hill as land() has it
 /** Then the points through which edges run: where the nearest one lies, and how thick the sheet is that ends there. */
 const SEED = `${LAND}
   uniform sampler2D tG;
@@ -24,7 +24,7 @@ const SEED = `${LAND}
   void main(){ vec2 p = at(), e = vec2(dFdx(p.x), dFdy(p.y)); vec4 G = textureLod(tG, vUv, 0.); float y = hill(p), j = tn(p*3.3+7.);
     // every whole number is an edge: of the skins that the ground has steps for, of thinner sheets, and of flakes. Each fades in and out on its own, and a thin one gives way to a thick one
     vec3 a = vec3(skins(p,y)+.26*(tn(p*.52)-.5)+.12*(tn(p*1.5+3.)-.5)+.03*(j-.5), (y*.55+2.*tn(p/4.6+3.)+.30*tn(p/1.25)+.05*j)/1.05, (y*.45+1.*tn(p/2.4+9.)+.16*tn(p/.7+4.)+.03*j)/.46), ax = dFdx(a)/e.x, ay = dFdy(a)/e.y, q = max(ax*ax+ay*ay, .02), n = floor(a+.5), r = a-n, d = abs(r)/sqrt(q);
-    float A = smoothstep(.12,.5,jn(p/12.+vec2(9.,31.)))*smoothstep(.2,1.4,y)*(.35+.65*n1(p/1.3+n.x*9.7))*mix(.06,1.,smoothstep(.40,.60,n1(p/3.6+n.x*13.7))), B = .55*smoothstep(.52,.68,n1(p/8.3+21.))*smoothstep(.36,.62,n1(p/2.9+n.y*7.3))*smoothstep(.3,1.1,y), C = .20*smoothstep(.46,.70,n1(p/4.1+33.)+.20*smoothstep(1.9,.5,y)*smoothstep(.15,.4,length(G.yz)))*smoothstep(.45,.75,n1(p/1.3+n.z*5.1));
+    float A = smoothstep(.12,.5,jn(p/12.+vec2(9.,31.)))*smoothstep(.2,1.4,y)*(.35+.65*n1(p/1.3+n.x*9.7))*mix(.06,1.,smoothstep(.40,.60,n1(p/3.6+n.x*13.7))), B = .55*smoothstep(.52,.68,n1(p/8.3+21.))*smoothstep(.36,.62,n1(p/2.9+n.y*7.3))*smoothstep(.3,1.1,y), C = .20*smoothstep(.46,.70,n1(p/4.1+33.)+.22*smoothstep(1.5,.3,G.w)*smoothstep(.12,.35,length(G.yz)))*smoothstep(.45,.75,n1(p/1.3+n.z*5.1));
     B *= 1.-smoothstep(.02,.2,A)*smoothstep(1.4,.7,d.x); C *= (1.-smoothstep(.02,.2,A)*smoothstep(1.,.5,d.x))*(1.-smoothstep(.02,.2,B)*smoothstep(1.,.5,d.y)); vec3 T = vec3(A,B,C)*step(d, vec3(.075)); float t = max(T.x,max(T.y,T.z)); vec3 w = t == T.x ? vec3(r.x, ax.x, ay.x) : t == T.y ? vec3(r.y, ax.y, ay.y) : vec3(r.z, ax.z, ay.z); gl_FragColor = vec4(w/length(w.yz), t); }`;      // red: how far above the edge, m; green and blue: which way is up from it; alpha: how thick, nothing if no edge is near
 /** From them the true distance: to the nearest edge below one's feet and to the nearest above one's head. Halfway between two sheets neither counts. */
 const EDGE = `${LAND}
@@ -39,14 +39,15 @@ const SEEP = `${LAND}
 /** And what comes of it. From every place back up the way the water came down: dark growth starts at a wet spot and gets thinner the further down one goes. */
 const WEAR = `${LAND}
   uniform sampler2D tG, tE, tW;
-  void main(){ vec2 p = at(), x = vUv; vec4 G = textureLod(tG, vUv, 0.), E = textureLod(tE, vUv, 0.); float y = G.x, steep = length(G.yz), dark = 0., thin = 0., pale = 0., lines = 0., len = 0., sd = (E.x-.5)*${(2 * REACH).toFixed(1)};
+  void main(){ vec2 p = at(), x = vUv; vec4 G = textureLod(tG, vUv, 0.), E = textureLod(tE, vUv, 0.); float steep = length(G.yz), dark = 0., thin = 0., pale = 0., lines = 0., len = 0., sd = (E.x-.5)*${(2 * REACH).toFixed(1)};
     for (int i = 0; i < 80; i++) { vec4 g = textureLod(tG, x, 0.); float s = length(g.yz); if (s < .03 || g.x < -.6) break; vec4 q = textureLod(tW, x, 0.); x += g.yz/s*.18/vec2(${HILL[2]}.,${HILL[3]}.); len += .18; dark += q.r*exp(-len/8.); thin += q.g*exp(-len/4.); pale += q.b*exp(-len/6.); lines += (q.a-.5)*exp(-len/3.5); }
-    lines *= 1.7; float run = 1.-exp(-(dark*1.3+thin*.9)*.18*(1.-.7*smoothstep(.1,.5,pale*.18))); run = clamp(run*smoothstep(-1.5,1.4,lines+1.6*run-.5)*smoothstep(.04,.18,steep)*mix(.40,1.,smoothstep(.32,.62,fb(p/6.3+23.))), 0., 1.); float ragged = n1(p/.9+13.)*.6+n1(p/.33+14.)*.4;
-    float old = .5+2.4*(fb(p/5.6+50.)*.72+fb(p/1.1+60.)*.28-.5)+.10*lines*smoothstep(.05,.2,steep)-.35*smoothstep(.1,.6,pale*.18); old -= .9*smoothstep(.05,.4,E.y)*smoothstep(-.6,-.1,sd-1.3*(.62-ragged))*step(sd,0.)*smoothstep(.4,.6,n1(p/3.1+27.)); old = mix(old, .12+.3*ragged, smoothstep(1.1,.15,y+.5*(n1(p/1.7)-.5)+.25*(n1(p/.45)-.5))*smoothstep(.12,.3,steep));
+    lines *= 1.7; float run = 1.-exp(-(dark*1.3+thin*.9)*.18*(1.-.7*smoothstep(.1,.5,pale*.18))); run = clamp(run*smoothstep(-1.5,1.4,lines+1.6*run-.5)*smoothstep(.04,.18,steep)*mix(.40,1.,smoothstep(.32,.62,fb(p/6.3+23.))), 0., 1.); float foot = smoothstep(.95,.10,G.w+.8*(n1(p/1.7)-.5)+.4*(n1(p/.45)-.5))*smoothstep(.10,.26,steep); run *= 1.-.8*foot;      // the foot of the hill has lain in the soil: pale and clean
+    float ragged = n1(p/.9+13.)*.6+n1(p/.33+14.)*.4;
+    float old = .5+2.4*(fb(p/5.6+50.)*.72+fb(p/1.1+60.)*.28-.5)+.10*lines*smoothstep(.05,.2,steep)-.35*smoothstep(.1,.6,pale*.18); old -= .9*smoothstep(.05,.4,E.y)*smoothstep(-.6,-.1,sd-1.3*(.62-ragged))*step(sd,0.)*smoothstep(.4,.6,n1(p/3.1+27.)); old = mix(old, .04+.42*ragged*ragged, .9*foot);
     gl_FragColor = vec4(E.xy, run, clamp(old, 0., 1.)); }`;
-/** The stone itself, for the hill and its boulders. g: the grain, 0 mica to 1 feldspar. Light grey with a little pink and buff in it, a darker skin where it is old, nearly black where water runs. Then the lichen on it: rosettes and specks, most of them grey-green, a few yellow or orange. who: their ranks, few: how many of them show, n: some noise. */
+/** The stone itself, for the hill and its boulders. g: the grain, 0 mica to 1 feldspar. Light grey with a little pink and buff in it, pinker where it has just come to light, a darker skin where it is old, nearly black where water runs. Then the lichen on it: rosettes and specks, most of them grey-green, a few yellow or orange. who: their ranks, few: how many of them show, n: some noise. */
 export const STONE = `
-  vec3 stone(float g, float skin, float run){ vec3 d = mix(mix(vec3(.046,.042,.040), vec3(.215,.190,.163), smoothstep(0.,.30,g)), vec3(.430,.362,.294), smoothstep(.25,1.,g))*mix(vec3(.98,.945,.90), vec3(.56,.525,.485), skin); return mix(d, mix(d*vec3(.44,.40,.36), vec3(.042,.038,.034), run), smoothstep(0.,.55,run)); }
+  vec3 stone(float g, float skin, float run){ vec3 d = mix(mix(vec3(.046,.042,.040), vec3(.215,.190,.163), smoothstep(0.,.30,g)), vec3(.430,.362,.294), smoothstep(.25,1.,g))*mix(vec3(1.01,.945,.865), vec3(.56,.525,.485), smoothstep(-.10,1.,skin)); return mix(d, mix(d*vec3(.44,.40,.36), vec3(.042,.038,.034), run), smoothstep(0.,.55,run)); }
   vec3 lichen(vec3 d, float g, float who, float few, float n, float far){ float a = mix(smoothstep(.98-few, 1.03-few, who)*smoothstep(-.1,.35,g+n-.45), .45*few*few, far), hot = step(.62,who)*step(who,.65)*(1.-far); return mix(d, mix(mix(vec3(.150,.146,.112), vec3(.275,.262,.200), fract(who*37.)*.6+.4*n), vec3(.27,.155,.060), hot)*(.7+.6*g), a*.75); }`;
 /** What the ground makes of it, for every pixel (a piece of the shader in plain.js, whose names it uses: vW where, N and V the way up and to the eye, c the colour, sl the slope of what is small, gA and gSun the light that gets there). */
 export const ROCK = `// granite
