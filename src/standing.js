@@ -8,7 +8,7 @@
  *   stand.put(kind, s, d, [part(geometry, picture), ...], { yaw, h, feet, of, pen, r });      // any other shape, y up from the ground
  * of: the trial it belongs to: when that one is begun anew, it stands again. pen: the points it costs in that trial. */
 import * as THREE from 'three';
-import { clamp, lerp, smooth, rng, PLAIN, TRIAL } from './world.js'; import { canvas, badge } from './defender.js'; import { inside } from './vehicle.js'; import { Loose } from './loose.js'; import { thicket } from './road/plan.js';
+import { clamp, lerp, smooth, rng, PLAIN, TRIAL } from './world.js'; import { canvas, badge } from './defender.js'; import { inside } from './vehicle.js'; import { Loose } from './loose.js'; import { thicket } from './road/plan.js'; import { sendRows } from './send.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), G = 9.81, PI = Math.PI, ONE = V(1, 1, 1), UP = V(0, 1, 0), P = V(0, 0, 0), A = V(0, 0, 0), Q = new THREE.Quaternion(), M = new THREE.Matrix4(), YELLOW = '#e9ab18', BLUE = '#17224a';
 const GRID = 8, LOW = 0.55, AWAY = 60, LONG = 20, NOSE = 14, FAR = PLAIN ? 560 : TRIAL ? 420 : 170;      // GRID: m, the squares in which one looks for what a truck could touch. LOW: how high the lower edge of a bumper is, m. AWAY, LONG: what lies stands again once she has been so many metres away for so many seconds. NOSE: nothing gets up so close in front of her. FAR: from there on nobody sees any of it
 const EDGE = 5;      // px that each picture is painted beyond what one sees of it, or from afar it would take on the colour of its neighbour
@@ -116,7 +116,7 @@ export class Standing {
     for (const t of L) for (const { g } of t.parts) { v += g.attributes.position.count; f += g.index.count; } const pos = new Float32Array(3 * v), nor = new Float32Array(3 * v), uv = new Float32Array(2 * v), one = new Float32Array(2 * v), I = new (v > 65535 ? Uint32Array : Uint16Array)(f); v = f = 0; this.first = [];
     L.forEach((t, i) => { t.i = i; t.v0 = v; this.first.push(f); for (const { g, cell, thin } of t.parts) { const a = g.attributes, n = a.position.count, q = this.pictures.get(cell); pos.set(a.position.array, 3 * v); nor.set(a.normal.array, 3 * v); for (let k = 0; k < n; k++) { uv[2 * (v + k)] = (q.x + EDGE + a.uv.getX(k) * (q.w - 2 * EDGE)) / W; uv[2 * (v + k) + 1] = 1 - (q.y + EDGE + (1 - a.uv.getY(k)) * (q.h - 2 * EDGE)) / H; one[2 * (v + k)] = i; one[2 * (v + k) + 1] = a.thin ? a.thin.getX(k) : thin; } for (let k = 0; k < g.index.count; k++) I[f + k] = g.index.array[k] + v; v += n; f += g.index.count; g.dispose(); } t.parts = null; }); this.first.push(f);
     const g = this.g = new THREE.BufferGeometry(); for (const [k, a, n] of [['position', pos, 3], ['normal', nor, 3], ['uv', uv, 2], ['one', one, 2]]) g.setAttribute(k, new THREE.BufferAttribute(a, n)); g.setIndex(new THREE.BufferAttribute(I, 1));
-    this.table = new THREE.DataTexture(new Float32Array(16 * L.length), 4, L.length, THREE.RGBAFormat, THREE.FloatType); const own = { uPose: { value: this.table }, uT: this.T }, m = new THREE.MeshStandardMaterial({ map, roughness: 0.8, alphaToCoverage: true }), dark = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+    this.table = new THREE.DataTexture(new Float32Array(16 * L.length), 4, L.length, THREE.RGBAFormat, THREE.FloatType); this.table.needsUpdate = true; this.news = new Set(); const own = { uPose: { value: this.table }, uT: this.T }, m = new THREE.MeshStandardMaterial({ map, roughness: 0.8, alphaToCoverage: true }), dark = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
     // one: which row of the table, and how thick a cane is, or, below nothing, how far from its pole a piece of cloth is. The cloth is turned about its pole, then all of it bent, turned and put in its place, and last the wind goes through the cloth
     const HEAD = `attribute vec2 one; uniform highp sampler2D uPose; uniform float uT; varying float vA; mat3 poseM; vec3 poseT; vec4 poseW;
       void poseOf(){ int i = int(one.x+.5); vec4 a = texelFetch(uPose, ivec2(0,i), 0), b = texelFetch(uPose, ivec2(1,i), 0), c = texelFetch(uPose, ivec2(2,i), 0); poseW = texelFetch(uPose, ivec2(3,i), 0); poseM = mat3(a.x,b.x,c.x, a.y,b.y,c.y, a.z,b.z,c.z); poseT = vec3(a.w,b.w,c.w); }
@@ -135,11 +135,11 @@ export class Standing {
   range(p) { this.eye = p.clone(); this.wide = this.stretch(p.x - FAR, p.x + FAR); this.close = this.stretch(p.x - 75, p.x + 75); this.mesh.visible = this.wide[1] > 0; this.mesh.castShadow = this.close[1] > 0; }
   /** Its row in the table: place and turn, then how much the cloth waves, how far it is turned about its pole, and how far the top is bent. */
   write(t) {
-    if (t.i === undefined) return; const e = M.compose(P.set(...t.p), t.q, ONE).elements, D = this.table.image.data, i = 16 * t.i, k = t.down && !t.sheet ? smooth(0.2, 1.25, t.th) : 0, c = Math.cos(t.yaw), s = Math.sin(t.yaw), b = t.b / (t.h * t.h); for (let r = 0; r < 3; r++) for (let j = 0; j < 4; j++) D[i + 4 * r + j] = e[4 * j + r];
+    if (t.i === undefined) return; const e = M.compose(P.set(...t.p), t.q, ONE).elements, D = this.table.image.data, i = 16 * t.i, k = t.down && !t.sheet ? smooth(0.2, 1.25, t.th) : 0, c = Math.cos(t.yaw), s = Math.sin(t.yaw), b = t.b / (t.h * t.h); this.news.add(t.i); for (let r = 0; r < 3; r++) for (let j = 0; j < 4; j++) D[i + 4 * r + j] = e[4 * j + r];
     D[i + 12] = t.sheet ? (t.sheet.broken ? 0.08 : 0.5) : lerp(1 + 0.9 * t.gust, 0.08, k); D[i + 13] = t.turn * k + t.swing * (1 - k); D[i + 14] = b * (t.dir[0] * c - t.dir[1] * s); D[i + 15] = b * (t.dir[0] * s + t.dir[1] * c); this.fresh = true;
   }
   /** Every picture, before it is drawn. */
-  look(dt, cam) { if (!this.mesh) return; this.T.value = (this.T.value + dt) % 3600; this.cam = cam; if (this.fresh) { this.fresh = false; this.table.needsUpdate = true; } if (Math.abs(cam.position.x - this.eye.x) > 8) this.range(cam.position); }
+  look(dt, cam) { if (!this.mesh) return; this.T.value = (this.T.value + dt) % 3600; this.cam = cam; if (this.fresh) { this.fresh = false; sendRows([[this.table, this.news]]); this.news.clear(); } if (Math.abs(cam.position.x - this.eye.x) > 8) this.range(cam.position); }
 
   // ---------- who touches what ----------
   /** What stands near a truck: looked up anew only when she has come to another square. */

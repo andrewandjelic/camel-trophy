@@ -2,7 +2,7 @@
  * A picture of 25 cm squares says for each: red, which way it was laid; green, how hard; blue, how worn it is (over a half: torn out); alpha, when that was, in steps of 0.4 s, 0 for never. The shader works out for itself how far a blade has come up since (LAID), so a square is written down once, and only the rows that have changed are sent to the graphics card.
  * What is under a truck just now, and right before her, the shader works out from where she stands: that has to follow her smoothly.
  * On the savannah the picture is as large as the land. On the trail and in the yard it is 128 m wide and goes round and round (wrap): a place and the one 128 m further on share a square, and what has got 58 m away is forgotten. */
-import * as THREE from 'three';
+import * as THREE from 'three'; import { sendRows } from './send.js';
 import { clamp, smooth } from './world.js';
 const CELL = 0.25, ROUND = 512, TICK = 0.4, OLD = 88, TAU = Math.PI * 2, BELLY = 150, SIDE = 90, FOOT = 170, WHEEL = 255;      // OLD: s after which nothing of it is left to be seen, but before the clock has come round once (102 s)
 /** How far it has come up again after a s, 0 to 1. The same as in LAID. */
@@ -24,7 +24,7 @@ export const LAID = `
 export class Press {
   /** U: the uniforms of the grass. box: x0, z0, x1, z1, the land that the picture shows; without it the picture goes round. */
   constructor(U, box) {
-    const [x0, z0, x1, z1] = box || [0, 0, ROUND * CELL, ROUND * CELL]; this.wrap = !box; this.x0 = x0; this.z0 = z0; const n = this.n = Math.round((z1 - z0) / CELL), m = this.m = Math.round((x1 - x0) / CELL); this.D = new Uint8Array(n * m * 4); this.T = 0; this.rows = new Map(); this.late = []; this.mem = new Map();
+    const [x0, z0, x1, z1] = box || [0, 0, ROUND * CELL, ROUND * CELL]; this.wrap = !box; this.x0 = x0; this.z0 = z0; const n = this.n = Math.round((z1 - z0) / CELL), m = this.m = Math.round((x1 - x0) / CELL); this.D = new Uint8Array(n * m * 4); this.T = 0; this.rows = new Map(); this.late = []; this.mem = new Map(); this.news = new Set();
     const t = this.tex = new THREE.DataTexture(this.D, n, m); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; this.U = U; U.uPress.value = t; U.uPressBox.value.set(x0, z0, 1 / CELL, 0); U.uPressN.value.set(box ? n : -n, box ? m : -m, 0);
   }
   get stamp() { return Math.floor(this.T / TICK) % 255 + 1; }
@@ -51,11 +51,11 @@ export class Press {
     let i = 0; for (const [, t] of near) { if (i === MOVERS) break; if (t.R[4] < 0.3 || t.p[1] - t.S.cg - t.w.height(t.p[0], t.p[2]) > 0.45) continue; const way = this.mem.get(t.uid)?.way || 1, [W, , , back, front] = t.S.boxes[0], l = Math.hypot(t.R[2], t.R[8]) || 1; B[2 * i].set(t.p[0], t.p[2], t.R[2] / l * way, t.R[8] / l * way); B[2 * i + 1].set(W, way > 0 ? front : -back, way > 0 ? -back : front, t.S.track / 2); i++; } U.uPressN.value.z = i;
     if (dt > 0) { for (const t of trucks) this.truck(t, dt); for (const p of walkers) this.walker(p); } U.uPressBox.value.w = (this.T / TICK) % 255;
     const at = trucks[0].p, far = (q) => Math.hypot(q[4] - at[0], q[5] - at[2]) > 58; while (this.late.length && this.T - this.late[0][0] > OLD) this.forget(this.late.shift()); if (this.wrap && this.T > (this.next || 0)) { this.next = this.T + 1; const L = this.late; this.late = L.filter((q) => !far(q)); if (this.late.length < L.length) for (const q of L) if (far(q)) this.forget(q, true); }      // what stands again is forgotten, before the clock comes round and it would lie down afresh
-    for (const [i, [a, b]] of this.rows) { this.send(i, a, b); this.late.push([this.T, i, a, b, at[0], at[2]]); } this.rows.clear(); this.whole = false;
+    for (const [i, [a, b]] of this.rows) { this.send(i); this.late.push([this.T, i, a, b, at[0], at[2]]); } this.rows.clear(); sendRows([[this.tex, this.news]]); this.news.clear();
   }
   /** One row of what was written down once. What somebody has gone over since stays. worn: with all that was worn. */
-  forget([t, i, a, b], worn) { const D = this.D, now = this.stamp, since = this.T - t - 2 * TICK; let any = false; for (let j = a, k = (i * this.n + a) * 4; j <= b; j++, k += 4) if (D[k + 3] && ((now - D[k + 3] + 255) % 255) * TICK > since) { D[k + 1] = D[k + 3] = 0; if (worn) D[k + 2] = 0; any = true; } if (any) this.send(i, a, b); }
-  send(i, a, b) { this.sent = (this.sent || 0) + 1; if (!this.whole) this.tex.addUpdateRange((i * this.n + a) * 4, (b - a + 1) * 4); this.tex.needsUpdate = true; }
+  forget([t, i, a, b], worn) { const D = this.D, now = this.stamp, since = this.T - t - 2 * TICK; let any = false; for (let j = a, k = (i * this.n + a) * 4; j <= b; j++, k += 4) if (D[k + 3] && ((now - D[k + 3] + 255) % 255) * TICK > since) { D[k + 1] = D[k + 3] = 0; if (worn) D[k + 2] = 0; any = true; } if (any) this.send(i); }
+  send(i) { this.sent = (this.sent || 0) + 1; this.news.add(i); }
   /** Everything stands again. */
-  clear() { this.D.fill(0); this.rows.clear(); this.late.length = 0; this.mem.clear(); this.tex.clearUpdateRanges(); this.tex.needsUpdate = this.whole = true; }
+  clear() { this.D.fill(0); this.rows.clear(); this.late.length = 0; this.mem.clear(); this.news.clear(); this.tex.needsUpdate = true; }
 }
