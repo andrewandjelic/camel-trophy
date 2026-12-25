@@ -1,7 +1,7 @@
 /* The storm of the first trial, "Race the rain". It draws up behind her when she comes near for the first time, breaks about when she is at the line, and an hour of rain comes down in half a minute: whoever goes at once has soap under the wheels, whoever waits has glue. When the trial is over, won or lost, or when she drives away, it moves on, and the sun dries the soil and closes the ruts, quickened as well, but in view. After that the next try begins like the first.
  * How the storm looks and sounds is in weather.js, how the soil gets wet in soil.js. */
 import { clamp } from './world.js'; import { mend } from './soil.js';
-/** rain: so many seconds of it fall into the soil in one, until about `most` are in it, then: and from then on. By trying, with somebody who holds [W] down and steers late: with up to 140 s in it when they set off all three trucks get over, at 195 the Discovery sticks half-way. sun: so many times as fast it dries afterwards. */
+/** rain: so many seconds of it fall into the soil in one, until about `most` are in it, then: and from then on. By trying, with somebody who holds [W] down and steers late: with up to 140 s in it when they set off all three trucks get over, at 165 the Ninety sticks half-way, at 195 the Discovery as well. sun: so many times as fast it dries afterwards. */
 export const HASTE = { rain: 12, most: 104, then: 2, sun: 14 };
 /** So much of the rain of the last nights the black soil still holds when the day begins, and until the trial is won, s of a downpour: such clay keeps water for days. It is greasy with it, and no more. (Above 45 the convoy would not drive.) */
 const HOLDS = 42;
