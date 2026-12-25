@@ -474,7 +474,7 @@ What was learned, by trying some thousand runs in Node:
 | The step, 97 cm | nobody, none goes over | all, 29 to 39 s, 31 degrees | 24 of 24 |
 | The high ledge, 97 cm | nobody, none goes over; the same in the wet | all, 29 to 37 s, 41 degrees; the same in the wet | 24 of 24 |
 
-The Bowler and the tank drive through both twisters at nearly any pace. The Bowler stands before the walls like the trucks; the tank climbs them and falls over backwards, so it is told to stop before it gets there. On the cable without gas both come up everywhere (Bowler 31 to 38 s, tank 41 to 51). `slow.mjs` plays all of it in the page: the step takes a beginner 1:01 to 1:33 from the board, in real time 82 s; the whole wall 2:35 to 2:45; the steep climb 2:15 to 2:25.
+The Bowler and the tank drive through both twisters at nearly any pace. The Bowler stands before the walls like the trucks; the tank climbs them and falls over backwards, so it is told to stop before it gets there. On the cable without gas both come up everywhere (Bowler 31 to 38 s, tank 41 to 51). `slow.mjs` plays all of it in the page: the step takes a beginner 1:01 to 1:33 from the board, in real time 82 to 105 s; the whole wall 2:35 to 2:45; the steep climb 2:15 to 2:25.
 
 **What it costs**: no draw call more in the yard (the logs stay one mesh); on the plain one for each broken edge in view, and one more for each of its shadows; 5,750 triangles for the step and 4,200 for the high ledge. Right before the step it comes to 3 draw calls of 283 and 13,500 triangles of 1.08 million. Loading takes 0.2 s longer.
 
@@ -508,9 +508,9 @@ Each stops after 110 s (300 s on Windows) unless `LIMIT` says otherwise. Run one
 |---|---|---|
 | `node --expose-internals tools/lint.cjs` | Names that are defined nowhere, and a comment in the middle of a line that switches off the code behind it. That happened three times, once in a version that was almost out | "all good" |
 | `node tools/test_physics.mjs` | The truck in every section, trees, the tank's steering, without a browser | 22 times ok |
-| `node tools/test_yard.mjs [kind]` | The same along every way of the free roam: climbs, both bridges, circuit, whoops, jump, bog; and that the yard outside its three slow lanes is what it was, to the last bit | 31 times ok; a truck that goes over in the whoops at 40 km/h now and then is not a fault |
+| `node tools/test_yard.mjs [kind]` | The same along every way of the free roam: climbs, both bridges, circuit, whoops, jump, bog; and that the yard outside its three slow lanes is what it was, to the last bit | 34 times ok; a truck that goes over in the whoops at 40 km/h now and then is not a fault |
 | `node tools/test_slow.mjs yard`, then `plain`, or parts of it: `twist`, `walls`, `round`, and in the yard `logs`, `rut`, `roll`; and vehicles; `wet` for the plain after rain | The slow places (3.9) as tables: with and without lock and low range, at 4, 8, 15 km/h and with a run-up; every wall alone and on the cable; the ways round. All of it takes some 20 minutes | "all good" |
-| `node B/slow.mjs 8093`, or one part of it: `pan`, `step`, `wall`, `twist`, `logs`, `steep`, `real` | The same places in the page, played by somebody who does what the screen says and no more (`person.mjs`); `real`: the untouched page in real time | "all good" |
+| `node B/slow.mjs 8093`, or one part of it: `pan`, `step`, `wall`, `twist`, `logs`, `steep`, `weak` (KIND=110), and `real`, `real2`, `real3` | The same places in the page, played by somebody who does what the screen says and no more (`person.mjs`); the last three play the untouched page in real time, and take one to four minutes each | "all good" |
 | `node tools/test_sound.mjs` | Random driving through the sound thread, and the tank's belts | 5 times ok |
 | `node B/cost.mjs 8093 pc "1,200" "2,370" "5,890" "7,1120"` | Time for a frame, graphics card included | No slower than before your change |
 | `node B/costs.mjs 8093 "1,200,0"` | What each part of a frame costs | |
