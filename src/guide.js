@@ -1,7 +1,8 @@
 /* Which way to go. All ways of a map make one net: where two of them meet one can turn off. From wherever she is the best way through that net to a goal is found, and from that the place ahead to steer for, the metres that are left and the next turn.
  * Everything is counted in metres. A metre of way costs one; over open ground it costs GRASS, against a course or through sand more (dear), and a turn right round costs BACK. So she is sent the way round as long as that is not much longer, across the grass where the way round would be silly, and never down a river bank, through a tree or backwards over the palm trunks.
  * s, d and angles are those of the rest of the game: 0 points along s, positive is to the left. Pure arithmetic, no three.js and nothing of the page: tools/test_guide.mjs asks it in Node. What one sees and hears of it is in pilot.js, the signposts at the junctions are in signs.js. */
-const PI = Math.PI, GRASS = 2.2, BACK = 26, FREE = 70, REACH = 6.5, KNOT = 13, BEFORE = 13, ROUND = 26, AHEAD = 25, ROOM = 2;      // FREE: over how many metres of open ground she is sent at most. REACH: how far apart two ways may end and still belong together. KNOT: junctions closer to each other than that are one. BEFORE: a course is not steered for at its line but so many metres before it, for it counts in one direction only; ROUND: so many when she comes from the wrong side and has to turn right round there. AHEAD: how far on the arrow looks, m. ROOM: how far it may lead her off the middle of the way
+import { HALF } from './world.js';
+const PI = Math.PI, GRASS = 2.2, BACK = 26, FREE = 70, REACH = 6.5, KNOT = 13, BEFORE = 13, ROUND = 26, AHEAD = 25, ROOM = 2, TIGHT = 0.7;      // FREE: over how many metres of open ground she is sent at most. REACH: how far apart two ways may end and still belong together. KNOT: junctions closer to each other than that are one. BEFORE: a course is not steered for at its line but so many metres before it, for it counts in one direction only; ROUND: so many when she comes from the wrong side and has to turn right round there. AHEAD: how far on the arrow looks, m. ROOM: how far it may lead her off the middle of the way, TIGHT: where there is a bank beside it
 export const turned = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), last = (L) => L[L.length - 1];
 /** What a turn by that angle costs: nothing up to 70 degrees, then more and more. */
@@ -19,7 +20,7 @@ export class Guide {
   /** lines: the ways, { name: { S, D, TS, TD, n, step, closed, w } } as trace() in yard.js makes them. dear: [[way, from, to, what a metre costs there driven on, and driven back]]. links: [[way, metre, way, metre]], ways that belong together though they do not touch; a metre below 0 is the end. apart: ways that only seem to meet, 'one other'. high(s, d): how high the ground is. ground(s, d): how much dearer a metre is on it, 1 on a good road. trees(): lists of { s, d, r }, what stands in the way beside them. */
   constructor(lines, { dear = [], links = [], apart = [], high = null, ground = null, trees = () => [] } = {}) {
     Object.assign(this, { high, ground, trees, stops: [], knots: [] });
-    this.ways = Object.entries(lines).map(([name, T]) => { const n = T.n, C = [0, 1].map(() => new Float64Array(n + 1)), M = [0, 1].map(() => new Float64Array(n + 1)), own = dear.filter((q) => q[0] === name), soil = Float32Array.from({ length: n + 1 }, (_, i) => (ground ? ground(T.S[i], T.D[i]) : 1)); for (const f of [0, 1]) for (let i = 1; i <= n; i++) { const u = (i - 0.5) * T.step; let k = 1; for (const q of own) if (u > q[1] && u < q[2]) k = Math.max(k, q[f ? 3 : 4]); k *= soil[i]; C[f][i] = C[f][i - 1] + k * T.step; M[f][i] = i * T.step; } return { name, T, n, w: T.w || 2, closed: T.closed, C, M, stops: [] }; }); this.way = Object.fromEntries(this.ways.map((q) => [q.name, q]));
+    this.ways = Object.entries(lines).map(([name, T]) => { const n = T.n, C = [0, 1].map(() => new Float64Array(n + 1)), M = [0, 1].map(() => new Float64Array(n + 1)), own = dear.filter((q) => q[0] === name), soil = Float32Array.from({ length: n + 1 }, (_, i) => (ground ? ground(T.S[i], T.D[i]) : 1)); for (const f of [0, 1]) for (let i = 1; i <= n; i++) { const u = (i - 0.5) * T.step; let k = 1; for (const q of own) if (u > q[1] && u < q[2]) k = Math.max(k, q[f ? 3 : 4]); k *= soil[i]; C[f][i] = C[f][i - 1] + k * T.step; M[f][i] = i * T.step; } return { name, T, n, w: T.w || 2, closed: T.closed, C, M, stops: [], room: Float32Array.from({ length: (n >> 2) + 1 }, (_, i) => this.room(T.S[4 * i], T.D[4 * i], Math.atan2(T.TD[4 * i], T.TS[4 * i]))) }; }); this.way = Object.fromEntries(this.ways.map((q) => [q.name, q]));
     // where they meet: wherever two of them come closer than 2.6 m, and at an end that has another way within reach
     const W = this.ways, foe = (p, q) => apart.some((t) => t === `${p.name} ${q.name}` || t === `${q.name} ${p.name}`), join = (p, i, q, j) => { const a = this.stop(p, i), b = this.stop(q, j), m = Math.hypot(p.T.S[a.i] - q.T.S[b.i], p.T.D[a.i] - q.T.D[b.i]); if (a.to.some((o) => o.b === b)) return; a.to.push({ b, m }); b.to.push({ b: a, m }); };
     W.forEach((p, k) => { for (const q of W.slice(k + 1)) { if (foe(p, q)) continue; let run = null; const shut = () => { if (!run) return; let [i, e, j] = run; for (let x = Math.max(0, i - 8); x <= Math.min(p.n, i + 8); x++) { const [y, r] = near(q, p.T.S[x], p.T.D[x]); if (r < e) [i, e, j] = [x, r, y]; } join(p, i, q, j); run = null; }; for (let i = 0; i <= p.n; i += 8) { const [j, e] = near(q, p.T.S[i], p.T.D[i]); if (e > 2.6 + (run ? 0.6 : 0)) shut(); else if (!run || e < run[1]) run = [i, e, j]; } shut(); } });
@@ -38,6 +39,8 @@ export class Guide {
   fork(k) { k.arms = []; const far = []; for (const p of k.stops) for (const f of [0, 1]) { const { q, i } = p, j = i + (f ? 1 : -1) * Math.round(10 / q.T.step), e = q.closed ? ((j % q.n) + q.n) % q.n : j; if (e < 0 || e > q.n || k.stops.some((o) => o !== p && o.q === q && on({ closed: false }, i, o.i, f) && Math.abs(o.i - i) * q.T.step < KNOT)) continue; if (far.some(([a, b]) => Math.hypot(a - q.T.S[e], b - q.T.D[e]) < 3)) continue; far.push([q.T.S[e], q.T.D[e]]); k.arms.push({ q, i, f, a: Math.atan2(q.T.D[e] - q.T.D[i], q.T.S[e] - q.T.S[i]) }); } const L = k.stops.map((p) => this.spot(p)); k.s = L.reduce((a, p) => a + p[0], 0) / L.length; k.d = L.reduce((a, p) => a + p[1], 0) / L.length; }
 
   // ---------- open ground ----------
+  /** How far beside a line that runs along a there she may get: hardly at all where a bank, a mound or a drop begins next to it. */
+  room(s, d, a) { if (!this.high) return ROOM; const h = this.high(s, d), x = Math.sin(a), y = Math.cos(a); return [[2.4, 0.5], [-2.4, 0.5], [3.7, 0.9], [-3.7, 0.9]].some(([v, most]) => Math.abs(this.high(s - v * x, d + v * y) - h) > most) ? TIGHT : ROOM; }
   /** What stands within m metres of s, d. */
   wood(s, d, m) { return this.trees().flatMap((L) => L.filter((t) => Math.abs(t.s - s) < m && Math.abs(t.d - d) < m && !t.of)); }
   /** How much dearer the straight line from one place to another is than grass: what is steep, and what stands in it. */
@@ -48,8 +51,8 @@ export class Guide {
   /** Beside a tree that stands on the straight way to p, or p itself. */
   aside([a, b], p, wood) { const m = Math.hypot(p[0] - a, p[1] - b), x = (p[0] - a) / (m || 1), y = (p[1] - b) / (m || 1); let near = Math.min(m, 28), t0 = null, v0 = 0; for (const t of wood) { const f = (t.s - a) * x + (t.d - b) * y, v = (t.d - b) * x - (t.s - a) * y; if (f > 1 && f < near && Math.abs(v) < t.r + 1.5) { near = f; t0 = t; v0 = v; } } if (!t0) return p; const o = (v0 > 0 ? -1 : 1) * (t0.r + 2.4); return [t0.s - y * o, t0.d + x * o]; }
 
-  /** Whoever comes on to a way from the side needs some metres of it to get straight before the going gets hard, the ford through a river of sand above all: beside its line the bank turns her over. */
-  run(q, i, f) { const n = Math.round(24 / q.T.step), x = f ? i + n : i - n, j = q.closed ? ((x % q.n) + q.n) % q.n : clamp(x, 0, q.n); return 4 * Math.max(0, span(q, i, j, f, q.C) - 1.25 * span(q, i, j, f)); }
+  /** Whoever comes on to a way from the side needs forty metres of it to get straight and up to speed before the going gets hard, the ford through a river of sand above all: too slow she sinks in, and beside its line the bank turns her over. */
+  run(q, i, f) { const n = Math.round(40 / q.T.step), x = f ? i + n : i - n, j = q.closed ? ((x % q.n) + q.n) % q.n : clamp(x, 0, q.n); return 4 * Math.max(0, span(q, i, j, f, q.C) - 1.25 * span(q, i, j, f)); }
 
   // ---------- goals ----------
   /** Makes a goal ready: at: [s, d]; a: which way one has to cross it, if that matters; half: how far beside it that still counts, m. It returns itself, with the places on the ways where one leaves them for it (ends). */
@@ -106,6 +109,15 @@ export class Guide {
     } return null;
   }
 }
+/** The net of the savannah and its road. trials: as in trials.js, bushes: [{ s, d, r }], what one would rather drive round. Nobody is sent through a course against its direction, least of all over the palm trunks and the bank, or through the mud of the first trial; and over the river by the road, where one can take a run at the sand: on the way over the black flat there is a bend before it, and she sinks in. */
+export function netFor(w, trials, bushes = []) {
+  const dear = trials.flatMap((q) => (q.legs || []).map(([n, a, b]) => [n, a, b, 1.15, n === 'road' || n === 'west' ? 1.2 : q.past || q.id === 'rain' ? 4 : 2.5])).concat([['flat', 132, 172, 4, 4]]);
+  return new Guide(w.lines, { dear, high: (s, d) => w.height(s, -d), ground: (s, d) => (Math.abs(d) > HALF - 1 || s < 1 || s > w.len - 1 ? 1 : 1 + 3.5 * w.bil(w.sand, s, d) / 255 + 0.6 * w.bil(w.rock, s, d) / 255), trees: () => [w.trunks, bushes] });
+}
+/** The place on a line to steer for: up to AHEAD metres on, and less where it bends, so that whoever drives straight at it stays within room(x) metres of the line. at(x): where the line is after x metres, here: where she is, v: how fast, m/s; the faster, the further one has to look. */
+export function sight(at, [s, d], v = 0, room = () => ROOM, most = AHEAD) {
+  const least = clamp(8 + v, 9, 24), [a, b] = at(0), off = Math.min(6, Math.hypot(a - s, b - d)); for (let L = Math.max(most, least); L >= least; L -= 2) { const p = at(L), m = Math.hypot(p[0] - s, p[1] - d) || 1, x = (p[0] - s) / m, y = (p[1] - d) / m; let good = true; for (let f = 3; f < L && good; f += 2) { const [u, w] = at(f), k = clamp((u - s) * x + (w - d) * y, 0, m); good = Math.hypot(u - s - k * x, w - d - k * y) < room(f) + off * (1 - f / L); } if (good) return p; } return at(least);
+}
 const free = (o, p) => ({ o, p, m: Math.hypot(p[0] - o[0], p[1] - o[1]), h: Math.atan2(p[1] - o[1], p[0] - o[0]) });
 
 /** A way from where she is to a goal. legs: pieces of ways ({ q, i, j, f }) and of open ground ({ o, p }). m: how long it is. c: what it cost. */
@@ -120,11 +132,8 @@ export class Route {
   }
   /** Which way it runs between metre a and metre b. */
   look(a, b) { const [s, d] = this.at(a), [x, y] = this.at(b); return Math.atan2(y - d, x - s); }
-  /** The place to steer for: AHEAD metres on, and less where the way bends, so that whoever drives straight at it stays on the way. v: how fast she is, m/s; the faster, the further one has to look. */
-  ahead(v = 0) {
-    const [s, d] = this.F.here, least = clamp(7 + 0.95 * v, 9, 22), [a, b] = this.at(0), off = Math.min(6, Math.hypot(a - s, b - d)); let p = null, L = AHEAD; for (; L >= least; L -= 2) { p = this.at(L); const m = Math.hypot(p[0] - s, p[1] - d) || 1, x = (p[0] - s) / m, y = (p[1] - d) / m; let good = true; for (let f = 3; f < L && good; f += 2) { const [u, w] = this.at(f), k = clamp((u - s) * x + (w - d) * y, 0, m); good = Math.hypot(u - s - k * x, w - d - k * y) < ROOM + off * (1 - f / L); } if (good) break; }
-    if (L < least) p = this.at(least); return this.legs[0] && !this.legs[0].q ? this.guide.aside([s, d], p, this.F.wood) : p;
-  }
+  /** The place to steer for. Over open ground it lies beside the next tree. */
+  ahead(v = 0) { const { here, wood } = this.F, p = sight((x) => this.at(x), here, v, (x) => { for (const l of this.legs) { if (x <= l.m) return l.q ? l.q.room[clamp(l.q.closed ? ((l.i + (l.f ? 1 : -1) * Math.round(x / l.q.T.step)) % l.q.n + l.q.n) % l.q.n : l.i + (l.f ? 1 : -1) * Math.round(x / l.q.T.step), 0, l.q.n) >> 2] : ROOM; x -= l.m; } return ROOM; }); return this.legs[0] && !this.legs[0].q ? this.guide.aside(here, p, wood) : p; }
   /** Points along it, one every step metres, from metre a to metre b. */
   line(step = 3, a = 0, b = this.m) { const P = []; for (let x = a; x < b; x += step) P.push(this.at(x)); P.push(this.at(b)); return P; }
 }
