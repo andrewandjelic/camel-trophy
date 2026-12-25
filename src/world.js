@@ -22,7 +22,7 @@ export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79
 /** The second map: the old log yard, to play in (yard.js). The menu puts #trial into the address and loads the page again. s runs along it, d to the left, as on the trail. */
 export const TRIAL = globalThis.location?.hash === '#trial';
 /** The third one: dry savannah, for 1991 (savannah.js). ROAM: either of the two in which one drives about as one likes. */
-export const PLAIN = globalThis.location?.hash === '#plain', ROAM = TRIAL || PLAIN;
+export const PLAIN = globalThis.location?.hash === '#plain', ROAM = TRIAL || PLAIN, YEAR = PLAIN ? 1991 : 1993;      // YEAR: which year's trucks stand here. They were painted and fitted out differently
 export const ROUTE = PLAIN ? { start: 52, finish: 1e9, ruts: [1e6, 1e6], bog: [1e6, 1e6], bridge: -1e6, side: [1e6, 1e6], river: -1e6, rescue: 148, aside: 46, climb: [1e6, 1e6] } : TRIAL ? { start: 78, finish: 1e9, ruts: [1e6, 1e6], bog: [BOG.s - BOG.a, BOG.s + BOG.a], bridge: creek(0), side: [1e6, 1e6], river: creek(0), rescue: 62, climb: [1e6, 1e6] } : {
   start: 34, finish: 1322,
   ruts: [150, 292], bog: [352, 402], bridge: 596, side: [690, 790], river: 900, rescue: 1010, climb: [1096, 1188],
