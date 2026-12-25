@@ -59,8 +59,8 @@ export class Plain {
   /** What the graphics card has made itself has to be made again when it was taken away. */
   again() { this.baked?.dispose(); this.baked = bake(this.r, this.size); this.U.tL.value = this.baked.texture; this.worn?.dispose(); this.worn = weather(this.r); this.U.tK.value = this.worn.texture; this.heaven?.again(); if (this.S) this.kinds(); }
   setBridge() {}
-  /** The grass goes on where its blades end, and lies flat where a tyre has been. */
-  grass(sward) { this.sward = sward; sward.U.uPress.value = this.U.tS.value; sward.U.uPressBox.value.set(-0.5 * DS, HALF + 0.5 * DD, 1 / (this.w.ns * DS), -1 / (ND * DD)); for (const m of [this.soil, this.mat]) m.needsUpdate = true; }
+  /** The grass goes on where its blades end. */
+  grass(sward) { this.sward = sward; for (const m of [this.soil, this.mat]) m.needsUpdate = true; }
 
   material(track) {
     const m = new THREE.MeshLambertMaterial(), n = this.w.ns; if (track) m.defines = { TRACK: '' };
