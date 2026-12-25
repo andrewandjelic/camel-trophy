@@ -35,7 +35,7 @@ export const cut = (s, d, y) => { const g = gully(d), x = s - g; if (x < -17 || 
 /** How thick the grass stands, 0 to 1, where no wheels go: the same clumps as on the plain, closed where it is green, thin on black soil and red earth, hardly any on the palm flat, none in the river and on the beach. clump: 0 without the clumps, for squares too large to show them. */
 export const turf = (s, d, clump = 1) => { const z = zone(s); return clamp(0.62 + (clump && 0.55 * noise(s / 3.3, d / 3.3) + 0.35 * noise(s / 11, d / 11 + 40)) + 0.35 * z.green * (1 - z.red) + z.tall, 0, 1) * (1 - 0.72 * clay(s, d)) * (1 - 0.35 * z.red) * (s > 760 && s < 820 ? smooth(9, 14, Math.abs(s - river(d))) : 1) * (1 - 0.5 * smooth(1446, 1470, s)) * (s > 1470 ? smooth(10, 20, SHORE.inland(s, d)) * smooth(0, -4, SHORE.pond(s, d)) : 1); };
 
-/** How deep a place lies in the thicket that closes the land, m (nothing outside of it), and the way out of it: [deep, along s, along d]. The plain keeps its ways: beside the palm flat it stands further off. In the hills cut banks stand behind it, and at the far end is the lake. */
+/** How deep a place lies in the thicket that closes the land, m (nothing outside of it), and the way out of it: [deep, along s, along d]. The plain keeps its ways: beside the palm flat it stands further off. In the hills it stands closer, and at the far end is the lake. What minds this edge is the rhino (warden.js) and, further out, hold(). */
 export function thicket(s, d) {
   const e = d < 0 ? -1 : 1, side = Math.abs(d) - wide(s, e), end = 9 + 0.8 * noise(d / 7, 2) - s;
   return end > side ? [end, 1, 0] : [side, 0, -e];
