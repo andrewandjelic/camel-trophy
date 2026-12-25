@@ -73,7 +73,7 @@ export function raise(W, land) {
       const m = mud ? clay(s, d) : 0, g = lerp(lerp(turfs[r1 + b], turfs[r1 + b + 1], q[1]), lerp(turfs[r2 + b], turfs[r2 + b + 1], q[1]), t); h[k] = y + near * h[k] + lerp(0.026, 0.012, on) * (1 - 0.6 * m) * lump[l0 + j] * near; soft[k] = m > 0.5 ? 0.004 : 0.012; black[k] = 255 * m; grass[k] = 255 * g * (1 - on * (line[k] > 95 ? 1 : 0.7)); if (shore > 0) sand[k] = 255 * shore;
     }
   }
-  // the ledges of the wall: steps in the ground, no more. A bar let into their edges, as on the granite of the plain, stops every truck here (tried: at 5 km/h 1 of 10 got up)
+  // the ledges of the wall: steps in the ground, no more. A bar let into their edges, as on the granite of the plain, hangs her up here (tried: at 5 km/h the One Ten got up 3 times in 20, the others 15 times)
   const u0 = L.foot = L.at(FOOT); for (const [x, up] of LEDGES) {
     const i = Math.round((u0 + x) / L.step), s0 = L.S[i], d0 = L.D[i], ts = L.TS[i], td = L.TD[i]; for (let a = Math.round((s0 - 7) / DS); a <= (s0 + 7) / DS; a++) for (let b = Math.round((d0 - 7 + HALF) / DD); b <= (d0 + 7 + HALF) / DD; b++) { const s = a * DS - s0, d = b * DD - HALF - d0, f = s * ts + d * td, v = d * ts - s * td; if (Math.abs(v) > 5.8 || f < -5.6 || f > 6) continue; const e = 1 - smooth(4.2, 5.2, Math.abs(v)), k = a * ND + b, bare = smooth(0.1, 0.8, Math.min(f + 5, 5.4 - f, 5.1 - Math.abs(v)) + 1.2 * noise(a * DS / 1.7, b * DD / 1.7)); if (f > -5 && f < 5.4) h[k] += e * up * (f < 0 ? -0.5 * smooth(-5, 0, f) : 0.5 * (1 - smooth(0, 5.4, f))); rock[k] = Math.max(rock[k], 255 * bare); road[k] *= 1 - bare; line[k] *= 1 - bare; grass[k] *= 1 - bare; if (bare > 0.5) soft[k] = 0; }
   }
