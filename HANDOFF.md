@@ -296,9 +296,9 @@ pillow`; type `py` where it says `python3`.
 - Reversing off the bare logs of the bridge can tip her into the gully. Then only `R` helps.
 - The first start in Safari can take much longer than in Chrome. Firefox was never tried.
 
-### 3.6 Other years: plans only, nothing of it is built
+### 3.6 Other years
 
-Written down on 24 December 2026 at the owner's wish. **Do not start before they say so.** Years, vehicles, starts and finishes were checked that day (Wikipedia's table of events, the Camel Trophy Club's pages on 1991 and 1994). Ground, plants, places and routes in between are from memory: check them against photographs and maps before building.
+Written down on 24 December 2026 at the owner's wish. **1991 has their go-ahead since that evening** and is being built on the Windows PC, branch `savannah`: leave it there. **The others are plans only; do not start before they say so.** Years, vehicles, starts and finishes were checked that day (Wikipedia's table of events, the Camel Trophy Club's pages on 1991 and 1994). Ground, plants, places and routes in between are from memory: check them against photographs and maps before building.
 
 **Next: 1991, Tanzania to Burundi, with Discoverys.** The real one ran from Dar es Salaam to Bujumbura on Lake Tanganyika, 1,600 to 1,800 km (the sources differ), with 17 teams in the first five-door Discovery 200 Tdi and One Tens in support. The rains came late, the tracks through the black cotton soil turned into swamps, and the winches hardly stopped. What the owner wants in the game:
 
@@ -310,7 +310,7 @@ Written down on 24 December 2026 at the owner's wish. **Do not start before they
 
 New work: ground, plants, sky, dust, animal sounds, the route. The open view has to stay smooth on a Steam Deck; the forest hides most of the world, a plain does not.
 
-Order: (1) the version with day, night and the wet windscreen online; (2) `better-graphics` from the Mac merged, because it changes the same ground and plant code; (3) a small savannah test area; (4) photographs and the real route; (5) the trail.
+Order: (1) the version with day, night and the wet windscreen online; (2) `better-graphics` from the Mac merged, because it changes the same ground and plant code (it was not on GitHub yet when 1991 began, so the savannah lives in files of its own and touches `ground.js` and `jungle.js` as little as it can); (3) a small savannah test area; (4) photographs and the real route; (5) the trail.
 
 **Later, and the owner wants all of them:**
 
