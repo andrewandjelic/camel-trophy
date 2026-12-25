@@ -48,7 +48,7 @@ export const rim = (s, d) => smooth(0.2, 2.6, Math.min(s - 336, 462 - s, d - 6, 
 export const MOUNDS = [[84, 27, 1.7, 1.9], [136, 27, 1.5, 1.5], [104, -50, 1.3, 1.2], [205, 22, 1.8, 2.1], [207, -17, 1.4, 1.4], [292, 27, 1.7, 1.8], [300, -52, 1.6, 1.6], [330, 62, 1.5, 1.7], [356, -34, 1.6, 1.8], [420, -46, 1.4, 1.3], [462, 58, 1.7, 1.9], [52, -44, 1.5, 1.6], [174, 66, 1.4, 1.5]];
 
 /** The special task, as it was driven on the palm flat near Bujumbura (slides by Toshiharu Urabe): over a heap of palm trunks, and further on off an earth bank between two rows of posts. u: how far along its way. trunks: [along the way, height of the middle, r]. */
-export const HEAP = { u: 113, half: 2.9, trunks: [[-1.15, 0.12, 0.16], [-0.34, 0.31, 0.17], [0.02, 0.36, 0.17], [0.37, 0.27, 0.17], [0.80, 0.08, 0.16]] }, BANK = { u: 147, up: 7, flat: 3, down: 2.5, h: 1.05 };
+export const HEAP = { u: 113, half: 3.7, trunks: [[-1.15, 0.12, 0.16], [-0.34, 0.31, 0.17], [0.02, 0.36, 0.17], [0.37, 0.27, 0.17], [0.80, 0.08, 0.16]] }, BANK = { u: 147, up: 7, flat: 3, down: 2.5, h: 1.05, half: 3.3, side: 2.7 };      // half: half its width on top, side: how far its flanks reach. So wide and so gentle that a wheel over the edge does not turn her over
 /** Where a grass fire has gone through a few days ago. The road has stopped it. */
 export const burnt = (s, d) => (d > 1 || s < 300 || s > 372 ? -1 : Math.min(1 - Math.hypot((s - 338) / 34, (d + 40) / 38), (-d - 6.5 - 0.14 * Math.abs(s - 330)) / 9) + 0.16 * noise(s / 9, d / 9) + 0.07 * noise(s / 2.7, d / 2.7));
 
@@ -128,8 +128,8 @@ export class Savannah extends World {
     // soil gathers in the hollows of the rock, at the foot of its steps and where two domes meet, in flat pans, and where the plain runs up to it; a few tufts live on that
     for (let i = Math.ceil(336 / DS); i < 462 / DS; i++) for (let j = Math.ceil((6 + HALF) / DD); j < (74 + HALF) / DD; j++) { const k = i * ND + j, s = i * DS, d = j * DD - HALF; if (this.rock[k] < 128 || lane[k]) continue; const pan = smooth(0.15, 0.5, noise(s / 4.1, d / 4.1 + 80)); this.grass[k] = 255 * Math.max(smooth(0.04, 0.08, (h[k - 3 * ND] + h[k + 3 * ND] + h[k - 4] + h[k + 4]) / 4 - h[k]) * smooth(-0.05, 0.4, noise(s / 2.3, d / 2.3 + 60)), pan && pan * smooth(0.4, 0.1, granite(s, d)), 0.8 * (1 - rim(s, d))); }
     // the heap and the bank of the special task
-    { const T = this.lines.task, hump3 = (x, a, b, c, d) => smooth(a, b, x) * (1 - smooth(c, d, x)), over = (u0, reach, f) => around(T, WAYS.task.w + 1.6, G, (k, u, v, end) => { if (!end && Math.abs(u - u0) < reach) f(k, u - u0, v); });
-      over(BANK.u, BANK.up + 8, (k, x, v) => { const e = 1 - smooth(WAYS.task.w + 0.1, WAYS.task.w + 1.4, Math.abs(v) + 0.25 * noise(x / 1.7, v)), up = x < -BANK.up ? 0 : x < 0 ? ((x + BANK.up) / BANK.up) ** 1.15 : x < BANK.flat ? 1 : 1 - smooth(BANK.flat, BANK.flat + BANK.down, x); h[k] += BANK.h * up * e; if (up * e > 0.1) { this.grass[k] *= 0.3; soft[k] = 0.012; } });
+    { const T = this.lines.task, hump3 = (x, a, b, c, d) => smooth(a, b, x) * (1 - smooth(c, d, x)), over = (u0, reach, f, wide = HEAP.half + 0.6) => around(T, wide, G, (k, u, v, end) => { if (!end && Math.abs(u - u0) < reach) f(k, u - u0, v); });
+      over(BANK.u, BANK.up + 8, (k, x, v) => { const e = 1 - smooth(BANK.half, BANK.half + BANK.side, Math.abs(v) + 0.25 * noise(x / 1.7, v)), up = x < -BANK.up ? 0 : x < 0 ? ((x + BANK.up) / BANK.up) ** 1.15 : x < BANK.flat ? 1 : 1 - smooth(BANK.flat, BANK.flat + BANK.down, x); h[k] += BANK.h * up * e; if (up * e > 0.1) { this.grass[k] *= 0.3; soft[k] = 0.012; } }, BANK.half + BANK.side + 0.4);
       const i = Math.round(HEAP.u / T.step), ts = T.TS[i], td = T.TD[i], y = this.gridH(T.S[i], T.D[i]); over(HEAP.u, 3.2, (k, x, v) => { h[k] = Math.max(h[k], y + 0.44 * hump3(x, -3.0, -0.25, 0.40, 1.25) * (1 - smooth(HEAP.half - 0.5, HEAP.half + 0.2, Math.abs(v)))); this.grass[k] = 0; });
       HEAP.trunks.forEach(([x, up, r], n) => { const a = 0.02 * (n % 2 ? 1 : -1), l = HEAP.half - 0.12 * n, c = [T.S[i] + ts * x, T.D[i] + td * x], w = [-td * Math.cos(a) - ts * Math.sin(a), ts * Math.cos(a) - td * Math.sin(a)], at = (e) => [c[0] + w[0] * e, y + up + 0.02 * e / l, -(c[1] + w[1] * e)]; this.addLog(at(-l), at(l), r); }); this.task = T; }
     this.bridge = Object.assign(this.bridge, { s0: 1e6, s1: 1e6 + 1, y0: -1e3, y1: -1e3, r: 0.2, logs: [], x: 1e6, z: 1e6, bars: [] }); this.bridges = []; this.h0 = h.slice(); this.soft0 = soft.slice();
@@ -161,7 +161,7 @@ export function plants(W) {
   return out;
 }
 /** The six posts beside the earth bank of the special task: { s, d, y }. */
-export const posts = (W) => [BANK.u - 5.5, BANK.u - 1.5, BANK.u + 2.4].flatMap((u) => [-3.4, 3.4].map((v) => { const T = W.task, i = Math.round(u / T.step), s = T.S[i] - T.TD[i] * v, d = T.D[i] + T.TS[i] * v; return { s, d, y: W.gridH(s, d) }; }));
+export const posts = (W) => [BANK.u - 5.5, BANK.u - 1.5, BANK.u + 2.4].flatMap((u) => [-4.3, 4.3].map((v) => { const T = W.task, i = Math.round(u / T.step), s = T.S[i] - T.TD[i] * v, d = T.D[i] + T.TS[i] * v; return { s, d, y: W.gridH(s, d) }; }));
 /** Boulders on and round the hill: { s, d, r, sink, seed, yaw }. The large ones stop a truck. */
 export function boulders(W) {
   const R = rng(77), out = [], lines = Object.values(W.lines), clear = (s, d, m) => lines.every((T) => { for (let i = 0; i <= T.n; i += 4) if (Math.hypot(T.S[i] - s, T.D[i] - d) < T.w + m) return false; return true; });
@@ -173,8 +173,8 @@ export function boulders(W) {
 }
 
 // ---------- where the crew helps ----------
-/** Whether she can be set down there. */
-export function safe(W, s, d) { const h = (a, b) => W.gridH(s + a, d + b); return W.bil(W.soft, s, d) < 0.08 && s > 20 && s < SIZE.len - 20 && Math.abs(d) < 68 && Math.hypot(h(1.8, 0) - h(-1.8, 0), h(0, 1.8) - h(0, -1.8)) < 0.7 && W.sand[Math.round(s / DS) * ND + Math.round(d / DD + (ND - 1) / 2)] < 90; }
+/** Whether she can be set down there: firm, level, and not on the brink of the river bank. */
+export function safe(W, s, d) { const h = (a, b) => W.gridH(s + a, d + b); return W.bil(W.soft, s, d) < 0.08 && s > 20 && s < SIZE.len - 20 && Math.abs(d) < 68 && Math.hypot(h(1.8, 0) - h(-1.8, 0), h(0, 1.8) - h(0, -1.8)) < 0.7 && [[4.5, 0], [-4.5, 0], [0, 4.5], [0, -4.5]].every(([a, b]) => h(a, b) > h(0, 0) - 1.2) && W.sand[Math.round(s / DS) * ND + Math.round(d / DD + (ND - 1) / 2)] < 90; }
 const nearest = (W, s, d, most, f = () => true) => { let e = most, L = null, k = 0; for (const T of Object.values(W.lines)) for (let i = 0; i <= T.n; i += 2) { const r = Math.hypot(T.S[i] - s, T.D[i] - d); if (r < e && f(T, i)) { e = r; L = T; k = i; } } return L && { L, k }; };
 /** Where the way she is on will have taken her in m metres, the way she faces. */
 export function further(W, s, d, fs, fd, m) { const q = nearest(W, s, d, 7); if (!q) return null; const { L, k } = q, i = clamp(k + Math.round(m / L.step) * (L.TS[k] * fs + L.TD[k] * fd > 0 ? 1 : -1), 0, L.n); return { s: L.S[i], d: L.D[i] }; }

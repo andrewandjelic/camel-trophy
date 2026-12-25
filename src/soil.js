@@ -42,6 +42,10 @@ export function soak(W, rain, sun, dt, now = false) {
   for (let i = 0; i < n; i++) { const k = at[q], to = g * W.black[k] / 255, old = was[q]; if (to > old) W.soft[k] += to - old; else if (old > 0) W.soft[k] = Math.max(0.004, W.soft[k] * to / old); was[q] = to; if (++q >= at.length) q = 0; }
   C.next = q;
 }
+/** An hour of heavy rain has levelled every rut in the black soil, and it is as wet as W.rained says. */
+export function renew(W) {
+  if (!W.glue) soak(W, 1, 0, 0, true); const { at, was } = W.glue, rows = new Set(); for (const k of at) { W.h[k] = W.h0[k]; W.soft[k] = W.soft0[k]; W.tread[k] = 0; rows.add(Math.floor(k / ND / CHUNK)); } was.fill(0); for (const r of rows) W.dirty.add(r); soak(W, 1, 0, 0, true);
+}
 /** After a restart: dry, and as it was built (main.js has just put W.soft back). */
 export function dry(W) { W.rained = W.top = W.soaked = W.lush = 0; W.glue?.was.fill(0); law(0); }
 /** Dry sand never stands steeper than 33 degrees: what the wheels throw up runs back into their ruts. Not under the tyre itself. For the end of Savannah.deform(). */

@@ -15,7 +15,7 @@
   kbd { display: inline-block; min-width: 1.7em; padding: .05em .4em; margin-right: .5em; border-radius: 4px; background: var(--paper); color: #221d14; font: 700 .86em/1.5 var(--text); text-align: center; }
 
   /* ----- menus: a column over the live scene ----- */
-  .panel { position: fixed; inset: 0 auto 0 0; width: min(33rem, 100%); padding: clamp(1.2rem, 5vh, 3.4rem) clamp(1.2rem, 4vw, 3.4rem); display: flex; flex-direction: column; gap: 1.1rem; overflow-y: auto; background: linear-gradient(90deg, rgb(16 14 9 / .88), rgb(16 14 9 / .70) 72%, transparent); text-shadow: 0 1px 2px rgb(0 0 0 / .5); }
+  .panel { position: fixed; inset: 0 auto 0 0; width: min(33rem, 100%); padding: clamp(1.2rem, 5vh, 3.4rem) clamp(1.2rem, 4vw, 3.4rem); display: flex; flex-direction: column; gap: 1.1rem; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgb(244 233 210 / .35) transparent; background: linear-gradient(90deg, rgb(16 14 9 / .88), rgb(16 14 9 / .70) 72%, transparent); text-shadow: 0 1px 2px rgb(0 0 0 / .5); }
   .panel > :first-child { margin-top: auto; } .panel > :last-child { margin-bottom: auto; }      /* centred, but never cut off at the top */
   #pause { width: min(37rem, 100%); padding-block: 1.6rem 1.4rem; }
   #pause { transition: opacity .2s; } #pause.aside { opacity: 0; }
@@ -34,7 +34,7 @@
   .btn.main { background: var(--sand); color: #221a0c; text-shadow: none; }
   .btn.main:hover { background: #f0bd6a; }
   #mates { flex-wrap: nowrap; gap: .7rem; } #mates p { margin: 0; } .mate { flex: none; width: 3.5rem; height: 3.5rem; padding: 0; border: 0; border-radius: 50%; overflow: hidden; background: rgb(244 233 210 / .16); cursor: pointer; } .mate img { display: block; width: 100%; height: 100%; object-fit: cover; opacity: .62; transition: opacity .15s; } .mate:hover img, .mate[aria-pressed=true] img { opacity: 1; } .mate[aria-pressed=true] { box-shadow: 0 0 0 3px var(--sand); }
-  .tools { display: flex; align-items: flex-start; gap: 1rem; } .tools details { flex: 1; } .tools .btn { flex: none; padding: .5rem .9rem; font-size: .92rem; margin-top: -.4rem; }
+  .tools { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 1rem; } .tools details { flex: 1; } .tools details[open] { flex: 1 0 100%; order: 2; } .tools .btn { flex: none; padding: .5rem .9rem; font-size: .92rem; margin-top: -.4rem; }
   .mate:focus-visible, .btn:focus-visible, select:focus-visible, summary:focus-visible, .pad .panel :focus { outline: 3px solid var(--paper); outline-offset: 2px; }
   .pad #pause { padding-block: 1rem .8rem; gap: .7rem; } .pad #pause .keys { gap: .22rem .9rem; font-size: .9rem; } .pad #pause .keys h3 { margin-top: .3rem; }
   @media (max-width: 1360px) and (min-height: 760px) { html:has(.pad, .touch), .pad, .touch { font-size: 17.5px; } }      /* the whole screen of a Steam Deck: seven inches wide */
@@ -204,7 +204,7 @@
 
 <section class="panel" id="pause" hidden><h2>Paused</h2><p><span class="kb">Drag the picture to look around her. The wheel goes closer.</span><span class="gp">The right stick looks around her. R2 goes closer, L2 further away.</span><span class="dk">Drag the picture to look around her.</span></p><div class="row"><button class="btn main" id="resume">Carry on</button><span class="gp"><button class="btn" id="skip" hidden>Skip this lesson</button></span><button class="btn" id="restart">Restart this section</button><button class="btn" id="quit">Back to the start</button><span class="gp dk"><button class="btn full">Full screen</button></span></div><label class="vol">Sound <input type="range" id="vol" min="0" max="1" step="0.05" value="1"></label><div class="vol day" id="daybar" hidden><span>Time of day</span><input type="range" id="hour2" min="0" max="24" step="0.25" aria-label="Time of day"><output id="clock2"></output><button class="btn" type="button" id="flow2"></button><button class="btn" type="button" id="pour2"></button></div></section>
 
-<section class="panel" id="end" hidden><h2>Camp, 18:30</h2><table><tbody id="sheet"></tbody></table><p class="lead" id="verdict"></p><div class="row"><button class="btn main" id="again">Drive it again</button><button class="btn" id="home">Back to the start</button></div></section>
+<section class="panel" id="end" hidden><h2 id="camp">Camp, 18:30</h2><table><tbody id="sheet"></tbody></table><p class="lead" id="verdict"></p><div class="row"><button class="btn main" id="again">Drive it again</button><button class="btn" id="home">Back to the start</button></div></section>
 
 <div id="fade" aria-live="polite"></div>
 
