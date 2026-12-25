@@ -73,7 +73,7 @@ export function hills(x, z) {
   const near = Math.hypot(x - clamp(x, 240, 1360), z), r = Math.hypot(x - 240, z), a = Math.atan2(-z, x - 240); if (near < 700) return 0; let y = 0;
   const far = smooth(900, 2600, near) * (1 - smooth(1500, 1700, x)); y += far * (26 * Math.max(0, noise(x / 700, z / 700) + 0.1) + 9 * noise(x / 230, z / 230));
   const w = Math.cos(a - 0.35), e = smooth(3300, 4500, r * (0.72 + 0.28 * w) + 260 * noise(x / 900, z / 900 + 4)) * smooth(-0.15, 0.35, w); y += e * (330 + 60 * noise(x / 1500, z / 1500) + 28 * noise(x / 260, z / 260)) * (1 - 0.68 * Math.exp(-(((a - 0.03) / 0.24) ** 2)));      // the escarpment stands over the way the road goes, highest to the left of it
-  if (x > 1650) y *= smooth(60, 1900, inland(x, -z)) * (1 - smooth(3000, 4700, Math.hypot(x - 1700, z)));      // no land where the lake is. The mountains of its far shore are in road/water.js
+  if (x > 1650) y *= smooth(60, 1900, inland(x, -z)) * (1 - smooth(1700, 2900, Math.hypot(x - 1700, z)));      // no land where the lake is. The mountains of its far shore are in road/water.js
   for (const [q, d0, h0, w0] of [[1.9, 2300, 120, 330], [2.5, 3100, 170, 460], [-2.2, 2700, 90, 300], [-0.9, 3500, 150, 520]]) { const u = 240 + Math.cos(q) * d0, v = -Math.sin(q) * d0, p = Math.hypot(x - u, z - v) / w0; if (p < 2.2 && x < 1500) y += h0 * Math.exp(-2 * p * p) * (1 + 0.35 * noise(x / 90, z / 90)); }      // single hills of rock, as they stand about in that country
   return y;
 }
