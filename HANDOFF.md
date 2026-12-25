@@ -332,7 +332,7 @@ It lives in files of its own and leaves the trail and the yard alone. `world.js`
 | File | What it is |
 |---|---|
 | `savannah.js` | The plan and the grid: ways, river (`korongo`), black flat, granite domes, termite hills, burnt grass, heap and bank of the special task, where every tree and rock stands, what the co-driver says. Takes the place of `yard.js` |
-| `soil.js` | How the ground drives. `Savannah.ground()` says with `earth` what a tyre stands on, and `vehicle.js` then takes its numbers from here. `law(t)` sets them for `t` seconds of rain in the ground, `soak()` runs once a picture |
+| `soil.js` | How the ground drives. `Savannah.ground()` says with `earth` what a tyre stands on, and `vehicle.js` then takes its numbers from here. `law(t, top)` sets them: `t` is the rain still in the black soil, `top` in all the others, which are dry again after a minute of sun. `soak()` runs once a picture |
 | `plain.js` | The ground as one sees it, near and out to the wall of the rift 4 km away. Takes the place of `ground.js`; colours are measured on photographs (linear, what a surface must throw back under this sun) |
 | `clouds.js` | The sky: scattering, clouds worked out once and lit afresh by every hour, their shadows on the plain, dusk, and the colour of the haze, so that plain and sky meet without an edge |
 | `bush.js`, `grass.js`, `acacia.js`, `rocks.js` | What grows and lies about. Grass is real triangles to 140 m and then only the colour of the ground; trees become pictures of themselves past 95 m. Takes the place of `jungle.js` |
@@ -345,8 +345,10 @@ It lives in files of its own and leaves the trail and the yard alone. `world.js`
 How it plays:
 
 - **Black cotton soil** is a road when dry. Rain: greasy after 40 seconds, sliding after two minutes, stuck after four, 36 cm deep at most. The sun dries it at half that speed, ruts stay. After rain the plain turns green within a few minutes (`world.lush`): in truth that takes a week.
-- **Sand** swallows a standing start on hard tyres within a few metres. With a run-up of 20 km/h she crosses. [U] at a stop lets the tyres down to 0.9 bar (`truck.let`, nine seconds) and pumps them up again (28 seconds); soft, she drives through the whole river bed.
-- **The Dutch** lie on their side on the old track, as they did in 1991 (`ROUTE.rescue`, `ROUTE.aside`); the rescue is that of the trail.
+- **Sand** swallows a standing start on hard tyres within a few metres; with a run-up of 34 km/h she crosses, at 20 she does not. [U] at a stop lets the tyres down to 0.9 bar (`truck.let`, nine seconds) and pumps them up again (28 seconds); soft, she drives through the whole river bed. How she gets out again depends on how long the wheels spun: after some six seconds soft tyres are enough, after ten a shovel as well, and with the sand ladders always.
+- **Trees** stop everything, the tank too, and the cable goes to them: low round the bole, below the first fork (`grip`). Boulders are for running into only. Three candelabra trees on top of the hill are there for the cable.
+- **The trucks of 1991** (`YEAR` in `world.js`): black bull bar and rack, sand ladders outside, names on the wing, that year's stickers and plates, no mud flaps. Built beside slides of the event; what still differs is in `docs/1991.md`. Trail and yard keep those of 1993.
+- **The Dutch** lie on their side on the old track, as they did in 1991 (`ROUTE.rescue`, `ROUTE.aside`); the rescue is that of the trail. Reached from the river they lie the wrong way round, and the co-driver sends her round to the other side.
 - **The special task**: palm trunks and an earth bank. Jumps longer than two metres are measured.
 - Everybody drives a Discovery to begin with; the choice is remembered apart from that of the trail (`ct-truck-91`).
 
@@ -354,7 +356,9 @@ Speed on the PC at 1280 x 800, the same day: savannah 4.6 to 5.6 ms a picture, f
 
 Traps: a `sampler2DShadow` read with `textureLod` in a vertex shader kills Chrome's graphics process on Direct3D. The haze is written down twice, in `ground.js` (`K.fog_fragment`) and in `grass.js` (`HAZE`). `grass.js` has a `uTruck` of its own; the ground calls its one `uUnder`. A block of rock on a slope has to sit as low as the ground on its lower side.
 
-Not there yet: a tank that knows these soils (she drives over all of them), people, the trail itself (a proposal for it is in `docs/1991.md`).
+Checked by two reviewers on 24 December: 21 points, all of them dealt with; `plain.mjs rules` looks after the worst.
+
+Not there yet: a tank that knows these soils (she drives over all of them) and pushes acacias down (`timber.js` cannot move them), people, the trail itself (a proposal for it is in `docs/1991.md`).
 
 ## 4. What the owner wants
 
