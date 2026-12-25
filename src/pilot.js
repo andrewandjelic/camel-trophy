@@ -16,7 +16,7 @@ const STYLE = `#side { position: absolute; right: clamp(.8rem, 2.4vw, 1.7rem); t
 /** The places on the map of the yard, in the order of its names: where the arrow leads if somebody clicks on one. */
 function places(L, guide) {
   const at = (n, u, e = 1) => { const T = L[n], i = u < 0 ? T.n : clamp(Math.round(u / T.step), 0, T.n); return { at: [T.S[i], T.D[i]], a: Math.atan2(T.TD[i], T.TS[i]) + (e > 0 ? 0 : Math.PI), half: 4.5 }; }, ford = (e) => { const T = L.race; let k = 0, m = 1e9; for (let i = 0; i < T.n; i++) if (T.D[i] * e > 0) { const c = Math.abs(T.S[i] - creek(T.D[i])); if (c < m) { m = c; k = i; } } return k * T.step - 9; };
-  return [['the start', at('race', 0)], ['the jump', at('race', JUMPS[0].at)], ['the ford', at('race', ford(-1))], ['the log bridge', at('crest', -1), at('south', 0, -1)], ['the whoops', at('race', WHOOPS[0].from)], ['the ford', at('race', ford(1))], ['the hill climbs', at('road', -1)], ['the ruts', at('ruts', 1)], ['the twisters', at('twist', 1)], ['the bog', at('marsh', Math.max(4, BOG.s - BOG.a - L.marsh.S[0] - 2))]].map(([name, ...L]) => ({ name, aims: L.map((g) => guide.goal(g)) }));
+  return [['the start', at('race', 0)], ['the jump', at('race', JUMPS[0].at)], ['the ford', at('race', ford(-1))], ['the log bridge', { ...at('crest', -1), a: null }, { ...at('south', 0, -1), a: null }], ['the whoops', at('race', WHOOPS[0].from)], ['the ford', at('race', ford(1))], ['the hill climbs', at('road', -1)], ['the ruts', at('ruts', 1)], ['the twisters', at('twist', 1)], ['the bog', at('marsh', Math.max(4, BOG.s - BOG.a - L.marsh.S[0] - 2))]].map(([name, ...L]) => ({ name, aims: L.map((g) => guide.goal(g)) }));
 }
 
 export class Pilot {
