@@ -376,7 +376,8 @@ Checked by two reviewers on 24 December: 21 points, all of them dealt with; `pla
 - **He works** whenever the sun is above one degree, also in rain, and says so when it is too dark or the truck too far from the animals.
 - **The palm flat** counts the trunks and the bank (`past`): thirty points for each one missed. Its bank is 6.6 m wide with flat flanks, its posts fall over like poles.
 - **The convoy** goes home when the trial's rain comes; in any other rain it stops, but never on a course.
-- **At the edge** she is turned round for nothing.
+- **At the edge** she is turned round for nothing, and never set down near the gate (`safe()`): there she once stood under the banner after it, and the day ended by itself. As long as a trial is open the day ends only after five seconds of standing within four metres of the banner, and after one second the screen says so.
+- **A truck of the convoy** that wants to drive and gets no further than twelve metres in 22 seconds is lifted, however fast it was in between: in the ruts of the river bank it once tried for ever (`test_convoy.mjs worn`).
 
 A small thing left: the foot of the steep river bank is cut like a saw where one looks along it from twenty metres on (the grid of the ground runs across it).
 
@@ -443,7 +444,7 @@ Each stops after 110 s (300 s on Windows) unless `LIMIT` says otherwise. Run one
 | `node B/hours.mjs 8093` | The day and the night of the free roam: clock, sliders, Hold, lamps in the dark, nothing of it on the trail | "all good" |
 | `node B/pane.mjs 8093` | The windscreen: rain, dew, mud, wave, wipers, washing, no rain in the cab, blades that stay on the glass, the rain button | "all good" |
 | `node B/plain.mjs 8093`, or one part of it: `pages`, `ground`, `rules`, `dutch`, `convoy`, `trials`, `trials2`, `first`, `first2`, `first3` | The savannah: its first page and map, the sky at four hours, black soil dry and wet, sand with hard and soft tyres, river, granite, special task, dust, the rescue, the convoy's round, every trial driven and won, the photographer's pictures, the gate | "all good" |
-| `node tools/test_convoy.mjs`, or one part: `parked`, `close`, `over`, `people`, `river`, `laps` | The convoy with something in its way: it passes, or waits, and touches nothing | "all good" |
+| `node tools/test_convoy.mjs`, or one part: `parked`, `close`, `over`, `people`, `river`, `laps`, `worn` | The convoy with something in its way: it passes, or waits, and touches nothing | "all good" |
 | `PORT=8093 node B/crew/slopes.mjs`, then `trial`, `plain` | The co-driver on sixty random walks up and down the real ground: knees above it, boots on it, hips never on his heels | 3 times ok |
 | `node tools/test_plains.mjs` | Animals and wind of the savannah: no bad numbers, silence when it should be silent, no louder than the forest; the photographer's camera | 7 times ok |
 | `node B/laps.mjs 8093` | Laps: the clock to a hundredth, sectors, best lap, ghost, cut corners, the map | "all good" |

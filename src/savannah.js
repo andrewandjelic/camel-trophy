@@ -173,8 +173,8 @@ export function boulders(W) {
 }
 
 // ---------- where the crew helps ----------
-/** Whether she can be set down there: firm, level, and not on the brink of the river bank. */
-export function safe(W, s, d) { const h = (a, b) => W.gridH(s + a, d + b); return W.bil(W.soft, s, d) < 0.05 && s > 20 && s < SIZE.len - 20 && Math.abs(d) < 68 && Math.hypot(h(1.8, 0) - h(-1.8, 0), h(0, 1.8) - h(0, -1.8)) < 0.7 && [[4.5, 0], [-4.5, 0], [0, 4.5], [0, -4.5]].every(([a, b]) => h(a, b) > h(0, 0) - 1.2) && W.sand[Math.round(s / DS) * ND + Math.round(d / DD + (ND - 1) / 2)] < 90; }
+/** Whether she can be set down there: firm, level, not on the brink of the river bank, and well before the gate, where standing still ends the day. */
+export function safe(W, s, d) { const h = (a, b) => W.gridH(s + a, d + b); return W.bil(W.soft, s, d) < 0.05 && s > 20 && s < SIZE.len - 32 && Math.abs(d) < 68 && Math.hypot(h(1.8, 0) - h(-1.8, 0), h(0, 1.8) - h(0, -1.8)) < 0.7 && [[4.5, 0], [-4.5, 0], [0, 4.5], [0, -4.5]].every(([a, b]) => h(a, b) > h(0, 0) - 1.2) && W.sand[Math.round(s / DS) * ND + Math.round(d / DD + (ND - 1) / 2)] < 90; }
 const nearest = (W, s, d, most, f = () => true) => { let e = most, L = null, k = 0; for (const T of Object.values(W.lines)) for (let i = 0; i <= T.n; i += 2) { const r = Math.hypot(T.S[i] - s, T.D[i] - d); if (r < e && f(T, i)) { e = r; L = T; k = i; } } return L && { L, k }; };
 /** Where the way she is on will have taken her in m metres, the way she faces. */
 export function further(W, s, d, fs, fd, m) { const q = nearest(W, s, d, 7); if (!q) return null; const { L, k } = q, i = clamp(k + Math.round(m / L.step) * (L.TS[k] * fs + L.TD[k] * fd > 0 ? 1 : -1), 0, L.n); return { s: L.S[i], d: L.D[i] }; }
