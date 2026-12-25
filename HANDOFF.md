@@ -63,8 +63,9 @@ else running. The M2 needs about 18, 16, 12 and 15.
 | `steam-deck` | `vehicles` as it was on the morning of 23 December, plus gamepads and the Steam Deck | Was on itch.io as build 2026.12.23.7. Contained in `vehicles` |
 | `trial-ground` | `vehicles` plus the new free roam (3.3): the log yard, hill climbs over logs, a bare bridge, the circuit with laps and a ghost; gearboxes that know a hill | Done on 24 December, contained in `vehicles` |
 | `day-night` | `vehicles` plus a stronger sun, a day, a night and rain in the free roam, new paint, more detail on the trucks, a wet windscreen with wipers (3.3j to 3.3l) | Done on 24 December, contained in `vehicles` |
-| `savannah` | `vehicles` plus the first piece of 1991: a dry plain to try things on (3.7), `docs/1991.md` | The first piece is done since 24 December and contained in `vehicles`. The trail of 1991 goes on here |
-| `vehicles` | Everything: a choice of trucks, damage, a co-driver who hangs out on the side, a bog, river, ladders and gates that behave, two hidden vehicles, gamepads, day and night, a wet windscreen (3.3b to 3.3l), the savannah of 1991 (3.7) | On itch.io as build 2026.12.24.6. **The newest version, start here** |
+| `savannah` | `vehicles` plus the name Trophy Years, the dry plain of 1991 with its seven trials (3.7, `docs/1991.md`), a photographer and three to choose from as co-driver (3.1) | On itch.io as build 2026.12.25.3 (dce2edc). **The newest version, start here** |
+| `road` | `savannah` plus the long stage of 1991: from the gate on the plain to Lake Tanganyika, 1.8 km, seven more trials | Being built since 25 December. The plan with a working sketch and its tests lies on the owner's PC, `design-1991/PLAN.md` beside the folders of the branches |
+| `vehicles` | Everything: a choice of trucks, damage, a co-driver who hangs out on the side, a bog, river, ladders and gates that behave, two hidden vehicles, gamepads, day and night, a wet windscreen (3.3b to 3.3l), the first savannah of 1991 (3.7) | Was on itch.io as build 2026.12.24.6. Contained in `savannah` |
 | `better-graphics` | More picture quality at the same speed, light worked out once instead of every frame | Being built on the Mac |
 | `ink-notebook-ui` | The interface as an ink-drawn field notebook, faint until the mouse is over it | Being built on the Mac |
 
@@ -375,7 +376,8 @@ Checked by two reviewers on 24 December: 21 points, all of them dealt with; `pla
 - **He works** whenever the sun is above one degree, also in rain, and says so when it is too dark or the truck too far from the animals.
 - **The palm flat** counts the trunks and the bank (`past`): thirty points for each one missed. Its bank is 6.6 m wide with flat flanks, its posts fall over like poles.
 - **The convoy** goes home when the trial's rain comes; in any other rain it stops, but never on a course.
-- **At the edge** she is turned round for nothing.
+- **At the edge** she is turned round for nothing, and never set down near the banner that ends the day (`safe()`): there she once stood under it after that, and the day was over by itself. Since the long stage that banner hangs on the beach (3.8). As long as a trial is open the day ends only after five seconds of standing within four metres of it, and after one second the screen says so.
+- **A truck of the convoy** that wants to drive and gets no further than twelve metres in 22 seconds is lifted, however fast it was in between: in the ruts of the river bank it once tried for ever (`test_convoy.mjs worn`).
 
 Not there yet: a tank that knows these soils (she drives over all of them) and pushes acacias down (`timber.js` cannot move them), people. The trail itself has begun: 3.8.
 
@@ -474,7 +476,7 @@ Each stops after 110 s (300 s on Windows) unless `LIMIT` says otherwise. Run one
 | `node B/road.mjs 8093`, or one part of it: `drive`, `rules`, `keep`, `free` | The long stage with the keys: from the camp to the sheet (`KIND=110` for another truck), failing and trying again, the day that is carried on, the free roam | "all good" |
 | `node B/cost91.mjs 8093` | What a picture costs at ten places of the long stage, beside three of the forest. `SHOTS=1` takes pictures as well | No place dearer than the forest |
 | `node B/plain.mjs 8093`, or one part of it: `pages`, `ground`, `rules`, `dutch`, `convoy`, `trials`, `trials2`, `first`, `first2`, `first3` | The savannah: its first page and map, the sky at four hours, black soil dry and wet, sand with hard and soft tyres, river, granite, special task, dust, the rescue, the convoy's round, every trial driven and won, the photographer's pictures, the gate, the thorns | "all good" |
-| `node tools/test_convoy.mjs`, or one part: `parked`, `close`, `over`, `people`, `river`, `laps` | The convoy with something in its way: it passes, or waits, and touches nothing | "all good" |
+| `node tools/test_convoy.mjs`, or one part: `parked`, `close`, `over`, `people`, `river`, `laps`, `worn` | The convoy with something in its way: it passes, or waits, and touches nothing | "all good" |
 | `PORT=8093 node B/crew/slopes.mjs`, then `trial`, `plain` | The co-driver on sixty random walks up and down the real ground: knees above it, boots on it, hips never on his heels | 3 times ok |
 | `node tools/test_plains.mjs` | Animals and wind of the savannah: no bad numbers, silence when it should be silent, no louder than the forest; the photographer's camera | 7 times ok |
 | `node B/laps.mjs 8093` | Laps: the clock to a hundredth, sectors, best lap, ghost, cut corners, the map | "all good" |
