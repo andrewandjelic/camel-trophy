@@ -73,6 +73,7 @@ export class Guide {
     for (let k = 0; k < 60; k++) { a += clamp(turned(Math.atan2(-y, Math.max(8, 5 - x)) - a), -1 / 8.5, 1 / 8.5); x += Math.cos(a); y += Math.sin(a); if (x > 0) return Math.abs(y) < half && Math.abs(a) < 1; } return false;
   }
   leg(q, i, j, f) { return { q, i, j, f, m: span(q, i, j, f) }; }
+  soon(t) { return soon(t); }
 
   // ---------- the way there ----------
   /** Everything that can be known from one place: what it costs from there to every corner of the net (cost; long: metres since she last turned round), and to have just turned off on to that way there (turnoff, aside). Whoever has turned off drives on first: or a junction would do for turning round on the spot, half on one way and half on the other. a: which way she looks; null for somebody on foot, who turns round for nothing. ways: never over open ground. goals: which ones one has to choose from; then only those short cuts are looked into that could make one of them the nearest, or the nearest one nearer, for that is what takes the time. */
@@ -119,13 +120,15 @@ export class Guide {
 }
 /** The net of the savannah and its road. trials: as in trials.js, bushes: [{ s, d, r }], what one would rather drive round. Nobody is sent through a trial to get somewhere else, and least of all against its direction, over the palm trunks and the bank or through the mud of the first one; and over the river by the road, where one can take a run at the sand: on the way over the black flat there is a bend before it, and she sinks in. */
 export function netFor(w, trials, bushes = []) {
-  const dear = trials.flatMap((q) => (q.legs || []).map(([n, a, b]) => (n === 'road' || n === 'west' ? [n, a, b, 1.15, 1.2] : [n, a, b, 5, q.past || q.id === 'rain' ? 8 : 6]))).concat([['flat', 132, 172, 4, 4]]);
+  const dear = trials.flatMap((q) => (q.legs || []).map(([n, a, b]) => (n === 'road' || n === 'west' ? [n, a, b, 1.15, 1.2] : q.past || q.id === 'rain' ? [n, a, b, 8, 8] : [n, a, b, 5, 6]))).concat([['flat', 132, 172, 4, 4]]);
   return new Guide(w.lines, { dear, high: (s, d) => w.height(s, -d), ground: (s, d) => (Math.abs(d) > HALF - 1 || s < 1 || s > w.len - 1 ? 1 : 1 + 6 * w.bil(w.sand, s, d) / 255 + 0.6 * w.bil(w.rock, s, d) / 255), trees: () => [w.trunks, bushes] });
 }
 /** The place on a line to steer for: up to AHEAD metres on, and less where it bends, so that whoever drives straight at it stays within room(x) metres of the line. at(x): where the line is after x metres, here: where she is, v: how fast, m/s; the faster, the further one has to look and the earlier one has to turn in. */
 export function sight(at, [s, d], v = 0, room = () => ROOM, most = AHEAD) {
   const least = clamp(8 + v, 9, 24), fast = ROOM + 1.1 * Math.max(0, v - 8.5), [a, b] = at(0), off = Math.min(6, Math.hypot(a - s, b - d)); for (let L = Math.max(most, least); L >= least; L -= 2) { const p = at(L), m = Math.hypot(p[0] - s, p[1] - d) || 1, x = (p[0] - s) / m, y = (p[1] - d) / m; let good = true; for (let f = 3; f < L && good; f += 2) { const [u, w] = at(f), k = clamp((u - s) * x + (w - d) * y, 0, m); good = Math.hypot(u - s - k * x, w - d - k * y) < Math.min(room(f), fast) + off * (1 - f / L); } if (good) return p; } return at(least);
 }
+/** How far she will have turned to the left, radians, by the time somebody has seen the arrow and done something about it: she is turning already, and her front wheels tell how that goes on. An arrow that does not allow for it makes whoever follows it weave. */
+export const soon = (t) => clamp(t.track ? 0.5 * t.om[1] : 0.6 * clamp(t.speed * Math.tan(t.steer) / t.S.wheelbase, -0.9, 0.9) - 0.2 * t.om[1], -0.7, 0.7);
 const free = (o, p) => ({ o, p, m: Math.hypot(p[0] - o[0], p[1] - o[1]), h: Math.atan2(p[1] - o[1], p[0] - o[0]) });
 
 /** A way from where she is to a goal. legs: pieces of ways ({ q, i, j, f }) and of open ground ({ o, p }). m: how long it is. c: what it cost. off: she is beside the way it begins with. */
