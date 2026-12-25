@@ -68,7 +68,7 @@ function rims(b) { const [x, y, z, w] = b.q, a = -2 * (x * y + z * w), c = -2 * 
 export class Standing {
   /** shiny: what takes part in the reflections. sound: main.js's noise(). puff: (x, y, z, how much): dust. touch: (thing, truck), for whoever keeps the points. */
   constructor({ scene, world, shiny, sound, puff = () => {}, touch = () => {} }) {
-    Object.assign(this, { scene, w: world, shiny, sound, puff, touch }); this.list = []; this.banners = []; this.pictures = new Map(Object.entries(PICTURES).map(([k, [w, h, f]]) => [k, { w, h, f }])); this.T = { value: 0 }; this.R = rng(1991); this.moving = new Set(); this.lying = new Set(); this.due = new Set(); this.cells = new Map(); this.seen = new Map(); this.barrels = new Barrels(world); this.quiet = this.tick = this.now = 0; this.eye = null;
+    Object.assign(this, { scene, w: world, shiny, sound, puff, touch }); this.list = []; this.banners = []; this.pictures = new Map(Object.entries(PICTURES).map(([k, [w, h, f]]) => [k, { w, h, f }])); this.T = { value: 0 }; this.R = rng(1991); this.moving = new Set(); this.lying = new Set(); this.due = new Set(); this.cells = new Map(); this.seen = new Map(); this.barrels = new Barrels(world); this.quiet = this.tick = this.now = 0; this.eye = null; this.trucks = []; this.stirred = new Set();
   }
 
   // ---------- putting things up ----------
@@ -178,7 +178,7 @@ export class Standing {
   // ---------- as time goes by ----------
   /** Every step of the game. trucks: the one that is driven first, then all the others. */
   step(dt, trucks) {
-    if (!this.mesh || !(dt > 0)) return; this.now += dt; this.quiet -= dt; for (const T of trucks) if (Math.abs(T.v[0]) + Math.abs(T.v[2]) + Math.abs(T.om[1]) > 0.08) for (const t of this.near(T)) if (!t.down) { const m = this.meets(t, T); if (m) this.knock(t, T, m); }
+    if (!this.mesh || !(dt > 0)) return; this.trucks = trucks; this.now += dt; this.quiet -= dt; for (const T of trucks) if (Math.abs(T.v[0]) + Math.abs(T.v[2]) + Math.abs(T.om[1]) > 0.08) for (const t of this.near(T)) if (!t.down) { const m = this.meets(t, T); if (m) this.knock(t, T, m); }
     this.roll(dt, trucks); for (const t of this.moving) this.fall(t, dt, trucks); for (const B of this.banners) if (B.broken) this.pull(B, dt, trucks);
     for (const t of this.due) if (this.free(t, trucks)) this.get(t); if ((this.tick -= dt) < 0) { this.tick = 1; this.renew(trucks); }
   }
@@ -194,7 +194,7 @@ export class Standing {
   }
   /** The drums and the bar. */
   roll(dt, trucks) {
-    const L = this.barrels, busy = this.stirred ||= new Set(); for (const b of L.list) {
+    const L = this.barrels, busy = this.stirred; for (const b of L.list) {
       let T = trucks[0], near = 1e9; for (const q of trucks) { const e = Math.hypot(q.p[0] - b.p[0], q.p[2] - b.p[2]); if (e < near) { near = e; T = q; } } let struck = null; if (b.still) { if (near < 6 && Math.abs(T.v[0]) + Math.abs(T.v[2]) > 0.12 && this.hits(b, T)) struck = T; else if (!(b.on && !b.t.down && b.on.some((q) => q.t.down))) continue; b.still = false; b.rest = 0; b.t.down = true; b.t.when = this.now; busy.add(b); }
       const n = Math.max(1, Math.round(dt * 120)), was = [...b.v]; b.mute -= dt; for (let i = 0; i < n && !b.still; i++) L.move(b, dt / n, T); const v = Math.hypot(b.v[0], b.v[2]), hold = L.C.length && !this.hits(b, T) ? (b.bar ? 2.5 : 0.7) + (PLAIN ? 5 * clamp(1 + thicket(b.p[0], -b.p[2])[0], 0, 1) : 0) : 0, k = v > 1e-4 ? Math.max(0, 1 - hold * dt / v) : 0; if (hold) { b.v[0] *= k; b.v[2] *= k; for (let i = 0; i < 3; i++) b.om[i] *= k; } b.calm = Math.hypot(...b.v) + WIDE * Math.hypot(...b.om) < 0.16 && L.C.length && Math.abs(T.v[0]) + Math.abs(T.v[2]) < 0.1 ? (b.calm || 0) + dt : 0; if (b.calm > 0.7) { b.still = true; b.v.fill(0); b.om.fill(0); }      // hold: what grass and gravel take from what rolls, m/s2, and the thorns much more. calm: it leans against a truck that stands
       if (struck) { const M = T.S.mass + 2 * T.S.axleMass; for (const i of [0, 2]) T.v[i] -= clamp((b.v[i] - was[i]) * b.m / M, -0.12, 0.12); this.scratch(T, [clamp(T.toBody([b.p[0] - T.p[0], 0, b.p[2] - T.p[2]])[0], -0.8, 0.8), T.S.boxes[0][1] + 0.12, edge(T.S)[T.speed < 0 ? 1 : 2]]); this.touch(b.t, T); }      // she feels it, but hardly
@@ -230,7 +230,7 @@ export class Standing {
   // ---------- standing up again ----------
   /** Exactly as it was put up. */
   plant(t) {
-    for (const L of [this.moving, this.lying, this.due]) L.delete(t); Object.assign(t, { th: 0, om: 0, u: 0, b: 0, bv: 0, rise: 0, gone: 0, turn: 0, slid: 0, down: false, struck: false }); t.q.copy(t.q0); const b = t.body; if (b) { this.stirred?.delete(b); b.home[0].forEach((v, i) => { b.p[i] = v; }); b.q = [...b.home[1]]; b.v.fill(0); b.om.fill(0); b.rest = b.mute = 0; b.still = b.free = true; if (t.trunk) { t.trunk.x = t.x; t.trunk.z = t.z; } } else { t.p[0] = t.x; t.p[1] = t.y; t.p[2] = t.z; } this.write(t); if (t.banner) t.banner.stir = true;
+    for (const L of [this.moving, this.lying, this.due]) L.delete(t); Object.assign(t, { th: 0, om: 0, u: 0, b: 0, bv: 0, rise: 0, gone: 0, turn: 0, slid: 0, down: false, struck: false }); t.q.copy(t.q0); const b = t.body; if (b) { this.stirred.delete(b); b.home[0].forEach((v, i) => { b.p[i] = v; }); b.q = [...b.home[1]]; b.v.fill(0); b.om.fill(0); b.rest = b.mute = 0; b.still = b.free = true; if (t.trunk) { t.trunk.x = t.x; t.trunk.z = t.z; } } else { t.p[0] = t.x; t.p[1] = t.y; t.p[2] = t.z; } this.write(t); if (t.banner) t.banner.stir = true;
   }
   /** Gets up, in half a second; a drum or the bar is just there again. */
   get(t) { this.due.delete(t); if (t.body) return this.plant(t); this.lying.delete(t); t.from = { th: t.th, q: t.q.clone(), p: [...t.p] }; t.rise = 1; t.b = t.bv = 0; this.moving.add(t); }
@@ -239,13 +239,13 @@ export class Standing {
   /** Whether nobody is in the way of it, nor drives towards it with it right before her nose. */
   free(t, trucks) { const L = [[t.x, t.z], [t.p[0], t.p[2]], ...(t.body ? [] : [[t.p[0] + t.dir[0] * 0.8 * t.h, t.p[2] + t.dir[1] * 0.8 * t.h]])]; return trucks.every((T, i) => L.every(([x, z]) => Math.hypot(T.p[0] - x, T.p[2] - z) > 4.2) && (i > 0 || (() => { const m = T.toBody([t.x - T.p[0], 0, t.z - T.p[2]]); return m[2] < 0 || m[2] > NOSE || Math.abs(m[0]) > 2.4; })())); }
   /** A trial is begun anew: what belongs to it stands again, or gets up as soon as she is out of its way; but not what she has only just run over, such as the flag at its start. dark: the screen is black, so nobody sees it happen. */
-  again(of, dark = false, trucks = []) { for (const t of this.list) if (t.of === of && t.down && (dark || this.now - t.when > 4)) { if (dark && this.free(t, trucks)) this.plant(t); else this.due.add(t); } }
+  again(of, dark = false) { for (const t of this.list) if (t.of === of && t.down && (dark || this.now - t.when > 4)) { if (dark && this.free(t, this.trucks)) this.plant(t); else this.due.add(t); } }
   /** Once a second: what she has left far behind her stands again, and nobody has seen how. */
   renew(trucks) { if (this.cam) for (const t of this.lying) { const k = away([[t.x, t.z], [t.p[0], t.p[2]]], trucks[0], this.cam); t.gone = k ? t.gone + 1 : 0; if (k > 1 && t.gone >= LONG && this.free(t, trucks)) this.plant(t); } }
   /** Where something stands or lies that would take the view, for the photographer: [{ x, z, r }]. */
   about() { return this.list.filter((t) => t.r && (!t.down || t.kind === 'drum')).map((t) => ({ x: t.p[0], z: t.p[2], r: t.r })); }
   /** A round of the gun has landed there. */
   burst(x, z, far = 3.5) {
-    for (const t of this.list) { const a = t.p[0] - x, b = t.p[2] - z, e = Math.hypot(a, b); if (e > far || t.sheet) continue; const v = 3 + 10 * (1 - e / far); if (!t.body) { if (!t.down) this.topple(t, a || 1, b, v); continue; } const q = t.body, l = e || 1; q.v[0] += a / l * v; q.v[1] += 0.35 * v; q.v[2] += b / l * v; q.om[0] += b / l * v; q.om[2] -= a / l * v; q.still = false; q.rest = 0; t.down = true; (this.stirred ||= new Set()).add(q); this.lying.delete(t); }
+    for (const t of this.list) { const a = t.p[0] - x, b = t.p[2] - z, e = Math.hypot(a, b); if (e > far || t.sheet) continue; const v = 3 + 10 * (1 - e / far); if (!t.body) { if (!t.down) this.topple(t, a || 1, b, v); continue; } const q = t.body, l = e || 1; q.v[0] += a / l * v; q.v[1] += 0.35 * v; q.v[2] += b / l * v; q.om[0] += b / l * v; q.om[2] -= a / l * v; q.still = false; q.rest = 0; t.down = true; t.when = this.now; this.stirred.add(q); this.lying.delete(t); }
   }
 }
