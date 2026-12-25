@@ -1,7 +1,7 @@
 /* The road to Burundi, 1991: the land behind the gate of the savannah, s 480 to 1600, as a plan. x stays s and z stays -d, as on the plain.
  * LINE is the way with its heights, LAP the last lap on the palm flat, LEDGES the steps of the wall. raise() lays the land on behind the plain; thicket() says how deep a place lies in the thorns that close it on all sides, hold() what they do to a truck; zone() how green, how red and how overgrown the country is.
  * LINE and its heights are fixed: trials, trees and tests count on them. Pure arithmetic, no three.js, so that tools/test_road.mjs can drive on it in Node. It must not import savannah.js: that one imports this. */
-import { noise } from '../noise.js'; import { clamp, lerp, smooth, rng, DS, DD, ND, HALF } from '../world.js'; import { trace, around } from '../yard.js';
+import { noise } from '../noise.js'; import { clamp, lerp, smooth, rng, DS, DD, ND, HALF } from '../world.js'; import { trace, around } from '../yard.js'; import { fence } from './plots.js';
 const hump = (x, c, w) => { const t = Math.abs(x - c) / w; return t >= 1 ? 0 : (1 - t * t) * (1 - t * t); };
 export const FROM = 480, LEN = 1600, LAKE = -8.9, GOAL = 1576, DEPTH = 0.5;      // FROM: where the plain ends, LAKE: how high the lake stands, GOAL: where the banner hangs over the way, DEPTH: how much water stands over the ford (it does not rise yet)
 /** The way: [s, d, how high it runs]. */
@@ -45,7 +45,7 @@ export function thicket(s, d) {
 export const wide = (s, e) => { const task = e < 0 ? smooth(80, 92, s) * (1 - smooth(208, 220, s)) : 0; return s < 690 ? lerp(70.6, 72.6, task) + 0.6 * noise(s / 9, 3 * e) : lerp(70.6, 66.5, smooth(690, 720, s)) - 5.5 * smooth(1080, 1104, s) + 0.9 * noise(s / 11, 5 * e); };
 /** What the thorns do to a truck, for every step of the physics: they hold like a net, the harder the deeper a corner of her is in them. A nose that has come up goes over the top of them: held just as hard up there, she would be pushed over backwards. Returns how deep. */
 export function hold(t) {
-  if (Math.abs(t.p[2]) < 58 && t.p[0] > 14) return 0; const m = Math.max(1, 0.8 * t.S.mass / 2200); let deep = 0; for (const x of [-0.86, 0.86]) for (const z of [2.0, -2.2]) { const r = [x, -0.35, z], p = t.point(r), [e, ns, nd] = thicket(p[0], -p[2]); if (e <= 0) continue; const w = t.velAt(r), v = Math.hypot(w[0], w[2]) + 1e-6, f = Math.min(30000, 6000 * e) * m * (1 - 0.85 * smooth(0.8, 1.7, p[1] - t.w.height(p[0], p[2]))), g = Math.min(e, 2) * v * (2500 / (v + 0.5) + 900) * m; (t.extra ||= []).push({ f: [ns * f - g * w[0] / v, 0, -nd * f - g * w[2] / v], r }); deep = Math.max(deep, e); } return deep;
+  fence(t); if (Math.abs(t.p[2]) < 58 && t.p[0] > 14) return 0; const m = Math.max(1, 0.8 * t.S.mass / 2200); let deep = 0; for (const x of [-0.86, 0.86]) for (const z of [2.0, -2.2]) { const r = [x, -0.35, z], p = t.point(r), [e, ns, nd] = thicket(p[0], -p[2]); if (e <= 0) continue; const w = t.velAt(r), v = Math.hypot(w[0], w[2]) + 1e-6, f = Math.min(30000, 6000 * e) * m * (1 - 0.85 * smooth(0.8, 1.7, p[1] - t.w.height(p[0], p[2]))), g = Math.min(e, 2) * v * (2500 / (v + 0.5) + 900) * m; (t.extra ||= []).push({ f: [ns * f - g * w[0] / v, 0, -nd * f - g * w[2] / v], r }); deep = Math.max(deep, e); } return deep;
 }
 
 /** Builds the new land on the squares behind the plain, whose own rows it leaves alone. land: the land of the plain. */
