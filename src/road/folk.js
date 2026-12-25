@@ -37,7 +37,7 @@ export class Folk {
   /** What is at a place, for those who belong to q: a house or something else that stands there, a hedge, ground that is not theirs, the neighbourhood of a road. */
   what(q, x, z) {
     const F = this.fields.get(q), i = Math.floor(x / CELL), j = Math.floor(z / CELL), key = i * 8192 + j; let c = F.map.get(key); if (c !== undefined) return c; c = 0; const s = (i + 0.5) * CELL, d = -(j + 0.5) * CELL; if (F.houses.some((t) => Math.abs(t.s - s) < 8 && wall(t, s, d) < 0.30) || F.things.some((t) => (t.what !== 'kraal' && (Math.hypot(t.s - s, t.d - d) < { store: 0.95, mango: 0.75, boat: 1.0, rack: 0.9, bike: 0.5, bench: 0.6 }[t.what] || Math.hypot(t.s - s, t.d - d) < 0.42)))) c |= HOUSE; if (F.things.some((t) => t.what === 'kraal' && Math.abs(Math.hypot(t.s - s, t.d - d) - t.size) < 0.85)) c |= HEDGE;
-    if (q.r) { const m = within(q, s, d); if (m < 0.75) c |= OUT; if (m < 0.75 && m > -2.2) c |= HEDGE; } else if (q === SHORE) { const [a, b] = q.own(s, d); if (a < -40 || a > 46 || b < -17.6 || b > 22) c |= OUT; } else if (Math.hypot(s - q.s, d - q.d) > (q.id === 'track' ? 11 : 4)) c |= OUT;
+    if (q.r) { const m = within(q, s, d); if (m < 0.75) c |= OUT; if (m < 0.75 && m > -2.2) c |= HEDGE; } else if (q === SHORE) { const [a, b] = q.own(s, d); if (a < -40 || a > 46 || b < -17.6 || b > 22) c |= OUT; } else if (Math.hypot(s - q.s, d - q.d) > 4) c |= OUT;
     for (let k = 0; k < F.ways.length; k += 3) if (Math.hypot(F.ways[k] - s, F.ways[k + 1] - d) < F.ways[k + 2] + 3) { c |= WAY; break; } F.map.set(key, c); return c;
   }
   /** Whether one of them would stroll there. */
