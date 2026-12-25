@@ -62,7 +62,7 @@ export class Trials {
     b ||= { n: 0, name: 'The gate to Burundi', at: [GATE, yAt(this.road, GATE)] }; const t = this.truck, x = b.at[0] - s, y = b.at[1] - d; return { ...b, m: Math.hypot(x, y), turn: Math.atan2(y, x) - Math.atan2(-t.R[8], t.R[2]) };
   }
   hint(s, d) {
-    const r = this.run, el = this.line; if (r) { const g = r.q.gates, P = r.q.P, a = P[Math.min(P.length - 1, r.i + 24)] || r.q.at, t = this.truck; el.a.style.transform = r.q.P ? `rotate(${(-(Math.atan2(a[1] - d, a[0] - s) - Math.atan2(-t.R[8], t.R[2])) * 57.3).toFixed(0)}deg)` : ''; el.a.hidden = !r.q.P; el.t.textContent = r.q.P ? (g ? `Gate ${Math.min(r.next + 1, g.length)} of ${g.length}` : `${Math.max(0, Math.round(r.left))} m to go`) : 'Pull them back on their wheels'; return; }
+    const r = this.run, el = this.line; if (r) { const g = r.q.gates, P = r.q.P, a = P?.[Math.min(P.length - 1, r.i + 24)] || r.q.at, t = this.truck; el.a.style.transform = P ? `rotate(${(-(Math.atan2(a[1] - d, a[0] - s) - Math.atan2(-t.R[8], t.R[2])) * 57.3).toFixed(0)}deg)` : ''; el.a.hidden = !r.q.P; el.t.textContent = r.q.P ? (g ? `Gate ${Math.min(r.next + 1, g.length)} of ${g.length}` : `${Math.max(0, Math.round(r.left))} m to go`) : 'Pull them back on their wheels'; return; }
     const n = this.next(s, d); el.a.hidden = false; el.a.style.transform = `rotate(${(-n.turn * 57.3).toFixed(0)}deg)`; el.t.textContent = `${n.n ? n.n + ' ' : ''}${n.name}, ${n.m < 1000 ? Math.round(n.m / 5) * 5 : 1000} m`;
   }
   get list() { return TRIALS; }

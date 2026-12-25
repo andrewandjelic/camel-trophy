@@ -95,7 +95,7 @@ export class Plain {
         uniform sampler2D tM, tO, tK;
         #endif
         vec3 gN; float gA = 1., gSun = 1., gWet = 0., gGrass = 1.;
-        vec4 L(float l, vec2 u){ return texture(tL, vec3(u, l)); }${STONE}
+        vec4 L(float l, vec2 u){ return texture(tL, vec3(u, l)); } vec4 L(float l, vec2 u, float soft){ return texture(tL, vec3(u, l), soft); }${STONE}
         float edge(float w, float n){ return smoothstep(.30, .70, w + (n-.5)*2.4*w*(1.-w)); }`)
         .replace('#include <map_fragment>', `
         vec4 M = vM, O = vec4(0.); float dist = length(vViewPosition), m1 = gn(vW.xz*.23), m2 = gn(vW.xz*1.3), m3 = gn(vW.xz*.047+7.); vec3 N = normalize(vWN), V = normalize(cameraPosition-vW);
