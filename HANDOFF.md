@@ -426,6 +426,32 @@ How long it takes: a steady robot needs 407 s from the camp to the sheet with an
 
 Known: the wall is a question of pace (a steady robot, 60 climbs each, dry and wet: at 5 and 6 km/h it always got up, at 8 it went over in 3, at 9 in 6, at 10 in 15, nearly always with the Ninety; the star is for 9 and more); the ford can be taken at a run, as long as the water does not rise; at 60 km/h the gully still turns her over; a mound or a bank seen from a hundred metres is a little lower than from close by; the map on the pause page shows the plain in detail and the road as a line only; the lake has no sound; `plain.mjs trials2` now and then misses one of the four pictures, as it did before.
 
+### 3.9 Weather that takes its course, and a day that never stops (`sky`)
+
+The owner, after his first drive through the whole of 1991: "Weather should transition, not suddenly change" and "day time should move a bit faster. you can complete an area before even seeing sunset". What 3.3j, 3.7 and 3.8 say about the rain button, the black screen "An hour of rain later", a clock that stops at 10:30, an hour that belongs to the place and a convoy that goes home in the rain no longer holds.
+
+| File | What it is |
+|---|---|
+| `weather.js` | The weather as a small state. `S.pour` is only the order; then `Weather.step()` moves two edges over the sky, `front` and `back`, neither with a jerk, and everything reads what comes of them: `cloud`, `hid` (how much of the sun is covered), `gloom`, `veil` (how thick the air is), `rain`, `first` (single fat drops), `wind()`, `wet`. `Bolts`: lightning, and its thunder 343 m a second later. `WALL`: the storm in the two skies. `Eased`: the trail, whose weather still belongs to the place |
+| `bolt.js` | Lightning one can see: one drawing call for a third of a second |
+| `squall.js` | The storm of the first trial |
+| `road/day.js` | The hour behind the gate, and between which metres it rains |
+| `hours.js` | `PACE`, the moon, and `storm()`: what a storm makes of the hour's light |
+
+- **A storm** comes from where the gusts in the grass come from (`from`; on the road from the west). Gusts, a dark wall on that side of the sky, a gleam in it and a rumble seconds later, the sun goes, some five fat drops a second, and then the downpour: 30 to 45 s from the first sign, 15 with the button. It leaves the same way, on the side it came from first, and while it still drizzles and the sun is lower than 40 degrees there is a rainbow opposite the sun. No number goes from nothing to all in less than three seconds, whoever orders what (`FASTEST`).
+- `S.cloud = 1` and `S.damp = 1` make it so at once: for black screens and for checks. `S.weather.clear()`: fair and dry. `S.weather.bolts.off`: no lightning, for whoever measures jumps.
+- **Race the rain** (`squall.js`): the storm draws up when the day begins, waits as a dark sky with gusts and rumbling until she drives at the line, and breaks when she is there. Until this trial is won the black soil holds 42 s of the rain of the last nights (`HOLDS`), so it is soap at once; then twelve seconds of rain fall into it in one, up to 100, and after that two (`HASTE`). Who goes at once ends at about 100, who reads the card for ten seconds at 125, and both win with [W] held down, with all three trucks. After 45 s of waiting the Ninety sticks, after a minute the Discovery. When the try is over the storm moves on in 18 s, the sun dries the soil fourteen times as fast as usual and the ruts close (`mend()` in `soil.js`), all in view: after some 30 s the next try begins like the first. In the free roam the storm only comes when she stands before the flags.
+- **The convoy** stays off that course as long as its storm is about (`closed()`): it waits beyond the river, or thirty metres behind the flags, and whoever is on the course already pulls over by five metres and lets her pass.
+- **The day.** From 6:25 to sunset it takes three minutes, the golden hours half a minute each, the night 45 s, on the plain and in the free roam of both chapters. The moon hardly moves (ASSUMED), or it would drag its shadows round. Behind the gate it is the next morning, 6:48, and there the clock goes so that whoever needs as long as the pars allow (399 s: `Day` adds them up by itself, so new pars need nothing here) sees the sun go down over the lake at the banner. Who is slower meets the night; after it, and for whoever is quicker, the clock runs up to the pace of the plain until it is as late as it should be at that metre, so that hardly anybody comes to the lake at noon.
+- **Clouds before she comes:** on the last hundred metres before the gate the storm of the road stands in the west; behind the gate it rains from the beginning until metre 200, and again from metre 552 (its first gusts blow in the tall grass, it breaks at the foot of the wall) to 796 (the sky opens over the pass).
+- **Shadows** do not tremble: the sun on the sky runs evenly, but the light follows it in steps smaller than a texel of the shadow map (`SUN` and `sunDir` in `main.js`). Moved in every picture, every edge was worked out anew sixty times a second: that is six times as much to and fro.
+- **The photographer** works from one degree above the horizon; that is all day but the 45 s of the night. In the dark he says so, once each night.
+- **The trail**: how wet it drives belongs to the place, to the last bit; light, haze, wind, rain and sound follow the place with a lag of two seconds. The sun does not begin to turn before the shadows are gone.
+
+Checks: `node B/sky.mjs 8093`, or one part of it: `plain`, `yard`, `trail`, `road`. Sixty numbers of light, haze, sky, wind, rain, sound and wetness every tenth of a second over whole days: none may change by more than 5 % of its range in a tenth of a second. `SHOTS=1` takes rows of pictures of a storm. `node tools/test_convoy.mjs race`: the convoy wherever it is on its round when somebody races the rain. `plain.mjs first` plays the first trial as a newcomer does.
+
+Known: the reflections in the paint are still taken anew only every 110 m, so there her colour can change by 3 of 255 from one picture to the next; nobody has heard the first drops yet, they were only measured.
+
 ## 4. What the owner wants
 
 - As real as possible: the event, the truck, the mud. Fun counts as much. The last climb should stay hard.
@@ -490,9 +516,10 @@ Each stops after 110 s (300 s on Windows) unless `LIMIT` says otherwise. Run one
 | `node B/road.mjs 8093`, or one part of it: `drive`, `rules`, `cards`, `cable`, `rough`, `keep`, `free` | The long stage with the keys: from the camp to the sheet (`KIND=110` for another truck), failing and trying again, the cards and what is said, the cable on the wall, somebody who steers badly, the day that is carried on and how it ends, the free roam | "all good" |
 | `node B/cost91.mjs 8093` | What a picture costs at ten places of the long stage, beside three of the forest. `SHOTS=1` takes pictures as well | No place dearer than the forest |
 | `node B/plain.mjs 8093`, or one part of it: `pages`, `ground`, `rules`, `dutch`, `convoy`, `trials`, `trials2`, `first`, `first2`, `first3` | The savannah: its first page and map, the sky at four hours, black soil dry and wet, sand with hard and soft tyres, river, granite, special task, dust, the rescue, the convoy's round, every trial driven and won, the photographer's pictures, the gate, the thorns | "all good" |
-| `node tools/test_convoy.mjs`, or one part: `parked`, `close`, `over`, `people`, `river`, `laps`, `worn` | The convoy with something in its way: it passes, or waits, and touches nothing | "all good" |
+| `node tools/test_convoy.mjs`, or one part: `parked`, `close`, `over`, `people`, `river`, `laps`, `worn`, `race` | The convoy with something in its way: it passes, or waits, and touches nothing | "all good" |
 | `PORT=8093 node B/crew/slopes.mjs`, then `trial`, `plain` | The co-driver on sixty random walks up and down the real ground: knees above it, boots on it, hips never on his heels | 3 times ok |
 | `node tools/test_plains.mjs` | Animals and wind of the savannah: no bad numbers, silence when it should be silent, no louder than the forest; the photographer's camera | 7 times ok |
+| `node B/sky.mjs 8093`, or one part of it: `plain`, `yard`, `trail`, `road`, `real` | Nothing about the sky jumps (3.9): sixty numbers every tenth of a second over whole days with and without rain; `real` plays the first minute of the day and the rain button in real time, with keys. `SHOTS=1`: rows of pictures of a storm | "all good" |
 | `node B/laps.mjs 8093` | Laps: the clock to a hundredth, sectors, best lap, ghost, cut corners, the map | "all good" |
 | `node B/trackside.mjs 8093` | Posts, boards, signs, stumps: nothing in a way, falls and stands again, everybody fits under the banner | "all good" |
 | `node B/finish.mjs 8093` | Turning the camera while paused, slow motion over the line at up to 70 km/h | "all good" |
