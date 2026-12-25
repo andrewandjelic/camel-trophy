@@ -68,7 +68,7 @@ function rims(b) { const [x, y, z, w] = b.q, a = -2 * (x * y + z * w), c = -2 * 
 export class Standing {
   /** shiny: what takes part in the reflections. sound: main.js's noise(). puff: (x, y, z, how much): dust. touch: (thing, truck), for whoever keeps the points. */
   constructor({ scene, world, shiny, sound, puff = () => {}, touch = () => {} }) {
-    Object.assign(this, { scene, w: world, shiny, sound, puff, touch }); this.list = []; this.banners = []; this.pictures = new Map(Object.entries(PICTURES).map(([k, [w, h, f]]) => [k, { w, h, f }])); this.T = { value: 0 }; this.R = rng(1991); this.moving = new Set(); this.lying = new Set(); this.due = new Set(); this.cells = new Map(); this.seen = new Map(); this.barrels = new Barrels(world); this.quiet = this.tick = this.now = 0; this.eye = null; this.trucks = []; this.stirred = new Set();
+    Object.assign(this, { scene, w: world, shiny, sound, puff, touch }); this.list = []; this.banners = []; this.pictures = new Map(Object.entries(PICTURES).map(([k, [w, h, f]]) => [k, { w, h, f }])); this.T = { value: 0 }; this.R = rng(1991); this.moving = new Set(); this.lying = new Set(); this.due = new Set(); this.cells = new Map(); this.seen = new Map(); this.barrels = new Barrels(world); this.quiet = this.tick = this.now = 0; this.eye = null; this.trucks = []; this.stirred = new Set(); this.swaying = new Set();
   }
 
   // ---------- putting things up ----------
@@ -76,7 +76,7 @@ export class Standing {
   /** kind: cane, flag, board, post, pole, drum, bar, sheet. feet: where along its own width a truck can touch it. pts: what comes to lie on the ground, in its own axes. lean: how crooked it stands at most, radians. most: how quick it falls at most, rad/s. give: how easily its foot comes out of the ground. flat: it only falls forwards or backwards. r: how much of the photographer's view it takes. xz: its place, if s and d are not good enough. */
   put(kind, s, d, parts, { yaw = 0, h = 1, feet = [0], pts = null, of = '', pen = 0, r = 0.12, lean = 0.02, flat = false, most = 34 / Math.max(2.2, h), give = 0.25, thin = false, xz = null, more = {} } = {}) {
     if (this.mesh) throw new Error(`${kind} at ${s}, ${d}: too late, raise() has been called`); const [x, z] = xz || [this.w.at(s, d).x, this.w.at(s, d).z], y = this.w.height(x, z), a = this.R() * 2 * PI, q0 = new THREE.Quaternion().setFromAxisAngle(P.set(Math.cos(a), 0, Math.sin(a)), lean * Math.sqrt(this.R())).multiply(Q.setFromAxisAngle(UP, yaw)), c = Math.cos(yaw), e = Math.sin(yaw);
-    const t = { kind, x, y, z, yaw, h, of, pen, r, flat, most, give, thin, parts, q0, q: q0.clone(), base: q0, p: [x, y, z], at: feet.map((k) => [x + c * k, z - e * k]), pts: pts || [0.35, 0.6, 0.8, 1].map((k) => [0, k * h, 0]), dir: [1, 0], way: [1, 0], th: 0, om: 0, u: 0, b: 0, bv: 0, rise: 0, turn: 0, down: false, gone: 0, ...more }; this.list.push(t); return t;
+    const t = { kind, x, y, z, yaw, h, of, pen, r, flat, most, give, thin, parts, q0, q: q0.clone(), base: q0, p: [x, y, z], at: feet.map((k) => [x + c * k, z - e * k]), pts: pts || [0.35, 0.6, 0.8, 1].map((k) => [0, k * h, 0]), dir: [1, 0], way: [1, 0], th: 0, om: 0, u: 0, b: 0, bv: 0, rise: 0, turn: 0, swing: 0, sv: 0, gust: 0, down: false, gone: 0, ...more }; this.list.push(t); return t;
   }
   /** size: 1 is 62 x 40 cm of cloth. tone: 0 yellow, 1 chequered. */
   flag(s, d, { h = 2.3, yaw = 0, size = 1, tone = 0, ...o } = {}) { return this.put('flag', s, d, [...rod(h, 0.020, 0.016, 'cane', { rows: 3 }), ...cloth(0.62 * size, 0.40 * size, h - 0.24 * size, tone ? 'check' : 'plain')], { yaw, h, r: 0.45 * size, thin: true, more: { fly: 0.63 * size, hem: [h - 0.05 * size, h - 0.43 * size] }, ...o }); }
@@ -136,7 +136,7 @@ export class Standing {
   /** Its row in the table: place and turn, then how much the cloth waves, how far it is turned about its pole, and how far the top is bent. */
   write(t) {
     if (t.i === undefined) return; const e = M.compose(P.set(...t.p), t.q, ONE).elements, D = this.table.image.data, i = 16 * t.i, k = t.down && !t.sheet ? smooth(0.2, 1.25, t.th) : 0, c = Math.cos(t.yaw), s = Math.sin(t.yaw), b = t.b / (t.h * t.h); for (let r = 0; r < 3; r++) for (let j = 0; j < 4; j++) D[i + 4 * r + j] = e[4 * j + r];
-    D[i + 12] = t.sheet ? (t.sheet.broken ? 0.08 : 0.5) : lerp(1, 0.08, k); D[i + 13] = t.turn * k; D[i + 14] = b * (t.dir[0] * c - t.dir[1] * s); D[i + 15] = b * (t.dir[0] * s + t.dir[1] * c); this.fresh = true;
+    D[i + 12] = t.sheet ? (t.sheet.broken ? 0.08 : 0.5) : lerp(1 + 0.9 * t.gust, 0.08, k); D[i + 13] = t.turn * k + t.swing * (1 - k); D[i + 14] = b * (t.dir[0] * c - t.dir[1] * s); D[i + 15] = b * (t.dir[0] * s + t.dir[1] * c); this.fresh = true;
   }
   /** Every picture, before it is drawn. */
   look(dt, cam) { if (!this.mesh) return; this.T.value = (this.T.value + dt) % 3600; this.cam = cam; if (this.fresh) { this.fresh = false; this.table.needsUpdate = true; } if (Math.abs(cam.position.x - this.eye.x) > 8) this.range(cam.position); }
@@ -154,12 +154,17 @@ export class Standing {
     const v = T.velAt(m), l = Math.hypot(v[0], v[2]), o = T.toWorld([Math.sign(m[0]) * 0.7 * smooth(0.45, 1, Math.abs(m[0]) / edge(T.S)[0]), 0, 0]), on = l > 0.15; this.topple(t, on ? v[0] / l + o[0] : t.x - T.p[0], on ? v[2] / l + o[2] : t.z - T.p[2], l);
     if (!t.thin) this.scratch(T, [clamp(m[0], -0.85, 0.85), clamp(m[1], T.S.boxes[0][1] + 0.1, 0.1), m[2]]); this.touch(t, T);
   }
+  /** A flag that she passes: the wind of it goes through the cloth, and what of it hangs in her way is wiped along the side of the cab and swings back. */
+  brush(t, T) {
+    const m = T.toBody([t.x - T.p[0], t.y + t.hem[1] - T.p[1], t.z - T.p[2]]), [, , , r, f] = T.S.boxes[1], v = Math.hypot(T.v[0], T.v[2]), gap = Math.abs(m[0]) - T.S.boxes[1][0] - 0.06, far = t.fly + 0.05; if (gap > 2.2 || m[2] < r - 0.3 || m[2] > f + 0.3) return; t.gust = Math.max(t.gust, Math.min(1, v / 11)); this.swaying.add(t); if (gap > far || m[1] > T.S.boxes[1][2]) return;
+    const s = Math.sign(m[0]), X = [T.R[0] * s, T.R[6] * s], a = t.yaw + t.swing, on = -(Math.cos(a) * X[0] - Math.sin(a) * X[1]) * far; if (on < gap) return; const e = T.speed < 0 ? -1 : 1, k = clamp(gap / far, 0, 1), c = Math.sqrt(1 - k * k), x = T.R[2] * e * c - X[0] * k, z = T.R[8] * e * c - X[1] * k, to = Math.atan2(-z, x) - t.yaw; t.swing = to - 2 * PI * Math.round(to / (2 * PI)); t.sv = 0; t.wiped = this.now;      // on: how far the cloth reaches towards her. It is turned until it only just does
+  }
   /** A scratch in her paint, and no more. felt: nothing comes loose for it. */
   scratch(T, r) { const n = T.marks.length; T.mark(r, 0, 0.05); if (T.marks.length > n) T.marks[n].felt = true; }
   /** Over it goes towards a, b, struck at v m/s. */
   topple(t, a, b, v) {
     const l = Math.hypot(a, b) || 1, w = 0.24 * (this.R() - 0.5), c = Math.cos(w) / l, s = Math.sin(w) / l; [a, b] = [a * c - b * s, a * s + b * c]; t.way = [a, b]; if (t.flat) { const x = Math.sin(t.yaw), z = Math.cos(t.yaw), e = a * x + b * z < 0 ? -1 : 1; a = x * e; b = z * e; }
-    this.due.delete(t); this.lying.delete(t); Object.assign(t, { dir: [a, b], base: t.q.clone(), th: 0, om: clamp(v / 0.75, 0.8, t.most), u: t.give * Math.max(0, v - 4), b: 0, bv: t.thin ? -0.5 * Math.min(v, 13) : 0, rise: 0, down: true, struck: false, gone: 0, when: this.now });
+    this.due.delete(t); this.lying.delete(t); this.swaying.delete(t); Object.assign(t, { dir: [a, b], base: t.q.clone(), th: 0, om: clamp(v / 0.75, 0.8, t.most), u: t.give * Math.max(0, v - 4), b: 0, bv: t.thin ? -0.5 * Math.min(v, 13) : 0, rise: 0, down: true, struck: false, gone: 0, when: this.now });
     if (t.fly) { t.side = Math.cos(t.yaw) * b + Math.sin(t.yaw) * a > 0 ? -1 : 1; const f = Math.atan2(-t.side * a, -t.side * b) - t.yaw; t.flat0 = f - 2 * PI * Math.round(f / (2 * PI)); } t.end = this.rest(t); this.moving.add(t); if (t.banner) t.banner.broken = true; this.say(t, clamp(0.16 + v / 13, 0.16, 1));      // flat0: so far the cloth has to swing round its pole until it lies beside it
   }
   /** What it sounds like when it is struck and, more quietly, when it comes to lie. */
@@ -178,7 +183,8 @@ export class Standing {
   // ---------- as time goes by ----------
   /** Every step of the game. trucks: the one that is driven first, then all the others. */
   step(dt, trucks) {
-    if (!this.mesh || !(dt > 0)) return; this.trucks = trucks; this.now += dt; this.quiet -= dt; for (const T of trucks) if (Math.abs(T.v[0]) + Math.abs(T.v[2]) + Math.abs(T.om[1]) > 0.08) for (const t of this.near(T)) if (!t.down) { const m = this.meets(t, T); if (m) this.knock(t, T, m); }
+    if (!this.mesh || !(dt > 0)) return; this.trucks = trucks; this.now += dt; this.quiet -= dt; for (const T of trucks) if (Math.abs(T.v[0]) + Math.abs(T.v[2]) + Math.abs(T.om[1]) > 0.08) for (const t of this.near(T)) if (!t.down) { const m = this.meets(t, T); if (m) this.knock(t, T, m); else if (t.fly) this.brush(t, T); }
+    for (const t of this.swaying) { if (t.wiped !== this.now) { t.sv -= (70 * t.swing + 5 * t.sv) * dt; t.swing += t.sv * dt; } t.gust = Math.max(0, t.gust - dt / 1.4); if (!t.gust && t.wiped !== this.now && Math.abs(t.swing) + Math.abs(t.sv) * 0.1 < 0.01) { t.swing = t.sv = 0; this.swaying.delete(t); } this.write(t); }
     this.roll(dt, trucks); for (const t of this.moving) this.fall(t, dt, trucks); for (const B of this.banners) if (B.broken) this.pull(B, dt, trucks);
     for (const t of this.due) if (this.free(t, trucks)) this.get(t); if ((this.tick -= dt) < 0) { this.tick = 1; this.renew(trucks); }
   }
@@ -230,12 +236,12 @@ export class Standing {
   // ---------- standing up again ----------
   /** Exactly as it was put up. */
   plant(t) {
-    for (const L of [this.moving, this.lying, this.due]) L.delete(t); Object.assign(t, { th: 0, om: 0, u: 0, b: 0, bv: 0, rise: 0, gone: 0, turn: 0, slid: 0, down: false, struck: false }); t.q.copy(t.q0); const b = t.body; if (b) { this.stirred.delete(b); b.home[0].forEach((v, i) => { b.p[i] = v; }); b.q = [...b.home[1]]; b.v.fill(0); b.om.fill(0); b.rest = b.mute = 0; b.still = b.free = true; if (t.trunk) { t.trunk.x = t.x; t.trunk.z = t.z; } } else { t.p[0] = t.x; t.p[1] = t.y; t.p[2] = t.z; } this.write(t); if (t.banner) t.banner.stir = true;
+    for (const L of [this.moving, this.lying, this.due, this.swaying]) L.delete(t); Object.assign(t, { th: 0, om: 0, u: 0, b: 0, bv: 0, rise: 0, gone: 0, turn: 0, swing: 0, sv: 0, gust: 0, slid: 0, down: false, struck: false }); t.q.copy(t.q0); const b = t.body; if (b) { this.stirred.delete(b); b.home[0].forEach((v, i) => { b.p[i] = v; }); b.q = [...b.home[1]]; b.v.fill(0); b.om.fill(0); b.rest = b.mute = 0; b.still = b.free = true; if (t.trunk) { t.trunk.x = t.x; t.trunk.z = t.z; } } else { t.p[0] = t.x; t.p[1] = t.y; t.p[2] = t.z; } this.write(t); if (t.banner) t.banner.stir = true;
   }
   /** Gets up, in half a second; a drum or the bar is just there again. */
   get(t) { this.due.delete(t); if (t.body) return this.plant(t); this.lying.delete(t); t.from = { th: t.th, q: t.q.clone(), p: [...t.p] }; t.rise = 1; t.b = t.bv = 0; this.moving.add(t); }
   /** Everything stands, at the start of a day. */
-  clear() { for (const t of this.list) if (t.down || t.th) this.plant(t); for (const B of this.banners) if (B.broken) { B.broken = B.stir = false; this.drape(B); } this.seen.clear(); this.tick = 1; }
+  clear() { for (const t of this.list) if (t.down || t.th || t.swing || t.gust) this.plant(t); for (const B of this.banners) if (B.broken) { B.broken = B.stir = false; this.drape(B); } this.seen.clear(); this.tick = 1; }
   /** Whether nobody is in the way of it, nor drives towards it with it right before her nose. */
   free(t, trucks) { const L = [[t.x, t.z], [t.p[0], t.p[2]], ...(t.body ? [] : [[t.p[0] + t.dir[0] * 0.8 * t.h, t.p[2] + t.dir[1] * 0.8 * t.h]])]; return trucks.every((T, i) => L.every(([x, z]) => Math.hypot(T.p[0] - x, T.p[2] - z) > 4.2) && (i > 0 || (() => { const m = T.toBody([t.x - T.p[0], 0, t.z - T.p[2]]); return m[2] < 0 || m[2] > NOSE || Math.abs(m[0]) > 2.4; })())); }
   /** A trial is begun anew: what belongs to it stands again, or gets up as soon as she is out of its way; but not what she has only just run over, such as the flag at its start. dark: the screen is black, so nobody sees it happen. */
