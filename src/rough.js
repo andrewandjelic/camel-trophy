@@ -1,0 +1,55 @@
+/* The slow stuff: what the ground does where patience counts and not speed. Heaps and holes that cross her axles up, ruts to straddle, walls that nobody gets over without the cable, and logs that roll a little.
+ * yard.js, savannah.js and road/plan.js say where; this puts it on the fine grid. Pure arithmetic, no three.js, and it imports none of those, or they would need each other.
+ * Places are given along a way L (as trace() in yard.js makes them): u metres along it, v to its left. G: what the grid is like, { ND, DS, DD, ns, nd, ds, dd, d0, around }. */
+import { noise } from './noise.js';
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+/** A place on a way: { s, d, and which way it runs there }. */
+export const spot = (L, u, v = 0) => { const i = clamp(Math.round(u / L.step), 0, L.n); return { s: L.S[i] - L.TD[i] * v, d: L.D[i] + L.TS[i] * v, ts: L.TS[i], td: L.TD[i] }; };
+/** A piece of a way, from metre a to b of it, for around(). */
+export const piece = (L, a, b) => { const i = clamp(Math.round(a / L.step), 0, L.n), j = clamp(Math.round(b / L.step), i, L.n); return { n: j - i, step: L.step, closed: false, from: i * L.step, S: L.S.subarray(i, j + 1), D: L.D.subarray(i, j + 1), TS: L.TS.subarray(i, j + 1), TD: L.TD.subarray(i, j + 1) }; };
+/** Every square within so many metres of s, d: f(index, along, to the left), turned the way ts, td. */
+const box = (s, d, ts, td, far, { ND, DS, DD, ns }, f) => { const J = (ND - 1) / 2; for (let a = Math.max(0, Math.ceil((s - far) / DS)); a <= Math.min(ns - 1, (s + far) / DS); a++) for (let b = Math.max(0, Math.ceil((d - far) / DD + J)); b <= Math.min(ND - 1, (d + far) / DD + J); b++) { const x = a * DS - s, y = (b - J) * DD - d; f(a * ND + b, x * ts + y * td, y * ts - x * td); } };
+
+/** Heaps (up) and holes (less than nothing), wherever water, feet, roots and wheels have made them: [u, v, up, half as long, half as wide, turned by]. Their edges are ragged, and what came out of a hole lies round it as a low rim. paint(k, up, near): what else changes there; near: 1 in the middle, 0 at the edge. */
+export function bumps(W, L, list, G, paint) {
+  for (const [u, v, up, long, wide, turn = 0] of list) {
+    const p = spot(L, u, v), c = Math.cos(turn), n = Math.sin(turn), far = 1.5 * Math.max(long, wide), q = u * 3.7 + v; box(p.s, p.d, p.ts * c - p.td * n, p.td * c + p.ts * n, far, G, (k, x, y) => {
+      const a = x / long, b = y / wide, r0 = Math.hypot(a, b); if (r0 > 1.5) return; const r = r0 * (1 + 0.13 * noise(a / (r0 + 0.2) * 1.6 + q, b / (r0 + 0.2) * 1.6) * smooth(0, 0.5, r0)), e = r < 1 ? (1 - r * r) ** (up < 0 ? 1.45 : 1.8) : 0;
+      W.h[k] += up * e + (up < 0 ? -0.13 * up * smooth(0.82, 1.02, r) * smooth(1.42, 1.06, r) : 0); if (paint && r < 1.2) paint(k, up, 1 - smooth(0.5, 1.2, r)); });
+  }
+}
+/** Water has cut a rut like a V along P: [[u, v, how deep], ...]. half: half as wide as it is at the top. */
+export function rut(W, L, P, half, G, paint) {
+  const Q = P.map(([u, v, deep]) => ({ ...spot(L, u, v), deep })); for (let i = 0; i < Q.length - 1; i++) { const a = Q[i], b = Q[i + 1], l = Math.hypot(b.s - a.s, b.d - a.d), x = (b.s - a.s) / l, y = (b.d - a.d) / l; b.at = (a.at || 0) + l; a.run = [x, y, l]; }
+  const mid = Q[Q.length >> 1], far = Q.reduce((m, q) => Math.max(m, Math.hypot(q.s - mid.s, q.d - mid.d)), 0) + 2 * half; box(mid.s, mid.d, 1, 0, far, G, (k, x, y) => {
+    let e = 1e9, deep = 0, t = 0; for (const q of Q) { if (!q.run) continue; const [a, b, l] = q.run, i = Q.indexOf(q), X = mid.s + x - q.s, Y = mid.d + y - q.d, m = clamp(X * a + Y * b, 0, l), r = Math.hypot(X - a * m, Y - b * m); if (r < e) { e = r; t = (q.at || 0) + m; deep = lerp(q.deep, Q[i + 1].deep, m / l); } }
+    const w = half * (1 + 0.22 * noise(t / 1.1, half * 9) + 0.10 * noise(t / 0.35, 4)), r = e / w; if (r > 1.7) return; W.h[k] += -deep * Math.max(0, 1 - r) ** 0.85 * (1 + 0.12 * noise(t / 0.8, 2)) + 0.05 * deep * smooth(0.95, 1.15, r) * smooth(1.7, 1.2, r); if (paint && r < 1.1) paint(k, 1 - r); });
+}
+/** The way gets other heights, P: [[u, y], ...], straight from point to point and rounded off where they bend; two points at the same metre are a step. half: how far to either side, soft: over how many metres it runs out into the land beside it, tilt(u): how much its left side is higher, keep: how much stays of what the land was like, base: added to every y. */
+export function grade(W, L, P, { half, soft = 1.4, tilt = null, keep = 0.4, base = 0, mid = 0 }, G) {
+  const T = piece(L, P[0][0], P.at(-1)[0]), at = (u) => { let i = 0; while (i < P.length - 2 && u >= P[i + 1][0]) i++; const [a, y] = P[i], [b, z] = P[i + 1]; return b > a ? lerp(y, z, clamp((u - a) / (b - a), 0, 1)) : z; }, jump = P.filter((p, i) => i && p[0] === P[i - 1][0]).map((p) => p[0]), was = new Float32Array(T.n + 1);
+  for (let i = 0; i <= T.n; i++) { let z = 0; for (const v of [-0.8, 0, 0.8]) z += W.gridH(T.S[i] - T.TD[i] * v, T.D[i] + T.TS[i] * v) / 3; was[i] = z; }
+  const even = (u) => { let z = 0, m = 0; for (let e = -1; e <= 1.01; e += 0.25) { if (jump.some((j) => (u + e - j) * (u - j) < 0 || (u >= j && u + e < j) || (u < j && u + e >= j))) continue; const g = 1 - 0.8 * Math.abs(e); z += g * at(clamp(u + e, P[0][0], P.at(-1)[0])); m += g; } return z / m; };
+  const f = (k, u0, v0, end) => { if (end) return; const u = u0 + T.from, v = v0 - mid, e = Math.abs(v) - half; if (e > soft) return; const i = clamp(Math.round(u0 / T.step), 0, T.n), old = W.h[k], y = base + even(u) + (tilt ? tilt(u) * clamp(v, -half - 0.6, half + 0.6) : 0) + keep * clamp(old - was[i], -0.5, 0.5); W.h[k] = lerp(y, old, smooth(0, soft, e)); }; G.around(T, half + soft + Math.abs(mid) + 0.6, G, f);
+}
+/** A wall across the way, as high as her bonnet and too steep for anybody: round bars one above the other, and packed earth behind them. The tyres feel every bar, so she only gets over it on the cable. u: where it stands, foot: how high the ground before it is, high: how high it is, r: half as thick as a bar, n: how many, back: how far each one stands behind the one under it, from, to: from which v to which, k: how much its left end is higher. more: what the bars know about themselves.
+ * Returns the place for whoever helps there (steps.js): { s, d, ts, td: the way up, from, to, high, bars }. */
+export function wall(W, L, { u, foot, high, r, n = 3, back = 0.05, from, to, k = 0, seed = 1, rough = 1, more = {} }, G) {
+  const p = spot(L, u), X = W.px[0], Z = W.pz[0], bars = [], R = (i) => noise(seed * 7.3 + i * 3.1, seed); for (let i = 0; i < n; i++) {
+    const t = i / (n - 1), y = foot + lerp(0.94 * r, high - r, t), f = i * back, a = from - 0.12 - 0.35 * rough * Math.abs(R(i)), b = to + 0.12 + 0.35 * rough * Math.abs(R(i + 9)), lean = 0.012 * rough * R(i + 20), skew = 0.010 * rough * R(i + 30), at = (v) => { const g = f + skew * v; return [X + p.s + p.ts * g - p.td * v, y + (k + lean) * v, Z - (p.d + p.td * g + p.ts * v)]; }; bars.push(Object.assign(W.addLog(at(a), at(b), r), more)); }
+  return { ...p, u, from, to, high, foot, bars };
+}
+
+/** A log that lies loose in a hollow. What the tyres do to it rolls it out of the way, some hand's widths, and its weight brings it back; so it gives where one wants to climb, and pushes where one is over it already. It rolls on the ground without sliding: once and a half its mass has to be moved. room: how far to either side, deep: how much higher it lies there. */
+export function loosen(W, B, { room = 0.24, deep = 0.11, heavy = 850 } = {}) {
+  const l = Math.hypot(B.u[0], B.u[2]), w = [B.u[2] / l, 0, -B.u[0] / l], a0 = [...B.a], b0 = [...B.b], m = heavy * Math.PI * B.r * B.r * B.L; let x = 0, v = 0, M = 0, load = 0;      // w: to which side it rolls, seen from above
+  Object.assign(B, { loose: true, way: w, at: 0, moved: false, vel: [0, 0, 0],
+    /** One tyre on it: the force F it gets, at the place where n points away from its middle line. */
+    feel(F, n) { const f = -(F[0] * w[0] + F[2] * w[2]), y = -F[1], s = n[0] * w[0] + n[2] * w[2]; M += f * (1 + n[1]) - y * s; load += Math.max(0, -y); },
+    roll(dt) {
+      if (!M && !load && Math.abs(v) < 0.004 && Math.abs(x) < 0.004) { if (x || v) { x = v = 0; set(); } return; }
+      const lies = 2 * deep / room / room, hold = lies * x * (1 + 2.5 * Math.max(0, Math.abs(x) / room - 1) ** 2), q = 1.5 * m; v += (M - (load + m * 9.81) * hold) / q * dt; const rub = (0.07 * load + 0.05 * m * 9.81) / q * dt + 1.6 * Math.abs(v) * dt; v = Math.abs(v) <= rub ? 0 : clamp(v - Math.sign(v) * rub, -1.6, 1.6); x += v * dt; if (Math.abs(x) > 1.35 * room) { x = Math.sign(x) * 1.35 * room; v = 0; } M = load = 0; set(); },
+    home() { x = v = M = load = 0; set(); } });
+  const set = () => { const y = deep * (x / room) ** 2; for (const [p, q] of [[B.a, a0], [B.b, b0]]) { p[0] = q[0] + w[0] * x; p[1] = q[1] + y; p[2] = q[2] + w[2] * x; } B.vel[0] = w[0] * v; B.vel[2] = w[2] * v; B.at = x; B.moved = true; };
+  (W.rolls ||= []).push(B); return B;
+}
