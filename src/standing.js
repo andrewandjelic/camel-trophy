@@ -8,7 +8,7 @@
  *   stand.put(kind, s, d, [part(geometry, picture), ...], { yaw, h, feet, of, pen, r });      // any other shape, y up from the ground
  * of: the trial it belongs to: when that one is begun anew, it stands again. pen: the points it costs in that trial. */
 import * as THREE from 'three';
-import { clamp, lerp, smooth, noise, rng, PLAIN, TRIAL } from './world.js'; import { canvas, badge } from './defender.js'; import { inside } from './vehicle.js'; import { Loose } from './loose.js'; import { thicket } from './road/plan.js';
+import { clamp, lerp, smooth, rng, PLAIN, TRIAL } from './world.js'; import { canvas, badge } from './defender.js'; import { inside } from './vehicle.js'; import { Loose } from './loose.js'; import { thicket } from './road/plan.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), G = 9.81, PI = Math.PI, ONE = V(1, 1, 1), UP = V(0, 1, 0), P = V(0, 0, 0), A = V(0, 0, 0), Q = new THREE.Quaternion(), M = new THREE.Matrix4(), YELLOW = '#e9ab18', BLUE = '#17224a';
 const GRID = 8, LOW = 0.55, AWAY = 60, LONG = 20, NOSE = 14, FAR = PLAIN ? 560 : TRIAL ? 420 : 170;      // GRID: m, the squares in which one looks for what a truck could touch. LOW: how high the lower edge of a bumper is, m. AWAY, LONG: what lies stands again once she has been so many metres away for so many seconds. NOSE: nothing gets up so close in front of her. FAR: from there on nobody sees any of it
 const EDGE = 5;      // px that each picture is painted beyond what one sees of it, or from afar it would take on the colour of its neighbour
@@ -32,7 +32,7 @@ const bamboo = (c, n) => (g, w, h) => { const R = rng(n * 7), q = g.createLinear
 const PICTURES = {
   cane: [32, 256, bamboo('#8d7a4c', 7)], reed: [32, 256, bamboo('#b59a55', 6)], tape: [16, 128, (g, w, h) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? YELLOW : BLUE; g.fillRect(0, i * h / 8, w, h / 8); } }],
   stake: [64, 192, (g, w, h) => { g.fillStyle = '#5b4a3a'; g.fillRect(0, 0, w, h); grain(g, w, h, rng(5), 170, '30,20,12', '196,176,146'); }], yellow: [64, 64, (g, w, h) => { g.fillStyle = '#d9a01b'; g.fillRect(0, 0, w, h); grain(g, w, h, rng(6), 30, '110,74,10', '255,226,130'); }],
-  metre: [32, 250, (g, w, h) => { for (let i = 0; i < 5; i++) { g.fillStyle = i % 2 ? '#c0392b' : '#efe9da'; g.fillRect(0, h - (i + 1) * h / 5, w, h / 5); } }],      // half metres, red and white
+  metre: [32, 250, (g, w, h) => { for (let i = 0; i < 5; i++) { g.fillStyle = i % 2 ? '#c0392b' : '#efe9da'; g.fillRect(0, i && EDGE + i * (h - 2 * EDGE) / 5, w, h); } }],      // half metres, red and white
   plain: [160, 104, (g, w, h) => { g.fillStyle = YELLOW; g.fillRect(0, 0, w, h); g.fillStyle = BLUE; g.fillRect(0, 0, w, h * 0.16); g.fillRect(0, h * 0.84, w, h); }], check: [160, 104, (g, w, h) => { g.fillStyle = '#f4e9d2'; g.fillRect(0, 0, w, h); g.fillStyle = BLUE; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) if ((i + j) % 2) g.fillRect(i * w / 4, j * h / 4, w / 4, h / 4); }],
   drum: [384, 256, (g, w, h) => { const R = rng(12); g.fillStyle = '#7c3a22'; g.fillRect(0, 0, w, h); grain(g, w, h, R, 140, '50,20,10', '190,120,84'); for (const y of [0.334, 0.665]) { g.fillStyle = 'rgba(30,12,6,.42)'; g.fillRect(0, h * (1 - y) + 5, w, 3); g.fillStyle = 'rgba(226,160,120,.34)'; g.fillRect(0, h * (1 - y) - 5, w, 4); } for (let i = 0; i < 60; i++) { const x = R() * w, y = h * (1 - R() ** 2.2), r = 1 + 7 * R() ** 3; g.fillStyle = `rgba(${R() < 0.6 ? '44,20,12' : '150,84,48'},${0.15 + 0.3 * R()})`; g.beginPath(); g.ellipse(x, y, r, r * (1 + 1.4 * R()), 0, 0, 7); g.fill(); } }],
   lid: [128, 128, (g, w) => { g.fillStyle = '#6e341f'; g.fillRect(0, 0, w, w); const c = w / 2; g.strokeStyle = 'rgba(30,12,6,.5)'; g.lineWidth = 5; g.beginPath(); g.arc(c, c, c * 0.86, 0, 7); g.stroke(); for (const [x, y, r] of [[0.24, 0.42, 9], [0.80, 0.62, 5]]) { g.fillStyle = '#3a2a20'; g.beginPath(); g.arc(x * w, y * w, r, 0, 7); g.fill(); g.strokeStyle = 'rgba(214,160,126,.55)'; g.lineWidth = 2; g.stroke(); } grain(g, w, w, rng(13), 40, '40,18,10', '190,120,84'); }],
@@ -75,7 +75,7 @@ export class Standing {
   paint(name, w, h, f) { if (!this.pictures.has(name)) this.pictures.set(name, { w, h, f }); return name; }
   /** kind: cane, flag, board, post, pole, drum, bar, sheet. feet: where along its own width a truck can touch it. pts: what comes to lie on the ground, in its own axes. lean: how crooked it stands at most, radians. most: how quick it falls at most, rad/s. give: how easily its foot comes out of the ground. flat: it only falls forwards or backwards. r: how much of the photographer's view it takes. xz: its place, if s and d are not good enough. */
   put(kind, s, d, parts, { yaw = 0, h = 1, feet = [0], pts = null, of = '', pen = 0, r = 0.12, lean = 0.02, flat = false, most = 34 / Math.max(2.2, h), give = 0.25, thin = false, xz = null, more = {} } = {}) {
-    const [x, z] = xz || [this.w.at(s, d).x, this.w.at(s, d).z], y = this.w.height(x, z), a = this.R() * 2 * PI, q0 = new THREE.Quaternion().setFromAxisAngle(P.set(Math.cos(a), 0, Math.sin(a)), lean * Math.sqrt(this.R())).multiply(Q.setFromAxisAngle(UP, yaw)), c = Math.cos(yaw), e = Math.sin(yaw);
+    if (this.mesh) throw new Error(`${kind} at ${s}, ${d}: too late, raise() has been called`); const [x, z] = xz || [this.w.at(s, d).x, this.w.at(s, d).z], y = this.w.height(x, z), a = this.R() * 2 * PI, q0 = new THREE.Quaternion().setFromAxisAngle(P.set(Math.cos(a), 0, Math.sin(a)), lean * Math.sqrt(this.R())).multiply(Q.setFromAxisAngle(UP, yaw)), c = Math.cos(yaw), e = Math.sin(yaw);
     const t = { kind, x, y, z, yaw, h, of, pen, r, flat, most, give, thin, parts, q0, q: q0.clone(), base: q0, p: [x, y, z], at: feet.map((k) => [x + c * k, z - e * k]), pts: pts || [0.35, 0.6, 0.8, 1].map((k) => [0, k * h, 0]), dir: [1, 0], way: [1, 0], th: 0, om: 0, u: 0, b: 0, bv: 0, rise: 0, turn: 0, down: false, gone: 0, ...more }; this.list.push(t); return t;
   }
   /** size: 1 is 62 x 40 cm of cloth. tone: 0 yellow, 1 chequered. */
@@ -108,7 +108,7 @@ export class Standing {
     const t = this.put('sheet', ...to(l), parts, { lean: 0, r: 0, xz: l, ...o, feet: [] }), mid = (poles[0].y + poles[1].y) / 2 + 4.9, B = t.sheet = { t, poles, X, Y, len: Math.hypot(l[0] - r[0], l[1] - r[1]) + 0.021, tie: poles.map((p) => [mid + 0.575 - p.y, mid - 0.575 - p.y]), broken: false }; for (const p of poles) p.banner = B; this.banners.push(B); return B;      // len: so much longer than the gap that it hangs through 28 cm. tie: how high up each pole its two corners are
   }
 
-  /** Everything is up: from here on it is drawn. Sorted along x, so that what is near is one stretch of the mesh. The pictures are packed in rows, the tall ones first. */
+  /** Everything is up: from here on it is drawn, and nothing more can be put up. Sorted along x, so that what is near is one stretch of the mesh. The pictures are packed in rows, the tall ones first. */
   raise() {
     if (!this.list.length) return;
     const L = this.list.sort((a, b) => a.x - b.x), used = new Set(L.flatMap((t) => t.parts.map((q) => q.cell))), C = [...this.pictures].filter(([k]) => used.has(k)).map(([, q]) => q).sort((a, b) => b.h - a.h || b.w - a.w), W = Math.max(1024, ...C.map((q) => q.w)), rows = []; let H = 0, v = 0, f = 0; for (const q of C) { let r = rows.find((r) => r.x + q.w <= W); if (!r) { rows.push(r = { x: 0, y: H }); H += q.h; } q.x = r.x; q.y = r.y; r.x += q.w; }
@@ -151,7 +151,7 @@ export class Standing {
   }
   /** Truck T has struck it at m, her own axes. It goes the way that part of her goes, and outwards where the corner of a bumper or a flank strikes it. */
   knock(t, T, m) {
-    const v = T.velAt(m), l = Math.hypot(v[0], v[2]), o = T.toWorld([Math.sign(m[0]) * 0.7 * smooth(0.45, 1, Math.abs(m[0]) / edge(T.S)[0]), 0, 0]), on = l > 0.15; this.topple(t, on ? v[0] / l + o[0] : t.x - T.p[0], on ? v[2] / l + o[2] : t.z - T.p[2], l, T);
+    const v = T.velAt(m), l = Math.hypot(v[0], v[2]), o = T.toWorld([Math.sign(m[0]) * 0.7 * smooth(0.45, 1, Math.abs(m[0]) / edge(T.S)[0]), 0, 0]), on = l > 0.15; this.topple(t, on ? v[0] / l + o[0] : t.x - T.p[0], on ? v[2] / l + o[2] : t.z - T.p[2], l);
     if (!t.thin) this.scratch(T, [clamp(m[0], -0.85, 0.85), clamp(m[1], T.S.boxes[0][1] + 0.1, 0.1), m[2]]); this.touch(t, T);
   }
   /** A scratch in her paint, and no more. felt: nothing comes loose for it. */

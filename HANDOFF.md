@@ -134,7 +134,7 @@ change, and drops straight to the one that can, in low range to the first as wel
 **The diff lock** goes in when front and rear turn alike. Until 24 December that was measured after the ground had had its say, so on a slope of 20 degrees and more it never went in while she stood there. Now what the wheels really turn at counts as well.
 
 **The circuit** (907 m, `race.js`, `map.js`, `trackside.js`): cross the line under the banner and the clock runs; 14 hidden checkpoints, three sector times, the best lap for each vehicle in `ct-lap-<kind>` together with its ghost. Old times stop counting when the
-circuit changes. The map on the loading screen and in the pause menu is drawn from the plan; the names on it are placed by hand (`NAMES`). Posts, boards, signs and tape fall when she touches them and stand again after a restart. The idea for map, sector times and ghost came
+circuit changes. The map on the loading screen and in the pause menu is drawn from the plan; the names on it are placed by hand (`NAMES`). Posts, boards, signs and tape fall when she touches them and stand again after a restart, or once she has been far away for a while (3.9). The idea for map, sector times and ghost came
 from a browser rally game the owner likes (RallyBench by Matthew Abides); no code of it is in here. So did the haze that brightens towards the sun and the leaves that let it through (24 December): ideas only, written anew. Whoever translates one of its shaders has to carry its MIT notice in every copy, the one-file download of `pack.py` included.
 
 `R` takes her back to the last place where she stood well (`S.trace`), never past what she failed at. In the open, grass is only a colour on the ground from 40 m on (`FIELD` in `ground.js`), or the yard would look brown from afar.
@@ -426,6 +426,25 @@ How long it takes: a steady robot needs 407 s from the camp to the sheet with an
 
 Known: the wall is a question of pace (a steady robot, 60 climbs each, dry and wet: at 5 and 6 km/h it always got up, at 8 it went over in 3, at 9 in 6, at 10 in 15, nearly always with the Ninety; the star is for 9 and more); the ford can be taken at a run, as long as the water does not rise; at 60 km/h the gully still turns her over; a mound or a bank seen from a hundred metres is a little lower than from close by; the map on the pause page shows the plain in detail and the road as a line only; the lake has no sound; `plain.mjs trials2` now and then misses one of the four pictures, as it did before.
 
+### 3.9 What gives way beside the road (`src/standing.js`)
+
+The owner, after his first drive through Tanzania '91: "Poles, markers, flags, etc, can't get knocked down". Now everything beside the way that is thinner than a wrist, or empty, goes over and stays where it fell: the flags and boards of all trials, the poles of the slalom, the posts beside the bank, the sticks and the painted post at the ford, the banners on all three maps, the gate poles on the side slope of the trail, and in the west the bar and its drums. Trees, rocks, logs and termite hills stay solid. What stands round the circuit of the yard fell already (`trackside.js`) and keeps its own file.
+
+- **One file owns them, one mesh draws them.** 138 things on the savannah, 9,372 triangles, one drawing call and one more for the shadow, of which only the stretch near the camera is drawn. All of them share one picture of 2048 x 1792, painted at the start in place of the four there were. Each has a row of four texels in a small table: place and turn, how much its cloth waves and is turned about its pole, how far it bends. Only what moves is written there.
+- **To put something up**, call `stand.flag`, `cane`, `pole`, `stake`, `gauge`, `board`, `drum`, `bar`, `banner`, or `put` with a shape and a picture of its own, before `raise()` at the end of `furniture()` in `main.js`. A trial of the road finds it in its `make(G)` as `G.stand`. `of` is the trial a thing belongs to, `pen` the points it costs in that trial. The head of the file says the rest.
+- **How they fall.** A thing turns about its foot, away from the part of her that struck it, and outwards where a corner or a flank did; the quicker, the harder the blow. What cannot go over as quickly as she comes is carried along, foot and all, and a hard blow (over 14 km/h) throws it a little way. While she is over it she presses it down. It ends where some part of it lies on the ground as it runs there, or floats. A cane bends as it is whipped. The cloth of a flag swings round its pole until it lies flat beside it.
+- **A banner** hangs on two poles. When one is down the cloth pulls the other one over, just as far as it has to (25 to 50 degrees), and what is too long lies on the ground. If she is under it, it slides over her bonnet and her roof. Its corners are worked out afresh only while something about it moves.
+- **Drums and bar** are bodies in the solver of `loose.js` (20 kg, 14 kg). A drum gets the speed of the blow, topples, rolls, and lies still after a while; grass and thorns slow it down. A truck feels nothing but a hint: at most 0.12 m/s. In `world.trunks` a drum is `solid`, so that trucks go through it there and whoever walks goes round it, wherever it has rolled.
+- **Nothing holds her up.** With flags, boards, poles and banners in her way she drives to the last bit as without them (`standing.mjs fall`). A board, a post, a tall pole or a drum leaves a scratch, no damage, and nothing falls off her for it.
+- **Points** as before: ten for a pole of the slalom, the side slope or beside the bank, but only in the trial it belongs to. Start and finish flags cost nothing.
+- **They stand again** after a new start; when their trial is begun anew (`again()`): at once behind the black screen, otherwise they get up as soon as no truck is within four metres and none of them is less than 14 m before her nose, but not what she has only just run over at the start; and once she has been more than 60 m away for 20 seconds and nobody looks there (`away()`, which the yard uses too).
+- **Everybody** knocks them over: the convoy, the tank, the Dutch, a truck that slides along on its side, and a round of the gun that lands within 3.5 m. On its own rounds the convoy touches none of them (five rounds).
+- **Sounds:** `voices/knocks.js`: a cane clicks (20 dB down after 40 ms), a board slaps, a tall pole knocks, a drum booms for four tenths of a second. Only measured, nobody has listened yet.
+
+Drawing calls before and after, at the same places (1280 x 800): camp 667 and 596, slalom 245 and 216, gate 250 and 214, start of the palm flat 287 and 222, ford 239 and 217, beach 207 and 194; on the trail 492 and 459 at the start, 325 and 285 on the side slope. Triangles are the same within three thousand. A step costs 0.002 ms while nothing moves, 0.007 ms on average while the convoy drives its rounds.
+
+Not there: tent pegs, because there are no tents (a peg lower than her bumper would be met by a wheel, that much works). The stakes at the ends of the bare bridge in the yard, 13 cm thick, are still only drawn. A cane that lies in the way is no bump for a wheel. Whoever walks passes through canes and cloth, as before.
+
 ## 4. What the owner wants
 
 - As real as possible: the event, the truck, the mud. Fun counts as much. The last climb should stay hard.
@@ -495,6 +514,7 @@ Each stops after 110 s (300 s on Windows) unless `LIMIT` says otherwise. Run one
 | `node tools/test_plains.mjs` | Animals and wind of the savannah: no bad numbers, silence when it should be silent, no louder than the forest; the photographer's camera | 7 times ok |
 | `node B/laps.mjs 8093` | Laps: the clock to a hundredth, sectors, best lap, ghost, cut corners, the map | "all good" |
 | `node B/trackside.mjs 8093` | Posts, boards, signs, stumps: nothing in a way, falls and stands again, everybody fits under the banner | "all good" |
+| `node B/standing.mjs 8093`, or one part of it: `draw`, `fall`, `roll`, `banner`, `rules`, `others` (`KIND=scimitar` as well), `trail`, `yard`, `first`, `real` | What gives way beside the road: one drawing call, every kind of thing struck at four speeds, drums, banners, points, when things stand again, somebody who steers late, and the untouched page in real time | "all good" |
 | `node B/finish.mjs 8093` | Turning the camera while paused, slow motion over the line at up to 70 km/h | "all good" |
 | `node B/one.mjs "Sabah 93.html" one.jpg` | The one-file version, opened like a double-click | All ok |
 
