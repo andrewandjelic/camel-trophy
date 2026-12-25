@@ -15,6 +15,7 @@ export function strewn(world, jungle) {
   if (world.strew) return world.strew; const things = [], courses = PLAIN ? TRIALS.filter((q) => q.gates).map((q) => { const T = trace({ p: q.gates }); return Array.from({ length: floor(T.n / 2) }, (_, i) => [T.S[i * 2], T.D[i * 2]]); }) : [];
   if (PLAIN) for (const q of TRIALS) { if (q.legs && !q.todo) for (const [n, a, b] of [[q.legs[0][0], q.legs[0][1], 0], [q.legs.at(-1)[0], q.legs.at(-1)[2], 1]]) { const T = world.lines[n], i = clamp(Math.round(a / T.step), 0, T.n); for (const e of b ? [-3.3, 3.3] : [-3.3, 3.3, -5.1]) things.push({ x: T.S[i] - T.TD[i] * e, z: -(T.D[i] + T.TS[i] * e), r: 0.5 }); } if (q.gates) for (const [s, d] of q.gates) things.push({ x: s, z: -d, r: 2.6 }); }      // flags and boards
   if (PLAIN) things.push({ x: 88, z: -11, r: 3.4 }, { x: 97, z: -11.5, r: 3.4 }, { x: 148, z: -46, r: 5 }, { x: 155, z: -50.7, r: 4 });      // the two trucks at the start, the Dutch, and where they pull over afterwards
+  if (!PLAIN && !TRIAL) { const at = (q) => { const o = world.locate(q.x, q.z, {}); return { x: o.s, z: -o.d, r: q.r, h: q.h, kind: 9 }; }; return world.strew = new Strew(world, { trees: jungle.trees.filter((t) => abs(t.d) < 14).map((t) => ({ x: t.s, z: -t.d, r: t.r, h: t.h, kind: 9 })), rocks: (jungle.rocks?.list || []).map(at) }); }      // along the winding trail everything is reckoned in s and d
   return world.strew = new Strew(world, { trees: (jungle.grove?.trees || jungle.trees || []).filter((t) => !PLAIN || (abs(t.z) < HALF + 6 && t.x > -10 && t.x < world.len + 10)).map((t) => ({ x: t.x, z: t.z, r: t.r, h: t.h, w: t.w ?? 3, kind: t.kind === undefined || typeof t.kind === 'string' ? 9 : t.kind })), rocks: (jungle.rocks?.list || []).map((r) => ({ x: r.x, z: r.z, r: r.r })), things, courses, grows: PLAIN ? grows : null });
 }
 
@@ -89,16 +90,16 @@ const AIR = `
 // ---------- hard things ----------
 const HARD = [`
   attribute vec4 i0, i1, i2, i3, i4; uniform highp sampler2D uForm; ${AIR}${REACH}
-  varying vec3 vP, vN, vM, vO, vT, vE, vS, vV; varying vec4 vI, vH; varying vec3 vU;      // vM, vO: the way it faces and where it is in the thing's own measures; vI: grain, crisp, light or dark, m over the ground; vU: round it and along it, for the grain of wood, and how thick it is; vS: the sun there, vV: place before the camera
+  varying vec3 vP, vN, vM, vO, vT, vE, vV; varying vec4 vI, vH, vS; varying vec3 vU;      // vM, vO: the way it faces and where it is in the thing's own measures; vI: grain, crisp, light or dark, m over the ground; vU: round it and along it, for the grain of wood, and how thick it is; vS: the sun there, and how much of the sky the leaves leave free, vV: place before the camera
   vec3 turn(vec4 q, vec3 v){ return v + 2.*cross(q.xyz, cross(q.xyz, v) + q.w*v); }
   void main(){
     int id = int(position.x + .5), row = int(i2.x + .5); vec4 a = texelFetch(uForm, ivec2(2*id, row), 0), b = texelFetch(uForm, ivec2(2*id + 1, row), 0); float d = distance(cameraPosition, i0.xyz), there = reach(d, i2.w, i4.w);
     if (there <= 0.) { gl_Position = vec4(0., 0., 2., 1.); return; }
     vec3 k = vec3(i2.y, i0.w*i2.z, i0.w), o = a.xyz*k; vP = i0.xyz + turn(i1, o)*there; vN = turn(i1, normalize(b.xyz/k)); vM = b.xyz; vO = o + fract(i0.xyz*.37)*7.; vT = i3.rgb; vE = i4.rgb; float g = floor(i3.w); vI = vec4(g, fract(i3.w)/.9, floor(a.w)*.01, max(0., o.y)*there);
-    vU = vec3(fract(a.w)*max(1., floor(i0.w*14. + .5)), b.w*i2.y*.9 + fract(i0.x*.7), i0.w); vec4 mv = viewMatrix*vec4(vP, 1.); vV = mv.xyz; vec4 S = sunAt(vP); vS = S.rgb; vE *= 1.; vH = hazeAt(normalize(cameraPosition - vP), -mv.z, vS); vO.x += 0.*S.a; gl_Position = projectionMatrix*mv;
+    vU = vec3(fract(a.w)*max(1., floor(i0.w*14. + .5)), b.w*i2.y*.9 + fract(i0.x*.7), i0.w); vec4 mv = viewMatrix*vec4(vP, 1.); vV = mv.xyz; vS = sunAt(vP); vH = hazeAt(normalize(cameraPosition - vP), -mv.z, vS.rgb); gl_Position = projectionMatrix*mv;
   }`, `
   precision highp sampler2DArray; uniform sampler2DArray uSkin; uniform float uWet; ${AIR}${RUSH}
-  varying vec3 vP, vN, vM, vO, vT, vE, vS, vV, vU; varying vec4 vI, vH;
+  varying vec3 vP, vN, vM, vO, vT, vE, vV, vU; varying vec4 vI, vH, vS;
   void main(){
     vec3 fx = dFdx(vP), fy = dFdy(vP), n = normalize(vN), f = normalize(cross(fx, fy)); if (dot(f, n) < 0.) f = -f; n = normalize(mix(n, f, vI.y));
     bool wood = vI.x > .5 && vI.x < 1.5; vec3 m = abs(vM); vec2 u = wood ? vU.xy : (m.y > max(m.x, m.z) ? vO.xz : m.x > m.z ? vO.zy : vO.xy)*(vI.x > 1.5 ? 3.1 : 1.9); vec4 t = texture(uSkin, vec3(u, wood ? ${SKINS.indexOf('wood')}. : ${SKINS.indexOf('stone')}.), rush(vP)); vec2 d1 = dFdx(u), d2 = dFdy(u), s = (t.rg - .5)*4.;
@@ -107,13 +108,13 @@ const HARD = [`
     if (vI.x < .5) { float old = smoothstep(.25, .75, t.a*.7 + .45*n.y); c *= mix(vec3(1.12), vec3(.66,.64,.62), old*.75); c = mix(c, vec3(.235,.225,.165)*(.6 + .8*t.b), smoothstep(.80, .92, t.a)*smoothstep(.1, .7, n.y)*.6); }      // weather has darkened the top; lichen on it
     else if (wood) { c = mix(c, c*vec3(.44,.38,.34), smoothstep(.52, .70, t.a)*step(.02, vT.r - .06)); c = mix(c, vec3(.46,.335,.205)*(.5 + .8*t.b), smoothstep(.55, .95, tone)*.8*step(.06, vT.r)); }      // bark that still clings to it, and the pale wood where it broke
     if (tone < .4) c *= .12 + 2.*tone; if (!wood) { float e = min(.055, .4*vU.z); c = mix(c, vE*(.65 + .5*t.b), smoothstep(e, 0., h)*.72); ao = mix(.42, 1., smoothstep(0., .5*vU.z, h)); } else ao = .62 + .38*smoothstep(-.6, .5, n.y);
-    c *= 1. - .42*uWet; vec3 e = normalize(cameraPosition - vP), L = vS*max(dot(n, uSunW), 0.)*shadeAt(vP) + skyLight(n.y)*ao + lamps(vV, normalize((viewMatrix*vec4(n, 0.)).xyz)); c *= L/PI; if (uWet > .02) c += skyLight(1.)*uWet*ao*(.012 + .30*pow(1. - max(dot(e, n), 0.), 5.));
+    c *= 1. - .42*uWet; vec3 e = normalize(cameraPosition - vP), L = vS.rgb*max(dot(n, uSunW), 0.)*shadeAt(vP) + skyLight(n.y)*vS.a*ao + lamps(vV, normalize((viewMatrix*vec4(n, 0.)).xyz)); c *= L/PI; if (uWet > .02) c += skyLight(1.)*vS.a*uWet*ao*(.012 + .16*pow(1. - max(dot(e, n), 0.), 5.));
     gl_FragColor = vec4(min(c, vec3(8.))*vH.a + vH.rgb, 1.);${OUT}}`];
 
 // ---------- what grows, and handfuls of small things ----------
 const LEAFY = [`
   attribute vec4 i0, i1, i2, i3, i4; uniform highp sampler2D uForm; uniform sampler2D uLand, uPress; uniform vec4 uAir, uPressBox, uTruck[2]; uniform float uLush, uWet; uniform vec3 uGo; ${AIR}${REACH}${GROUND}
-  varying vec3 vC;
+  varying vec3 vC;      // both sides of a leaf are drawn: a dry one, through which no light shines, is lit from above whichever way it lies
   void main(){
     int id = int(position.x + .5), row = int(i1.w + .5); vec4 a = texelFetch(uForm, ivec2(3*id, row), 0), b = texelFetch(uForm, ivec2(3*id + 1, row), 0), c = texelFetch(uForm, ivec2(3*id + 2, row), 0); vec3 eye = cameraPosition - i0.xyz; float d = length(eye), size = i0.w, there = reach(d, i2.w, i4.x)*(i4.z > 0. ? smoothstep(i4.z - .25, i4.z, uLush) : 1.);
     if (there <= 0.) { gl_Position = vec4(0., 0., 2., 1.); return; } eye /= d;
@@ -128,7 +129,7 @@ const LEAFY = [`
     float down = 0.; for (int i = 0; i < 2; i++) { vec2 q = i0.xz + o.xz - uTruck[i].xy; q = abs(vec2(q.x*uTruck[i].w - q.y*uTruck[i].z, dot(q, uTruck[i].zw))); down = max(down, 1.-smoothstep(0., .45, length(max(q - vec2(.72, 2.1), 0.)))); } { vec2 q = (i0.xz + o.xz - uPressBox.xy)*uPressBox.zw; if (clamp(q, 0., 1.) == q) down = max(down, .92*smoothstep(.15, .6, textureLod(uPress, q.yx, 0.).r)); }
     float gust = textureLod(uLand, (i0.xz - uAir.xy)*.0125, 0.).w*uAir.z, ph = i0.x*3.1 + i0.z*2.3 + own*5., blow = sway*(1. - .8*down)*(gust*(.11 + .06*sin(uAir.w*2.1 + ph)) + uAir.z*.022*sin(uAir.w*(4.5 + 2.*own) + ph*3.)); if (!level) { o.y *= 1. - .80*down; o.xz *= 1. + .30*down; } o += vec3(.83, -.25*sway, .56)*blow*size;
     vec3 P = i0.xyz + o + side*w; if (level) P.y = groundAt(P.xz, i0.y + dot(i1.yz, o.xz)) + o.y*(1. - .7*down) + side.y*w; else P.y += dot(i1.yz, o.xz);
-    vec4 mv = viewMatrix*vec4(P, 1.); gl_Position = projectionMatrix*mv; vec4 S = sunAt(P); float leaf = i4.w; n = normalize(n + vec3(0., leaf*SOFT, 0.)); float s = dot(n, uSunW), day = shadeAt(P), dark = mix(floor(b.w)/127., .80, .7*smoothstep(1.5, 14., length(uGo - eye*dot(uGo, eye))/(d*uPx))), back = pow(max(-dot(eye, uSunW), 0.), 4.);
+    vec4 mv = viewMatrix*vec4(P, 1.); gl_Position = projectionMatrix*mv; vec4 S = sunAt(P); float leaf = i4.w; if (leaf < .5 && n.y < 0.) n = -n; n = normalize(n + vec3(0., leaf*SOFT, 0.)); float s = dot(n, uSunW), day = shadeAt(P), dark = mix(floor(b.w)/127., .80, .7*smoothstep(1.5, 14., length(uGo - eye*dot(uGo, eye))/(d*uPx))), back = pow(max(-dot(eye, uSunW), 0.), 4.);
     vec3 col = mix(i2.rgb, i3.rgb, fract(b.w)/.99)*(.30 + .74*dark*dark); col *= 1. - .30*uWet*(1. - .5*leaf); vec3 L = S.rgb*day*(max(s, 0.) + leaf*(.42*max(-s, 0.) + .20)*(1. + 1.3*back)) + skyLight(n.y)*S.a*(level ? .92 : .42 + .58*dark) + lamps(mv.xyz, normalize((viewMatrix*vec4(n, 0.)).xyz))*.8;
     vec4 H = hazeAt(eye, -mv.z, S.rgb); vC = min(col*L/PI, vec3(8.))*H.a + H.rgb;
   }`, `varying vec3 vC; void main(){ gl_FragColor = vec4(vC, 1.);${OUT}}`];
@@ -137,19 +138,19 @@ const LEAFY = [`
 /** Moves only the depth: it is drawn where the ground is, but reckoned as lying e metres above it, or the bumps between its corners would come through. */
 const LIFT = 'void lay(vec3 P, float e){ gl_Position = projectionMatrix*viewMatrix*vec4(P, 1.); vec4 q = projectionMatrix*viewMatrix*vec4(P.x, P.y + e, P.z, 1.); gl_Position.z = q.z/q.w*gl_Position.w; }', LAYER = [`
   attribute vec4 i0, i1, i2, i3, i4; uniform sampler2D uPress; uniform vec4 uPressBox; uniform float uSoak, uWet; ${AIR}${REACH}${GROUND}${LIFT}
-  varying vec2 vQ, vUv; varying vec3 vP, vN, vT, vE, vS; varying vec4 vH, vK; varying vec3 vV;      // vQ: -1 to 1 over the layer; vK: which picture, how much of it is there, its turn (cosine, sine)
+  varying vec2 vQ, vUv; varying vec3 vP, vN, vT, vE; varying vec4 vH, vK, vS; varying vec3 vV;      // vQ: -1 to 1 over the layer; vK: which picture, how much of it is there, its turn (cosine, sine)
   void main(){
     float d = distance(cameraPosition, i0.xyz), there = reach(d, i2.w, i3.y); if (there <= 0.) { gl_Position = vec4(0., 0., 2., 1.); return; } float cs = cos(i1.x), sn = sin(i1.x), r = i0.w; float m = floor(i4.w/512.), l = floor(mod(i4.w, 512.)/64.), c = mod(i4.w, 64.); vec2 a = m > 0. ? (position.xy*.5 + .5 + vec2(mod(c, 8.), floor(c/8.)))/vec2(l, m)*2. - 1. : position.xy, o = a*vec2(i1.y, 1.)*r, p = i0.xz + vec2(cs*o.x + sn*o.y, cs*o.y - sn*o.x);
     float e = .35, y = groundSeen(p, distance(cameraPosition.xz, p), i0.y); vN = normalize(vec3(groundAt(p - vec2(e, 0.), i0.y) - groundAt(p + vec2(e, 0.), i0.y), 2.*e, groundAt(p - vec2(0., e), i0.y) - groundAt(p + vec2(0., e), i0.y))); vP = vec3(p.x, y, p.y); lay(vP, mix(.034, .080, smoothstep(5., 11., d)) + .0014*d);
-    vQ = a; vUv = o/i3.z + vec2(i1.w, i1.w*2.7); vT = i2.rgb; vE = i4.rgb; vec4 S = sunAt(vP); vS = S.rgb; float worn = 0.; { vec2 q = (p - uPressBox.xy)*uPressBox.zw; if (clamp(q, 0., 1.) == q) worn = mod(i3.w, 2.)*.85*smoothstep(.12, .6, textureLod(uPress, q.yx, 0.).r); } worn = max(worn, step(2., i3.w)*smoothstep(.08, .45, uSoak)); if (abs(i1.z - ${SKINS.indexOf('tracks')}.) < .5) worn = max(worn, .8*uWet);      // rain washes tracks away, and on black soil it covers all of it
-    vK = vec4(i1.z, there*i3.x*(1. - worn), cs, sn); vV = (viewMatrix*vec4(vP, 1.)).xyz; vH = hazeAt(normalize(cameraPosition - vP), -vV.z, vS);
+    vQ = a; vUv = o/i3.z + vec2(i1.w, i1.w*2.7); vT = i2.rgb; vE = i4.rgb; vS = sunAt(vP); float worn = 0.; { vec2 q = (p - uPressBox.xy)*uPressBox.zw; if (clamp(q, 0., 1.) == q) worn = mod(i3.w, 2.)*.85*smoothstep(.12, .6, textureLod(uPress, q.yx, 0.).r); } worn = max(worn, step(2., i3.w)*smoothstep(.08, .45, uSoak)); if (abs(i1.z - ${SKINS.indexOf('tracks')}.) < .5) worn = max(worn, .8*uWet);      // rain washes tracks away, and on black soil it covers all of it
+    vK = vec4(i1.z, there*i3.x*(1. - worn), cs, sn); vV = (viewMatrix*vec4(vP, 1.)).xyz; vH = hazeAt(normalize(cameraPosition - vP), -vV.z, vS.rgb);
   }`, `
   precision highp sampler2DArray; uniform sampler2DArray uSkin; uniform float uWet; ${AIR}${RUSH}
-  varying vec2 vQ, vUv; varying vec3 vP, vN, vT, vE, vS, vV; varying vec4 vH, vK;
+  varying vec2 vQ, vUv; varying vec3 vP, vN, vT, vE, vV; varying vec4 vH, vK, vS;
   void main(){
     float q = 1. - length(vQ); if (q <= 0.) discard; vec4 t = texture(uSkin, vec3(vUv, vK.x), rush(vP)); float n = texture(uSkin, vec3(vUv*.17 + .37, ${SKINS.indexOf('earth')}.)).a, p = q*2.3 + (n - .62)*1.9, bit = smoothstep(.20, .27, t.a), al = max(smoothstep(1. - p, 1.12 - p, t.a)*bit, smoothstep(.30, 1.5, p)*.72*step(.5, vE.r + 1.))*smoothstep(0., .22, q); if (vK.x > .5 && vK.x < 1.5) al = smoothstep(.25, 1.35, p + (t.a - .5)*.9)*smoothstep(0., .55, q); al *= vK.y; if (al < .012) discard;      // the further out, the fewer of its stones or leaves are left. bit: one of those, and not the soil between them, which fades out softly
     vec2 s = (t.rg - .5)*4.; vec3 X = vec3(vK.z, 0., -vK.w), Z = vec3(vK.w, 0., vK.z), N = normalize(vN - (X*s.x + Z*s.y)*.62), c = mix(vE, vT, vE.r < 0. ? 1. : bit)*(.32 + 1.30*t.b); c *= 1. - .42*uWet;
-    vec3 L = vS*max(dot(N, uSunW), 0.)*shadeAt(vP) + skyLight(N.y) + lamps(vV, normalize((viewMatrix*vec4(N, 0.)).xyz)); gl_FragColor = vec4(min(c*L/PI, vec3(8.))*vH.a + vH.rgb, al);${OUT}}`];
+    vec3 L = vS.rgb*max(dot(N, uSunW), 0.)*shadeAt(vP) + skyLight(N.y)*vS.a + lamps(vV, normalize((viewMatrix*vec4(N, 0.)).xyz)); gl_FragColor = vec4(min(c*L/PI, vec3(8.))*vH.a + vH.rgb, al);${OUT}}`];
 /** The shadow under a thing: where the sun stands high a dark spot, in the evening drawn out along its light, and hardly anything in the shade. i0: where, how thick; i1: half its length and which way (x, z), how high it stands, how dark. */
 const SHADE = [`
   attribute vec4 i0, i1; ${AIR}${GROUND}${LIFT} uniform float uPx; varying vec2 vQ; varying vec3 vK;      // vQ: along and across, m; vK: half its length, how wide, how dark
@@ -171,7 +172,7 @@ export class Litter {
     };
     make('hard', id(0, h.fine), wrap(SIDES, RINGS), HARD, NUM, { form: forms.hard }); make('hardlow', id(h.fine, h.low), wrap(LOW[0], LOW[1]), HARD, NUM, { form: forms.hard }); make('leafy', id(0, l.fine), quads(QUADS), LEAFY, NUM, { form: forms.leafy, side: THREE.DoubleSide, defines: { SOFT: '.40' } }); make('leafylow', id(l.fine, l.low), quads(FEW), LEAFY, NUM, { form: forms.leafy, side: THREE.DoubleSide, defines: { LOW: '', SOFT: '1.1' } });
     const thin = { depthWrite: false, blending: THREE.CustomBlending }; GRID.forEach((n, k) => make(k ? 'layerslow' : 'layers', ...plate(n), LAYER, NUM, thin)); make('shades', new THREE.BufferAttribute(new Float32Array([-1, -1, 1, -1, 1, 1, -1, 1]), 2), [0, 2, 1, 0, 3, 2], SHADE, 8, { ...thin, side: THREE.DoubleSide });
-    for (const q of this.strew.large) world.trunks.push({ x: q.x, z: q.z, r: q.r, s: q.x, d: -q.z, rock: 1, heap: 1, top: q.top, litter: 1, site: q.site });      // site: where the middle of the thing is that it belongs to
+    for (const q of this.strew.large) if (!this.strew.swept(...q.site)) world.trunks.push({ x: q.x, z: q.z, r: q.r, s: q.x, d: -q.z, rock: 1, heap: 1, top: q.top, litter: 1, site: q.site });      // site: where the middle of the thing is that it belongs to
   }
   get much() { return this.U.uMuch.value; }
   set much(v) { this.U.uMuch.value = clamp(v, 0.25, 1); this.news = true; }
@@ -182,7 +183,7 @@ export class Litter {
   /** The square i, j; made if nobody has been near it yet. What wheels have moved in it stays where it went. */
   cell(i, j) { const k = KEY(i, j); let c = this.cells.get(k); if (!c) { c = this.strew.cell(i, j); c.k = k; c.i = i; c.j = j; for (const [n, v] of this.moved.get(k) || []) c.hard.set(v, n * NUM); this.cells.set(k, c); this.made++; } return c; }
   /** Which square a place lies in. */
-  of(x, z) { const [a, b] = this.strew.o; return [floor((x - a) / CELL), floor((b - z + HALF) / CELL)]; }
+  of(x, z) { if (!PLAIN && !TRIAL) { const q = this.w.locate(x, z, Q0); return [floor(q.s / CELL), floor((clamp(q.d, -HALF, HALF - 0.01) + HALF) / CELL)]; } const [a, b] = this.strew.o; return [floor((x - a) / CELL), floor((b - z + HALF) / CELL)]; }
   /** Makes what is missing round the eye, the nearest first: all of it within 40 m at once, the rest one or two squares a picture. Forgets what lies far behind. */
   fill(E, all) {
     const [ci, cj] = this.of(E.x, E.z), r = Math.ceil(FAR / CELL); if (this.ci !== ci || this.cj !== cj) { this.ci = ci; this.cj = cj; this.wait.length = 0; const m = Math.ceil(this.w.len / CELL); for (let i = max(0, ci - r); i <= min(m, ci + r); i++) for (let j = max(0, cj - r); j <= min(floor(2 * HALF / CELL), cj + r); j++) if (!this.cells.has(KEY(i, j))) { const d = hypot(i - ci, j - cj) * CELL; if (d <= FAR) this.wait.push([d, i, j]); } this.wait.sort((a, b) => b[0] - a[0]); for (const [k, c] of this.cells) if (hypot(c.x - E.x, c.z - E.z) > FAR + 40) this.cells.delete(k); }
@@ -224,7 +225,7 @@ export class Litter {
     const v = hypot(T.v[0], T.v[2]); this.quiet = (this.quiet || 0) - dt; if (v > 0.25) this.tread(T, T.track ? T.track.side.flatMap((q) => q.wheels) : T.wheel, T.track ? 0.20 : 0.10, v); this.flight(dt);
   }
   /** Small things close to her: those that can jump, break or rustle. */
-  gather(x, z) { const L = this.close = { loose: [], brittle: [], grit: [], loud: [] }, [ci, cj] = this.of(x, z), by = (F, o, r) => abs(F[o] - x) < r && abs(F[o + 2] - z) < r; for (let i = ci - 1; i <= ci + 1; i++) for (let j = cj - 1; j <= cj + 1; j++) { const c = this.cell(i, j); if (abs(c.x - x) > CELL / 2 + 6 || abs(c.z - z) > CELL / 2 + 6) continue; for (const n of c.loose) if (by(c.hard, n * NUM, 4.2)) L.loose.push([c, n]); for (const n of c.brittle) if (by(c.hard, n * NUM, 6)) L.brittle.push([c, n]); for (let o = 0; o < c.layers.length; o += NUM) if ((c.layers[o + 6] === 0 || c.layers[o + 6] === 6) && by(c.layers, o, 6)) L.grit.push([c.layers[o], c.layers[o + 2], c.layers[o + 3]]); for (let o = 0; o < c.leafy.length; o += NUM) if (LOUD.has(c.leafy[o + 7]) && by(c.leafy, o, 4)) L.loud.push([c.leafy[o], c.leafy[o + 2], c.leafy[o + 3], c.leafy[o + 7]]); } }
+  gather(x, z) { const L = this.close = { loose: [], brittle: [], grit: [], loud: [] }, [ci, cj] = this.of(x, z), by = (F, o, r) => abs(F[o] - x) < r && abs(F[o + 2] - z) < r; for (let i = ci - 1; i <= ci + 1; i++) for (let j = cj - 1; j <= cj + 1; j++) { const c = this.cell(i, j); if (abs(c.x - x) > max(CELL / 2, c.r) + 6 || abs(c.z - z) > max(CELL / 2, c.r) + 6) continue; for (const n of c.loose) if (by(c.hard, n * NUM, 4.2)) L.loose.push([c, n]); for (const n of c.brittle) if (by(c.hard, n * NUM, 6)) L.brittle.push([c, n]); for (let o = 0; o < c.layers.length; o += NUM) if ((c.layers[o + 6] === 0 || c.layers[o + 6] === 6) && by(c.layers, o, 6)) L.grit.push([c.layers[o], c.layers[o + 2], c.layers[o + 3]]); for (let o = 0; o < c.leafy.length; o += NUM) if (LOUD.has(c.leafy[o + 7]) && by(c.leafy, o, 4)) L.loud.push([c.leafy[o], c.leafy[o + 2], c.leafy[o + 3], c.leafy[o + 7]]); } }
   /** on: the wheels, or the road wheels inside the belts of a tank. wide: half as wide as what they stand on, m. */
   tread(T, on, wide, v) {
     const L = this.close, R = T.R, left = [R[0], R[6]], fwd = [R[2], R[8]]; for (const W of on) {
@@ -244,4 +245,4 @@ export class Litter {
   /** Everything lies where it lay in the beginning. */
   clear() { for (const k of this.moved.keys()) this.cells.delete(k); this.moved.clear(); this.fly.length = 0; this.ci = null; this.at = null; this.news = true; }
 }
-const P0 = new THREE.Vector3(), rank = (x, z) => { const v = abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453); return v - floor(v); }, mix55 = (m) => 0.55 + 0.45 * m;
+const P0 = new THREE.Vector3(), Q0 = {}, rank = (x, z) => { const v = abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453); return v - floor(v); }, mix55 = (m) => 0.55 + 0.45 * m;
