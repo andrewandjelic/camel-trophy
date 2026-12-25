@@ -76,7 +76,7 @@ export class Trials {
   fetched() { const q = this.run?.q; if (!q || q.id === 'rescue') return; this.stand.again(q.id, true); this.end(false); this.go.say(`The clock is stopped. Start again at the board with the ${q.n}.`, 6, true); }
   at() { return [this.truck.p[0], -this.truck.p[2]]; }
   /** She has crossed the river: what is still open on the plain stays so. */
-  close() { if (this.shut || this.S.free) return; const n = FIELD.filter((q) => this.open(q)).length; this.shut = true; this.S.said.add('shut'); if (n) this.go.chat('The river has closed the way back to the plain.', 4); this.mark(); }
+  close() { if (this.shut || this.S.free) return; const n = FIELD.filter((q) => this.open(q)).length; this.shut = true; this.squall.reset(); this.S.said.add('shut'); if (n) this.go.chat('The river has closed the way back to the plain.', 4); this.mark(); }
 
   // ---------- the day: its hour, what is kept of it, who waits where ----------
   /** The hour, and whether it is to rain, for weather() in main.js, once a picture while the day goes on. On the plain only the first trial brings rain (squall.js); but whoever drives up to the gate sees the clouds of the road stand in the west. */

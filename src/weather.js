@@ -5,7 +5,7 @@
 import { clamp, lerp, smooth, noise } from './world.js';
 /** Seconds from the first sign to full rain, and from the first gap in the clouds to a clear sky, for a shower that somebody has ordered with the button. One that comes by itself takes 30 to 40 (road/day.js), that of the first trial is timed so that it breaks when she is there (squall.js). */
 export const SOON = 15, GONE = 22;
-const SOFT = 0.16, RAGGED = 0.10, SOUND = 343, FASTEST = 0.29, PI = Math.PI, CALM = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0.3 : 1;      // FASTEST: none of its numbers goes from nothing to all in less than three seconds. SOFT: half the width of an edge, as a cosine. RAGGED: how far its shreds hang out. CALM: whoever has asked the computer for less movement gets weaker flashes
+const SOFT = 0.16, RAGGED = 0.10, SOUND = 343, FASTEST = 0.27, PI = Math.PI, CALM = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0.3 : 1;      // FASTEST: none of its numbers goes from nothing to all in less than three seconds. SOFT: half the width of an edge, as a cosine. RAGGED: how far its shreds hang out. CALM: whoever has asked the computer for less movement gets weaker flashes
 /** Where an edge stands in the sky, as a cosine: 1 is the horizon the storm comes from, 0 overhead, -1 the other horizon. Far off it rises slowly, overhead it races. */
 const edge = (f) => { const g = f ** 1.55; return Math.cos(PI * g) + (SOFT + RAGGED + 0.02) * (1 - 2 * g); };
 const past = (w, c) => smooth(c - 0.42, c + 0.42, w), share = (c) => { c = clamp(c, -1, 1); return (Math.acos(c) - c * Math.sqrt(1 - c * c)) / PI; };      // past: how much of a light that stands at w is behind the edge c: thin clouds run ahead of the wall, so the sun does not go out like a lamp. share: how much of the light of the sky comes from behind it
@@ -58,6 +58,7 @@ export class Weather {
     to('veil', smooth(0.62, 1, f) * (1 - smooth(0.03, 0.55, b)));                                        // how thick the air is with it
     to('first', smooth(0.57, 0.63, f) * (1 - smooth(0.76, 0.92, f)) * (1 - smooth(0, 0.1, b)));           // the first drops: few, but fat
     to('gloom', smooth(0.25, 0.62, f) * (1 - smooth(0.74, 1, f)) * (1 - smooth(0, 0.3, b)));              // it gets dark before it breaks
+    const rim = (x) => Math.acos(clamp(x, -1, 1)) / PI; to('pall', smooth(0.04, 0.30, rim(c) - rim(d)) * (1 - this.cloud));      // how much of the horizon it stands on, as long as the rest of the sky is clear: hills under a storm are dark
     to('windy', smooth(0.03, 0.28, f) * (1 - smooth(0.12, 0.75, b))); to('blow', 0.80 + 0.70 * smooth(0.30, 0.62, f) - 0.30 * smooth(0.80, 1, f));      // gusts run ahead of it, and are hardest right before the rain
   }
   /** The wind: base, as it would blow at this hour without a storm. */
