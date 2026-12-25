@@ -18,14 +18,14 @@ export function near(T, far, { ND, DS, DD, ns }, f) {
 /** Every square within so many metres of s, d: f(index, along, to the left), turned the way ts, td. */
 const box = (s, d, ts, td, far, { ND, DS, DD, ns }, f) => { const J = (ND - 1) / 2; for (let a = Math.max(0, Math.ceil((s - far) / DS)); a <= Math.min(ns - 1, (s + far) / DS); a++) for (let b = Math.max(0, Math.ceil((d - far) / DD + J)); b <= Math.min(ND - 1, (d + far) / DD + J); b++) { const x = a * DS - s, y = (b - J) * DD - d; f(a * ND + b, x * ts + y * td, y * ts - x * td); } };
 
-/** Heaps (up) and holes (less than nothing), wherever water, feet, roots and wheels have made them: [u, v, up, half as long, half as wide, turned by, root]. Their edges are ragged, and what came out of a hole lies round it as a low rim. root: so thick is a root, or a piece of a trunk, that lies across the heap, half in it. paint(k, up, near): what else changes there; near: 1 in the middle, 0 at the edge. Returns the roots. */
+/** Heaps (up) and holes (less than nothing), wherever water, feet, roots and wheels have made them: [u, v, up, half as long, half as wide, turned by, root]. Their edges are ragged, and what came out of a hole lies round it as a low rim. root: so thick is a root, or a piece of a trunk, that lies across the heap and only just looks out of it. paint(k, up, near): what else changes there; near: 1 in the middle, 0 at the edge. Returns the roots. */
 export function bumps(W, L, list, G, paint) {
   for (const [u, v, up, long, wide, turn = 0] of list) {
     const p = spot(L, u, v), c = Math.cos(turn), n = Math.sin(turn), far = 1.5 * Math.max(long, wide), q = u * 3.7 + v; box(p.s, p.d, p.ts * c - p.td * n, p.td * c + p.ts * n, far, G, (k, x, y) => {
       const a = x / long, b = y / wide, r0 = Math.hypot(a, b); if (r0 > 1.5) return; const r = r0 * (1 + 0.13 * noise(a / (r0 + 0.2) * 1.6 + q, b / (r0 + 0.2) * 1.6) * smooth(0, 0.5, r0)), e = r < 1 ? (1 - r * r) ** (up < 0 ? 1.45 : 1.8) : 0;
       W.h[k] += up * e + (up < 0 ? -0.13 * up * smooth(0.82, 1.02, r) * smooth(1.42, 1.06, r) : 0); if (paint && r < 1.2) paint(k, up, 1 - smooth(0.5, 1.2, r)); });
   }
-  return list.filter((q) => q[6]).map(([u, v, , , wide, turn, r]) => { const p = spot(L, u, v), a = turn + 0.25 * noise(u, v * 5), xs = -p.td * Math.cos(a) - p.ts * Math.sin(a), xd = p.ts * Math.cos(a) - p.td * Math.sin(a), l = 0.95 * wide + 0.10, y = (e) => W.gridH(p.s + xs * e, p.d + xd * e), k = clamp((y(0.6) - y(-0.6)) / 1.2, -0.25, 0.25), m = Math.max(y(0), (y(0.45) + y(-0.45)) / 2) - 0.45 * r, at = (e) => { const q = W.at(p.s + xs * e, p.d + xd * e); return [q.x, m + k * e, q.z]; }; return W.addLog(at(-l), at(l), r); });
+  return list.filter((q) => q[6]).map(([u, v, , , wide, turn, r]) => { const p = spot(L, u, v), a = turn + 0.25 * noise(u, v * 5), xs = -p.td * Math.cos(a) - p.ts * Math.sin(a), xd = p.ts * Math.cos(a) - p.td * Math.sin(a), l = 0.95 * wide + 0.10, y = (e) => W.gridH(p.s + xs * e, p.d + xd * e), k = clamp((y(0.6) - y(-0.6)) / 1.2, -0.25, 0.25), m = Math.max(y(0), (y(0.45) + y(-0.45)) / 2) - 0.72 * r, at = (e) => { const q = W.at(p.s + xs * e, p.d + xd * e); return [q.x, m + k * e, q.z]; }; return W.addLog(at(-l), at(l), r); });
 }
 /** Water has cut a rut like a V along P: [[u, v, how deep], ...]. half: half as wide as it is at the top. */
 export function rut(W, L, P, half, G, paint) {
