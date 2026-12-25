@@ -7,7 +7,7 @@ const trial = (c, id, o = {}) => J(c, async (id, o) => { const S = G.S; G.begin(
 
 if (on('pan')) {
   const c = await start('#plain'), a = await trial(c, 'pan'), b = await trial(c, 'pan', { low: false, most: 160 }); ok('at a walk, low range and diff lock as the card says, she gets through the waterhole', a.why === 'through' && a.points > 80 && a.damage < 8, tell(a)); ok('whoever forgets the lock hears of it, or gets through all the same', b.why === 'through' && (b.points > 40), tell(b));
-  const f = await trial(c, 'pan', { all: true, most: 60 }); ok('whoever only holds [W] down is not better off for it', other || f.why !== 'through' || f.damage > a.damage, tell(f)); await end(c);
+  const f = await trial(c, 'pan', { all: true, most: 60 }); ok('whoever only holds [W] down is not better off for it', other || f.why !== 'through' || f.points < a.points - 15, tell(f)); await end(c);
 }
 if (on('step')) { const c = await start('#plain'); for (const o of tank ? [{}] : [{}, { gas: true, kmh: 11 }]) { const r = await trial(c, 'step', o); ok(`up the step on the cable${o.gas ? ', with the foot on the gas' : ''}`, r.why === 'through' && r.points > 80 && r.said.some((s) => /Too high/.test(s)) && r.damage < 12, tell(r)); } await end(c); }
 if (on('wall')) {

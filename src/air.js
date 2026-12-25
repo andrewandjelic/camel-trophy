@@ -23,7 +23,7 @@ Crew.prototype.valves = function* ({ valve, dug, stay = 0.3, k = 1 }) {
 const scoop = (fx, p, out) => { for (let i = 0; i < 16; i++) { const a = Math.random() - 0.5, v = 0.7 + 1.3 * Math.random(), g = 0.8 + 0.4 * Math.random(); fx.clod.add({ x: p[0] + 0.2 * a, y: p[1] + 0.06, z: p[2] + 0.2 * (Math.random() - 0.5), vx: out[0] * v + a, vy: 0.8 + 1.1 * Math.random(), vz: out[2] * v + a, sz: 0.006 + 0.020 * Math.random() ** 2, life: 1.1, r: 0.46 * g, g: 0.33 * g, b: 0.215 * g }); } };
 
 export class Air {
-  /** As in main.js: S, world, truck, crew, dust, job, say, chat, noise. */
+  /** As in main.js: S, world, truck, crew, dust, job, say, chat, noise. wall: () => whether she stands before a wall that is too high for her; there the cable helps, not the air. */
   constructor(o) { Object.assign(this, o); this.dial(); this.reset(); }
   reset() { this.quiet(); this.job0 = null; this.open = [-1, -1, -1, -1]; this.want = 0; this.show = 0; this.hot = 0; this.said = {}; this.far = this.wade = this.still = 0; this.T = 0; }
   quiet() { if (this.job0) this.noise('air', 0); }
@@ -35,7 +35,7 @@ export class Air {
   /** What [U] would do just now: 'out', 'in', 'dig' (on soft tyres already), or '' for nothing. */
   what() { const t = this.truck; return t.track ? '' : this.bed() || this.sand() > 1 ? (t.let < 0.85 ? 'out' : this.hole() > 0.05 || this.still > 1 ? 'dig' : '') : t.let > 0.5 ? 'in' : 'out'; }
   /** For the screen: a key and what it does, when it helps. stuck: her wheels only spin. */
-  hint(stuck) { const { S } = this, w = this.want ? '' : this.what(), n = this.sand() > 1; return !w || this.busy ? [] : stuck && n ? [['U', w === 'dig' ? 'Dig the wheels out' : 'Let some air out']] : !stuck && w === 'out' && this.near && this.truck.let < 0.5 ? [['U', 'Let some air out']] : !stuck && w === 'in' && S.said.has('firm') && Math.abs(this.truck.speed) < 6 ? [['U', 'Pump the tyres up']] : []; }
+  hint(stuck) { const { S } = this, w = this.want ? '' : this.what(), n = this.sand() > 1; return !w || this.busy || this.wall?.() ? [] : stuck && n ? [['U', w === 'dig' ? 'Dig the wheels out' : 'Let some air out']] : !stuck && w === 'out' && this.near && this.truck.let < 0.5 ? [['U', 'Let some air out']] : !stuck && w === 'in' && S.said.has('firm') && Math.abs(this.truck.speed) < 6 ? [['U', 'Pump the tyres up']] : []; }
   get busy() { return this.job0 && this.job0 === this.S.job; }
 
   /** A slope out of the holes she has dug, before the ladders go down: over the edge of a deep one no tyre gets on to them. */
@@ -66,7 +66,7 @@ export class Air {
     this.near = false; if (!n && t.let < 0.5) for (const a of [6, 6 + 1.6 * v, 9 + 3.4 * v]) { const l = Math.hypot(t.v[0], t.v[2]), [x, y] = l > 1 ? [t.v[0] / l, -t.v[2] / l] : [t.R[2], -t.R[8]], p = s + x * a, q = d + y * a; if (Math.abs(q) > 72 || p < 2 || p > w.len - 2) continue; if (loose(w, p, q) && loose(w, p + 3 * x, q + 3 * y)) { this.near = true; if (v > 1.5 && !S.task && !S.said.has('ahead')) { S.said.add('ahead'); this.say(s < 480 ? 'Sixty metres of sand. Let some air out first: stop, and press [U].' : 'Soft sand by the lake. Hard tyres dig in there: [U] lets some air out.', 6, true); } break; } }
     if (n) { this.wade += v * dt; this.far = 0; } else { this.far += v * dt; if (this.far > 60 && !this.near) { this.wade = this.said.sink = this.said.stuck = 0; S.said.delete('ahead'); } }      // far: m on firm ground since, wade: m through sand before that
     // she sinks
-    this.still = n > 1 && v < 0.3 && t.wheelSlip > 0.6 ? this.still + dt : v > 1 || !n ? 0 : this.still; if (n > 1 && !S.job && !this.want) { if (t.let < 0.5 && v < 2 && t.input.throttle > 0.3) say('sink', 'She sinks in on hard tyres. Off the gas, and press [U]: air out, and she gets dug free.', 7, true); else if (this.still > 2.2) say('stuck', t.let < 0.5 ? 'Off the gas. [U] lets the air out and digs her free, [B] lays the ladders.' : 'Off the gas. [U] digs the wheels out, [B] lays the ladders.', 6); }
+    this.still = n > 1 && v < 0.3 && t.wheelSlip > 0.6 ? this.still + dt : v > 1 || !n ? 0 : this.still; if (n > 1 && !S.job && !this.want && !this.wall?.()) { if (t.let < 0.5 && v < 2 && t.input.throttle > 0.3) say('sink', 'She sinks in on hard tyres. Off the gas, and press [U]: air out, and she gets dug free.', 7, true); else if (this.still > 2.2) say('stuck', t.let < 0.5 ? 'Off the gas. [U] lets the air out and digs her free, [B] lays the ladders.' : 'Off the gas. [U] digs the wheels out, [B] lays the ladders.', 6); }
     // and firm ground again
     if (n) S.said.delete('firm'); else if (t.let > 0.5 && this.wade > 8 && this.far > 22 && !S.task && !(S.sayT > 0) && !S.said.has('firm')) { S.said.add('firm'); this.say('Firm ground again. Stop, and [U] pumps the tyres up.', 6); }
     this.warm(dt, v, n);
