@@ -334,7 +334,7 @@ Order: (1) the version with day, night and the wet windscreen online; (2) `bette
 
 ### 3.7 The savannah of 1991 (`savannah`, `#plain`)
 
-The first piece of 1991: a test area of 480 by 152 m, reached with a button on the menu or with `#plain` in the address. A dust road runs through it to a dry river; right of the road lies a flat of black cotton soil, behind the river a granite hill, along the southern edge the special task. What is known about the real event, with all sources, colours and the best scenes for the trail, is in `docs/1991.md`: **read that before building the trail.**
+The first piece of 1991: a plain of 480 by 152 m, reached with a button on the menu or with `#plain` in the address. **Behind its gate the road to Burundi begins: 3.8.** Since then x points west here (the compass is turned): the start lies in the east. A dust road runs through it to a dry river; right of the road lies a flat of black cotton soil, behind the river a granite hill, along the southern edge the special task. What is known about the real event, with all sources, colours and the best scenes for the trail, is in `docs/1991.md`: **read that before building the trail.**
 
 It lives in files of its own and leaves the trail and the yard alone. `world.js` knows `PLAIN` (this map) and `ROAM` (this one or the yard). The other two maps drive exactly as before, to the last bit, with all five vehicles; that was checked against the live version and has to stay so.
 
@@ -347,7 +347,7 @@ It lives in files of its own and leaves the trail and the yard alone. `world.js`
 | `clouds.js` | The sky: scattering, clouds worked out once and lit afresh by every hour, their shadows on the plain, dusk, and the colour of the haze, so that plain and sky meet without an edge |
 | `bush.js`, `grass.js`, `acacia.js`, `rocks.js` | What grows and lies about. Grass is real triangles to 140 m and then only the colour of the ground; trees become pictures of themselves past 95 m. Takes the place of `jungle.js` |
 | `dust.js`, `sand.js` | The trail behind every wheel, dust on the paint (`truck.dust`), what flies in lumps. Sand that a wheel throws is a curtain of its own: dense at the tyre, torn into streaks, then a haze; it piles up behind a spinning wheel (`Savannah.heap()`) |
-| `trials.js` | What there is to do: seven trials with boards, flags, a clock and points, in any order (Race the rain, The palm flat, Team spirit, The dry river, The rock, The slalom, The photographer), the arrow to the nearest one, the flags along the edge of the area, the closed road in the west (its bar gives way), the gate to Burundi in the east. Through the gate the day is added up, out of 800; as long as a trial is open she has to stop under the banner for that, so that nobody ends the day by accident. The best is kept (`ct-best-91`) |
+| `trials.js` | What there is to do: seven trials with boards, flags, a clock and points, in any order (Race the rain, The palm flat, Team spirit, The dry river, The rock, The slalom, The photographer), the arrow to the nearest one, the closed road behind the start (its bar gives way), the gate to Burundi at the other end, and all the rules of the long stage (3.8) |
 | `photo.js` | The photographer: once she has stood still for a moment near a herd, he looks for a place some 8 to 20 m from her from which truck and animals are both seen and nothing stands in front, for three frames the eye of the game is his behind a white flash, and the picture is kept: on the screen, on the pause page, under the results. A click saves it. The sound is `voices/shutter.js` |
 | `convoy.js` | The two trucks at the start pull out after 22 seconds and drive a round of 389 m, with full physics (0.2 ms each on the PC). They look where everybody stands. What has stood for two seconds they drive round, if there is room between trees, banks and termite hills, never in a hairpin or in the river cut; otherwise they wait, back up straight if need be, and take a run when they are stuck. One at a time through the river. Only a truck that hangs far from the player is set back on the road. They let the tyres down before they set off |
 | `herd.js` | Zebras, wildebeest, giraffes, impala, elephants far off, vultures: grown by code, moved in the shader, pictures of themselves from 90 m. They look up at 80 m, run at 30 to 50, sometimes cross the road before a slow truck, and are never touched. Nobody can shoot one: whoever stands in the line of fire leaps aside before the shot, and the herd runs (`leap`, `burst`) |
@@ -379,7 +379,38 @@ Checked by two reviewers on 24 December: 21 points, all of them dealt with; `pla
 
 A small thing left: the foot of the steep river bank is cut like a saw where one looks along it from twenty metres on (the grid of the ground runs across it).
 
-Not there yet: a tank that knows these soils (she drives over all of them) and pushes acacias down (`timber.js` cannot move them), people, the trail itself (a proposal for it is in `docs/1991.md`). The owner wants it longer than the day in Malaysia, with more trials and borders one understands without being told.
+Not there yet: a tank that knows these soils (she drives over all of them) and pushes acacias down (`timber.js` cannot move them), people. The trail itself has begun: 3.8.
+
+### 3.8 The road to Burundi (`road`)
+
+Tanzania '91 is one long stage since Christmas 2026: the plain (3.7) with its seven trials in any order, and behind its gate 1.4 km of road to Lake Tanganyika with seven more in a fixed order. The plan is `design-1991/PLAN.md` beside the worktrees: **read it before you build on.** What stands is its step 1, the skeleton: everything can be driven, from the camp to the sheet at the end. Twelve of the fourteen trials are there. **Left out on purpose:** the crust that breaks (8), water that rises (9), the night in the tall grass (10), alloy ramps (11; a slope of earth lies there), whoops, trunks and ghost on the last lap (14), rain-worn ground, forest of its own, huts, people, the train.
+
+| File | What it is |
+|---|---|
+| `road/plan.js` | The land as data: `LINE` (the way with its heights, fixed for everybody), `LAP`, `LEDGES`, the river, the gully, the black soil (`clay`), how green, red and overgrown the country is (`zone`, and `ZONE` for shaders), the thicket and what it does to a truck (`thicket`, `hold`), what grows (`TREES` for the cable: dress them, do not move them; `grown`, `hedge`). `raise()` works the new land out in 1.1 s |
+| `savannah.js` | `plainGrid()` builds the first 480 m exactly as ever; then the arrays grow to 8,001 rows and `raise()` fills them. `mark()` notes the rows that wheels and spades touch: only those are drawn anew, and only those are put back by `reset()`. `water`, `plates` (boards to drive on), `on()` (where a place lies along the road) |
+| `road/water.js` | One material for the river and the lake. Still and flat so far |
+| `trials.js` | The seven trials of the plain and all rules. It walks through the trials of the road, each a file in `road/`; what such a file may have is written at the top of `trials.js` |
+| `road/third.js`, `river.js`, `wall.js`, `red.js`, `lap.js` | Trials 8, 9, 12, 13, 14. `roof.js` (10) and `ramps.js` (11) say `todo` and do nothing |
+| `road/day.js` | Hour and rain by place. They only run forward, never faster than the clock of the free roam |
+| `road/end.js` | The sheet: points out of 1,500, the place among the 17 crews (countries only), three prizes |
+| `road/hedge.js`, `people.js` | Empty, for later |
+
+How it works:
+
+- **The day and the free roam** (`S.free`). *Start the day*: the hour belongs to the place, the sliders are hidden, the gate leads to the road, behind the ford what was left out on the plain stays open for good, and the day ends under the banner on the beach. *Free roam*: everything open, no order, no end, hour and rain up to whoever plays.
+- **The day is kept** behind the gate and after every trial of the road (`ct-91-day`), and the first page offers *Carry on*. The best day is in `ct-best-91-day`.
+- **Failing**: [R] sets her down in front of the trial with its card (30 points), on the wall on the bench below; after the second time, or after 75 s without headway, the crew takes her across for 10 points. After 25 s the co-driver says which key helps.
+- **The points of 10 and 11** count like the average of the others, so that today's best days can be compared with later ones.
+- **The compass** is turned by one number, `COMPASS` in `hours.js`: 180 now, 0 as it was.
+- **Borders**: thorn bush 70 m off the middle (61 m in the hills) holds like a net, 6 kN for every metre a corner of her is in it. Nobody got further than 76 m out.
+- **The two trucks** wait behind the ends of the trials ahead, turn and turn about, with their lamps on. The convoy drives its rounds on the plain only.
+- **The ground one sees**: the ladder of squares has two more steps (160 and 320 cm from 85 and 190 m on). The country round it is three frames of squares, each coarser than the last, 44,000 triangles instead of 106,000, in pieces that are left out when nobody looks that way.
+- `?ms` in the address (`?ms#plain`) shows what a picture takes and how much it has been made smaller.
+
+Measured on 25 December 2026 on the Windows PC (`cost91.mjs`, 1280 x 800): PLACES. Memory: 383 MB of arrays instead of 273, some 80 MB more on the graphics card. Loading takes about 1.5 s longer than before. A steady robot needs 416 s from the camp to the banner (Discovery), of these 101 s on the wall and 47 on the red road.
+
+Known: the wall is hard above 6.5 km/h (a robot at 8 went over in 5 of 36 runs, at 10 in 12); the steep banks of river and gully still look a little like a saw from forty metres on; the hidden tank rolls over in the first hairpin at 28 km/h; the map on the pause page shows the plain in detail and the road as a line only; the lake has no sound.
 
 ## 4. What the owner wants
 
@@ -441,7 +472,10 @@ Each stops after 110 s (300 s on Windows) unless `LIMIT` says otherwise. Run one
 | `node B/yard.mjs 8093` | The free roam from the menu and back, with keys: climbs, bridges, ford, bog, ladders, winch, rescue, jump, whoops, on foot over the bare logs | "all good" |
 | `node B/hours.mjs 8093` | The day and the night of the free roam: clock, sliders, Hold, lamps in the dark, nothing of it on the trail | "all good" |
 | `node B/pane.mjs 8093` | The windscreen: rain, dew, mud, wave, wipers, washing, no rain in the cab, blades that stay on the glass, the rain button | "all good" |
-| `node B/plain.mjs 8093`, or one part of it: `pages`, `ground`, `rules`, `dutch`, `convoy`, `trials`, `trials2`, `first`, `first2`, `first3` | The savannah: its first page and map, the sky at four hours, black soil dry and wet, sand with hard and soft tyres, river, granite, special task, dust, the rescue, the convoy's round, every trial driven and won, the photographer's pictures, the gate | "all good" |
+| `node tools/test_road.mjs`, or its parts `same seam line edge`, `black ford wall lap`, and vehicles | The road to Burundi without a browser: the plain unchanged to the last bit, three trucks from the gate to the banner in one go, nobody out through the thicket. The other four print times and speeds | "all good" |
+| `node B/road.mjs 8093`, or one part of it: `drive`, `rules`, `keep`, `free` | The long stage with the keys: from the camp to the sheet (`KIND=110` for another truck), failing and trying again, the day that is carried on, the free roam | "all good" |
+| `node B/cost91.mjs 8093` | What a picture costs at ten places of the long stage, beside three of the forest. `SHOTS=1` takes pictures as well | No place dearer than the forest |
+| `node B/plain.mjs 8093`, or one part of it: `pages`, `ground`, `rules`, `dutch`, `convoy`, `trials`, `trials2`, `first`, `first2`, `first3` | The savannah: its first page and map, the sky at four hours, black soil dry and wet, sand with hard and soft tyres, river, granite, special task, dust, the rescue, the convoy's round, every trial driven and won, the photographer's pictures, the gate, the thorns | "all good" |
 | `node tools/test_convoy.mjs`, or one part: `parked`, `close`, `over`, `people`, `river`, `laps` | The convoy with something in its way: it passes, or waits, and touches nothing | "all good" |
 | `PORT=8093 node B/crew/slopes.mjs`, then `trial`, `plain` | The co-driver on sixty random walks up and down the real ground: knees above it, boots on it, hips never on his heels | 3 times ok |
 | `node tools/test_plains.mjs` | Animals and wind of the savannah: no bad numbers, silence when it should be silent, no louder than the forest; the photographer's camera | 7 times ok |
