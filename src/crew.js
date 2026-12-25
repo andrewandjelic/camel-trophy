@@ -47,24 +47,24 @@ const ROLL = [prof([[0, 1, 0], [0.16, 1.10, 0], [0.55, 0.22, 0.05], [0.85, 0, 0.
 const slope = (g) => (g > 0 ? { pace: 1 / (1 + 1.9 * g + 3.6 * g * g), len: 1 - 0.40 * Math.min(g, 0.5) } : { pace: 1 / (1 - 0.8 * g + 6 * g * g), len: 1 + 0.86 * Math.max(g, -0.36) });
 
 export class Crew {
-  constructor({ scene, world, truck, ned, model, fx, trees, S, foot, look, noise }) {
-    Object.assign(this, { scene, world, truck, ned, model, fx, S, foot, look, noise, o: {} }); this.fig = new Figure(); this.mat = this.fig.mat; scene.add(this.fig.mesh); this.fins = trees.filter((t) => t.but);
+  constructor({ scene, world, truck, ned, model, fx, trees, S, foot, look, noise, who = 'him' }) {
+    Object.assign(this, { scene, world, truck, ned, model, fx, S, foot, look, noise, o: {} }); this.fig = new Figure(who); this.mat = this.fig.mat; scene.add(this.fig.mesh); this.fins = trees.filter((t) => t.but);
     this.planks = [0, 1].map(() => { const m = fx.ladder.clone(); m.visible = m.matrixAutoUpdate = false; scene.add(m); return m; });
     this.iron = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.010, 6, 14, 4.4), fx.steel); const eye = new THREE.Mesh(new THREE.TorusGeometry(0.020, 0.008, 5, 10), fx.steel); eye.position.y = 0.055; eye.rotation.y = PI / 2; this.iron.add(eye);
     const front = [], rear = []; for (let i = 0; i <= 11; i++) { const y = lerp(1.518, 1.100, i / 11), t = lerp(0.10, 0.80, (1.518 - y) / 0.418), [, w, f, b, z] = trunk(t), x = clamp((1.365 - y) / 1.55, -w * 0.97, w * 0.97), k = Math.sqrt(1 - (x / w) ** 2); front.push(V(x * 1.06, y, z + (f + 0.014) * k)); rear.unshift(V(x * 1.06, y, z - (b + 0.014) * k)); }
-    this.sash = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([...front, ...rear], true), 56, 0.018, 5, true), fx.web); this.sash.matrixAutoUpdate = false; this.sash.castShadow = this.iron.castShadow = true; scene.add(this.sash, this.iron);
+    this.sash = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([...front, ...rear], true), 56, 0.018, 5, true), fx.web); if (who !== 'him') this.sash.geometry = this.fig.sash = strap(this.fig.trunk); this.sash.matrixAutoUpdate = false; this.sash.castShadow = this.iron.castShadow = true; scene.add(this.sash, this.iron);
     this.strand = fx.tube(8, 0.026); this.strand.material = fx.web; this.strand.castShadow = true;
     for (const k of ['row', 'was', 'out', 'show']) this[k] = new Float32Array(ROW); this.boneIndex = BONE; this.board(model); this.reset();
   }
-  /** Who gets out and does the work from now on: 'him' or 'her'. Nothing that is going on is interrupted. After board() it has to be called once more, so that the same one sits in the other truck too. */
+  /** Who gets out and does the work from now on: 'him' or 'her'. Nothing that is going on is interrupted. */
   dress(who = 'him') {
     const old = this.fig, all = (this.figs ||= { [old.who]: old }), fig = (this.fig = all[who] ||= new Figure(who)); this.mat = fig.mat; if (fig !== old) {
       if (!fig.lit) { fig.lit = old.lit = true; for (const k of ['envMap', 'envMapIntensity']) Object.defineProperty(fig.mat, k, { get: () => old.mat[k], set: (v) => { old.mat[k] = v; } }); }      // the sky that main.js hands to the first of them mirrors in the other one as well
        this.scene.remove(old.mesh); this.scene.add(fig.mesh); this.sash.geometry = fig.sash ||= strap(fig.trunk); }
     this.model.mate?.(who); this.draw(); return fig;
   }
-  /** Another truck for the crew. */
-  board(model) { this.model = model; if (!model.gate) this.hinge(); this.gate = model.gate; this.fx.metal(model.ladders[0], this.planks); }
+  /** Another truck for the crew: whoever it is sits in that one too. */
+  board(model) { this.model = model; model.mate?.(this.fig.who); if (!model.gate) this.hinge(); this.gate = model.gate; this.fx.metal(model.ladders[0], this.planks); }
   /** His door, cut out of the body so that it can swing. lean: above the waist the front edge of a Defender's runs back along the windscreen; what stands ahead of it, the post, the hoop and the lamp on that, is not the door. His mirror is bolted to it. */
   hinge() {
     const { shell, S, pieces } = this.model, lean = S.kind === '110' || S.kind === '90' ? 0.483 : 0, [out, y0, y1, w = 0, long = 0] = S.door, sill = S.sill && lin(S.sill.map(([a, h]) => [a, h + S.hub])), low = (z) => (sill ? sill(S.zF - z) : y0 - 0.004), D = this.model.gate = new THREE.Group(), H = [-out, 0, 0.638 + S.fore], e = 0.004, z0 = S.fore - 0.2265 - long + w - 0.002 * !!w, z1 = S.fore + 0.6385 + w;
@@ -90,14 +90,14 @@ export class Crew {
   /** Her pose for the camera: the left hand flat under her chin, elbow out, head a little on one side. */
   chin() {
     const at = () => { const { k, b } = this, m = mix(this.sh[0], this.sh[1], 0.5), o = go(euler(b.ny, b.np, b.nr), [0, -0.068, 0.080]), t = go(euler(0.7 * b.ny, 0, 0), [0.10, 0.10, -1]); return { p: add(m, this.dir((0.022 + o[0]) * k, (0.156 + o[1]) * k, (0.015 + o[2]) * k)), b: unit(this.dir(...t)), f: 0.02, w: -1.12, e: -0.2, k: 0 }; };
-    this.hold(0, at, 0.6); this.tilt = -0.20; this.nod = -0.12;
+    this.hold(0, at, 0.7, () => this.dir(0.14, 0, 0.16)); this.tilt = -0.20; this.nod = -0.12;      // round her body, not through it
   }
   *idle() {
     const { b } = this, eye = () => { const c = this.S.eye; return c ? [c.x, c.y, c.z] : null; }, away = (a) => () => add(this.me(0, 1.60, 0), this.dir(Math.sin(a) * 6, -0.25, Math.cos(a) * 6)), hip = () => ({ p: this.me(0.215, 1.075, -0.015), b: unit(this.dir(0.1, -0.35, 1)), f: 0.45, w: 0, e: 1.1, k: 0 }), her = this.k < 1; let n = 0;
     this.hands[0].set(hip); this.hands[1].set(this.swing(1)); this.bias = 1; this.nod = her ? 0 : 0.24;      // his eyes stay under the brim
     for (;;) {
       this.aim = eye; yield* this.wait(1.1);
-      if (her) { const t0 = this.t, up = () => { const a = 0.32 * Math.sin((this.t - t0) * 10.5), q = this.me(-0.34 - 0.13 * Math.sin(a), 1.60 + 0.03 * Math.cos(a), 0.22); return { p: q, b: unit(this.dir(0.95 * Math.cos(a), 0.95 * Math.sin(a) + 0.02, -0.15)), f: 0.05, w: 0, e: 0.25, k: 0 }; }; this.hold(1, up, 0.45); yield* this.wait(2.0); this.rest(1, 0.55); yield* this.wait(1.3); this.chin(); yield* this.wait(3.6); this.hold(0, hip, 0.6); this.tilt = 0; this.nod = 0; }      // a wave, then her pose
+      if (her) { const t0 = this.t, up = () => { const a = 0.32 * Math.sin((this.t - t0) * 10.5), q = this.me(-0.34 - 0.13 * Math.sin(a), 1.60 + 0.03 * Math.cos(a), 0.22); return { p: q, b: unit(this.dir(0.95 * Math.cos(a), 0.95 * Math.sin(a) + 0.02, -0.15)), f: 0.05, w: 0, e: 0.25, k: 0 }; }; this.hold(1, up, 0.45); yield* this.wait(2.0); this.rest(1, 0.55); yield* this.wait(0.9); this.chin(); yield* this.wait(4.6); this.hold(0, hip, 0.7, () => this.dir(0.22, 0, 0.16)); this.tilt = 0; this.nod = 0; }      // a wave, then her pose
       else { const brim = () => ({ p: this.me(-0.105, 1.735, 0.125), b: unit(this.dir(0.75, 0.10, 0.45)), f: 0.62, w: 0, e: 0.45, k: 0 }); this.hold(1, brim, 0.55); yield* this.wait(0.8); this.nod = 0.48; yield* this.wait(0.65); this.nod = 0.24; yield* this.wait(0.3); this.rest(1, 0.6); }      // two fingers at the brim
       yield* this.wait(2.6); this.aim = away(n++ % 2 ? 0.9 : -0.7); this.bias = -this.bias; yield* this.wait(3.4); this.aim = away(n % 2 ? 0.2 : -1.0); yield* this.wait(3.0); this.aim = eye; yield* this.wait(2.0); void b;
     }
