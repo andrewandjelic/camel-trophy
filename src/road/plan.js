@@ -96,7 +96,8 @@ export function grown(W) {
   sow(34, 'umbrella', 690, 772, 7.5, 5, [7, 11]); sow(16, 'palm', 740, 846, 7, 5, [10, 15], (s, d) => Math.abs(s - river(d)) < 34); sow(34, 'umbrella', 806, 884, 7.5, 5, [7, 11]); sow(70, 'bush', 690, 884, 3.4, 2.6, [1.1, 2.6]);
   sow(11, 'umbrella', 890, 1062, 16, 6, [6, 9.5]); sow(8, 'bush', 1046, 1066, 4, 2, [1, 2]);
   sow(26, 'umbrella', 1100, 1440, 12, 5, [4.8, 7.6]); sow(9, 'candle', 1100, 1440, 14, 4.5, [4.8, 6.6]); sow(150, 'bush', 1100, 1444, 3.6, 1.6, [0.9, 2.3]);
-  sow(26, 'palm', 1452, 1572, 9, 5.5, [9, 15]); sow(22, 'bush', 1450, 1566, 5, 4, [0.8, 1.7]); return out;
+  sow(26, 'palm', 1452, 1572, 9, 5.5, [9, 15], (s, d) => { const x = s - 1460, y = d + 3, u = clamp((x * 23 - y * 38) / 1973, 0, 1); return Math.hypot(x - 23 * u, y + 38 * u) > 8; });      // none where one turns off to the last lap
+  sow(22, 'bush', 1450, 1566, 5, 4, [0.8, 1.7]); return out;
 }
 /** The thicket as one sees it: a bush every three metres along its edge, and a second row behind the gaps of the first. It is low enough to look over. */
 export function hedge() {

@@ -51,6 +51,7 @@
   #sheet { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
   #sheet td { padding: .34rem 0; border-bottom: 1px solid rgb(244 233 210 / .16); }
   #sheet td:last-child { text-align: right; font-weight: 600; padding-left: 1rem; }
+  #sheet .two td:nth-child(2) { text-align: right; font-weight: 600; padding: 0 1.8rem 0 .8rem; } #sheet td.faint { color: rgb(244 233 210 / .5) !important; font-weight: 500 !important; } #crews { max-width: none; font-size: .88rem; line-height: 1.6; } #crews span, #crews b { display: inline-block; margin-right: .8em; } #crews b { color: var(--sand); } #note:empty { display: none; } #end:has(#crews:not([hidden])) { width: min(48rem, 100%); padding-right: 5rem; gap: .9rem; background: linear-gradient(90deg, rgb(16 14 9 / .88), rgb(16 14 9 / .76) 86%, transparent); } #end:has(#crews:not([hidden])) #sheet td { padding-block: .2rem; font-size: .95rem; } #end:has(#crews:not([hidden])) #note { font-size: .85rem; }
   #sheet .sum td { color: var(--sand); font: 700 1.25rem/1.4 var(--slab); }
   #load { background: #14120d; width: 100%; }
   .track { height: 4px; width: min(20rem, 70vw); background: rgb(244 233 210 / .16); border-radius: 2px; overflow: hidden; }
@@ -181,7 +182,7 @@
   <div class="row" id="trucks" role="group" aria-label="Your truck"></div>
   <p id="about"></p>
   <div class="row" id="mates" role="group" aria-label="Your co-driver"><p id="matetext"></p></div>
-  <div class="row"><button class="btn main" id="go">Start the day</button><button class="btn" id="learn">Learn to drive</button><button class="btn" id="roam">Free roam</button><span id="best"></span></div>
+  <div class="row"><button class="btn" id="carry" hidden></button><button class="btn main" id="go">Start the day</button><button class="btn" id="learn">Learn to drive</button><button class="btn" id="roam">Free roam</button><span id="best"></span></div>
   <div class="row" id="pickrow"><select id="pick" aria-label="Section to practise"></select><button class="btn" id="try">Practise this section</button></div>
   <details class="dk" id="tip"><summary>Steam Deck: switch on the real sticks and triggers</summary>
     <ol><li><b>Desktop Mode:</b> hold the ≡ button for about two seconds. <b>Gaming Mode:</b> press the STEAM button and open Controller settings. Press the name of the layout there, then Templates, then “Gamepad with Mouse Trackpad”.</li>
@@ -204,7 +205,7 @@
 
 <section class="panel" id="pause" hidden><h2>Paused</h2><p><span class="kb">Drag the picture to look around her. The wheel goes closer.</span><span class="gp">The right stick looks around her. R2 goes closer, L2 further away.</span><span class="dk">Drag the picture to look around her.</span></p><div class="row"><button class="btn main" id="resume">Carry on</button><span class="gp"><button class="btn" id="skip" hidden>Skip this lesson</button></span><button class="btn" id="restart">Restart this section</button><button class="btn" id="quit">Back to the start</button><span class="gp dk"><button class="btn full">Full screen</button></span></div><label class="vol">Sound <input type="range" id="vol" min="0" max="1" step="0.05" value="1"></label><div class="vol day" id="daybar" hidden><span>Time of day</span><input type="range" id="hour2" min="0" max="24" step="0.25" aria-label="Time of day"><output id="clock2"></output><button class="btn" type="button" id="flow2"></button><button class="btn" type="button" id="pour2"></button></div></section>
 
-<section class="panel" id="end" hidden><h2 id="camp">Camp, 18:30</h2><table><tbody id="sheet"></tbody></table><p class="lead" id="verdict"></p><div class="row"><button class="btn main" id="again">Drive it again</button><button class="btn" id="home">Back to the start</button></div></section>
+<section class="panel" id="end" hidden><h2 id="camp">Camp, 18:30</h2><table><tbody id="sheet"></tbody></table><p id="crews" hidden></p><p class="lead" id="verdict"></p><p id="note"></p><div class="row"><button class="btn" id="onward" hidden>Drive on</button><button class="btn main" id="again">Drive it again</button><button class="btn" id="home">Back to the start</button></div></section>
 
 <div id="fade" aria-live="polite"></div>
 

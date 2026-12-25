@@ -19,7 +19,7 @@ export class Convoy {
   constructor(world, cars, player, ned, people = () => [], busy = () => false) { this.w = world; this.busy = busy; this.cars = [...cars].sort((a, b) => b.s - a.s).map((c) => ({ c, t: c.t })); this.player = player; this.ned = ned; this.people = people; this.way = round(world); this.home(); }
   home() { this.clock = this.blocked = 0; this.seen = new Map(); for (const q of this.cars) Object.assign(q, { go: false, i: -1, side: new Map(), stuck: 0, sat: 0, steer: 0, back: 0, from: null, tries: 0, rush: 0, eye: 0, ask: 0, lane: false }); }
   /** Which of them are driving. blocked: for how many seconds the player has stood where nobody gets past. */
-  get moving() { return this.cars.filter((q) => q.go); }
+  get moving() { return this.off ? [] : this.cars.filter((q) => q.go); }
   at(i) { const n = this.way.length; return this.way[((i % n) + n) % n]; }
   /** Where a place lies on the way, between its points a and b: which point, and how far to the left of it. */
   along(s, d, a, b, step = 1) { let e = 1e9, k = a; for (let j = a; j <= b; j += step) { const p = this.at(j), r = (p.s - s) ** 2 + (p.d - d) ** 2; if (r < e) { e = r; k = j; } } if (step > 1) return this.along(s, d, Math.max(a, k - step), Math.min(b, k + step)); const p = this.at(k); return { i: k, y: (d - p.d) * p.t[0] - (s - p.s) * p.t[1], off: Math.sqrt(e) }; }
@@ -31,6 +31,7 @@ export class Convoy {
   }
   /** Their turn, before the trucks are simulated. active: somebody plays. tied: the truck that hangs on a cable. Returns true once, when they set off. */
   think(dt, active, tied) {
+    if (this.off) return false;      // behind the gate nobody drives a round any more: there trials.js says where they wait
     if (active) this.clock += dt; let off = false; const wet = (this.w.rained || 0) > 45, n = this.way.length, all = this.look(dt); let jam = false;      // wet: they stop, but not on a course; the one in front goes on until the one behind him has room as well
     this.cars.forEach((q, k) => {
       const t = q.t, i = t.input, prev = this.cars[k - 1]; if (wet && (q.ask -= dt) < 0) { q.ask = 0.5; const e = this.at(q.i - 64); q.lane = this.busy(t.p[0], -t.p[2]) || (!k && this.busy(e.s, e.d)); } const wait = wet && !(q.go && q.lane); if (!q.go) { if (this.clock > 10 && !wait) t.let = Math.min(SOFT, (t.let || 0) + dt / 9); if (this.clock > 22 + 5 * k && !wait && this.clear(t, all) && (!k || (prev.go && Math.hypot(prev.t.p[0] - t.p[0], prev.t.p[2] - t.p[2]) > 16))) { q.go = true; t.still = false; t.awake = 0; t.moved = true; t.extra = null; Object.assign(t, { gear: 0, wantGear: 0, shiftT: 0, low: false, lock: false, engineOn: true, stalled: false }); q.i = this.along(t.p[0], -t.p[2], 0, n - 1, 4).i; if (!k) off = true; } return; }
