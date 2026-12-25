@@ -138,6 +138,6 @@ export function reeds(at) {
 /** What of all this a truck runs into: round posts for world.trunks. A boat is a row of them. */
 export function solids(W, list) {
   const out = [], post = (s, d, r, top, more) => out.push({ x: s, z: -d, r, s, d, heap: 1, top: W.gridH(s, d) + top, ...more }); for (const q of list) if (q.r > 0.42) post(q.s, q.d, q.r * 0.88, 0.9 * q.r, { rock: 1 });
-  for (const [s, d, turn, l, , how] of BOATS) if (!how) for (let e = -0.40; e <= 0.41; e += 0.16) post(s + Math.cos(turn / 57.3) * l * e, d + Math.sin(turn / 57.3) * l * e, 0.40 * (1 - 0.5 * Math.abs(e)), 0.6); for (const [a, b, c, e] of NETS) for (const k of [0, 1 / 3, 2 / 3, 1]) post(lerp(a, c, k), lerp(b, e, k), 0.06, 1.8);
+  for (const [s, d, turn, l, , how] of BOATS) if (!how) for (let e = -0.40; e <= 0.41; e += 0.16) post(s + Math.cos(turn / 57.3) * l * e, d + Math.sin(turn / 57.3) * l * e, 0.40 * (1 - 0.5 * Math.abs(e)), 0.6); 
   for (const [s, d, , , h] of LEANING) { post(s, d, 0.02 * h, h); delete out.at(-1).heap; out.at(-1).grip = 0.5; } return out;
 }

@@ -2,7 +2,7 @@
  * Pure arithmetic, no three.js, so that tools/test_village.mjs can drive against it in Node. village.js draws all of it, folk.js says what the people and their animals do, people.js draws those.
  * lay(W): the ground itself. Yards are levelled into the slope, fields lie in steps, yards are swept bare, paths are trodden. walls(W): what stops a truck or a walker. fence(t): what a hedge does to a truck, in every step of the physics. Nothing here comes nearer than three metres to the edge of a way.
  * How they lived: rugos of Burundi as in every description of the country (a round yard in a living hedge of euphorbia, one to three houses, a granary on legs, bananas and beans round it). Which stands where, and how large: ASSUMED. */
-import { noise } from '../noise.js'; import { clamp, lerp, smooth, rng, DS, DD, ND, HALF } from '../world.js';
+import { noise } from '../noise.js'; import { clamp, lerp, smooth, rng, DS, DD, ND, HALF } from '../world.js'; import { trace } from '../yard.js';
 const RAD = Math.PI / 180, TAU = Math.PI * 2;
 
 // ---------- the plan ----------
@@ -17,7 +17,7 @@ export const SHORE = { id: 'shore', s: 1608, d: 66, turn: 0, seed: 71, look: -90
 export const PLAINS = { id: 'plain', s: 96, d: -24.5, turn: 0, seed: 23, ring: [13.8, 15.2], what: 'live', look: 135, gate: 62,      // houses of mud brick with roofs of grass, cattle behind thorn branches, a mango tree with a bench in its shade
   plots: [['brick', -9, -1.5, -8, 5.2], ['brick', -4, -10.6, 55, 4.6], ['brick', 7.6, -7.6, 125, 5.6], ['brick', 9, 3.4, 168, 4.8], ['kraal', -3.6, 8.8, 0, 4.7], ['mango', 1.6, -1.2, 0, 1], ['bench', -1.6, 1.6, 40, 2.1], ['mortar', 4.2, -4.6, 0, 1], ['fire', 4.6, 1.6, 0, 1], ['pots', 5.4, 5.8, 20, 1], ['wood', -5.6, -4.6, 70, 1.2], ['store', -0.4, -13.0, 0, 1.0], ['bike', -7.21, 3.91, 140, 1, 'free'], ['cans', 8.4, -1.4, 0, 1], ['stool', 0.8, 2.6, 0, 1], ['ball', -4, -3.2, 0, 1], ['line', 9.6, -2, 95, 4]],
   folk: [['elder', 0.8, 2.6, 150, 'sit'], ['woman', 4.70, -4.52, 200, 'pound'], ['woman', -10.6, 4.6, 140, 'carry', [3.4, 7.4]], ['man', -7.5, 3.5, 140, 'bike'], ['boy', -8.4, 5.6, 135, 'run', 5], ['girl', -9.8, 2.6, 150, 'run', 4]],
-  herd: [['cow', -4.6, 9.6], ['cow', -2.4, 7.0], ['calf', -5.6, 7.4], ['goat', -1.4, 10.4], ['goat', -3.0, 11.2], ['hen', 3.2, 3.2], ['hen', 5.6, 0.2], ['cock', 2.2, 5.2]] };
+  herd: [['cow', -4.6, 9.6], ['cow', -2.4, 7.0], ['calf', -5.6, 7.4], ['goat', -5.9, 10.8], ['goat', -3.0, 11.2], ['hen', 3.2, 3.2], ['hen', 5.6, 0.2], ['cock', 2.2, 5.2]] };
 /** On the hills. The road winds round some of them: there they stand at the hedge. */
 export const RUGOS = [
   { id: 'pass', s: 1286, d: -42, ring: [6.4, 8.2], look: 25, gate: 48, seed: 5, plots: [['round', -2.8, -3.6, 25, 2.3], ['square', -2.6, 3.0, 5, 4.8], ['store', 2.6, -5.4, 0, 0.9], ['fire', 1.4, -0.4, 0, 1], ['wood', -5.2, 0.2, 90, 1.1], ['pots', 0.0, -5.6, 0, 1], ['stool', 2.6, 1.6, 0, 1]], folk: [], herd: [['goat', 3.0, 4.6], ['hen', 1.4, 3.0], ['hen', 0.6, 2.0]] },
@@ -46,6 +46,8 @@ export const PATHS = [[[1290, -12], [1292, -3], [1296, 5], [1300, 12], [1302, 17
 export const BAOBABS = [[839, -18, 15, 2.1, 2], [869.5, 37.5, 14, 1.85, 5], [837, 50, 16.5, 2.3, 8], [863.5, -52, 13, 1.6, 11]];
 /** The railway: it comes over the plain, passes beside the thorns and runs on along the foot of the hills. Points [s, d]; high: how high its bank is. from: how many metres along it the train stands, with its engine ahead. The curve is tighter than any real one of that line (ASSUMED: the hills leave no room), and so is the place. */
 export const RAIL = { p: [[640, 236], [760, 150], [860, 104], [950, 80], [1010, 74.6], [1050, 82], [1075, 101], [1087, 128], [1090, 160], [1089, 220], [1084, 300], [1070, 420]], high: 1.75, from: 503 };
+/** How far a place lies from the middle of the railway, m. */
+let track = null; export const rails = (s, d) => { if (d < 60 || s < 620 || s > 1110) return 1e9; const T = track ||= trace({ p: RAIL.p }, 1); let e = 1e9; for (let i = 0; i <= T.n; i++) { const x = (T.S[i] - s) ** 2 + (T.D[i] - d) ** 2; if (x < e) e = x; } return Math.sqrt(e); };
 
 // ---------- places as the rest needs them ----------
 /** A place with its own axes: at(a, b) gives s, d; own(s, d) the other way round. */
@@ -72,7 +74,7 @@ export const wall = (t, s, d) => { const x = s - t.s, y = d - t.d; if (t.what ==
 // ---------- the ground ----------
 /** Yards, fields and paths, on the finished grid of the land. Behind the thorns the land stays as it is. */
 export function lay(W) {
-  W.worn = worn;
+  W.worn = worn; (W.swept ||= []).push(...YARDS.map((q) => [q.s, q.d, Math.max(...q.ring) + 1.5]), ...HOUSES.filter((t) => t.q === SHORE).map((t) => [t.s, t.d, t.size * 0.75 + 1.2]));      // nothing grows or lies about in a yard: it is swept every morning
   const { h, grass, road, line } = W, i0 = (s) => Math.max(1, Math.ceil(s / DS)), i1 = (s) => Math.min(W.ns - 2, Math.floor(s / DS)), j0 = (d) => Math.max(1, Math.ceil((d + HALF) / DD)), j1 = (d) => Math.min(ND - 2, Math.floor((d + HALF) / DD)), each = (s0, s1, d0, d1, f) => { for (let i = i0(s0); i <= i1(s1); i++) for (let j = j0(d0); j <= j1(d1); j++) f(i * ND + j, i * DS, j * DD - HALF); };
   // steps in the slope: level at y, with banks between one step and the next, steeper where they are cut than where they are heaped up. No higher and no steeper than somebody can stand who leaves the road at 30 km/h: with fields twice as level she stood on her tail
   const step = (k, y, q, cut = 1.0, fill = 0.46) => { const r = q * smooth(-0.6, 1.3, q); if (h[k] > y + cut * r) h[k] = y + cut * r; else if (h[k] < y - fill * r) h[k] = y - fill * r; };

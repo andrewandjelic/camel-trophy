@@ -117,7 +117,7 @@ const FRAG = `
     vec3 col = deep*in_*.31831*thick*(1.-F) + back*F + spec; float al = 1.-(1.-thick)*(1.-F); vec3 white = vec3(.80,.82,.83)*(uSkyC*.8 + sun*(.24+.7*max(uSun.y,0.)))*.31831;
     foam = clamp(foam, 0., 1.)*step(D, 900.); col = mix(col, white*(.8+.4*a.a), foam); al = mix(al, 1., foam*.94);
     if (wet < 1.) { float Fw = F*.72*sheen; vec3 c0 = back*Fw + spec*sheen*.5; float a0 = Fw + .34*sheen; col = mix(c0, col, wet); al = mix(a0, al, wet); }      // sand that a wave has just left shines for a moment
-    float hz = 1.-exp(-uFogD*uFogD*vK.z*vK.z); col = mix(col, hazed(V)*al, hz); gl_FragColor = vec4(min(col, vec3(8.)), al);
+    float hz = 1.-exp(-uFogD*uFogD*vK.z*vK.z); col = mix(col, hazed(V), hz); al = mix(al, 1., hz); gl_FragColor = vec4(min(col, vec3(8.)), al);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }`;

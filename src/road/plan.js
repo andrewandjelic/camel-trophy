@@ -1,7 +1,7 @@
 /* The road to Burundi, 1991: the land behind the gate of the savannah, s 480 to 1600, as a plan. x stays s and z stays -d, as on the plain.
  * LINE is the way with its heights, LEDGES the steps of the wall; the bay at its end, with the last lap, is in shore.js. raise() lays the land on behind the plain; thicket() says how deep a place lies in the thorns that close it on all sides, hold() what they do to a truck; zone() how green, how red and how overgrown the country is.
  * LINE and its heights are fixed: trials, trees and tests count on them. Pure arithmetic, no three.js, so that tools/test_road.mjs can drive on it in Node. It must not import savannah.js: that one imports this. */
-import { noise } from '../noise.js'; import { clamp, lerp, smooth, rng, DS, DD, ND, HALF } from '../world.js'; import { trace, around } from '../yard.js'; import * as SHORE from './shore.js'; import { cliff, HIGH } from '../slow91.js'; import { fence, built } from './plots.js';
+import { noise } from '../noise.js'; import { clamp, lerp, smooth, rng, DS, DD, ND, HALF } from '../world.js'; import { trace, around } from '../yard.js'; import * as SHORE from './shore.js'; import { cliff, HIGH } from '../slow91.js'; import { fence, built, rails } from './plots.js';
 const hump = (x, c, w) => { const t = Math.abs(x - c) / w; return t >= 1 ? 0 : (1 - t * t) * (1 - t * t); };
 export const FROM = 480, LEN = 1750, LAKE = -8.9, GOAL = 13, DEPTH = 0.5;      // FROM: where the plain ends, LAKE: how high the lake stands, GOAL: so many metres before the end of the way hangs the banner, DEPTH: how much water stands over the ford (it does not rise yet)
 /** The way: [s, d, how high it runs]. The last lap has no heights of its own: it lies on the land as shore.js has it. */
@@ -47,7 +47,7 @@ const SHUT = 74.4, BACK = 5;
 /** What the thorns do to a truck, for every step of the physics. The one who minds the edge is the rhino (warden.js): there are gaps in it wide enough for a truck, and nothing may hold her there that one does not see. So whoever is slow feels nothing, brush brakes whoever comes fast, and only some metres further out the last thorns hold like a net, softly at first and firmly from SHUT on. None of it holds her when she goes back in.
  * Where it takes hold of her decides whether she stays on her wheels: what brakes her as high as her weight lies, what only holds her down at the wheels and not far from her middle, higher up once she leans over it, and all of it at the ground, and more gently, when she leans away from it, as on the slopes of the hills with the foot down. Returns how deep she is in the net, m. */
 export function hold(t) {
-  fence(t); if (Math.abs(t.p[2]) < 57 && t.p[0] > 13) return 0; const m = (t.S.mass + 2 * t.S.axleMass) / 4, L = t.extra ||= []; let deep = 0; for (const x of [-0.86, 0.86]) for (const z of [2.0, -2.2]) {
+  t.hedge = fence(t); if (Math.abs(t.p[2]) < 57 && t.p[0] > 13) return 0; const m = (t.S.mass + 2 * t.S.axleMass) / 4, L = t.extra ||= []; let deep = 0; for (const x of [-0.86, 0.86]) for (const z of [2.0, -2.2]) {
     const r = [x, 0.05, z], p = t.point(r), [e, ns, nd] = thicket(p[0], -p[2]); if (e <= 0) continue; const v = t.velAt(r), out = Math.max(0, nd * v[2] - ns * v[0]), far = nd ? Math.max(2.4, SHUT - wide(p[0], -nd)) : BACK, from = Math.min(4, 0.45 * far), k = (e - from) / (far - from), q = m * (1 - 0.85 * smooth(1.2, 2.1, p[1] - t.w.height(p[0], p[2]))), lean = nd * t.R[7] - ns * t.R[1], away = smooth(0.06, 0.28, -lean);
     const push = (f, y, near) => { if (f > 0) L.push({ f: [ns * f * q, 0, -nd * f * q], r: [x, y, z * near] }); }; push(Math.min(32, 0.13 * out * out) * Math.min(1, e) + (k > 0 ? 6 * Math.min(1.5, k) * out : 0), 0.05 - 0.85 * away, 0.8); if (k > 0) { push(Math.min(80, 5.2 * k * k + 45 * Math.max(0, k - 0.9)) * (1 - 0.75 * smooth(0.30, 0.55, -lean)), lerp(-0.55, 0.55, smooth(0.04, 0.40, lean)) - 0.35 * away, 0.35); deep = Math.max(deep, e - from); }
   } return deep;
@@ -117,8 +117,10 @@ export function hedge(W, dry) {
   for (const e of [1, -1]) for (let d = 4; d < 66;) { const b = any(4, 8); grove(6 - any(0, 5), e * d, any(2.6, 4.5), b, 0); d += b + any(7, 16); }      // across the near end
   for (const e of [1, -1]) for (let s = 12; s < 1722; s += 2.2) { const q = 20 * R() ** 1.5; if (R() < 0.42 * (1 - q / 22)) put('bush', s, e * (wide(s, e) + 4 - q), any(0.7, 2.3), 2.2); }
   for (let d = -66; d < 66; d += 2.4) if (R() < 0.35) put('bush', any(2, 12), d, any(0.7, 2.2), 2.2);
-  return out;
+  return sieve(out);
 }
+/** Where nothing can stand after all: in the lagoon, on the railway, in the train, and right on a pole of the slalom. A sieve at the end, so that everything else stays where it has always stood. */
+const sieve = (L) => L.filter((q) => (q.s < 1440 || SHORE.up(q.s, q.d) > 0.25) && rails(q.s, q.d) > (q.kind === 'umbrella' ? 6.5 : 4.5) && Math.hypot(q.s - 402.3, q.d + 69.1) > 1.2);
 /** What stands behind the thorns, where nobody gets to: at first as thick as on this side of them, then thinner and thinner, out to the loose groups of the wide country (Grove). Without it the thorns are a line drawn through the land. Along the river the trees stand closer for as far as one sees. No trunks to run into, and nothing for the cable. dry(s, d): how far a place lies outside the bed of the dry river (beyond() in korongo.js, which cannot be imported from here). */
 export function woodland(dry) {
   const R = rng(4077), out = [], S = 12, any = (a, b) => lerp(a, b, R());
@@ -129,5 +131,5 @@ export function woodland(dry) {
     const [thick, umbrella, palm, candle] = mix(s0), clump = clamp(1 + 1.5 * noise(s0 / 46, d0 / 46 + 9) + 0.8 * noise(s0 / 17, d0 / 17 + 30), 0.05, 2.6), bank = Math.abs(s0 - river(clamp(d0, -300, 300))), wood = s0 > 690 && s0 < 884 ? 95 * smooth(48, 20, bank) * smooth(620, 300, e) : 0, many = (thick * (0.72 * Math.exp(-e / 70) + 0.26 * Math.exp(-e / 230)) * clump + wood) * S * S / 1e4;
     for (let k = Math.floor(many + R()); k > 0; k--) { const s = a + S * R(), d = side * (b + S * R()), t = R(), up = wood > 20 ? any(0.75, 1) : R(); if (far(s, d) < 1.6 || s > 1700 || wet(s, d) || Math.abs(s - river(clamp(d, -300, 300))) < 14 || dry(s, clamp(d, -260, 260)) < 4 || built(s, d, 3)) continue; const kind = t < umbrella + (wood > 20 ? 0.2 : 0) ? 'umbrella' : t < umbrella + palm + (wood > 20 ? 0.26 : 0) ? 'palm' : t > 1 - candle ? 'candle' : 'bush'; if (out.some((q) => Math.abs(q.s - s) < 3 && Math.abs(q.d - d) < 3)) continue; out.push({ kind, s, d, h: kind === 'umbrella' ? lerp(4.8, 10.5, up) : kind === 'palm' ? lerp(9, 15, up) : kind === 'candle' ? lerp(4.6, 6.8, up) : lerp(0.9, 2.7, up), r: 0.1, yaw: 6.28 * R(), lean: 0 }); }
   }
-  return out;
+  return sieve(out);
 }

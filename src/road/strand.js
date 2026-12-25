@@ -67,13 +67,15 @@ function fallen(L, { a, b, r }, fine, seed) {
   for (let i = 0; i < 26; i++) { const w = R() * TAU, d = V(Math.cos(w) * 0.6, 0.10 + 0.55 * R(), Math.sin(w) * 0.6).addScaledVector(out, -0.35 - 0.6 * R()).normalize(), q = A.clone().addScaledVector(d, r * 0.5), m = 0.08 + 0.17 * R() ** 2, e = q.clone().addScaledVector(d, m), k = e.clone().addScaledVector(d, m * 0.8).add(V(0.10 * (R() - 0.5), -0.05 - 0.09 * R(), 0.10 * (R() - 0.5))); L.bar([q, e, k], (u) => 0.013 * (1 - 0.75 * u), 3, 'bark', () => [0.27, 0.205, 0.14]); }      // what is left of its roots
 }
 
+/** A net that somebody has driven into lies down round the line of its feet. uNetA: one end of that line and which of the things it is, uNetB: which way the line runs, and sine and cosine of how far it has gone over. */
+const DOWN = `for (int i = 0; i < 4; i++) if (abs(id - uNetA[i].w) < .5 && uNetB[i].z != 0.) { vec3 q = transformed - uNetA[i].xyz; vec2 e = uNetB[i].xy; float a = q.x*e.x + q.z*e.y, b = q.z*e.x - q.x*e.y, h = max(q.y, 0.), B = b*uNetB[i].w + h*uNetB[i].z, H = max(h*uNetB[i].w - b*uNetB[i].z, .02 + .03*abs(sin(a*7. + h*5.))); transformed = uNetA[i].xyz + vec3(e.x*a - e.y*B, H, e.y*a + e.x*B); }`;
 /** The light that comes through leaves, nets and reeds from behind. */
 const THROUGH = `#include <lights_fragment_end>
   { float back = max(-dot(normal, directLight.direction), 0.), to = pow(max(-dot(geometryViewDir, directLight.direction), 0.), 3.); reflectedLight.directDiffuse += directLight.color*diffuseColor.rgb*vec3(1.15,1.10,.70)*RECIPROCAL_PI*vThin*(.08 + .45*back + .7*to); }`;
 export class Strand {
   constructor(world, U) {
     this.w = world; this.group = new THREE.Group(); this.much = 1; this.look = new Look(); this.ball = new THREE.Sphere(); const h = this.h = (s, d) => world.height(s, -d), L = world.lines.west, t0 = performance.now();
-    this.U = { uT: U.uT, tL: U.tL, tSea: U.tSea, tThings: { value: sheet() }, uGust: { value: 0.3 }, uLamp: { value: 0 }, uTruckAt: { value: new THREE.Vector4(1e6, 0, 0, 1) } };
+    this.U = { uT: U.uT, tL: U.tL, tSea: U.tSea, tThings: { value: sheet() }, uGust: { value: 0.3 }, uLamp: { value: 0 }, uTruckAt: { value: new THREE.Vector4(1e6, 0, 0, 1) }, uNetA: { value: NETS.map(() => new THREE.Vector4(0, 0, 0, -9)) }, uNetB: { value: NETS.map(() => new THREE.Vector4(1, 0, 0, 1)) } };
     this.stones = stones(world); this.reeds = reeds((s, d) => (Math.abs(d) < 75.5 ? world.gridH(s, d) : world.height(s, -d)) - LAKE); for (const q of solids(world, this.stones)) world.trunks.push(q);
     this.gear(L, h); this.copies(); this.took = performance.now() - t0;
   }
@@ -88,12 +90,12 @@ export class Strand {
   }
   cloth(u) {
     const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaToCoverage: true }); m.onBeforeCompile = (s) => { Object.assign(s.uniforms, u);
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 sway; attribute float id; uniform float uT, uGust, uLamp; uniform vec2 uHide; varying vec2 vAt; varying float vThin;').replace('#include <begin_vertex>', 'vec3 transformed = position; { float p = position.x*.7+position.z*.9; transformed += sway.x*uGust*vec3(.16*sin(uT*1.6+p)+.05*sin(uT*4.7+p*3.), .10*sin(uT*2.3+p*1.7), .13*cos(uT*1.9+p*1.3)); transformed.y += sway.y*(sin(uT*1.15+sway.z)+.5*sin(uT*1.9+sway.z*1.7)); if (color.r > 3.) transformed += normal*uLamp*distance(cameraPosition, position)*.0016; } vAt = uv; vThin = step(.5, uv.y);').replace('#include <project_vertex>', '#include <project_vertex>\nif (id >= uHide.x && id <= uHide.y) gl_Position = vec4(0., 0., 2., 1.);');
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 sway; attribute float id; uniform float uT, uGust, uLamp; uniform vec2 uHide; uniform vec4 uNetA[4], uNetB[4]; varying vec2 vAt; varying float vThin;').replace('#include <begin_vertex>', 'vec3 transformed = position; { float p = position.x*.7+position.z*.9; transformed += sway.x*uGust*vec3(.16*sin(uT*1.6+p)+.05*sin(uT*4.7+p*3.), .10*sin(uT*2.3+p*1.7), .13*cos(uT*1.9+p*1.3)); transformed.y += sway.y*(sin(uT*1.15+sway.z)+.5*sin(uT*1.9+sway.z*1.7)); if (color.r > 3.) transformed += normal*uLamp*distance(cameraPosition, position)*.0016; } ' + DOWN + ' vAt = uv; vThin = step(.5, uv.y);').replace('#include <project_vertex>', '#include <project_vertex>\nif (id >= uHide.x && id <= uHide.y) gl_Position = vec4(0., 0., 2., 1.);');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tThings; uniform float uLamp; varying vec2 vAt; varying float vThin;').replace('#include <map_fragment>', 'vec4 th = texture2D(tThings, vAt); { vec2 a = dFdx(vAt)*512., b = dFdy(vAt)*512.; float far = max(0., .5*log2(max(dot(a,a), dot(b,b)))); th.a = vThin > .5 ? th.a*(1.+far*(vAt.x > .5 ? .35 : .10)) : 1.; } diffuseColor = vec4(th.rgb, th.a);').replace('#include <color_fragment>', 'float lamp = step(3., vColor.r); diffuseColor.rgb *= mix(vColor.rgb, vec3(.55,.42,.28), lamp);')
         .replace('#include <alphatest_fragment>', '{ float f = fwidth(diffuseColor.a); if (vThin > .5 && vAt.x > .5) diffuseColor.a = smoothstep(.45-f, .45+f, diffuseColor.a); if (diffuseColor.a < .04) discard; }').replace('#include <lights_fragment_end>', THROUGH).replace('#include <opaque_fragment>', 'outgoingLight += vColor.rgb*lamp*uLamp;\n#include <opaque_fragment>');
     }; m.customProgramCacheKey = () => 'strand'; return m;
   }
-  shade() { const m = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide }); m.onBeforeCompile = (s) => { Object.assign(s.uniforms, this.U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vAt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = uv;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tThings; varying vec2 vAt;').replace('#include <alphatest_fragment>', 'if (vAt.y > .5 && texture2D(tThings, vAt).a < .45) discard;'); }; m.customProgramCacheKey = () => 'strandshadow'; return m; }
+  shade() { const m = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide }); m.onBeforeCompile = (s) => { Object.assign(s.uniforms, this.U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float id; uniform vec4 uNetA[4], uNetB[4]; varying vec2 vAt;').replace('#include <begin_vertex>', `#include <begin_vertex>\n${DOWN} vAt = uv;`); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tThings; varying vec2 vAt;').replace('#include <alphatest_fragment>', 'if (vAt.y > .5 && texture2D(tThings, vAt).a < .45) discard;'); }; m.customProgramCacheKey = () => 'strandshadow'; return m; }
 
   // ---------- reeds and stones: copies ----------
   copies() {
@@ -124,9 +126,12 @@ export class Strand {
     }; m.customProgramCacheKey = () => 'cobbles'; return m;
   }
 
+  /** The nets as things that give way: stand is what puts them up (standing.js), before it raises them. */
+  nets(stand) { this.falls = NETS.map(([a, b, c, e], i) => { const t = stand.fence([a, b], [c, e], 1.75), l = Math.hypot(c - a, e - b), k = this.list.findIndex((q) => Math.abs(q.s - (a + c) / 2) < 0.01 && Math.abs(q.d - (b + e) / 2) < 0.01); this.U.uNetA.value[i].set(a, Math.min(this.h(a, b), this.h(c, e)), -b, k); this.U.uNetB.value[i].set((c - a) / l, -(e - b) / l, 0, 1); return t; }); }
   /** D: the record of the hour. trucks: [x, z, sine, cosine] of hers. */
   update(cam, D, truck) {
     const E = cam.position, near = E.x > 1200; if (this.group.visible !== near) this.group.visible = near; if (!near) return; const U = this.U; U.uGust.value = D.gust; U.uLamp.value = D.dark ? 1 : 0; if (truck) U.uTruckAt.value.copy(truck);
+    this.falls?.forEach((t, i) => { const q = U.uNetB.value[i], th = Math.min(t.th, 1.52) * Math.sign(t.dir[1] * q.x - t.dir[0] * q.y || 1); q.z = Math.sin(th); q.w = Math.cos(th); });
     if (!this.look.moved(cam) && this.was === this.much) return; this.was = this.much; const VIEW = this.look.view, B = this.ball, px = 800 / (2 * Math.tan(cam.fov * Math.PI / 360));
     let a = 1e9, b = -1; this.list.forEach((q, i) => { const d = Math.hypot(q.s - E.x, q.d + E.z) - q.r; if (d < NEAR - 4) { if (i < a) a = i; if (i > b) b = i; } }); if (b < 0) { this.fine.visible = false; this.hide.value.set(9, 8); } else { this.fine.visible = true; this.fine.geometry.setDrawRange(this.list[a].from, this.list[b].to - this.list[a].from); this.hide.value.set(a - 0.5, b + 0.5); }
     const put = (T, x, y, z, w, p, q, r, s) => { if (T.n >= T.max) return; const A = T.g.attributes, i = 4 * T.n++, U = A.i0.array, W = A.i1.array; U[i] = x; U[i + 1] = y; U[i + 2] = z; U[i + 3] = w; W[i] = p; W[i + 1] = q; W[i + 2] = r; W[i + 3] = s; }, sets = [this.R1, this.R0, this.S1, this.S0]; for (const T of sets) T.n = 0;

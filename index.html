@@ -53,6 +53,7 @@
   #sheet td:last-child { text-align: right; font-weight: 600; padding-left: 1rem; }
   #sheet .two td:nth-child(2) { text-align: right; font-weight: 600; padding: 0 1.8rem 0 .8rem; } #sheet td.faint { color: rgb(244 233 210 / .5) !important; font-weight: 500 !important; } #crews { max-width: none; font-size: .88rem; line-height: 1.6; } #crews span, #crews b { display: inline-block; margin-right: .8em; } #crews b { color: var(--sand); } #note:empty { display: none; } #end:has(#crews:not([hidden])) { width: min(48rem, 100%); padding-right: 5rem; gap: .9rem; background: linear-gradient(90deg, rgb(16 14 9 / .88), rgb(16 14 9 / .76) 86%, transparent); } #end:has(#crews:not([hidden])) #sheet td { padding-block: .2rem; font-size: .95rem; } #end:has(#crews:not([hidden])) #note { font-size: .85rem; }
   #sheet .sum td { color: var(--sand); font: 700 1.25rem/1.4 var(--slab); }
+  @media (max-height: 780px) { #end:has(#crews:not([hidden])) { gap: .55rem; } #end:has(#crews:not([hidden])) #sheet td { padding-block: .1rem; font-size: .9rem; } #end:has(#crews:not([hidden])) #sheet .sum td { font-size: 1.1rem; } #end:has(#crews:not([hidden])) #crews { line-height: 1.45; } }
   #load { background: #14120d; width: 100%; }
   .track { height: 4px; width: min(20rem, 70vw); background: rgb(244 233 210 / .16); border-radius: 2px; overflow: hidden; }
   .track i { display: block; height: 100%; background: var(--sand); transform: scaleX(0); transform-origin: left; transition: transform .3s; }
@@ -73,7 +74,7 @@
   #lesson kbd.hit { background: var(--sand); } #lesson footer { margin-top: .7rem; font-size: .88rem; color: var(--dim); }
   #lesson.ok h4::after { content: " \2713"; color: var(--sand); }
   .mid { position: absolute; left: 50%; bottom: clamp(1.2rem, 5vh, 3rem); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: .8rem; width: min(46rem, calc(100vw - 60rem)); text-align: center; }
-  #say { font-size: 1.2rem; font-weight: 600; opacity: 0; transition: opacity .3s; text-wrap: balance; }
+  #say { font-size: 1.2rem; font-weight: 600; opacity: 0; transition: opacity .3s; text-wrap: balance; } #say, #prompt > * { padding: .2rem .7rem; border-radius: 6px; background: rgb(16 14 9 / .58); }
   #say.on { opacity: 1; }
   #prompt { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem 1.3rem; min-height: 1.8rem; font-weight: 600; }
   .track.hold { width: 9rem; background: none; } .track.busy { background: rgb(244 233 210 / .16); }
@@ -164,7 +165,7 @@
     <div id="helpJ"><kbd>J</kbd>Co-driver out</div><div id="helpG" hidden><kbd>F</kbd>Fire</div><div id="helpU" hidden><kbd>U</kbd>Tyres down, up</div><div id="helpV"><kbd>V</kbd>Wash the glass</div>
   </div>
   <div class="ctl help" id="helpF" hidden>
-    <div class="info"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>Walk</div><div class="info"><kbd>Shift</kbd>Run</div>
+    <div class="info"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>Walk</div><div class="info"><kbd>Shift</kbd>Run</div><div class="info kb">Click, then look round with the mouse</div>
     <div><kbd>E</kbd>Use, pick up, get in</div><div><kbd>F</kbd>Dig</div>
     <div><kbd>Q</kbd>Co-driver: the cable</div><div><kbd>B</kbd>Co-driver: the ladders</div>
     <div id="footJ"><kbd>J</kbd>Co-driver: out on the side</div>
@@ -205,7 +206,7 @@
 
 <section class="panel" id="pause" hidden><h2>Paused</h2><p><span class="kb">Drag the picture to look around her. The wheel goes closer.</span><span class="gp">The right stick looks around her. R2 goes closer, L2 further away.</span><span class="dk">Drag the picture to look around her.</span></p><div class="row"><button class="btn main" id="resume">Carry on</button><span class="gp"><button class="btn" id="skip" hidden>Skip this lesson</button></span><button class="btn" id="restart">Restart this section</button><button class="btn" id="quit">Back to the start</button><span class="gp dk"><button class="btn full">Full screen</button></span></div><label class="vol">Sound <input type="range" id="vol" min="0" max="1" step="0.05" value="1"></label><div class="vol"><span>Graphics</span><button class="btn" type="button" id="grade"></button><button class="btn" type="button" id="meter"></button></div><div class="vol day" id="daybar" hidden><span>Time of day</span><input type="range" id="hour2" min="0" max="24" step="0.25" aria-label="Time of day"><output id="clock2"></output><button class="btn" type="button" id="flow2"></button><button class="btn" type="button" id="pour2"></button></div></section>
 
-<section class="panel" id="end" hidden><h2 id="camp">Camp, 18:30</h2><table><tbody id="sheet"></tbody></table><p id="crews" hidden></p><p class="lead" id="verdict"></p><p id="note"></p><div class="row"><button class="btn" id="onward" hidden>Drive on</button><button class="btn" id="lapagain" hidden>The last lap once more</button><button class="btn main" id="again">Drive it again</button><button class="btn" id="home">Back to the start</button></div></section>
+<section class="panel" id="end" hidden><h2 id="camp">Camp, 18:30</h2><table><tbody id="sheet"></tbody></table><p id="crews" hidden></p><p class="lead" id="verdict"></p><p id="note"></p><div class="row"><button class="btn" id="onward" hidden>Drive on</button><button class="btn" id="lapagain" hidden>The last lap again</button><button class="btn main" id="again">Drive it again</button><button class="btn" id="home">Back to the start</button></div></section>
 
 <div id="fade" aria-live="polite"></div>
 

@@ -158,7 +158,7 @@ export function bank(W, G, B = BANK) {
   grade(W, L, [...B.up, [B.u + B.ramp[0], B.foot], [B.u + B.ramp[1], B.foot + B.high - 0.02], ...B.on], { half: B.half, soft: 1.6, keep: 0.35, base, dish: B.dish }, G); grade(W, T, Y, { half: 1.4, soft: 1.6, keep: 0.3, base, ease: 1.6 }, G);
   near(piece(L, B.u - 8, B.u + 1), 3.6, G, (k, u, v) => { const f = smooth(B.u - 6.4, B.u - 4.6, u) * (1 - smooth(B.u - 0.5, B.u, u)) * (1 - smooth(1.9, 2.8, Math.abs(v))); if (f > 0) { W.soft[k] = lerp(W.soft[k], B.mud, f); W.slick[k] = lerp(W.slick[k], 1, f); W.churn[k] = lerp(W.churn[k], 0.9, f); } });
   for (const [u, r, out, turn] of B.logs) lie(W, L, { u, from: -3.7, to: 3.7, r, out, turn }); return [{ ...spot(L, 11), u: 11, from: -4.2, to: 4.4, reach: 11, id: 'slope', ...more, say: 'Too steep for her tyres. [Q] sends the cable to the tree on top. Then hold [T], and no gas.' },
-    Object.assign(wall(W, L, { u: B.u, foot: base + B.foot, high: B.high, r: B.r, n: B.n, back: B.back, line: B.line, seed: 3 }), more, { id: 'bank', say: 'Too high for her. [Q] sends the cable to the tree above. Then hold [T], and no gas. Or round it on the left, with a run-up.' })];
+    Object.assign(wall(W, L, { u: B.u, foot: base + B.foot, high: B.high, r: B.r, n: B.n, back: B.back, line: B.line, seed: 3 }), more, { id: 'bank', clear: 7, say: 'Too high for her. [Q] sends the cable to the tree above. Then hold [T], and no gas. Or round it on the left, with a run-up.' })];
 }
 
 /** Lays the logs of the plan into the finished ground, straight, so that they stick out more here and less there. Above each one the soil has gathered, below it the wheels have dug holes. */
