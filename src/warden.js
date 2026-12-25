@@ -15,10 +15,10 @@ export const GRAZE = 0, WATCH = 1, CHARGE = 2, BLOW = 3, STAND = 4, HOME = 5, BL
 export const SHE = { mass: 1100, top: 12.6, push: 7.2, reach: 1.93, grip: 5.6, near: 26, off: 8.2, heavy: 5000, high: 0.84 };
 
 // ---------- her trail ----------
-/** The edge of the land as lines of points two metres apart: [s, d, and the way out of it]. The first goes up the right side to the camp, round behind it and down the left side to the forest river; behind the river there is one on either side, as far as the lake. */
+/** The edge of the land as lines of points two metres apart: [s, d, and the way out of it]. The first goes up the right side to the camp, round behind it and down the left side to the forest river; behind the river there is one on either side, as far as the lake; on the right only to where the beach begins. */
 function edges() {
   const side = (e, a, b) => { const L = [], n = Math.round(Math.abs(b - a) / 2); for (let i = 0; i <= n; i++) { const s = lerp(a, b, i / n); L.push([s, e * wide(s, e), 0, e]); } return L; }, bend = (e, out) => { const L = [], d = e * (wide(12, e) - 3); for (let i = 1; i < 6; i++) { const a = i / 6 * Math.PI / 2, c = out ? Math.sin(a) : Math.cos(a), n = out ? Math.cos(a) : Math.sin(a); L.push([12 - 3 * c, d + e * 3 * n, -c, e * n]); } return L; }, back = []; for (let d = -66; d <= 66; d += 2) back.push([9 + 0.8 * noise(d / 7, 2), d, -1, 0]);
-  return [[...side(-1, 760, 14), ...bend(-1, 1), ...back, ...bend(1, 0), ...side(1, 14, 760)], side(-1, 798, 1558), side(1, 798, 1558)];
+  return [[...side(-1, 760, 14), ...bend(-1, 1), ...back, ...bend(1, 0), ...side(1, 14, 760)], side(-1, 798, 1480), side(1, 798, 1558)];
 }
 /** From every edge a trail beside it (off: further out beside the palm flat, where a course runs close to the edge): round the trunks, where there is room round the bushes as well, and in no sharper bends than she likes to walk. The cheapest of all ways through a net of places, step by step. */
 function trail(E, trees) {
