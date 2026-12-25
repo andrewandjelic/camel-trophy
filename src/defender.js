@@ -98,7 +98,7 @@ export function mudify(m, U, wheel = false, lamp = false) {
         mudH = mudK*(thick*(.4+lump)*.0060 + .0025*clamp(rise,0.,.5) + .0004 + C.g*.0005)${wheel ? '' : ' + foldH'};`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         #if defined(GLOSS) && NUM_HEMI_LIGHTS > 0 && NUM_DIR_LIGHTS > 0
-        { vec3 Vw = inverseTransformDirection(geometryViewDir, viewMatrix), Nw = normalize(inverseTransformDirection(normal, viewMatrix) + (wv.rga-.5)*vec3(.10,.07,.10)), Rw = reflect(-Vw, Nw); float f = .05 + .95*pow(1.-saturate(dot(Nw, Vw)), 5.), up = Rw.y + (wv.g-.5)*.16, lit = 1.;      // what stands round her, in the lacquer: the ground, the dark line of the forest, and over it the bright sky. The metal is never quite flat, so the line wavers
+        { vec3 Vw = inverseTransformDirection(geometryViewDir, viewMatrix), Nw = normalize(inverseTransformDirection(normal, viewMatrix) + (wv.rga-.5)*vec3(.10,.07,.10)), Rw = reflect(-Vw, Nw); float nv = dot(Nw, Vw), f = (.05 + .33*pow(1.-saturate(nv), 5.))*smoothstep(0., .22, nv)*(1.-smoothstep(.10, .45, fwidth(nv))), up = Rw.y + (wv.g-.5)*.16, lit = 1.;      // what stands round her, in the lacquer: the ground, the dark line of the forest, and over it the bright sky. The metal is never quite flat, so the line wavers. Seen flat it mirrors no more than what is there, and nothing where the metal turns away within a pixel, or every edge would sparkle
           #ifdef FREE
             lit = free;
           #endif
