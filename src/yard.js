@@ -56,7 +56,7 @@ export function banks(T, w = 3.7) {
   return (i, v) => { const k = B[i % n], out = v * -Math.sign(k), t = Math.min(1, Math.abs(k) / 0.040); return clamp(out, -w, w + 1.5) * 0.17 * smooth(0.15, 1, t) + 0.9 * smooth(0.35, 1, t) * smooth(w * 0.45, w + 1.6, out) * (1 - 0.5 * smooth(w + 1.8, w + 4, out)); };
 }
 
-/** A number that changes with the plan: yard.bin carries the one it was made from. */
+/** A number that changes with the plan: yard.bin carries the one it was made from. What hard() lays into the finished ground while the game loads (TWISTER, MIDDLE, RUT, BANK) is not in it, nor are the logs: yard.bin knows nothing of them, and test_yard.mjs watches over the rest of the ground. */
 export const mark = () => { const t = JSON.stringify([SIZE, WAYS, BOG, RIDGE, CUT, HEAPS, PADDOCK, WATER, [0, 13, -29, 57].map((d) => creek(d).toFixed(3))]); let a = 2166136261; for (let i = 0; i < t.length; i++) a = Math.imul(a ^ t.charCodeAt(i), 16777619) >>> 0; return a; };
 
 /** Logs across the ways, half buried: the loggers laid them for their tractors, and the rain has washed them free again. [way, from, to (metres along it), one every so many metres, how thick (radius), how far they stick out, how crooked they lie (degrees)]. */
