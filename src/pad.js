@@ -6,6 +6,8 @@ const FOOT = { 0: 'KeyE', 1: 'KeyQ', 2: 'KeyB', 3: 'KeyE', 4: 'KeyG', 5: 'KeyT',
 const AT_WHEEL = { W: 'R2', S: 'L2', A: 'L stick', D: '', Space: 'A', Q: 'B', B: 'X', E: 'Y', F: 'R1', T: 'R1', G: 'L1', R: 'View', P: 'Menu', H: 'L3', C: 'R3', L: '▲', K: '▼', J: 'L1', U: 'R1', V: '', '+': '▶', '−': '◀', Shift: '', ',': '', '.': '', X: '', N: '', Tab: '' };
 const ON_FOOT = { W: 'L stick', A: '', S: '', E: 'A', F: '▼', Shift: 'R2' };
 export const padName = (k, foot) => (foot && k in ON_FOOT ? ON_FOOT[k] : AT_WHEEL[k] ?? k);
+/** Another name for a key, on a map where it does something else. */
+export const padCalls = (k, name) => { AT_WHEEL[k] = name; };
 
 let at = -1;
 /** The pad in use: the one whose button was pressed last, or else the first that the browser can make sense of. Null if there is none. */
@@ -14,7 +16,7 @@ export function pad() {
   let p = all.find((q) => q.index === at); if (!busy(p)) p = all.find(busy) || p; p ||= all.find((q) => q.mapping === 'standard') || all[0]; at = p ? p.index : -1; return p || null;
 }
 
-const seen = (box) => [...box.querySelectorAll('button, select, summary, input')].filter((e) => !e.disabled && e.offsetParent);
+const seen = (box) => [...box.querySelectorAll('button, select, summary, input, .pin[tabindex]')].filter((e) => !e.disabled && (e.offsetParent || (pin(e) && e.getClientRects().length))), pin = (e) => !!e.dataset.n;      // pin: a number or a name on the map
 /** From the button that has the focus to the next one in that direction. A list and a slider change sideways. */
 export function move(box, dx, dy) {
   const all = seen(box), a = document.activeElement; if (!all.includes(a)) return (box.querySelector('.main') || all[0])?.focus();
@@ -22,11 +24,11 @@ export function move(box, dx, dy) {
   if (dx && a.type === 'range') { a.value = +a.value + dx * a.step; for (const w of ['input', 'change']) a.dispatchEvent(new Event(w)); return; }
   const mid = (e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, [x0, y0] = mid(a); let best = null, least = 1e9;
   const r = a.getBoundingClientRect(), b = box.getBoundingClientRect(); if (dy < 0 ? r.bottom < b.top + 8 : dy > 0 && r.top > b.bottom - 8) return box.scrollBy(0, dy * 160);      // reading further down, or back up
-  for (const e of all) { const [x, y] = mid(e), on = (x - x0) * dx + (y - y0) * dy, off = Math.abs((x - x0) * dy - (y - y0) * dx), far = on + (dy ? 0.35 : 2) * off; if (on > 8 && far < least && (dy || off < 20)) { least = far; best = e; } }      // up and down go to the next row, wherever its buttons are
+  for (const e of all) { const [x, y] = mid(e), on = (x - x0) * dx + (y - y0) * dy, off = Math.abs((x - x0) * dy - (y - y0) * dx), far = on + (dy ? 0.35 : 2) * off; if (on > 8 && far < least && (dy ? pin(e) === pin(a) : off < 20 || pin(e) || pin(a))) { least = far; best = e; } }      // up and down go to the next row, wherever its buttons are
   if (best) { best.focus(); best.scrollIntoView({ block: 'nearest' }); } else if (dy) box.scrollBy(0, dy * 160);
 }
 /** A in a menu. On a list, that means: this one, and on to the button beside it. */
-function choose(box) { const all = seen(box), i = all.indexOf(document.activeElement); if (i < 0) return move(box, 0, 1); if (all[i].tagName === 'SELECT') all[i + 1]?.focus(); else all[i].click(); }
+function choose(box) { const all = seen(box), i = all.indexOf(document.activeElement); if (i < 0) return move(box, 0, 1); if (all[i].tagName === 'SELECT') all[i + 1]?.focus(); else if (pin(all[i])) all[i].dispatchEvent(new MouseEvent('click', { bubbles: true })); else all[i].click(); }
 
 // the same buttons as the keys of a certain code
 const CODE = { 0: 'KeyA', 1: 'KeyB', 12: 'ArrowUp', 13: 'ArrowDown', 14: 'ArrowLeft', 15: 'ArrowRight' };
