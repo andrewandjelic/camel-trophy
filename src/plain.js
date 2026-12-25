@@ -2,7 +2,7 @@
  * It takes the place of Ground (ground.js) and answers to the same names, but shares no code with it except the sky: dry earth needs no mirrors and no mud, and the forest needs no horizon. */
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
-import { ND, DS, DD, HALF, clamp, smooth, noise, rng } from './world.js'; import { sendRows } from './send.js'; import { NOW } from './grade.js'; import { country, hills, korongo, rim, SIZE, PART } from './savannah.js'; import { LAKE, clay, turf } from './road/plan.js'; import { Water } from './road/water.js'; import { Heaven } from './clouds.js'; import { weather, ROCK, STONE } from './granite.js'; import { lumber } from './logs.js';
+import { ND, DS, DD, HALF, clamp, smooth, noise, rng } from './world.js'; import { sendRows } from './send.js'; import { NOW } from './grade.js'; import { country, hills, korongo, rim, SIZE, PART } from './savannah.js'; import { LAKE, clay, turf } from './road/plan.js'; import { Water, SHORE, SHORE_PARS } from './road/water.js'; import { Strand } from './road/strand.js'; import { Heaven } from './clouds.js'; import { weather, ROCK, STONE } from './granite.js'; import { lumber } from './logs.js';
 const LAST = 5, MOST = 2400, TOP = 6, ROOT = 16 * 2 ** (TOP - 2), MID = (ND - 1) / 2;      // a ladder of squares as in ground.js, two steps longer: 5, 10, 20, 40, 80, 160, 320 cm, up to the distances in LADDERS
 const Q = {}, VIEW = new THREE.Frustum(), MAT = new THREE.Matrix4(), BALL = new THREE.Sphere(), TILE = 2.4;
 
@@ -45,6 +45,7 @@ const LADDERS = [[0, 4.4, 11, 24.5, 51.5, 106, 1e9], [0, 0, 6.5, 18.5, 44, 97, 1
 export const GOLD = ['#a4864c', '#c7a865', '#8d6f3f'];      // dry grass: as a whole, its tips in the light, its shaded foot
 const SHARED = `
   varying vec3 vW, vWN; varying vec4 vM, vA; varying float vRoad, vLine, vFar; varying vec2 vWide;      // vM: sand, black, rock, grass. vA: shade under trucks, hollow (+) or ridge (-), a tyre's print, a tyre standing here. vWide: the slope of the ground as a whole, over 2.4 m
+  float gh(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
   uniform sampler2D tN; float gn(vec2 p){ vec2 i=floor(p), f=p-i; return textureLod(tN, (i+.5+f*f*(3.-2.*f))/256., 0.).r; }`;      // soft noise, one step to the metre: the four numbers round a place are blended by the graphics card itself
 /** 256 x 256 numbers between 0 and 1 by chance, for the soft noise in the shaders. */
 let speck = null; const SPECK = () => { if (speck) return speck; const R = rng(77), D = new Uint8Array(65536); for (let i = 0; i < 65536; i++) D[i] = 256 * R(); speck = new THREE.DataTexture(D, 256, 256, THREE.RedFormat); speck.wrapS = speck.wrapT = THREE.RepeatWrapping; speck.magFilter = speck.minFilter = THREE.LinearFilter; speck.needsUpdate = true; return speck; };
@@ -53,14 +54,14 @@ export class Plain {
     this.w = world; this.r = renderer; this.size = coarse ? 512 : 1024; this.group = new THREE.Group(); const V4 = (n, z = 0) => Array.from({ length: n }, () => new THREE.Vector4(1e6, 0, z, 1));
     this.U = { uRain: { value: 0 }, uWet: { value: 0 }, uSoak: { value: 0 }, uT: { value: 0 }, uTruck: { value: V4(5) }, uWheel: { value: V4(4) }, uEye: { value: new THREE.Vector3() }, uFog: { value: new THREE.Color() }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uLevel: { value: world.level }, tL: { value: null }, tK: { value: null }, tN: { value: SPECK() } }; this.pileAt = { x: 1e6, z: 1e6 }; this.river = { material: {} }; this.clod = { material: {} };
   }
-  async load() { this.again(); this.track(); this.country(); this.group.add(this.lumber = lumber(this.w)); this.water = new Water(this.w, this.U); this.group.add(this.water.group); this.heaven = new Heaven(this.r, this.U, this.size < 1024); this.sky = this.heaven.mesh; this.sky.renderOrder = LAST + 3; this.group.add(this.sky); }
+  async load() { this.again(); this.track(); this.country(); this.group.add(this.lumber = lumber(this.w)); this.water = new Water(this.w, this.U, this.r); this.group.add(this.water.group); this.heaven = new Heaven(this.r, this.U, this.size < 1024); this.sky = this.heaven.mesh; this.sky.renderOrder = LAST + 3; this.group.add(this.sky); }
   /** The hour's light and air, before anything is lit by them. */
-  air(D, sun, grey, dt) { this.heaven.air(D, sun, grey, dt); this.water.draw(D, this.heaven); }
+  air(D, sun, grey, dt) { this.heaven.air(D, sun, grey, dt); this.water.draw(D, this.heaven); this.D = D; }
   /** What the graphics card has made itself has to be made again when it was taken away. */
-  again() { this.baked?.dispose(); this.baked = bake(this.r, this.size); this.U.tL.value = this.baked.texture; this.worn?.dispose(); this.worn = weather(this.r); this.U.tK.value = this.worn.texture; this.heaven?.again(); if (this.S) this.kinds(); }
+  again() { this.baked?.dispose(); this.baked = bake(this.r, this.size); this.U.tL.value = this.baked.texture; this.worn?.dispose(); this.worn = weather(this.r); this.U.tK.value = this.worn.texture; this.heaven?.again(); this.water?.again(); if (this.S) this.kinds(); }
   setBridge() {}
   /** The grass goes on where its blades end. */
-  grass(sward) { this.sward = sward; for (const m of [this.soil, this.mat]) m.needsUpdate = true; }
+  grass(sward) { this.sward = sward; this.water.wind(sward.U); this.strand = new Strand(this.w, this.U); this.group.add(this.strand.group); for (const m of [this.soil, this.mat]) m.needsUpdate = true; }
 
   material(track) {
     const m = new THREE.MeshLambertMaterial(), n = this.w.ns; if (track) m.defines = { TRACK: '' };
@@ -95,7 +96,7 @@ export class Plain {
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
         #define GROUND
         #define LAMPLIT .22
-        precision highp sampler2DArray; uniform sampler2DArray tL; uniform float uWet, uSoak, uT, uRain, uLevel; uniform vec3 uSun; ${SHARED}
+        precision highp sampler2DArray; uniform sampler2DArray tL; uniform float uWet, uSoak, uT, uRain, uLevel; uniform vec3 uSun; ${SHARED}${SHORE_PARS}
         #ifdef TRACK
         uniform sampler2D tM, tO, tK;
         #endif
@@ -122,14 +123,15 @@ export class Plain {
         if (O.r > .01) { float k = smoothstep(.2,.6,O.r); vec4 b = L(0., q*1.7, qX*1.7, qY*1.7); c = mix(c, mix(vec3(.085,.048,.026), vec3(.205,.112,.056), b.a*.8+gn(vW.xz*3.+vW.y*4.)*.35), k); gA *= 1.-.35*k*(1.-b.b); }
         // the road: two smooth pale lines where the wheels go, stones and tufts between them, darker patches; where a tyre has just been one sees its print
         if (road > .01) { vec4 b = L(1., u*.93+.17, .93), s = L(0., u*1.21+.4, 1.21); float line = clamp(vL*1.15 + (m2-.5)*.35, 0., 1.), dust = clamp(b.a*.9 + (m1-.5)*.5 + .12 - vA.y*.30, 0., 1.); vec3 crown = mix(vec3(.185,.088,.049), vec3(.345,.168,.096), s.a*1.1 + (m1-.5)*.3), way = mix(vec3(.330,.150,.084), vec3(.470,.252,.128), dust); float w = clamp(vA.z*1.4, 0., 1.); way *= 1.-.14*w; c = mix(c, mix(crown, way, smoothstep(.15,.75,line)), road); sl = mix(sl, mix(s.xy, b.xy, line)*2.-1., road*(1.-.5*w)); }
-        // towards the west: darker and damp where it is green, the red earth of Burundi, pale dust on the palm flat; wet and dark along the river and at the edge of the lake
+        // towards the west: darker and damp where it is green, the red earth of Burundi, pale dust on the palm flat; wet and dark along the river (the edge of the lake: SHORE in road/water.js)
         c *= mix(vec3(1.), vec3(.74,.78,.82), zo.x*(1.-zo.y)*(1.-smoothstep(1440., 1470., vW.x))); c *= mix(vec3(1.), vec3(.84,.60,.55), zo.y); c *= mix(vec3(1.), vec3(1.22,1.58,1.45), smoothstep(1440., 1470., vW.x));
-        float shore = max((1.-smoothstep(.02,.40, vW.y-uLevel+(m2-.5)*.25))*step(abs(vW.x-790.), 45.), (1.-smoothstep(.0,.30, vW.y+8.9+(m1-.5)*.16))*step(1560., vW.x)); c *= 1.-.52*shore; ro = mix(ro, .6, shore*.6);
+        float shore = (1.-smoothstep(.02,.40, vW.y-uLevel+(m2-.5)*.25))*step(abs(vW.x-790.), 45.); c *= 1.-.52*shore; ro = mix(ro, .6, shore*.6);
         // black cotton soil: mid-grey and cracked when it is dry. Soaked, the cracks close, it gets a dark kneaded skin, and puddles in every hollow mirror the sky. Where a tyre has been (prt) it is squeezed lumpy and shiny, and no water stands
         if (blk > .01) { vec4 b = L(2., u, 1.); float worn = road*smoothstep(.2,.8,vL); vec3 d = mix(vec3(.034,.029,.026), vec3(.158,.134,.116), clamp(b.a*1.75 + (m1-.5)*.26 + (m2-.5)*.14, 0., 1.)); d = mix(d, mix(vec3(.122,.103,.089), vec3(.200,.167,.139), b.a*.5+m2*.5), worn*.85); float pool = smoothstep(.50,.66, gn(vW.xz*.41+3.)*.55+gn(vW.xz*1.27)*.3+gn(vW.xz*4.1)*.15+.22*vA.y+.05*worn)*smoothstep(.35,.95,uSoak), prt = clamp(vA.z*1.5-.15,0.,1.)*smoothstep(.1,.6,uSoak); pool *= 1.-.85*prt; vec3 mud = mix(vec3(.047,.0415,.032)*(.62+.35*m2+.45*mix(b.a,.45,uSoak*.8)), vec3(.020,.018,.013), pool); vec2 knead = vec2(gn(vW.xz*13.), gn(vW.xz*13.+19.))-.5; mud *= 1.+prt*(.55*knead.x-.22); c = mix(c, mix(d, mud, uSoak), blk); sl = mix(sl, mix((b.xy*2.-1.)*mix(1.10*(1.-.75*worn), .12, uSoak) + uSoak*.55*(vec2(gn(vW.xz*7.3), gn(vW.xz*7.3+19.))-.5), rings(vW.xz, uT, uRain)*.10, pool) + prt*1.7*knead, blk); ro = mix(ro, mix(1., mix(mix(.62,.40,prt),.03,pool), uSoak), blk); gA *= mix(1., mix(.62+.38*b.b, 1., max(uSoak, worn)), blk); }
         // sand of the river
         if (snd > .01) { bool lies = abs(N.y) > .8; vec4 b = L(3., lies ? u : q, lies ? gX : qX, lies ? gY : qY); vec3 d = mix(vec3(.180,.126,.082), vec3(.325,.232,.153), clamp(b.a*1.05 + (m1-.5)*.22 + .06, 0., 1.)); d *= mix(vec3(1.), vec3(.84,.80,.76), smoothstep(.15,.75,vA.y)); c = mix(c, d, snd); sl = mix(sl, (b.xy*2.-1.)*(1.-.5*vA.z), snd); }
         ${ROCK.replaceAll('TILE', TILE.toFixed(2))}
+        ${SHORE}
         }
         float damp = clamp(uWet*1.25-.25, 0., 1.)*(1.-blk); c *= 1.-.42*damp; ro = mix(ro, .5, damp*.7);
         c *= 1.-.45*vA.w; gA *= vA.x*(1.-.30*clamp(vA.y,0.,1.)); gWet = (1.-ro);
@@ -158,7 +160,7 @@ export class Plain {
   update(s, dt, eye, far) {
     this.U.uT.value += dt; const w = this.w, { tH, tS } = this.U; this.U.uSoak.value = w.soaked || 0;
     for (const r of w.rows) this.row(r); if (!this.whole) sendRows([[tH.value, w.rows], [tS.value, w.rows]]); w.rows.clear(); w.dirty.clear();      // rows: those that wheels, spades and shells have touched (Savannah.mark)
-    w.locate(eye.x, eye.z, Q); s = clamp(eye.x, -200, SIZE.len + 200); const d = clamp(-eye.z, -300, 300), up = Math.max(0.3, eye.y - w.height(eye.x, eye.z)), c = this.cam, F = c && c.position === eye, A = this.at.array; this.U.uEye.value.set(s, d, up); if (F) VIEW.setFromProjectionMatrix(MAT.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); let n = 0;
+    w.locate(eye.x, eye.z, Q); this.water.see(eye); this.water.wake(this.U.uTruck.value[0], dt); s = clamp(eye.x, -200, SIZE.len + 200); const d = clamp(-eye.z, -300, 300), up = Math.max(0.3, eye.y - w.height(eye.x, eye.z)), c = this.cam, F = c && c.position === eye, A = this.at.array; if (F && this.D) this.strand.update(c, this.D, this.U.uTruck.value[0]); this.U.uEye.value.set(s, d, up); if (F) VIEW.setFromProjectionMatrix(MAT.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); let n = 0;
     const LOD = LADDERS[NOW.squares], put = (l, i, j) => {
       const q = 2 ** (l - 2), z = 16 * q, a = z / 2 * DS, b = z / 2 * DD; if (j >= ND - 1 || j + z <= 0 || i >= w.ns - 1 || i + z <= 0) return; const ms = (i + z / 2) * DS, md = (j + z / 2 - MID) * DD, e = Math.hypot(Math.max(0, Math.abs(ms - s) - a), Math.max(0, Math.abs(md - d) - b), up);
       if (F) { const r = clamp(Math.round(i + z / 2), 0, w.ns - 1); BALL.center.set(ms, w.h[r * ND + clamp(Math.round(j + z / 2), 0, ND - 1)], -md); BALL.radius = Math.hypot(a, b) + 0.6 + z * 0.10; if (!VIEW.intersectsSphere(BALL)) return; }
@@ -176,8 +178,8 @@ export class Plain {
     /** X, Z: the lines of a sheet, holes: [x0, x1, z0, z1] that other sheets fill, cuts: where along x it is cut into pieces. */
     const sheet = (X, Z, holes, cuts, drop) => { const nx = X.length, nz = Z.length, piece = new Map(), of = (x) => cuts.filter((c) => x > c).length;
       const point = (g, a, b) => { const k = b * nx + a; let v = g.at.get(k); if (v !== undefined) return v; const x = X[a], z = Z[b], near = Math.hypot(Math.max(-x, x - L, 0), Math.max(0, Math.abs(z) - HALF)), e = clamp(0.012 * (near + 250), 2, 60), at = (p, q) => country(p, -q) + hills(p, q), gx = (at(x - e, z) - at(x + e, z)) / (2 * e), gz = (at(x, z - e) - at(x, z + e)) / (2 * e), l = 1 / Math.hypot(gx, 1, gz), y = H(x, z); v = g.P.length / 3; g.at.set(k, v); g.P.push(x, y, z); g.N.push(gx * l, l, gz * l);
-        const d = -z, ad = Math.abs(d), c = Math.abs(x - korongo(clamp(d, -260, 260))), riv = (1 - smooth(5, 9, c)) * (1 - smooth(150, 230, ad)), up = smooth(12, 60, hills(x, z)); g.C.push(Math.max(riv, smooth(1578, 1588, x)), clay(x, d) * (1 - smooth(130, 240, ad)), 0.75 * up * smooth(0.95, 0.80, l), x > PART ? Math.max(0.004, turf(x, d, 0)) : clamp((0.75 + 0.35 * noise(x / 60, z / 60)) * (1 - riv) * (1 - 0.35 * up), 0, 1)); return v; };
-      const solid = (a, b) => { if (a < 0 || b < 0 || a >= nx - 1 || b >= nz - 1) return false; const x = (X[a] + X[a + 1]) / 2, z = (Z[b] + Z[b + 1]) / 2; return !holes.some(([p, q, r, s]) => x > p && x < q && z > r && z < s) && !(x > 1640 && Math.max(H(X[a], Z[b]), H(X[a + 1], Z[b]), H(X[a], Z[b + 1]), H(X[a + 1], Z[b + 1])) < LAKE - 1.5); };      // what lies deep under the lake nobody sees
+        const d = -z, ad = Math.abs(d), c = Math.abs(x - korongo(clamp(d, -260, 260))), riv = (1 - smooth(5, 9, c)) * (1 - smooth(150, 230, ad)), up = smooth(12, 60, hills(x, z)); g.C.push(x > 1452 ? smooth(1.34, 0.95, y - LAKE) : riv, clay(x, d) * (1 - smooth(130, 240, ad)), 0.75 * up * smooth(0.95, 0.80, l), x > PART ? Math.max(0.004, turf(x, d, 0)) : clamp((0.75 + 0.35 * noise(x / 60, z / 60)) * (1 - riv) * (1 - 0.35 * up), 0, 1)); return v; };
+      const solid = (a, b) => { if (a < 0 || b < 0 || a >= nx - 1 || b >= nz - 1) return false; const x = (X[a] + X[a + 1]) / 2, z = (Z[b] + Z[b + 1]) / 2; return !holes.some(([p, q, r, s]) => x > p && x < q && z > r && z < s) && !(x > 1470 && Math.max(H(X[a], Z[b]), H(X[a + 1], Z[b]), H(X[a], Z[b + 1]), H(X[a + 1], Z[b + 1])) < LAKE - 7); };      // what lies deep under the lake nobody sees
       for (let b = 0; b < nz - 1; b++) for (let a = 0; a < nx - 1; a++) { if (!solid(a, b)) continue; const id = of((X[a] + X[a + 1]) / 2); let g = piece.get(id); if (!g) piece.set(id, g = { P: [], N: [], C: [], I: [], at: new Map() }); const v = point(g, a, b), r = point(g, a + 1, b), u = point(g, a, b + 1), t = point(g, a + 1, b + 1); g.I.push(v, u, r, r, u, t);
         const hang = (p, q) => { const i = g.P.length / 3; for (const o of [p, q]) { g.P.push(g.P[3 * o], g.P[3 * o + 1] - drop, g.P[3 * o + 2]); g.N.push(...g.N.slice(3 * o, 3 * o + 3)); g.C.push(...g.C.slice(4 * o, 4 * o + 4)); } g.I.push(p, i, q, q, i, i + 1, p, q, i, q, i + 1, i); }; if (drop) { if (!solid(a, b - 1)) hang(v, r); if (!solid(a, b + 1)) hang(u, t); if (!solid(a - 1, b)) hang(v, u); if (!solid(a + 1, b)) hang(r, t); } }
       for (const { P, N, C, I } of piece.values()) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('mat', new THREE.Float32BufferAttribute(C, 4)); g.setIndex(I); const m = new THREE.Mesh(g, this.mat); m.receiveShadow = true; m.renderOrder = LAST + 1; this.group.add(m); this.far.push(m); } }; this.far = [];

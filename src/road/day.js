@@ -2,7 +2,7 @@
  * The rain belongs to places along the road, but it is ordered so long before that its clouds are there when she comes (weather.js).
  * u: metres of the way behind the gate, m: metres from the start of the stage; the road begins at 422. */
 import { clamp, lerp, smooth } from '../world.js'; import { PACE } from '../hours.js';
-export const DAWN = 6 + 25 / 60, MORNING = 6.8, EVENING = 17.72, ROAD = 422, END = 1809;      // DAWN: when she sets off, MORNING: when she comes through the gate, EVENING: when somebody who has kept to the times comes to the banner on the beach, the sun four degrees over the water; END: that banner
+export const DAWN = 6 + 25 / 60, MORNING = 6.8, EVENING = 17.72, ROAD = 422, END = 2232;      // DAWN: when she sets off, MORNING: when she comes through the gate, EVENING: when somebody who has kept to the times comes to the banner on the beach, the sun four degrees over the water; END: that banner
 /** [from, to, how long it takes to come and to go, s]: between these metres it is to rain. Over the black soil it has been raining since before she came; on the wall it breaks at its foot, and over the pass the sky opens on the side of the lake. */
 const SHOWERS = [[-60, 200, 30, 36], [552, 796, 32, 34]], WEST = 0, WALK = 7.5;      // WEST: where they come from (radians, x towards z). WALK: m/s she makes between the trials
 export class Day {
