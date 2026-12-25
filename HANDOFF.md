@@ -474,7 +474,7 @@ Not there: tent pegs, because there are no tents (a peg lower than her bumper wo
 
 ### 3.11 Which way to go (`way`)
 
-Asked for by the owner after his first drive through all of 1991: "navigation hints might be good to have". Nobody has to read a map any more, and it should not look like a sat nav: an arrow, one plate before a turn, a word from the co-driver, wooden signposts, a paper map in the corner.
+Asked for by the owner after his first drive through all of 1991 (measured: three trucks find every trial of the plain and the way back to the gate by the arrow alone; the script takes 0.09 ms a picture, the small map 0.07 of the page's time): "navigation hints might be good to have". Nobody has to read a map any more, and it should not look like a sat nav: an arrow, one plate before a turn, a word from the co-driver, wooden signposts, a paper map in the corner.
 
 | File | What it is |
 |---|---|
@@ -495,7 +495,7 @@ How it works:
 - **The small map** is moved ten times a second with a transform and slides in between by itself. [N] switches it, `ct-mini` remembers; on a gamepad and a Steam Deck a **short** press of View (held, it is still the rescue), and a row to tap. [M] stays the sound.
 - **The signposts** are one mesh of some 1,000 triangles. A board never sends anybody through a course the wrong way or down into the river of sand, and no post stands where somebody else would read a wrong arrow on it. To let them fall: `for (const [name, w, h, f] of pictures(L)) stand.paint(name, w, h, f)`, then `for (const p of L) stand.put('board', p.s, p.d, p.parts, { yaw: p.yaw, h: p.h, pts: p.pts, r: 0.5, flat: true })` with `L = trials.signs()`, and leave out `raise()`.
 - **In the log yard** there is no arrow until somebody clicks on a name of its map. It keeps to the ways there, for beside them lie logs and stumps, and to the easy ones: twister, bog and steep climbs are for those who look for them. On the trail nothing of all this.
-- **After changing a way, a trial or the ground**: `node tools/test_guide.mjs` first (a minute, no browser), then `arrow` and `back` of `guide.mjs`. Both read ways and trials from the game itself.
+- **After changing a way, a trial or the ground**: `node tools/test_guide.mjs` first (a minute, no browser), then `arrow` and `back` of `guide.mjs`. Both read ways and trials from the game itself. `guide.mjs` also knows the parts `pads`, `deck` and `sizes` (a gamepad, a Steam Deck, windows of several sizes), and `N=4,5` drives to some trials only.
 
 ### 3.12 The dry river, sixty metres of sand, and the air in the tyres (`sand`)
 
