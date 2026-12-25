@@ -10,7 +10,7 @@ export { SIZE };
 
 /** The dry river, a korongo: how far east its middle is, d metres to the left. Its bends lie some 80 m apart. */
 export const korongo = (d) => 246 + 15 * Math.sin(d / 25 + 0.5) + 4.5 * Math.sin(d / 9.7 + 2.1);
-const half = (d) => 6.4 + 1.6 * noise(d / 15, 4.2);      // half as wide as its floor is
+export const half = (d) => 6.4 + 1.6 * noise(d / 15, 4.2);      // half as wide as its floor is
 const bend = (d) => clamp(-26 * (korongo(d + 6) - 2 * korongo(d) + korongo(d - 6)) / 36, -1, 1);      // 1: the water has cut into the eastern bank there and left its sand at the western one; -1 the other way round
 export const DEEP = 2.35;      // m below the plain
 /** Where the rains run into it they have cut gullies back into the plain: [d where it opens, side (1 east), how long, how wide at its mouth]. */

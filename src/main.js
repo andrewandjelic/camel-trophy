@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
-import { World, ROUTE, RIVER, TRIAL, PLAIN, ROAM, clamp, lerp, smooth } from './world.js'; import * as yard from './yard.js'; import * as savannah from './savannah.js'; import { Plain } from './plain.js'; import { Bush } from './bush.js'; import { Dust, lump } from './dust.js'; import { soak, dry } from './soil.js';
+import { World, ROUTE, RIVER, TRIAL, PLAIN, ROAM, clamp, lerp, smooth } from './world.js'; import * as yard from './yard.js'; import * as savannah from './savannah.js'; import { Plain } from './plain.js'; import { Bush } from './bush.js'; import { Dust, lump } from './dust.js'; import { soak, dry } from './soil.js'; import { chart } from './map.js';
 import { Truck, SPEC, KINDS, leverRpm, inside } from './vehicle.js';
 import { Scimitar } from './scimitar.js'; import { Defender, viewOf, canvas, badge, DIM } from './defender.js';
 import { gamepad, pad, padName, move } from './pad.js';
@@ -591,7 +591,7 @@ function loop(t) { requestAnimationFrame(loop); const real = (t - last) / 1000 |
 // ---------- menus and input ----------
 { const k = $('keys').cloneNode(true); k.removeAttribute('id'); for (const e of k.querySelectorAll('.once')) e.remove(); $('pause').append(k); }      // the same list of controls in the pause menu
 function show(id) { if (id) document.exitPointerLock?.(); for (const n of ['menu', 'pause', 'end', 'load']) $(n).hidden = n !== id; $('hud').hidden = !!id; const b = id && $(id).querySelector('.main'); if (!S.gone) b?.focus({ preventScroll: true }); }      // gone: somebody is writing a comment beside the game, and goes on doing so
-function pause() { if (S.mode === 'pause') return resume(); if (S.mode !== 'drive' && S.mode !== 'foot') return; S.back = S.mode; S.mode = 'pause'; S.orbit = null; $('skip').hidden = !S.lesson; show('pause'); }
+function pause() { if (S.mode === 'pause') return resume(); if (S.mode !== 'drive' && S.mode !== 'foot') return; S.back = S.mode; S.mode = 'pause'; S.orbit = null; $('skip').hidden = !S.lesson; if (PLAIN) { const f = S.back === 'foot', a = world.locate(f ? foot.x : truck.p[0], f ? foot.z : truck.p[2], {}); $('pause').append(chart.svg); chart.here(a.s, a.d, f ? foot.yaw : heading()); } show('pause'); }
 function resume() { if (S.mode !== 'pause') return; S.mode = S.back; S.back = null; if (S.orbit) S.snap = 1; S.orbit = null; $('pause').classList.remove('aside'); show(null); $('view').focus(); }
 function menu() { S.mode = 'menu'; S.back = null; S.practice = false; reset(0); $('best').textContent = !ROAM && S.best ? `Your best day: ${S.best} of 800` : ''; const done = ROAM || S.best || store('ct-learned'); $('go').classList.toggle('main', !!done); $('learn').classList.toggle('main', !done); show('menu'); }      // new here: the practice drive first
 function begin(i) { show(null); $('view').focus(); reset(i); S.mode = 'drive'; S.back = null; S.snap = 1; if (!sound) startSound(); if (S.who === 'deck' && !S.told) { S.told = 1; say('R2 drives, L2 brakes, the left stick steers. Everything else: tap it on the screen.', 9); } else if (ROAM && !S.told) { S.told = 1; say(PLAIN ? 'Dry season. The road leads to the river, the flat to the right, the rock beyond.' : 'Hill climbs straight on, the circuit to the right. [P] shows the map.', 8); } }
@@ -646,7 +646,7 @@ for (const q of STAGES.slice(1)) { const o = document.createElement('option'); o
 // the other map: the address says which one, and the page loads again
 $('roam').onclick = () => { S.mode = 'menu'; location.hash = ROAM ? '' : 'trial'; location.reload(); }; $('plain').onclick = () => { S.mode = 'menu'; location.hash = 'plain'; location.reload(); }; $('plain').hidden = PLAIN;
 if (ROAM) { for (const q of document.querySelectorAll('#pause span, #menu span')) if (!q.children.length) q.textContent = q.textContent.replace(' (costs points)', ''); $('learn').hidden = $('pickrow').hidden = true; $('land').textContent = '';      // empty, not hidden: the last line of a panel keeps it centred
-  $('go').textContent = 'Drive'; $('roam').textContent = 'Back to the trail'; $('lead').textContent = 'An old log yard beside the trail, cut to pieces by years of rain. Three hill climbs over half-buried logs, a bridge of bare trunks, ruts, a bog and two fords. And a circuit round it all: cross the line, and the clock runs.'; $('restart').textContent = 'Start again'; }
+  $('go').textContent = 'Drive'; $('roam').textContent = 'Back to the trail'; $('lead').textContent = PLAIN ? 'Tanzania, May 1991. The rains are late. A dust road crosses the plain to a dry river with steep banks and deep sand; behind it lies a hill of bare granite. To the right of the road there is a flat of black cotton soil, hard as concrete today. Press Rain: in a few minutes it is glue.' : 'An old log yard beside the trail, cut to pieces by years of rain. Three hill climbs over half-buried logs, a bridge of bare trunks, ruts, a bog and two fords. And a circuit round it all: cross the line, and the clock runs.'; $('restart').textContent = 'Start again'; }
 
 // ---------- which truck ----------
 /** Under what name the browser remembers which vehicle was chosen. In 1991 every team drove a Discovery, so that is what one starts with there. */
