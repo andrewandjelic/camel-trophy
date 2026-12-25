@@ -1,0 +1,48 @@
+/* The photographer's pictures: the truck with the animals behind her, from where somebody with a camera would go and stand. For three pictures the eye of the game is his, behind a white flash; what the last of them shows is kept as a print, on the screen for some seconds, then in the album on the pause page and under the results. A click on one of them saves it. */
+import { clamp } from './world.js';
+const W = 1200, H = 800, RAD = Math.PI / 180, turn = (a) => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
+export class Album {
+  constructor({ world, truck, cam, S, sun, front }) { Object.assign(this, { world, truck, cam, S, sun, front, left: 0, prints: [] }); this.page(); }
+  /** Where he stands and which way he looks: truck and animals both in the picture, beside each other, and as many of the animals as he can really see from there. He steps back and takes a long lens: that brings them up to the truck. L: the animals, tall: how high they are. */
+  pose(L, tall) {
+    const { world: w, truck: t } = this, X = t.p[0], Z = t.p[2], H = (x, z) => w.height(x, z), n = L.length, mx = L.reduce((s, a) => s + a.x, 0) / n, mz = L.reduce((s, a) => s + a.z, 0) / n, a0 = Math.atan2(mz - Z, mx - X), nose = Math.atan2(t.R[8], t.R[2]), top = t.p[1] + 1.55, D = Math.hypot(mx - X, mz - Z) + 24, { bushes, things } = this.front(D), wood = w.trunks.filter((q) => !q.of && Math.hypot(q.x - X, q.z - Z) < D); let best = -1e9, b = null;
+    for (const side of [-1, 1]) for (const e of [4, 7, 11, 16, 22, 30, 40]) for (const r of [8, 10.5, 13.5, 17, 21]) {
+      const a = a0 + Math.PI + side * e * RAD, x = X + r * Math.cos(a), z = Z + r * Math.sin(a), eye = Math.max(H(x, z) + 1.45, t.p[1] - 0.2), aT = Math.atan2(Z - z, X - x), long = Math.abs(Math.sin(turn(aT - nose))), half = 1.0 + 1.5 * long, hT = Math.atan(half / r);
+      /** Is that place, y high, to be seen from here? Hills, trunks, bushes and the truck itself may be in between. How much is hidden, 0 to 1. */
+      const hidden = (px, pz, y, own) => { const far = Math.hypot(px - x, pz - z), c = (px - x) / far, s = (pz - z) / far; let k = 0; for (let f = 2.5; f < far - 2.5; f += 1.3) if (H(x + f * c, z + f * s) > eye + (y - eye) * f / far) return 1; for (const q of wood) { const f = (q.x - x) * c + (q.z - z) * s, o = Math.abs((q.z - z) * c - (q.x - x) * s); if (f > -1 && f < far - 1 && o < q.r + (f < 5 ? 1.6 : 0.35)) k += f < 5 ? 1 : 0.6; } for (const q of bushes) { const f = (q.x - x) * c + (q.z - z) * s, o = Math.abs((q.z - z) * c - (q.x - x) * s); if (f > -1 && f < far - 1 && o < 0.6 * q.w + 0.3 && q.y + 0.9 * q.h > eye + (y - eye) * Math.max(0, f) / far) k += 1; } if (own && far > r) { const f = (X - x) * c + (Z - z) * s, o = Math.abs((Z - z) * c - (X - x) * s); if (o < half + 0.3 && eye + (y - eye) * f / far < top) k += 1; } return Math.min(1, k); };
+      let lo = -hT, hi = hT, seen = 0, dH = 0; for (const q of L) { const v = 1 - hidden(q.x, q.z, q.y + 0.72 * tall, true); if (v < 0.5) continue; const d = Math.hypot(q.x - x, q.z - z), o = turn(Math.atan2(q.z - z, q.x - x) - aT), h = Math.atan(0.9 / d); seen += v; dH += d * v; lo = Math.min(lo, o - h); hi = Math.max(hi, o + h); } dH = seen ? dH / seen : 60;
+      const all = Math.max(15 * RAD, 1.12 * (hi - lo)); let s = 3.4 * Math.min(seen, 4) / Math.min(n, 4) + 2.6 * Math.min(1, tall / dH / (all / 1.5) / 0.15) - 4 * Math.abs(2 * hT / all - 0.46) + 0.9 * Math.min(long, 0.85) - 5 * hidden(X, Z, t.p[1] + 0.4, false) - 3 * Math.max(0, all / RAD - 52) / 10; if (Math.abs(H(x, z) - (t.p[1] - 0.9)) > 2) s -= 6; const mid = (lo + hi) / 2; let cover = 0; for (const q of things) { const d = Math.hypot(q.x - x, q.z - z); if (d < q.r + 1.2) { cover = 9; break; } if (d > r + 1) continue; const o = Math.abs(turn(Math.atan2(q.z - z, q.x - x) - aT - mid)), h = Math.atan(q.r / d); if (o < all / 2 + h) cover += Math.min(2 * h, all / 2 + h - o) / all; } s -= 14 * Math.min(cover, 1.2) - 0.9 * (Math.cos(aT + mid) * -this.sun.x + Math.sin(aT + mid) * -this.sun.z) / Math.max(0.2, Math.hypot(this.sun.x, this.sun.z));      // the animals large enough, the truck a little less than half of it, she rather from the side than from straight behind, nothing between him and her anywhere in the picture, and the sun rather behind him
+      if (s > best) { best = s; b = { x, y: eye, z, yaw: aT + (lo + hi) / 2, wide: Math.min(all, 60 * RAD), tall: Math.max(top + 0.4 - eye, 0) / r, far: dH, seen, s }; }
+    } return b;
+  }
+  /** Takes the picture: herd as in herd.js, name for the line below it. */
+  shoot(herd, name) {
+    const t = this.truck, L = [...herd.list].sort((p, q) => Math.hypot(p.x - t.p[0], p.z - t.p[2]) - Math.hypot(q.x - t.p[0], q.z - t.p[2])).slice(0, 8);
+    this.high = [1.4, 4.4, 1.35, 0.95][herd.kind]; this.at = this.pose(L, this.high); this.far = this.at.far; this.name = name; this.left = 3; this.flash.classList.add('on');
+  }
+  /** After the game has set its camera for this picture, and before anything is drawn. */
+  before() {
+    if (!this.left) return; const { cam, S, at } = this; this.was = [cam.position.clone(), cam.quaternion.clone(), cam.fov, S.cam]; S.cam = 0; const asp = Math.min(cam.aspect, W / H), v = 2 * Math.atan(Math.tan(at.wide / 2) / asp), up = Math.max((this.high - 1.45) / this.far, at.tall), pitch = clamp(0.5 * up - 0.02, -0.06, 0.16);
+    cam.position.set(at.x, at.y, at.z); cam.fov = Math.max(v, 2 * (up - pitch) * 1.15) / RAD; cam.updateProjectionMatrix(); cam.lookAt(at.x + Math.cos(at.yaw) * 10, at.y + 10 * Math.tan(pitch), at.z + Math.sin(at.yaw) * 10); cam.updateMatrixWorld();
+  }
+  /** After it is drawn: the last of the three is kept. */
+  after(canvas) {
+    if (!this.left) return; const { cam, S } = this; if (!--this.left) this.keep(canvas); [cam.fov, S.cam] = [this.was[2], this.was[3]]; cam.position.copy(this.was[0]); cam.quaternion.copy(this.was[1]); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+  }
+  keep(canvas) {
+    const c = document.createElement('canvas'), g = c.getContext('2d'), w = Math.min(canvas.width, canvas.height * W / H), h = w * H / W; c.width = W; c.height = H; g.filter = 'saturate(1.14) contrast(1.05)'; g.drawImage(canvas, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h, 0, 0, W, H); g.filter = 'none';      // slide film: a little richer than the eye
+    const v = g.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, H * 0.95); v.addColorStop(0, 'rgba(20,10,0,0)'); v.addColorStop(1, 'rgba(20,10,0,.34)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
+    const url = c.toDataURL('image/jpeg', 0.9), text = `${this.name}, Tanzania, May 1991`; this.prints = this.prints.filter((p) => p.name !== this.name); this.prints.push({ name: this.name, url, text }); this.flash.classList.remove('on'); this.show(url, text); this.lay();
+  }
+  show(url, text) { const p = this.print; p.firstChild.src = url; p.lastChild.textContent = text; p.classList.add('on'); clearTimeout(this.t); this.t = setTimeout(() => p.classList.remove('on'), 5600); }
+  clear() { this.prints = []; this.left = 0; this.print.classList.remove('on'); this.flash.classList.remove('on'); this.lay(); }
+  /** The album: on the pause page and under the results. */
+  lay() { for (const box of this.boxes) { box.replaceChildren(...this.prints.map((p) => { const a = document.createElement('a'), i = document.createElement('img'); a.href = p.url; a.download = `Trophy Years, ${p.text}.jpg`; a.title = 'Save this picture'; i.src = p.url; i.alt = p.text; a.append(i); return a; })); box.hidden = !this.prints.length; } }
+  page() {
+    const css = document.createElement('style'), mk = (t, c, to) => { const e = document.createElement(t); e.className = c; to.append(e); return e; }, hud = document.getElementById('hud'); css.textContent = `.flash { position: fixed; inset: 0; background: #fffdf6; opacity: 0; pointer-events: none; transition: opacity .45s ease-out; } .flash.on { opacity: 1; transition: none; }
+      .print { position: fixed; right: 2.2rem; top: 6.4rem; width: min(25rem, 36vw); padding: .7rem .7rem .5rem; background: #f6f1e4; box-shadow: 0 .6rem 2rem rgb(0 0 0 / .5); transform: translate(130%, -1rem) rotate(9deg); transition: transform .55s cubic-bezier(.2,.9,.3,1.1); pointer-events: none; } .print.on { transform: rotate(-2deg); } .print img { display: block; width: 100%; aspect-ratio: 3 / 2; } .print figcaption { padding: .4rem .2rem 0; color: #2b2a4a; font: 500 1.02rem/1.3 "Segoe Print", "Bradley Hand", "Noteworthy", cursive; text-shadow: none; }
+      .album { display: grid; grid-template-columns: repeat(4, 1fr); gap: .6rem; } .album img { display: block; width: 100%; aspect-ratio: 3 / 2; border: 4px solid #f6f1e4; border-bottom-width: 12px; box-shadow: 0 2px 8px rgb(0 0 0 / .45); } .album a:hover img, .album a:focus-visible img { outline: 2px solid var(--sand); }
+      #pause .album { position: fixed; right: 1.4rem; bottom: 1.4rem; width: min(44rem, 100vw - 40rem); } @media (max-width: 960px), (max-height: 600px) { #pause .album { display: none; } }`; document.head.append(css);
+    this.flash = mk('div', 'flash', document.body); this.print = mk('figure', 'print', hud); mk('img', '', this.print).alt = ''; mk('figcaption', '', this.print); const end = document.getElementById('verdict'), box = document.createElement('div'); box.className = 'album'; end.after(box); this.boxes = [mk('div', 'album', document.getElementById('pause')), box]; this.lay();
+  }
+}
