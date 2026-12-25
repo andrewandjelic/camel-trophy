@@ -25,7 +25,7 @@ const rise = curve([[380, -0.4], [480, -0.6], [505, -0.9], [540, -1.6], [682, -1
 /** The land without its ways. Good for any place, also far outside the grid. */
 export function west(s, d) {
   const ad = Math.abs(d), hill = smooth(1094, 1116, s) * (1 - smooth(1414, 1446, s)); let y = rise(s) + (1.0 * noise(s / 80 + 3, d / 80) + 0.4 * noise(s / 27, d / 27 + 7) + 0.12 * noise(s / 9, d / 9)) * smooth(480, 540, s) * lerp(0.6, 1.3, hill) * (1 - 0.7 * smooth(1436, 1456, s));
-  y += hill * (5 * smooth(52, 84, ad + 5 * noise(s / 37, Math.sign(d) * 5)) + 2.6 * smooth(67.5, 69, ad + 1.6 * noise(s / 14, Math.sign(d) * 9)));      // the valley is shut on both sides. The cut bank at its edge stands behind the hedge: alone it rolled the trucks over at 30 km/h
+  y += hill * (5 * smooth(52, 84, ad + 5 * noise(s / 37, Math.sign(d) * 5)) + 2.6 * smooth(64, 90, ad + 5 * noise(s / 31, Math.sign(d) * 9)));      // the valley is shut on both sides, by slopes one can see over. (Once a cut bank stood at its edge: a line through the hills, and it rolled the trucks over at 30 km/h)
   if (s > 710 && s < 870) { const c = Math.abs(s - river(d)), h = 8.5 + 1.5 * noise(d / 19, 8), ford = 1 - smooth(2.6, 10, ad), bank = lerp(4, 19, 1 - smooth(6, 15, ad)); if (c < 60 && ad < 300) y = lerp(y, -2.75 - lerp(1.55, 0.55, ford) + 0.10 * noise(s / 1.3, d / 1.3), (1 - smooth(h - 2, h + bank, c)) * (1 - smooth(240, 300, ad))); }
   return y;
 }
