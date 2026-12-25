@@ -1,7 +1,7 @@
 /* What wheels raise, on all three maps. On dry ground dust: low and thick right behind the tyre, then wider and thinner while the wind carries it off, and golden when the sun stands behind it; clods and grit with it, and torn grass where some grows. On wet ground lumps and a brown spray.
  * There are two reasons for it. The wake: she drives, and every tyre stirs up what lies there. And work: a tyre that spins, slides, stands locked or comes down from a jump throws the ground about, and how much of it goes by the power that is lost there, some 1 kW at the wheel of a 110 with the foot down, 50 at one of the fast car.
  * How a cloud looks and moves is in billow.js, the small things that fly in bits.js, the curtain of river sand in sand.js. */
-import { clamp, lerp, smooth, ND, DS, DD, TRIAL } from './world.js'; import { SOIL } from './defender.js'; import { Sand } from './sand.js'; import { Billow } from './billow.js'; import { Bits, CLOD, BLADE } from './bits.js'; import { zone } from './road/plan.js';
+import { clamp, lerp, smooth, ND, DS, DD, TRIAL } from './world.js'; import { SOIL } from './defender.js'; import { Sand } from './sand.js'; import { Billow, COVER } from './billow.js'; import { Bits, CLOD, BLADE } from './bits.js'; import { zone } from './road/plan.js';
 /** What the dust of each kind of ground looks like (linear), how much of it a wheel raises, and how long it hangs: the powder of the road, baked earth, dry black clay, river sand, rock. ASSUMED, by eye from films of rallies there. */
 export const KINDS = { road: [[0.50, 0.250, 0.140], 1, 1], earth: [[0.47, 0.262, 0.150], 0.42, 0.9], black: [[0.235, 0.198, 0.166], 0.62, 1], sand: [[0.43, 0.315, 0.205], 0.90, 0.80], rock: [[0.42, 0.36, 0.30], 0.05, 0.5], clay: [[0.36, 0.165, 0.088], 0.62, 0.8] };      // clay: the red one of Sabah, which is never as dry
 /** What flies in lumps off the tyres: dry, and soaked (linear). */
@@ -56,7 +56,7 @@ export class Dust {
   }
   /** near: 1 while the camera follows her from behind. gust: how hard the wind blows. cam: the camera of this picture. trucks: whatever drives. high: how many pixels the picture is high. */
   update(dt, sun, near, gust, cam, trucks = [], high = 800) {
-    this.T += dt; const wx = this.wind[0] * (0.5 + 1.4 * gust), wz = this.wind[1] * (0.5 + 1.4 * gust), C = this.cloud; this.near = (this.near ?? near) + (near - (this.near ?? near)) * Math.min(1, dt * 3); C.step(dt, wx, wz, trucks); C.draw(cam, sun, lerp(2.0, 3.6, this.near), trucks); this.bits.update(this.T, sun, wx, wz, 2 * Math.tan(cam.fov * Math.PI / 360) / high); this.sand?.update(this.T, sun, 1 - (this.dry ?? 1));
+    this.T += dt; const wx = this.wind[0] * (0.5 + 1.4 * gust), wz = this.wind[1] * (0.5 + 1.4 * gust), C = this.cloud; this.near = (this.near ?? near) + (near - (this.near ?? near)) * Math.min(1, dt * 3); C.step(dt, wx, wz, trucks); C.most = COVER * Math.min(1.1, Math.sqrt(1e6 / (cam.aspect * high * high))); C.draw(cam, sun, lerp(2.0, 3.6, this.near), trucks); this.bits.update(this.T, sun, wx, wz, 2 * Math.tan(cam.fov * Math.PI / 360) / high); this.sand?.update(this.T, sun, 1 - (this.dry ?? 1));
   }
   clear() { this.sand?.clear(); this.cloud.clear(); this.bits.clear(); this.mem.clear(); }
 }

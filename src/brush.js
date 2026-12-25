@@ -65,7 +65,7 @@ export class Brush {
   /** Somebody on foot: gently. */
   walker(p, dt) { const M = p.was ||= { x: p.x, z: p.z }, sp = Math.hypot(p.x - M.x, p.z - M.z) / dt; M.x = p.x; M.z = p.z; for (const b of this.near(p.x, p.z, 2.4)) { if (b.lies || b.drag || b.flat > 0.8) continue; const dx = b.x - p.x, dz = b.z - p.z, d = Math.hypot(dx, dz) || 0.01, r = 0.75 * (b.w ?? b.k.r * b.sc) + 0.2; if (d > r) continue; this.reach = 1; const B = this.hold(b); if (!B) continue; const a = clamp(0.30 * (r - d) / B.h, 0, 0.30); if (B.held < 2) { B.held = 1; B.tx = dx / d * a; B.tz = dz / d * a; } if (sp > 0.4 && sp < 8) { B.shake = Math.max(B.shake, 0.10 + 0.05 * sp); this.say(B, 'rustle', 0.10 + 0.05 * sp); } } }
   step(dt, trucks, feet, eye) {
-    if (!(dt > 0)) return; this.T += dt; this.reach = 0; const seen = trucks.filter((t) => Math.hypot(t.p[0] - eye.x, t.p[2] - eye.z) < 90); for (const t of seen) this.truck(t, dt, t === trucks[0]); for (const p of feet) this.walker(p, dt); this.touch = clamp(this.touch + (this.reach ? 6 : -1.2) * dt, 0, 1);
+    if (!(dt > 0)) return; this.T += dt; this.reach = 0; const seen = trucks.filter((t, i) => !i || Math.hypot(t.p[0] - eye.x, t.p[2] - eye.z) < 90); for (const t of seen) this.truck(t, dt, t === trucks[0]); for (const p of feet) this.walker(p, dt); this.touch = clamp(this.touch + (this.reach ? 6 : -1.2) * dt, 0, 1);
     for (const [b, B] of this.live) {
       if (b.drag) { this.along(b, B, dt); continue; }
       if (B.held) { const x = B.ax, z = B.az, k = 1 - Math.exp(-dt * Math.min(26, 5 + 5 * B.go)); B.ax += (B.tx - B.ax) * k; B.az += (B.tz - B.az) * k; B.vx = clamp((B.ax - x) / dt, -7, 7); B.vz = clamp((B.az - z) / dt, -7, 7); B.held = 0; B.ago = 0; if (B.under) { B.rx = B.tx * 0.34; B.rz = B.tz * 0.34; } }
