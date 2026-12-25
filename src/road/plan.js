@@ -87,21 +87,21 @@ const TREES = [[62, 7.5, 'umbrella', 6.4], [89, -7.5, 'umbrella', 5.4], [103, 8,
   [685, 6.8, 'candle', 5.6], [696, -6.6, 'candle', 5.2], [710, 6.8, 'candle', 5.8], [722, -7, 'candle', 5.4], [735, 7, 'candle', 5.0], [748, -6.8, 'candle', 5.8], [760, 6.8, 'candle', 5.3], [772, -7, 'candle', 5.7], [786, 7.2, 'candle', 5.5], [799, -6.8, 'candle', 5.1], [811, 6.8, 'candle', 5.8], [824, -6.8, 'candle', 5.4], [837, 7, 'candle', 5.2], [850, -7.4, 'umbrella', 6.8]];
 /** All trees and shrubs of the road, as plants() in savannah.js has them for the plain: { kind, s, d, h, r, room, yaw, lean }. The same every time. */
 export function grown(W) {
-  const R = rng(9112), out = [], L = W.lines.west, Q = W.lines.lap, put = (kind, s, d, h, r, room) => out.push({ kind, s, d, h, r, room, yaw: R() * 6.2832, lean: (R() - 0.5) * 0.16 }), thick = { umbrella: (h) => 0.10 + 0.014 * h, palm: (h) => 0.02 * h, candle: () => 0.27, bush: () => 0.03, thorn: () => 0.035 };
+  const R = rng(9112), out = [], L = W.lines.west, put = (kind, s, d, h, r, room) => out.push({ kind, s, d, h, r, room, yaw: R() * 6.2832, lean: (R() - 0.5) * 0.16 }), thick = { umbrella: (h) => 0.10 + 0.014 * h, palm: (h) => 0.02 * h, candle: () => 0.27, bush: () => 0.03, thorn: () => 0.035 };
   for (const [u, v, kind, h] of TREES) { const i = Math.round(u / L.step); put(kind, L.S[i] - L.TD[i] * v, L.D[i] + L.TS[i] * v, h, kind === 'umbrella' ? 0.16 + 0.012 * h : thick[kind](h), 7); }
-  const clear = (s, d, m) => [L, Q].every((T) => { for (let i = 0; i <= T.n; i += 8) if (Math.abs(T.S[i] - s) < T.w + m && Math.hypot(T.S[i] - s, T.D[i] - d) < T.w + m) return false; return true; }), alone = (s, d, m) => out.every((q) => Math.abs(q.s - s) > 16 || Math.hypot(q.s - s, q.d - d) > (m + q.room) / 2);
+  const clear = (s, d, m) => { const T = L; for (let i = 0; i <= T.n; i += 8) if (Math.abs(T.S[i] - s) < T.w + m && Math.hypot(T.S[i] - s, T.D[i] - d) < T.w + m) return false; return true; }, alone = (s, d, m) => out.every((q) => Math.abs(q.s - s) > 16 || Math.hypot(q.s - s, q.d - d) > (m + q.room) / 2);
   /** n of a kind between s0 and s1, room metres apart and m metres off the ways. size: [lowest, highest] */
   const sow = (n, kind, s0, s1, room, m, size, ok = () => true) => { for (let k = 0, c = 0; k < 14 * n && c < n; k++) { const s = lerp(s0, s1, R()), d = (R() - 0.5) * 2 * (wide(s, 1) - 1.5), h = lerp(...size, R()); if (Math.abs(s - river(d)) < 12.5 || (s > 1066 && s < 1096) || !ok(s, d) || !clear(s, d, m) || !alone(s, d, room)) continue; c++; put(kind, s, d, h, thick[kind](h), room); } };
   sow(7, 'umbrella', 486, 546, 14, 5, [5, 8.4]); sow(24, 'bush', 484, 548, 4, 2, [0.9, 2.2]); sow(46, 'thorn', 552, 674, 5, 5.5, [1.2, 2.6]);
   sow(34, 'umbrella', 690, 772, 7.5, 5, [7, 11]); sow(16, 'palm', 740, 846, 7, 5, [10, 15], (s, d) => Math.abs(s - river(d)) < 34); sow(34, 'umbrella', 806, 884, 7.5, 5, [7, 11]); sow(70, 'bush', 690, 884, 3.4, 2.6, [1.1, 2.6]);
   sow(11, 'umbrella', 890, 1062, 16, 6, [6, 9.5]); sow(8, 'bush', 1046, 1066, 4, 2, [1, 2]);
   sow(9, 'umbrella', 1100, 1256, 12, 11, [4.8, 7.6]); sow(19, 'umbrella', 1256, 1440, 12, 5, [4.8, 7.6]); sow(9, 'candle', 1100, 1440, 14, 4.5, [4.8, 6.6]); sow(150, 'bush', 1100, 1444, 3.6, 1.6, [0.9, 2.3]);
-  sow(26, 'palm', 1452, 1572, 9, 5.5, [9, 15], (s, d) => { if (Math.hypot(s - 1472, d + 37) < 15) return false; for (let a = 1456; a < 1494; a += 4) { const x = s - a, y = d - 1, p = 1483 - a, q = -43, u = clamp((x * p + y * q) / (p * p + q * q), 0, 1); if (Math.hypot(x - p * u, y - q * u) < 6) return false; } return true; });      // none on the way from anywhere on the road, a, to the flags of the last lap, for the arrow points straight at them, and none where one turns round before them
-  sow(22, 'bush', 1450, 1566, 5, 4, [0.8, 1.7]); return out;
+  out.push(...SHORE.planted(W)); return out;      // at the lake: a list of its own
 }
 /** The thicket as one sees it: a bush every three metres along its edge, and a second row behind the gaps of the first. It is low enough to look over. */
 export function hedge() {
   const R = rng(778), out = [], put = (s, d) => { if (Math.abs(s - river(d)) > 14) out.push({ kind: 'hedge', s, d, h: 1.6 + 0.8 * R(), r: 0.03, yaw: R() * 6.2832, lean: 0 }); };
   for (const e of [1, -1]) for (let s = 10; s < 1588; s += 3) { const a = s + (R() - 0.5), b = s + 1.5 + (R() - 0.5); put(a, e * (wide(a, e) + 1.0 + 0.5 * R())); put(b, e * (wide(b, e) + 3.2 + 0.8 * R())); }
-  for (let d = -69; d <= 69; d += 3) { put(7.6 + 0.8 * noise(d / 7, 2) - 0.5 * R(), d + R() - 0.5); put(5.4 - 0.8 * R(), d + 1.5 + R() - 0.5); } return out;
+  for (let d = -69; d <= 69; d += 3) { put(7.6 + 0.8 * noise(d / 7, 2) - 0.5 * R(), d + R() - 0.5); put(5.4 - 0.8 * R(), d + 1.5 + R() - 0.5); }
+  const L = out.filter((q) => q.s < 1450 || (q.d < 0 && q.s < 1497) || (q.d > 0 && q.s < 1588)), Q = rng(779); out.length = 0; for (let s = 1590; s < 1724; s += 3) for (const o of [1.2, 3.4]) { const a = s + (o > 2 ? 1.5 : 0) + Q() - 0.5; out.push({ kind: 'hedge', s: a, d: wide(a, 1) + o + 0.6 * Q(), h: 1.6 + 0.8 * Q(), r: 0.03, yaw: Q() * 6.2832, lean: 0 }); } return [...L, ...out];      // at the lake it goes on on the left only, as far as the open beach; on the right are reeds and water
 }

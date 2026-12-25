@@ -13,15 +13,15 @@ export const WAY = [[1478, 1], [1492, -6], [1502, -20], [1508, -37], [1514, -52]
 /** The rocks of the headland: domes of granite as on the plain, [s, d, half length, half width, height, turned by, how flat on top]. They reach into the bay, so that nobody gets round by that side. */
 export const ROCKS = [[1688, 4, 21, 14, 5.6, 0.35, 1.9], [1672, 14, 15, 10, 4.4, -0.35, 2.2], [1704, -9, 14, 10, 4.3, 0.9, 1.8], [1661, 7, 9, 9, 3.0, 0.2, 2.0], [1700, 21, 13, 9, 3.2, -0.5, 1.7], [1714, 7, 9, 7, 2.2, 0.3, 1.4], [1710, 35, 9, 6, 1.9, 0.2, 1.6], [1684, 30, 8, 6, 1.7, -0.6, 1.5], [1716, -24, 8, 6, 1.6, 0.6, 1.5]];
 export const VILLAGE = [1588, 1628, 46, 71];      // room for the huts: s from, to, d from, to
-const line = (P, closed) => trace({ p: P, closed }, 2.5), EDGE = line(COAST), POND = line(LAGOON, 1), GUT = line(OUTLET);
+const line = (P, closed, step = 2.5) => trace({ p: P, closed }, step), EDGE = line(COAST), WIDE = line(COAST, 0, 16), POND = line(LAGOON, 1), GUT = line(OUTLET);
 /** How far a place is from a line, m; minus to the right of it. */
 const off = (T, s, d) => { const { S, D, TS, TD, n } = T; let e = 1e12, k = 0; for (let i = 0; i <= n; i++) { const x = S[i] - s, y = D[i] - d, r = x * x + y * y; if (r < e) { e = r; k = i; } } const x = s - S[k], y = d - D[k], u = x * TS[k] + y * TD[k], v = y * TS[k] - x * TD[k]; return Math.abs(u) > 1.3 && (k === 0 || k === n) && !T.closed ? Math.sqrt(e) * (v < 0 ? -1 : 1) : Math.abs(v) < 6 ? v : Math.sqrt(e) * (v < 0 ? -1 : 1); };
 // both distances are worked out once for squares of two metres and read from there: three hundred thousand places ask for them
 const CELL = 2, S0 = 1430, D0 = -170, GS = 191, GD = 171; let GRID = null;
 const grid = () => { if (GRID) return GRID; const a = new Float32Array(GS * GD), b = new Float32Array(GS * GD); for (let i = 0, k = 0; i < GS; i++) for (let j = 0; j < GD; j++, k++) { const s = S0 + i * CELL, d = D0 + j * CELL; a[k] = off(EDGE, s, d); b[k] = off(POND, s, d); } return GRID = [a, b]; };
-const read = (q, T, s, d) => { const u = (s - S0) / CELL, v = (d - D0) / CELL; if (u < 0 || v < 0 || u >= GS - 1 || v >= GD - 1) return off(T, s, d); const G = grid()[q], i = u | 0, j = v | 0, a = u - i, b = v - j, k = i * GD + j; return (G[k] * (1 - b) + G[k + 1] * b) * (1 - a) + (G[k + GD] * (1 - b) + G[k + GD + 1] * b) * a; };
+const read = (q, T, s, d) => { const u = (s - S0) / CELL, v = (d - D0) / CELL; if (u < 0 || v < 0 || u >= GS - 1 || v >= GD - 1) return q ? -99 : off(T, s, d); const G = grid()[q], i = u | 0, j = v | 0, a = u - i, b = v - j, k = i * GD + j; return (G[k] * (1 - b) + G[k + 1] * b) * (1 - a) + (G[k + GD] * (1 - b) + G[k + GD + 1] * b) * a; };
 /** How far inland a place lies, m; minus: so far out in the lake. */
-export const inland = (s, d) => read(0, EDGE, s, d);
+export const inland = (s, d) => read(0, WIDE, s, d);
 /** How far inside the lagoon, minus outside. */
 export const pond = (s, d) => read(1, POND, s, d);
 
@@ -73,4 +73,31 @@ export function lay(W, L, u0, LAKE) {
     const i = Math.round(metre(L, [s, d], u0) / L.step), a = Math.atan2(L.TD[i], L.TS[i]) + Math.PI / 2 + turn / 57.3, c = Math.cos(a), z = Math.sin(a), y0 = W.gridH(s, d), end = (e) => [s + c * e, d + z * e], tilt = clamp((W.gridH(...end(left)) - W.gridH(...end(-right))) / (left + right), -0.09, 0.09), at = (e) => { const [x, y] = end(e); return [x, y0 + up - r + tilt * e, -y]; }, p = at(-right), q = at(left);
     for (let i = Math.round((s - 9) / DS); i <= (s + 9) / DS; i++) for (let j = Math.round((d - 9 + HALF) / DD); j <= (d + 9 + HALF) / DD; j++) { const x = i * DS - s, y = j * DD - HALF - d, e = x * c + y * z, f = Math.abs(y * c - x * z), k = i * ND + j, w = smooth(-right - 0.6, -right + 1, e) * (1 - smooth(left - 1, left + 0.6, e)); if (f > 2.4 || w <= 0) continue; const top = y0 + tilt * e + 0.62 * up * (1 - smooth(0.1, 2.3, f)) + 0.03 * noise(i / 5, j / 5); if (top > h[k]) h[k] = lerp(h[k], top, w); road[k] *= 1 - 0.5 * w; } W.addLog(p, q, r);
   }
+}
+
+// ---------- what grows there ----------
+/** Palms, trees and shrubs, as grown() in plan.js has them: { kind, s, d, h, r, room, yaw, lean }. The palms stand in loose groups, none of them within reach of a truck that keeps to the way. */
+const PALMS = [[1478, -25, 12.5], [1484, -32, 10], [1473, -35, 14], [1489, -42, 11.5], [1481, -49, 13], [1488, 11, 10.5], [1508.5, -62, 12], [1514, -69.5, 9.5], [1529, -45, 14], [1534, -38, 11], [1523.5, -36, 12.5], [1537.5, -28, 15], [1528, -23, 10], [1541.5, -16.5, 13], [1536, -12.5, 9], [1580, 44, 12], [1592.5, 43.6, 14.5], [1597, 75, 13], [1633, 45.6, 13], [1638, 51, 10.5], [1645, 54.5, 14.5], [1571, 52, 11], [1662, 61, 13], [1667.5, 67, 11], [1684, 69.5, 15], [1689, 67.5, 12], [1696, -36, 12], [1701, -29, 14.5], [1688, -28, 10.5], [1706, -41, 13], [1723, 13, 11.5], [1721, 25, 13.5], [1726.5, -9, 10], [1717, 40, 12]];
+const TREES = [['umbrella', 1463, 27, 8.2], ['umbrella', 1471, 49, 7.4], ['umbrella', 1459, 63, 8.8], ['umbrella', 1548, 60, 7.8], ['umbrella', 1559, 45, 6.6], ['umbrella', 1562, 68, 8.4], ['umbrella', 1461, -44, 7.2], ['candle', 1691, 11, 3.9], ['candle', 1699, -3, 3.4], ['candle', 1677, 17, 3.2]];
+export function planted(W) {
+  const R = rng(1575), L = W.lines.west, out = [], u0 = Math.round(L.lap / L.step) - 40, clear = (s, d, m) => { for (let i = u0; i <= L.n; i += 6) if (Math.hypot(L.S[i] - s, L.D[i] - d) < m) return false; return true; }, high = (s, d) => W.gridH(s, d) + 8.9, put = (kind, s, d, h, r, room) => out.push({ kind, s, d, h, r, room, yaw: R() * 6.2832, lean: 0 });
+  for (const [s, d, h] of PALMS) if (clear(s, d, 5) && high(s, d) > 0.5) put('palm', s, d, h, 0.02 * h, 6); for (const [k, s, d, h] of TREES) put(k, s, d, h, k === 'candle' ? 0.2 : 0.16 + 0.012 * h, 8);
+  for (let i = 0, n = 0; i < 1500 && n < 62; i++) { const s = lerp(1450, 1728, R()), d = lerp(-60, 71, R()), h = 0.8 + 1.3 * R() ** 1.5, y = high(s, d), rock = stone(s, d); if (y < 1.0 || W.sand[Math.round(s / DS) * ND + Math.round((d + HALF) / DD)] > 90 || !clear(s, d, 4.6) || pond(s, d) > -2.5 || (rock > y - 0.2 && R() < 0.6) || (s > VILLAGE[0] - 3 && s < VILLAGE[1] + 3 && d > VILLAGE[2] - 3) || out.some((q) => Math.hypot(q.s - s, q.d - d) < 2.6)) continue; n++; put('bush', s, d, h, 0.03, 3); }
+  return out;
+}
+
+// ---------- the waves ----------
+/** The square that the sea map covers: s and d of its corner, how wide it is, m. PERIOD: from one wave to the next, s. FROM: which way they run out on the lake: out of the south-west, so that the headland keeps them off the bay (both ASSUMED). */
+export const SEA = [1440, -160, 320], PERIOD = 4.4; const FROM = [-0.86, -0.51], FAST = 6.4;
+/** How long the waves take to each place of that square, and how much of them gets there. They run as fast as the depth lets them, so they turn towards the beach as they come in, bend round the headland, and break on every shore from the front.
+ *  bed(s, d): height of the ground above the lake. Returns n x n places, rows along s: { n, time (s), much (0 to 1) }. */
+export function waves(bed, n = 256) {
+  const h = SEA[2] / (n - 1), B = new Float32Array(n * n); for (let i = 0, k = 0; i < n; i++) for (let j = 0; j < n; j++, k++) B[k] = bed(SEA[0] + i * h, SEA[1] + j * h);
+  const plane = (i, j) => ((i - n) * h * FROM[0] + (j - n) * h * FROM[1]) / FAST + 60;
+  /** The first moment at which a wave gets to every place, by fast sweeping. slow: s for a metre. */
+  const run = (slow) => { const T = new Float32Array(n * n).fill(1e6); for (let q = 0; q < n; q++) for (const [i, j] of [[n - 1, q], [q, n - 1]]) if (B[i * n + j] < -0.05) T[i * n + j] = plane(i, j);
+    for (let r = 0; r < 3; r++) for (const [a, b] of [[1, 1], [-1, 1], [-1, -1], [1, -1]]) for (let i = a > 0 ? 0 : n - 1; i >= 0 && i < n; i += a) for (let j = b > 0 ? 0 : n - 1; j >= 0 && j < n; j += b) { const k = i * n + j; if (B[k] > -0.02) continue; const x = Math.min(i ? T[k - n] : 1e6, i < n - 1 ? T[k + n] : 1e6), y = Math.min(j ? T[k - 1] : 1e6, j < n - 1 ? T[k + 1] : 1e6), f = slow[k] * h, t = Math.abs(x - y) >= f ? Math.min(x, y) + f : (x + y + Math.sqrt(2 * f * f - (x - y) * (x - y))) / 2; if (t < T[k]) T[k] = t; } return T; };
+  const time = run(Float32Array.from(B, (b) => 1 / clamp(Math.sqrt(9.81 * Math.max(0.12, -b)), 1.1, FAST))), way = run(new Float32Array(n * n).fill(1 / FAST)), much = new Float32Array(n * n); for (let i = 0, k = 0; i < n; i++) for (let j = 0; j < n; j++, k++) { const lee = Math.max(0, way[k] - plane(i, j)) * FAST; much[k] = way[k] > 1e5 ? -1 : 0.26 + 0.74 * Math.exp(-((lee / 17) ** 2)); }
+  for (let r = 0; r < 11; r++) for (const M of [time, much]) { const add = []; for (let i = 1; i < n - 1; i++) for (let j = 1; j < n - 1; j++) { const k = i * n + j, no = M === time ? 1e5 : 0; if (M === time ? M[k] < no : M[k] >= no) continue; let z = 0, c = 0; for (const q of [k - n, k + n, k - 1, k + 1, k - n - 1, k - n + 1, k + n - 1, k + n + 1]) if (M === time ? M[q] < no : M[q] >= no) { z += M[q]; c++; } if (c) add.push(k, z / c); } for (let q = 0; q < add.length; q += 2) M[add[q]] = add[q + 1]; }      // up the beach every place keeps the time of the water's edge before it: that is when the wave begins to run up there
+  for (let k = 0; k < n * n; k++) { if (time[k] > 1e5) time[k] = 0; if (much[k] < 0) much[k] = 0; } return { n, h, time, much, bed: B };
 }

@@ -11,7 +11,7 @@ export class Bush {
     const w = this.w, H = (x, z) => w.height(x, z), bed = (x, z) => Math.abs(x - korongo(clamp(-z, -260, 260))) < 12 && Math.abs(z) < 260;
     // grass: how thick it stands is written down in the grid. Outside of it only the river beds are bare, and the lake
     const wide = [], out = (x, z) => { const k = Math.round((x + 200) * 4), v = wide[k] ??= Math.min(0.92, 1.2 * turf(x, 1e3, 0)); return v * (Math.abs(x - 790) < 30 && Math.abs(z) < 300 ? smooth(9, 14, Math.abs(x - river(-z))) : 1); };      // beside the road, where nobody gets to, it is the same from left to right
-    const cover = (x, z) => { const s = x, d = -z; return s > 1 && s < SIZE.len - 1 && Math.abs(d) < HALF - 1 ? w.bil(w.grass, s, d) / 255 : x < PART ? (bed(x, z) ? 0 : 0.92) : x > SIZE.len ? 0 : out(x, z); };
+    const lake = new Map(), shore = (x, z) => { const k = Math.round(x / 3) * 4096 + Math.round(z / 3); let v = lake.get(k); if (v === undefined) lake.set(k, v = Math.min(0.92, 1.2 * turf(x, -z, 0))); return v; }, cover = (x, z) => { const s = x, d = -z; return s > 1 && s < SIZE.len - 1 && Math.abs(d) < HALF - 1 ? w.bil(w.grass, s, d) / 255 : x < PART ? (bed(x, z) ? 0 : 0.92) : x > 1452 ? shore(x, z) : out(x, z); };      // shore: by the lake the land is not the same from left to right
     this.sward = new Sward({ height: H, cover, box: [-160, -290, SIZE.len + 40, 290] }); this.soil.grass(this.sward); this.group.add(this.sward.group);
     // trees: inside, each in its place. Outside, loose groups by the thousand, out to where one cannot tell them from the haze
     const P = plants(w), Q = [...grown(w), ...hedge()], place = (p) => [p.s, -p.d, ...sort(p)], inside = (x, z) => x > -14 && x < PART + 14 && Math.abs(z) < HALF + 8;

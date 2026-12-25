@@ -4,7 +4,7 @@
  * Pure arithmetic, no three.js: tools/test_plains.mjs drives on it in Node. How it looks is in plain.js and bush.js.
  *
  * What the ground is made of, for every square of the grid, 0..255: sand, black (cotton soil), rock, road (driven bare, dust on it), grass (how thick it stands). */
-import { noise } from './noise.js'; import { World, ND, DS, DD, HALF, clamp, lerp, smooth, rng } from './world.js'; import { trace, around, forget } from './yard.js'; import { under, slump, heap, dry } from './soil.js'; import * as ROAD from './road/plan.js';
+import { noise } from './noise.js'; import { World, ND, DS, DD, HALF, clamp, lerp, smooth, rng } from './world.js'; import { trace, around, forget } from './yard.js'; import { under, slump, heap, dry } from './soil.js'; import * as ROAD from './road/plan.js'; import { inland } from './road/shore.js';
 const hump = (x, c, w) => { const t = Math.abs(x - c) / w; return t >= 1 ? 0 : (1 - t * t) * (1 - t * t); }, PI = Math.PI;
 /** The grid: how long it is, half its width, and the squares it is drawn out from. PART: so long is the plain, where the seven trials lie and the herds graze. */
 export const SIZE = { len: ROAD.LEN, half: 76, cell: 0.4 }, PART = ROAD.FROM;
@@ -73,6 +73,7 @@ export function hills(x, z) {
   const near = Math.hypot(x - clamp(x, 240, 1360), z), r = Math.hypot(x - 240, z), a = Math.atan2(-z, x - 240); if (near < 700) return 0; let y = 0;
   const far = smooth(900, 2600, near) * (1 - smooth(1500, 1700, x)); y += far * (26 * Math.max(0, noise(x / 700, z / 700) + 0.1) + 9 * noise(x / 230, z / 230));
   const w = Math.cos(a - 0.35), e = smooth(3300, 4500, r * (0.72 + 0.28 * w) + 260 * noise(x / 900, z / 900 + 4)) * smooth(-0.15, 0.35, w); y += e * (330 + 60 * noise(x / 1500, z / 1500) + 28 * noise(x / 260, z / 260)) * (1 - 0.68 * Math.exp(-(((a - 0.03) / 0.24) ** 2)));      // the escarpment stands over the way the road goes, highest to the left of it
+  if (x > 1650) y *= smooth(-40, 260, inland(x, -z));      // no land where the lake is. The mountains of its far shore are in road/water.js
   for (const [q, d0, h0, w0] of [[1.9, 2300, 120, 330], [2.5, 3100, 170, 460], [-2.2, 2700, 90, 300], [-0.9, 3500, 150, 520]]) { const u = 240 + Math.cos(q) * d0, v = -Math.sin(q) * d0, p = Math.hypot(x - u, z - v) / w0; if (p < 2.2 && x < 1500) y += h0 * Math.exp(-2 * p * p) * (1 + 0.35 * noise(x / 90, z / 90)); }      // single hills of rock, as they stand about in that country
   return y;
 }
@@ -192,7 +193,7 @@ export function boulders(W) {
 
 // ---------- where the crew helps ----------
 /** Whether she can be set down there: firm, level, not on the brink of the river bank, and well before the banner on the beach, where standing still ends the day. */
-export function safe(W, s, d) { const h = (a, b) => W.gridH(s + a, d + b); return W.bil(W.soft, s, d) < 0.05 && s > 20 && s < W.len - 40 && Math.abs(d) < (s < PART ? 68 : s < 1080 ? 62 : 56) && W.waterY(s, -d) < h(0, 0) - 0.05 && Math.hypot(h(1.8, 0) - h(-1.8, 0), h(0, 1.8) - h(0, -1.8)) < 0.7 && [[4.5, 0], [-4.5, 0], [0, 4.5], [0, -4.5]].every(([a, b]) => h(a, b) > h(0, 0) - 1.2) && W.sand[Math.round(s / DS) * ND + Math.round(d / DD + (ND - 1) / 2)] < 90; }
+export function safe(W, s, d) { const h = (a, b) => W.gridH(s + a, d + b); return W.bil(W.soft, s, d) < 0.05 && s > 20 && (s > 1452 ? s < W.len - 4 && Math.abs(d) < 68 && Math.abs(W.on(s, d, 30)?.u - W.lines.west.len + ROAD.GOAL) > 14 : Math.abs(d) < (s < PART ? 68 : s < 1080 ? 62 : 56)) && W.waterY(s, -d) < h(0, 0) - 0.05 && Math.hypot(h(1.8, 0) - h(-1.8, 0), h(0, 1.8) - h(0, -1.8)) < 0.7 && [[4.5, 0], [-4.5, 0], [0, 4.5], [0, -4.5]].every(([a, b]) => h(a, b) > h(0, 0) - 1.2) && (s > 1452 || W.sand[Math.round(s / DS) * ND + Math.round(d / DD + (ND - 1) / 2)] < 90); }
 const nearest = (W, s, d, most, f = () => true) => { let e = most, L = null, k = 0; for (const T of Object.values(W.lines)) for (let i = 0; i <= T.n; i += 2) { const r = Math.hypot(T.S[i] - s, T.D[i] - d); if (r < e && f(T, i)) { e = r; L = T; k = i; } } return L && { L, k }; };
 /** Where the way she is on will have taken her in m metres, the way she faces. */
 export function further(W, s, d, fs, fd, m) { const q = nearest(W, s, d, 7); if (!q) return null; const { L, k } = q, i = clamp(k + Math.round(m / L.step) * (L.TS[k] * fs + L.TD[k] * fd > 0 ? 1 : -1), 0, L.n); return { s: L.S[i], d: L.D[i] }; }
