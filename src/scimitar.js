@@ -2,7 +2,7 @@
  * Its shape is measured on a four-view scale drawing of the early model (within 2 cm), and what the crews added since then on photographs of one in sand and green: boxes across the nose, bins along the sides, a net over the turret.
  * Coordinates: x left, y up from the ground, z forward from the middle road wheel. The turret and the gun are drawn as they stand when they point straight ahead. */
 import * as THREE from 'three';
-import { clamp, lerp, smooth, rng } from './world.js'; import { KINDS } from './vehicle.js'; import { Kit, round, grow, lin, OWNER } from './kit.js'; import { lamp, disc, ring, cap, blunt } from './body.js'; import { Defender, materials, mudify, plank, canvas, word, BOLD, flags, MUD_GLSL } from './defender.js'; import { Dents, shadowOf } from './dents.js';
+import { clamp, lerp, smooth, rng } from './world.js'; import { KINDS } from './vehicle.js'; import { Kit, round, grow, lin, OWNER } from './kit.js'; import { lamp, disc, ring, cap, blunt } from './body.js'; import { Defender, materials, mudify, plank, canvas, word, BOLD, flags, MUD_GLSL, SOIL } from './defender.js'; import { Dents, shadowOf } from './dents.js';
 const PI = Math.PI, V = (x, y, z) => new THREE.Vector3(x, y, z), PAINT = '#c5a571', GREEN = '#525950';
 const sub = (a, b) => a.map((v, i) => v - b[i]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l); };
 /** The turret turns about this place, and the gun rises about that one. */
@@ -236,7 +236,7 @@ function camouflage(m, dark) {
 /** Mud on what turns: it wades in it all day. worn: GLSL, how much is rubbed off again at the place mp; bright: how much is bare polished steel there. */
 function grime(m, U, worn = '0.', bright = '0.') {
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uMud: U.mud, uWet: U.wet, uFresh: U.fresh, uGrain: U.grain });
+    Object.assign(s.uniforms, { uMud: U.mud, uWet: U.wet, uFresh: U.fresh, uGrain: U.grain, uSoilA: SOIL[0], uSoilB: SOIL[1] });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMP; varying vec3 vMN; varying vec3 vHP; varying float vNo;').replace('#include <begin_vertex>', `#include <begin_vertex>
       vMP = position; vMN = normal; vHP = position; vNo = 0.;
       #ifdef USE_INSTANCING
@@ -246,7 +246,7 @@ function grime(m, U, worn = '0.', bright = '0.') {
         vec3 mp = vMP, at = mp + vec3(0., vNo*.37, vNo*.61); float px = length(fwidth(mp)); vec4 A = mg(mR*at*1.3, px*1.3), B = mg(at*mR*6.5+A.rga*.5, px*6.5); lump = B.r*.5+B.g*.5;
         float k = max(uMud, uFresh*.8), rub = ${worn}, coat = clamp(k*1.5+.10+(A.r-.5)*1.3-rub, 0., 1.), film = clamp(k*1.3+.30-rub*.7, 0., .82); shiny = clamp(${bright}, 0., 1.)*(1.-.75*uFresh);
         mudK = lay(B.b, coat*coat, px*6.5); mudW = smoothstep(-.2, .5, uFresh*2.-.45+(B.b-.5)*.6)*smoothstep(0., .12, uFresh);
-        vec3 mc = mix(vec3(0.235,0.098,0.045), vec3(0.40,0.205,0.11), clamp((A.g*.4+lump*.6-.5)*1.8+.5, 0., 1.))*mix(1., .62, uWet); mc *= mix(vec3(1.), vec3(.40,.28,.19), mudW);
+        vec3 mc = mix(uSoilA, uSoilB, clamp((A.g*.4+lump*.6-.5)*1.8+.5, 0., 1.))*mix(1., .62, uWet); mc *= mix(vec3(1.), vec3(.40,.28,.19), mudW);
         diffuseColor.rgb = mix(diffuseColor.rgb, mc, film); diffuseColor.rgb = mix(diffuseColor.rgb, mc*(.6+.8*lump), mudK); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.40,.385,.36), shiny); mudK = (1.-(1.-film)*(1.-mudK))*(1.-shiny); mudH = mudK*lump*.004;`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(mix(roughnessFactor, .34, shiny)*mix(1., .75, uWet), mix(mix(.93, .42, uWet), .24+.2*lump, mudW), mudK);').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, .85, shiny)*(1.-mudK);')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ vec3 a = dFdx(vViewPosition), b = dFdy(vViewPosition), u = cross(b, normal), v = cross(normal, a); float d = dot(a, u), q; u = (dFdx(mudH)*u + dFdy(mudH)*v)/(abs(d) > 1e-12 ? d : 1e-12); q = dot(u, u); normal = normalize(normal + u/(1.+q*q)); }')

@@ -1,7 +1,7 @@
 /* Dust. On dry ground every wheel raises it: low and thick right behind the tyre, then wider and thinner while the wind carries it off, and golden when the sun stands behind it.
  * Each puff is written down once. From then on the graphics card works out where it is, how large it has grown and how much of it is left. */
 import * as THREE from 'three';
-import { clamp, lerp, smooth, noise } from './world.js'; import { canvas } from './defender.js';
+import { clamp, lerp, smooth, noise } from './world.js'; import { canvas, SOIL } from './defender.js';
 const MOST = 320;
 /** What the dust of each kind of ground looks like (linear), how much of it a wheel raises, and how long it hangs: the powder of the road, baked earth, dry black clay, river sand, rock. ASSUMED, by eye from films of rallies there. */
 export const KINDS = { road: [[0.62, 0.38, 0.235], 1, 1], earth: [[0.58, 0.39, 0.255], 0.42, 0.9], black: [[0.36, 0.315, 0.27], 0.62, 1], sand: [[0.70, 0.57, 0.40], 0.45, 0.42], rock: [[0.50, 0.43, 0.36], 0.05, 0.5] };
@@ -14,6 +14,7 @@ export const kindOf = (g) => (g.rock > 0.5 ? 'rock' : g.sand > 0.5 ? 'sand' : g.
 export class Dust {
   /** air: the light the other puffs live in (fx.js). sun: where it stands. */
   constructor(scene, world, air, sun) {
+    SOIL[0].value.set(0.120, 0.078, 0.050); SOIL[1].value.set(0.330, 0.245, 0.170);      // here the mud is grey-brown, and dries pale
     this.w = world; this.T = 0; this.i = this.sent = 0; this.end = -1; this.acc = new Map(); this.wind = [1.5, 0.7]; const A = this.A = new Float32Array(MOST * 16).fill(-99), b = this.b = new THREE.InstancedInterleavedBuffer(A, 16).setUsage(THREE.DynamicDrawUsage);
     const g = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(1, 1); g.index = q.index; g.setAttribute('position', q.attributes.position); ['a', 'b', 'c', 'd'].forEach((k, i) => g.setAttribute(k, new THREE.InterleavedBufferAttribute(b, 4, i * 4))); g.instanceCount = MOST;
     const tex = canvas(128, 128, (x, w) => { const im = x.createImageData(w, w), P = (u, v, n) => { const f = (a, c) => noise(a, c), s = u / w, t = v / w, e = (i, j) => f((s + i) * n + 7 * n, (t + j) * n); return lerp(lerp(e(0, 0), e(-1, 0), s), lerp(e(0, -1), e(-1, -1), s), t); }; for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) { const v = P(i, j, 4) * 0.55 + P(i, j, 9) * 0.30 + P(i, j, 20) * 0.15; im.data.set([clamp(128 + 150 * v, 0, 255), 0, 0, 255], (j * w + i) * 4); } x.putImageData(im, 0, 0); }, false); tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
@@ -32,8 +33,10 @@ export class Dust {
   }
   add(x, y, z, vx, vy, vz, size, col, thick, ground, life, grow) { this.A.set([x, y, z, this.T, vx, vy, vz, size, col[0], col[1], col[2], thick, ground, Math.random(), life, grow], this.i * 16); this.i = (this.i + 1) % MOST; this.end = Math.max(this.end, this.T + life); }
   /** What the wheels of a truck raise in dt seconds. dry: 1 after weeks without rain, 0 when all is wet. */
-  truck(t, dt, dry) {
+  truck(t, dt, dry, rain = 0) {
+    if (t.dust > 0) t.dust = Math.max(0, t.dust - dt * (0.02 * rain + 0.25 * Math.min(1, t.depth || 0)));      // rain washes it off, and a ford
     if (dry < 0.05) return; const v = Math.hypot(t.v[0], t.v[2]), R = () => Math.random() - 0.5, back = [t.R[2], t.R[5], t.R[8]];
+    t.dust = clamp((t.dust || 0) + dt * dry * smooth(2, 14, v) * 0.010 * KINDS[kindOf(t.wheel[2].g)][1], 0, 0.95);      // it settles on her as well: after a mile one no longer sees what colour she is
     t.wheel.forEach((W, i) => {
       if (!W.contact || W.wade > 0.02) return; const g = W.g, spin = Math.abs(W.spin || 0), [col, much, hang] = KINDS[kindOf(g)], rear = i > 1, go = v + 0.55 * spin, k = dry * much * smooth(1.6, 11, go) * (rear ? 1 : 0.55); if (k < 0.02) return;
       const key = t.uid ??= Math.random(), n = this.acc.get(key) || this.acc.set(key, [0, 0, 0, 0]).get(key); n[i] += dt * (3 + Math.min(16, go) * 0.95) * (rear ? 1 : 0.45); if (n[i] < 1) return; n[i] -= 1; if (n[i] > 1) n[i] = 0;
