@@ -619,7 +619,7 @@ Measured on 25 December 2026 (1280 x 800, sixteen places): at most 7 drawing cal
 
 Known: the figures have no fingers and walk over steps in the ground without lifting their feet more; whoever is pushed aside at the last moment at 50 km/h jumps half a metre; bananas go down before her, but do not hold her; the faces are painted, and only close by; the train never moves off; there is no horn in the game yet.
 
-### 3.9 What lies and grows on the ground (`litter`)
+### 3.16 What lies and grows on the ground (`litter`)
 
 Stones, dead wood, bones, dung, termite chimneys, herbs, tall grasses with seed heads, aloes, ferns, reeds, and thin layers of gravel, cracked clay, dead leaves, short turf and hoof prints: one system for all of it, on the plain, along the road to Burundi, in the log yard and beside the jungle trail. Shapes and pictures are made by code.
 
