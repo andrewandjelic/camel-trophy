@@ -42,6 +42,8 @@ export function granite(s, d) {
   const w = 0.6 * noise(s / 7.3, d / 7.3) + 0.25 * noise(s / 2.9, d / 2.9), q = (y + 1.5 * noise(s / 10.5, d / 10.5 + 5)) / 0.9, f = q - Math.floor(q), shell = smooth(0.12, 0.5, noise(s / 12 + 9, d / 12 + 31)) * smooth(0.2, 1.4, y);      // shells of rock lie on each other like the skins of an onion. Most of the slope is smooth; here and there one has broken off and left a step
   return y + 0.55 * w + 0.24 * (smooth(0.0, 0.16, f) - f) * shell;
 }
+/** Where the rock leaves the plain without a step earth lies over it: 0 there, 1 where it is bare. */
+export const rim = (s, d) => smooth(0.2, 2.6, Math.min(s - 336, 462 - s, d - 6, 74 - d) + 1.5 * noise(s / 1.7, d / 1.7));
 /** Hills of termites: [s, d, radius, height]. As hard as brick. */
 export const MOUNDS = [[84, 27, 1.7, 1.9], [136, 27, 1.5, 1.5], [104, -50, 1.3, 1.2], [205, 22, 1.8, 2.1], [207, -17, 1.4, 1.4], [292, 27, 1.7, 1.8], [300, -52, 1.6, 1.6], [330, 62, 1.5, 1.7], [356, -34, 1.6, 1.8], [420, -46, 1.4, 1.3], [462, 58, 1.7, 1.9], [52, -44, 1.5, 1.6], [174, 66, 1.4, 1.5]];
 
@@ -123,6 +125,8 @@ export class Savannah extends World {
       this.grass[k] = 255 * clamp(clump * (1 - 0.72 * black) * (1 - path), 0, 1) * (1 - smooth(-0.55, 0.45, -e) * (way && Math.abs(v) < 0.35 && l === FLATW ? 0.45 : 1)) * (1 - smooth(0.25, -0.05, t)) * (1 - smooth(0.12, 0.45, rock)) * (1 - heap) * (1 - 0.93 * fire);
       soft[k] = lerp(lerp(0.012 + 0.012 * patch, 0.018 + 0.030 * patch, on), 0.004, black) * (1 - sand) * (1 - rock) + sand * (0.30 + 0.08 * patch - (l === BED ? 0.06 : 0)); slick[k] = clamp(0.10 + 0.10 * patch * on, 0, 1) * (1 - rock); churn[k] = clamp(on * (0.35 + 0.5 * patch), 0, 1) * (1 - rock);
     } }
+    // soil gathers in the hollows of the rock, at the foot of its steps and where two domes meet, in flat pans, and where the plain runs up to it; a few tufts live on that
+    for (let i = Math.ceil(336 / DS); i < 462 / DS; i++) for (let j = Math.ceil((6 + HALF) / DD); j < (74 + HALF) / DD; j++) { const k = i * ND + j, s = i * DS, d = j * DD - HALF; if (this.rock[k] < 128 || lane[k]) continue; const pan = smooth(0.15, 0.5, noise(s / 4.1, d / 4.1 + 80)); this.grass[k] = 255 * Math.max(smooth(0.04, 0.08, (h[k - 3 * ND] + h[k + 3 * ND] + h[k - 4] + h[k + 4]) / 4 - h[k]) * smooth(-0.05, 0.4, noise(s / 2.3, d / 2.3 + 60)), pan && pan * smooth(0.4, 0.1, granite(s, d)), 0.8 * (1 - rim(s, d))); }
     // the heap and the bank of the special task
     { const T = this.lines.task, hump3 = (x, a, b, c, d) => smooth(a, b, x) * (1 - smooth(c, d, x)), over = (u0, reach, f) => around(T, WAYS.task.w + 1.6, G, (k, u, v, end) => { if (!end && Math.abs(u - u0) < reach) f(k, u - u0, v); });
       over(BANK.u, BANK.up + 8, (k, x, v) => { const e = 1 - smooth(WAYS.task.w + 0.1, WAYS.task.w + 1.4, Math.abs(v) + 0.25 * noise(x / 1.7, v)), up = x < -BANK.up ? 0 : x < 0 ? ((x + BANK.up) / BANK.up) ** 1.15 : x < BANK.flat ? 1 : 1 - smooth(BANK.flat, BANK.flat + BANK.down, x); h[k] += BANK.h * up * e; if (up * e > 0.1) { this.grass[k] *= 0.3; soft[k] = 0.012; } });
