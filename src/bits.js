@@ -3,9 +3,9 @@ import * as THREE from 'three';
 const MOST = 2000, FALL = [[9.81, 0.30], [4.0, 2.6], [3.0, 2.6], [8.0, 1.0]];      // FALL: for each sort how hard it is pulled down, m/s², and how much the air holds it: a leaf sails, a clod does not
 export const CLOD = 0, BLADE = 1, LEAF = 2, TWIG = 3;
 export class Bits {
-  /** air: the light in the air (fx.js). sun: where it stands. height: how high the ground is at x, z. */
-  constructor(scene, air, sun, height) {
-    this.height = height; this.i = this.sent = 0; this.end = -1; const A = this.A = new Float32Array(MOST * 16).fill(-99), b = this.b = new THREE.InstancedInterleavedBuffer(A, 16).setUsage(THREE.DynamicDrawUsage), g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 1, 2, 3, 4, 5].flatMap((i) => [Math.cos(i * 1.0472), Math.sin(i * 1.0472), i]), 3)); g.setIndex([0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5]); ['a', 'b', 'c', 'd'].forEach((k, i) => g.setAttribute(k, new THREE.InterleavedBufferAttribute(b, 4, i * 4))); g.instanceCount = MOST;
+  /** air: the light in the air (fx.js). sun: where it stands. height: how high the ground is at x, z. leaves: how much of the sun the forest keeps off. */
+  constructor(scene, air, sun, height, leaves = 0) {
+    this.height = height; this.leaves = leaves; this.i = this.sent = 0; this.end = -1; const A = this.A = new Float32Array(MOST * 16).fill(-99), b = this.b = new THREE.InstancedInterleavedBuffer(A, 16).setUsage(THREE.DynamicDrawUsage), g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 1, 2, 3, 4, 5].flatMap((i) => [Math.cos(i * 1.0472), Math.sin(i * 1.0472), i]), 3)); g.setIndex([0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5]); ['a', 'b', 'c', 'd'].forEach((k, i) => g.setAttribute(k, new THREE.InterleavedBufferAttribute(b, 4, i * 4))); g.instanceCount = MOST;
     const m = this.m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { T: { value: 0 }, wind: { value: new THREE.Vector2() }, px: { value: 0.001 }, sun, beam: { value: new THREE.Color() }, ...air },
       vertexShader: `attribute vec4 a, b, c, d; uniform float T, px; uniform vec2 wind; uniform vec3 sun, beam, L; uniform highp sampler2DShadow sm; uniform mat4 sM; varying vec3 vC; varying float vF;
         void main(){                                                           // starts at a.xyz at the time a.w with the speed b.xyz. b.w: how large. c: colour, and which sort it is plus chance. d: when it strikes the ground, how long it is seen, how fast it tumbles, how high the ground is there
@@ -24,7 +24,7 @@ export class Bits {
     this.A.set([x, y, z, T, vx, vy, vz, size, col[0], col[1], col[2], sort + 0.999 * Math.random(), t, t + life * (0.5 + Math.random()), (Math.random() - 0.5) * (sort ? 14 : 30), g], this.i * 16); this.i = (this.i + 1) % MOST; this.end = Math.max(this.end, T + t + 1.5 * life);
   }
   update(T, sun, wx, wz, px) {
-    const u = this.m.uniforms, { i, sent: j, b } = this; u.T.value = T; u.wind.value.set(wx, wz); u.px.value = px; u.beam.value.copy(sun.color).multiplyScalar(sun.intensity); this.mesh.visible = T < this.end;
+    const u = this.m.uniforms, { i, sent: j, b } = this; u.T.value = T; u.wind.value.set(wx, wz); u.px.value = px; u.beam.value.copy(sun.color).multiplyScalar(sun.intensity * (1 - this.leaves)); this.mesh.visible = T < this.end;
     if (i !== j) { if (i > j) b.addUpdateRange(j * 16, (i - j) * 16); else { b.addUpdateRange(j * 16, (MOST - j) * 16); b.addUpdateRange(0, i * 16); } b.needsUpdate = true; this.sent = i; }
   }
   clear() { this.A.fill(-99); this.end = -1; this.mesh.visible = false; this.b.clearUpdateRanges(); this.b.addUpdateRange(0, MOST * 16); this.b.needsUpdate = true; this.sent = this.i; }

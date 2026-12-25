@@ -9,13 +9,13 @@ export const risen = (a) => 0.32 * smooth(0.3, 9, a) + 0.68 * clamp((a - 5) / 61
 export const MOVERS = 3;
 /** For the vertex shader of whatever grows: svLaid(place, height, two dice, out how much is torn out) gives the way it lies and how flat, 0 to 1. */
 export const LAID = `
-  uniform highp sampler2D uPress; uniform vec4 uPressBox, uBody[${2 * MOVERS}];      // uPressBox: where the picture begins, squares to a metre, the time in steps. uBody, two for each truck: her middle, the sine and cosine of the way she goes; half her width, how far it is to her front edge and to her rear one, half her track
+  uniform highp sampler2D uPress; uniform vec4 uPressBox, uBody[${2 * MOVERS}]; uniform ivec3 uPressN;      // uPressBox: where the picture begins, squares to a metre, the time in steps. uPressN: how many squares it has, and how many trucks are near. uBody, two for each of those: her middle, the sine and cosine of the way she goes; half her width, how far it is to her front edge and to her rear one, half her track
   vec3 svLaid(vec2 p, float H, vec2 r, out float gone){
-    vec2 dir = vec2(1.,0.); float f = 0.; gone = 0.; ivec2 k = ivec2(floor((p-uPressBox.xy)*uPressBox.z)), n = textureSize(uPress, 0);
+    vec2 dir = vec2(1.,0.); float f = 0.; gone = 0.; ivec2 k = ivec2(floor((p-uPressBox.xy)*uPressBox.z));
     float belly = clamp(1.12-.42/max(H, .1), .22, .93);                        // her belly hangs 30 to 50 cm over the ground: what is shorter than that is hardly touched
-    if (k.x >= 0 && k.y >= 0 && k.x < n.y && k.y < n.x) { vec4 m = texelFetch(uPress, k.yx, 0); if (m.a + m.b > 0.) { float a = m.r*6.28319, t = m.a > 0. ? mod(uPressBox.w - m.a*255. + 1., 255.)*${TICK}*mix(.77, 1.5, r.x)*(m.g < .95 ? 1.25 : 1.) : 1e3, worn = min(1., m.b*2.); dir = vec2(cos(a), sin(a));
+    if (k.x >= 0 && k.y >= 0 && k.x < uPressN.y && k.y < uPressN.x) { vec4 m = texelFetch(uPress, k.yx, 0); if (m.a + m.b > 0.) { float a = m.r*6.28319, t = m.a > 0. ? mod(uPressBox.w - m.a*255. + 1., 255.)*${TICK}*mix(.77, 1.5, r.x)*(m.g < .95 ? 1.25 : 1.) : 1e3, worn = min(1., m.b*2.); dir = vec2(cos(a), sin(a));
       f = (m.g > .95 ? 1. : m.g*1.7*belly)*(1. - .32*smoothstep(.3, 9., t) - .68*pow(clamp((t-5.)/61., 0., 1.), 1.35)); f = max(min(f, 1.), worn*step(r.y, .15+worn)*.96); gone = clamp(m.b*2.-1., 0., 1.); } }
-    for (int i = 0; i < ${MOVERS}; i++) { vec4 b = uBody[2*i], s = uBody[2*i+1]; vec2 o = p-b.xy; if (abs(o.x)+abs(o.y) > 7.) continue; float l = dot(o, b.zw), q = o.x*b.w-o.y*b.z, w = abs(q), on = smoothstep(-s.z-.5, -s.z, l);      // l: how far before her middle, q: to her left
+    for (int i = 0; i < uPressN.z; i++) { vec4 b = uBody[2*i], s = uBody[2*i+1]; vec2 o = p-b.xy; if (abs(o.x)+abs(o.y) > 7.) continue; float l = dot(o, b.zw), q = o.x*b.w-o.y*b.z, w = abs(q), on = smoothstep(-s.z-.5, -s.z, l);      // l: how far before her middle, q: to her left
       float ahead = l-s.y, down = smoothstep(.62, -1.25, ahead), in_ = smoothstep(s.x+.12, s.x-.12, w), wheel = smoothstep(.27, .10, abs(w-s.w)*(s.x > 1. ? .55 : 1.))*smoothstep(.55, .05, ahead+.85), bow = smoothstep(s.x+.55, s.x, w)*(1.-in_)*smoothstep(.5, -.7, ahead);
       float g = on*max(max(in_*down*belly, wheel), bow*.42*belly); if (g > f) { f = g; dir = normalize(b.zw + vec2(b.w,-b.z)*sign(q)*(bow*1.3 + .25*in_*(1.-down))); } }
     return vec3(dir, f); }`;
@@ -24,7 +24,7 @@ export class Press {
   /** U: the uniforms of the grass. box: x0, z0, x1, z1, the land that the picture shows. */
   constructor(U, [x0, z0, x1, z1]) {
     this.x0 = x0; this.z0 = z0; const n = this.n = Math.round((z1 - z0) / CELL), m = this.m = Math.round((x1 - x0) / CELL); this.D = new Uint8Array(n * m * 4); this.T = 0; this.rows = new Map(); this.late = []; this.mem = new Map();
-    const t = this.tex = new THREE.DataTexture(this.D, n, m); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; this.U = U; U.uPress.value = t; U.uPressBox.value.set(x0, z0, 1 / CELL, 0);
+    const t = this.tex = new THREE.DataTexture(this.D, n, m); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; this.U = U; U.uPress.value = t; U.uPressBox.value.set(x0, z0, 1 / CELL, 0); U.uPressN.value.set(n, m, 0);
   }
   get stamp() { return Math.floor(this.T / TICK) % 255 + 1; }
   /** One square, i along x and j along z: laid towards the angle a, so hard, and worn by so much more. */
@@ -47,7 +47,7 @@ export class Press {
   /** Before every picture. trucks: all of them, walkers: whoever is on foot, eye: the camera. The nearest three that are not parked are worked out in the shader as well. */
   update(dt, trucks, walkers, eye) {
     this.T += dt; const U = this.U, B = U.uBody.value, near = trucks.filter((t) => !t.still || t === trucks[0]).map((t) => [Math.hypot(t.p[0] - eye.x, t.p[2] - eye.z), t]).filter((q) => q[0] < 80).sort((a, b) => a[0] - b[0]);
-    for (let i = 0; i < MOVERS; i++) { const t = near[i]?.[1]; if (!t || t.R[4] < 0.3 || t.p[1] - t.S.cg - t.w.height(t.p[0], t.p[2]) > 0.45) { B[2 * i].set(1e6, 0, 0, 1); continue; } const way = this.mem.get(t.uid)?.way || 1, [W, , , back, front] = t.S.boxes[0], l = Math.hypot(t.R[2], t.R[8]) || 1; B[2 * i].set(t.p[0], t.p[2], t.R[2] / l * way, t.R[8] / l * way); B[2 * i + 1].set(W, way > 0 ? front : -back, way > 0 ? -back : front, t.S.track / 2); }
+    let i = 0; for (const [, t] of near) { if (i === MOVERS) break; if (t.R[4] < 0.3 || t.p[1] - t.S.cg - t.w.height(t.p[0], t.p[2]) > 0.45) continue; const way = this.mem.get(t.uid)?.way || 1, [W, , , back, front] = t.S.boxes[0], l = Math.hypot(t.R[2], t.R[8]) || 1; B[2 * i].set(t.p[0], t.p[2], t.R[2] / l * way, t.R[8] / l * way); B[2 * i + 1].set(W, way > 0 ? front : -back, way > 0 ? -back : front, t.S.track / 2); i++; } U.uPressN.value.z = i;
     if (dt > 0) { for (const t of trucks) this.truck(t, dt); for (const p of walkers) this.walker(p); } U.uPressBox.value.w = (this.T / TICK) % 255;
     while (this.late.length && this.T - this.late[0][0] > OLD) { const [, i, a, b] = this.late.shift(), D = this.D, now = this.stamp; let any = false; for (let j = a, k = (i * this.n + a) * 4; j <= b; j++, k += 4) if (D[k + 3] && ((now - D[k + 3] + 255) % 255) * TICK > OLD - 3) { D[k + 1] = D[k + 3] = 0; any = true; } if (any) this.send(i, a, b); }      // what stands again is forgotten, before the clock comes round and it would lie down afresh
     for (const [i, [a, b]] of this.rows) { this.send(i, a, b); this.late.push([this.T, i, a, b]); } this.rows.clear(); this.whole = false;
