@@ -17,7 +17,7 @@ if (!only || only === 'pages') {
 }
 if (!only || only === 'ground') {
   const c = await start('disco');
-  const a = await J(c, async () => along('flat', 14, 118, 40)); ok('dry black cotton soil is a road', a[0] >= 117 && a[2] > 20, a.join());
+  const a = await J(c, async () => along('flat', 21, 118, 40)); /* behind the line of the first trial, which brings its own rain */ ok('dry black cotton soil is a road', a[0] >= 117 && a[2] > 20, a.join());
   const b = await J(c, async () => { G.S.pour = true; const L = G.world.lines.flat; const p = along('flat', 14, 118, 40); G.S.pour = true; G.world.rained = 240; const { soak } = await import('/src/soil.js'); soak(G.world, 1, 0, 0, true); return p; }); ok('after four minutes of rain she sticks in it', b[0] < 112, b.join());
   const d = await J(c, async () => { const M = await import('/src/savannah.js'), s = M.korongo(30), T = G.truck, spin = async (secs) => { const p = [...T.p]; let far = 0; G.key.add('KeyW'); await run(secs, () => { far = off(p); return far > 14; }); G.key.clear(); await run(1.5); return +far.toFixed(1); }, go = async (soft, secs) => { await fresh(s, 30, Math.PI / 2 - Math.atan2(M.korongo(36) - s, 6), true, soft); return spin(secs); }, down = async () => { G.tap('KeyU'); await run(11); };
     const easy = await go(1, 7), hard = await go(0, 6); await down(); const soft = T.let, freed = await spin(8), deep = await go(0, 14); await down(); G.tap('KeyB'); await run(70, () => !G.S.job && G.world.items.length > 0); await run(0.5); return { hard, soft, freed, easy, deep, laid: G.world.items.length, out: await spin(8) }; });
