@@ -432,7 +432,7 @@ The owner found the last lap useless with the banner straight ahead, and the lak
 
 | File | What it is |
 |---|---|
-| `road/shore.js` | The bay as data and arithmetic, no three.js: `COAST`, `LAGOON`, `OUTLET`, `WAY` (the last lap, end of `LINE` in `plan.js`), `ROCKS`, `VILLAGE` (**room for the huts: s 1588 to 1628, d 48 to 72, left empty**), the land (`up`), what lies on the way (`lay`, `lean`, `TRUNKS`, `DEEP`), what grows (`planted`), boats, nets, leaning palms, stones and reeds as lists, what a truck runs into (`solids`), how long the waves need to every place (`waves`) |
+| `road/shore.js` | The bay as data and arithmetic, no three.js: `COAST`, `LAGOON`, `OUTLET`, `WAY` (the last lap, end of `LINE` in `plan.js`), `ROCKS`, `VILLAGE` (**room for the huts: s 1584 to 1632, d 48.5 to 70, left empty**), the land (`up`), what lies on the way (`lay`, `lean`, `TRUNKS`, `DEEP`), what grows (`planted`), boats, nets, leaning palms, stones and reeds as lists, what a truck runs into (`solids`), how long the waves need to every place (`waves`) |
 | `road/water.js` | The lake: one mesh of squares, fine at the water's edge, the mountains of the far shore in the same mesh, one draw call. The shaders of the waves, of what the ground makes of the shore (`SHORE`, a piece for `plain.js`), the wake behind her, the lamps on the water, and `wash()`: the waves smooth tracks |
 | `road/strand.js` | Boats, nets, palms that lean or have fallen (one mesh, a fine and a coarse version), reeds and stones (instances, two shapes each). `much` (0.25 to 1) thins reeds and small stones |
 | `voices/surf.js` | The surf, in step with the waves one sees, and its roar from afar |
@@ -443,7 +443,7 @@ How it works:
 - **Metres.** `W.lines.west` now runs to 1,823 m and there is no `W.lines.lap` any more. `GOAL` in `plan.js` means: so many metres before the end of the way. `trials.goal` is a place with a direction, `trials.beyond(s, d)` says how far behind the banner and beside its middle something lies, `trials.place(m, v)` the other way round.
 - **Short cuts** end in mud, in deep water or on rock. She can wade slowly through 1.4 m, but that takes longer and leaves the course (20 m to either side, then the clock stops).
 - **Once more**: behind the last flags [R] takes her back to the first ones for nothing, and the sheet at the end has a button for it. The best time counts.
-- **The banner** lets her through anywhere within 7.5 m of its middle when everything is done, and says so when she has passed beside it.
+- **The banner** lets her through anywhere within 9 m of its middle when everything is done, and says so when she has passed beside it.
 - **One wave** every 4.4 s (`PERIOD`). The sea map (320 x 320, half floats) holds how high the ground lies and when a wave gets there; the front of every wave, its foam, the wet sand behind it, the sound and `wash()` all go by that. The bay lies in the lee and has hardly any.
 - **Firm and soft**: sand the waves reach and sand that wheels have pressed is `strand` in `soil.js`, firm. Beside the way it is soft, at the outside of the bends it is banked and pressed: with soft sand there, whoever came too fast lay on the roof. The dune is the one deep place.
 - **What a late driver needs**: whoever holds [W], turns the wheel a fifth of a second late and slows down where your co-driver says *slowly* gets round in 17 of 18 tries (Node, three trucks), without slowing down in half of them.
