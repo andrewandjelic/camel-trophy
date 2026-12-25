@@ -452,7 +452,7 @@ function touched(dt) {
 }
 function progress(dt) {
   // the map ends in the forest. Out there the crew turns her round, before she has lost the trail altogether
-  const o = S.mode === 'foot' ? world.locate(foot.x, foot.z, {}) : pos, out = o.far ? 99 : ROAM ? Math.max(Math.abs(o.d) - (PLAIN ? 74 : 68), 14 - o.s, o.s - world.len + (PLAIN ? -2 : 14)) : Math.abs(o.d) - 36;
+  const o = S.mode === 'foot' ? world.locate(foot.x, foot.z, {}) : pos, out = o.far ? 99 : ROAM ? Math.max(Math.abs(o.d) - (!PLAIN ? 68 : o.s > 1480 ? 80 : 74), 14 - o.s, o.s - world.len + (PLAIN ? -2 : 14)) : Math.abs(o.d) - 36;
   if (out > 0 && !S.said.has('edge')) { S.said.add('edge'); say(!PLAIN ? 'Only forest that way. Turn round.' : o.s > 1500 ? 'Only the lake that way. Turn round.' : 'Only bush that way, for a hundred miles. Turn round.', 4); } if (out < -4) S.said.delete('edge'); if (out > (ROAM ? 9 : 22) && S.mode === 'drive') { if (!ROAM) say('The support crew turns you round.', 4); return recover(ROAM); }
   if (PLAIN) { coming(dt); flight(dt); touched(dt); trials.update(dt, pos.s, pos.d); if (S.mode !== 'drive' && S.mode !== 'foot') return; }
   if (ROAM) {                                                               // nothing to win and nothing to lose here. But the crew has to know where she last stood well

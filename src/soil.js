@@ -19,6 +19,8 @@ class Earth {
   }
 }
 export const plain = new Earth('plain', { roll: 1.6 }), road = new Earth('road'), black = new Earth('black'), sand = new Earth('sand', { plane: 0.6, spread: 1.8, bald: 0, plough: 1.5, shed: 0.2 }), rock = new Earth('rock', { shed: 0.15, spun: 0.22 });
+/** Sand that the waves of the lake keep wet, or that many wheels have pressed: it carries like a road and leaves hardly a rut. Neither rain nor sun changes it. */
+export const strand = new Earth('strand', { bear: 95000, spread: 0.8, mud: 0.56, firm: 0.64, roll: 1.25, bald: 0, spun: 0.16, side: 0.92, dig: 1.5, give: 0.6, plough: 1.2, shed: 0.2, dirt: 0.02 });
 /** What it is that the tyre stands on: the record of Savannah.ground(). */
 export const under = (o) => (o.on || o.deck ? null : o.rock > 0.5 ? rock : o.sand > 0.5 ? sand : o.black > 0.5 ? black : o.road > 0.4 ? road : plain);
 /** How deep the glue is after t seconds of rain. The first 40 only fill the cracks and make it greasy, then it grows by 5 cm for every 100 s, to 36 cm at most (ASSUMED: a real one needs days for that, and many wheels). */
