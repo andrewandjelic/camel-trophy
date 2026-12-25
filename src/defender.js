@@ -1,7 +1,7 @@
 /* The Camel Trophy Defender 110: materials, mud, running gear and the object the game moves about. The bodywork itself is in body.js.
  * Truck space: x left, y up from the ground, z forward from the centre of gravity. */
 import * as THREE from 'three';
-import { rng, YEAR, PLAIN } from './world.js'; import { SPEC, KINDS } from './vehicle.js'; import { Kit, round, OWNER } from './kit.js'; import { bodyKit, spots, LIFT, CLOTH, STUCK } from './body.js'; import { discoKit } from './disco.js'; import { wildKit, wildWheel } from './wildcat.js'; import { axle, small, Links } from './under.js'; import { DENT, NONE, Dents, holes, brittle, follow, panes, shadowOf } from './dents.js'; import { still, swing } from './pane.js';
+import { rng, YEAR, PLAIN } from './world.js'; import { SPEC, KINDS } from './vehicle.js'; import { Kit, round, OWNER } from './kit.js'; import { bodyKit, spots, LIFT, CLOTH, STUCK } from './body.js'; import { discoKit } from './disco.js'; import { wildKit, wildWheel } from './wildcat.js'; import { axle, small, Links } from './under.js'; import { DENT, NONE, Dents, holes, brittle, follow, panes, shadowOf } from './dents.js'; import { still, swing } from './pane.js'; import { COAT_GLSL, SOIL, bare, Coat } from './mud.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI;
 
 // ---------- drawing surfaces: badges, plates, flags ----------
@@ -59,7 +59,7 @@ const stickers = () => common ||= canvas(1024, 512, (g) => {
   into('disc', (w) => { const c = w / 2; dot(c, c, c - 1, '#e6eae0'); g.strokeStyle = '#8fa39a'; g.lineWidth = 5; for (const r of [c - 9, c - 26]) { g.beginPath(); g.arc(c, c, r, 0, 7); g.stroke(); } dot(c, c, 16, '#b9cbbf'); });
 });
 
-// ---------- mud: rises up the bodywork as the day goes on. Fresh it is dark and shines; it dries pale, from the top down ----------
+// ---------- mud: what lies where, how thick, which colour and how wet is in a small map of the truck (mud.js). Here it gets its splats, runs and crusts. Fresh it is dark and shines, dry it is pale and dull ----------
 /** What it is made of, worked out once: a cube 64 to a side that repeats without a seam. Red and alpha: lumps, six to a side. Green: sixteen to a side. Blue: splats laid over each other, a great many small ones and a few large;
  *  the higher the value, the sooner it lands. The values are evened out, so that a share d of the cube always lies above 1 - d. */
 const grain = (() => {
@@ -76,47 +76,47 @@ const grain = (() => {
   for (const v of F) H[Math.ceil(v * 1024) + 1]++; for (let i = 1; i < 1026; i++) H[i] += H[i - 1]; F.forEach((v, i) => { D[i * 4 + 2] = 255 * H[Math.ceil(v * 1024)] / n; });
   const t = new THREE.Data3DTexture(D, N, N, N); t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
 })();
-/** The mud of the land one drives in, dark and light: red clay, as long as nobody says otherwise (linear). */
-export const SOIL = [{ value: new THREE.Vector3(0.235, 0.098, 0.045) }, { value: new THREE.Vector3(0.40, 0.205, 0.11) }];
 export const MUD_GLSL = `
   uniform vec3 uSoilA, uSoilB; uniform highp sampler3D uGrain; const mat3 mR = mat3(.623,-.439,-.647, .391,.891,-.228, .677,-.111,.727);
   vec4 mg(vec3 p, float px){ return textureLod(uGrain, p, log2(max(px*45., .01))); }      // px: the size of a pixel, in cubes like p
   float lay(float v, float d, float px){ float w = clamp(px*6., .05, .5); return smoothstep(-w, w, v - 1. - w + d*(1.+2.*w)); }      // splats that cover a share d. Those too small for the pixels melt into that share, so nothing shimmers`;
 let trucks = 0;
-export function mudify(m, U, wheel = false, lamp = false) {
+/** wheel: what turns with a wheel; no: which one, 0 to 3. all: a lean double, whose wheels are copies in one skin with the body. */
+export function mudify(m, U, wheel = false, lamp = false, no = -1, all = false) {
+  const sign = m.map && !lamp;
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uMud: U.mud, uWet: U.wet, uFresh: U.fresh, uDust: U.dust, uSeed: U.seed, uTip: U.tip, uAxles: U.axles, uCab: U.cab, uPane: U.pane, uGrain: U.grain, uSoilA: SOIL[0], uSoilB: SOIL[1] }, wheel ? {} : { uDent: U.dent, uHurt: U.hurt, uHole: U.hole || holes() });
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMP; varying vec3 vMN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMP = position; vMN = normal;'); if (!wheel) { s.vertexShader = DENT.vertex(s.vertexShader); if (m.map && !lamp) s.vertexShader = DENT.stick(s.vertexShader); }
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMP; varying vec3 vMN; uniform float uMud, uWet, uFresh, uDust, uSeed, uTip; uniform vec4 uAxles, uCab; uniform vec2 uPane; float mudK, mudW, mudH, dustK = 0.;' + MUD_GLSL + (wheel ? '' : '\n' + DENT.look))
+    Object.assign(s.uniforms, { uMud: U.mud, uWet: U.wet, uFresh: U.fresh, uDust: U.dust, uSeed: U.seed, uTip: U.tip, uAxles: U.axles, uCab: U.cab, uPane: U.pane, uGrain: U.grain, uSoilA: SOIL[0], uSoilB: SOIL[1], uCoat: U.coat, uTyre: U.tyre, uDusty: U.dusty, uNo: { value: no } }, wheel ? {} : { uDent: U.dent, uHurt: U.hurt, uHole: U.hole || holes() });
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMP; varying vec3 vMN; uniform float uNo; varying float vNo;').replace('#include <begin_vertex>', `#include <begin_vertex>
+vMP = position; vMN = normal; vNo = uNo;${all ? '\n#ifdef USE_INSTANCING\nvNo = float(gl_InstanceID);\n#endif' : ''}`); if (!wheel) { s.vertexShader = DENT.vertex(s.vertexShader); if (m.map && !lamp) s.vertexShader = DENT.stick(s.vertexShader); }
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMP; varying vec3 vMN; uniform float uMud, uWet, uFresh, uDust, uSeed, uTip; uniform vec4 uAxles, uCab; uniform vec2 uPane; float mudK, mudW, mudH, dustK = 0.;' + MUD_GLSL + COAT_GLSL + (wheel ? '' : '\n' + DENT.look))
       .replace('#include <color_fragment>', `#include <color_fragment>
-        vec3 mp = vMP, ma = abs(vMN), at; float px = length(fwidth(mp)), h = mp.y, coat, film, wetK, run = 0.;
+        vec3 mp = vMP, ma = abs(vMN), at; vec2 newer, older; float px = length(fwidth(mp)), h = mp.y, coat, film, wetK, dusty, run = 0.;
         vec4 A = mg(mR*mp*.43+uSeed*.37, px*.43), B = mg(mp*mR*5.5+A.rga*.6, px*5.5), C = vec4(.5);
-        ${wheel ? `if (dot(mp,mp) < .2) {                                                                  // a road wheel, in its own axes; the spares and the mud flaps are body
-          float r = length(mp.yz), k = max(uMud, uFresh*.75);
-          coat = (k-.3)*2.6 - (1.1-.6*k)*smoothstep(.20,.18,r)*smoothstep(.07,.10,r) + .4*smoothstep(.03,.0,abs(r-.2)) - (.9-.7*uFresh)*smoothstep(.394,.402,r)*smoothstep(.6,.9,dot(mp.yz/r,vMN.yz));      // thin on the flat of the rim, thick at its lip and on the hub, rubbed off the tread
-          film = clamp(k*1.7, 0., .8); wetK = uFresh*2.4 - .45; at = vec3(atan(mp.y,mp.z)*.3183, r*6., mp.x*4.);      // smeared round the tyre
+        ${wheel || all ? `if (${wheel ? 'dot(mp,mp) < .2' : 'vNo > -.5'}) {                                                                  // a road wheel, in its own axes; the spares and the mud flaps are body
+          vec4 T = uTyre[int(clamp(vNo, 0., 3.)+.5)]; float r = length(mp.yz), k = T.x; newer = older = T.yz; damp = T.w; dusty = uDust*(1.-.8*smoothstep(.1,.5,k));
+          coat = (k-.3)*2.6 - (1.1-.6*k)*smoothstep(.20,.18,r)*smoothstep(.07,.10,r) + .4*smoothstep(.03,.0,abs(r-.2)) - (.9-.7*damp)*smoothstep(.394,.402,r)*smoothstep(.6,.9,dot(mp.yz/r,vMN.yz));      // thin on the flat of the rim, thick at its lip and on the hub, rubbed off the tread
+          film = clamp(k*1.7, 0., .8); wetK = damp*2.4 - .45; at = vec3(atan(mp.y,mp.z)*.3183, r*6., mp.x*4.);      // smeared round the tyre
         } else ` : ''}{
-          float line = mix(.35, 1.28, uMud), hf = mp.z-uAxles.x, hr = mp.z-uAxles.y, zw = mp.z > uAxles.w ? hf : hr, back = hr > .5 ? -hf : -hr, near = length(vec2(min(abs(hf), abs(hr)), h-.42)), some = min(1., uMud*2.2);      // zw: the splashes change from one wheel to the other in the gap behind the door post, where no seam shows
-          float arch = smoothstep(.95,.5,near), tail = smoothstep(uAxles.z,uAxles.z-.22,mp.z), top = smoothstep(.5,.95,vMN.y), rain = smoothstep(.5,.85,uWet)*smoothstep(.8,.5,ma.y);
+          vec4 top, old; coatAt(mp + (A.rga-.5)*.24, top, old); newer = top.gb; older = old.gb; damp = top.a; coat = top.r*2.364 - 1.364; film = old.r; dusty = old.a;      // the borders of the cells are blurred by as much as the noise shifts them
+          float hf = mp.z-uAxles.x, hr = mp.z-uAxles.y, zw = mp.z > uAxles.w ? hf : hr, near = length(vec2(min(abs(hf), abs(hr)), h-.42)), wall = smoothstep(.8,.5,ma.y);      // zw: the splashes change from one wheel to the other in the gap behind the door post, where no seam shows
           if (px < .02) C = mg(mR*mp.yzx*13., px*13.);
-          float fan = (h-.40-.42*back)/.34; fan = exp(-fan*fan)*smoothstep(.4,.7,back)*smoothstep(1.9,.8,back);                    // what the wheels throw climbs backwards
-          if (rain > 0.) { vec4 W = mg(vec3(mp.x*3.3+A.g*.2, h*.3, mp.z*3.3), px*3.3); run = rain*(W.g-.45)*smoothstep(.3,.75,W.r); }      // it washes down in runs
-          coat = (line-h)/.75 + some*(.95*arch*some + .65*fan + tail*(.10+.40*smoothstep(.2,.7,abs(mp.x)))) + .5*top*smoothstep(1.,.6,h) - (1.-some)*1.7 + run*1.8;      // she starts out washed: frame, axles and flaps are black, and only what she drives through covers them, from below
-          film = uMud*(.95*smoothstep(line+.9,line-.4,h) + .5*top + .3*tail + .4*fan)*(.6+.45*A.g+.3*B.r+run) ; { float black = smoothstep(.14,.03,diffuseColor.r); film *= mix(1., smoothstep(.10,.75,uMud), black); film += .8*smoothstep(line+.55,line+.05,h)*black*smoothstep(.30,.90,uMud); }      // rubber and black plastic never come clean again, once they have been in it
-          wetK = (mix(.1,1.2,uFresh)-h)*2. + .9*smoothstep(.95+.5*uFresh,.5,near)*smoothstep(0.,.25,uFresh) + run*1.5;
+          if (wall > 0. && film + top.r > .02) { vec4 W = mg(vec3(mp.x*3.3+A.g*.2, h*.3, mp.z*3.3), px*3.3); run = wall*(W.g-.45)*smoothstep(.3,.75,W.r); }      // it washes down in runs
+          coat += run*(.5+1.5*damp)*smoothstep(.0,.3,top.r); film *= .6+.45*A.g+.3*B.r+run*(1.2+.6*damp); wetK = damp*2.3 - .95 + run*damp;
+          { float black = smoothstep(.14,.03,diffuseColor.r); film = mix(film, film*smoothstep(.05,.45,film) + .8*smoothstep(.35,.75,top.r), black); }      // she starts out washed: frame, axles and flaps are black. Rubber and black plastic never come clean again, once they have been in it
+          ${sign ? 'float line = mix(.35, 1.28, uMud), some = min(1., uMud*2.2); coat = min(coat, (line-h)/.75 + .75*some - (1.-some)*1.7 + .30); film = min(film, .15+.75*uMud);      // signs and names get wiped, until the day has got too dirty for that' : ''}
           at = ma.x > max(ma.y,ma.z) ? vec3(atan(h-.2, abs(zw)+.05)*4., near*1.7, mp.x) : ma.z > ma.y ? vec3(mp.x*4., h*2., mp.z) : mp*3.;      // splashes are drawn out along their flight: away from the wheels, up the front and the back
-          if (max(abs(mp.x)-uCab.x, max(abs(h-uCab.y)-uCab.z, max(mp.z+uPane.x*h-uPane.y, uCab.w-mp.z))) < 0. && !(vMN.y < -.9 && h < uCab.y-.27)) { coat = -9.; film = 0.; }      // none inside the cab, but on the floor from below
+          if (max(abs(mp.x)-uCab.x, max(abs(h-uCab.y)-uCab.z, max(mp.z+uPane.x*h-uPane.y, uCab.w-mp.z))) < 0. && !(vMN.y < -.9 && h < uCab.y-.27)) { coat = -9.; film = damp = dusty = 0.; }      // none inside the cab, but on the floor from below
         }
         #ifdef GLOSS
           vec4 wv = mg(mp*vec3(.9,1.3,.9)+uSeed*.21, px*.9); diffuseColor.rgb *= 1. + .16*(wv.g-.5) + .10*(wv.r-.5); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(dot(diffuseColor.rgb, vec3(.3,.6,.1))), diffuseColor.rgb, .86)*1.04, .75*smoothstep(.45,.95,vMN.y));      // no two panels have aged alike, and roof and bonnet have bleached in the sun
         #endif
         ${wheel ? '' : DENT.paint(lamp)}
-        vec4 S = mg(at, px*6.); float lump = B.r*.42+B.g*.34+C.r*.24, d = clamp(.5+.55*coat+.5*(A.r-.5), 0., 1.), rise = max(S.b-1.+d*d, (B.b-1.+d*.7)*.6), thick = clamp(coat*.6+(lump-.5)*.8, 0., 1.);
-        mudK = 1.-(1.-lay(S.b, d*d, px*6.))*(1.-lay(B.b, d*.7, px*5.5))*(1.-lay(C.b, d*.5, px*13.)); film = clamp(film, 0., .75);
-        mudW = smoothstep(-.35,.45, wetK + (S.b-.5)*(.5+uFresh) + clamp(rise,0.,.5) + clamp(coat-.6,-.5,.8)*.4)*smoothstep(0.,.12,uFresh);      // thin mud and the edges of a splat dry first
-        vec3 mc = mix(uSoilA, uSoilB, clamp((A.g*.4+lump*.6-.5)*1.8+.5,0.,1.)) * mix(1.0, 0.62, uWet); mc *= mix(vec3(1.), vec3(.40,.28,.19), mudW);
-        if (uDust > .003 && coat > -8.) { dustK = uDust*(.40 + .34*smoothstep(.45,.95,vMN.y) + .30*smoothstep(1.5,.3,${wheel ? '.6' : 'h'}))*(.62+.76*A.g) + uDust*.25*(B.r-.5); dustK = clamp(dustK, 0., .88); ${wheel ? '' : 'dustK *= 1. - (1.-smoothstep(.012,.075,dot(diffuseColor.rgb,vec3(.3,.5,.2))))*(.74 - .30*smoothstep(.45,.95,vMN.y));'} diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.365,.285,.200)*(.86+.28*B.g), dustK); }      // dust: a thin even veil, thickest where it can lie. Black tubes and bumpers stay black under it, as they do on the slides of 1991: there it shows on top only
-        diffuseColor.rgb = mix(diffuseColor.rgb, mc, film); diffuseColor.rgb = mix(diffuseColor.rgb, mc*mix(1., .6+.8*lump, thick), mudK*.97); mudK = 1.-(1.-film)*(1.-mudK); dustK *= 1.-mudK;
+        vec4 S = mg(at, px*6.); float lump = B.r*.42+B.g*.34+C.r*.24, d = clamp(.5+.55*coat+.5*(A.r-.5), 0., 1.), rise = max(S.b-1.+d*d, (B.b-1.+d*.7)*.6), thick = clamp(max(coat*.6, film*.9-.5)+(lump-.5)*.8, 0., 1.);
+        mudK = 1.-(1.-lay(S.b, d*d, px*6.))*(1.-lay(B.b, d*.7, px*5.5))*(1.-lay(C.b, d*.5, px*13.)); film = clamp(film, 0., .92);
+        mudW = smoothstep(-.35,.45, wetK + (S.b-.5)*(.5+.5*damp) + clamp(rise,0.,.5) + clamp(coat-.6,-.5,.8)*.4)*smoothstep(0.,.12,damp);      // thin mud and the edges of a splat dry first
+        float air = max(.6*uWet, damp), dark = (1.-smoothstep(.012,.075,dot(diffuseColor.rgb,vec3(.3,.5,.2))))*(.74 - .30*smoothstep(.45,.95,vMN.y)); vec3 tone = mix(uSoilA/uSoilB, vec3(1.), clamp((A.g*.4+lump*.6-.5)*1.8+.5,0.,1.)) * mix(1.0, 0.62, air), wetC = mix(vec3(.36,.335,.30), vec3(.40,.28,.19), clamp(newer.y*1.5,0.,1.));
+        diffuseColor.rgb *= 1.-.16*damp; diffuseColor.rgb = mix(diffuseColor.rgb, soil(older)*tone*mix(vec3(1.), wetC, mudW)*mix(1., .7+.6*lump, thick), film); diffuseColor.rgb = mix(diffuseColor.rgb, soil(newer)*tone*mix(vec3(1.), wetC, mudW)*mix(1., .6+.8*lump, thick), mudK*.97); mudK = 1.-(1.-film)*(1.-mudK);
+        if (dusty > .003) { dustK = dusty*(.40 + .34*smoothstep(.45,.95,vMN.y) + .30*smoothstep(1.5,.3,${wheel ? '.6' : 'h'}))*(.62+.76*A.g) + dusty*.25*(B.r-.5); dustK = clamp(dustK, 0., .88)*(1.-smoothstep(.12,.55,damp))*(1.-dark*(1.-mudK)); diffuseColor.rgb = mix(diffuseColor.rgb, uDusty*(.86+.28*B.g), dustK); }      // dust: a thin even veil over all of it, thickest where it can lie. Black tubes and bumpers stay black under it, as they do on the slides of 1991: there it shows on top only
         mudH = mudK*(thick*(.4+lump)*.0060 + .0025*clamp(rise,0.,.5) + .0004 + C.g*.0005)${wheel ? '' : ' + foldH'};`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         #if defined(GLOSS) && NUM_HEMI_LIGHTS > 0 && NUM_DIR_LIGHTS > 0
@@ -128,18 +128,18 @@ export function mudify(m, U, wheel = false, lamp = false) {
           reflectedLight.indirectSpecular += mix(soil, mix(wood, sky*lit, smoothstep(.12,.40,up)), smoothstep(-.20,.03,up))*f*float(GLOSS)*(1.-mudK)*(1.-dustK); }
         #endif`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= mix(vec3(1.), vec3(.50,.26,.11)*(1.-.75*thick), mudK)' + (lamp ? '*whole' : '') + ';')      // a lamp shines through its mud, weaker and browner
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(' + (wheel ? 'roughnessFactor' : 'mix(roughnessFactor, .42, bareK)') + '*mix(1.0,0.75,uWet), mix(mix(0.93,0.42,uWet), .22+.22*lump, mudW), mudK); roughnessFactor = mix(roughnessFactor, .95, dustK);')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(' + (wheel ? 'roughnessFactor' : 'mix(roughnessFactor, .42, bareK)') + '*mix(1.0,0.75,max(uWet,damp))*(1.-.35*damp), mix(mix(0.93,0.42,air*air), .22+.22*lump, mudW), mudK); roughnessFactor = mix(roughnessFactor, .95, dustK);')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + (wheel ? '' : 'metalnessFactor = mix(metalnessFactor, .55, bareK); ') + 'metalnessFactor *= (1.0-mudK)*(1.0-dustK);')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         ${wheel ? '' : `if (dentK > .008) { vec3 flat_ = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))); normal = normalize(mix(normalize(normal + dentN), flat_, .9*smoothstep(.10, .34, dentK))); }`}
         { vec3 a = dFdx(vViewPosition), b = dFdy(vViewPosition), u = cross(b, normal), v = cross(normal, a); float d = dot(a, u), q; u = (dFdx(mudH)*u + dFdy(mudH)*v)/(abs(d) > 1e-12 ? d : 1e-12); q = dot(u, u); normal = normalize(normal + u/(1.+q*q)); }      // the crust has thickness; a jump is an edge, not a slope`);
   };
-  m.customProgramCacheKey = () => 'mud' + wheel + lamp + !!m.map; return m;
+  m.customProgramCacheKey = () => 'mud' + wheel + lamp + !!m.map + all; return m;
 }
 
 /** The skin of a lean double (lean.js): mud, dust and dents as on the truck itself. Its corners hold the root of the colour, and the roughness in place of the opacity. */
 export function leanSkin(U) {
-  const m = mudify(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), U), f = m.onBeforeCompile, key = m.customProgramCacheKey(); m.customProgramCacheKey = () => key + 'lean';
+  const m = mudify(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), U, false, false, -1, true), f = m.onBeforeCompile, key = m.customProgramCacheKey(); m.customProgramCacheKey = () => key + 'lean';
   m.onBeforeCompile = (s) => { f(s); s.vertexShader = s.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\nvColor.rgb *= vColor.rgb;').replace('#include <normal_vertex>', 'vNormal = transformedNormal;'); s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = vColor.a;').replace('#include <normal_fragment_begin>', 'float faceDirection = 1.; vec3 face = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))), normal = normalize(vNormal - face*min(dot(vNormal, face), 0.) + face*max(.02, 1. - length(vNormal))), nonPerturbedNormal = normal;'); }; return m;
 }
 /** All cloth, webbing and rope she carries (CLOTH in body.js), seen from both sides: u says how dirty or bleached it is there, v which of them it is, and within its row how far off the hem lies (0.2 at it, 0.8 from 8 cm on). Canvas is never smooth: long creases that run down from what it hangs on, a little dirt in them, a seam and a hem with their stitches.
@@ -149,7 +149,7 @@ function crumpled(m) {
   const f = m.onBeforeCompile; m.side = THREE.DoubleSide; m.shadowSide = THREE.FrontSide; m.defines.USE_UV = ''; m.onBeforeCompile = (s) => { f(s); s.uniforms.uDye = { value: dye }; s.fragmentShader = s.fragmentShader.replace('void main() {', `uniform sampler2D uDye; vec3 creased = vec3(0.);
       float crease(vec3 p, float px) { float a = mg(mR*p*2.6, px*2.6).r-.5, b = mg(p*mR*6.1, px*6.1).a-.5; return .0042*sqrt(a*a*4.+.03) + .0016*sqrt(b*b*4.+.05); }      // where the noise passes its middle a crease lies, rounded at the bottom
       float valley(vec3 p, float w, float px) { return mix(w < .99 ? crease(p*vec3(.2, .2, 1.), px) : 0., w > .01 ? crease(p*vec3(1., .2, .2), px) : 0., w); }      // drawn out along the way the cloth hangs: down a wall, from side to side on top
-      void main() {`).replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = texture2D(uDye, vUv).rgb;').replace('#include <roughnessmap_fragment>', `{ float row = floor(vUv.y*${N}.), hem = (fract(vUv.y*${N}.)-.2)*.133, clean = 1.-mudK, near = clamp(.03/px-1., 0., 1.); vec4 W = mg(mR*mp*1.7+uSeed*.3, px*1.7); diffuseColor.rgb *= 1.+.12*(W.g-.5); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.25,.14,.08), clean*uMud*clamp(.75*W.r-.05, 0., .5));      // cloth drinks the brown water
+      void main() {`).replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = texture2D(uDye, vUv).rgb;').replace('#include <roughnessmap_fragment>', `{ float row = floor(vUv.y*${N}.), hem = (fract(vUv.y*${N}.)-.2)*.133, clean = 1.-mudK, near = clamp(.03/px-1., 0., 1.); vec4 W = mg(mR*mp*1.7+uSeed*.3, px*1.7); diffuseColor.rgb *= 1.+.12*(W.g-.5); diffuseColor.rgb = mix(diffuseColor.rgb, soil(older)*.62, clean*min(1., 1.6*film)*clamp(.75*W.r-.05, 0., .5));      // cloth drinks the brown water
         if (row < 3. && near > 0.) { vec3 q = mp+uSeed*.3; float e = max(px, .007), w = smoothstep(.35, .75, ma.z), a = valley(q+vec3(e, e, e), w, px), b = valley(q+vec3(e, -e, -e), w, px), c = valley(q+vec3(-e, e, -e), w, px), d = valley(q+vec3(-e, -e, e), w, px); vec3 g = vec3(a+b-c-d, a+c-b-d, a+d-b-c)/(4.*e);
           creased = (g-vMN*dot(g, vMN))*near*clean*(gl_FrontFacing ? 1. : -1.); diffuseColor.rgb *= 1.-.26*near*clean*smoothstep(.0034, .0012, .25*(a+b+c+d));
           if (row < 1.) { float fine = smoothstep(.0045, .0015, px), x = abs(mp.x+.20), at = min(abs(x-.0065), abs(hem-.024)), dash = step(.3, fract((mp.x*step(.02, x)+mp.z+mp.y)*105.)); diffuseColor.rgb *= 1.-fine*(.34*dash*smoothstep(.0012+px*.5, .0004, at)+.10*smoothstep(.0105, .0085, x)+.12*smoothstep(.028, .024, hem)); } }
@@ -194,7 +194,7 @@ function tyre(k, rub, rim, x, y, z, rot = null, nuts = [0, 1, 2, 3, 4]) {
 /** Mud on a sand ladder, in its own axes: it comes back from the ground caked with it. share: how much of it sticks; most of the holes stay open. */
 function caked(m, U, share = '1.') {
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uPlank: U.plank, uWet: U.wet, uGrain: U.grain, uSoilA: SOIL[0], uSoilB: SOIL[1] }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMP = position;');
+    Object.assign(s.uniforms, { uPlank: U.plank, uWet: U.wet, uGrain: U.grain, uSoilA: U.soilA, uSoilB: U.soilB }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMP = position;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMP; uniform float uPlank, uWet; float mudK;' + MUD_GLSL).replace('#include <color_fragment>', `#include <color_fragment>
         float px = length(fwidth(vMP)), k = uPlank*${share}; vec4 A = mg(mR*vMP*1.7, px*1.7), B = mg(vMP*mR*7.+A.rga*.5, px*7.); float lump = B.r*.5+B.g*.5, d = clamp(k*1.1-.24+(A.r-.5)*1.7*smoothstep(0., .5, k), 0., 1.);
         mudK = max(lay(B.b, d*d, px*7.), clamp(k*1.1, 0., .72)*(.55+.6*A.g)*smoothstep(0., .3, k)); vec3 mc = mix(uSoilA, uSoilB, clamp((A.g*.4+lump*.6-.5)*1.8+.5, 0., 1.))*mix(1., .62, uWet);
@@ -269,7 +269,7 @@ const SAND = '#bd9357';                                                         
 export const DIM = { value: 1 };
 export function materials(team, kind = '110') {
   const Q = KINDS[kind], wild = kind === 'wildcat', low = wild ? 0.165 : 0;      // low: how much lower one sits than in the 110
-  const U = { mud: { value: 0.2 }, fresh: { value: 0 }, dust: { value: 0 }, plank: { value: 0 }, seed: { value: trucks++ }, wet: { value: 0.3 }, tip: { value: 0 }, dent: { value: NONE }, hurt: { value: 0 }, wipe: still(), grain: { value: grain }, axles: { value: new THREE.Vector4(Q.zF, Q.zR, Q.bend(-2.1), kind === 'wildcat' ? -0.33 : Q.zR + 1.156) }, cab: { value: new THREE.Vector4(Q.cab[0] - (/0$/.test(kind) ? 0.0165 : 0), Q.cab[1], Q.cab[2], kind === 'wildcat' ? Q.cab[3] : Q.bend(-2.1) - ({ 90: 0.13, disco: 0.034 }[kind] ?? 0.17)) }, pane: { value: new THREE.Vector2(Q.cab[4], Q.cab[5] + Q.fore) } }, S = (color, rough, metal = 0, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, ...o }), M = (...a) => mudify(S(...a), U), A = (...a) => mudify(S(...a), U, false, true);      // A: a lamp, which can break. cab: where no mud gets in. It must not reach her outer skin, or that stays clean: on a Defender it is narrower, because her sides lean in, and on the 90 and the Discovery it ends further forward, before the rear wall
+  const U = { mud: { value: 0.2 }, fresh: { value: 0 }, dust: { value: 0 }, plank: { value: 0 }, seed: { value: trucks++ }, wet: { value: 0.3 }, tip: { value: 0 }, dent: { value: NONE }, hurt: { value: 0 }, wipe: still(), grain: { value: grain }, axles: { value: new THREE.Vector4(Q.zF, Q.zR, Q.bend(-2.1), kind === 'wildcat' ? -0.33 : Q.zR + 1.156) }, cab: { value: new THREE.Vector4(Q.cab[0] - (/0$/.test(kind) ? 0.0165 : 0), Q.cab[1], Q.cab[2], kind === 'wildcat' ? Q.cab[3] : Q.bend(-2.1) - ({ 90: 0.13, disco: 0.034 }[kind] ?? 0.17)) }, pane: { value: new THREE.Vector2(Q.cab[4], Q.cab[5] + Q.fore) }, ...bare() }, S = (color, rough, metal = 0, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, ...o }), M = (...a) => mudify(S(...a), U), A = (...a) => mudify(S(...a), U, false, true);      // A: a lamp, which can break. cab: where no mud gets in. It must not reach her outer skin, or that stays clean: on a Defender it is narrower, because her sides lean in, and on the 90 and the Discovery it ends further forward, before the rear wall
   const cut = (map) => M('#ffffff', 0.5, 0, { map, alphaTest: 0.5 }), heavy = (g, x, y, h, wide, t, fat) => { g.save(); g.translate(x, 0); g.scale(wide, 1); word(g, kind === 'disco' ? 'DISCOVERY' : 'DEFENDER', 0, y, h, t, BOLD, .09, fat); g.restore(); };
   // lamps from the front: a pale glass rim round a silver bowl, with the bulb's cap in the middle, or behind fluted glass the maker's blue square
   const bowl = (g, x, w, h, n, square) => {
@@ -323,7 +323,7 @@ export function materials(team, kind = '110') {
   for (const [k, g] of Object.entries({ paint: 0.62, cream: 0.62, snork: 0.6, black: 0.7, beam: 0.6, panel: 0.7, blue: 0.8, can: 0.5, olive: 0.35, pelican: 0.4, flare: 0.25 })) if (m[k]) (m[k].defines ||= {}).GLOSS = g.toFixed(2);      // how much of her surroundings shows in it
   for (const k of PICTURE) if (m[k]) Object.assign(m[k], { polygonOffset: true, polygonOffsetUnits: -4 });      // drawn four steps of the depth buffer nearer than it is, or from forty metres on it would flicker with what it is stuck on
   const shade = (m, k) => { const f = m.onBeforeCompile, c = m.customProgramCacheKey(); m.onBeforeCompile = (s) => { f(s); s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `outgoingLight *= ${k};\n#include <opaque_fragment>`); }; m.customProgramCacheKey = () => c + k; return m; };   // places little light gets to
-  const rub = (m) => { shade(m, 'mix(0.2, 1.0, vUv.x)').defines.USE_UV = ''; m.color.set('#201e1c'); return m; }; rub(m.rubber); for (let i = 0; i < 4; i++) m['tyre' + i] = squash(rub(mudify(S('#17171a', 0.88), U, true)));      // the wheels on the ground each have their own
+  const rub = (m) => { shade(m, 'mix(0.2, 1.0, vUv.x)').defines.USE_UV = ''; m.color.set('#201e1c'); return m; }; rub(m.rubber); for (let i = 0; i < 4; i++) { m['tyre' + i] = squash(rub(mudify(S('#17171a', 0.88), U, true, false, i))); m['rim' + i] = mudify(m.rim.clone(), U, true, false, i); }      // the wheels on the ground each have their own
   for (const k of ['under', 'link']) m[k] = shade(M('#121315', 0.55), 'mix(.42, .95, uTip)');      // on her side, the light gets in
   m.alloy.color.set('#8f8f86'); m.alloy.roughness = 0.55; shade(m.crew, '0.55');
   // Inside the cab light comes only through the windows: greyer than the red ground outside, strongest on what lies flat below them, and mirrored by smooth black plastic, most of all along its upper edges. It does not fade with the weather, as an eye gets used to it: the exposure, which rises as the day darkens, is divided out. Only at dusk and at night it does: DIM. A little dust lies on everything flat.
@@ -358,7 +358,7 @@ export class Defender {
     const P = parts(kind), Q = this.S = KINDS[kind], spot = spots(Q), { m, U, dial } = materials(team, kind); this.m = m; this.U = U; this.dents = new Dents(U); this.dial = dial; this.root = new THREE.Group(); this.body = new THREE.Group(); this.root.add(this.body);
     const b = P.body.build(m); b.position.y = -Q.cg; this.pieces = P.body.pieces.map((p) => ({ ...p, r: [p.c[0], p.c[1] - Q.cg, p.c[2]] })); this.dents.panes = P.body.panes; this.whole(); this.body.add(b); this.shell = b; const shadow = shadowOf(U); for (const c of b.children) if (c.castShadow) c.customDepthMaterial = shadow;
     const never = this.pieces.flatMap((p, i) => (p.only && !p.only.includes(team) ? [i] : [])); if (never.length) { this.shed(never); b.traverse((q) => { if (q.userData.all) q.userData.all = q.geometry.index.array.slice(); }); this.pieces.length = never[0]; }      // what only some teams carry (only: which) was never on the others, and no repair brings it. Such parts stand last in the list, so the numbers of the rest hold
-    this.wheels = [0, 1, 2, 3].map((i) => { const pivot = new THREE.Group(), w = P.wheel.build(m); const spin = new THREE.Group(), skin = w.children.find((c) => c.name === 'rubber').material = m['tyre' + i]; if (i & 1) w.rotation.y = PI; spin.add(w); pivot.add(spin); this.body.add(pivot); return { pivot, spin, w, skin: skin.userData }; });
+    this.wheels = [0, 1, 2, 3].map((i) => { const pivot = new THREE.Group(), w = P.wheel.build(m); const spin = new THREE.Group(), skin = w.children.find((c) => c.name === 'rubber').material = m['tyre' + i]; w.children.find((c) => c.name === 'rim').material = m['rim' + i]; if (i & 1) w.rotation.y = PI; spin.add(w); pivot.add(spin); this.body.add(pivot); return { pivot, spin, w, skin: skin.userData }; });
     this.axles = [P.front, P.rear].map((k) => { const g = k.build(m); this.body.add(g); return g; });
     this.links = new Links(m.link, Q); this.near = new THREE.Group(); this.near.add(P.small.build(m, false), this.links.mesh); this.near.position.y = -Q.cg; this.body.add(this.near);      // near: what is left out on trucks far away
     this.ladders = [0, 1, 2, 3].map((i) => { const l = P.ladder.build(m), s = i & 1 ? 1 : -1; const [h, a, out, lean, turn] = Q.rack; l.rotation.set(0, s * turn, PI / 2 - s * lean, 'YXZ'); l.position.set(...spot(s * (out + (i >> 1) * 0.045), h - Q.hub, a + (i >> 1) * 0.04)); this.body.add(l); return l; });
@@ -399,7 +399,7 @@ export class Defender {
   setLadders(n) { this.ladders.forEach((l, i) => { l.visible = i < n; }); }
   lights(on, brake) { this.m.lens.emissiveIntensity = on ? 3.2 : 0; this.m.spot.emissiveIntensity = on > 1 ? 4 : 0; this.m.clear.emissiveIntensity = on ? 0.9 : 0; this.m.red.emissiveIntensity = brake ? 2.2 : on ? 0.35 : 0; this.m.gauges.emissiveIntensity = on ? 0.16 : 0; }
   /** plank: the mud on the sand ladders, from the ground, and what flies up to them where they hang low. */
-  muddy(t) { const U = this.U; U.mud.value = t.mud; U.fresh.value = t.fresh || 0; U.dust.value = t.dust || 0; U.plank.value = Math.max(t.caked || 0, t.mud * Math.min(1, Math.max(0, 2 * (1.75 - this.S.rack[0])))); }
+  muddy(t) { const U = this.U; (this.coat ||= new Coat(this)).look(t); U.mud.value = t.mud; U.fresh.value = t.fresh || 0; U.dust.value = t.dust || 0; U.plank.value = Math.max(t.caked || 0, t.mud * Math.min(1, Math.max(0, 2 * (1.75 - this.S.rack[0])))); }
   update(t, wet = 0.3) {
     this.root.position.set(t.p[0], t.p[1], t.p[2]); this.root.quaternion.set(...t.q); this.muddy(t); this.m.dirt.opacity = Math.min(0.9, 0.12 + t.mud * 1.1); this.U.wet.value = Math.max(wet, Math.min(0.9, (t.depth || 0) * 3));
     if (t.mended) { this.dents.clear(); this.whole(); t.mended = false; } for (const q of t.marks) { q[1] += this.S.cg; this.dents.add(q); } if (t.marks.length) this.peel(); t.marks.length = 0; if (this.S.rack[0] < 1.75 && this.dents.n !== (this.bent || 0)) this.press();
@@ -411,6 +411,6 @@ export class Defender {
     this.dial.x = 2.36 + Math.min(150, Math.abs(t.speed || 0) * 3.6) / 140 * 4.71; this.dial.y = 2.36 + Math.min(6100, t.rpm || 0) / 6000 * 4.71; this.steer.rotation.z = t.steer * 6; this.hook.visible = !t.lineSet; this.m.back.emissiveIntensity = t.gear < 0 ? 1.6 : 0;
   }
 }
-export { canvas, badge, word, BOLD, flags };
+export { canvas, badge, word, BOLD, flags, SOIL };
 /** Where the cameras sit, in the truck's own axes from its centre of gravity. */
 export const viewOf = (S) => { const at = spots(S), low = (p) => [p[0], p[1] - S.cg, p[2]]; return S.view ? { cab: low(S.view.cab), bonnet: low(S.view.bonnet) } : { cab: at(0.40, 1.215 - S.sit[0], 1.47 + S.sit[1]), bonnet: at(0, ...S.hood) }; };
