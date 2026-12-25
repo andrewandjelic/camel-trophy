@@ -86,6 +86,30 @@ export function loom(H, PIC, REG, BONE) {
   const done = () => { const g = new THREE.BufferGeometry(), f = (n, a, k) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, k)); f('position', G.p, 3); f('normal', G.n, 3); f('uv', G.uv, 2); f('kind', G.k, 3); f('skinWeight', G.sw, 4); g.setAttribute('skinIndex', new THREE.Uint8BufferAttribute(G.si, 4)); g.setIndex(G.i); return g; };
   return { sheet, strip, done };
 }
+/** The creases of one trouser leg. u 0.5 is the front, 0.75 the outside of the left one; pulled at the crotch, bagged at the knee, piled up on the boot. */
+export function trouserFolds({ fold, some, patch, rough }, R, r) {
+  const N = (a, b) => a + (b - a) * R(); rough(r, 24, 0.5, 0.0016);
+  for (let i = 0; i < 5; i++) fold(r, 0.27 + N(-0.03, 0.05), 0.10 + i * 0.035, 0.50 + N(-0.04, 0.12), 0.16 + i * 0.07, 0.011, 0.0065, N(-0.02, 0.02));
+  for (let i = 0; i < 6; i++) fold(r, N(-0.2, -0.1), 0.475 + i * 0.024, N(0.1, 0.2), 0.48 + i * 0.025 + N(-0.01, 0.01), 0.008, 0.0065, N(-0.03, 0.03));
+  for (let i = 0; i < 5; i++) fold(r, N(0.30, 0.42), 0.50 + i * 0.028, N(0.58, 0.70), 0.49 + i * 0.03, 0.009, 0.004, N(-0.02, 0.02));
+  some(r, 9, [0, 1], [0.16, 0.42], 1.35, 0.9, 0.17, 0.013, 0.0060); some(r, 9, [0, 1], [0.58, 0.80], 1.2, 1.3, 0.15, 0.012, 0.0065);
+  for (let i = 0; i < 15; i++) { const u = R(), v = N(0.83, 0.955); fold(r, u, v, u + N(0.16, 0.34), v + N(-0.025, 0.025), 0.009, N(0.005, 0.0095), N(-0.02, 0.02)); }
+  patch(r, 0.70, 0.27, 0.90, 0.43, 0.004); patch(r, 0.692, 0.255, 0.908, 0.31, 0.003); for (const u of [0.25, 0.75]) fold(r, u, 0.03, u, 0.97, 0.0022, 0.0016); patch(r, 0, 0.955, 1, 0.985, 0.001);
+}
+/** Its colour, seams and pocket. */
+export function trouserPaint({ fill, blots, line }, l, c = '#8d7a50') {
+  fill(l, c); line(l, 'rgba(50,38,20,.55)', 1.2, [0.5, 0], [0.5, 0.17]); line(l, 'rgba(50,38,20,.5)', 1.3, [0.60, 0.0], [0.70, 0.155]); line(l, 'rgba(50,38,20,.5)', 1.3, [0.86, 0.085], [0.95, 0.085]); line(l, 'rgba(50,38,20,.35)', 1, [0, 0.02], [0, 0.20]); line(l, 'rgba(50,38,20,.35)', 1, [1, 0.02], [1, 0.20]); blots(l, 60, '162,142,98', 14, 60, 0.3); blots(l, 40, '92,62,36', 8, 44, 0.32, 0.1, 0.7); blots(l, 16, '84,50,28', 14, 40, 0.5, 0.46, 0.60); for (const u of [0.25, 0.75]) line(l, 'rgba(50,38,20,.45)', 1.2, [u, 0.02], [u, 0.98]); line(l, 'rgba(50,38,20,.55)', 1.2, [0.70, 0.27], [0.70, 0.43], [0.90, 0.43], [0.90, 0.27]); line(l, 'rgba(50,38,20,.6)', 1.4, [0.692, 0.255], [0.692, 0.31], [0.908, 0.31], [0.908, 0.255], [0.692, 0.255]); line(l, 'rgba(50,38,20,.4)', 1, [0, 0.957], [1, 0.957]);
+}
+/** Expedition trousers from the waist down to the boots. wide: how stout whoever wears them is. */
+export function trousers(sheet, { JOINT }, wide = 1, nu = 24, nv = 32) {
+  const seat = prof([[-1.046, 0.156, 0.107, 0.100], [-1.003, 0.166, 0.110, 0.114], [-0.952, 0.177, 0.110, 0.129], [-0.905, 0.183, 0.107, 0.132], [-0.868, 0.185, 0.103, 0.125], [-0.830, 0.1845, 0.100, 0.112], [-0.7, 0.18, 0.09, 0.10]]);
+  const leg = prof([[-1.046, 0.080, 0.090, 0.100, 0], [-0.905, 0.0935, 0.099, 0.110, 0], [-0.830, 0.0925, 0.0985, 0.104, 0], [-0.716, 0.0845, 0.0930, 0.0930, 0], [-0.603, 0.0760, 0.0850, 0.0800, 0], [-0.530, 0.0715, 0.0800, 0.0740, 0], [-0.452, 0.0695, 0.0715, 0.0790, 0], [-0.348, 0.0685, 0.0680, 0.0815, 0], [-0.234, 0.0655, 0.0665, 0.0730, 0.001], [-0.140, 0.0670, 0.0730, 0.0690, 0.004], [-0.083, 0.0700, 0.0820, 0.0700, 0.006], [-0.050, 0.0690, 0.0840, 0.0690, 0.007]]);
+  both((side) => sheet('leg' + side, nu, nv, (a, t) => {
+    const y = lerp(1.046, 0.050, t), [r, f, b, z] = leg(-y), [W, F, B] = seat(-Math.max(0.75, y)).map((v) => v * wide), o = ring(a), k = y > 0.53 ? (0.965 - y) / 0.435 : 1 + (0.53 - y) / 0.422, c = k < 1 ? mix(JOINT.thigh, JOINT.knee, Math.max(0, k)) : mix(JOINT.knee, JOINT.foot, Math.min(1.15, k - 1)), m = smooth(0.945, 0.800, y);
+    const X = o[0] > 0 ? W * pw(o[0], 2.2) : 0, Z = (o[1] > 0 ? F : B) * (o[0] > 0 ? pw(o[1], 2.2) : o[1]) * (1 - (o[1] < 0 ? 0.09 * hump(X / 0.03) * smooth(1.0, 0.93, y) : 0)) - 0.004;
+    return [lerp(X, c[0] + r * wide * o[0], m), y + 0.024 * (o[1] + 0.1) * smooth(0.82, 1, t), lerp(Z, c[2] + z + (o[1] > 0 ? f : b) * wide * o[1], m)];
+  }, (p, a, t) => { const y = lerp(1.046, 0.050, t), x = Math.abs(p[0]), u = smooth(0.545, 0.635, y), s = smooth(0.515, 0.425, y), low = smooth(0.865, 0.785, y), h = lerp(0.85 * smooth(1.0, 0.82, y) * lerp(0.3, 1, smooth(0, 0.085, x)), 1, low), own = lerp(0.5 + 0.5 * smooth(0, 0.07, x), 1, low), f = 0.4 * smooth(0.13, 0.05, y); return { hips: u * (1 - h), ['thigh' + side]: u * h * own, ['thigh' + (1 - side)]: u * h * (1 - own), knee: 1 - u - s, shin: s * (1 - f), foot: s * f }; }, CLOTH, { side, seam: 1 }));
+}
 /** Work gloves, wrist to finger tips. cuff: how far they reach up the arm. wide: how wide that cuff is. n: how many corners round and along, against the full number. */
 export function gloves(sheet, { JOINT, HAND }, cuff = 0.052, wide = 1, n = (x) => x) {
   both((side) => {
@@ -104,4 +128,23 @@ export function boots(sheet, { JOINT }, shaft = [[0, 0.285, -0.078, 0.042, 0.050
   const sole = prof([[0, 0.031, 0.0015], [0.25, 0.026, 0.0050], [0.5, 0.010, 0.0040], [0.75, 0.0005, 0.0010], [1, 0, -0.045]]), treads = (p) => { const f = smooth(0.155, 0.095, p[1]), k = f * smooth(0.080, 0.128, p[2]); return { shin: 1 - f, foot: f - k, toe: k }; };
   both((side) => { sheet('boot', n(22), n(13), (a, t) => { const [y, zb, zf, w] = boot(t), q = last(a, zb, zf, w, lerp(2, 2.35, t)); return [q[0], y + 0.004 * smooth(0.15, 0.20, q[1]) * smooth(0.7, 1, t), q[1]]; }, treads, HIDE, { side, at: (a, t) => [a, t * 0.94] });
     sheet('sole', n(22), n(4), (a, t) => { const [y, g] = sole(t), q = last(a, -0.088 - g, 0.200 + g, 0.051 + g * 0.95, 2.35); return [q[0], y + 0.004 * smooth(0.15, 0.20, q[1]), q[1]]; }, (p) => { const k = smooth(0.080, 0.128, p[2]); return { foot: 1 - k, toe: k }; }, [0.97, 0, 1], { side, fold: 0 }); });
+}
+/** From a (0 to 1, round the head) to the angle, finer in front, and back. */
+export const round = (a) => { const s = 2 * a - 1; return PI * (0.46 * s + 0.54 * s * s * s); }, unround = (o) => { let s = o / PI; for (let i = 0; i < 6; i++) s -= (0.46 * s + 0.54 * s ** 3 - o / PI) / (0.46 + 1.62 * s * s); return 0.5 + s / 2; };
+/** Cords along a line of points: r(t) gives their two half widths. */
+export const cords = (sheet) => (reg, nu, nv, c, r, up, bind, kind, o = {}) => sheet(reg, nu, nv, (a, t) => { const e = 1e-3, D = unit(sub(c(Math.min(1, t + e)), c(Math.max(0, t - e)))), X = unit(off(up, D)), Z = cross(D, X), [x, z] = r(t), q = ring(a); return add(add(c(t), X, x * q[0]), Z, z * q[1]); }, bind, kind, o);
+/** Something w x h that is pinned to a curved front, its middle at (X0, Y0): it follows the curve and keeps its size. ahead(x, y): how far that front stands out. */
+export function pinned(ahead, X0, Y0, w, h, up) {
+  const e = 1e-3, march = (f, d, l) => { let s = 0; for (let i = 0; i < 16; i++) s += l / 16 * d / Math.hypot(1, (f(s + e) - f(s - e)) / (2 * e)); return s; }, line = (n, f, l) => prof(Array.from({ length: n + 1 }, (_, i) => { const q = 2 * i / n - 1; return [i / n, march(f, Math.sign(q), Math.abs(q) * l / 2)]; })), x = line(6, (d) => ahead(X0 + d, Y0), w), y = line(4, (d) => ahead(X0, Y0 - d), h); return (a, t) => { const px = X0 + x(a)[0], py = Y0 - y(t)[0]; return [px, py, ahead(px, py) + up]; };
+}
+/** Hair. One curl is a few thin ribbons that wind together round a line. axis(s): a point of that line and its angle round the head, s from 0 to 1. r: how wide it winds, w: half as wide as a ribbon, turns: how often, many: ribbons, wide: how far apart they lie, tone: 0 deep .. 1 bright, n: pieces along it, bud and tip: how narrow it begins, how long it runs out */
+export function locks(strip, N, kind, bind, reg = 'lock') {
+  return (axis, { r, w, turns, many = 4, wide = 1.7, tone = 0.5, ph = N(0, TAU), hand, n = Math.max(9, Math.round(turns * 9)), bones = bind, root = 0.3, tip = 0.55, bud = 0.6, open = 0.45, fade = 0.10, loose = 0.10, late = 1.45 }) => {
+    hand ??= (N(0, 1) < 0.85 ? 1 : -1) * (Math.sin(axis(0)[1]) > 0 ? 1 : -1); const at = (j) => { const s = j / n; return s <= 0 ? s : s >= 1 ? s : s ** (1 / (0.5 + 0.5 * late)); }, ax = Array.from({ length: n + 3 }, (_, j) => axis(at(j - 1))), F = ax.map(([c, q], j) => { const D = unit(sub(ax[Math.min(n + 2, j + 1)][0], ax[Math.max(0, j - 1)][0])), O = [Math.sin(q), 0, Math.cos(q)], M = unit(off(O, D)); return [c, M, cross(D, M), O, bones(c)]; });
+    for (let i = 0; i < many; i++) {
+      const k0 = many > 1 ? i / (many - 1) - 0.5 : 0, p = ph + k0 * wide + N(-0.12, 0.12), q = r * N(0.86, 1.14), l = N(0.88, 1), v = w * N(0.75, 1.2), c0 = tone + N(-0.055, 0.055), twist = turns * N(0.95, 1.05), P = F.map(([c, M, B], j) => { const s = at(j - 1), f = p + k0 * loose * s * TAU + hand * TAU * twist * Math.sign(s) * Math.abs(s) ** late, E = add(mul(M, Math.cos(f)), B, Math.sin(f)); return [add(c, E, q * lerp(root, 1, smooth(0, open, s))), E, Math.cos(f)]; }), m = Math.max(3, Math.round(n * l));
+      const cell = Array.from({ length: m + 1 }, (_, j) => { const s = at(j), [c, E, k] = P[j + 1], [, , , O, W0] = F[j + 1], T = unit(sub(P[j + 2][0], P[j][0])), W = unit(cross(T, E)), e = cross(W, T), g = v * lerp(bud, 1, smooth(0, 0.25, s)) * (1 - 0.97 * Math.max(0, (j / m - 1 + tip) / tip) ** 1.7); return { c, W, g, N: unit(add(e, O, 1.6 * dot(e, O))), u: clamp(c0 + fade * k + 0.14 * (s - 0.4), 0.10, 0.90), v: s, B: W0 }; });
+      strip(reg, 1, m, (a, j) => { const { c, W, g, N, u, v } = cell[j], s = a ? 1 : -1; return [add(c, W, g * s), unit(add(N, W, 0.42 * s)), u + 0.075 * s, v]; }, (j) => cell[j].B, kind);
+    }
+  };
 }

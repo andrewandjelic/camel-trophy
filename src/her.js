@@ -2,7 +2,7 @@
  * Everything here is in his size (1.78 m to the crown); the figure is made smaller as a whole (k). Heights on the head are measured from between the ears. What is not a measure of an average body is ASSUMED. */
 import * as THREE from 'three';
 import { clamp, lerp, smooth, rng } from './world.js'; import { canvas, badge } from './defender.js'; import { ink } from './ink.js';
-import { PI, TAU, JOINT, skeleton, needles, brushes, slopes, loom, gloves, boots, ring, oval, both, CLOTH, SKIN, HIDE, add, sub, mul, dot, cross, unit, mix, off, prof, pw, hump } from './limbs.js';
+import { PI, TAU, JOINT, skeleton, needles, brushes, slopes, loom, gloves, boots, cords, pinned, locks, round, unround, ring, oval, both, CLOTH, SKIN, HIDE, add, sub, mul, cross, unit, mix, off, prof, pw, hump } from './limbs.js';
 
 const K = 0.915, IN = 0.031;                  // 1.63 m in her boots; her shoulders are this much closer to the middle than his, on either side
 const ARMS = ['arm', 'elbow', 'fore', 'hand', 'grip', 'tips', 'thumb', 'thumb2'], HEAD = [0, 1.638, -0.005], CROWN = [0, 1.755, -0.012];
@@ -50,8 +50,6 @@ const armBind = (s) => { const u = smooth(0.285, 0.225, s), f = smooth(0.305, 0.
 // ---------- her head, from between the ears ----------
 const [, HY, HZ] = HEAD, TOP = 0.108, SPAN = 0.19;
 const wide = prof([[-0.077, 0.0500], [-0.070, 0.0580], [-0.060, 0.0650], [-0.048, 0.0694], [-0.034, 0.0712], [-0.018, 0.0724], [0, 0.0730], [0.02, 0.0728], [0.04, 0.0720], [0.06, 0.0712], [0.085, 0.0692], [0.108, 0.0635]]), front = prof([[-0.077, 0.0785], [-0.070, 0.0820], [-0.060, 0.0832], [-0.045, 0.0832], [-0.030, 0.0852], [-0.012, 0.0858], [0.005, 0.0860], [0.02, 0.0868], [0.04, 0.0880], [0.06, 0.0902], [0.085, 0.0848], [0.108, 0.0700]]), rear = prof([[-0.080, 0.030], [-0.050, 0.055], [-0.030, 0.070], [-0.010, 0.083], [0.02, 0.094], [0.05, 0.098], [0.08, 0.094], [0.108, 0.084]]);      // round and soft: widest at the cheeks, a small chin
-/** From a (0 to 1, round the head) to the angle, finer in front, and back. */
-const round = (a) => { const s = 2 * a - 1; return PI * (0.46 * s + 0.54 * s * s * s); }, unround = (o) => { let s = o / PI; for (let i = 0; i < 6; i++) s -= (0.46 * s + 0.54 * s ** 3 - o / PI) / (0.46 + 1.62 * s * s); return 0.5 + s / 2; };
 const FACE = 0.078, jaw = (o) => -0.0722 + 0.0310 * smooth(0.55, 1.85, Math.abs(o)) - 0.010 * smooth(2.0, 3.0, Math.abs(o)), rowOf = (o, t) => TOP + (jaw(o) - TOP) * Math.min(1, t * 1.22);      // FACE: metres of skin a radian in front. Her jaw rises towards the ears
 /** Her mouth, closed: how high the line between the lips lies x metres from the middle, to her left. She smiles with it, a little more on one side. */
 const MOUTH = 0.0264, smile = (x) => -0.0272 + 0.0058 * (x / MOUTH) ** 2 + 0.0011 * x / MOUTH;
@@ -153,8 +151,7 @@ function look(g, box, blots, fill, R) {
 /** Her body, her clothes and her hair as one skin. */
 function skin(H) {
   const { sheet, strip, done } = loom(H, PIC, REG, HER.BONE), J = HER.JOINT, R = rng(5);
-  /** a cord along a line of points: r(t) gives its two half widths */
-  const cord = (reg, nu, nv, c, r, up, bind, kind, o = {}) => sheet(reg, nu, nv, (a, t) => { const e = 1e-3, D = unit(sub(c(Math.min(1, t + e)), c(Math.max(0, t - e)))), X = unit(off(up, D)), Z = cross(D, X), [x, z] = r(t), q = ring(a); return add(add(c(t), X, x * q[0]), Z, z * q[1]); }, bind, kind, o);
+  const cord = cords(sheet);
   const rows = (T) => { const f = prof(T.map((r, i) => [i / (T.length - 1), ...r])); f.n = T.length - 1; return f; };      // a table whose lines are the rows of the sheet
   // ----- shirt: tucked in all round, its front corners tied in a knot over the belt -----
   const cloak = (a, t) => { const [y, w, f, b, z, n] = trunk(t), q = oval(a, w, f, b, n), c = ring(a)[1]; return [q[0], y - (c + 1) * 0.013 * smooth(0.34, 0, t) + 0.004 * smooth(0.76, 0.86, t) * smooth(0.95, 0.88, t) * Math.sin(a * 6 * TAU), z + q[1] + (c > 0 ? bust(q[0], y) * smooth(0, 0.3, c) : 0)]; };
@@ -194,21 +191,13 @@ function skin(H) {
   cord('tort', 7, 5, (t) => plane(lerp(-0.0095, 0.0095, t), 0.0385 + 0.0030 * Math.sin(PI * t), 0.0005), () => [0.0030, 0.0026], [0, 1, 0], still, [0.22, 0, 0], { fold: 0 });
   hairdo(sheet, strip, cord, R);
   // the badge on her left chest: it follows the curve and keeps its size
-  { const X0 = 0.082, Y0 = 1.398, e = 1e-3, march = (f, d, l) => { let s = 0; for (let i = 0; i < 16; i++) s += l / 16 * d / Math.hypot(1, (f(s + e) - f(s - e)) / (2 * e)); return s; }, line = (n, f, l) => prof(Array.from({ length: n + 1 }, (_, i) => { const q = 2 * i / n - 1; return [i / n, march(f, Math.sign(q), Math.abs(q) * l / 2)]; })), x = line(6, (d) => ahead(X0 + d, Y0), 0.066), y = line(4, (d) => ahead(X0, Y0 - d), 0.0405); sheet('badge', 6, 4, (a, t) => { const px = X0 + x(a)[0], py = Y0 - y(t)[0]; return [px, py, ahead(px, py) + 0.0042]; }, () => ({ chest: 1 }), CLOTH, { fold: 0 }); }
+  sheet('badge', 6, 4, pinned(ahead, 0.082, 1.398, 0.066, 0.0405, 0.0042), () => ({ chest: 1 }), CLOTH, { fold: 0 });
   return done();
 }
 /** Her hair: loose curls and ringlets down to the shoulders that spring out from under a folded bandana, a short curly fringe over the forehead, and soft waves on top. Each curl is a strip that winds round a line, dark on the side towards her head and bright on the other. */
 function hairdo(sheet, strip, cord, R) {
   const HAIR = [0.82, 0, 0], N = (a, b) => lerp(a, b, R()), wrapO = (o) => (o > PI ? o - TAU : o), still = () => ({ head: 1 }), hang = (p) => { const y = p[1] - HY, k = smooth(0.050, -0.050, y), r = 0.45 * smooth(-0.07, -0.15, y); return { head: 1 - k, hair: k * (1 - r), neck: k * r }; };
-  /** One curl is a few thin ribbons that wind together round a line. axis(s): a point of that line and its angle round the head, s from 0 to 1. r: how wide it winds, w: half as wide as a ribbon, turns: how often, many: ribbons, wide: how far apart they lie, tone: 0 deep .. 1 bright, n: pieces along it, bud and tip: how narrow it begins, how long it runs out */
-  const curl = (axis, { r, w, turns, many = 4, wide = 1.7, tone = 0.5, ph = N(0, TAU), hand, n = Math.max(9, Math.round(turns * 9)), bones = hang, root = 0.3, tip = 0.55, bud = 0.6, open = 0.45, fade = 0.10, loose = 0.10, late = 1.45 }) => {
-    hand ??= (R() < 0.85 ? 1 : -1) * (Math.sin(axis(0)[1]) > 0 ? 1 : -1); const at = (j) => { const s = j / n; return s <= 0 ? s : s >= 1 ? s : s ** (1 / (0.5 + 0.5 * late)); }, ax = Array.from({ length: n + 3 }, (_, j) => axis(at(j - 1))), F = ax.map(([c, q], j) => { const D = unit(sub(ax[Math.min(n + 2, j + 1)][0], ax[Math.max(0, j - 1)][0])), O = [Math.sin(q), 0, Math.cos(q)], M = unit(off(O, D)); return [c, M, cross(D, M), O, bones(c)]; });
-    for (let i = 0; i < many; i++) {
-      const k0 = many > 1 ? i / (many - 1) - 0.5 : 0, p = ph + k0 * wide + N(-0.12, 0.12), q = r * N(0.86, 1.14), l = N(0.88, 1), v = w * N(0.75, 1.2), c0 = tone + N(-0.055, 0.055), twist = turns * N(0.95, 1.05), P = F.map(([c, M, B], j) => { const s = at(j - 1), f = p + k0 * loose * s * TAU + hand * TAU * twist * Math.sign(s) * Math.abs(s) ** late, E = add(mul(M, Math.cos(f)), B, Math.sin(f)); return [add(c, E, q * lerp(root, 1, smooth(0, open, s))), E, Math.cos(f)]; }), m = Math.max(3, Math.round(n * l));
-      const cell = Array.from({ length: m + 1 }, (_, j) => { const s = at(j), [c, E, k] = P[j + 1], [, , , O, W0] = F[j + 1], T = unit(sub(P[j + 2][0], P[j][0])), W = unit(cross(T, E)), e = cross(W, T), g = v * lerp(bud, 1, smooth(0, 0.25, s)) * (1 - 0.97 * Math.max(0, (j / m - 1 + tip) / tip) ** 1.7); return { c, W, g, N: unit(add(e, O, 1.6 * dot(e, O))), u: clamp(c0 + fade * k + 0.14 * (s - 0.4), 0.10, 0.90), v: s, B: W0 }; });
-      strip('lock', 1, m, (a, j) => { const { c, W, g, N, u, v } = cell[j], s = a ? 1 : -1; return [add(c, W, g * s), unit(add(N, W, 0.42 * s)), u + 0.075 * s, v]; }, (j) => cell[j].B, HAIR);
-    }
-  };
+  const curl = locks(strip, N, HAIR, hang);
   // on top: a cap under the band, and waves that run over it from the crown
   const arc = prof([[0, 0.1720], [0.16, 0.1690], [0.34, 0.1580], [0.54, 0.1370], [0.70, 0.1120], [0.85, 0.0850], [1, 0.0550], [1.2, 0.010]]), stop = (o) => { const y = tilt(o) - 0.002; let a = 0.3, b = 1.2; for (let i = 0; i < 12; i++) { const m = (a + b) / 2; if (arc(m)[0] > y) a = m; else b = m; } return a; }, dome = (o, t, d = 0) => { const p = hull(o, arc(t * stop(o))[0], d - 0.0060 * smooth(0.72, 1, t)), k = Math.sin(PI * clamp(t * 1.05, 0, 1)) ** 2; return add(p, unit([p[0], p[1] - HY - 0.03, p[2] - HZ + 0.01]), k * (0.0045 * Math.sin(3 * o + 0.8) + 0.0035 * Math.sin(5 * o + 7 * t) + 0.0035 * Math.cos(o - 2.7))); };      // full at the back of the head, and uneven, so that it is no cap
   sheet('crown', 28, 6, (a, t) => { const o = TAU * (a - 0.5); return dome(o, t, -0.0010 + 0.0016 * Math.sin(6 * o + 7 * t) * smooth(0.1, 0.5, t)); }, still, [1, 0, 0.02], { fold: 0.3 });
