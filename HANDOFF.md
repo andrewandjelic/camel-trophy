@@ -426,6 +426,30 @@ How long it takes: a steady robot needs 407 s from the camp to the sheet with an
 
 Known: the wall is a question of pace (a steady robot, 60 climbs each, dry and wet: at 5 and 6 km/h it always got up, at 8 it went over in 3, at 9 in 6, at 10 in 15, nearly always with the Ninety; the star is for 9 and more); the ford can be taken at a run, as long as the water does not rise; at 60 km/h the gully still turns her over; a mound or a bank seen from a hundred metres is a little lower than from close by; the map on the pause page shows the plain in detail and the road as a line only; the lake has no sound; `plain.mjs trials2` now and then misses one of the four pictures, as it did before.
 
+### 3.9 Which way to go (`way`)
+
+Asked for by the owner after his first drive through all of 1991: "navigation hints might be good to have". Nobody has to read a map any more, and it should not look like a sat nav: an arrow, one plate before a turn, a word from the co-driver, wooden signposts, a paper map in the corner.
+
+| File | What it is |
+|---|---|
+| `guide.js` | The net of all ways with its junctions, made from `world.lines` when the game loads, and the best way through it. Pure arithmetic. `netFor()` makes the one of 1991; the yard's is made in `pilot.js`. Everything is counted in metres: open ground costs 2.2 a metre, sand 4.5, a course against its direction 2.5 to 4, turning right round 26. A way that is moved, added or taken away needs nothing done here |
+| `trials.js` | Says where to: `next()` (what somebody has clicked on; or the open trial that is nearest **by way**; or the gate; on the road the next in the row) and `hint()`, the arrow. `choose(n)` is the click |
+| `pilot.js` | What one sees and hears of it: the plate, the co-driver's words, the number over the goal, the clicks on the map, the arrow of the log yard |
+| `mini.js` | The small map: the sheet of the pause page without its names, and the country behind the gate drawn in the same hand |
+| `signs.js` | The signposts. `signposts()` finds out by itself what lies behind every arm of a junction and where a post can stand |
+
+How it works:
+
+- **The arrow** points at a place up to 25 m ahead **on the way**, nearer where the way bends or a bank stands beside it (`sight()`), so whoever drives straight at it stays on the way. It shows how things will be in half a second (`point()`), because she is turning already: without that everybody who followed it weaved, and some went over.
+- **A course counts in one direction only.** So the way leads to a point 13 m before its line, or 26 m before it if she comes from the wrong side; from close by and askew it leads her away first (`through()`, `lost`).
+- **Over open ground** she is only sent where the way round would be silly, 70 m at most, not over a bank, round the trees, and on to the road early enough for a run at the river.
+- **A turn** is only what needs a decision: a bend is none, and neither is an end that goes on as another way. The plate comes from 45 m on, "Turn round" when she has looked the wrong way for a second.
+- **The co-driver** says a turn once, 40 to 16 m before it, through `chat()`, which has a third number now: for how many seconds that is still worth saying. Never during a trial, over a card or over points, and it never pushes anybody else's words out.
+- **The number over the goal** is drawn by the page, not in the scene. Eight times a second a line is drawn to it through land, trees, rocks and trucks. [Tab] takes it away.
+- **The small map** is moved ten times a second with a transform and slides in between by itself. [N] switches it, `ct-mini` remembers; on a gamepad and a Steam Deck a **short** press of View (held, it is still the rescue), and a row to tap. [M] stays the sound.
+- **The signposts** are one mesh of some 1,000 triangles. A board never sends anybody through a course the wrong way or down into the river of sand, and no post stands where somebody else would read a wrong arrow on it. To let them fall: `for (const [name, w, h, f] of pictures(L)) stand.paint(name, w, h, f)`, then `for (const p of L) stand.put('board', p.s, p.d, p.parts, { yaw: p.yaw, h: p.h, pts: p.pts, r: 0.5, flat: true })` with `L = trials.posts()`, and leave out `raise()`.
+- **In the log yard** there is no arrow until somebody clicks on a name of its map; on the trail nothing of all this.
+
 ## 4. What the owner wants
 
 - As real as possible: the event, the truck, the mud. Fun counts as much. The last climb should stay hard.
@@ -492,6 +516,8 @@ Each stops after 110 s (300 s on Windows) unless `LIMIT` says otherwise. Run one
 | `node B/plain.mjs 8093`, or one part of it: `pages`, `ground`, `rules`, `dutch`, `convoy`, `trials`, `trials2`, `first`, `first2`, `first3` | The savannah: its first page and map, the sky at four hours, black soil dry and wet, sand with hard and soft tyres, river, granite, special task, dust, the rescue, the convoy's round, every trial driven and won, the photographer's pictures, the gate, the thorns | "all good" |
 | `node tools/test_convoy.mjs`, or one part: `parked`, `close`, `over`, `people`, `river`, `laps`, `worn` | The convoy with something in its way: it passes, or waits, and touches nothing | "all good" |
 | `PORT=8093 node B/crew/slopes.mjs`, then `trial`, `plain` | The co-driver on sixty random walks up and down the real ground: knees above it, boots on it, hips never on his heels | 3 times ok |
+| `node tools/test_guide.mjs`, or its parts `net`, `goals`, `steady`, `drive`, and vehicles | The way to go without a browser: the net of all three maps, from every trial to every other, the turns one hears, and real trucks that follow the arrow, a fifth of a second late | "all good" |
+| `node B/guide.mjs 8093`, or parts of it: `arrow`, `held`, `back` (`KIND=110`), `first`, `page`, `real`, `signs`, `yard`, `cost` | A driver who sees nothing but the arrow, from the start to every trial and back to the gate; what a newcomer sees and hears; the clicks and the key; the untouched page in real time; what the signposts say and where they stand; what it costs | "all good" |
 | `node tools/test_plains.mjs` | Animals and wind of the savannah: no bad numbers, silence when it should be silent, no louder than the forest; the photographer's camera | 7 times ok |
 | `node B/laps.mjs 8093` | Laps: the clock to a hundredth, sectors, best lap, ghost, cut corners, the map | "all good" |
 | `node B/trackside.mjs 8093` | Posts, boards, signs, stumps: nothing in a way, falls and stands again, everybody fits under the banner | "all good" |
