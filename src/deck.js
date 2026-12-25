@@ -44,7 +44,8 @@ export function fingers({ view, hud, real, on, code, press, release, nudge, look
   addEventListener('pointermove', (e) => { if (last?.id !== e.pointerId) return; look((e.clientX - last.x) * 1.4, (e.clientY - last.y) * 1.4); last.x = e.clientX; last.y = e.clientY; });
   for (const n of ['pointerup', 'pointercancel']) addEventListener(n, (e) => { up(e.pointerId); if (last?.id === e.pointerId) last = null; });
   const TRIGGER = { 0: 'Gas', 2: 'Brake' };      // a finger on the picture only looks around. met: not the very first press, where nobody knows yet where the pointer was
-  addEventListener('mousedown', (e) => { const c = TRIGGER[e.button]; if (c && on() && (e.target === view ? e.button || gas || !real || !met : (e.button || gas) && hud.contains(e.target))) { e.preventDefault(); view.focus(); press(c); } });
+  let ate = false; addEventListener('mousedown', (e) => { ate = false; const c = TRIGGER[e.button]; if (c && on() && (e.target === view ? e.button || gas || !real || !met : (e.button || gas) && hud.contains(e.target))) { e.preventDefault(); view.focus(); press(c); ate = e.target !== view; } });
+  addEventListener('click', (e) => { if (ate) { e.preventDefault(); e.stopImmediatePropagation(); } ate = false; }, true);      // the trigger was pulled over a button of the screen: that is no click on it
   addEventListener('mouseup', (e) => { const c = TRIGGER[e.button]; if (c) release(c); });
   addEventListener('contextmenu', (e) => { if (on()) e.preventDefault(); });
   addEventListener('blur', () => { for (const id of [...down.keys()]) up(id); last = null; });

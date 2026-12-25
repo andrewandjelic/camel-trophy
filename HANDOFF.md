@@ -319,6 +319,7 @@ Each stops after 110 s (300 s on Windows) unless `LIMIT` says otherwise. Run one
 
 | Command (`B` = `tools/browser`) | What it looks at | Good is |
 |---|---|---|
+| `node --expose-internals tools/lint.cjs` | Names that are defined nowhere, and a comment in the middle of a line that switches off the code behind it. That happened three times, once in a version that was almost out | "all good" |
 | `node tools/test_physics.mjs` | The truck in every section, trees, the tank's steering, without a browser | 22 times ok |
 | `node tools/test_yard.mjs [kind]` | The same along every way of the free roam: climbs, both bridges, circuit, whoops, jump, bog | 30 times ok; a truck that goes over in the whoops at 40 km/h now and then is not a fault |
 | `node tools/test_sound.mjs` | Random driving through the sound thread, and the tank's belts | 5 times ok |

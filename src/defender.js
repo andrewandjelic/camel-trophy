@@ -97,7 +97,7 @@ export function mudify(m, U, wheel = false, lamp = false) {
         diffuseColor.rgb = mix(diffuseColor.rgb, mc, film); diffuseColor.rgb = mix(diffuseColor.rgb, mc*mix(1., .6+.8*lump, thick), mudK*.97); mudK = 1.-(1.-film)*(1.-mudK);
         mudH = mudK*(thick*(.4+lump)*.0060 + .0025*clamp(rise,0.,.5) + .0004 + C.g*.0005)${wheel ? '' : ' + foldH'};`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-        #ifdef GLOSS
+        #if defined(GLOSS) && NUM_HEMI_LIGHTS > 0 && NUM_DIR_LIGHTS > 0
         { vec3 Vw = inverseTransformDirection(geometryViewDir, viewMatrix), Nw = normalize(inverseTransformDirection(normal, viewMatrix) + (wv.rga-.5)*vec3(.10,.07,.10)), Rw = reflect(-Vw, Nw); float f = .05 + .95*pow(1.-saturate(dot(Nw, Vw)), 5.), up = Rw.y + (wv.g-.5)*.16, lit = 1.;      // what stands round her, in the lacquer: the ground, the dark line of the forest, and over it the bright sky. The metal is never quite flat, so the line wavers
           #ifdef FREE
             lit = free;

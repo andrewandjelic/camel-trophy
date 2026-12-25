@@ -87,7 +87,7 @@ export default class Rain {
     else if (on === 3) {   // a tick, and mostly, when the hole in the water closes after some 20 ms, a bubble; sometimes a late one from the splash
       b = 1500; this.ring(j, 0, 900, b, 0.35, 0); this.ring(j, 1, 2600, 2500, 0.35, 0); a = 0.4; e = 0.0015; top = 3000 + 6000 * near;
       if (rnd() < 0.7) this.drop(4, D, g, pan, near, wait + 0.012 + 0.02 * rnd() ** 2, bus, u); if (rnd() < 0.2) this.drop(4, D * 0.8, g * 0.7, pan, near, wait + 0.06 + 0.09 * rnd(), bus);
-    } else if (on === 4) {   // the trapped bubble: 3 kHz from a 3.9 mm drop, 5 kHz from 2.5 mm. Minnaert's f = 3.26 / r; it dies as 0.13 / r + 0.0072 r^-1.5 and its note rises meanwhile
+    } else if (on === 4) {   // the trapped bubble: 3 kHz from a 3.9 mm drop, 5 kHz from 2.5 mm. Minnaert's f = 3.26 / r, and it dies as 0.13 / r + 0.0072 r^-1.5 and its note rises meanwhile
       f = Math.min(9000, 3000 * (3.9 / D) ** 1.15 * (0.75 + 0.6 * u)); const r = 3.26 / f; b = 0.13 / r + 0.0072 / r ** 1.5; this.ring(j, 0, f, b, 1, -1.57); this.ring(j, 1, 2000, 9000, 0, 0); G.s1[j] = 2 * (Math.cos(TAU * f * 1.6 / sr) - Math.cos(TAU * f / sr)) * b / 8 / sr; g *= 0.8;
     } else { f = 1500 * 2.8 ** u * big; b = 1000 + 800 * rnd(); this.ring(j, 0, f, b, 0.8, ph); this.ring(j, 1, f * 2.4, 2200, 0.5, -ph); a = 0.5; top = 5500; }
     G.a[j] = a; G.e[j] = Math.exp(-1 / (e * sr)); G.h[j] = h; G.k[j] = 1 - Math.exp(-TAU * top * 1.3 / sr); G.y[j] = G.z[j] = 0; G.o[j] = 1 + (rnd() * 8190 | 0); G.left[j] = Math.max(6 / b, 4.5 * e) * sr; G.wait[j] = wait * sr; G.bus[j] = bus;
