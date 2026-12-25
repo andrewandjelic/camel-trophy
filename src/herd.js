@@ -352,6 +352,12 @@ Object.assign(Herds.prototype, {
   },
   /** A round has gone off at x, z: whoever is close leaps away from it, and every herd within sixty metres runs. */
   burst(x, z) { const from = { x, z, vx: 0, vz: 0 }; for (const h of this.herds) { if (Math.hypot(h.x - x, h.z - z) > 60) continue; for (const a of h.list) { const u = a.x - x, w = a.z - z, d = Math.hypot(u, w) || 1; if (d < 13 && !(a.j > 0)) { a.j = 1; a.jl = 3 + 2 * this.R(); a.jx = u / d; a.jz = w / d; a.hop = 0; } } this.flee(h, from); } },
+  /** So that there is always one of this kind about: when none is left in the area where trucks drive, a herd that nobody can see moves to a place in there that nobody can see. Returns whether there is one now. */
+  bring(kind) {
+    const R = this.R, [a0, b0, a1, b1] = this.area, far = (x, z) => Math.hypot(x - EYE.x, z - EYE.z) > 125, inside = (h) => h.x > a0 + 30 && h.x < a1 - 30 && h.z > b0 + 14 && h.z < b1 - 14; if (this.herds.some((h) => h.kind === kind && inside(h))) return true;
+    const h = this.herds.filter((h) => h.kind === kind && far(h.x, h.z)).sort((p, q) => Math.hypot(p.x - (a0 + a1) / 2, p.z) - Math.hypot(q.x - (a0 + a1) / 2, q.z))[0]; if (!h) return false;
+    for (let k = 0; k < 40; k++) { const x = lerp(a0 + 45, a1 - 45, R()), z = lerp(b0 + 20, b1 - 20, R()); if (!far(x, z) || !this.free(x, z)) continue; const put = h.list.map((a) => { for (let j = 0; j < 12; j++) { const u = x + a.ox * (1 - j * 0.07) + (j ? (R() - 0.5) * 4 : 0), v = z + a.oz * (1 - j * 0.07) + (j ? (R() - 0.5) * 4 : 0); if (this.free(u, v)) return [u, v]; } return null; }); if (put.some((p) => !p)) continue; h.list.forEach((a, i) => { [a.x, a.z] = put[i]; a.v = a.j = a.hop = a.up = 0; a.hx = 1e9; }); h.x = x; h.z = z; h.wild = false; h.used = 0; this.settle(h); return true; } return false;
+  },
   /** Nobody is afraid any more: everyone has a place again where the herd now stands. */
   settle(h) { const R = this.R; h.state = EASE; h.t = 8 + 10 * R(); h.gx = h.x; h.gz = h.z; h.line = null; for (const a of h.list) { a.t = 0.5 + 4 * R(); a.act = 1; a.want = 0; a.ax = a.x; a.az = a.z; } },
   /** The herd wanders a few metres on, back towards the part of the land it belongs to. */
