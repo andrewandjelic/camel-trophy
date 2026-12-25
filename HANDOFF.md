@@ -679,7 +679,29 @@ What was learned, by trying some thousand runs in Node:
 - **A single line is just too weak for the bank** now and then (36 kN). Your co-driver sees that and says how to lay it double.
 - `loosen()` makes a beam roll in a shallow hollow under the tyres: `touch()` in `vehicle.js` asks a log how fast it moves (`vel`) and tells it the force (`feel`). Logs without that take exactly the old numbers.
 
-@@TABLE@@
+**Hard, but fair?** Measured on 25 December 2026 (`test_slow.mjs`, three trucks, on the line and 25 to 30 cm beside it):
+
+| | Low range and lock, 5 to 8 km/h, steering late, some with nothing but the key [W] | The same pace, lock open | Lock in, at 15 km/h or with a run-up of 25 |
+|---|---|---|---|
+| The twister of the yard | 54 of 54 get through, 42 at the first go | 0 of 36 (4 and 8 km/h) | 15 of 36; 17 go over |
+| The waterhole | 54 of 54, all at the first go, leaning 23 degrees at most | @@OPEN@@ | @@FAST@@ |
+| The middle climb, past its heap | 6 of 6 | 0 of 36 | 25 of 36 |
+| The rut, between the wheels | 6 of 6 | 12 of 36 | 32 of 36 |
+
+| | Alone, six paces from 4 to 35 km/h | On the cable, nothing but [T], from four places | With the foot on the gas |
+|---|---|---|---|
+| The bank in the yard, 89 cm | nobody gets up, 3 of 18 go over | all, 26 to 34 s, leaning 36 degrees at most | 21 of 24 |
+| From the slope below it, one line for both | nobody | all, 84 to 107 s; twice in 21 the line had to be laid double for the bank (124 and 129 s) | 31 of 36: there your co-driver says "no gas" |
+| The step, 96 cm | nobody, none goes over | all, 27 to 36 s, 31 degrees | 24 of 24 |
+| The high ledge, 95 cm | nobody, none goes over | all, 27 to 35 s, 41 degrees; the same in the wet | 24 of 24 |
+
+The Bowler drives through both twisters at any pace and gets up the bank on its own; the tank does too, but falls over backwards at every wall when it is driven at it, so there it is told to stop before it gets there. On the cable without gas both come up everywhere (tank 41 to 51 s). `slow.mjs` plays all of it in the page: the step takes a beginner 1:05 to 1:30 from the board, in real time 99 s; the whole wall 2:35; the steep climb 2:00 to 2:25.
+
+**What it costs**: no draw call more in the yard (the logs stay one mesh); on the plain one for each broken edge that is in view, and one or two for two trees more; 5,000 triangles for each edge, twice where it throws a shadow. Loading takes 0.2 s longer.
+
+**What stayed the same, to the last bit**: how all five vehicles drive on the trail; the yard outside the three lanes (`test_yard.mjs`, 3.5 % of it changed); the plain outside its two lanes (`test_road.mjs same`); the road outside 10 m round the high ledge.
+
+Known: the way round the bank is a slippery climb that wants a run-up of 12 km/h. In the waterhole the lock only decides at a walk: at 8 km/h she rolls through without it. The heads of the files in `road/` still count the trials from 8 to 14.
 
 ### 3.18 The bay of Lake Tanganyika and the last lap (`lake`)
 
