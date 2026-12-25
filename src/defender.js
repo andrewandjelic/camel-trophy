@@ -343,10 +343,11 @@ const LAMPS = ['lens', 'spot', 'clear', 'amber', 'red', 'fog', 'back'], LIGHTS =
 const share = (g, I) => { const n = new THREE.BufferGeometry(); for (const k in g.attributes) n.setAttribute(k, g.attributes[k]); n.setIndex(new THREE.BufferAttribute(new Uint32Array(I), 1)); n.boundingSphere = g.boundingSphere; return n; };
 
 export class Defender {
-  constructor(team = 'USA', kind = '110') { this.team = team; this.make(team, kind); }
+  constructor(team = 'USA', kind = '110') { this.make(team, kind); }
   make(team, kind) {
     const P = parts(kind), Q = this.S = KINDS[kind], spot = spots(Q), { m, U, dial } = materials(team, kind); this.m = m; this.U = U; this.dents = new Dents(U); this.dial = dial; this.root = new THREE.Group(); this.body = new THREE.Group(); this.root.add(this.body);
-    const b = P.body.build(m); b.position.y = -Q.cg; this.pieces = P.body.pieces.map((p) => ({ ...p, r: [p.c[0], p.c[1] - Q.cg, p.c[2]] })); this.dents.panes = P.body.panes; this.whole(); this.body.add(b); this.shell = b; this.lacks(); const shadow = shadowOf(U); for (const c of b.children) if (c.castShadow) c.customDepthMaterial = shadow;
+    const b = P.body.build(m); b.position.y = -Q.cg; this.pieces = P.body.pieces.map((p) => ({ ...p, r: [p.c[0], p.c[1] - Q.cg, p.c[2]] })); this.dents.panes = P.body.panes; this.whole(); this.body.add(b); this.shell = b; const shadow = shadowOf(U); for (const c of b.children) if (c.castShadow) c.customDepthMaterial = shadow;
+    const never = this.pieces.flatMap((p, i) => (p.only && !p.only.includes(team) ? [i] : [])); if (never.length) { this.shed(never); b.traverse((q) => { if (q.userData.all) q.userData.all = q.geometry.index.array.slice(); }); this.pieces.length = never[0]; }      // what only some teams carry (only: which) was never on the others, and no repair brings it. Such parts stand last in the list, so the numbers of the rest hold
     this.wheels = [0, 1, 2, 3].map((i) => { const pivot = new THREE.Group(), w = P.wheel.build(m); const spin = new THREE.Group(), skin = w.children.find((c) => c.name === 'rubber').material = m['tyre' + i]; if (i & 1) w.rotation.y = PI; spin.add(w); pivot.add(spin); this.body.add(pivot); return { pivot, spin, w, skin: skin.userData }; });
     this.axles = [P.front, P.rear].map((k) => { const g = k.build(m); this.body.add(g); return g; });
     this.links = new Links(m.link, Q); this.near = new THREE.Group(); this.near.add(P.small.build(m, false), this.links.mesh); this.near.position.y = -Q.cg; this.body.add(this.near);      // near: what is left out on trucks far away
@@ -378,10 +379,8 @@ export class Defender {
     const q = (this.sitters ??= this.shell.children.find((c) => c.name === 'crew') || 0), n = mate + 2 * driver; if (!q || (q.userData.n ?? 3) === n) return; q.userData.n = n;
     const G = (q.userData.sit ||= [, , , q.geometry]), g = G[3], x = g.attributes.position, I = g.index.array; q.geometry = (G[n] ||= share(g, I.filter((v, i) => (x.getX(I[i - i % 3]) < 0 ? mate : driver))));
   }
-  /** What only some teams carry (only: which) the others never had: it goes before anybody sees it. */
-  lacks() { const L = this.pieces.flatMap((p, i) => (p.only && !p.only.includes(this.team) ? [i] : [])); if (L.length) this.shed(L); }
   /** Every part back in its place, its lashings not quite as tight as last time. */
-  whole() { this.shell?.traverse((q) => { if (q.userData.all) { q.geometry.index.array.set(q.userData.all); q.geometry.index.needsUpdate = true; } }); for (const p of this.pieces) { p.gone = false; p.rest = 0; p.worn = 0.22 * Math.random(); } if (this.shell) this.lacks(); }
+  whole() { this.shell?.traverse((q) => { if (q.userData.all) { q.geometry.index.array.set(q.userData.all); q.geometry.index.needsUpdate = true; } }); for (const p of this.pieces) { p.gone = false; p.rest = 0; p.worn = 0.22 * Math.random(); } }
   /** How much of her light is left: the two headlamps, the spotlights. */
   lit() { const fine = (y, h, a) => { const [x, Y, z] = spots(this.S)(y, h, a); return this.dents.at(x, Y + this.S.cg, z) < 0.2; }, H = this.S.head, s = this.pieces.filter((p) => LIGHTS.includes(p.what)); return [[1, -1].filter((e) => fine(e * H[0], H[1], H[2])).length / 2, s.length ? s.filter((p) => !p.gone).length / s.length : 1]; }
   setLadders(n) { this.ladders.forEach((l, i) => { l.visible = i < n; }); }
