@@ -103,7 +103,7 @@ function reset(i) {                                                          // 
   world.h.set(world.h0); world.soft.set(soft0); world.churn.set(churn0); world.tread.fill(0); world.items.length = 0; if (PLAIN) { dry(world); S.cloud = S.damp = 0; S.pour = false; for (const t of [truck, ned, ...convoy.map((c) => c.t)]) { t.let = t.cake = 0; for (const W of t.wheel) W.cake = 0; } } ground.refresh();
   world.trunks = world.trunks.filter((t) => !t.ned); jungle.timber.clear(); fx.clearGear(); dust?.clear(); fx.lines.forEach((l) => { l.visible = false; });
   Object.assign(S, { stage: i, far: 0, score: {}, tries: {}, trace: [], lens: null, again: null, tree: null, task: null, ladders: 4, carry: null, job: null, own: null, next: '', poles: 6, held: 1, tried: null, roll: 0, said: new Set(), clock: 0, penalty: 0, practice: i > 0, auto: true, lights: 0, lesson: null, saved: false, crank: 0, sayT: 0, briefT: 0, lever: 0 });
-  const past = (id) => ROAM || STAGES.findIndex((q) => q.id === id) < i; world.bridge.laid = past('bridge') ? 6 : 0; S.poles = past('bridge') ? 0 : 6; ground.setBridge(world.bridge.laid, S.poles);
+  const past = (id) => (ROAM && !(PLAIN && id === 'rescue')) || STAGES.findIndex((q) => q.id === id) < i; world.bridge.laid = past('bridge') ? 6 : 0; S.poles = past('bridge') ? 0 : 6; ground.setBridge(world.bridge.laid, S.poles);
   Object.assign(truck, { damage: 0, mended: true, dust: PLAIN ? 0.45 : 0, mud: PLAIN ? 0.05 : 0.12 + 0.06 * i, fresh: 0, caked: 0, stalled: false, swamp: 0, rpm: 760, gear: 0, wantGear: 0, shiftT: 0, low: i > 0 && !truck.track, lock: i > 0 && !truck.track, dog: false, lineSet: null, wetIn: 0, steer: 0 }); truck.winch.heat = truck.winch.tension = truck.winch.power = 0;
   I.steer = 0; truck.place(STAGES[i].at, 0); settle(truck, 150); world.locate(truck.p[0], truck.p[2], pos); model.setLadders(4); fx.ladders();
   for (const g of gates) { g.down = 0; g.m.rotation.set(0, 0, 0); }
@@ -119,10 +119,10 @@ const dress = (c) => { const t = c.t; t.mended = true; t.place(c.s, c.d); settle
 const settle = (t, n) => { t.input.hand = 1; t.input.throttle = t.input.steer = 0; for (let k = 0; k < n; k++) t.step(H); t.v.fill(0); t.om.fill(0); };
 const heading = () => Math.atan2(truck.R[2], truck.R[8]);
 /** How far off the Dutch truck is, wherever she has been pulled or pushed to, and where along the road that is. */
-const nedOff = () => Math.hypot(ned.p[0] - truck.p[0], ned.p[2] - truck.p[2]), nedAt = () => world.locate(ned.p[0], ned.p[2], {}).s;
+const nedOff = () => Math.hypot(ned.p[0] - truck.p[0], ned.p[2] - truck.p[2]), nedAt = () => world.locate(ned.p[0], ned.p[2], {}).s, before = () => PLAIN || pos.s < nedAt() - 2;      // before: on the trail one comes to them from one side only
 function park() {                                                             // back on its wheels, the Dutch truck pulls over to the left, where nobody stands
-  const s = [9, 17, 1].map((e) => ROUTE.rescue + e).find((q) => { const a = world.at(q, 4.7), off = (x, z) => Math.hypot(a.x - x, a.z - z); return off(truck.p[0], truck.p[2]) > 5.6 && off(foot.x, foot.z) > 4; }) ?? ROUTE.rescue + 9, a = world.at(s, 4.7);
-  ned.place(s, 4.7); ned.lineSet = null; settle(ned, 200); ned.still = S.saved = true; for (const e of [-1.4, 0, 1.4]) world.trunks.push({ x: a.x + a.tx * e, z: a.z + a.tz * e, r: 0.8, s, d: 4.7, ned: 1, solid: 1, of: ned, e });
+  const d = 4.7 + ASIDE, s = [9, 17, 1].map((e) => ROUTE.rescue + e).find((q) => { const a = world.at(q, d), off = (x, z) => Math.hypot(a.x - x, a.z - z); return off(truck.p[0], truck.p[2]) > 5.6 && off(foot.x, foot.z) > 4; }) ?? ROUTE.rescue + 9, a = world.at(s, d);
+  ned.place(s, d); ned.lineSet = null; settle(ned, 200); ned.still = S.saved = true; for (const e of [-1.4, 0, 1.4]) world.trunks.push({ x: a.x + a.tx * e, z: a.z + a.tz * e, r: 0.8, s, d, ned: 1, solid: 1, of: ned, e });
 }
 
 // ---------- weather ----------
@@ -154,12 +154,14 @@ const near = (x, z, r) => Math.hypot(foot.x - x, foot.z - z) < r, body = (t, x, 
 const NOSE = 2.35;
 function tension() { return truck.lineSet ? truck.winch.tension : 0; }
 /** The Dutch truck lies across the track on its right side, its wheels towards whoever comes along. */
-function layNed() { const a = world.at(ROUTE.rescue + 2, 0.2); ned.placeAt(a.x, a.z, a.yaw + Math.PI / 2, 0); ned.engineOn = false; ned.rpm = 0; ned.input.hand = 1; ned.still = false; ned.awake = 0; ned.layOver(); }
+/** How far beside the road the Dutch lie: on the trail in the middle of it, in the savannah on the old track (they did roll over in 1991, climbing the bank of a river). */
+const ASIDE = ROUTE.aside || 0;
+function layNed() { const a = world.at(ROUTE.rescue + 2, 0.2 + ASIDE); ned.placeAt(a.x, a.z, a.yaw + Math.PI / 2, 0); ned.engineOn = false; ned.rpm = 0; ned.input.hand = 1; ned.still = false; ned.awake = 0; ned.layOver(); }
 /** It has gone right over, on to its other side or its roof, or has been shoved about: from here no pull can right it. */
 const astray = () => !S.saved && ned.up < 0.84 && Math.hypot(...ned.v) + Math.hypot(...ned.om) < 0.4 && !ned.eased(truck.p[0], truck.p[2]);
 /** Then the convoy's crew drags it back the way it lay, for a price, and you try again. */
 function drag() {
-  cut(() => { tidy(); if (S.task) S.task.pen += 30; layNed(); if (nedOff() < truck.S.clear + 1 || pos.s > ROUTE.rescue - 6) { truck.place(ROUTE.rescue - 13, 0); settle(truck, 150); S.held = 1; camYaw.v = heading(); } say('Once more: [Q] for the cable, and pull steadily.', 6); }, 'They lie the wrong way round now. The convoy crew drags them back.', 'drive');
+  cut(() => { tidy(); if (S.task) S.task.pen += 30; layNed(); if (nedOff() < truck.S.clear + 1 || pos.s > ROUTE.rescue - 6) { truck.place(ROUTE.rescue - 13, ASIDE); settle(truck, 150); S.held = 1; camYaw.v = heading(); } say('Once more: [Q] for the cable, and pull steadily.', 6); }, 'They lie the wrong way round now. The convoy crew drags them back.', 'drive');
 }
 /** The cable goes on to the high edge of their roof. Returns whether it reaches. */
 function hookNed() { const r = ned.high(); if (!truck.hook({ truck: ned, r }, 1)) { truck.unhook(); return false; } noise('clank', 0.9, ned.point(r)); return true; }
@@ -233,7 +235,7 @@ function bestTree() {
 function coDriver() {
   if (Math.abs(truck.speed) > 0.5) return say('Stop first.', 2);
   if (S.carry === 'hook') return say('You have the hook in your hand.', 3); if (onBridge()) return; if (truck.lineSet) { if (slack()) job('Your co-driver is bringing the cable in', crew.start('stow', unhook), unhook, 'hook'); return; }
-  if (!S.saved && nedOff() < 24 && pos.s < nedAt() - 2) return astray() ? drag() : close() || job('Your co-driver is taking the hook to the Dutch truck', crew.start('dutch', ned.high()), () => say(hookNed() ? 'Hooked on. Hold [T] and pull steadily.' : 'Closer. The cable does not reach.', 4), 'hook');
+  if (!S.saved && nedOff() < 24 && before()) return astray() ? drag() : close() || job('Your co-driver is taking the hook to the Dutch truck', crew.start('dutch', ned.high()), () => say(hookNed() ? 'Hooked on. Hold [T] and pull steadily.' : 'Closer. The cable does not reach.', 4), 'hook');
   const t = bestTree(); if (!t) return say('Nothing to winch from here. Try a few metres further on.', 4);
   const L = Math.hypot(t.x - truck.p[0], t.z - truck.p[2]) - 2.6; job(`Your co-driver is running the cable to a tree ${Math.round(L)} m ahead`, crew.start('cable', { t, double: L * 2 < LINE - 1.5 }), () => { S.tried = { t, s: pos.s }; if (hookTree(t, L * 2 < LINE - 1.5) || hookTree(t, false)) say('Cable is on. Hold [T] to winch in, or tap it twice.'); }, 'hook');
 }
@@ -406,10 +408,18 @@ function camera(dt) {
 }
 
 // ---------- tasks and points ----------
+/** Is the Dutch truck back on her wheels? */
+function coming(dt) {
+  // the Dutch truck comes over. Once it falls on to its wheels by itself the hook comes off: pulled any further, it would go over again, to the other side
+  if (!S.saved && ned.up > 0.84 && truck.lineSet?.target.truck === ned) { unhook(); say('They are coming over! Hook off.', 3); }
+  if (!S.saved && nedOff() < 60) { if (ned.up > 0.86 && Math.hypot(...ned.om) < 0.6) { S.upT = (S.upT || 0) + dt; if (S.upT > 1.6) { S.upT = 0; cut(() => { unhook(); park(); say('They are running. The Dutch pull over and wave you through.'); }, 'Up on her wheels.'); } } else S.upT = 0; }
+}
 function progress(dt) {
   // the map ends in the forest. Out there the crew turns her round, before she has lost the trail altogether
   const o = S.mode === 'foot' ? world.locate(foot.x, foot.z, {}) : pos, out = o.far ? 99 : ROAM ? Math.max(Math.abs(o.d) - 68, 14 - o.s, o.s - world.len + 14) : Math.abs(o.d) - 36;
   if (out > 0 && !S.said.has('edge')) { S.said.add('edge'); say(PLAIN ? 'Only bush that way, for a hundred miles. Turn round.' : 'Only forest that way. Turn round.', 4); } if (out < -4) S.said.delete('edge'); if (out > (ROAM ? 9 : 22) && S.mode === 'drive') { say('The support crew turns you round.', 4); return recover(); }
+  if (PLAIN && !S.saved && nedOff() < 42 && !S.said.has('dutch')) { S.said.add('dutch'); say('The Dutch have rolled. Stop two lengths from them, and press [Q]: your co-driver takes the cable over.', 9); }
+  if (PLAIN) coming(dt);
   if (ROAM) {                                                               // nothing to win and nothing to lose here. But the crew has to know where she last stood well
     const l = S.trace.at(-1); if (S.mode === 'drive' && truck.up > 0.93 && Math.abs(truck.speed) > 0.8 && (!l || Math.hypot(l.s - pos.s, l.d - pos.d) > 4) && safe(world, pos.s, pos.d)) { S.trace.push({ s: pos.s, d: pos.d, yaw: Math.atan2(truck.R[2], truck.R[8]) - world.at(pos.s, 0).yaw }); if (S.trace.length > 50) S.trace.shift(); }
     for (const [s, d, r, id, text] of SAY) if (!S.said.has(id) && Math.hypot(pos.s - s, pos.d - d) < r && S.mode === 'drive' && !(id === 'low' && (truck.low || truck.track))) { S.said.add(id); say(text, 7); }
@@ -425,9 +435,7 @@ function progress(dt) {
   if (S.far > 1140 && S.far < 1198 && pos.s < S.far - 4 && !truck.lineSet && !S.said.has('slid')) { S.said.add('slid'); say('The brake will not hold her here. Next time, sand ladders under the wheels ([B]) before the cable comes off.', 9); }
   // gates on the side slope
   for (const g of gates) { if (!g.down && Math.abs(g.s - pos.s) < 6) { const b2 = truck.toBody([g.x - truck.p[0], 0, g.z - truck.p[2]]); if (truck.track ? Math.abs(b2[0]) < 1.13 && b2[2] < 2.22 && b2[2] > -2.40 : Math.abs(b2[0]) < 0.9 && b2[2] < 2.32 && b2[2] > -2.42) { g.down = 1e-3; g.a = Math.atan2(truck.v[0], truck.v[2]); if (S.task) S.task.pen += 10; noise('lash', 0.25, [g.x, truck.p[1], g.z]); say('Touched a pole. Ten points.', 2.5); } } if (g.down && g.down < 1) { g.down = Math.min(1, g.down + dt * 2.2); const k = g.down * g.down * 1.45; g.m.rotation.set(Math.cos(g.a) * k, 0, -Math.sin(g.a) * k); } }
-  // the Dutch truck comes over. Once it falls on to its wheels by itself the hook comes off: pulled any further, it would go over again, to the other side
-  if (!S.saved && ned.up > 0.84 && truck.lineSet?.target.truck === ned) { unhook(); say('They are coming over! Hook off.', 3); }
-  if (!S.saved && nedOff() < 60) { if (ned.up > 0.86 && Math.hypot(...ned.om) < 0.6) { S.upT = (S.upT || 0) + dt; if (S.upT > 1.6) { S.upT = 0; cut(() => { unhook(); park(); say('They are running. The Dutch pull over and wave you through.'); }, 'Up on her wheels.'); } } else S.upT = 0; }
+  coming(dt);
   if (pos.s > ROUTE.finish && S.mode === 'drive') cross();
 }
 function trouble(dt) {
@@ -514,7 +522,7 @@ function hud(dt) {
   else if (S.mode === 'drive' && S.job) list.push(...wind);
   else if (S.mode === 'drive' && T.up < 0.35) list = L ? [...wind, ['R', 'Hold, and the crew rights her']] : [['R', 'Hold, and the crew rights her']];      // on her side or her roof nothing else helps
   else if (S.mode === 'drive') { const B = unbuilt() ? 'Let the convoy crew carry the poles' : !world.items.length ? 'Sand ladders' : behind() ? 'Have the sand ladders brought up' : 'Collect the sand ladders', out = crew.perch === 1, side = T.track ? [] : out ? [['J', wrong() ? 'Send him to the high side' : 'Call him back in']] : Math.abs(tilt()) > 12 ? [['J', 'Co-driver out on the high side']] : [];
-    const shut = spans() && !(unbuilt() && !spans(0)); if (L) list = spans() ? wind : [...wind, ['Q', 'Unhook']]; else if (Math.abs(T.speed) < 0.3 && (T.wheelSlip > 1 || dug())) list = [...(T.track ? [] : out ? [['W', 'Hold it, and he rocks her']] : [['J', 'Co-driver out, to rock her']]), ['Q', 'Winch from a tree'], ['B', B], ['R', 'Hold for the support crew']].filter((q) => !spans() || q[0] === 'R' || (q[0] === 'B' && !shut)); else if (shut) list = []; else if (out && still) list = side; else if (still && unbuilt()) list = [['E', 'Get out'], ['B', B]]; else if (!S.saved && still && nedOff() < 24 && pos.s < nedAt() - 2) list = [astray() ? ['Q', 'Have them dragged back the way they lay'] : nedOff() > T.S.clear ? ['Q', 'Send the cable across'] : ['', 'Too close for the cable, back up a little'], ['E', 'Get out'], ...(world.items.length ? [['B', B]] : [])]; else if (still && world.items.length && !behind()) list = [['B', B]]; else if (still) list = world.items.length ? [...side, ['B', B]] : side; }
+    const shut = spans() && !(unbuilt() && !spans(0)); if (L) list = spans() ? wind : [...wind, ['Q', 'Unhook']]; else if (Math.abs(T.speed) < 0.3 && (T.wheelSlip > 1 || dug())) list = [...(T.track ? [] : out ? [['W', 'Hold it, and he rocks her']] : [['J', 'Co-driver out, to rock her']]), ['Q', 'Winch from a tree'], ['B', B], ['R', 'Hold for the support crew']].filter((q) => !spans() || q[0] === 'R' || (q[0] === 'B' && !shut)); else if (shut) list = []; else if (out && still) list = side; else if (still && unbuilt()) list = [['E', 'Get out'], ['B', B]]; else if (!S.saved && still && nedOff() < 24 && before()) list = [astray() ? ['Q', 'Have them dragged back the way they lay'] : nedOff() > T.S.clear ? ['Q', 'Send the cable across'] : ['', 'Too close for the cable, back up a little'], ['E', 'Get out'], ...(world.items.length ? [['B', B]] : [])]; else if (still && world.items.length && !behind()) list = [['B', B]]; else if (still) list = world.items.length ? [...side, ['B', B]] : side; }
   if (S.mode === 'drive' && !w && still && enough()) list = [...list, ['R', 'Hold to be taken across, for 10 points']];
   const txt = JSON.stringify(list); if (txt !== S.prompt) { S.prompt = txt; $('prompt').replaceChildren(...list.map(([k, t]) => { const s = document.createElement('span'); if (k) { s.append(cap(k)); s.className = 'do'; } s.append(t); return s; })); }
 }

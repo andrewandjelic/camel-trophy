@@ -23,7 +23,7 @@ export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79
 export const TRIAL = globalThis.location?.hash === '#trial';
 /** The third one: dry savannah, for 1991 (savannah.js). ROAM: either of the two in which one drives about as one likes. */
 export const PLAIN = globalThis.location?.hash === '#plain', ROAM = TRIAL || PLAIN;
-export const ROUTE = PLAIN ? { start: 52, finish: 1e9, ruts: [1e6, 1e6], bog: [1e6, 1e6], bridge: -1e6, side: [1e6, 1e6], river: -1e6, rescue: 62, climb: [1e6, 1e6] } : TRIAL ? { start: 78, finish: 1e9, ruts: [1e6, 1e6], bog: [BOG.s - BOG.a, BOG.s + BOG.a], bridge: creek(0), side: [1e6, 1e6], river: creek(0), rescue: 62, climb: [1e6, 1e6] } : {
+export const ROUTE = PLAIN ? { start: 52, finish: 1e9, ruts: [1e6, 1e6], bog: [1e6, 1e6], bridge: -1e6, side: [1e6, 1e6], river: -1e6, rescue: 148, aside: 46, climb: [1e6, 1e6] } : TRIAL ? { start: 78, finish: 1e9, ruts: [1e6, 1e6], bog: [BOG.s - BOG.a, BOG.s + BOG.a], bridge: creek(0), side: [1e6, 1e6], river: creek(0), rescue: 62, climb: [1e6, 1e6] } : {
   start: 34, finish: 1322,
   ruts: [150, 292], bog: [352, 402], bridge: 596, side: [690, 790], river: 900, rescue: 1010, climb: [1096, 1188],
 };
