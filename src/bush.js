@@ -1,6 +1,6 @@
 /* What grows and lies about on the dry savannah: grass (grass.js), acacias, whistling thorn and shrubs (acacia.js), granite (rocks.js). It takes the place of Jungle (jungle.js) and answers to the same names. Where everything stands is in savannah.js. */
 import * as THREE from 'three';
-import { clamp, lerp, smooth, noise, ND, DS, HALF } from './world.js'; import { plants, boulders, korongo, granite, SIZE, PART } from './savannah.js'; import { grown, hedge, river, turf } from './road/plan.js'; import { Timber } from './timber.js'; import { Sward } from './grass.js'; import { Grove } from './acacia.js'; import { Rocks } from './rocks.js'; import { Herds } from './herd.js';
+import { clamp, lerp, smooth, noise, ND, DS, HALF } from './world.js'; import { plants, boulders, korongo, granite, SIZE, PART } from './savannah.js'; import { grown, hedge, river, turf } from './road/plan.js'; import { Timber } from './timber.js'; import { Sward } from './grass.js'; import { Grove } from './acacia.js'; import { Rocks } from './rocks.js'; import { Herds } from './herd.js'; import { Press } from './press.js';
 const TALL = [7.4, 5.6, 9.2, 4.3, 14, 7.2];      // the heights of the sorts of tree in acacia.js, m
 /** Which of them a tree of this height is grown from, and how large it is then. */
 const sort = (p) => { const k = p.kind === 'palm' ? 4 : p.kind === 'candle' ? 5 : p.kind !== 'umbrella' ? 3 : p.h > 8.4 ? 2 : p.h > 6.4 ? (p.s * 7 + p.d) % 3 > 1 ? 1 : 0 : 1; return [k, p.h / TALL[k]]; };
@@ -12,7 +12,7 @@ export class Bush {
     // grass: how thick it stands is written down in the grid. Outside of it only the river beds are bare, and the lake
     const wide = [], out = (x, z) => { const k = Math.round((x + 200) * 4), v = wide[k] ??= Math.min(0.92, 1.2 * turf(x, 1e3, 0)); return v * (Math.abs(x - 790) < 30 && Math.abs(z) < 300 ? smooth(9, 14, Math.abs(x - river(-z))) : 1); };      // beside the road, where nobody gets to, it is the same from left to right
     const cover = (x, z) => { const s = x, d = -z; return s > 1 && s < SIZE.len - 1 && Math.abs(d) < HALF - 1 ? w.bil(w.grass, s, d) / 255 : x < PART ? (bed(x, z) ? 0 : 0.92) : x > SIZE.len ? 0 : out(x, z); };
-    this.sward = new Sward({ height: H, cover, box: [-160, -290, SIZE.len + 40, 290] }); this.soil.grass(this.sward); this.group.add(this.sward.group);
+    this.sward = new Sward({ height: H, cover, box: [-160, -290, SIZE.len + 40, 290] }); this.soil.grass(this.sward); this.press = new Press(this.sward.U, [0, -HALF, SIZE.len, HALF]); this.group.add(this.sward.group);
     // trees: inside, each in its place. Outside, loose groups by the thousand, out to where one cannot tell them from the haze
     const P = plants(w), Q = [...grown(w), ...hedge()], place = (p) => [p.s, -p.d, ...sort(p)], inside = (x, z) => x > -14 && x < PART + 14 && Math.abs(z) < HALF + 8;
     this.grove = new Grove({ height: H, avoid: (x, z) => inside(x, z) || bed(x, z), box: [-1100, -1300, 1700, 1300], keep: P.map(place), clear: (x, z) => (x > PART && x < SIZE.len && Math.abs(z) < HALF + 6) || x > 1568 || (Math.abs(x - river(-z)) < 14 && Math.abs(z) < 300), more: Q.map(place) }); this.group.add(this.grove.group); const first = this.grove.trees.length - Q.length;
@@ -30,7 +30,7 @@ export class Bush {
   again(renderer) { const g = this.grove; if (this.up) g.again(renderer); else g.load(renderer); this.up = true; const U = this.sward.U; U.uShade.value = g.shade.texture; U.uShadeBox.value = g.shadeBox; if (this.herds.sets) this.herds.again(renderer); else this.herds.load(renderer); this.r = renderer; }
   /** sun: the light itself. sight: 1 in clear air. */
   update(cam, s, dt, gust, at, shade, sight, more) {
-    this.sward.group.visible = true; this.sward.U.uLush.value = 0.92 * smooth(0.12, 1, this.w.lush || 0); this.sward.update(cam, dt, { gust, sun: more.sun, high: more.high, trucks: more.trucks }); this.grove.update(this.r, cam, dt, { gust, sun: more.sun, box: shade }); this.rocks.update(cam, more.high); this.herds.update(this.r, cam, dt, { gust, sun: more.sun, box: shade, high: more.high, ...more.wild });
+    this.sward.group.visible = true; this.sward.U.uLush.value = 0.92 * smooth(0.12, 1, this.w.lush || 0); this.sward.update(cam, dt, { gust, sun: more.sun, high: more.high }); this.grove.update(this.r, cam, dt, { gust, sun: more.sun, box: shade }); this.rocks.update(cam, more.high); this.herds.update(this.r, cam, dt, { gust, sun: more.sun, box: shade, high: more.high, ...more.wild });
   }
   /** Before the surroundings are photographed for the reflections. */
   around() { this.sward.group.visible = false; }      // its blades were laid out for the last camera
