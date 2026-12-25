@@ -475,7 +475,7 @@ Asked for by the owner after his first drive through all of 1991: "navigation hi
 
 | File | What it is |
 |---|---|
-| `guide.js` | The net of all ways with its junctions, made from `world.lines` when the game loads, and the best way through it. Pure arithmetic. `netFor()` makes the one of 1991; the yard's is made in `pilot.js`. Everything is counted in metres: open ground costs 2.2 a metre, sand 7, another trial's course 3 and against its direction up to 5, turning right round 26. A way that is moved, added or taken away needs nothing done here |
+| `guide.js` | The net of all ways with its junctions, made from `world.lines` when the game loads, and the best way through it. Pure arithmetic. `netFor()` makes the one of 1991; the yard's is made in `pilot.js`. Everything is counted in metres: open ground costs 2.2 a metre and 10 for leaving a way at all, deep sand up to 7 on a way and three times that beside it, a cut bank 150, another trial's course 5 and against its direction up to 8, turning right round 26. A way that is moved, added or taken away needs nothing done here |
 | `trials.js` | Says where to: `next()` (what somebody has clicked on; or the open trial that is nearest **by way**; or the gate; on the road the next in the row) and `hint()`, the arrow. `choose(n)` is the click |
 | `pilot.js` | What one sees and hears of it: the plate, the co-driver's words, the number over the goal, the clicks on the map, the arrow of the log yard |
 | `mini.js` | The small map: the sheet of the pause page without its names, and the country behind the gate drawn in the same hand |
@@ -483,9 +483,9 @@ Asked for by the owner after his first drive through all of 1991: "navigation hi
 
 How it works:
 
-- **The arrow** points at a place up to 25 m ahead **on the way**, nearer where the way bends or a bank stands beside it (`sight()`), so whoever drives straight at it stays on the way. It shows how things will be in half a second (`point()`), because she is turning already: without that everybody who followed it weaved, and some went over.
+- **The arrow** points at a place up to 25 m ahead **on the way**, nearer where the way bends or a bank stands beside it (`sight()`, `room()`), so whoever drives straight at it stays on the way. Above 30 km/h it leads into a turn earlier and may cut the corner by up to 5 m where the grass is open; before that whoever never let go of [W] drove past the flags of the first trial. It shows how things will be in half a second (`point()`), because she is turning already: without that everybody who followed it weaved, and some went over.
 - **A course counts in one direction only.** So the way leads to a point 13 m before its line, or 26 m before it if she comes from the wrong side; from close by and askew it leads her away first (`through()`, `lost`).
-- **Over open ground** she is only sent where the way round would be silly, 70 m at most, not over a bank, round the trees, and on to the road early enough for a run at the river.
+- **Over open ground** she is only sent where the way round would be silly, 70 m at most, never over a cut bank or through deep sand, past the trees, and on to the road early enough for a run at the river. Up to 9 m beside a way with nothing in between she counts as on it (`open()`), or the arrow would swing between way and grass. A short cut is priced from its far end, so that it costs the same all the way there.
 - **A turn** is only what needs a decision: a bend is none, and neither is an end that goes on as another way. The plate comes from 45 m on, "Turn round" when she has looked the wrong way for a second.
 - **The co-driver** says a turn once, 40 to 16 m before it, through `chat()`, which has a third number now: for how many seconds that is still worth saying. Never during a trial, over a card or over points, and it never pushes anybody else's words out.
 - **The number over the goal** is drawn by the page, not in the scene. Eight times a second a line is drawn to it through land, trees, rocks and trucks. [Tab] takes it away.
