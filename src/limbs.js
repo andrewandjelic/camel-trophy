@@ -81,20 +81,20 @@ export function loom(H, PIC, REG, BONE) {
   const done = () => { const g = new THREE.BufferGeometry(), f = (n, a, k) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, k)); f('position', G.p, 3); f('normal', G.n, 3); f('uv', G.uv, 2); f('kind', G.k, 3); f('skinWeight', G.sw, 4); g.setAttribute('skinIndex', new THREE.Uint8BufferAttribute(G.si, 4)); g.setIndex(G.i); return g; };
   return { sheet, done };
 }
-/** Work gloves, wrist to finger tips. */
-export function gloves(sheet, { JOINT, HAND }) {
+/** Work gloves, wrist to finger tips. cuff: how far they reach up the arm. */
+export function gloves(sheet, { JOINT, HAND }, cuff = 0.052) {
   both((side) => {
     const { d, b, p } = HAND, W = JOINT.hand, at = (x, y, z) => add(add(add(W, d, x), b, y), p, z), F = unit(sub(JOINT.hand, JOINT.fore));
     // cuff, palm, four fingers and a thumb
-    sheet('glove', 14, 3, (a, t) => { const o = ring(a), r = lerp(0.0400, 0.0335, smooth(0, 0.8, t)); return add(add(add(W, F, lerp(-0.052, 0.012, t)), b, r * o[1]), p, -r * 0.86 * o[0]); }, (q, a, t) => ({ fore: 1 - 0.8 * t, hand: 0.8 * t }), HIDE, { side, at: (a, t) => [a, 0.3 * t] });
+    sheet('glove', 14, 3, (a, t) => { const o = ring(a), r = lerp(0.0400, 0.0335, smooth(0, 0.8, t)); return add(add(add(W, F, lerp(-cuff, 0.012, t)), b, r * o[1]), p, -r * 0.86 * o[0]); }, (q, a, t) => ({ fore: 1 - 0.8 * t, hand: 0.8 * t }), HIDE, { side, at: (a, t) => [a, 0.3 * t] });
     const palm = prof([[0, -0.012, 0.029, 0.0195], [0.18, 0.012, 0.0325, 0.0200], [0.45, 0.044, 0.0415, 0.0205], [0.75, 0.080, 0.0445, 0.0180], [0.92, 0.098, 0.0430, 0.0140], [1, 0.106, 0.030, 0.006]]); sheet('glove', 14, 7, (a, t) => { const o = ring(a), [x, w, h] = palm(t); return at(x, w * pw(o[1], 2.6), -h * pw(o[0], 2.6) + 0.004 * smooth(0.3, 0, t)); }, (q, a, t) => ({ hand: 1 - 0.55 * smooth(0.80, 1, t), grip: 0.55 * smooth(0.80, 1, t) }), HIDE, { side, at: (a, t) => [a, 0.34 + 0.4 * t] });
     for (let i = 0; i < 4; i++) { const y = 0.0325 - i * 0.0215, L = [0.080, 0.088, 0.083, 0.069][i], r0 = [0.0122, 0.0124, 0.0120, 0.0112][i]; sheet('glove', 7, 7, (a, t) => { const s = lerp(-0.016, L, t), e = clamp((L - s) / 0.012, 0, 1), r = r0 * (1 - 0.14 * t + 0.05 * hump((s - 0.040) / 0.008)) * Math.sqrt(1 - (1 - e) ** 2), o = ring(a); return at(0.0905 + s - 0.004 * Math.abs(i - 1.2), y + r * 0.94 * o[1], 0.0015 - r * o[0]); }, (q, a, t) => { const s = lerp(-0.016, L, t), g = smooth(-0.013, 0.008, s), k = smooth(0.030, 0.049, s); return { hand: 1 - g, grip: g * (1 - k), tips: g * k }; }, HIDE, { side, fold: 0.4, at: (a, t) => [(a + i) / 4, 0.55 + 0.45 * t] }); }
     const A = JOINT.thumb, D = unit(sub(JOINT.thumb2, JOINT.thumb)), X = unit(cross(D, p)), Z = cross(D, X); sheet('glove', 8, 7, (a, t) => { const s = lerp(-0.026, 0.078, t), e = clamp((0.078 - s) / 0.013, 0, 1), r = lerp(0.0185, 0.0128, smooth(0, 0.55, t)) * Math.sqrt(1 - (1 - e) ** 2), o = ring(a); return add(add(add(A, D, s), X, r * o[0]), Z, r * o[1]); }, (q, a, t) => { const s = lerp(-0.026, 0.078, t), g = smooth(-0.012, 0.012, s), k = smooth(0.034, 0.054, s); return { hand: 1 - g, thumb: g * (1 - k), thumb2: g * k }; }, HIDE, { side, fold: 0.4, at: (a, t) => [0.3 + 0.3 * a, 0.5 + 0.5 * t] });
   });
 }
-/** Laced boots with their soles. */
-export function boots(sheet, { JOINT }) {
-  const boot = prof([[0, 0.285, -0.078, 0.042, 0.050], [0.18, 0.200, -0.073, 0.041, 0.047], [0.32, 0.150, -0.075, 0.053, 0.046], [0.43, 0.120, -0.079, 0.070, 0.0445], [0.54, 0.096, -0.082, 0.101, 0.0445], [0.64, 0.079, -0.084, 0.131, 0.0460], [0.74, 0.065, -0.0855, 0.160, 0.0480], [0.84, 0.052, -0.0865, 0.182, 0.0495], [0.93, 0.040, -0.087, 0.194, 0.0500], [1, 0.029, -0.0875, 0.199, 0.0500]]);
+/** Laced boots with their soles. top: how high they are. */
+export function boots(sheet, { JOINT }, top = 0.285) {
+  const boot = prof([[0, top, -0.078, 0.042, 0.050], [0.18, 0.200, -0.073, 0.041, 0.047], [0.32, 0.150, -0.075, 0.053, 0.046], [0.43, 0.120, -0.079, 0.070, 0.0445], [0.54, 0.096, -0.082, 0.101, 0.0445], [0.64, 0.079, -0.084, 0.131, 0.0460], [0.74, 0.065, -0.0855, 0.160, 0.0480], [0.84, 0.052, -0.0865, 0.182, 0.0495], [0.93, 0.040, -0.087, 0.194, 0.0500], [1, 0.029, -0.0875, 0.199, 0.0500]]);
   const last = (a, zb, zf, w, n) => { const [s, c] = ring(a), z = lerp(zb, zf, (pw(c, n) + 1) / 2), k = lerp(0.76, 1, smooth(-0.03, 0.085, z)); return [JOINT.foot[0] + w * k * pw(s, n) - 0.007 * smooth(0.05, 0.2, z) + 0.004, z]; };
   const sole = prof([[0, 0.031, 0.0015], [0.25, 0.026, 0.0050], [0.5, 0.010, 0.0040], [0.75, 0.0005, 0.0010], [1, 0, -0.045]]), treads = (p) => { const f = smooth(0.155, 0.095, p[1]), k = f * smooth(0.080, 0.128, p[2]); return { shin: 1 - f, foot: f - k, toe: k }; };
   both((side) => { sheet('boot', 22, 13, (a, t) => { const [y, zb, zf, w] = boot(t), q = last(a, zb, zf, w, lerp(2, 2.35, t)); return [q[0], y + 0.004 * smooth(0.15, 0.20, q[1]) * smooth(0.7, 1, t), q[1]]; }, treads, HIDE, { side, at: (a, t) => [a, t * 0.94] });
