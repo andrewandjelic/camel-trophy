@@ -14,7 +14,7 @@ export class Dust {
   /** air: the light the other puffs live in (fx.js). sun: where it stands. */
   constructor(scene, world, air, sun) {
     if (world.arid) { SOIL[0].value.set(0.120, 0.078, 0.050); SOIL[1].value.set(0.330, 0.245, 0.170); }      // here the mud is grey-brown, and dries pale
-    const H = (x, z) => world.height(x, z); this.w = world; this.T = 0; this.mem = new Map(); this.wind = [1.5, 0.7]; this.cloud = new Billow(scene, air, sun, H, world.arid || TRIAL ? 0 : 0.45); this.mesh = this.cloud.mesh; this.bits = new Bits(scene, air, sun, H, world.arid || TRIAL ? 0 : 0.45); if (world.arid) this.sand = new Sand(scene, air, sun);
+    const H = (x, z) => world.height(x, z); this.w = world; this.T = 0; this.mem = new Map(); this.wind = [1.5, 0.7]; this.cloud = new Billow(scene, air, sun, H, world.arid || TRIAL ? 0 : 0.45); this.mesh = this.cloud.mesh; this.bits = new Bits(scene, air, sun, H, world.arid || TRIAL ? 0 : 0.8); if (world.arid) this.sand = new Sand(scene, air, sun);
   }
   /** One puff by itself, for the hooves of the herds. */
   add(x, y, z, vx, vy, vz, size, col, thick, ground, life, grow) { this.cloud.add(x, y, z, vx, vy, vz, 0.55 * size, 0.55 * grow, life, 0.7 * thick, col); }

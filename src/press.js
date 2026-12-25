@@ -49,7 +49,7 @@ export class Press {
   update(dt, trucks, walkers, eye) {
     this.T += dt; const U = this.U, B = U.uBody.value, near = trucks.filter((t) => !t.still || t === trucks[0]).map((t) => [Math.hypot(t.p[0] - eye.x, t.p[2] - eye.z), t]).filter((q) => q[0] < 80).sort((a, b) => a[0] - b[0]);
     let i = 0; for (const [, t] of near) { if (i === MOVERS) break; if (t.R[4] < 0.3 || t.p[1] - t.S.cg - t.w.height(t.p[0], t.p[2]) > 0.45) continue; const way = this.mem.get(t.uid)?.way || 1, [W, , , back, front] = t.S.boxes[0], l = Math.hypot(t.R[2], t.R[8]) || 1; B[2 * i].set(t.p[0], t.p[2], t.R[2] / l * way, t.R[8] / l * way); B[2 * i + 1].set(W, way > 0 ? front : -back, way > 0 ? -back : front, t.S.track / 2); i++; } U.uPressN.value.z = i;
-    if (dt > 0) { for (const t of trucks) this.truck(t, dt); for (const p of walkers) this.walker(p); } U.uPressBox.value.w = (this.T / TICK) % 255;
+    if (dt > 0) { for (const t of trucks) if (!this.wrap || Math.hypot(t.p[0] - trucks[0].p[0], t.p[2] - trucks[0].p[2]) < 56) this.truck(t, dt); for (const p of walkers) this.walker(p); } U.uPressBox.value.w = (this.T / TICK) % 255;
     const at = trucks[0].p, far = (q) => Math.hypot(q[4] - at[0], q[5] - at[2]) > 58; while (this.late.length && this.T - this.late[0][0] > OLD) this.forget(this.late.shift()); if (this.wrap && this.T > (this.next || 0)) { this.next = this.T + 1; const L = this.late; this.late = L.filter((q) => !far(q)); if (this.late.length < L.length) for (const q of L) if (far(q)) this.forget(q, true); }      // what stands again is forgotten, before the clock comes round and it would lie down afresh
     for (const [i, [a, b]] of this.rows) { this.send(i, a, b); this.late.push([this.T, i, a, b, at[0], at[2]]); } this.rows.clear(); this.whole = false;
   }
