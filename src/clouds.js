@@ -39,18 +39,18 @@ export class Heaven {
   /** U: the uniforms of the ground: of these uFog and uSun are shared. */
   constructor(renderer, U, coarse) {
     this.r = renderer; this.w = coarse ? 2048 : 4096; this.steps = coarse ? 72 : 110; const V = () => new THREE.Color(0, 0, 0);
-    const u = this.u = { tC: { value: null }, uFog: U.uFog, uSun: U.uSun, uTrue: { value: new THREE.Vector3(0, 1, 0) }, k: { value: new THREE.Color(1, 1, 1) }, haze: { value: 0.5 }, uDisc: { value: V() }, uGlow: { value: V() }, uDusk: { value: new THREE.Vector3(1, 0, 0) }, uRed: { value: V() }, uStars: { value: 0 }, uBeam: { value: V() }, uSky: { value: V() }, uGrey: { value: 0 }, uTurn: { value: 0 }, uDay: { value: 1 }, uDusty: { value: 1 } };
+    const u = this.u = { tC: { value: null }, uFog: U.uFog, uSun: U.uSun, uTrue: { value: new THREE.Vector3(0, 1, 0) }, k: { value: new THREE.Color(1, 1, 1) }, haze: { value: 0.5 }, uDisc: { value: V() }, uGlow: { value: V() }, uDusk: { value: new THREE.Vector3(1, 0, 0) }, uRed: { value: V() }, uStars: { value: 0 }, uBeam: { value: V() }, uSky: { value: V() }, uGrey: { value: 0 }, uTurn: { value: 0 }, uDay: { value: 1 }, uDim: { value: 0 }, uDusty: { value: 1 } };
     this.mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: u,
       vertexShader: 'varying vec3 v; void main(){ v = position; gl_Position = projectionMatrix*vec4(mat3(viewMatrix)*position*50., 1.); gl_Position.z = gl_Position.w; }',
-      fragmentShader: `varying vec3 v; uniform sampler2D tC; uniform vec3 uFog, uSun, uTrue, uDisc, uGlow, uDusk, uRed, uBeam, uSky; uniform float haze, uStars, uGrey, uTurn, uDay, uDusty; ${GLSL}
+      fragmentShader: `varying vec3 v; uniform sampler2D tC; uniform vec3 uFog, uSun, uTrue, uDisc, uGlow, uDusk, uRed, uBeam, uSky; uniform float haze, uStars, uGrey, uTurn, uDay, uDusty, uDim; ${GLSL}
         float hash(vec3 p){ return fract(sin(dot(p, vec3(127.1,311.7,74.7)))*43758.5453); }
         void main(){ vec3 d = normalize(v); float up = max(d.y, 0.), air = exp(-up*mix(26., 7., haze)), q = dot(d,uSun); vec3 c = clear(d, uTrue, uDusty)*uDay + vec3(.0085,.0135,.0290)*(1.-.75*smoothstep(-.18,.06,uTrue.y))*(1.+1.4*air);
           if (uStars > 0.) { vec3 p = d*85., i = floor(p), f = fract(p)-.5; float r = hash(i); if (r > .978) { vec3 o = (vec3(hash(i+3.),hash(i+5.),hash(i+7.))-.5)*.6; c += uStars*(1.-air)*smoothstep(.12,.02,length(f-o))*pow((r-.978)/.022,2.)*vec3(.60,.66,.78); } float m = dot(d, normalize(vec3(.45,.52,-.72))); c += uStars*vec3(.010,.011,.015)*exp(-m*m*22.)*(1.-air); }      // and the pale band of the Milky Way
-          c += uRed*pow(max(dot(normalize(vec3(d.x,.0001,d.z)),uDusk),0.),2.)*exp(-abs(d.y)*6.);
+          { float low = smoothstep(.22,.02,abs(uTrue.y+.02)); c *= mix(vec3(1.), vec3(1.05,.90,1.06), low); float side = dot(normalize(vec3(d.x,.0001,d.z)),uDusk); c += uRed*pow(max(side,0.),2.)*exp(-abs(d.y)*6.) + uDim*vec3(.066,.040,.075)*(exp(-up*3.2)+.35)*(1.-.35*side); }      // the red where the sun has gone, and the violet that rises on the other side for a quarter of an hour
                     // the clouds: lit from where the sun stands, blue-white from the sky above, brownish grey underneath from the plain
           vec2 h = normalize(d.xz+1e-6); vec4 m = textureLod(tC, vec2(atan(d.z,d.x)/6.2831853+uTurn, sqrt(asin(clamp(d.y,0.,1.))/1.5707963)), 0.); float a = m.a*(1.-uGrey); c += (uDisc*3.*smoothstep(.99990,.99995,q)*(1.-.5*air) + uGlow*(.020*pow(max(q,0.),8.) + .07*pow(max(q,0.),64.) + .30*pow(max(q,0.),900.)))*(1.-.96*smoothstep(.2,.9,a));
           if (a > .004) { vec2 e = m.rg*2.-1.; float out_ = sqrt(max(1.-dot(e,e), 0.)); vec3 n = vec3(-h.y*e.x - h.x*out_, e.y, h.x*e.x - h.y*out_); float l = dot(n,uSun), lit = smoothstep(-.35, .85, l)*mix(.34, 1., smoothstep(.0,.42,m.b)), rim = pow(max(q,0.),6.)*(1.-a)*2.4;      // rim: against the sun the thin edges shine
-            vec3 w = uBeam*(vec3(.036,.031,.026) + lit*.28 + rim*.22) + uSky*(.62+.46*m.b)*(.74+.26*n.y); float dist = 1.-exp(-.055/max(up,.012)*mix(.45,1.4,haze)); w = mix(w, mix(uFog, c, .35), clamp(dist, 0., .96)); c = mix(c, w, smoothstep(0.,1.,a)); }
+            vec3 w = uDim*vec3(.055,.024,.050)*(.6+.4*m.b) + uBeam*(vec3(.036,.031,.026) + lit*.28 + rim*.22) + uSky*(.62+.46*m.b)*(.74+.26*n.y); float dist = 1.-exp(-.055/max(up,.012)*mix(.45,1.4,haze)); w = mix(w, mix(uFog, c, .35), clamp(dist, 0., .96)); c = mix(c, w, smoothstep(0.,1.,a)); }
           if (uGrey > 0.) { vec2 o = vec2(atan(d.z,d.x)/6.2831853+uTurn*9., sqrt(asin(up)/1.5707963)); float s = textureLod(tC, o, 6.).a*.6 + textureLod(tC, o*vec2(2.,1.)+.37, 5.).a*.4; vec3 g = uSky*mix(1.16, .80, smoothstep(.0,.6,up))*(1.12-.42*s); c = mix(c, g, uGrey); }      // rain: one low grey ceiling
           c = mix(c, uFog, clamp(exp(-up*mix(mix(60., 12., haze), 7., uGrey))*1.02, 0., 1.)); gl_FragColor = vec4(c, 1.);
           #include <tonemapping_fragment>
@@ -77,8 +77,8 @@ export class Heaven {
   }
   /** The record of the hour gets the colour of its haze from this sky, so that plain and sky run into each other at the horizon. grey: 0 fair, 1 rain. */
   air(D, sunDir, grey, dt) {
-    const u = this.u, e = D.high * RAD, a = D.dusk.az * RAD, s = [Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)], x = D.A / 0.56, day = smooth(-7, 4, D.high); u.uTrue.value.set(...s); u.uDay.value = 1.0; const q = this.clear([s[2] * 0.995, 0.055, -s[0] * 0.995], s, u.uDusty.value), dusk = D.dusk.red.map((v) => v * 0.16);
-    D.fog = D.fog.map((v, i) => lerp(lerp(v * 0.8, q[i] * 0.94 + dusk[i], day), v, grey)); u.uGrey.value = smooth(0.05, 0.9, grey); u.uSky.value.setRGB(...D.sky).multiplyScalar(D.A * 0.95); u.uBeam.value.setRGB(...D.sun).multiplyScalar(D.I * 0.36); void x; void sunDir;
+    const u = this.u, e = D.high * RAD, a = D.dusk.az * RAD, s = [Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)], x = D.A / 0.56, day = smooth(-7, 4, D.high); u.uTrue.value.set(...s); u.uDay.value = 1.0; const q = this.clear([s[2] * 0.995, 0.055, -s[0] * 0.995], s, u.uDusty.value), dusk = D.dusk.red.map((v) => v * 0.16), dim = u.uDim.value = smooth(-9, -3, D.high) * smooth(3.5, -1.5, D.high) * (1 - grey);
+    D.fog = D.fog.map((v, i) => lerp(lerp(v * 0.8, q[i] * 0.94 + dusk[i], day) + dim * [0.060, 0.038, 0.066][i], v, grey)); u.uGrey.value = smooth(0.05, 0.9, grey); u.uSky.value.setRGB(...D.sky).multiplyScalar(D.A * 0.95); u.uBeam.value.setRGB(...D.sun).multiplyScalar(D.I * 0.36); void x; void sunDir;
     this.t = (this.t || 0) + dt; u.uTurn.value = this.t * 0.000035; DRIFT.set(this.t * 9.5, this.t * 4.2, SPAN, 0);
   }
 }

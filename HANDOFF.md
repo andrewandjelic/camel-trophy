@@ -60,6 +60,7 @@ else running. The M2 needs about 18, 16, 12 and 15.
 | `steam-deck` | `vehicles` as it was on the morning of 23 December, plus gamepads and the Steam Deck | Was on itch.io as build 2026.12.23.7. Contained in `vehicles` |
 | `trial-ground` | `vehicles` plus the new free roam (3.3): the log yard, hill climbs over logs, a bare bridge, the circuit with laps and a ghost; gearboxes that know a hill | Done on 24 December, contained in `vehicles` |
 | `day-night` | `vehicles` plus a stronger sun, a day, a night and rain in the free roam, new paint, more detail on the trucks, a wet windscreen with wipers (3.3j to 3.3l) | Done on 24 December, contained in `vehicles` |
+| `savannah` | `vehicles` plus the first piece of 1991: a dry plain to try things on (3.7), `docs/1991.md` | Being built on the Windows PC since 24 December |
 | `vehicles` | Everything: a choice of trucks, damage, a co-driver who hangs out on the side, a bog, river, ladders and gates that behave, two hidden vehicles, gamepads, day and night, a wet windscreen (3.3b to 3.3l) | On itch.io as build 2026.12.24.5. **The newest version, start here** |
 | `better-graphics` | More picture quality at the same speed, light worked out once instead of every frame | Being built on the Mac |
 | `ink-notebook-ui` | The interface as an ink-drawn field notebook, faint until the mouse is over it | Being built on the Mac |
@@ -322,6 +323,37 @@ Order: (1) the version with day, night and the wet windscreen online; (2) `bette
 | 1997 | Mongolia | Discovery 300 Tdi | Steppe and Gobi |
 | 1998 | Tierra del Fuego | Freelander (a new vehicle) | Patagonia |
 
+### 3.7 The savannah of 1991 (`savannah`, `#plain`)
+
+The first piece of 1991: a test area of 480 by 152 m, reached with a button on the menu or with `#plain` in the address. A dust road runs through it to a dry river; right of the road lies a flat of black cotton soil, behind the river a granite hill, along the southern edge the special task. What is known about the real event, with all sources, colours and the best scenes for the trail, is in `docs/1991.md`: **read that before building the trail.**
+
+It lives in files of its own and leaves the trail and the yard alone. `world.js` knows `PLAIN` (this map) and `ROAM` (this one or the yard). The other two maps drive exactly as before, to the last bit, with all five vehicles; that was checked against the live version and has to stay so.
+
+| File | What it is |
+|---|---|
+| `savannah.js` | The plan and the grid: ways, river (`korongo`), black flat, granite domes, termite hills, burnt grass, heap and bank of the special task, where every tree and rock stands, what the co-driver says. Takes the place of `yard.js` |
+| `soil.js` | How the ground drives. `Savannah.ground()` says with `earth` what a tyre stands on, and `vehicle.js` then takes its numbers from here. `law(t)` sets them for `t` seconds of rain in the ground, `soak()` runs once a picture |
+| `plain.js` | The ground as one sees it, near and out to the wall of the rift 4 km away. Takes the place of `ground.js`; colours are measured on photographs (linear, what a surface must throw back under this sun) |
+| `clouds.js` | The sky: scattering, clouds worked out once and lit afresh by every hour, their shadows on the plain, dusk, and the colour of the haze, so that plain and sky meet without an edge |
+| `bush.js`, `grass.js`, `acacia.js`, `rocks.js` | What grows and lies about. Grass is real triangles to 140 m and then only the colour of the ground; trees become pictures of themselves past 95 m. Takes the place of `jungle.js` |
+| `dust.js` | The trail behind every wheel, dust on the paint (`truck.dust`), what flies in lumps |
+| `chart91.js` | The map |
+| `voices/plains.js`, `voices/air.js` | Doves, cicadas, francolins, crickets, hyenas, hardly ever a lion; wind in grass and thorn galls. The valve and the compressor |
+
+How it plays:
+
+- **Black cotton soil** is a road when dry. Rain: greasy after 40 seconds, sliding after two minutes, stuck after four, 36 cm deep at most. The sun dries it at half that speed, ruts stay. After rain the plain turns green within a few minutes (`world.lush`): in truth that takes a week.
+- **Sand** swallows a standing start on hard tyres within a few metres. With a run-up of 20 km/h she crosses. [U] at a stop lets the tyres down to 0.9 bar (`truck.let`, nine seconds) and pumps them up again (28 seconds); soft, she drives through the whole river bed.
+- **The Dutch** lie on their side on the old track, as they did in 1991 (`ROUTE.rescue`, `ROUTE.aside`); the rescue is that of the trail.
+- **The special task**: palm trunks and an earth bank. Jumps longer than two metres are measured.
+- Everybody drives a Discovery to begin with; the choice is remembered apart from that of the trail (`ct-truck-91`).
+
+Speed on the PC at 1280 x 800, the same day: savannah 4.6 to 5.6 ms a picture, forest 6.6. The trucks cost more than the land.
+
+Traps: a `sampler2DShadow` read with `textureLod` in a vertex shader kills Chrome's graphics process on Direct3D. The haze is written down twice, in `ground.js` (`K.fog_fragment`) and in `grass.js` (`HAZE`). `grass.js` has a `uTruck` of its own; the ground calls its one `uUnder`. A block of rock on a slope has to sit as low as the ground on its lower side.
+
+Not there yet: a tank that knows these soils (she drives over all of them), a convoy that moves, people, the trail itself.
+
 ## 4. What the owner wants
 
 - As real as possible: the event, the truck, the mud. Fun counts as much. The last climb should stay hard.
@@ -380,6 +412,8 @@ Each stops after 110 s (300 s on Windows) unless `LIMIT` says otherwise. Run one
 | `node B/yard.mjs 8093` | The free roam from the menu and back, with keys: climbs, bridges, ford, bog, ladders, winch, rescue, jump, whoops, on foot over the bare logs | "all good" |
 | `node B/hours.mjs 8093` | The day and the night of the free roam: clock, sliders, Hold, lamps in the dark, nothing of it on the trail | "all good" |
 | `node B/pane.mjs 8093` | The windscreen: rain, dew, mud, wave, wipers, washing, no rain in the cab, blades that stay on the glass, the rain button | "all good" |
+| `node B/plain.mjs 8093`, or one part of it: `pages`, `ground`, `dutch` | The savannah: its first page and map, the sky at four hours, black soil dry and wet, sand with hard and soft tyres, river, granite, special task, dust, the rescue | "all good" |
+| `node tools/test_plains.mjs` | Animals and wind of the savannah: no bad numbers, silence when it should be silent, no louder than the forest | 6 times ok |
 | `node B/laps.mjs 8093` | Laps: the clock to a hundredth, sectors, best lap, ghost, cut corners, the map | "all good" |
 | `node B/trackside.mjs 8093` | Posts, boards, signs, stumps: nothing in a way, falls and stands again, everybody fits under the banner | "all good" |
 | `node B/finish.mjs 8093` | Turning the camera while paused, slow motion over the line at up to 70 km/h | "all good" |
