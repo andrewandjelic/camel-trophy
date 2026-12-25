@@ -1,7 +1,7 @@
 /* The way to the two hidden vehicles: the old code on the start menu, by keyboard and by gamepad. It must take the right order, open the garage for good, and leave the rest of the menu alone. node garage.mjs <port> */
 import assert from 'assert'; import { open } from './cdp.mjs';
 delete process.env.SECRET; delete process.env.KIND; const url = `http://localhost:${process.argv[2] || 8107}/`, UP = 'ArrowUp', DN = 'ArrowDown', L = 'ArrowLeft', R = 'ArrowRight', CODE = [UP, UP, DN, DN, L, R, L, R, 'KeyB', 'KeyA'];
-const c = await open(url, { w: 1280, h: 720, limit: 150 }), ok = (n, x = '') => console.log('ok  ', n, x);
+const c = await open(url + '#sabah', { w: 1280, h: 720, limit: 150 }), ok = (n, x = '') => console.log('ok  ', n, x);
 const press = async (codes) => { for (const code of codes) { const key = code.startsWith('Key') ? code[3].toLowerCase() : code, k = { code, key, windowsVirtualKeyCode: { ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40 }[code] || code.charCodeAt(3) }; await c.send('Input.dispatchKeyEvent', { type: 'keyDown', ...k, ...(code.startsWith('Key') ? { text: key } : {}) }); await c.send('Input.dispatchKeyEvent', { type: 'keyUp', ...k }); } };
 const kinds = async () => JSON.parse(await c.ev(`JSON.stringify([...document.querySelectorAll('[data-kind]')].map((b) => b.dataset.kind))`)), menu = () => c.until(`window.ready === true && G.S.mode === 'menu'`, 60000);
 try {

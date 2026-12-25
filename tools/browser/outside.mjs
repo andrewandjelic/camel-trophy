@@ -1,5 +1,5 @@
 /* Busy outside while the co-driver is busy too: node outside.mjs <port>. You take the hook, strop a tree, winch, dig and give orders, all while he lays or fetches the ladders. */
-import { open } from './cdp.mjs'; const c = await open(`http://localhost:${process.argv[2] || 8093}/`, { w: 900, h: 560 }); let bad = 0; const ok = (n, v, x = '') => { console.log(v ? 'ok  ' : 'BAD ', n, x); bad += !v; };
+import { open } from './cdp.mjs'; const c = await open(`http://localhost:${process.argv[2] || 8093}/#sabah`, { w: 900, h: 560 }); let bad = 0; const ok = (n, v, x = '') => { console.log(v ? 'ok  ' : 'BAD ', n, x); bad += !v; };
 const go = (at, d = 0) => c.ev(`(() => { const p = ${at}; G.foot.x = p[0] + ${d}; G.foot.z = p[2]; G.run(.4); return 1; })()`), prompt = () => c.ev('document.getElementById("prompt").textContent'), NOSE = 'G.truck.on(0, .7, 2.7)';
 try {
   await c.until('window.ready && G.S.mode === "menu"', 8000); await c.ev('G.begin(4); 1'); await c.sleep(300); await c.ev('G.S.stop = true; G.run(1); G.truck.place(377, 0); G.run(1.5); G.tap("KeyB"); 1'); await c.ev('for (let i = 0; i < 80 && G.S.job; i++) G.run(.5); 1'); const down = await c.ev('G.world.items.length'); ok('ladders are down', down > 0, down);

@@ -23,7 +23,7 @@ const PLANS = {
     await B.round(1.7, 0.1); await B.press('KeyE', 'Get in'); o.mode2 = S.mode; const s0 = G.pos.s; G.key.add('KeyT'); G.key.add('KeyW'); await B.wait(12); G.key.clear(); o.pulled = +(G.pos.s - s0).toFixed(1); o.tension = +(T.winch.tension / 1000).toFixed(1);
     const s1 = G.pos.s; G.key.add('KeyR'); await B.wait(1.7); await B.wait(1); o.recovered = [+s1.toFixed(0), +G.pos.s.toFixed(0), !!T.lineSet, S.mode]; return Object.assign(B.out(r), o); })()`,
 };
-const names = process.argv.slice(2), c = await open(`http://localhost:${process.env.PORT || 8093}/`, { w: 640, h: 400 }); let out = {};
+const names = process.argv.slice(2), c = await open(`http://localhost:${process.env.PORT || 8093}/#sabah`, { w: 640, h: 400 }); let out = {};
 try { await c.until('window.ready===true', 25000); console.log(await c.ev(fs.readFileSync(new URL('./bot.js', import.meta.url), 'utf8')));
   for (const n of names.length ? names : Object.keys(PLANS)) { const t0 = Date.now(); let r; try { r = await c.ev(PLANS[n]); } catch (e) { r = { error: e.message }; } out[n] = r; const { log, ...q } = r || {}; console.log(`== ${n} (${((Date.now() - t0) / 1000).toFixed(0)} s)`, JSON.stringify(q)); if (log) console.log(log.join('\n')); if (process.env.SHOT) await c.shot(`play-${n}.jpg`); }
 } catch (e) { console.log('ERR', e.message); }

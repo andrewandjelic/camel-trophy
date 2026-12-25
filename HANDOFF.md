@@ -336,7 +336,9 @@ Order: (1) the version with day, night and the wet windscreen online; (2) `bette
 
 ### 3.7 The savannah of 1991 (`savannah`, `#plain`)
 
-The first piece of 1991: a plain of 480 by 152 m, reached with a button on the menu or with `#plain` in the address. **Behind its gate the road to Burundi begins: 3.8.** Since then x points west here (the compass is turned): the start lies in the east. A dust road runs through it to a dry river; right of the road lies a flat of black cotton soil, behind the river a granite hill, along the southern edge the special task. What is known about the real event, with all sources, colours and the best scenes for the trail, is in `docs/1991.md`: **read that before building the trail.**
+**The chapter the page opens with** since 25 December: "tanzania should be first. it is an earlier year and easier than malaysia". The address behind the `#` decides (`where` in `world.js`): nothing, or the old `#plain`, is Tanzania; `#sabah` the trail of 1993; `#trial` the log yard beside it; `#learn` the practice drive, which lies in the mud of the trail: *Learn to drive* on the first page of Tanzania leads there and back again (`visit()` in `main.js`), in the truck one has chosen for Tanzania. In Node, without a page, it is the trail as ever; the checks in `tools/browser/` say `#sabah` when they mean it. `chapters.mjs` walks through all of it.
+
+The first piece of 1991: a plain of 480 by 152 m. **Behind its gate the road to Burundi begins: 3.8.** Since then x points west here (the compass is turned): the start lies in the east. A dust road runs through it to a dry river; right of the road lies a flat of black cotton soil, behind the river a granite hill, along the southern edge the special task. What is known about the real event, with all sources, colours and the best scenes for the trail, is in `docs/1991.md`: **read that before building the trail.**
 
 It lives in files of its own and leaves the trail and the yard alone. `world.js` knows `PLAIN` (this map) and `ROAM` (this one or the yard). The other two maps drive exactly as before, to the last bit, with all five vehicles; that was checked against the live version and has to stay so.
 
@@ -763,6 +765,7 @@ Known: at 60 km/h with the foot down some trucks go over on the slopes of the hi
 - Every key visible on the screen, but quiet. The notebook look should not shout.
 - They play between steps and write down what they notice. Show pictures early, answer short and in plain words.
 - They decide what goes public: ask before pushing to GitHub or changing the game page. They upload files themselves.
+- Tanzania '91 is the first chapter, Sabah '93 the second, harder one. A newcomer has to find the practice drive from Tanzania as well.
 - They often play on a MacBook Air (M1 or M2), from itch.io. Nothing may make that slower: `WEAK=1` (3.9) before and after every change that draws something.
 - From their first drive through all of Tanzania (25 December): nothing should jump (weather, light), nothing should stand where a truck has gone through it, speed alone should not solve a trial, a trial needs a reason, and the land needs things in it. The border may be seen, but is no wall: the rhino minds it.
 
@@ -811,6 +814,7 @@ Each stops after 110 s (300 s on Windows) unless `LIMIT` says otherwise. Run one
 | `node B/litter.mjs 8093`, or its parts `cost`, `rules`, `first`, `yard` | The same in the browser: at most 8 calls and 60,000 triangles more, no work while nothing moves, stones jump, branches break, a start puts it all back, a beginner off the road, and in the log yard and on the trail nothing is felt. `rules` also with `KIND=scimitar SECRET=1` | "all good" |
 | `node B/dutch.mjs 8093` | The Dutch truck whichever way it lies: hook on the high side, one pull, hook off in time; dragged back when it lies the wrong way round | 18 times ok, 21 with the tank |
 | `node B/again.mjs 8093` | Bog, bridge and river: failed, she is set down in front of it; the offer to be taken across; 10 points | 25 times ok |
+| `node B/chapters.mjs 8093`, or one part of it: `first`, `learn`, `sabah`, `old` | The order of the years with real clicks: a visitor lands in Tanzania, takes the practice drive and comes back, goes over to Sabah, to the log yard and back | "all good" |
 | `node B/garage.mjs 8093` | The way to the hidden vehicles | 9 times ok |
 | `node B/mates.mjs 8093 her`, then `blond` | The three of the crew: choosing, remembering, who drives, every truck, ladders, out on the side | "all good". The crew's own checks take `WHO=her` or `WHO=blond` |
 | `node B/portraits.mjs 8093`, or with a folder and `blond` behind it for one of them | Takes the three small portraits of the first page from the game's own figures and puts them into `assets/crew`. Run it whenever a figure has changed | "all good", each under 15 kB |

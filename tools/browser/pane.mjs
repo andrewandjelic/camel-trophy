@@ -5,7 +5,7 @@ const [, , port = 8093] = process.argv, url = `http://localhost:${port}/`; let b
 const TOOLS = `window.go = (s, f) => { for (let i = Math.round(s * 60); i > 0; i--) { G.look.t = 0; f?.(); G.draw(); } };
   window.at = (s, v = 0, mud = 0.3) => { const T = G.truck; T.place(s, 0); G.S.far = s; T.mud = mud; for (let i = 0; i < 24; i++) G.sim(1 / 60); const f = [T.R[2], T.R[5], T.R[8]]; for (let i = 0; i < 3; i++) T.v[i] = f[i] * v; for (const w of T.wheel) w.om = v / 0.4; G.S.cam = 2; G.S.snap = 1; G.pane.clear(T.mud, 0); };
   window.patch = (x, y, r = 0.05) => { const p = G.pane, R = G.renderer, was = p.seen, n = 64; const o = window.small ||= p.seen.clone(), out = []; for (const q of [p.water, p.mud]) { const c = document.createElement('canvas'); o.setSize(256, 256); p.copy.material.uniforms.t.value = q.texture; const a = R.autoClear; R.autoClear = false; R.setRenderTarget(o); R.render(p.copy, window.flat ||= Object.assign(G.cam.clone(), { isPerspectiveCamera: false })); const gl = R.getContext(), px = Math.max(1, Math.round(r / p.P.W * 512)), py = Math.max(1, Math.round(r / p.P.H * 512)), b = new Float32Array(px * py * 4); gl.readPixels(Math.round((x / p.P.W + 0.5) * 256 - px / 2), Math.round(y / p.P.H * 256 - py / 2), px, py, gl.RGBA, gl.FLOAT, b); R.setRenderTarget(null); R.autoClear = a; for (const k of [0, 1]) { let s = 0; for (let i = k; i < b.length; i += 4) s += b[i]; out.push(+(s / (px * py)).toFixed(3)); } } return { water: out[0], mist: out[1], mud: out[2], fresh: out[3] }; }; 1;`;
-async function trail() { const c = await open(url, { limit: 200 });
+async function trail() { const c = await open(url + '#sabah', { limit: 200 });
 try {
   await c.until('window.ready === true'); await c.ev(`G.S.mute = true; G.begin(0); G.S.stop = true; ${TOOLS}`); const near = '0.36, 0.24', out = '-0.62, 0.36';      // in front of the driver, where the blade goes; a corner it never reaches
 
@@ -38,7 +38,7 @@ try {
 const er2 = d.logs.filter((l) => /error|exception/i.test(l)); ok('no errors', !er2.length, er2.slice(0, 2).join(' ').slice(0, 300)); await d.close(); }
 await Promise.all([trail(), free()]);
 
-process.env.KIND = 'scimitar'; const e = await open(url, { limit: 60 });
+process.env.KIND = 'scimitar'; const e = await open(url + '#sabah', { limit: 60 });
 try { await e.until('window.ready === true'); await e.ev(`G.S.mute = true; G.begin(0); G.S.stop = true; ${TOOLS} G.truck.place(962, 0); G.S.far = 962; G.S.cam = 2; go(1); G.tap('KeyV'); go(1); 1`); ok('the tank has no windscreen, and needs none', await e.ev(`G.truck.S.kind === 'scimitar' && !G.pane.mesh && !G.pane.runs.length`)); } catch (x) { ok('ran through', false, x.message.slice(0, 400)); }
 const er3 = e.logs.filter((l) => /error|exception/i.test(l)); ok('no errors', !er3.length, er3.slice(0, 2).join(' ').slice(0, 300)); await e.close();
 console.log(bad ? `${bad} BAD` : 'all good'); process.exit(bad ? 1 : 0);

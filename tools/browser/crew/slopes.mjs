@@ -1,5 +1,5 @@
 /* node slopes.mjs [''|trial|plain] [walks=60]: the co-driver walks to and fro over the real ground, up and down whatever is there. His knees and boots have to stay above it, and he must not sink into his knees on the way up. */
-import { open } from '../cdp.mjs'; const [, , map = '', n = 60] = process.argv, c = await open(`http://localhost:${process.env.PORT || 8093}/${map && '#' + map}`, { w: 480, h: 300, limit: 95 }); let bad = 0; const ok = (what, v, x) => { console.log(v ? 'ok  ' : 'BAD ', what, x); bad += !v; };
+import { open } from '../cdp.mjs'; const [, , map = '', n = 60] = process.argv, c = await open(`http://localhost:${process.env.PORT || 8093}/#${map || 'sabah'}`, { w: 480, h: 300, limit: 95 }); let bad = 0; const ok = (what, v, x) => { console.log(v ? 'ok  ' : 'BAD ', what, x); bad += !v; };
 try {
   await c.until('window.ready === true', 45000); await c.ev(`G.S.mute = true; G.begin(0); G.S.stop = true; 1`); if (process.env.WHO) await c.ev(`G.crew().dress('${process.env.WHO}')`);
   const r = JSON.parse(await c.ev(`(() => { const C = G.crew(), W = G.world, H = (x, z) => C.floor(x, z, 1e9), T = G.truck, out = { knee: 9, boot: 9, hips: [9, 0], up: 0, down: 0, steep: 0, n: 0, slow: 0, at: '', k: C.fig.k || 1 }; let seed = 7; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647; const p0 = [...T.p];

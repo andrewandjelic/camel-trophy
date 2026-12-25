@@ -2,7 +2,7 @@
 <script type="importmap">{"imports":{"three":"../vendor/three/three.module.js","three/addons/":"../vendor/three/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three'; import { Defender, viewOf } from '../src/defender.js'; import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'; import { KINDS } from '../src/vehicle.js';
-const q = new URLSearchParams(location.search), r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(innerWidth, innerHeight); r.setPixelRatio(devicePixelRatio); r.shadowMap.enabled = true; r.toneMapping = THREE.ACESFilmicToneMapping; document.body.append(r.domElement);
+/* '#sabah' behind the address: as fitted out in 1993, else 1991 */ const q = new URLSearchParams(location.search), r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(innerWidth, innerHeight); r.setPixelRatio(devicePixelRatio); r.shadowMap.enabled = true; r.toneMapping = THREE.ACESFilmicToneMapping; document.body.append(r.domElement);
 const s = window.scene = new THREE.Scene(); s.background = new THREE.Color('#b9c2c0'); const c = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 0.05, 100);
 const l = new THREE.DirectionalLight('#fff1dc', 2.4); l.position.set(4, 8, 6); l.castShadow = true; Object.assign(l.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4 }); l.shadow.mapSize.set(2048, 2048); s.add(l);
 const f = window.ground = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshStandardMaterial({ color: '#7a4a30', roughness: 1 })); f.rotation.x = -Math.PI / 2; f.receiveShadow = true; s.add(f);

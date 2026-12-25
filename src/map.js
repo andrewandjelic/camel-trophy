@@ -1,6 +1,6 @@
 /* The map of the log yard, drawn from the plan (yard.js): on the loading screen of the free roam, where a dot drives along the circuit as the loading goes on, and in the pause menu, where an arrow shows the way she looks.
  * index.html asks for this file before the game itself, so that the map is there while everything else is still on its way. On the trail nothing here runs. */
-import { TRIAL, PLAIN, clamp } from './world.js';      // world.js first: the two files need each other, and the plan has to be read last
+import { TRIAL, PLAIN, LEARN, clamp } from './world.js';      // world.js first: the two files need each other, and the plan has to be read last
 import { WAYS, RIDGE, SPAN, BOG, WHOOPS, JUMPS, SIZE, trace, creek, edge, bogAt } from './yard.js'; import { plains } from './chart91.js';
 const NS = 'http://www.w3.org/2000/svg', INK = '#17224a', PAPER = '#f4e9d2', YELLOW = '#e9ab18';
 /** s, d: the middle of the name, metres in the yard. They keep clear of every way (tools/browser/laps.mjs looks). */
@@ -39,7 +39,7 @@ export const chart = TRIAL ? draw() : PLAIN ? plains() : null;
 let goal = 0, at = 0;
 /** How far the loading has got, 0 to 1: the dot drives there, and creeps on a little while the next piece takes its time. */
 export const loaded = (k) => { goal = Math.min(1, k / 0.88); };      // the last step, making the shaders ready, begins at 0.85
-if (PLAIN) { document.querySelector('#load .year').textContent = 'Tanzania ’91'; document.getElementById('sabah').removeAttribute('aria-current'); document.getElementById('plain').setAttribute('aria-current', 'page'); }
+if (!PLAIN) { document.querySelector('#load .year').textContent = LEARN ? 'Learn to drive' : 'Sabah ’93'; document.getElementById('plain').removeAttribute('aria-current'); if (!LEARN) document.getElementById('sabah').setAttribute('aria-current', 'page'); }
 if (chart) {
   const css = document.createElement('style'), box = document.getElementById('load'); css.textContent = STYLE; document.head.append(css); box.append(chart.svg); chart.along(0);
   let last = 0; const drive = (t) => { if (box.hidden) return; const dt = Math.min(0.1, (t - last) / 1000 || 0); last = t; at += Math.max((goal - at) * (1 - Math.exp(-dt * 4)), at < Math.min(0.995, goal + 0.14) ? 0.02 * dt : 0); chart.along(at); requestAnimationFrame(drive); }; requestAnimationFrame(drive);

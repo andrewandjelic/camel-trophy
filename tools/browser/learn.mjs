@@ -1,6 +1,6 @@
 /* A beginner takes the practice drive with real keys, doing only what each card says. node learn.mjs <port> <from lesson> <to lesson> */
 import { open } from './cdp.mjs'; import { click } from './tape.mjs';
-const [, , port, from = 0, to = 14] = process.argv, c = await open(`http://localhost:${port}/`, { w: 960, h: 600 }), t0 = Date.now(), sec = () => ((Date.now() - t0) / 1000).toFixed(0) + ' s';
+const [, , port, from = 0, to = 14] = process.argv, c = await open(`http://localhost:${port}/#sabah`, { w: 960, h: 600 }), t0 = Date.now(), sec = () => ((Date.now() - t0) / 1000).toFixed(0) + ' s';
 const K = { KeyW: [87, 'w'], KeyA: [65, 'a'], KeyS: [83, 's'], KeyD: [68, 'd'], KeyC: [67, 'c'], KeyL: [76, 'l'], KeyK: [75, 'k'], KeyQ: [81, 'q'], KeyT: [84, 't'], KeyG: [71, 'g'], KeyB: [66, 'b'], KeyE: [69, 'e'], KeyR: [82, 'r'], KeyN: [78, 'n'], KeyP: [80, 'p'], Equal: [187, '+'], Minus: [189, '-'], Space: [32, ' '], ShiftLeft: [16, 'Shift'] };
 const down = (k) => c.send('Input.dispatchKeyEvent', { type: 'keyDown', code: k, key: K[k][1], text: K[k][1].length === 1 ? K[k][1] : undefined, windowsVirtualKeyCode: K[k][0] }), up = (k) => c.send('Input.dispatchKeyEvent', { type: 'keyUp', code: k, key: K[k][1], windowsVirtualKeyCode: K[k][0] });
 const press = async (k, ms = 60) => { await down(k); await c.sleep(ms); await up(k); await c.sleep(60); }, held = async (k, ms) => { await down(k); await c.sleep(ms); await up(k); };

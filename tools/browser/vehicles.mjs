@@ -1,5 +1,5 @@
 /* Each vehicle in the real game: node vehicles.mjs <port> [kind ...]. Picks it on the first page, starts the day, looks from every camera, has the co-driver lay the ladders, collect them and run the cable out and in, and winches. */
-import { open } from './cdp.mjs'; const [, , port, ...only] = process.argv; if (only.some((k) => !['110', '90', 'disco'].includes(k))) process.env.SECRET = '1'; const c = await open(`http://localhost:${port}/`, { w: 1280, h: 720 }); let bad = 0; const say = (ok, t) => { console.log(ok ? 'ok  ' : 'BAD ', t); bad += !ok; };
+import { open } from './cdp.mjs'; const [, , port, ...only] = process.argv; if (only.some((k) => !['110', '90', 'disco'].includes(k))) process.env.SECRET = '1'; const c = await open(`http://localhost:${port}/#sabah`, { w: 1280, h: 720 }); let bad = 0; const say = (ok, t) => { console.log(ok ? 'ok  ' : 'BAD ', t); bad += !ok; };
 try {
   await c.until('window.ready && G.S.mode === "menu"', 60000); await c.sleep(500);
   for (const k of only.length ? only : ['110', '90', 'disco']) {

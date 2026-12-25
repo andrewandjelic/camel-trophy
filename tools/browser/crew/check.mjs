@@ -3,7 +3,7 @@
 import { open, out } from '../cdp.mjs'; import fs from 'fs'; import { fileURLToPath } from 'url';
 const here = (f) => fileURLToPath(new URL(f, import.meta.url)), rd = (f) => fs.readFileSync(here(f), 'utf8'), KEEP = out('crew.json'), kept = fs.existsSync(KEEP) ? JSON.parse(fs.readFileSync(KEEP, 'utf8')) : {}, names = process.argv.slice(2);
 if (names[0] === 'table') { for (const [k, r] of Object.entries(kept)) console.log(k.padEnd(14), r.bad.length ? 'BAD ' + r.bad.join(' | ') : 'ok', `job ${r.all} s, gap ${r.gap}, plan ${r.plan} ms, ${r.ms} ms a frame`); process.exit(); }
-const c = await open(`http://localhost:${process.env.PORT || 8093}/`, { w: 640, h: 480 }); let left = Date.now() + 50000;
+const c = await open(`http://localhost:${process.env.PORT || 8093}/#sabah`, { w: 640, h: 480 }); let left = Date.now() + 50000;
 try {
   await c.until('window.ready===true', 25000); for (const f of ['./page.js', './measure.js', './check.js', './rough.js']) if (fs.existsSync(here(f))) await c.ev(rd(f)); if (process.env.WHO) await c.ev(`G.crew().dress('${process.env.WHO}'); 1`);      // WHO=her: the other co-driver
   const all = await c.ev('Object.keys(CASES)'); for (const k of names.length ? names : all) {

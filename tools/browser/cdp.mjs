@@ -9,6 +9,7 @@ export const out = (file) => { const f = path.resolve(fileURLToPath(new URL('./o
 
 /** What tests left behind that were cut off: the profile of a browser is 40 MB, and five hundred of them once filled the disk. */
 const sweep = () => { for (const d of fs.readdirSync(os.tmpdir())) if (/^sabah-\w{6}$/.test(d)) try { const p = path.join(os.tmpdir(), d); if (Date.now() - fs.statSync(p).mtimeMs > 3 * 3600e3) fs.rmSync(p, { recursive: true, force: true }); } catch { /* still in use */ } };
+/** url: '#sabah' at its end is the trail, '#trial' the log yard, nothing or '#plain' Tanzania (world.js). */
 export async function open(url, { w = 1280, h = 800, dpr = 1, limit = +E.LIMIT || (WIN ? 300 : 110) } = {}) {
   if (!BROWSER) throw new Error('No Chrome or Edge found: set CHROME to its path'); sweep();
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sabah-')), wipe = () => { try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 8, retryDelay: 250 }); } catch { /* the browser is still letting go of it */ } };

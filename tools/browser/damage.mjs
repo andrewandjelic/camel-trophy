@@ -1,5 +1,5 @@
 /* Dents, scratches and lost gear: KIND=110|90|disco node damage.mjs <port>. Ordinary driving must leave her whole; a tree and a roll must show, only where she was hit; what falls off must come to rest on the ground; the next start repairs everything. */
-import { open } from './cdp.mjs'; const [, , port = 8107] = process.argv, c = await open(`http://localhost:${port}/`, { w: 900, h: 560 }); let bad = 0; const ok = (n, v, x = '') => { if (!v) bad++; console.log(v ? 'ok  ' : 'BAD ', n, x); }, get = async (e) => JSON.parse(await c.ev(`JSON.stringify(${e})`));
+import { open } from './cdp.mjs'; const [, , port = 8107] = process.argv, c = await open(`http://localhost:${port}/#sabah`, { w: 900, h: 560 }); let bad = 0; const ok = (n, v, x = '') => { if (!v) bad++; console.log(v ? 'ok  ' : 'BAD ', n, x); }, get = async (e) => JSON.parse(await c.ev(`JSON.stringify(${e})`));
 try { await c.until('window.ready === true', 60000);
   await c.ev(`(() => { const T = window.T = G.truck, S = G.S; S.stop = S.mute = true; const w = T.w;
     window.go = (secs, f) => { for (let i = 0; i < secs * 60; i++) { f && f(i); G.sim(1 / 60); G.model.update(T, 0.3); } S.stop = true; };

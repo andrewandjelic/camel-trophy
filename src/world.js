@@ -19,10 +19,14 @@ export { noise };
 export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
 // ---------- the route, stage by stage (metres along it) ----------
-/** The second map: the old log yard, to play in (yard.js). The menu puts #trial into the address and loads the page again. s runs along it, d to the left, as on the trail. */
-export const TRIAL = globalThis.location?.hash === '#trial';
-/** The third one: dry savannah, for 1991 (savannah.js). ROAM: either of the two in which one drives about as one likes. */
-export const PLAIN = globalThis.location?.hash === '#plain', ROAM = TRIAL || PLAIN, YEAR = PLAIN ? 1991 : 1993;      // YEAR: which year's trucks stand here. They were painted and fitted out differently
+/** Which country the page loads: its address says so, behind the #. Nothing there: Tanzania '91, the earlier year and the easier one, with which everybody begins; '#plain' is what it used to be called. '#sabah': the trail of 1993. '#learn': the practice drive, which lies on that trail. '#trial': the old log yard beside it. Without a page, in tools/, it is the trail. */
+const where = globalThis.location?.hash ?? '#sabah';
+/** LEARN: on the way through the practice drive, and back to Tanzania afterwards. */
+export const LEARN = where === '#learn';
+/** The old log yard, to play in (yard.js). s runs along it, d to the left, as on the trail. */
+export const TRIAL = where === '#trial';
+/** Dry savannah, for 1991 (savannah.js). ROAM: either of the two in which one drives about as one likes. */
+export const PLAIN = !TRIAL && !LEARN && where !== '#sabah', ROAM = TRIAL || PLAIN, YEAR = PLAIN ? 1991 : 1993;      // YEAR: which year's trucks stand here. They were painted and fitted out differently
 export const ROUTE = PLAIN ? { start: 52, finish: 1e9, ruts: [1e6, 1e6], bog: [1e6, 1e6], bridge: -1e6, side: [1e6, 1e6], river: 790, rescue: 148, aside: 46, climb: [1e6, 1e6] } : TRIAL ? { start: 78, finish: 1e9, ruts: [1e6, 1e6], bog: [BOG.s - BOG.a, BOG.s + BOG.a], bridge: creek(0), side: [1e6, 1e6], river: creek(0), rescue: 62, climb: [1e6, 1e6] } : {
   start: 34, finish: 1322,
   ruts: [150, 292], bog: [352, 402], bridge: 596, side: [690, 790], river: 900, rescue: 1010, climb: [1096, 1188],

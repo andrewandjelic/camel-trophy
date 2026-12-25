@@ -1,5 +1,5 @@
 /* How high and how far the mud flies, and pictures of it: node spray.mjs <port> <name>. She is driven flat out through soft ground at a few places. Heights count from the ground where a lump left it, distances from the tyre along the ground. */
-import { open } from './cdp.mjs'; const [, , port, name] = process.argv, c = await open(`http://localhost:${port}/`, { w: 1280, h: 720 });
+import { open } from './cdp.mjs'; const [, , port, name] = process.argv, c = await open(`http://localhost:${port}/#sabah`, { w: 1280, h: 720 });
 try { await c.until('window.ready===true', 25000);
   await c.ev(`G.S.mute = true; window.D = []; { const k = G.fx().clod, add = k.add.bind(k); k.add = (...q) => { add(...q); if (q[8]) return;                         // water has its own numbers
       const e = Math.min(2.5, Math.max(.05, .008 / q[7])), g = 9.81 / e; let top = 0, t = 0, y = 0; while (y > -.4 && t < 4) { t += .02; const f = Math.exp(-e * t); y = (q[5] + g) * (1 - f) / e - g * t; top = Math.max(top, y); } const f = (1 - Math.exp(-e * t)) / e; D.push([top, Math.hypot(q[4] * f, q[6] * f), t]); }; }

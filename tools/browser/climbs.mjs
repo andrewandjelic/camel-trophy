@@ -1,7 +1,7 @@
 /* The last climb again and again, each time with another run-up. Every run turns out a little different, so look at several.
    node climbs.mjs <port> [run-up km/h ...] */
 import fs from 'fs'; import { open } from './cdp.mjs';
-const [, , port = 8093, ...runs] = process.argv, c = await open(`http://localhost:${port}/`, { w: 480, h: 300 });
+const [, , port = 8093, ...runs] = process.argv, c = await open(`http://localhost:${port}/#sabah`, { w: 480, h: 300 });
 try { await c.until('window.ready===true', 25000); await c.ev(fs.readFileSync(new URL('./bot.js', import.meta.url), 'utf8'));
   for (const kmh of runs.length ? runs : [17, 18, 19, 20, 21, 23, 25]) console.log(`run-up ${kmh} km/h:`, await c.ev(`(async () => {
     await B.begin(7); let r = await B.go({ to: 1202, kmh: ${+kmh}, secs: 60, stuck: 2 }), n = 0, over = 0, back = 0, end = 0;
