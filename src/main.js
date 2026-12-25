@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
-import { World, ROUTE, RIVER, TRIAL, PLAIN, ROAM, clamp, lerp, smooth } from './world.js'; import * as yard from './yard.js'; import * as savannah from './savannah.js'; import { Plain } from './plain.js'; import { Bush } from './bush.js'; import { KINDS as DUSTY, Dust, lump } from './dust.js'; import { soak, renew } from './soil.js'; import { chart } from './map.js'; import { Convoy } from './convoy.js'; import { Trials, GATE } from './trials.js'; import { thicket } from './road/plan.js'; import { Album } from './photo.js';
+import { World, ROUTE, RIVER, TRIAL, PLAIN, ROAM, clamp, lerp, smooth } from './world.js'; import * as yard from './yard.js'; import * as savannah from './savannah.js'; import { Plain } from './plain.js'; import { Bush } from './bush.js'; import { KINDS as DUSTY, Dust, lump } from './dust.js'; import { soak, renew } from './soil.js'; import { chart } from './map.js'; import { Convoy } from './convoy.js'; import { Trials, GATE } from './trials.js'; import { thicket } from './road/plan.js'; import { Album } from './photo.js'; import { Steps } from './steps.js';
 import { Truck, SPEC, KINDS, leverRpm, inside } from './vehicle.js';
 import { Scimitar } from './scimitar.js'; import { Defender, viewOf, canvas, badge, DIM } from './defender.js';
 import { gamepad, pad, padName, move } from './pad.js';
@@ -94,7 +94,7 @@ let DECK = isDeck(renderer.getContext()); if (DECK) coarse();      // no need to
 const sunDir = V(0, 1, 0);
 
 // ---------- game state ----------
-let world, truck, model, ground, jungle, fx, loose, crew, ned, nedModel, gun = null, race = null, side = null, sound = null, pane = null, dust = null, column = null, trials = null, album = null, tapes, pmrem, envRT = null, envS = -1e9, soft0, churn0;
+let world, truck, model, ground, jungle, fx, loose, crew, ned, nedModel, gun = null, race = null, side = null, sound = null, pane = null, dust = null, column = null, trials = null, album = null, steps = null, tapes, pmrem, envRT = null, envS = -1e9, soft0, churn0;
 const S = { free: ROAM, mode: 'load', eye: cam.position, cam: 0, stage: 0, clock: 0, best: 0, lever: 0, wind: { run: 0, hand: 0, last: 0, t: 0, off: false } }, pos = { s: 0, d: 0 }, foot = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, walk: 0 }, look = { x: 0, y: 0, t: 9 }, camYaw = { v: 0 }, gates = [], convoy = [];      // S.free: hour, rain and order are up to whoever plays: always in the yard, and in the savannah when one has chosen it on the first page
 resize();
 const key = new Set(), I = { throttle: 0, brake: 0, steer: 0 };
@@ -110,7 +110,7 @@ function reset(i, from) {                                                    // 
   // the Dutch truck lies on its right side across the track until somebody pulls it over
   Object.assign(ned, { mud: PLAIN ? 0.10 : 0.75, dust: PLAIN ? 0.80 : 0, fresh: 0, lineSet: null, mended: true }); layNed(); for (const c of convoy) if (c.t.moved) dress(c); column?.home();
   if (past('rescue') || from?.saved) park(); if (column) column.off = false; for (const c of convoy) c.lamp = false; const back = trials?.reset(from); album?.clear(); if (back) { truck.damage = from.damage; truck.place(back.s, back.d, back.yaw); settle(truck, 150); world.locate(truck.p[0], truck.p[2], pos); }
-  loose.clear(); nedModel.update(ned, 0.4); S.far = STAGES[i].at; envS = -1e9; weather(0, true); foot.yaw = 0; camYaw.v = heading(); look.x = look.y = 0; gun?.clear(); side?.clear(); crew.reset(); buddy?.reset(); S.dug = null; pane.clear(truck.mud, dew());
+  steps?.reset(); loose.clear(); nedModel.update(ned, 0.4); S.far = STAGES[i].at; envS = -1e9; weather(0, true); foot.yaw = 0; camYaw.v = heading(); look.x = look.y = 0; gun?.clear(); side?.clear(); crew.reset(); buddy?.reset(); S.dug = null; pane.clear(truck.mud, dew());
 }
 /** How wet the windscreen is at the start: dew in the early morning, or rain. */
 const dew = () => Math.max(ROAM ? (PLAIN ? 0.35 : 1) * smooth(4.6, 5.6, S.hour) * smooth(8.4, 7.4, S.hour) : S.far < 60 ? 1 : 0, smooth(0.1, 0.4, S.day.rain));
@@ -242,6 +242,7 @@ const leans = (t) => {
   for (let a = Math.max(0, L - 11); a < L - 5; a += 1.2) m = Math.max(m, Math.abs(h(a + 1.4, 0.75) + h(a - 1.4, 0.75) - h(a + 1.4, -0.75) - h(a - 1.4, -0.75)) / 3); return Math.atan(m) * 57.3;
 };
 function bestTree() {
+  const own = steps?.tree(truck); if (own && own !== S.tried?.t) return own;      // before a wall that is there for the cable
   const q = S.tried, bad = q && Math.abs(pos.s - q.s) < 1 && q.t, on = !ROAM && Math.abs(pos.d) < 10, to = ROAM && further(world, pos.s, pos.d, truck.R[2], -truck.R[8], 14), a0 = to && world.at(to.s, to.d), way = to ? Math.atan2(a0.x - truck.p[0], a0.z - truck.p[2]) : world.at(pos.s, 0).yaw, nose = heading(), along = (on || to) && Math.cos(way - nose) > 0.4 ? way : nose;      // to: in the yard, where the way she is on goes
   const pick = (ahead, wide, yaw = along) => { const sn = Math.sin(yaw), cs = Math.cos(yaw); let b = null, c0 = 1e9; for (const t of world.trunks) { if (t.solid || t.heap || t.r < 0.18 || (t.deep && Math.abs(pos.d) < 10)) continue; const dx = t.x - truck.p[0], dz = t.z - truck.p[2], f = [dx * cs - dz * sn, 0, dx * sn + dz * cs], L = Math.hypot(dx, dz) - 2.1; if (f[2] < ahead || L < 4 || L > LINE - 1.5 || Math.abs(f[0]) > f[2] * wide) continue;
     const c = Math.abs(L - 17) * 0.35 + Math.max(0, 8 - L) * 3 + Math.abs(f[0]) * 1.1 + (on ? Math.max(0, Math.abs(t.d) - 5.6) * 2 : 0) + (t.r < 0.25 ? 3 : 0) + (t === bad ? 40 : 0) + (leans(t) > 22 ? 40 : 0) + (world.trunks.some((q) => q !== t && Math.abs(q.x - t.x) < 4 && Math.hypot(q.x - t.x, q.z - t.z) < q.r + t.r + 1.2) ? 40 : 0) + (inWay(t) ? 40 : 0); if (c < c0) { c0 = c; b = t; } } return b; };
@@ -454,7 +455,7 @@ function progress(dt) {
   // the map ends in the forest. Out there the crew turns her round, before she has lost the trail altogether
   const o = S.mode === 'foot' ? world.locate(foot.x, foot.z, {}) : pos, out = o.far ? 99 : ROAM ? Math.max(Math.abs(o.d) - (PLAIN ? 74 : 68), 14 - o.s, o.s - world.len + 14) : Math.abs(o.d) - 36;
   if (out > 0 && !S.said.has('edge')) { S.said.add('edge'); say(!PLAIN ? 'Only forest that way. Turn round.' : o.s > 1500 ? 'Only the lake that way. Turn round.' : 'Only bush that way, for a hundred miles. Turn round.', 4); } if (out < -4) S.said.delete('edge'); if (out > (ROAM ? 9 : 22) && S.mode === 'drive') { if (!ROAM) say('The support crew turns you round.', 4); return recover(ROAM); }
-  if (PLAIN) { coming(dt); flight(dt); touched(dt); trials.update(dt, pos.s, pos.d); if (S.mode !== 'drive' && S.mode !== 'foot') return; }
+  steps?.step(dt, truck); if (PLAIN) { coming(dt); flight(dt); touched(dt); trials.update(dt, pos.s, pos.d); if (S.mode !== 'drive' && S.mode !== 'foot') return; }
   if (ROAM) {                                                               // nothing to win and nothing to lose here. But the crew has to know where she last stood well
     const l = S.trace.at(-1); if (S.mode === 'drive' && truck.up > 0.93 && Math.abs(truck.speed) > 0.8 && (!l || Math.hypot(l.s - pos.s, l.d - pos.d) > 4) && safe(world, pos.s, pos.d)) { S.trace.push({ s: pos.s, d: pos.d, yaw: Math.atan2(truck.R[2], truck.R[8]) - world.at(pos.s, 0).yaw }); if (S.trace.length > 50) S.trace.shift(); }
     for (const [s, d, r, id, text] of SAY) if (!S.said.has(id) && Math.hypot(pos.s - s, pos.d - d) < r && S.mode === 'drive' && !(id === 'low' && (truck.low || truck.track))) { S.said.add(id); say(text.call ? text(world) : text, 7); }
@@ -750,7 +751,7 @@ async function load() {
   for (const [team, s, d] of PLAIN ? [['SUPPORT', 88, 11], ['FRA', 97, 11.5]] : TRIAL ? [['FRA', 88, 11], ['SUPPORT', 97, 11.5]] : [['FRA', 47, 3.55], ['SUPPORT', 55.5, 3.5], ['SUPPORT', 1303, 3.5], ['FRA', 1311, -3.5]]) { const its = team === 'FRA' ? 'disco' : '110', t = new Truck(world, window.VESim, its), m = new Defender(team, its); t.mud = s > 900 ? 0.8 : PLAIN ? 0.06 : 0.3; t.dust = PLAIN ? 0.7 : 0; t.fresh = 0; truck.others.push(t); Object.assign(m, { t, s, d }); dress(m); m.lights(s > 900 ? 2 : 0, 0); scene.add(m.root); convoy.push(m); const a = world.at(s, d); for (const e of [-1.4, 0, 1.4]) world.trunks.push({ x: a.x + a.tx * e, z: a.z + a.tz * e, r: 0.8, s, d, solid: 1, of: t, e }); }
   for (const c of convoy) c.t.others = truck.others.filter((t) => t !== c.t && t !== ned); if (PLAIN) column = new Convoy(world, convoy, truck, ned, () => [...(S.mode === 'foot' ? [foot] : []), ...outside()], (s, d) => trials?.course(s, d));
   for (const m of [model, nedModel, ...convoy]) for (const k in m.m) if (m.m[k].isMeshStandardMaterial) shiny.push(m.m[k]);
-  furniture(); if (TRIAL) { race = new Race({ S, scene, world, cam, renderer, rt, truck, foot, store, say, make: build }); side = new Trackside({ scene, world, ground, jungle, shiny, noise }); } pmrem = new THREE.PMREMGenerator(renderer); world.locate(world.at(ROUTE.start).x, world.at(ROUTE.start).z, pos); S.best = +store('ct-best') || 0;
+  furniture(); if (ROAM) steps = new Steps({ S, world, say, lumber: ground.lumber }); if (TRIAL) { race = new Race({ S, scene, world, cam, renderer, rt, truck, foot, store, say, make: build }); side = new Trackside({ scene, world, ground, jungle, shiny, noise }); } pmrem = new THREE.PMREMGenerator(renderer); world.locate(world.at(ROUTE.start).x, world.at(ROUTE.start).z, pos); S.best = +store('ct-best') || 0;
   await step('Warming the glow plugs', 0.85); menu(); S.mode = 'load'; show('load'); camera(0.016); renderer.setRenderTarget(rt); const warm = renderer.compileAsync(scene, cam); renderer.setRenderTarget(null); await warm; pane.look(rt); renderer.setRenderTarget(null); S.mode = 'menu'; show('menu'); await step('', 1); garage(); window.ready = true;
 }
 function furniture() {                                                        // gate poles and the two banners
