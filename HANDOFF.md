@@ -683,7 +683,7 @@ What was learned, by trying some thousand runs in Node:
 | | Low range and lock, 5 to 8 km/h, steering late, some with nothing but the key [W] | The same pace, lock open | Lock in, at 15 km/h or with a run-up of 25 |
 |---|---|---|---|
 | The twister of the yard | 54 of 54 get through, 42 at the first go | 0 of 36 (4 and 8 km/h) | 15 of 36; 17 go over |
-| The waterhole | 54 of 54, all at the first go, leaning 23 degrees at most | @@OPEN@@ | @@FAST@@ |
+| The waterhole | 54 of 54, all at the first go, leaning 23 degrees at most | 10 of 27 (4 to 6 km/h) | 16 of 36; 20 go over |
 | The middle climb, past its heap | 6 of 6 | 0 of 36 | 25 of 36 |
 | The rut, between the wheels | 6 of 6 | 12 of 36 | 32 of 36 |
 
