@@ -383,7 +383,7 @@ Not there yet: a tank that knows these soils (she drives over all of them) and p
 
 ### 3.8 The road to Burundi (`road`)
 
-Tanzania '91 is one long stage since Christmas 2026: the plain (3.7) with its seven trials in any order, and behind its gate 1.4 km of road to Lake Tanganyika with seven more in a fixed order. The plan is `design-1991/PLAN.md` beside the worktrees: **read it before you build on.** What stands is its step 1, the skeleton: everything can be driven, from the camp to the sheet at the end. Thirteen of the fourteen trials are there, the tenth in a simple form by day. **Left out on purpose:** the crust that breaks (8), water that rises (9), the night in the tall grass and your co-driver on the roof (10), alloy ramps (11; a slope of earth lies there), whoops, trunks and ghost on the last lap (14), rain-worn ground, forest of its own, huts, people, the train. A fresh tester has driven it on 25 December; what came of that is below under *Checked by a tester*.
+Tanzania '91 is one long stage since Christmas 2026: the plain (3.7) with its seven trials in any order, and behind its gate 1.4 km of road to Lake Tanganyika with seven more in a fixed order. The plan is `design-1991/PLAN.md` beside the worktrees: **read it before you build on.** What stands is its step 1, the skeleton: everything can be driven, from the camp to the sheet at the end. Thirteen of the fourteen trials are there, the tenth in a simple form by day. **Left out on purpose:** the crust that breaks (8), water that rises (9), the night in the tall grass and your co-driver on the roof (10), alloy ramps (11; a slope of earth lies there), whoops, trunks and ghost on the last lap (14), rain-worn ground, forest of its own. Huts, people and the train came later (3.9). A fresh tester has driven it on 25 December; what came of that is below under *Checked by a tester*.
 
 | File | What it is |
 |---|---|
@@ -394,7 +394,7 @@ Tanzania '91 is one long stage since Christmas 2026: the plain (3.7) with its se
 | `road/third.js`, `river.js`, `roof.js`, `wall.js`, `red.js`, `lap.js` | Trials 8, 9, 10, 12, 13, 14. `ramps.js` (11) says `todo` and does nothing |
 | `road/day.js` | Hour and rain by place. They only run forward, never faster than the clock of the free roam |
 | `road/end.js` | The sheet: points out of 1,500, the place among the 17 crews (countries only), three prizes |
-| `road/hedge.js`, `people.js` | Empty, for later |
+| `road/hedge.js` | Empty, for later |
 
 How it works:
 
@@ -425,6 +425,36 @@ Measured on 25 December 2026 on the Windows PC (`cost91.mjs`, 1280 x 800, best o
 How long it takes: a steady robot needs 407 s from the camp to the sheet with any of the three trucks. A driver made of code who does what the cards say, a fifth of a second late, needs 5:49 to 6:13 and stays on her wheels, if the other six trials of the plain are left out. With [W] held down it is 7 to 17 minutes, for somebody who steers badly 8 to 20.
 
 Known: the wall is a question of pace (a steady robot, 60 climbs each, dry and wet: at 5 and 6 km/h it always got up, at 8 it went over in 3, at 9 in 6, at 10 in 15, nearly always with the Ninety; the star is for 9 and more); the ford can be taken at a run, as long as the water does not rise; at 60 km/h the gully still turns her over; a mound or a bank seen from a hundred metres is a little lower than from close by; the map on the pause page shows the plain in detail and the road as a line only; the lake has no sound; `plain.mjs trials2` now and then misses one of the four pictures, as it did before.
+
+### 3.9 The villages along the road, and who lives there (`village`)
+
+In 1991 whole villages came to the road to see the cars. Now they do: a small village of the plain right of the start, eight homesteads (*rugos*) round the hairpins of the red road, ten more houses beyond the thorns, a fishing village at the lake, four baobabs at the river, and the pale blue train that has stopped on its bank left of the tall grass. 40 people, 37 cattle, goats and hens.
+
+| File in `src/road/` | What it is |
+|---|---|
+| `plots.js` | **Where everything stands**, as data, without three.js: `SHORE`, `PLAINS`, `RUGOS`, `BEYOND`, `STANDS`, `GROVES`, `FIELDS`, `PATHS`, `BAOBABS`, `RAIL`. A place has a middle (s, d), a turn and lists in its own axes: `plots` (houses and things), `folk`, `herd`. `lay()` works yards, field steps and paths into the grid (called at the end of `buildGrid` in `savannah.js`), `walls()` puts round things into `world.trunks`, `fence()` is what a hedge does to a truck (called first thing in `hold()` of `plan.js`), `built()` says where no shrub may stand, `worn()` where the grass is trodden away |
+| `village.js` | The shapes: houses, granaries, hedges, thorn kraal, mango, baobab, bananas, fields, boats, nets, train. All of them out of dice, each in a fine and a coarse shape |
+| `kit91.js` | What they are put together with. `Kit` collects corners, `Stock` keeps all pieces that stand still in **one** list of corners: when the camera has moved, only the list of triangles is written anew, so everything is one drawing call and one for its shadow. `stuff()` is the one material |
+| `skins.js` | 23 pictures of 256 x 256 (mud, brick, thatch, cloth, hide ...), painted while loading, in one texture. They hold no colours, only light and shade and how much of the second colour of a thing shows |
+| `folk.js` | What people and animals do, without three.js: looking up, turning, waving, running along behind their hedge, going in when it rains and at night, stepping aside, and the noises they make |
+| `bodies.js` | How they are built, and the shader that moves them: one call for all of them, 28 numbers each in a small texture |
+| `glow.js` | Two calls: soft shadows under people and things, and smoke, lamps and fires |
+| `people.js` | Puts all of it into the game. `much` (0.25 to 1) thins it out, `cheer(p)` is there for a horn, `sound()` hands the noises over |
+| `src/voices/folk.js` | Talk and laughter without a word, goats, cattle, hens, a cock in the morning, a radio with a tune of its own. **Only measured so far, nobody has listened to it** |
+
+What to know before you change something:
+
+- **Nobody is ever hit.** Everyone sees two seconds ahead where each truck will be and goes in time (`danger`, `escape`); whatever happens, `move()` keeps them 0.75 m from the bodywork (`KEEP`). `test_village.mjs hit` steers a truck after every single one of them, from seven sides, at 12, 30 and 55 km/h. The tank never fires where somebody stands near the line or the end of it (`line()`, asked for in `gun.js`).
+- **Nothing stands within three metres of a way**, nobody within five and a half. `test_village.mjs plan` says so for every way there is, so run it whenever a way moves.
+- **The village at the lake moves as a whole**: change `s`, `d` and `turn` of `SHORE`. `front` is the low hedge towards the lap, where the thorn trees of the border make room so that one can see it; the thorns still hold a truck there.
+- **Hedges** brake what goes in, and only that: at 30 km/h she stops with her nose in them and backs out again, at more than 45 she may break through. With a hedge that pushed back she was tipped over on the banks. The banks themselves are no steeper than 45 degrees and the steps of the fields 30 cm: with fields twice as level she stood on her tail at 14 km/h.
+- **The same dice for both shapes** of a thing, or it changes its form 25 m off.
+- **Whoever plants more trees** asks `built(s, d)` first, or they grow through the roofs. The wild herds do it already (`shunned` in `people.js`).
+- Colours are quiet on purpose. The first greens looked like plastic beside the acacias.
+
+Measured on 25 December 2026 (1280 x 800, sixteen places): at most 7 drawing calls and 44,000 triangles, 23,000 of them bananas in the worst picture, with `much` 0.25 at most 26,000. On the small graphics chip of the processor (`WEAK=1`) a picture takes 1 to 2 ms longer, nearly 4 on the pass, of 40 to 55. The script needs 0.1 to 0.3 ms while the camera turns. Everything is built in about 0.7 s while the game loads.
+
+Known: the figures have no fingers and walk over steps in the ground without lifting their feet more; whoever is pushed aside at the last moment at 50 km/h jumps half a metre; bananas go down before her, but do not hold her; the faces are painted, and only close by; the train never moves off; there is no horn in the game yet.
 
 ## 4. What the owner wants
 
@@ -493,6 +523,8 @@ Each stops after 110 s (300 s on Windows) unless `LIMIT` says otherwise. Run one
 | `node tools/test_convoy.mjs`, or one part: `parked`, `close`, `over`, `people`, `river`, `laps`, `worn` | The convoy with something in its way: it passes, or waits, and touches nothing | "all good" |
 | `PORT=8093 node B/crew/slopes.mjs`, then `trial`, `plain` | The co-driver on sixty random walks up and down the real ground: knees above it, boots on it, hips never on his heels | 3 times ok |
 | `node tools/test_plains.mjs` | Animals and wind of the savannah: no bad numbers, silence when it should be silent, no louder than the forest; the photographer's camera | 7 times ok |
+| `node tools/test_village.mjs`, or one part: `plan`, `fence`, `hit`, `ease`, `sound`; vehicles and `s1` to `s3` (a third of the people) behind it | The villages without a browser: nothing on or near a way, no house in a tree, everybody has room; hedges hold her, on her wheels, and let her out again; a truck steered after every single one of them hits nobody; everybody finds home again, goes in when it rains; the voices. `hit disco s1` alone takes one to two minutes | "all good" |
+| `node B/village.mjs 8093`, or one part: `cost`, `day`, `drive`, `rough`, `walk`, `hidden`, `real` | The same in the game: what it costs at sixteen places (`WEAK=1` on the small chip), rain, night and a new start, down the red road at two paces and with late hands, into every hedge, on foot into a yard, the hidden vehicles, the untouched page in real time | "all good" |
 | `node B/laps.mjs 8093` | Laps: the clock to a hundredth, sectors, best lap, ghost, cut corners, the map | "all good" |
 | `node B/trackside.mjs 8093` | Posts, boards, signs, stumps: nothing in a way, falls and stands again, everybody fits under the banner | "all good" |
 | `node B/finish.mjs 8093` | Turning the camera while paused, slow motion over the line at up to 70 km/h | "all good" |

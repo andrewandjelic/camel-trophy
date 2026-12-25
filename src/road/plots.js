@@ -84,8 +84,8 @@ export function lay(W) {
   // swept every morning: bare red earth, smooth in the middle, some grass left along the hedge
   for (const q of YARDS) each(q.s - q.reach, q.s + q.reach, q.d - q.reach, q.d + q.reach, (k, s, d) => { const m = within(q, s, d) + 0.7 * noise(s / 1.9, d / 1.9); if (m < -1.2) return; const on = smooth(-0.3, 1.1, m); grass[k] *= 1 - smooth(-1.0, 0.5, m); road[k] = Math.max(road[k], 235 * on); line[k] = Math.max(line[k], on * (105 + 70 * noise(s / 2.7, d / 2.7) + 40 * noise(s / 0.8, d / 0.8))); });
   { const q = SHORE; each(q.s - 60, q.s + 46, q.d - 30, q.d + 30, (k, s, d) => { const on = (1 - worn(s, d)) * smooth(66, 69, d * Math.sign(q.d)); if (on > 0) { grass[k] *= 1 - on; road[k] = Math.max(road[k], 160 * on); line[k] = Math.max(line[k], 120 * on); } }); }
-  // paths as wide as a bicycle needs them
-  for (const P of PATHS) for (let i = 0; i < P.length - 1; i++) { const [a, b] = [P[i], P[i + 1]], x = b[0] - a[0], y = b[1] - a[1], l = x * x + y * y; each(Math.min(a[0], b[0]) - 1.4, Math.max(a[0], b[0]) + 1.4, Math.min(a[1], b[1]) - 1.4, Math.max(a[1], b[1]) + 1.4, (k, s, d) => { const t = clamp(((s - a[0]) * x + (d - a[1]) * y) / l, 0, 1), e = Math.hypot(s - a[0] - x * t, d - a[1] - y * t) + 0.22 * noise(s / 1.3, d / 1.3); if (e < 0.75) { const on = smooth(0.75, 0.30, e); grass[k] *= 1 - on; if (h[k] > -1e3) h[k] -= 0.02 * on; } }); }
+  // paths as wide as a bicycle needs them, trodden two centimetres deep; the plain keeps every height it had
+  for (const P of PATHS) for (let i = 0; i < P.length - 1; i++) { const [a, b] = [P[i], P[i + 1]], x = b[0] - a[0], y = b[1] - a[1], l = x * x + y * y; each(Math.min(a[0], b[0]) - 1.4, Math.max(a[0], b[0]) + 1.4, Math.min(a[1], b[1]) - 1.4, Math.max(a[1], b[1]) + 1.4, (k, s, d) => { const t = clamp(((s - a[0]) * x + (d - a[1]) * y) / l, 0, 1), e = Math.hypot(s - a[0] - x * t, d - a[1] - y * t) + 0.22 * noise(s / 1.3, d / 1.3); if (e < 0.75) { const on = smooth(0.75, 0.30, e); grass[k] *= 1 - on; if (s > 480) h[k] -= 0.02 * on; } }); }
 }
 
 /** How much of the grass is left round the houses of the fishing village, 0 to 1, also outside of the grid. */
