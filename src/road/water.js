@@ -3,7 +3,7 @@
  * Everything is one mesh and one drawing call, squares of 1.6 m at the water's edge and of half a kilometre out on the lake. It is drawn after the ground, which shines through it, and before the sky, which need not be drawn behind it.
  * Contract: new Water(world, U, renderer), its group goes into the scene; wind(U of the grass); see(eye) and draw(D, sky) once a picture. SHORE is the piece of the ground's own shader that knows the beach (plain.js). */
 import * as THREE from 'three';
-import { HALF, DS, DD, ND, clamp, lerp, smooth, rng } from '../world.js'; import { SUNLIT } from '../ground.js'; import { SUNS, DRIFT } from '../jungle.js'; import { LAKE, river } from './plan.js'; import { SEA, PERIOD, waves, pond, toShore } from './shore.js';
+import { HALF, DS, DD, ND, clamp, lerp, smooth, rng } from '../world.js'; import { SUNLIT } from '../ground.js'; import { SUNS, DRIFT } from '../jungle.js'; import { LAKE, river } from './plan.js'; import { SEA, PERIOD, BOATS, waves, pond, inland, toShore } from './shore.js';
 const f = (v) => v.toFixed(5), TAU = Math.PI * 2;
 
 // ---------- two pictures worked out once ----------
@@ -35,7 +35,7 @@ const CREST = `
 /** What the ground makes of the shore, for every pixel (a piece of the shader in plain.js, whose names it uses: vW where, c the colour, sl the slope of what is small, ro how dull, gSun the sun that gets there, snd how much of it is sand): pale sand, dark where the waves get, the lines of straw and shells they have left, and under the water stones, weed and the net of light that the waves throw on the bed. */
 export const SHORE = `// the lake
         if (vW.x > 1446.) { float y = vW.y - (${f(LAKE)}); vec4 S = textureLod(tSea, seaAt(vW.xz), 0.); bool in_ = abs(vW.z) < 159. && vW.x < 1759.; float much = in_ ? S.b : .8, mud = in_ ? S.a : 0., lo = log2(max(dist*.0010/sqrt(max(V.y,.10)), .0024)/.0024), n2 = gn(vW.xz*3.7), n3 = gn(vW.xz*.55+3.), up = .10 + .30*much + (m2-.5)*.07;
-          vec3 dry = mix(vec3(.250,.180,.112), vec3(.470,.352,.226), clamp(textureLod(tL, vec3(u*.8, 3.), lo).a*.75 + (m1-.5)*.35 + (n3-.5)*.3 + .16, 0., 1.));
+          vec3 dry = mix(vec3(.290,.216,.140), vec3(.525,.410,.278), clamp(textureLod(tL, vec3(u*.8, 3.), lo).a*.75 + (m1-.5)*.35 + (n3-.5)*.3 + .16, 0., 1.));
           float wet = 1.-smoothstep(up*.72, up*1.12+.03, y); { float w = vLine*smoothstep(.2,.7,vRoad+.4*(n2-.5)); dry *= (1.-.05*vRoad)*(1.-.34*w); sl *= 1.-.7*w*snd; } c = mix(c, dry*mix(vec3(1.), vec3(.42,.385,.345), wet), snd); sl *= mix(1., mix(1., .22, wet), snd); ro = mix(ro, .42, wet*snd);
           float steep = max(length(N.xz), .035), tide = max(smoothstep(.34,.06,abs(y-up*1.10-.05*(n3-.5)-.02*(n2-.5))/steep), .75*smoothstep(.30,.05,abs(y-up*1.10-.17-.09*(n3-.5)-.02*(n2-.5))/steep))*smoothstep(.30,.62,gn(vW.xz*1.9+9.)+.25*(n2-.5))*snd; if (tide > .01) { vec4 b = textureLod(tL, vec3(u*2.1, 5.), lo); c = mix(c, mix(vec3(.060,.038,.020), vec3(.200,.130,.066), b.a), tide*smoothstep(.18,.50,b.b+.3*n2)*.9); if (dist < 14.) { vec2 q = vW.xz*17., i = floor(q); float r = gh(i), e = length((q-i-.5-.5*(vec2(gh(i+7.),gh(i+13.))-.5))*vec2(1., .6+r)); c = mix(c, r > .93 ? vec3(.66,.60,.52) : vec3(.33,.22,.15), step(.86,r)*smoothstep(.26,.14,e)*(1.-smoothstep(6.,14.,dist))*tide); } }      // broken shells among the straw
           if (mud > .01) { vec3 k = mix(vec3(.030,.025,.017), vec3(.086,.068,.044), textureLod(tL, vec3(u*1.3, 0.), lo).a*.6+.4*n2); float a = mud*smoothstep(1.25,.45,y+.3*(m1-.5)); c = mix(c, k, a); ro = mix(ro, .30, a*smoothstep(.5,.05,y)); sl = mix(sl, vec2(n2-.5, gn(vW.xz*3.7+19.)-.5)*.5, a*.6); }
@@ -77,13 +77,13 @@ const VERT = `
         P.y += a; float far = distance(cameraPosition, P); P.y = max(P.y, ${f(LAKE)} + min(S.r, .8) + .022 + .0009*far); } }
     vW = P; vK.z = -(viewMatrix*vec4(P, 1.)).z; gl_Position = projectionMatrix*viewMatrix*vec4(P, 1.); }`;
 const FRAG = `
-  uniform sampler2D tSea, tWav, tSky, uLand, uSuns; uniform vec4 uAir, uDrift, uHull; uniform vec3 uSun, uSunC, uSkyC, uFogC, uGo2; uniform float uT, uRain, uFogD, uMoon; varying vec3 vW; varying vec3 vK; ${WHERE}${CREST}
+  uniform sampler2D tSea, tWav, tSky, uLand, uSuns; uniform vec4 uAir, uDrift, uHull; uniform vec3 uSun, uSunC, uSkyC, uFogC, uGo2; uniform float uT, uRain, uFogD; uniform vec4 uLamps[3]; varying vec3 vW; varying vec3 vK; ${WHERE}${CREST}
   const float PER = ${f(PERIOD)};
   vec3 hazed(vec3 V){ float q = max(-dot(V, uSun), 0.), low = 1.-smoothstep(.06, .45, uSun.y); return uFogC + uSunC*(1.+1.5*low)*(.045*pow(q, 8.) + .10*pow(q, 64.)); }      // the haze of ground.js (K.fog_fragment there)
   vec3 sky(vec3 r, float lod){ return textureLod(tSky, vec2(atan(r.z, r.x)*.15915494, sqrt(asin(clamp(r.y, 0., 1.))*.63661977)), lod).rgb; }
   void main(){
     vec3 E = cameraPosition - vW; float D = length(E); vec3 V = E/D;
-    if (vK.y > .5) { float k = vK.y-1., up = vW.y/max(vK.x, 1.), clear = exp(-uFogD*uFogD*6.5e5), h = mix(1., mix(.36+.145*k, .96, exp(-max(up,0.)*(3.1-.3*k))), clear); vec3 m = vec3(.030,.040,.050)*(uSkyC*.9 + uSunC*(.10+.35*max(dot(V.xz, uSun.xz), 0.))); gl_FragColor = vec4(mix(m, hazed(V), clamp(h, 0., 1.)), 1.);
+    if (vK.y > .5) { float k = vK.y-1., up = vW.y/max(vK.x, 1.), clear = exp(-uFogD*uFogD*6.5e5), h = mix(1., mix(.36+.145*k, .96, exp(-max(up,0.)*(3.1-.3*k))), clear); vec3 m = vec3(.030,.040,.050)*(uSkyC*.9 + uSunC*(.10+.35*max(dot(V.xz, uSun.xz), 0.))); gl_FragColor = vec4(mix(m, mix(sky(-V, 0.), hazed(V), clear), clamp(h, 0., 1.)), 1.);      // in the rain they are nothing but sky
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
       return; }
@@ -110,6 +110,7 @@ const FRAG = `
     vec3 back = sky(normalize(r), 1.2+min(sg*14., 3.6));
     // the sun in the water: how many of the small waves are turned so that they throw it into the eye
     vec3 H = normalize(V+uSun); vec2 z = -H.xz/max(H.y,.02) - g; float s2 = var + .0012, P = exp(-min(dot(z,z)/s2, 60.))/(3.14159*s2), fs = .02+.98*pow(1.-max(dot(V,H),0.), 5.), hy = H.y*H.y; float glit = fs*P/(4.*hy*hy*max(max(V.y,uSun.y), .06))*smoothstep(0.,.03,uSun.y); vec3 spec = min(sun*glit, vec3(26.))*(1.-.8*foam);
+    if (uLamps[0].w > 0.) for (int i = 0; i < 3; i++) { vec3 l = uLamps[i].xyz-vW; float r2 = dot(l,l); l /= sqrt(r2); vec3 h = normalize(V+l); vec2 y = -h.xz/max(h.y,.02) - g; spec += vec3(1.,.60,.24)*uLamps[i].w*exp(-min(dot(y,y)/(s2*1.6), 60.))/(3.14159*s2)*(.02+.98*pow(1.-max(dot(V,h),0.), 5.))/(4.*max(V.y,.05))*260./(r2+60.); }      // the lamps of the fishermen
     // the water itself: light that comes back out of it. Shallow it is green from the sand, deep it is blue; the lagoon is brown
     float path = film*(1.+1./sqrt(1.-(1.-V.y*V.y)*.5653)), thick = 1.-exp(-path*mix(.13, 1.5, mud)); vec3 deep = mix(vec3(.020,.128,.110), vec3(.0040,.028,.058), 1.-exp(-max(film,0.)*.115)); deep = mix(deep, vec3(.040,.036,.018), mud); vec3 in_ = uSkyC*.85 + sun*max(uSun.y,0.)*.9;
     vec3 col = deep*in_*.31831*thick*(1.-F) + back*F + spec; float al = 1.-(1.-thick)*(1.-F); vec3 white = vec3(.80,.82,.83)*(uSkyC*.8 + sun*(.24+.7*max(uSun.y,0.)))*.31831;
@@ -124,7 +125,7 @@ export class Water {
   /** U: the uniforms of the ground (uT, uRain, uSun). They get two more from here, tSea and tWav, for SHORE. */
   constructor(world, U, renderer) {
     this.w = world; this.r = renderer; this.group = new THREE.Group(); this.river = new River(world, this.RU = { uT: U.uT, uRain: U.uRain, uSun: U.uSun, uLow: { value: new THREE.Color() }, uHigh: { value: new THREE.Color() } }); this.group.add(this.river.mesh); this.sea = chart(world); U.tSea = { value: this.sea.map }; U.tWav = { value: ripples() }; const C = () => ({ value: new THREE.Color() });
-    this.U = { tSea: U.tSea, tWav: U.tWav, tSky: { value: null }, uLand: { value: null }, uSuns: { value: SUNS }, uDrift: { value: DRIFT }, uAir: { value: new THREE.Vector4(0, 0, 0.3, 0) }, uT: U.uT, uRain: U.uRain, uSun: U.uSun, uSunC: C(), uSkyC: C(), uFogC: C(), uFogD: { value: 0.0005 }, uHull: { value: new THREE.Vector4(1e6, 0, 0, 0) } }; this.near = false; this.was = {}; this.build();
+    this.U = { tSea: U.tSea, tWav: U.tWav, tSky: { value: null }, uLand: { value: null }, uSuns: { value: SUNS }, uDrift: { value: DRIFT }, uAir: { value: new THREE.Vector4(0, 0, 0.3, 0) }, uT: U.uT, uRain: U.uRain, uSun: U.uSun, uSunC: C(), uSkyC: C(), uFogC: C(), uFogD: { value: 0.0005 }, uHull: { value: new THREE.Vector4(1e6, 0, 0, 0) }, uLamps: { value: BOATS.filter((b) => b[5] === 2).map(([s, d]) => new THREE.Vector4(s, LAKE + 1.5, -d, 0)) } }; this.near = false; this.was = {}; this.build(); world.surf = (ear) => this.hear(ear);
   }
   /** The squares: a tree of them, fine where water and sand meet, coarse far out. Where a small one lies beside a large one the large one is cut into a fan that has the same corners, so nothing gapes. In front of them in the list are the mountains, for the far away see nothing else of all this. */
   build() {
@@ -141,6 +142,11 @@ export class Water {
   wind(G) { this.U.uLand.value = G.uLand.value; this.U.uAir = this.mesh.material.uniforms.uAir = G.uAir; }
   /** From where one looks: behind the hills there is no lake, only the mountains beyond it. */
   see(eye) { const near = eye.x > 1150 || eye.y > 24; if (near !== this.near || !this.set) { this.set = true; this.near = near; this.g.setDrawRange(0, near ? this.count : this.hills); } if (eye.x > 1440) this.wash(); }
+  /** What one hears of the waves: the nearest piece of the shore (how loud, on which side, how high its waves are, and how long ago the last one got there) and the roar of the open beach further off. */
+  hear(ear) {
+    const s = ear.x, d = -ear.z; if (s < 1230) return undefined; const q = inland(s, d), e = 1.5, a = inland(s + e, d) - inland(s - e, d), b = inland(s, d + e) - inland(s, d - e), l = Math.hypot(a, b) || 1, x = -q * a / l, y = -q * b / l, r = Math.abs(q), near = Math.abs(d + y) < 158 && s + x > SEA[0] && s + x < SEA[0] + SEA[2] - 1, side = (u, v) => clamp((u * ear.rx - v * ear.rz) / Math.max(3, Math.hypot(u, v)), -1, 1) * 0.85, [os, od] = [[1746, 66], [1748, 34], [1749, 2], [1746, -28], [1735, -56]].reduce((m, p) => (Math.hypot(p[0] - s, p[1] - d) < Math.hypot(m[0] - s, m[1] - d) ? p : m)), far = Math.hypot(os - s, od - d);
+    return { g: 1 / (1 + (r / 8) ** 2), pan: side(x, y), big: near ? Math.max(0.1, this.sea.much(s + x, d + y)) : 0.7, beat: (((near ? this.U.uT.value - this.sea.time(s + x, d + y) : this.U.uT.value) / PERIOD) % 1 + 1) % 1, roar: 1 / (1 + (far / 34) ** 1.5), rpan: side(os - s, od - d) };
+  }
   /** The waves smooth the sand they run over: tracks go within a few of them. A handful of the rows that wheels have touched are looked at in every picture, and of these only the squares that lie under water just now. */
   wash() {
     const w = this.w, T = this.U.uT.value, L = this.rows ||= { list: [], i: 0, n: 0, at: new Map() }; if (w.trod.size !== L.n) { L.n = w.trod.size; L.list = [...w.trod].filter((r) => r * DS > 1482); } if (!L.list.length) return; const { h, h0, soft, soft0, tread } = w;
@@ -148,9 +154,9 @@ export class Water {
   }
   /** The hour's light and sky in the water: D is the record of the hour, heaven the sky (clouds.js). The sky is painted small, all the way round, whenever it has changed: that is what the water mirrors. */
   draw(D, heaven) {
-    const u = this.U, g = heaven.u.uGrey.value; u.uSunC.value.setRGB(...D.sun).multiplyScalar(D.I * SUNLIT); u.uSkyC.value.setRGB(...D.sky).multiplyScalar(D.A * 2.5); u.uFogC.value.setRGB(...D.fog); u.uFogD.value = D.d;
+    const u = this.U, g = heaven.u.uGrey.value; u.uSunC.value.setRGB(...D.sun).multiplyScalar(D.I * SUNLIT); u.uSkyC.value.setRGB(...D.sky).multiplyScalar(D.A * 2.5); u.uFogC.value.setRGB(...D.fog); u.uFogD.value = D.d; for (const l of u.uLamps.value) l.w = D.dark ? 1 : 0;
     { const s = this.RU.uSun.value, l = Math.hypot(s.x, s.z) || 1, at = (up) => { const c = heaven.clear([-s.x / l * Math.sqrt(1 - up * up), up, -s.z / l * Math.sqrt(1 - up * up)], heaven.u.uTrue.value.toArray(), 1); return c.map((v, i) => (v + [0.0085, 0.0135, 0.0290][i] * (D.high < 0 ? 1 : 0.25)) * (1 - g) + D.sky[i] * D.A * 0.9 * g); }; this.RU.uLow.value.setRGB(...at(0.10).map((v, i) => 0.35 * v + 0.65 * D.fog[i])); this.RU.uHigh.value.setRGB(...at(0.75)); }
-    const w = this.was; if (this.pic && (!this.near || (Math.abs(w.high - D.high) < 0.06 && Math.abs(w.g - g) < 0.015 && Math.abs(w.A - D.A) < 0.01))) return; Object.assign(w, { high: D.high, g, A: D.A }); this.paint(heaven);
+    const w = this.was; if (this.pic && !this.near) return; if (!this.pic || !(Math.abs(w.high - D.high) < 0.06 && Math.abs(w.g - g) < 0.015 && Math.abs(w.A - D.A) < 0.01)) { Object.assign(w, { high: D.high, g, A: D.A, more: 2 }); this.paint(heaven); } else if (w.more > 0) { w.more--; this.paint(heaven); }      // more: some of the sky's own colours are set only after this (weather() in main.js), so it is painted once more
   }
   paint(heaven) {
     if (!this.pic) { this.pic = new THREE.WebGLRenderTarget(256, 64, { type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter }); this.pic.texture.wrapS = THREE.RepeatWrapping; this.U.tSky.value = this.pic.texture; const q = heaven.mesh.material; this.easel = new THREE.Scene(); const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2, 96, 24), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { ...q.uniforms, uDisc: { value: new THREE.Color(0, 0, 0) } }, vertexShader: 'varying vec3 v; void main(){ float a = uv.x*6.2831853, e = uv.y*uv.y*1.5707963; v = vec3(cos(e)*cos(a), sin(e), cos(e)*sin(a)); gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: q.fragmentShader })); m.frustumCulled = false; this.easel.add(m); this.lens = new THREE.Camera(); }
