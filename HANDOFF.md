@@ -377,8 +377,6 @@ Checked by two reviewers on 24 December: 21 points, all of them dealt with; `pla
 - **The convoy** goes home when the trial's rain comes; in any other rain it stops, but never on a course.
 - **At the edge** she is turned round for nothing.
 
-A small thing left: the foot of the steep river bank is cut like a saw where one looks along it from twenty metres on (the grid of the ground runs across it).
-
 Not there yet: a tank that knows these soils (she drives over all of them) and pushes acacias down (`timber.js` cannot move them), people. The trail itself has begun: 3.8.
 
 ### 3.8 The road to Burundi (`road`)
@@ -405,12 +403,12 @@ How it works:
 - **The compass** is turned by one number, `COMPASS` in `hours.js`: 180 now, 0 as it was.
 - **Borders**: thorn bush 70 m off the middle (61 m in the hills) holds like a net, 6 kN for every metre a corner of her is in it. Nobody got further than 76 m out.
 - **The two trucks** wait behind the ends of the trials ahead, turn and turn about, with their lamps on. The convoy drives its rounds on the plain only.
-- **The ground one sees**: the ladder of squares has two more steps (160 and 320 cm from 85 and 190 m on). The country round it is three frames of squares, each coarser than the last, 44,000 triangles instead of 106,000, in pieces that are left out when nobody looks that way.
+- **The ground one sees**: the ladder of squares has two more steps (160 and 320 cm from 85 and 190 m on). From 15 m on the vertex shader evens the heights out, over half a square, the more the further away (`wide` in `plain.js`): before that every steep bank was cut like a saw. The country round it is three frames of squares, each coarser than the last, 44,000 triangles instead of 106,000, in pieces that are left out when nobody looks that way.
 - `?ms` in the address (`?ms#plain`) shows what a picture takes and how much it has been made smaller.
 
-Measured on 25 December 2026 on the Windows PC (`cost91.mjs`, 1280 x 800): PLACES. Memory: 383 MB of arrays instead of 273, some 80 MB more on the graphics card. Loading takes about 1.5 s longer than before. A steady robot needs 416 s from the camp to the banner (Discovery), of these 101 s on the wall and 47 on the red road.
+Measured on 25 December 2026 on the Windows PC (`cost91.mjs`, 1280 x 800, best of ten): camp 7.2 ms, plain 5.8, gate 5.6, black soil in the rain 7.7, ford 6.9, tall grass 6.5, foot of the wall in the rain 6.1, pass 6.6, looking back from it 6.8, palm flat 6.2; the forest beside it 6.6 to 6.9. The same place reads up to 0.7 ms more or less from one run to the next; the graphics card itself says 1.5 to 2.8 ms for the road and 2.1 to 2.6 for the forest. Memory: 383 MB of arrays instead of 273, some 80 MB more on the graphics card. Loading takes about 1.5 s longer than before. A steady robot needs 408 to 411 s from the camp to the banner with any of the three trucks, of these 101 to 105 s on the wall and 48 to 50 on the red road.
 
-Known: the wall is hard above 6.5 km/h (a robot at 8 went over in 5 of 36 runs, at 10 in 12); the steep banks of river and gully still look a little like a saw from forty metres on; the hidden tank rolls over in the first hairpin at 28 km/h; the map on the pause page shows the plain in detail and the road as a line only; the lake has no sound.
+Known: the wall is a question of pace (a steady robot at 5 km/h always gets up, at 8 it went over in 7 of 48 runs, at 10 in 16; with the foot right down 4 of 10 get up, and faster than anybody else); the ford can be taken at a run, as long as the water does not rise; a mound or a bank seen from a hundred metres is a little lower than from close by; the hidden tank rolls over in the first hairpin at 28 km/h; the map on the pause page shows the plain in detail and the road as a line only; the lake has no sound; `plain.mjs trials2` now and then misses one of the four pictures, as it did before.
 
 ## 4. What the owner wants
 

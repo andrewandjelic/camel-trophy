@@ -68,6 +68,7 @@ export class Plain {
         #ifdef TRACK
         attribute vec4 at; uniform highp sampler2D tH, tS; uniform vec3 uEye; uniform vec4 uUnder[5], uWheel[4];
         #define HT(a, b) texelFetch(tH, ivec2(clamp(i.y+(b), 0, ${ND - 1}), clamp(i.x+(a), 0, ${n - 1})), 0).r
+        float hAt(vec2 g){ g = clamp(g, vec2(0.), vec2(${n - 1}., ${ND - 1}.)); ivec2 i = ivec2(min(floor(g), vec2(${n - 2}., ${ND - 2}.))); vec2 f = g-vec2(i); return mix(mix(HT(0,0), HT(0,1), f.y), mix(HT(1,0), HT(1,1), f.y), f.x); }
         #else
         attribute vec4 mat;
         #endif`).replace('#include <beginnormal_vertex>', `
@@ -75,6 +76,7 @@ export class Plain {
         vec2 g = at.xy + position.xy*at.z; float e = length(vec3(g.x*${DS}-uEye.x, (g.y-${MID}.)*${DD}-uEye.y, uEye.z)); g -= mod(position.xy, 2.)*at.z*smoothstep(.80, .97, e/at.w); g = clamp(g, vec2(0.), vec2(${n - 1}., ${ND - 1}.));
         ivec2 i = ivec2(min(floor(g), vec2(${n - 2}., ${ND - 2}.))); vec2 f = g-vec2(i); float h0 = HT(0,0), h1 = HT(0,1), h2 = HT(1,0), h3 = HT(1,1), y = mix(mix(h0,h1,f.y), mix(h2,h3,f.y), f.x);
         vec2 sl = vec2(mix(mix(h2-HT(-1,0), HT(2,0)-h0, f.x), mix(h3-HT(-1,1), HT(2,1)-h1, f.x), f.y)/${2 * DS}, mix(mix(h1-HT(0,-1), HT(0,2)-h0, f.y), mix(h3-HT(1,-1), HT(1,2)-h2, f.y), f.x)/${2 * DD}), vS = vec2(g.x*${DS}, (g.y-${MID}.)*${DD});
+        float wide = clamp((length(vec3(vS-uEye.xy, uEye.z))-15.)*.10, 0., 8.); if (wide > .2) { vec2 r = vec2(wide, wide*${(DS / DD).toFixed(3)}), o = vec2(r.x, -r.y); float a = hAt(g+r), b = hAt(g+o), c = hAt(g-o), d = hAt(g-r), k = smoothstep(.2, 1.4, wide); y = mix(y, (y+a+b+c+d)*.2, k); sl = mix(sl, vec2((a+b-c-d)/(4.*r.x*${DS}), (a+c-b-d)/(4.*r.y*${DD})), k); }      // further off the squares are larger than an edge is wide, and every bank would be cut like a saw: there the ground is evened out a little, the more the further, wherever a point lies, so that nothing gapes
         vec4 S = textureLod(tS, vec2((g.y+.5)/${ND}., (g.x+.5)/${n}.), 0.); float foot = 0., sa = 1.; for (int q = 0; q < 4; q++) { vec2 a = abs(vS-uWheel[q].xy); float r = length(max(a-vec2(.12,.07), 0.)); foot = max(foot, uWheel[q].z*(1.-smoothstep(.02,.24,r))); y += uWheel[q].w*smoothstep(.02,.10,r)*(1.-smoothstep(.12,.30,r)); }
         for (int q = 0; q < 5; q++) { vec2 a = vec2(vS.x,-vS.y)-uUnder[q].xy, c = abs(vec2(a.x*uUnder[q].w - a.y*uUnder[q].z, dot(a, uUnder[q].zw))); sa *= mix(.24, 1., smoothstep(0., 1.05, length(max(c-vec2(.55,1.75), 0.)))); }      // under a truck it is dark
         vWide = vec2((HT(6,0)-HT(-6,0))/${(12 * DS).toFixed(2)}, (HT(0,7)-HT(0,-7))/${(14 * DD).toFixed(2)}); vA = vec4(sa, S.z*2.-1., S.x, foot); vM = vec4(0.); vRoad = S.w; vLine = S.y; vFar = 0.; vec3 objectNormal = normalize(vec3(-sl.x, 1., sl.y));
