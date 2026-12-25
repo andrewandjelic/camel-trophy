@@ -40,7 +40,7 @@ const gully = (d, side, t) => { let y = 0; for (const [d0, e, L, w] of GULLIES) 
 /** Lays it into the plain, which is y high there. */
 export function carve(s, d, y) {
   const q = section(d), t = Math.max(q.near - s, s - q.far); if (t > 24 || !q.on) return y; const f = Math.min(floor(s, d, q), y); if (t <= 0) return lerp(y, f, q.on);
-  const e = s > q.far ? 1 : 0, worn = 1 - smooth(4.2, 9.9, ford(s, d)), up = y - f, run = lerp(lerp(5.2, 0.9, q.cut[e]) * (1 + 0.4 * noise(d / 4.4, e ? 3 : 9)), 1.5 + 5.2 * up, worn), x = clamp((t - 0.22 * noise(d / 1.3, e ? 2 : 6) * (1 - worn)) / run, 0, 1), lip = lerp(lerp(smooth(0, 1, x), x ** 0.55, 0.45), lerp(smooth(0, 1, x), x, 0.6), worn);      // no finer than that: seen from afar it would turn into a comb
+  const e = s > q.far ? 1 : 0, worn = 1 - smooth(4.2, 9.9, ford(s, d)), up = y - f, run = lerp(lerp(5.2, e ? 0.9 : 1.7, q.cut[e]) * (1 + 0.4 * noise(d / 4.4, e ? 3 : 9)), 1.5 + 5.2 * up, worn), x = clamp((t - 0.22 * noise(d / 1.3, e ? 2 : 6) * (1 - worn)) / run, 0, 1), lip = lerp(lerp(smooth(0, 1, x), x ** 0.55, 0.45), lerp(smooth(0, 1, x), x, 0.6), worn);      // no finer than that: seen from afar it would turn into a comb
   y = lerp(y, lerp(f, y, lip), q.on); return Math.abs(d) < 80 ? y - gully(d, e ? 1 : -1, t) * x * (1 - worn) : y;
 }
 

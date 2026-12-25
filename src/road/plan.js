@@ -1,7 +1,7 @@
 /* The road to Burundi, 1991: the land behind the gate of the savannah, s 480 to 1600, as a plan. x stays s and z stays -d, as on the plain.
  * LINE is the way with its heights, LAP the last lap on the palm flat, LEDGES the steps of the wall. raise() lays the land on behind the plain; thicket() says how deep a place lies in the thorns that close it on all sides, hold() what they do to a truck; zone() how green, how red and how overgrown the country is.
  * LINE and its heights are fixed: trials, trees and tests count on them. Pure arithmetic, no three.js, so that tools/test_road.mjs can drive on it in Node. It must not import savannah.js: that one imports this. */
-import { noise } from '../noise.js'; import { clamp, lerp, smooth, rng, DS, DD, ND, HALF } from '../world.js'; import { trace, around } from '../yard.js';
+import { noise } from '../noise.js'; import { clamp, lerp, smooth, rng, DS, DD, ND, HALF } from '../world.js'; import { trace, around } from '../yard.js'; import { drifts } from './dune.js';
 const hump = (x, c, w) => { const t = Math.abs(x - c) / w; return t >= 1 ? 0 : (1 - t * t) * (1 - t * t); };
 export const FROM = 480, LEN = 1600, LAKE = -8.9, GOAL = 1576, DEPTH = 0.5;      // FROM: where the plain ends, LAKE: how high the lake stands, GOAL: where the banner hangs over the way, DEPTH: how much water stands over the ford (it does not rise yet)
 /** The way: [s, d, how high it runs]. */
@@ -77,6 +77,7 @@ export function raise(W, land) {
   const u0 = L.foot = L.at(FOOT); for (const [x, up] of LEDGES) {
     const i = Math.round((u0 + x) / L.step), s0 = L.S[i], d0 = L.D[i], ts = L.TS[i], td = L.TD[i]; for (let a = Math.round((s0 - 7) / DS); a <= (s0 + 7) / DS; a++) for (let b = Math.round((d0 - 7 + HALF) / DD); b <= (d0 + 7 + HALF) / DD; b++) { const s = a * DS - s0, d = b * DD - HALF - d0, f = s * ts + d * td, v = d * ts - s * td; if (Math.abs(v) > 5.8 || f < -5.6 || f > 6) continue; const e = 1 - smooth(4.2, 5.2, Math.abs(v)), k = a * ND + b, bare = smooth(0.1, 0.8, Math.min(f + 5, 5.4 - f, 5.1 - Math.abs(v)) + 1.2 * noise(a * DS / 1.7, b * DD / 1.7)); if (f > -5 && f < 5.4) h[k] += e * up * (f < 0 ? -0.5 * smooth(-5, 0, f) : 0.5 * (1 - smooth(0, 5.4, f))); rock[k] = Math.max(rock[k], 255 * bare); road[k] *= 1 - bare; line[k] *= 1 - bare; grass[k] *= 1 - bare; if (bare > 0.5) soft[k] = 0; }
   }
+  drifts(W);      // soft sand by the lake
   // the water: a river that stands still so far, and the lake
   let bed = 1e9; for (let s = 783; s < 797; s++) bed = Math.min(bed, W.gridH(s, 0)); W.level = bed + DEPTH; const run = 0.5 + 0.9 * DEPTH; W.water = { y: (x, z) => (x > 1586 ? LAKE : x > 760 && x < 820 && Math.abs(z) < 300 && Math.abs(x - river(-z)) < 17 ? W.level : -1e9), flow: (x, z) => { if (x > 1000) return 0; const k = (x - river(-z)) / 10; return run * (1.5 - clamp(k * k, 0, 1)); } };
   return { L, loop };

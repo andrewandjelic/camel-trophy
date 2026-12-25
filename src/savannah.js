@@ -132,7 +132,7 @@ export class Savannah extends World {
   }
   /** What a wheel finds, and what that is made of. */
   ground(x, z, y, o, soil) {
-    super.ground(x, z, y, o, soil); const s = o.s, d = o.d; if (s > PART) o.slick = 0.15; if (s < 0 || s > this.len) { const e = 0.4, h = (a, b) => this.height(a, b); o.h = h(x, z); o.soft = 0.02; o.slick = 0.2; o.nx = (h(x - e, z) - h(x + e, z)) / (2 * e); o.nz = (h(x, z - e) - h(x, z + e)) / (2 * e); } if (Math.abs(d) < HALF - 0.4 && s > 0.4 && s < this.len - 0.4 && !o.on) { const k = Math.round(s / DS) * ND + Math.round(d / DD + (ND - 1) / 2); o.sand = this.sand[k] / 255; o.black = this.black[k] / 255; o.rock = this.rock[k] / 255; o.road = this.road[k] / 255; o.rib = 0.021 * this.shake[k] / 255; } else o.sand = o.black = o.rock = o.road = o.rib = 0; o.earth = under(o);
+    super.ground(x, z, y, o, soil); const s = o.s, d = o.d; if (s > PART) o.slick = 0.15; if (s < 0 || s > this.len) { const e = 0.4, h = (a, b) => this.height(a, b); o.h = h(x, z); o.soft = 0.02; o.slick = 0.2; o.nx = (h(x - e, z) - h(x + e, z)) / (2 * e); o.nz = (h(x, z - e) - h(x, z + e)) / (2 * e); } if (Math.abs(d) < HALF - 0.4 && s > 0.4 && s < this.len - 0.4 && !o.on) { const k = Math.round(s / DS) * ND + Math.round(d / DD + (ND - 1) / 2); o.sand = this.sand[k] / 255; o.black = this.black[k] / 255; o.rock = this.rock[k] / 255; o.road = this.road[k] / 255; o.rib = 0.021 * this.shake[k] / 255; o.hole = o.sand > 0.5 ? this.bil(this.h0, s, d) - o.h : 0; } else o.sand = o.black = o.rock = o.road = o.rib = o.hole = 0; o.earth = under(o);
     for (const p of this.plates) { const a = s - p.s, b = d - p.d, u = a * p.c + b * p.n, v = b * p.c - a * p.n; if (u < 0 || u > p.long || Math.abs(v) > p.wide) continue; const st = (p.y1 - p.y0) / p.long, top = p.y0 + st * u; if (top <= o.h || y < top - 0.2) continue; const l = 1 / Math.hypot(st, 1); o.h = top; o.soft = 0; o.deck = 2; o.fixed = true; o.on = o.earth = null; o.slick = 0.05; o.nx = -st * p.c * l; o.ny = l; o.nz = st * p.n * l; }      // boards that lie on the ground: from s, d in the direction c, n, long and to either side wide, y0 high where they begin and y1 where they end
     return o;
   }
@@ -142,8 +142,8 @@ export class Savannah extends World {
   thorns(s, d) { return Math.max(smooth(-0.6, 0.2, flatAt(s, d)), ROAD.clay(s, d)); }
   /** Where a wheel throws the sand it digs out. */
   heap(s, d, up) { heap(this, s, d, up); const c = Math.round(s / DS); if (this.sand[c * ND + Math.round(d / DD + (ND - 1) / 2)] > 127) this.mark(c - 3, c + 3); }
-  /** Dry sand runs back into the ruts. */
-  deform(s, d, press, dig, width) { super.deform(s, d, press, dig, width); slump(this, s, d); const c = Math.round(s / DS), w = this.sand[c * ND + Math.round(d / DD + (ND - 1) / 2)] > 127 ? 5 : 1; this.mark(c - w, c + w); }
+  /** Dry sand runs back into the ruts. Where it lies thin, on the shore of the lake and on the banks in the river, a wheel digs down to what is under it and no further, and finds hold there. */
+  deform(s, d, press, dig, width) { super.deform(s, d, press, dig, width); slump(this, s, d); const c = Math.round(s / DS), j = Math.round(d / DD + (ND - 1) / 2), w = this.sand[c * ND + j] > 127 ? 5 : 1; if (w > 1 && this.soft0[c * ND + j] < 0.2) { const { h, soft, h0, soft0 } = this; for (let a = Math.max(0, c - 1); a <= Math.min(this.ns - 1, c + 1); a++) for (let k = a * ND + Math.max(0, j - 5), e = a * ND + Math.min(ND - 1, j + 5); k <= e; k++) if (soft0[k] < 0.2) { const firm = h0[k] - soft0[k]; if (h[k] < firm) h[k] = firm; soft[k] = h[k] - firm; } } this.mark(c - w, c + w); }
   dig(x, z, r) { super.dig(x, z, r); const c = Math.round(x / DS), a = Math.ceil(r / DS); this.mark(c - a, c + a); }
   crater(x, z, r, deep) { super.crater(x, z, r, deep); const c = Math.round(x / DS), a = Math.ceil(1.75 * r / DS); this.mark(c - a, c + a); }
 }
