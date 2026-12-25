@@ -100,7 +100,7 @@ const PLACE = `
 
 export class Grove {
   constructor({ height, avoid = () => false, box = [-1000, -1000, 1000, 1000], keep = [], n = 1900, seed = 1991, shade = [240, 0, 1024] }) {
-    this.group = new THREE.Group(); this.height = height; this.trees = []; this.casters = []; this.time = 0; const R = rng(seed), [x0, z0, x1, z1] = box, put = (x, z, kind, s) => { const K = KINDS[kind]; this.trees.push({ x, y: height(x, z), z, kind, s, yaw: R() * TAU, tone: 0.80 + 0.40 * R(), h: K.H * s, r: K.r * s, w: K.R * s }); };
+    this.group = new THREE.Group(); this.height = height; this.trees = []; this.casters = []; this.time = 0; const R = rng(seed), [x0, z0, x1, z1] = box, put = (x, z, kind, s) => { const K = KINDS[kind]; this.trees.push({ x, y: height(x, z), z, kind, s, yaw: R() * TAU, tone: 0.80 + 0.40 * R(), h: K.H * s, r: K.r * s, w: K.R * s, fork: (K.fork || 9) * s }); };
     for (const [x, z, kind, size] of keep) put(x, z, kind ?? Math.floor(R() * 3), size ?? 0.85 + 0.35 * R());
     // in loose groups with open grass between, and a bush here and there
     const G = Array.from({ length: 90 }, () => [lerp(x0, x1, R()), lerp(z0, z1, R()), 60 + 150 * R()]); for (let k = 0; k < n * 12 && this.trees.length < n; k++) { let x = lerp(x0, x1, R()), z = lerp(z0, z1, R()); if (k % 5 < 3) { const g = G[Math.floor(R() * G.length)], a = R() * TAU, r = g[2] * R() ** 0.7; x = g[0] + Math.cos(a) * r; z = g[1] + Math.sin(a) * r; } const bush = R() < 0.42, m = bush ? 5 : 12; if (avoid(x, z) || this.trees.some((t) => Math.abs(t.x - x) < m && Math.abs(t.z - z) < m)) continue; put(x, z, bush ? 3 : [0, 0, 1, 1, 2, 3][Math.floor(R() * 6)], bush ? 0.24 + 0.34 * R() : 0.72 + 0.55 * R()); }

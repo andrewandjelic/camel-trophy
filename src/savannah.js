@@ -151,6 +151,7 @@ export function plants(W) {
   for (let i = 0; i < 900 && out.length < 79; i++) { const s = 8 + 464 * R(), d = (R() - 0.5) * 2 * (HALF - 4), c = Math.abs(s - korongo(d)) - half(d), b = flatAt(s, d); if (b > 0 || c < 1.2 || granite(s, d) > -1.2 || !clear(s, d, 2.2) || !alone(s, d, c < 12 ? 7 : 15)) continue; const h = c < 12 ? 7 + 4 * R() : 4.6 + 4 * R(); put('umbrella', s, d, h, 0.10 + 0.014 * h, c < 12 ? 7 : 15); }
   for (let i = 0, n = 0; i < 900 && n < 44; i++) { const s = FLAT.s + (R() - 0.5) * 2.1 * FLAT.a, d = FLAT.d + (R() - 0.5) * 2.1 * FLAT.b; if (Math.abs(d) > HALF - 2 || flatAt(s, d) < 0.05 || !clear(s, d, 1.4) || !alone(s, d, 4.6)) continue; n++; put('thorn', s, d, 1.2 + 1.5 * R() ** 1.5, 0.035, 4.6); }
   for (let i = 0, n = 0; i < 2400 && n < 170; i++) { const s = 4 + 472 * R(), d = (R() - 0.5) * 2 * (HALF - 2), c = Math.abs(s - korongo(d)) - half(d); if (c < 0.4 || flatAt(s, d) > -0.05 || !clear(s, d, 1.0) || !alone(s, d, 3)) continue; const g = granite(s, d); if (g > -0.4 || noise(s / 19, d / 19 + 12) < 0.05 - 0.5 * smooth(8, 0, c)) continue; n++; put('bush', s, d, 0.9 + 1.5 * R(), 0.03, 3); }
+  for (const [s, d, h] of [[397, 41, 5.6], [385, 43, 6.4], [408, 40, 6.0]]) put('candle', s, d, h, 0.27, 5);      // on top of the hill, in the cracks: what the cable goes to on the way up
   return out;
 }
 /** The six posts beside the earth bank of the special task: { s, d, y }. */
