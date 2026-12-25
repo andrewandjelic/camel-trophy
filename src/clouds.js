@@ -1,7 +1,7 @@
 /* The sky over the dry savannah of 1991: clear air that is deep blue overhead and pale with dust above the horizon, heaps of fair-weather cloud with flat grey undersides, sun, moon and stars, and the shadows of the clouds that wander over the plain.
  * The clouds are worked out once, when the game loads, and laid down in a picture that says for every direction how thick they are, which way their surface looks and how far up in the cloud it is. From that they are lit afresh by every hour of the day. */
 import * as THREE from 'three';
-import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
+import { painter } from './early.js';
 import { clamp, lerp, smooth } from './world.js'; import { SUNS, DRIFT } from './jungle.js'; import { COMPASS } from './hours.js'; import { WALL } from './weather.js';
 const RAD = Math.PI / 180, BASE = 1500, TOP = 2900, SPAN = 6000;      // m above the plain: undersides and highest tops of the clouds. SPAN: how wide the tile with their shadows is
 
@@ -35,10 +35,14 @@ const BAKE = `
       else t += st*clamp(-D*5., 1., 2.5); }
     float A = 1.-T; vec3 rt = vec3(-sin(a),0.,cos(a)), n = normalize(N+vec3(0.,1e-6,0.)); gl_FragColor = vec4(.5+.5*dot(n,rt), .5+.5*n.y, wt > 0. ? high/wt : 0., A*mix(1., .25, smoothstep(60000., 130000., wt > 0. ? far/wt : 0.))); }`;
 
+const SOFT = `uniform sampler2D t; uniform vec2 px; varying vec2 vUv; void main(){ vec4 s = vec4(0.); float k = 0.; for (int y = -2; y < 3; y++) for (int x = -2; x < 3; x++) { vec4 c = texture2D(t, vUv+px*vec2(x,y)); float g = exp(-float(x*x+y*y)*.45); s += vec4(c.rgb*c.a, c.a)*g; k += g; } gl_FragColor = vec4(s.a > 1e-3 ? s.rgb/s.a : vec3(.5,1.,1.), s.a/k); }`;
+/** The two shaders that make the picture of the clouds: how high they stand on every side, and the grain taken out of it. */
+export const heights = (coarse) => [BAKE.replaceAll('STEPS', coarse ? 72 : 110), SOFT];
+
 export class Heaven {
   /** U: the uniforms of the ground: of these uFog and uSun are shared. */
   constructor(renderer, U, coarse) {
-    this.r = renderer; this.w = coarse ? 2048 : 4096; this.steps = coarse ? 72 : 110; const V = () => new THREE.Color(0, 0, 0);
+    this.r = renderer; this.w = coarse ? 2048 : 4096; const V = () => new THREE.Color(0, 0, 0);
     const u = this.u = { tC: { value: null }, uFog: U.uFog, uSun: U.uSun, uTrue: { value: new THREE.Vector3(0, 1, 0) }, k: { value: new THREE.Color(1, 1, 1) }, haze: { value: 0.5 }, uDisc: { value: V() }, uGlow: { value: V() }, uDusk: { value: new THREE.Vector3(1, 0, 0) }, uRed: { value: V() }, uStars: { value: 0 }, uBeam: { value: V() }, uSky: { value: V() }, uGrey: { value: 0 }, uTurn: { value: 0 }, uDay: { value: 1 }, uDim: { value: 0 }, uDusty: { value: 1 }, uFront: { value: new THREE.Vector4(1, 0, 2, 2) }, uBolt: { value: new THREE.Vector4(0, 1, 0, 0) }, uShow: { value: new THREE.Vector3() } };
     this.mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: u,
       vertexShader: 'varying vec3 v; void main(){ v = position; gl_Position = projectionMatrix*vec4(mat3(viewMatrix)*position*50., 1.); gl_Position.z = gl_Position.w; }',
@@ -62,8 +66,8 @@ export class Heaven {
   again() {
     this.map?.dispose(); const w = this.w, h = w / 4, t = this.map = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter }); t.texture.wrapS = THREE.RepeatWrapping;
     const raw = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); raw.texture.wrapS = THREE.RepeatWrapping; raw.scissorTest = true;
-    const q = new FullScreenQuad(new THREE.ShaderMaterial({ uniforms: { cover: { value: 0.06 } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: BAKE.replaceAll('STEPS', this.steps), depthTest: false, depthWrite: false })); for (let i = 0; i < 16; i++) { raw.scissor.set(i * w / 16, 0, w / 16, h); this.r.setRenderTarget(raw); q.render(this.r); }
-    const b = new FullScreenQuad(new THREE.ShaderMaterial({ uniforms: { t: { value: raw.texture }, px: { value: new THREE.Vector2(1 / w, 1 / h) } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: `uniform sampler2D t; uniform vec2 px; varying vec2 vUv; void main(){ vec4 s = vec4(0.); float k = 0.; for (int y = -2; y < 3; y++) for (int x = -2; x < 3; x++) { vec4 c = texture2D(t, vUv+px*vec2(x,y)); float g = exp(-float(x*x+y*y)*.45); s += vec4(c.rgb*c.a, c.a)*g; k += g; } gl_FragColor = vec4(s.a > 1e-3 ? s.rgb/s.a : vec3(.5,1.,1.), s.a/k); }`, depthTest: false, depthWrite: false }));      // the second pass takes away the grain of the first
+    const [far, soft] = heights(w < 4096), q = painter(far, { cover: { value: 0.06 } }); for (let i = 0; i < 16; i++) { raw.scissor.set(i * w / 16, 0, w / 16, h); this.r.setRenderTarget(raw); q.render(this.r); }
+    const b = painter(soft, { t: { value: raw.texture }, px: { value: new THREE.Vector2(1 / w, 1 / h) } });      // the second pass takes away the grain of the first
     this.r.setRenderTarget(t); b.render(this.r); this.r.setRenderTarget(null); for (const o of [q, b]) { o.material.dispose(); o.dispose(); } raw.dispose(); this.u.tC.value = t.texture;
   }
   /** Where the clouds keep the sun off the plain: a tile six kilometres wide that drifts with the wind. */
