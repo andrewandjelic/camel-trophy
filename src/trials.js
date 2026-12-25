@@ -2,7 +2,7 @@
  * what begins where, what one sees of it on the ground, on the map and on the screen, and the flags along the edge of the area are in here.
  * A trial that is driven is a course: a line with a beginning and an end. The clock starts as she crosses the one and stops as she crosses the other. */
 import * as THREE from 'three'; import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { clamp, smooth, HALF } from './world.js'; import { SIZE, HEAP, BANK, korongo, half } from './savannah.js'; import { canvas } from './defender.js';
+import { clamp, smooth, HALF } from './world.js'; import { PART, HEAP, BANK, korongo, half } from './savannah.js'; import { canvas } from './defender.js';
 /** id, number, name; legs: pieces of ways, from and to in metres of them, or gates: [s, d] of the middle of each; past: what has to be driven over on the way, [metres of it, half its width, what it is]; par: seconds for full points. */
 export const TRIALS = [
   { id: 'rain', n: 1, name: 'Race the rain', legs: [['flat', 15, 116]], par: 24, brief: 'A hundred metres of black cotton soil, and here comes the rain. After an hour of it the soil is soap, a little later it is glue. Take a run, keep her rolling, and do not stop.' },
@@ -69,7 +69,7 @@ export class Trials {
   /** What to do next: the nearest trial that is still open, or the gate. n, name, m away, and how far to the left of where she looks (radians). */
   next(s, d) {
     let e = 1e9, b = null; for (const q of TRIALS) if (q.at && this.open(q)) { const c = Math.hypot(q.at[0] - s, q.at[1] - d); if (c < e) { e = c; b = q; } }
-    if (!b && this.shot.size < 4) for (const h of this.herds()?.herds || []) if (h.kind < 4 && !this.shot.has(h.kind) && Math.abs(h.z) < HALF && h.x > 0 && h.x < SIZE.len) { const c = Math.hypot(h.x - s, -h.z - d); if (c < e) { e = c; b = { n: 7, name: NAMES[h.kind] + ' for the photographer', at: [h.x, -h.z] }; } }
+    if (!b && this.shot.size < 4) for (const h of this.herds()?.herds || []) if (h.kind < 4 && !this.shot.has(h.kind) && Math.abs(h.z) < HALF && h.x > 0 && h.x < PART) { const c = Math.hypot(h.x - s, -h.z - d); if (c < e) { e = c; b = { n: 7, name: NAMES[h.kind] + ' for the photographer', at: [h.x, -h.z] }; } }
     b ||= { n: 0, name: 'The gate to Burundi', at: [GATE, yAt(this.road, GATE)] }; const x = b.at[0] - s, y = b.at[1] - d; return { ...b, m: Math.hypot(x, y), turn: Math.atan2(y, x) - this.facing() };
   }
   /** Which way one looks: she, or whoever is out on foot. */
@@ -115,7 +115,7 @@ export class Trials {
     }
     { const [s, d] = TRIALS[2].at; sign(2, s - 7, d + 4.6, -Math.PI / 2); }
     // the edge of the area: a flag every ten metres, where neither the river nor a road goes through
-    const free = (s, d) => w.trunks.every((t) => Math.hypot(t.x - s, t.z + d) > t.r + 0.8), rim = []; for (let s = 10; s <= SIZE.len - 10; s += 10) for (const e of [-1, 1]) rim.push([s, 73 * e, 0]); for (let d = -63; d <= 63; d += 10.5) for (const s of [9, SIZE.len - 9]) rim.push([s, d, 1]); for (const [s, d, up] of rim) if (free(s, d) && !(up && Math.abs(d - yAt(this.road, s)) < 5)) flag(s, d, 1.75, 0.5 + 0.3 * Math.sin(s * 3.1 + d), 0.95);
+    const free = (s, d) => w.trunks.every((t) => Math.hypot(t.x - s, t.z + d) > t.r + 0.8), rim = []; for (let s = 10; s <= PART - 10; s += 10) for (const e of [-1, 1]) rim.push([s, 73 * e, 0]); for (let d = -63; d <= 63; d += 10.5) for (const s of [9, PART - 9]) rim.push([s, d, 1]); for (const [s, d, up] of rim) if (free(s, d) && !(up && Math.abs(d - yAt(this.road, s)) < 5)) flag(s, d, 1.75, 0.5 + 0.3 * Math.sin(s * 3.1 + d), 0.95);
     // in the west a bar across the road between two drums, in the east the gate
     { const s = 13, d = yAt(this.road, s); for (const e of [-2.9, 2.9]) for (const [a, b] of [[0, 0], [0.35, 0.72 * Math.sign(e)]]) { const g = new THREE.CylinderGeometry(0.29, 0.29, 0.88, 18); g.translate(s + a, H(s + a, d + e + b) + 0.43, -(d + e + b)); tin.push(g); w.trunks.push({ x: s + a, z: -(d + e + b), r: 0.3, s: s + a, d: d + e + b, heap: 1, top: H(s, d) + 0.9 }); } const bar = new THREE.CylinderGeometry(0.05, 0.05, 6.4, 8); bar.rotateX(Math.PI / 2); this.bar = { s, d, y: H(s, d), k: 0, m: new THREE.Mesh(bar), up() { this.k = 0; this.m.position.set(this.s, this.y + 0.98, -this.d); this.m.rotation.set(0, 0, 0); } }; this.bar.up(); this.bar.m.castShadow = true; sign(6, s + 0.2, d + 5.3, Math.PI / 2, 1.5); }
     { const s = GATE, d = yAt(this.road, s); for (const e of [-1, 1]) for (const k of [0, 5, 10]) flag(s - k, d + e * (4.0 + 0.02 * k), 2.6, Math.PI / 2 * e, 1.35, k ? 0 : 1); }

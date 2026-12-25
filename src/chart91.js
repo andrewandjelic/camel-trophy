@@ -1,6 +1,6 @@
 /* The map of the savannah (savannah.js), in the same hand as that of the log yard (map.js), which puts it on the page. */
-import { clamp } from './world.js'; import { SIZE, trace } from './yard.js';
-import { WAYS, FLAT, MOUNDS, flatAt, korongo, half, granite, burnt } from './savannah.js';
+import { clamp } from './world.js'; import { trace } from './yard.js';
+import { PART, WAYS, FLAT, MOUNDS, flatAt, korongo, half, granite, burnt } from './savannah.js';
 const NS = 'http://www.w3.org/2000/svg', INK = '#17224a', PAPER = '#f4e9d2', YELLOW = '#e9ab18';
 /** s, d: the middle of the name, metres. */
 const NAMES = [['Start', 58, 13], ['Black cotton soil', 160, -33], ['Dry river', 236, 19], ['River bed', 275, 60], ['Rocks', 396, 47], ['Old track', 134, 58], ['Burnt grass', 338, -47], ['Slalom', 428, -68], ['To Burundi', 452, 10]];
@@ -24,5 +24,5 @@ export function plains() {
   /** The trials: a number where each begins, a tick where it is done. course: a line that is no way on the ground. */
   const pins = (L, course) => { lane2.setAttribute('d', line(course.filter((_, i) => i % 6 === 0))); spots.replaceChildren(); for (const p of L) { const g = el('g', { transform: `translate(${q(p.s)} ${q(-p.d)})` }, spots); el('circle', { r: 6.6, fill: p.done ? '#5f8a3c' : '#17224a', stroke: PAPER, 'stroke-width': 1.5 }, g); el('text', { y: 3, style: 'fill: #f4e9d2; stroke: none' }, g).textContent = p.done ? '✓' : p.n; } };
   const you = el('g', { stroke: PAPER, 'stroke-width': 1.4, 'stroke-linejoin': 'round', fill: '#d4482c' }), dot = el('circle', { r: 4.6 }, you), arrow = el('path', { d: 'M9 0L-6.5 6L-3.2 0L-6.5 -6Z' }, you), put = (s, d, a = 0) => you.setAttribute('transform', `translate(${q(s)} ${q(-d)}) rotate(${a.toFixed(0)})`), part = (k) => done.setAttribute('stroke-dasharray', `${clamp(k, 0, 1).toFixed(4)} 2`);
-  return { svg, part, pins, along(k) { const j = Math.round(clamp(k, 0, 1) * T.n); dot.style.display = ''; arrow.style.display = 'none'; part(k); put(T.S[j], T.D[j]); }, here(s, d, yaw) { dot.style.display = 'none'; arrow.style.display = ''; part(0); put(clamp(s, 6, SIZE.len - 6), clamp(d, -72, 72), Math.atan2(Math.cos(yaw), Math.sin(yaw)) * 57.3); } };
+  return { svg, part, pins, along(k) { const j = Math.round(clamp(k, 0, 1) * T.n); dot.style.display = ''; arrow.style.display = 'none'; part(k); put(T.S[j], T.D[j]); }, here(s, d, yaw) { dot.style.display = 'none'; arrow.style.display = ''; part(0); put(clamp(s, 6, PART - 6), clamp(d, -72, 72), Math.atan2(Math.cos(yaw), Math.sin(yaw)) * 57.3); } };
 }

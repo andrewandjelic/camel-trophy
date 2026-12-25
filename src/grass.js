@@ -8,7 +8,7 @@
  *   material.onBeforeCompile = (s) => sward.onGround(s);      // the ground under it and far behind it (any lit material of three.js)
  *   sward.update(cam, dt, { gust, sun: directionalLight, high: canvas.height, trucks: [[x, z, sin, cos], ...] });      // every frame, before the picture */
 import * as THREE from 'three';
-import { SUNS, DRIFT } from './jungle.js';
+import { SUNS, DRIFT } from './jungle.js'; import { ZONE, zone } from './road/plan.js';
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
@@ -39,11 +39,12 @@ export function grows(x, z) {
 
 /** What all three have in common. TEX is textureLod(.., 0.) at the corners and texture() in the pixels. The names begin with sv, so that nothing in ground.js or jungle.js has the same. */
 export const STAND = `
-  uniform sampler2D uLand, uShade, uTufts; uniform vec4 uShadeBox, uAir; uniform vec3 uSunW; uniform float uLush;      // uAir: how the gusts have moved on (x, z), how strong, seconds
-  vec4 svGrows(vec2 p){ vec4 a = TEX(uLand, p*${(1 / WIDE).toFixed(8)}), b = TEX(uLand, mat2(.8,-.6,.6,.8)*p*${(1 / 2310).toFixed(8)} + .37); return vec4(a.xy*vec2(.68,.65) + b.xy*vec2(.32,.35), a.z*.45 + b.z*.55, a.w*.5 + b.w*.5); }      // two sizes, turned against each other: nobody sees that it repeats
+  uniform sampler2D uLand, uShade, uTufts; uniform vec4 uShadeBox, uAir; uniform vec3 uSunW; uniform float uLush; float svLush = 0., svTall = 0.;      // uAir: how the gusts have moved on (x, z), how strong, seconds. uLush: how green the rain has made it, svLush: that and the greener country in the west (zone() in road/plan.js), svTall: elephant grass
+  ${ZONE}
+  vec4 svGrows(vec2 p){ vec4 z = zone(vec2(p.x, -p.y)); svTall = z.z; vec4 a = TEX(uLand, p*${(1 / WIDE).toFixed(8)}), b = TEX(uLand, mat2(.8,-.6,.6,.8)*p*${(1 / 2310).toFixed(8)} + .37); vec4 g = vec4(a.xy*vec2(.68,.65) + b.xy*vec2(.32,.35), a.z*.45 + b.z*.55, a.w*.5 + b.w*.5); svLush = max(uLush, z.x*(.50 + .75*g.w)); return g; }      // two sizes, turned against each other: nobody sees that it repeats
   float svMottle(vec2 p){ return TEX(uTufts, p*.0625).a*.45 + TEX(uTufts, mat2(.6,.8,-.8,.6)*p*.0143).a*.55; }      // lighter and darker tufts, some 30 cm to 10 m across: they keep the plain from looking like sand from afar
   float svThick(vec4 g){ return smoothstep(.16, .58, g.x); }                 // 0 bare, 1 closed
-  vec3 svStraw(vec4 g, float m){ vec3 c = mix(vec3(.440,.325,.165), vec3(.385,.245,.092), smoothstep(.25,.58,g.z)); c = mix(c, vec3(.300,.178,.092), smoothstep(.52,.82,g.z)*.7); return mix(c, vec3(.160,.172,.060), clamp(smoothstep(.58,.80,g.w)*.42 + uLush, 0., 1.))*(.62 + .76*m); }      // pale straw, gold, red oat grass; a little green in the hollows
+  vec3 svStraw(vec4 g, float m){ vec3 c = mix(vec3(.440,.325,.165), vec3(.385,.245,.092), smoothstep(.25,.58,g.z)); c = mix(c, vec3(.300,.178,.092), smoothstep(.52,.82,g.z)*.7); return mix(c, vec3(.160,.172,.060), clamp(smoothstep(.58,.80,g.w)*.42 + svLush, 0., 1.))*(.62 + .76*m); }      // pale straw, gold, red oat grass; a little green in the hollows
   float svGust(vec2 p){ return TEX(uLand, (p - uAir.xy)*.0125).w; }          // squalls some 15 to 40 m long that run over the plain
   // Shadows of trees and rocks far away: a map of the ground at height 0 seen from the sun (Shade in acacia.js). Whatever stands higher is moved along the light down to it.
   float svTrees(vec3 w){ vec2 q = (w.xz - uSunW.xz*((w.y - uShadeBox.w)/max(uSunW.y, .04)) - uShadeBox.xy)*uShadeBox.z; return 1. - TEX(uShade, q).r*step(max(abs(q.x-.5), abs(q.y-.5)), .498); }      // nothing beyond its rim, or a crown on it would be drawn out to the horizon
@@ -95,15 +96,15 @@ const VERTEX = `
   ${STAND}${HAZE}
   void main(){
     vec3 eye = cameraPosition - a.xyz; float d = length(eye), t = position.x, side = position.y; eye /= d; float cs = cos(b.w*6.2832), sn = sin(b.w*6.2832); mat2 spin = mat2(cs, sn, -sn, cs);
-    vec4 g = svGrows(a.xz); float thick = svThick(g), w, H = a.w*position.z; vec2 way = spin*q.xy; vec3 up = normalize(vec3(b.y*2.-1., 1., b.z*2.-1.)), at;
+    vec4 g = svGrows(a.xz); float thick = svThick(g), w, H = a.w*position.z*(1. + 2.*svTall), big = 1. + .8*svTall; vec2 way = spin*q.xy; vec3 up = normalize(vec3(b.y*2.-1., 1., b.z*2.-1.)), at;
     #ifdef FAN
       // from 46 m on: spikes side by side, seen square on. They grow out of the ground from 52 to 40 m before the last tufts go, and sink back into it from 108 to 140 m
       float there = smoothstep(40., 54., d - b.x*4.)*(1.-smoothstep(108., 138., d + b.x*6.)), own = smoothstep(p.w + .12, p.w, smoothstep(60., 150., d)*.7 - .02); vec2 across = normalize(vec2(-eye.z, eye.x) + 1e-5);
-      H *= there*mix(.35, 1., own); w = .024*(1. + d*.028); at = vec3(across.x*p.x*1.15, 0., across.y*p.x*1.15) + vec3(eye.x, 0., eye.z)*p.y*1.4;
+      H *= there*mix(.35, 1., own); w = .024*big*(1. + d*.028); at = vec3(across.x*p.x*1.15, 0., across.y*p.x*1.15) + vec3(eye.x, 0., eye.z)*p.y*1.4;
     #else
       // fewer tufts from 16 m on, fewer blades from 5 m on; those that stay get broader, so that the plain stays as closed as it is
       float there = smoothstep(b.x - .10, b.x + .02, mix(1.02, .34, smoothstep(16., 52., d)))*(1.-smoothstep(50., 60., d + b.x*3.)), keep = d < 10. ? mix(1.05, .42, smoothstep(4., 9., d)) : d < 24. ? mix(.42, .195, smoothstep(12., 22., d)) : .195, own = smoothstep(p.w - .02, p.w + .05, keep);
-      H *= there*own; w = .0028*abs(q.w)*(1. + max(0., d - 3.)*.125); at = vec3(spin*p.xy, 0.).xzy*(1. + .02*d);
+      H *= there*own; w = .0028*big*abs(q.w)*(1. + max(0., d - 3.)*.125); at = vec3(spin*p.xy, 0.).xzy*(1. + .02*d);
     #endif
     // wheels and belly press it down, and it stays down behind them for a while. uTruck holds x, z, and the sine and cosine of the way she points
     float flat_ = 0.; for (int i = 0; i < 2; i++) { vec2 o = a.xz + at.xz - uTruck[i].xy; o = abs(vec2(o.x*uTruck[i].w - o.y*uTruck[i].z, dot(o, uTruck[i].zw))); flat_ = max(flat_, 1.-smoothstep(0., .45, length(max(o - vec2(.72, 2.1), 0.)))); }
@@ -159,9 +160,9 @@ export class Sward {
       const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.matrixAutoUpdate = false; this.group.add(o); return { ...k, o, g, A, B, n: 0, max: n };
     });
   }
-  /** cover() as a picture for the ground, 50 cm a texel and no larger than 2048: outside of it everything is grown over. */
+  /** cover() as a picture for the ground, 50 cm a texel and no larger than 4096: outside of it everything is grown over. */
   coverMap([x0, z0, x1, z1]) {
-    const w = Math.min(2048, Math.ceil((x1 - x0) * 2)), h = Math.min(2048, Math.ceil((z1 - z0) * 2)), D = new Uint8Array(w * h); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) D[j * w + i] = i && j && i < w - 1 && j < h - 1 ? clamp(this.cover(x0 + (i + 0.5) / w * (x1 - x0), z0 + (j + 0.5) / h * (z1 - z0)), 0, 1) * 255 : 255;
+    const w = Math.min(4096, Math.ceil((x1 - x0) * 2)), h = Math.min(4096, Math.ceil((z1 - z0) * 2)), D = new Uint8Array(w * h); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) D[j * w + i] = i && j && i < w - 1 && j < h - 1 ? clamp(this.cover(x0 + (i + 0.5) / w * (x1 - x0), z0 + (j + 0.5) / h * (z1 - z0)), 0, 1) * 255 : 255;
     const t = new THREE.DataTexture(D, w, h, THREE.RedFormat); t.unpackAlignment = 1; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t;
   }
   /** One square of ground, sown when somebody first comes near: the tufts in it, those that stay longest first. */
@@ -171,7 +172,7 @@ export class Sward {
       const y = H(x, z), sx = (H(x - 0.6, z) - H(x + 0.6, z)) / 1.2, sz = (H(x, z - 0.6) - H(x, z + 0.6)) / 1.2; L.push([x, y, z, size * lerp(0.40, 1.02, smooth(0.15, 0.85, tall)) * lerp(0.62, 1, k) * lerp(0.55, 1, c), rank, sx, sz, spin]); };
     if (fan) { const R = rng(Math.imul(i + 4001, 73856093) ^ Math.imul(j + 4001, 19349663) ^ this.seed); for (let k = 0, n = Math.round(S * S * FANS); k < n; k++) put(x0 + R() * S, z0 + R() * S, 0.95 + 0.25 * R(), R(), R(), 1.6); } else { const a = ((x0 % TILE) + TILE) % TILE, b = ((z0 % TILE) + TILE) % TILE; for (const q of tufts().list) if (q.x >= a && q.x < a + S && q.z >= b && q.z < b + S) put(x0 + q.x - a, z0 + q.z - b, q.size, q.rank, q.spin, 0); }
     L.sort((p, q) => p[4] - q[4]); const n = L.length, A = new Float32Array(n * 4), B = new Uint8Array(n * 4); let lo = 1e9, hi = -1e9; L.forEach((q, k) => { A.set(q.slice(0, 4), k * 4); B.set([q[4] * 255, clamp(q[5] * 0.5 + 0.5, 0, 1) * 255, clamp(q[6] * 0.5 + 0.5, 0, 1) * 255, q[7] * 255], k * 4); lo = Math.min(lo, q[1]); hi = Math.max(hi, q[1]); });
-    return { A, B, n, box: new THREE.Box3(new THREE.Vector3(x0 - 0.6, lo - 0.2, z0 - 0.6), new THREE.Vector3(x0 + S + 0.6, hi + 1.4, z0 + S + 0.6)) };
+    return { A, B, n, box: new THREE.Box3(new THREE.Vector3(x0 - 0.6, lo - 0.2, z0 - 0.6), new THREE.Vector3(x0 + S + 0.6, hi + 1.4 + 2.6 * Math.max(zone(x0).tall, zone(x0 + S).tall), z0 + S + 0.6)) };
   }
   /** Which squares are in the picture, and with how many blades. */
   /** How hard a gust blows at a place just now, 0 to 1: what one sees running over the grass is what one hears. */
