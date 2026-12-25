@@ -32,9 +32,9 @@ class Bolts {
 }
 
 export class Weather {
-  constructor() { this.bolts = new Bolts(); this.time = 0; this.from = [-0.83, -0.56]; this.clear(); }      // from: where the storms come from, that is where the gusts in the grass come from (grass.js)
-  /** Fair and dry, at once. */
-  clear() { Object.assign(this, { front: 0, back: 0, vf: 0, vb: 0, wet: 0, most: 1, come: SOON, leave: GONE, told: 0, want: false }); this.bolts.clear(); this.read(null, 1); }
+  constructor() { this.bolts = new Bolts(); this.time = 0; this.clear(); }
+  /** Fair and dry, at once. from: where the storms come from, that is where the gusts in the grass come from (grass.js), if nobody says otherwise. */
+  clear() { Object.assign(this, { arc: 0, step1: 1, from: [-0.83, -0.56], front: 0, back: 0, vf: 0, vb: 0, wet: 0, most: 1, come: SOON, leave: GONE, told: 0, want: false }); this.bolts.clear(); this.read(null, 1); }
   /** At once, for a black screen and for checks: 1 a downpour, 0 a clear sky. How wet everything is stays as it is. */
   set(k) { this.front = clamp(k, 0, 1); this.back = this.vf = this.vb = 0; this.told = 9; this.read(null, 1); }
   /** How long the next shower takes to come and to go, and from where: a: radians, x towards z. Only a sky without clouds can turn round. */
@@ -44,7 +44,7 @@ export class Weather {
     if (dt <= 0) { this.read(sun, 0); return []; } this.time += dt; if (want && !this.want) this.told = this.front > 0.3 ? 9 : 0; this.want = want;
     const F = want && this.front < this.most ? 1 / this.come : 0, B = want ? (this.back > 0 ? -1.6 / this.come : 0) : this.front > 0 ? 1 / this.leave : 0, e = 1 - Math.exp(-dt / 0.7); this.vf += (F - this.vf) * e; this.vb += (B - this.vb) * e;      // neither edge starts or stops with a jerk
     this.front = clamp(this.front + this.vf * dt, 0, Math.max(this.most, this.front)); this.back = Math.max(0, this.back + this.vb * dt); if (this.back > 0 && (this.back >= 1 || edge(this.back) < edge(this.front) - 2 * SOFT)) this.front = this.back = this.vf = this.vb = 0;      // it has moved on
-    this.read(sun, 1 - Math.exp(-dt / 0.5), dt * FASTEST); this.wet = clamp(this.wet + dt * (this.rain > 0.04 ? this.rain / 15 : -1 / 90), 0, 1);      // the clay is soaked after a quarter of a minute, and dries in a minute and a half
+    this.read(sun, 1 - Math.exp(-dt / 0.5), this.step1 = dt * FASTEST); this.wet = clamp(this.wet + dt * (this.rain > 0.04 ? this.rain / 15 : -1 / 90), 0, 1);      // the clay is soaked after a quarter of a minute, and dries in a minute and a half
     for (const [k, at, far] of [[1, 0.13, 2500], [2, 0.36, 2100], [3, 0.55, 1500]]) if (want && this.told < k && this.front > at) { this.told = k; this.bolts.strike(far * (0.9 + 0.25 * Math.random()), Math.atan2(this.from[1], this.from[0]) + 0.9 * (Math.random() - 0.5)); }      // it announces itself: a gleam in the wall, and seconds later a rumble
     if (want && this.most < 1 && this.front > this.most - 0.03 && (this.bolts.wait -= dt) < 0) { this.bolts.wait = 7 + 9 * Math.random(); this.bolts.strike(1900 + 1200 * Math.random(), Math.atan2(this.from[1], this.from[0]) + 1.1 * (Math.random() - 0.5)); }      // a storm that waits grumbles
     return this.bolts.step(dt, this.rain);
@@ -63,13 +63,13 @@ export class Weather {
   /** The wind: base, as it would blow at this hour without a storm. */
   wind(base) { return lerp(base, this.blow * (1 + 0.20 * noise(this.time * 0.43, 7.7) + 0.09 * noise(this.time * 1.3, 2.1)), this.windy); }
   /** How strong a rainbow stands in it: the sun has to be out, and not too high, while it still rains. high: degrees above the horizon. */
-  bow(high) { return smooth(0.35, 0.95, 1 - this.hid) * smooth(0.10, 0.45, this.back) * smooth(0.001, 0.03, this.rain) * smooth(0.5, 4, high) * smooth(41, 34, high); }
+  bow(high) { const v = smooth(0.35, 0.95, 1 - this.hid) * smooth(0.10, 0.45, this.back) * smooth(0.001, 0.03, this.rain) * smooth(0.5, 4, high) * smooth(41, 34, high); return this.arc = clamp(v, this.arc - this.step1, this.arc + this.step1); }
 }
 
 /** The record of a place on the trail (dayAt() in main.js), but no part of it faster than an eye would believe. D: as the table has it, now: at once, and so it is when she has been set down somewhere else behind a black screen. */
 export class Eased {
   step(D, dt, now) {
     if (Math.abs(D.s - this.s) > 25) now = true; this.s = D.s; const o = this.o ||= {}, e = now ? 1 : 1 - Math.exp(-dt / 2.4), still = !now && o.I > 0.45; for (const k in D) { const v = D[k]; o[k] = now || o[k] === undefined ? (Array.isArray(v) ? [...v] : v) : Array.isArray(v) ? v.map((x, i) => lerp(o[k][i], x, e)) : k === 'az' || k === 'el' ? (still ? o[k] : o[k] + (((v - o[k] + 540) % 360) - 180) * e) : lerp(o[k], v, e); }      // still: as long as the sun throws shadows it does not move
-    const r = o.rain / 0.95; return { ...o, rain: o.rain * lerp(0.25, 1, smooth(0.02, 0.35, r)), first: smooth(0.005, 0.03, r) * (1 - smooth(0.10, 0.4, r)) };      // single drops first
+    const r = o.rain / 0.95, first = smooth(0.005, 0.03, r) * (1 - smooth(0.10, 0.4, r)), most = FASTEST * dt; this.first = now ? first : clamp(first, (this.first || 0) - most, (this.first || 0) + most); return { ...o, rain: o.rain * lerp(0.25, 1, smooth(0.02, 0.35, r)), first: this.first };      // single drops first
   }
 }

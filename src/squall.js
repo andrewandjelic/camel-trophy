@@ -17,7 +17,7 @@ export class Squall {
   step(dt, s, d) {
     const { X, q } = this, { S, world: G, truck: T } = X, W = S.weather, run = X.run?.q === q, [a, b] = X.from(q, 0, s, d), far = Math.hypot(a, b), nearer = this.was - far; this.was = far; this.t += dt;
     if (this.on) {
-      if (!S.pour) return this.over();      // the trial is over, or somebody has pressed the button
+      if (!S.pour || (X.run && !run)) return this.over();      // the trial is over, another one has begun, or somebody has pressed the button
       const v = Math.abs(T.speed), closing = nearer / dt > 0.86 * v && v > 2, last = run || (closing && far / v < SOON) || (Math.abs(b) < 7 && a > -24 && a < 3 && T.R[2] * X.dir(q, 0)[0] - T.R[8] * X.dir(q, 0)[1] > 0.75); this.idle = far < 24 ? this.idle + dt : 0;      // last: she is on her way over the line: she drives straight at it, or stands before it and looks along the course
       if (last || this.idle > 9) this.met = true; else if (!run && far > (this.first ? GONE : AGAIN + 12)) return this.over(); W.most = this.met ? 1 : WAIT; const left = run ? 0 : far / Math.max(4, v); W.come = this.met ? clamp((left + 1) / Math.max(0.02, BREAK - W.front), 13, 22) : 22;
       if (W.front > 0.30 && !S.said.has('squall')) { S.said.add('squall'); X.go.chat('Look behind you: here comes the rain.', 4); } if (this.met && !run && G.rained > 100 && !S.said.has('deeper')) { S.said.add('deeper'); X.go.say('It only gets deeper now. Go!', 3); } return;
