@@ -21,7 +21,9 @@ export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79
 // ---------- the route, stage by stage (metres along it) ----------
 /** The second map: the old log yard, to play in (yard.js). The menu puts #trial into the address and loads the page again. s runs along it, d to the left, as on the trail. */
 export const TRIAL = globalThis.location?.hash === '#trial';
-export const ROUTE = TRIAL ? { start: 78, finish: 1e9, ruts: [1e6, 1e6], bog: [BOG.s - BOG.a, BOG.s + BOG.a], bridge: creek(0), side: [1e6, 1e6], river: creek(0), rescue: 62, climb: [1e6, 1e6] } : {
+/** The third one: dry savannah, for 1991 (savannah.js). ROAM: either of the two in which one drives about as one likes. */
+export const PLAIN = globalThis.location?.hash === '#plain', ROAM = TRIAL || PLAIN;
+export const ROUTE = PLAIN ? { start: 52, finish: 1e9, ruts: [1e6, 1e6], bog: [1e6, 1e6], bridge: -1e6, side: [1e6, 1e6], river: -1e6, rescue: 62, climb: [1e6, 1e6] } : TRIAL ? { start: 78, finish: 1e9, ruts: [1e6, 1e6], bog: [BOG.s - BOG.a, BOG.s + BOG.a], bridge: creek(0), side: [1e6, 1e6], river: creek(0), rescue: 62, climb: [1e6, 1e6] } : {
   start: 34, finish: 1322,
   ruts: [150, 292], bog: [352, 402], bridge: 596, side: [690, 790], river: 900, rescue: 1010, climb: [1096, 1188],
 };
@@ -34,7 +36,7 @@ const CTRL = [[-2, -3], [6, 2], [15, 12], [29, 17], [40, 27], [54, 32], [65, 45]
 
 /** How bad the trail's bog has become: 0 where it begins, 1 at its deepest, just before the way out. */
 export const mire = (s) => smooth(ROUTE.bog[0], ROUTE.bog[0] + 34, s);
-export const DS = 0.2, DD = 0.16, ND = TRIAL ? 2 * Math.round(SIZE.half / 0.16) + 1 : 161, HALF = (ND - 1) / 2 * DD;    // grid spacing, and its half width: 12.8 m on the trail, 76 in the yard
+export const DS = 0.2, DD = 0.16, ND = ROAM ? 2 * Math.round(SIZE.half / 0.16) + 1 : 161, HALF = (ND - 1) / 2 * DD;    // grid spacing, and its half width: 12.8 m on the trail, 76 in the yard
 
 const NONE = [];
 export class World {

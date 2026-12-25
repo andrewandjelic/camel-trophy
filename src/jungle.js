@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
-import { clamp, lerp, smooth, noise, rng, ROUTE, TRIAL, ND, DD, across } from './world.js'; import { TREES, edge, creek } from './yard.js'; import { CLOUD, SUNLIT } from './ground.js'; import { Timber, clump } from './timber.js';
+import { clamp, lerp, smooth, noise, rng, ROUTE, TRIAL, ROAM, ND, DD, across } from './world.js'; import { TREES, edge, creek } from './yard.js'; import { CLOUD, SUNLIT } from './ground.js'; import { Timber, clump } from './timber.js';
 
 const NEAR = 26, ATLAS = 4096;
 // name, node letters, how much bigger than the potted specimen it grows here
@@ -26,7 +26,7 @@ for (const id of ['physical', 'lambert']) Object.assign(THREE.ShaderLib[id].unif
 K.lights_pars_begin = K.lights_pars_begin.replace('float dapple(', 'float dappleSlow(') + `
   uniform sampler2D uSuns, uOpen; uniform vec4 uBox;
   float open(vec3 w){ return texture2D(uOpen, (w.xz - uBox.xy)*uBox.zw).r; }
-  float dapple(vec3 vp, vec3 l, vec3 c){ vec3 w = cameraPosition - vp*mat3(viewMatrix), L = l*mat3(viewMatrix); float o = open(w); return mix(.5, mix(texture2D(uSuns, (w.xz - L.xz*(w.y/max(.2,L.y)))/64.).r, 1., ${TRIAL ? 'smoothstep(.6, 1., o)' : '0.'}), smoothstep(${CLOUD.map((v) => (v * SUNLIT).toFixed(3))}, max(c.r,c.b)))*o; }`;      // in the clearing no leaves are overhead, so no flecks either
+  float dapple(vec3 vp, vec3 l, vec3 c){ vec3 w = cameraPosition - vp*mat3(viewMatrix), L = l*mat3(viewMatrix); float o = open(w); return mix(.5, mix(texture2D(uSuns, (w.xz - L.xz*(w.y/max(.2,L.y)))/64.).r, 1., ${ROAM ? 'smoothstep(.6, 1., o)' : '0.'}), smoothstep(${CLOUD.map((v) => (v * SUNLIT).toFixed(3))}, max(c.r,c.b)))*o; }`;      // in the clearing no leaves are overhead, so no flecks either
 K.lights_fragment_end = `#define FREE
   float free = open(cameraPosition - vViewPosition*mat3(viewMatrix));
   #ifdef LIFT
