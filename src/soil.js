@@ -22,31 +22,32 @@ export const plain = new Earth('plain', { roll: 1.6 }), road = new Earth('road')
 /** What it is that the tyre stands on: the record of Savannah.ground(). */
 export const under = (o) => (o.on || o.deck ? null : o.rock > 0.5 ? rock : o.sand > 0.5 ? sand : o.black > 0.5 ? black : o.road > 0.4 ? road : plain);
 /** How deep the glue is after t seconds of rain. The first 40 only fill the cracks and make it greasy, then it grows by 5 cm for every 100 s, to 36 cm at most (ASSUMED: a real one needs days for that, and many wheels). */
+const SKIN = 60;      // s of rain that sand, rock, road and bare earth can hold: a minute of sun, and they are dry again
 export const glue = (t) => Math.min(0.36, Math.max(0, t - 40) * 0.0005);
-/** Sets the numbers for so much water in the ground: t, seconds of full rain that have not dried yet. */
-export function law(t) {
-  const film = smooth(5, 60, t), wet = smooth(5, 45, t), g = glue(t);
-  Object.assign(plain, { firm: lerp(0.70, 0.45, film), mud: lerp(0.60, 0.40, film), bear: lerp(60000, 34000, film), stick: 0.15 * film, dirt: 0.6 * film });
+/** Sets the numbers for so much water in the ground: t, seconds of full rain that have not dried yet out of the black soil, top: out of all the others, which let it through or off. */
+export function law(t, top = Math.min(t, SKIN)) {
+  const film = smooth(5, 60, t), skin = smooth(5, 60, top), wet = smooth(5, 45, top), g = glue(t);
+  Object.assign(plain, { firm: lerp(0.70, 0.45, skin), mud: lerp(0.60, 0.40, skin), bear: lerp(60000, 34000, skin), stick: 0.15 * skin, dirt: 0.6 * skin });
   Object.assign(road, { firm: lerp(0.62, 0.50, wet), mud: lerp(0.54, 0.45, wet), bear: lerp(60000, 40000, wet), give: lerp(0.7, 1, wet), stick: 0.05 * wet, dirt: 0.7 * wet });
   Object.assign(black, { firm: lerp(0.72, 0.30, film), mud: lerp(0.60, 0.36, film), bear: lerp(60000, 24000, smooth(0, 0.10, g)), roll: lerp(1, 1.35, film), bald: lerp(0.10, 0.32, film), stick: smooth(30, 100, t) * (1 - 0.4 * smooth(500, 800, t)), shed: lerp(0.08, 0.01, film), arch: 0.13 * film, give: lerp(1, 0.6, film), side: lerp(1, 0.25, smooth(40, 150, t)), plough: lerp(1, 0.3, film), dig: lerp(1, 1.6, film), dirt: film });
-  Object.assign(sand, { bear: lerp(52000, 100000, wet), roll: lerp(1.45, 1.15, wet), mud: lerp(0.48, 0.57, wet), firm: lerp(0.50, 0.62, wet), spun: lerp(0.28, 0.16, wet), dig: lerp(6, 2, wet), give: lerp(0.25, 0.5, wet), dirt: 0.12 * wet });
+  Object.assign(sand, { bear: lerp(52000, 100000, wet), roll: lerp(2.0, 1.25, wet), mud: lerp(0.48, 0.57, wet), firm: lerp(0.50, 0.62, wet), spun: lerp(0.28, 0.16, wet), dig: lerp(6, 2, wet), give: lerp(0.25, 0.5, wet), dirt: 0.12 * wet });
   Object.assign(rock, { firm: lerp(0.95, 0.66, wet), mud: 0.6 });
 }
 law(0);
-/** Every picture: the rain sinks in, the sun takes it out again. rain, sun: 0..1. W.rained: seconds of full rain in the ground, W.soaked: the same for the picture, 0..1. The black soil gets softer square by square, a sixtieth of it at a time, or all at once (now). */
+/** Every picture: the rain sinks in, the sun takes it out again. rain, sun: 0..1. W.rained: seconds of full rain in the black soil, W.top: in all the others, W.soaked: the same for the picture, 0..1. The black soil gets softer square by square, a sixtieth of it at a time, or all at once (now). */
 export function soak(W, rain, sun, dt, now = false) {
   const C = (W.glue ||= (() => { const at = []; W.black.forEach((v, k) => { if (v > 40) at.push(k); }); return { at: Int32Array.from(at), was: new Float32Array(at.length), next: 0 }; })());
-  const T = W.rained = clamp((W.rained || 0) + dt * (rain > 0.2 ? rain : -lerp(0.15, 0.6, sun)), 0, 800); W.soaked = smooth(5, 90, T); W.lush = clamp((W.lush || 0) + dt * (rain > 0.2 ? rain / 260 : -lerp(0.2, 1, sun) / 1100), 0, 1); law(T);      // lush: new grass comes up. In truth that takes a week, here as long as the glue does
+  const T = W.rained = clamp((W.rained || 0) + dt * (rain > 0.2 ? rain : -lerp(0.15, 0.6, sun)), 0, 800); W.soaked = smooth(5, 90, T); const top = W.top = now ? Math.min(T, SKIN) : clamp((W.top || 0) + dt * (rain > 0.2 ? rain : -lerp(0.35, 1, sun)), 0, SKIN); W.lush = clamp((W.lush || 0) + dt * (rain > 0.2 ? rain / 260 : -lerp(0.2, 1, sun) / 1100), 0, 1); law(T, top);      // lush: new grass comes up. In truth that takes a week, here as long as the glue does
   const { at, was } = C, g = glue(T), n = now ? at.length : Math.ceil(at.length / 60); let q = C.next;
   for (let i = 0; i < n; i++) { const k = at[q], to = g * W.black[k] / 255, old = was[q]; if (to > old) W.soft[k] += to - old; else if (old > 0) W.soft[k] = Math.max(0.004, W.soft[k] * to / old); was[q] = to; if (++q >= at.length) q = 0; }
   C.next = q;
 }
 /** After a restart: dry, and as it was built (main.js has just put W.soft back). */
-export function dry(W) { W.rained = W.soaked = W.lush = 0; W.glue?.was.fill(0); law(0); }
+export function dry(W) { W.rained = W.top = W.soaked = W.lush = 0; W.glue?.was.fill(0); law(0); }
 /** Dry sand never stands steeper than 33 degrees: what the wheels throw up runs back into their ruts. Not under the tyre itself. For the end of Savannah.deform(). */
 export function slump(W, s, d) {
   const ci = Math.round(s / DS), cj = Math.round(d / DD + MID); if (ci < 9 || ci > W.ns - 10 || cj < 11 || cj > ND - 12 || W.sand[ci * ND + cj] < 128) return;
-  const { h, soft } = W, t = lerp(0.65, 1.1, smooth(5, 45, W.rained || 0));
+  const { h, soft } = W, t = lerp(0.65, 1.1, smooth(5, 45, W.top || 0));
   for (let r = 0; r < 2; r++) for (let i = ci - 4; i <= ci + 4; i++) for (let j = cj - 7; j <= cj + 7; j++) {
     const k = i * ND + j, own = Math.abs(i - ci) < 2 && Math.abs(j - cj) < 2; if (W.sand[k] < 128) continue; for (const [n, m] of [[k + 1, t * DD], [k + ND, t * DS]]) { if (W.sand[n] < 128) continue; const e = h[k] - h[n], a = Math.abs(e) - m; if (a <= 0) continue; const f = Math.sign(e) * Math.min(a * 0.25, 0.02); if (own && f < 0) continue; h[k] -= f; h[n] += f; soft[k] = Math.max(0.02, soft[k] - f); soft[n] = Math.max(0.02, soft[n] + f); }
   }

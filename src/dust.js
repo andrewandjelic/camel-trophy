@@ -2,7 +2,7 @@
  * Each puff is written down once. From then on the graphics card works out where it is, how large it has grown and how much of it is left. */
 import * as THREE from 'three';
 import { clamp, lerp, smooth, noise } from './world.js'; import { canvas, SOIL } from './defender.js';
-const MOST = 640;
+const MOST = 2048;      // in the air at once: hers, two more trucks' and what the herds raise
 /** What the dust of each kind of ground looks like (linear), how much of it a wheel raises, and how long it hangs: the powder of the road, baked earth, dry black clay, river sand, rock. ASSUMED, by eye from films of rallies there. */
 export const KINDS = { road: [[0.62, 0.38, 0.235], 1, 1], earth: [[0.58, 0.39, 0.255], 0.42, 0.9], black: [[0.36, 0.315, 0.27], 0.62, 1], sand: [[0.70, 0.57, 0.40], 0.45, 0.42], rock: [[0.50, 0.43, 0.36], 0.05, 0.5] };
 /** What flies in lumps off the tyres: dry, and soaked (linear). */
@@ -38,7 +38,7 @@ export class Dust {
     if (dry < 0.05) return; const v = Math.hypot(t.v[0], t.v[2]), R = () => Math.random() - 0.5, back = [t.R[2], t.R[5], t.R[8]];
     t.dust = clamp((t.dust || 0) + dt * dry * smooth(2, 14, v) * 0.010 * KINDS[kindOf(t.wheel[2].g)][1], 0, 0.95);      // it settles on her as well: after a mile one no longer sees what colour she is
     t.wheel.forEach((W, i) => {
-      if (!W.contact || W.wade > 0.02) return; const g = W.g, spin = Math.abs(W.spin || 0), [col, much, hang] = KINDS[kindOf(g)], rear = i > 1, go = v + 0.55 * spin, k = dry * much * smooth(1.6, 11, go) * (rear ? 1 : 0.55); if (k < 0.02) return;
+      if (!W.contact || W.wade > 0.02) return; const g = W.g, spin = Math.abs(W.spin || 0), [col, much, hang] = KINDS[kindOf(g)], rear = i > 1, go = v + 0.55 * spin, k = dry * (kindOf(g) === 'black' ? 1 - smooth(0.02, 0.25, this.w.soaked || 0) : 1) * much * smooth(1.6, 11, go) * (rear ? 1 : 0.55); if (k < 0.02) return;
       const key = t.uid ??= Math.random(), n = this.acc.get(key) || this.acc.set(key, [0, 0, 0, 0]).get(key); n[i] += dt * (3 + Math.min(16, go) * 0.95) * (rear ? 1 : 0.45); if (n[i] < 1) return; n[i] -= 1; if (n[i] > 1) n[i] = 0;
       const s = Math.sign(W.om) || 1, f = Math.min(3.4, 0.10 * v + 0.35 * spin), c = W.c; this.add(c[0] - back[0] * 0.30 * s + R() * 0.2, c[1] - 0.18, c[2] - back[2] * 0.30 * s + R() * 0.2, t.v[0] * 0.34 - back[0] * f * s + R() * 1.1, 0.35 + 0.10 * Math.min(12, go) * Math.random() + 0.10 * spin, t.v[2] * 0.34 - back[2] * f * s + R() * 1.1, 0.65 + 0.45 * Math.random(), col, clamp(0.20 + 0.55 * k, 0, 0.8), g.h ?? c[1] - 0.4, (2.4 + 4.2 * k * Math.random() + 1.6 * k) * hang, (1.2 + 3.4 * k) * (0.6 + 0.8 * Math.random()));
     });
@@ -49,5 +49,5 @@ export class Dust {
     if (i !== j) { if (i > j) b.addUpdateRange(j * 16, (i - j) * 16); else { b.addUpdateRange(j * 16, (MOST - j) * 16); b.addUpdateRange(0, i * 16); } b.needsUpdate = true; this.sent = i; } this.mesh.visible = this.T < this.end;
   }
   cloud() { return 1; }
-  clear() { this.A.fill(-99); this.end = -1; this.b.clearUpdateRanges(); this.b.needsUpdate = true; this.sent = this.i; }
+  clear() { this.A.fill(-99); this.end = -1; this.b.clearUpdateRanges(); this.b.addUpdateRange(0, MOST * 16); this.b.needsUpdate = true; this.sent = this.i; }      // all of it by name: single puffs that are added before the next picture would otherwise go alone
 }

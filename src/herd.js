@@ -174,7 +174,7 @@ const TREES = `
   #define hTrees() hTree(cameraPosition - vViewPosition*mat3(viewMatrix), vViewPosition)
   float hTree(vec3 w, vec3 v){
     #ifdef TREES
-      vec2 at = (w.xz - uSunW.xz*((w.y - uShadeBox.w)/max(uSunW.y, .04)) - uShadeBox.xy)*uShadeBox.z; return 1. - texture2D(uShade, at).r*smoothstep(20., 30., length(v));
+      vec2 at = (w.xz - uSunW.xz*((w.y - uShadeBox.w)/max(uSunW.y, .04)) - uShadeBox.xy)*uShadeBox.z; return 1. - texture2D(uShade, at).r*smoothstep(20., 30., length(v))*step(max(abs(at.x-.5), abs(at.y-.5)), .498);
     #else
       return 1.;
     #endif
@@ -251,7 +251,7 @@ export class Herds {
     const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, uniforms: { ...this.U, uFrames: { value: FRAME.map((f) => V(...f)) }, uTrunks: { value: KINDS.map((K) => V(K.long * 0.30, K.girth * 0.40, K.high * 0.70)) }, uDark: { value: 0.6 }, fogColor: { value: new THREE.Color() }, fogDensity: { value: 0 }, fogNear: { value: 1 }, fogFar: { value: 1e4 } }, fog: true,
       vertexShader: `${SIDE} attribute vec4 i0, i1, i2; uniform vec3 uSunW, uTrunks[5]; uniform vec4 uShadeBox; uniform sampler2D uShade; uniform float fogDensity; varying vec4 vUv2; varying vec3 vT; varying vec2 vE; varying float vK;      // i1: size, how dark, -, kind and pose; i2: slope of the ground along x and z
         void main(){ vec2 to = normalize(uSunW.xz + 1e-4), right = vec2(to.y, -to.x); int kind = int(floor(i1.w/14. + .01)); vec3 f = uFrames[kind], t = uTrunks[kind]; float cot = min(length(uSunW.xz)/max(uSunW.y, .02), 5.), k, flip, y = mix(-t.x, f.z*cot + t.x, position.y); vec2 o = (right*position.x*f.x - to*y)*i1.x; vUv2 = hSide(to, i0.w, i1.w, vec2(position.x, 0.), k, flip); vT = vec3(y/max(cot, .05), f.yz);
-          vec2 g = o/i1.x + to*t.z*cot; float c = cos(i0.w), s = sin(i0.w); vE = vec2(dot(g, vec2(c, -s))/t.x, dot(g, vec2(s, c))/t.y); vec4 q = viewMatrix*vec4(i0.xyz + vec3(o.x, dot(o, i2.xy) + .05, o.y), 1.); gl_Position = projectionMatrix*q; vec2 at = (i0.xz - uSunW.xz*((i0.y - uShadeBox.w)/max(uSunW.y, .04)) - uShadeBox.xy)*uShadeBox.z; vK = i1.y*exp(-fogDensity*fogDensity*q.z*q.z); if (uShadeBox.z > 0.) vK *= 1. - textureLod(uShade, at, 0.).r; }`,
+          vec2 g = o/i1.x + to*t.z*cot; float c = cos(i0.w), s = sin(i0.w); vE = vec2(dot(g, vec2(c, -s))/t.x, dot(g, vec2(s, c))/t.y); vec4 q = viewMatrix*vec4(i0.xyz + vec3(o.x, dot(o, i2.xy) + .05, o.y), 1.); gl_Position = projectionMatrix*q; vec2 at = (i0.xz - uSunW.xz*((i0.y - uShadeBox.w)/max(uSunW.y, .04)) - uShadeBox.xy)*uShadeBox.z; vK = i1.y*exp(-fogDensity*fogDensity*q.z*q.z); if (uShadeBox.z > 0.) vK *= 1. - textureLod(uShade, at, 0.).r*step(max(abs(at.x-.5), abs(at.y-.5)), .498); }`,
       fragmentShader: `varying vec4 vUv2; varying vec3 vT; varying vec2 vE; varying float vK; uniform sampler2D uPicA; uniform float uDark; void main(){ float h = (vT.x - vT.y)/(vT.z - vT.y), a = h > 0. && h < 1. ? texture2D(uPicA, vec2(vUv2.x, vUv2.y + h/${this.rows}.), 1.).a : 0.; a = max(a, 1. - smoothstep(.55, 1.15, length(vE))); if (a*vK < .01) discard; gl_FragColor = vec4(vec3(1. - a*vK*uDark), 1.); }` });
     const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.matrixAutoUpdate = false; o.renderOrder = 1; this.group.add(o); this.low = { g, o, A, buf, n: 0, max: n, m };
   }

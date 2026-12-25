@@ -1,7 +1,7 @@
 /* 1991: a piece of dry savannah in western Tanzania, to try things out in (#plain in the address). A dust road, a flat of black cotton soil, a dry river of sand between steep banks, a hill of granite.
  *
  * This file is the plan and the ground. s runs east through it, d to the left (north), in metres; x = s, z = -d, so nothing has to be bent. The fine grid is as large as that of the yard; beyond it the same land goes on, only coarser.
- * Pure arithmetic, no three.js: tools/test_plain.mjs drives on it in Node. How it looks is in plain.js and bush.js.
+ * Pure arithmetic, no three.js: tools/test_plains.mjs drives on it in Node. How it looks is in plain.js and bush.js.
  *
  * What the ground is made of, for every square of the grid, 0..255: sand, black (cotton soil), rock, road (driven bare, dust on it), grass (how thick it stands). */
 import { noise } from './noise.js'; import { World, ND, DS, DD, HALF, clamp, lerp, smooth, rng } from './world.js'; import { trace, around, SIZE } from './yard.js'; import { under, slump } from './soil.js';
@@ -83,6 +83,8 @@ export class Savannah extends World {
   at(s, d = 0) { return { x: clamp(s, -120, this.len + 120), z: -d, tx: 1, tz: 0, yaw: PI / 2 }; }
   demAt(x, z) { return land(x, -z) + hills(x, z); }
   shape(s, d) { return land(s, d); }
+  /** Beyond the two ends of the grid the land goes on as it is drawn there; what the edge of the grid is off by has faded after three metres. */
+  height(x, z) { const over = Math.max(-x, x - this.len); if (over <= 0) return super.height(x, z); const s = clamp(x, 0, this.len), e = over < 3 && Math.abs(z) < HALF - 0.2 ? (super.height(s, z) - land(s, -z)) * (1 - smooth(0, 3, over)) : 0; return land(x, -z) + hills(x, z) + e; }
   waterY() { return -1e9; }
   flowAt() { return 0; }
   deck() { return -1e9; }
@@ -129,7 +131,7 @@ export class Savannah extends World {
     this.bridge = Object.assign(this.bridge, { s0: 1e6, s1: 1e6 + 1, y0: -1e3, y1: -1e3, r: 0.2, logs: [], x: 1e6, z: 1e6, bars: [] }); this.bridges = []; this.h0 = h.slice(); this.soft0 = soft.slice();
   }
   /** What a wheel finds, and what that is made of. */
-  ground(x, z, y, o, soil) { super.ground(x, z, y, o, soil); const s = o.s, d = o.d; if (Math.abs(d) < HALF - 0.4 && s > 0.4 && s < this.len - 0.4 && !o.on) { const k = Math.round(s / DS) * ND + Math.round(d / DD + (ND - 1) / 2); o.sand = this.sand[k] / 255; o.black = this.black[k] / 255; o.rock = this.rock[k] / 255; o.road = this.road[k] / 255; o.rib = 0.021 * this.shake[k] / 255; } else o.sand = o.black = o.rock = o.road = o.rib = 0; o.earth = under(o); return o; }
+  ground(x, z, y, o, soil) { super.ground(x, z, y, o, soil); const s = o.s, d = o.d; if (s < 0 || s > this.len) { const e = 0.4, h = (a, b) => this.height(a, b); o.h = h(x, z); o.soft = 0.02; o.slick = 0.2; o.nx = (h(x - e, z) - h(x + e, z)) / (2 * e); o.nz = (h(x, z - e) - h(x, z + e)) / (2 * e); } if (Math.abs(d) < HALF - 0.4 && s > 0.4 && s < this.len - 0.4 && !o.on) { const k = Math.round(s / DS) * ND + Math.round(d / DD + (ND - 1) / 2); o.sand = this.sand[k] / 255; o.black = this.black[k] / 255; o.rock = this.rock[k] / 255; o.road = this.road[k] / 255; o.rib = 0.021 * this.shake[k] / 255; } else o.sand = o.black = o.rock = o.road = o.rib = 0; o.earth = under(o); return o; }
   /** How much whistling thorn stands about: the wind plays on its hollow galls. */
   thorns(s, d) { return smooth(-0.6, 0.2, flatAt(s, d)); }
   /** Dry sand runs back into the ruts. */
@@ -140,7 +142,7 @@ export class Savannah extends World {
 /** Trees and bushes of the area: { s, d, kind, h, r (trunk), yaw, lean }. Umbrella acacias far apart, thicker along the river; whistling thorn on the black flat; shrubs in the corners. The same every time. */
 export function plants(W) {
   const R = rng(1991), out = [], lines = Object.values(W.lines), clear = (s, d, m) => lines.every((T) => { for (let i = 0; i <= T.n; i += 6) if (Math.hypot(T.S[i] - s, T.D[i] - d) < T.w + m) return false; return true; }), alone = (s, d, m) => out.every((q) => Math.hypot(q.s - s, q.d - d) > (m + q.room) / 2), put = (kind, s, d, h, r, room, more = {}) => out.push({ kind, s, d, h, r, room, yaw: R() * 2 * PI, lean: (R() - 0.5) * 0.16, ...more });
-  for (const [s, d, h] of [[74, 17, 8.5], [112, 22, 6.6], [196, 12, 9.4], [228, 9, 7.6], [272, 12, 10.2], [276, -18, 9.0], [231, -30, 7.8], [320, 22, 7.0], [352, -22, 8.8], [410, -36, 7.4], [452, 6, 8.2], [46, -22, 7.2], [98, -36, 6.4], [160, 26, 7.8], [330, -46, 8.4], [214, 36, 8.0], [282, 44, 9.6]]) put('umbrella', s, d, h, 0.16 + 0.012 * h, 11);
+  for (const [s, d, h] of [[68, 18, 8.5], [112, 22, 6.6], [196, 12, 9.4], [228, 9, 7.6], [272, 12, 10.2], [276, -18, 9.0], [231, -30, 7.8], [320, 22, 7.0], [352, -22, 8.8], [410, -36, 7.4], [452, 6, 8.2], [46, -22, 7.2], [98, -36, 6.4], [160, 26, 7.8], [330, -46, 8.4], [214, 36, 8.0], [282, 44, 9.6]]) put('umbrella', s, d, h, 0.16 + 0.012 * h, 11);
   // palms on the banks, where water lies under the sand, and a few round the start; candelabra trees where it is stony
   for (const [d, off, h] of [[47, 5, 15], [52, 9, 12.5], [30, -6, 14], [-24, 6, 12.5], [-58, -5, 14.5], [-63, 7, 13.5], [-59, 12, 11.5], [12, 7, 12], [66, -7, 13]]) { const s = korongo(d) + Math.sign(off) * half(d) + off; if (clear(s, d, 2.5)) put('palm', s, d, h, 0.02 * h, 6); }
   for (const [s, d, h] of [[104, 52, 14], [112, 57, 12], [97, 57, 15.5]]) if (clear(s, d, 2.5)) put('palm', s, d, h, 0.02 * h, 6);
@@ -151,6 +153,8 @@ export function plants(W) {
   for (let i = 0, n = 0; i < 2400 && n < 170; i++) { const s = 4 + 472 * R(), d = (R() - 0.5) * 2 * (HALF - 2), c = Math.abs(s - korongo(d)) - half(d); if (c < 0.4 || flatAt(s, d) > -0.05 || !clear(s, d, 1.0) || !alone(s, d, 3)) continue; const g = granite(s, d); if (g > -0.4 || noise(s / 19, d / 19 + 12) < 0.05 - 0.5 * smooth(8, 0, c)) continue; n++; put('bush', s, d, 0.9 + 1.5 * R(), 0.03, 3); }
   return out;
 }
+/** The six posts beside the earth bank of the special task: { s, d, y }. */
+export const posts = (W) => [BANK.u - 5.5, BANK.u - 1.5, BANK.u + 2.4].flatMap((u) => [-3.4, 3.4].map((v) => { const T = W.task, i = Math.round(u / T.step), s = T.S[i] - T.TD[i] * v, d = T.D[i] + T.TS[i] * v; return { s, d, y: W.gridH(s, d) }; }));
 /** Boulders on and round the hill: { s, d, r, sink, seed, yaw }. The large ones stop a truck. */
 export function boulders(W) {
   const R = rng(77), out = [], lines = Object.values(W.lines), clear = (s, d, m) => lines.every((T) => { for (let i = 0; i <= T.n; i += 4) if (Math.hypot(T.S[i] - s, T.D[i] - d) < T.w + m) return false; return true; });
@@ -163,7 +167,7 @@ export function boulders(W) {
 
 // ---------- where the crew helps ----------
 /** Whether she can be set down there. */
-export function safe(W, s, d) { const h = (a, b) => W.gridH(s + a, d + b); return s > 20 && s < SIZE.len - 20 && Math.abs(d) < 68 && Math.hypot(h(1.8, 0) - h(-1.8, 0), h(0, 1.8) - h(0, -1.8)) < 0.7 && W.sand[Math.round(s / DS) * ND + Math.round(d / DD + (ND - 1) / 2)] < 90; }
+export function safe(W, s, d) { const h = (a, b) => W.gridH(s + a, d + b); return W.bil(W.soft, s, d) < 0.08 && s > 20 && s < SIZE.len - 20 && Math.abs(d) < 68 && Math.hypot(h(1.8, 0) - h(-1.8, 0), h(0, 1.8) - h(0, -1.8)) < 0.7 && W.sand[Math.round(s / DS) * ND + Math.round(d / DD + (ND - 1) / 2)] < 90; }
 const nearest = (W, s, d, most, f = () => true) => { let e = most, L = null, k = 0; for (const T of Object.values(W.lines)) for (let i = 0; i <= T.n; i += 2) { const r = Math.hypot(T.S[i] - s, T.D[i] - d); if (r < e && f(T, i)) { e = r; L = T; k = i; } } return L && { L, k }; };
 /** Where the way she is on will have taken her in m metres, the way she faces. */
 export function further(W, s, d, fs, fd, m) { const q = nearest(W, s, d, 7); if (!q) return null; const { L, k } = q, i = clamp(k + Math.round(m / L.step) * (L.TS[k] * fs + L.TD[k] * fd > 0 ? 1 : -1), 0, L.n); return { s: L.S[i], d: L.D[i] }; }
@@ -171,4 +175,4 @@ export function further(W, s, d, fs, fd, m) { const q = nearest(W, s, d, 7); if 
 export function lens(W, s, d, fs, fd) { const w = nearest(W, s, d, 10); if (!w) return null; const { L, k } = w, ahead = L.TS[k] * fs + L.TD[k] * fd > 0 ? 1 : -1, q = Math.round((k * L.step + 13 * ahead) / 26), i = clamp(Math.round((q * 26 + 3) / L.step), 0, L.n), o = (q % 2 ? 1 : -1) * (L.w + 1.4); return { s: L.S[i] - L.TD[i] * o, d: L.D[i] + L.TS[i] * o, up: q % 3 ? 0.8 : 2.3 }; }
 export function home(W, s, d) { const q = nearest(W, s, d, 1e9, (T, i) => safe(W, T.S[i], T.D[i])); return q ? { s: q.L.S[q.k], d: q.L.D[q.k], yaw: Math.atan2(q.L.TD[q.k], q.L.TS[q.k]) } : { s: 60, d: 0, yaw: 0 }; }
 /** What the co-driver says where it matters, once. */
-export const SAY = [[82, -53, 9, 'task', 'Special task. Over the palm trunks, then off the bank between the posts. Low range is for later.'], [213, -6, 12, 'river', 'Dry river ahead. Keep her rolling through the sand, and do not spin the wheels.'], [118, -16, 10, 'flat', 'Black cotton soil. Hard as a road now, and glue as soon as it rains.'], [338, 3, 9, 'low', 'Bare rock. Low range and slowly: stop and press [L].']];
+export const SAY = [[82, -53, 9, 'task', 'Special task. Over the palm trunks, then off the bank between the posts. Low range is for later.'], [213, -6, 12, 'river', 'Dry river ahead. Keep her rolling through the sand, and do not spin the wheels.'], [118, -16, 10, 'black', (W) => (W.rained > 40 ? 'Black cotton soil, and it has rained. This is glue now: keep moving, or stay off it.' : 'Black cotton soil. Hard as a road now, and glue as soon as it rains.')], [338, 3, 9, 'low', 'Bare rock. Low range and slowly: stop and press [L].']];

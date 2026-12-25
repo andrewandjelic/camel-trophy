@@ -440,7 +440,7 @@ export class Crew {
     }
     settle(this.b, 'low', low, 14);
   }
-  tread(q) { const p = [q.x, q.y, q.z], d = this.world.waterY(q.x, q.z) - q.y; if (d > 0.12) this.noise('wadestep', clamp(d, 0.2, 0.8), p); else this.noise('step', 0.55, p, { mud: clamp((q.sink || 0) * 9, 0, 1), wet: this.world.wet }); this.dip = Math.max(this.dip, Math.min(0.42, (q.sink || 0) + 0.05)); if (q.sink > 0.05) this.spray(p, 3, 0.8); }
+  tread(q) { const p = [q.x, q.y, q.z], d = this.world.waterY(q.x, q.z) - q.y; if (d > 0.12) this.noise('wadestep', clamp(d, 0.2, 0.8), p); else this.noise('step', 0.55, p, { mud: clamp((q.sink || 0) * 9, 0, 1) * (this.world.arid && !(this.world.soaked > 0.1) ? 0 : 1), wet: this.world.wet }); this.dip = Math.max(this.dip, Math.min(0.42, (q.sink || 0) + 0.05)); if (q.sink > 0.05) this.spray(p, 3, 0.8); }
   spray(p, n, v) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, k = Math.random(); this.fx.clod.add({ x: p[0] + Math.cos(a) * 0.1, y: p[1] + 0.12, z: p[2] + Math.sin(a) * 0.1, vx: Math.cos(a) * v * k, vy: 0.6 + Math.random() * v, vz: Math.sin(a) * v * k, sz: 0.008 + Math.random() ** 2 * 0.026, life: 1.2, r: 0.20, g: 0.085, b: 0.04 }); } }
 
   // ---------- hands and back ----------

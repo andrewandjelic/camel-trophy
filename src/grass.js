@@ -46,7 +46,7 @@ export const STAND = `
   vec3 svStraw(vec4 g, float m){ vec3 c = mix(vec3(.440,.325,.165), vec3(.385,.245,.092), smoothstep(.25,.58,g.z)); c = mix(c, vec3(.300,.178,.092), smoothstep(.52,.82,g.z)*.7); return mix(c, vec3(.160,.172,.060), clamp(smoothstep(.58,.80,g.w)*.42 + uLush, 0., 1.))*(.62 + .76*m); }      // pale straw, gold, red oat grass; a little green in the hollows
   float svGust(vec2 p){ return TEX(uLand, (p - uAir.xy)*.0125).w; }          // squalls some 15 to 40 m long that run over the plain
   // Shadows of trees and rocks far away: a map of the ground at height 0 seen from the sun (Shade in acacia.js). Whatever stands higher is moved along the light down to it.
-  float svTrees(vec3 w){ vec2 q = (w.xz - uSunW.xz*((w.y - uShadeBox.w)/max(uSunW.y, .04)) - uShadeBox.xy)*uShadeBox.z; return 1. - TEX(uShade, q).r; }
+  float svTrees(vec3 w){ vec2 q = (w.xz - uSunW.xz*((w.y - uShadeBox.w)/max(uSunW.y, .04)) - uShadeBox.xy)*uShadeBox.z; return 1. - TEX(uShade, q).r*step(max(abs(q.x-.5), abs(q.y-.5)), .498); }      // nothing beyond its rim, or a crown on it would be drawn out to the horizon
   // The light that comes back from standing grass, to be multiplied by its colour / PI. up: the slope, e: towards the eye, t: how far up the stalk (0 to 1), S: the sun, A, G: light from the sky and from below.
   // Stalks stand upright, so a low sun lights them as well as a high one while bare ground goes dark: that is the glow of the evening. Against the sun it shines through them. Lower down they stand in each other's shade, the deeper the lower the sun.
   vec3 svLight(vec3 up, vec3 e, float t, float sun, vec3 S, vec3 A, vec3 G){

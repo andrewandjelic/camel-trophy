@@ -342,12 +342,12 @@ export class World {
     }
     this.dirty.add(Math.floor((ci - 1) / CHUNK)); this.dirty.add(Math.floor((ci + 1) / CHUNK));
   }
-  /** Shovel work: takes the soft mud away from round a wheel and rounds off what is left. */
+  /** Shovel work: takes the soft mud away from round a wheel and rounds off what is left. River sand is only levelled and trodden firm: take it away, and she sits in a hole whose sides run in again. */
   dig(x, z, r) {
     const q = this.locate(x, z, {}), ci = Math.round(q.s / DS), cj = Math.round(q.d / DD + (ND - 1) / 2), a = Math.ceil(r / DS), b = Math.ceil(r / DD), low = this.gridH(q.s, q.d);
     for (let i = Math.max(1, ci - a); i <= Math.min(this.ns - 2, ci + a); i++) for (let j = Math.max(1, cj - b); j <= Math.min(ND - 2, cj + b); j++) {
       const f = 1 - smooth(0.4, 1, Math.hypot((i - ci) * DS, (j - cj) * DD) / r), k = i * ND + j; if (f <= 0) continue;
-      const cut = f * (this.soft[k] * 0.6 + Math.max(0, this.h[k] - low) * 0.4); this.h[k] -= Math.min(cut, 0.2); this.soft[k] *= 1 - 0.6 * f; this.churn[k] = Math.min(1, this.churn[k] + 0.5 * f);
+      const cut = f * ((this.sand?.[k] > 128 ? 0 : this.soft[k] * 0.6) + Math.max(0, this.h[k] - low) * 0.4); this.h[k] -= Math.min(cut, 0.2); this.soft[k] *= 1 - 0.6 * f; this.churn[k] = Math.min(1, this.churn[k] + 0.5 * f);
     }
     for (let i = ci - a; i <= ci + a; i += 5) this.dirty.add(Math.floor(i / CHUNK));
   }
