@@ -1,0 +1,84 @@
+/* The sky over the dry savannah of 1991: clear air that is deep blue overhead and pale with dust above the horizon, heaps of fair-weather cloud with flat grey undersides, sun, moon and stars, and the shadows of the clouds that wander over the plain.
+ * The clouds are worked out once, when the game loads, and laid down in a picture that says for every direction how thick they are, which way their surface looks and how far up in the cloud it is. From that they are lit afresh by every hour of the day. */
+import * as THREE from 'three';
+import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
+import { clamp, lerp, smooth } from './world.js'; import { SUNS, DRIFT } from './jungle.js';
+const RAD = Math.PI / 180, BASE = 1500, TOP = 2900, SPAN = 6000;      // m above the plain: undersides and highest tops of the clouds. SPAN: how wide the tile with their shadows is
+
+/** What air of this kind does with light, straight up: how much it scatters of red, green and blue, and how much the dust in it does. 1100 m above the sea. */
+const AIR = [0.042, 0.098, 0.240], DUST = [0.050, 0.044, 0.036];
+const mass = (up) => 1 / (up + 0.15 * Math.max(3.885 + Math.asin(clamp(up, 0, 1)) / RAD, 0.2) ** -1.253);      // through how much air one looks, or the light comes: 1 straight up, 38 level (Kasten)
+const GLSL = `
+  const vec3 AIR = vec3(${AIR}), DUST = vec3(${DUST});
+  float mass(float up){ return 1./(up + .15*pow(max(3.885 + degrees(asin(clamp(up,0.,1.))), .2), -1.253)); }
+  /** The clear sky in direction d with the sun at s. dusty: 1 on a usual day. */
+  vec3 clear(vec3 d, vec3 s, float dusty){ float mu = dot(d,s), up = max(d.y,0.), low = clamp(s.y,0.,1.); vec3 M = DUST*dusty, B = AIR+M; float g = .74;
+    vec3 T = exp(-B*mass(low)*mix(.30, .55, exp(-up*6.))), one = (AIR*.75*(1.+mu*mu) + M*(1.-g*g)/pow(1.+g*g-2.*g*mu, 1.5)*.72)/B; vec3 fill = AIR/(AIR+M)*.42*exp(-B*mass(low)*.18);      // fill: light that has been scattered more than once
+    return (one*T + fill)*(1.-exp(-B*mass(up)*1.75))*smoothstep(-.12,.10,s.y); }`;
+
+const BAKE = `
+  varying vec2 vUv; uniform float cover; float gap = 0.;
+  float h3(vec3 p){ p = fract(p*.1031); p += dot(p, p.zyx+31.32); return fract((p.x+p.y)*p.z); }
+  float h2(vec2 p){ vec3 q = fract(vec3(p.xyx)*.1031); q += dot(q, q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+  float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*f*(f*(f*6.-15.)+10.); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }
+  float f2(vec2 p){ float s = 0., a = .57; for (int i = 0; i < 3; i++) { s += a*n2(p); p = mat2(1.6,1.2,-1.2,1.6)*p+7.3; a *= .45; } return s; }
+  /** Round heaps: 1 in the middle of each, 0 between them. */
+  float heaps(vec3 p){ vec3 i = floor(p), f = fract(p); float m = 9.; for (int x = -1; x < 2; x++) for (int y = -1; y < 2; y++) for (int z = -1; z < 2; z++) { vec3 c = vec3(x,y,z), o = vec3(h3(i+c), h3(i+c+17.1), h3(i+c+41.7)); vec3 r = c+o-f; m = min(m, dot(r,r)); } return 1.-sqrt(min(m,1.)); }
+  /** How far inside a cloud a point is, in parts of the layer. p: m, H: m above the plain. */
+  float cloud(vec3 p, float H, bool fine){ float y = (H-${BASE}.)/${TOP - BASE}.; if (y < -.02 || y > 1.05) return -1.; vec2 q = p.xz/1000.; float c = f2(q*.66+vec2(3.1,8.7)) + .30*(n2(q*.085+2.)-.5) - (.625-cover*.22) - gap; if (c < -.02) return c*4.-.02;
+    float top = pow(clamp(c*4.2, 0., 1.), .62), w = heaps(p/vec3(560.,460.,560.))*.56 + heaps(p/235.+5.)*.29; if (fine) w += heaps(p/96.+9.)*.15; else w += .07; return min(min((top - y)*1.1, c*9.) + (w-.55)*.95*smoothstep(-.02,.14,y), y*11.+.08+.30*(w-.5)); }
+  void main(){ float a = vUv.x*6.2831853, e = 1.5707963*vUv.y*vUv.y; vec3 d = vec3(cos(e)*cos(a), sin(e), cos(e)*sin(a)); const float R = 6371000.; float se = d.y*R; gap = .16*(1.-smoothstep(.10,.30,abs(dot(d, vec3(0.,.559,.829)))))*smoothstep(.03,.14,d.y);      // along the way the sun takes there are few: she shall not drive in their shade all day
+    #define AT(H) (-se + sqrt(se*se + 2.*R*(H) + (H)*(H)))
+    float t0 = AT(${BASE - 20}.), t1 = AT(${TOP + 60}.), st = max((t1-t0)/STEPS., 26.), t = t0 + st*h2(gl_FragCoord.xy), T = 1., high = 0., wt = 0., far = 0.; vec3 N = vec3(0.);
+    for (int i = 0; i < STEPS; i++) { if (t > t1 || T < .02) break; vec3 p = d*t; float H = sqrt(R*R + t*t + 2.*se*t) - R, D = cloud(p, H, st < 120.);
+      if (D > 0.) { float k = 1.-exp(-min(D*22.,1.)*st*.011), w = k*T; if (w > .015) { float E = max(34., st*.4); vec2 q = vec2(E,0.); float s = cloud(p, H, false); N += w*vec3(s-cloud(p+q.xyy, H, false), s-cloud(p+q.yxy, H+E, false), s-cloud(p+q.yyx, H, false))/E; } high += w*clamp((H-${BASE}.)/${TOP - BASE}., 0., 1.); far += w*t; wt += w; T *= 1.-k; t += st; }
+      else t += st*clamp(-D*5., 1., 2.5); }
+    float A = 1.-T; vec3 rt = vec3(-sin(a),0.,cos(a)), n = normalize(N+vec3(0.,1e-6,0.)); gl_FragColor = vec4(.5+.5*dot(n,rt), .5+.5*n.y, wt > 0. ? high/wt : 0., A*mix(1., .25, smoothstep(60000., 130000., wt > 0. ? far/wt : 0.))); }`;
+
+export class Heaven {
+  /** U: the uniforms of the ground: of these uFog and uSun are shared. */
+  constructor(renderer, U, coarse) {
+    this.r = renderer; this.w = coarse ? 2048 : 4096; this.steps = coarse ? 72 : 110; const V = () => new THREE.Color(0, 0, 0);
+    const u = this.u = { tC: { value: null }, uFog: U.uFog, uSun: U.uSun, uTrue: { value: new THREE.Vector3(0, 1, 0) }, k: { value: new THREE.Color(1, 1, 1) }, haze: { value: 0.5 }, uDisc: { value: V() }, uGlow: { value: V() }, uDusk: { value: new THREE.Vector3(1, 0, 0) }, uRed: { value: V() }, uStars: { value: 0 }, uBeam: { value: V() }, uSky: { value: V() }, uGrey: { value: 0 }, uTurn: { value: 0 }, uDay: { value: 1 }, uDusty: { value: 1 } };
+    this.mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: u,
+      vertexShader: 'varying vec3 v; void main(){ v = position; gl_Position = projectionMatrix*vec4(mat3(viewMatrix)*position*50., 1.); gl_Position.z = gl_Position.w; }',
+      fragmentShader: `varying vec3 v; uniform sampler2D tC; uniform vec3 uFog, uSun, uTrue, uDisc, uGlow, uDusk, uRed, uBeam, uSky; uniform float haze, uStars, uGrey, uTurn, uDay, uDusty; ${GLSL}
+        float hash(vec3 p){ return fract(sin(dot(p, vec3(127.1,311.7,74.7)))*43758.5453); }
+        void main(){ vec3 d = normalize(v); float up = max(d.y, 0.), air = exp(-up*mix(26., 7., haze)), q = dot(d,uSun); vec3 c = clear(d, uTrue, uDusty)*uDay + vec3(.0085,.0135,.0290)*(1.-.75*smoothstep(-.18,.06,uTrue.y))*(1.+1.4*air);
+          if (uStars > 0.) { vec3 p = d*85., i = floor(p), f = fract(p)-.5; float r = hash(i); if (r > .978) { vec3 o = (vec3(hash(i+3.),hash(i+5.),hash(i+7.))-.5)*.6; c += uStars*(1.-air)*smoothstep(.12,.02,length(f-o))*pow((r-.978)/.022,2.)*vec3(.60,.66,.78); } float m = dot(d, normalize(vec3(.45,.52,-.72))); c += uStars*vec3(.010,.011,.015)*exp(-m*m*22.)*(1.-air); }      // and the pale band of the Milky Way
+          c += uRed*pow(max(dot(normalize(vec3(d.x,.0001,d.z)),uDusk),0.),2.)*exp(-abs(d.y)*6.);
+                    // the clouds: lit from where the sun stands, blue-white from the sky above, brownish grey underneath from the plain
+          vec2 h = normalize(d.xz+1e-6); vec4 m = textureLod(tC, vec2(atan(d.z,d.x)/6.2831853+uTurn, sqrt(asin(clamp(d.y,0.,1.))/1.5707963)), 0.); float a = m.a*(1.-uGrey); c += (uDisc*3.*smoothstep(.99990,.99995,q)*(1.-.5*air) + uGlow*(.020*pow(max(q,0.),8.) + .07*pow(max(q,0.),64.) + .30*pow(max(q,0.),900.)))*(1.-.96*smoothstep(.2,.9,a));
+          if (a > .004) { vec2 e = m.rg*2.-1.; float out_ = sqrt(max(1.-dot(e,e), 0.)); vec3 n = vec3(-h.y*e.x - h.x*out_, e.y, h.x*e.x - h.y*out_); float l = dot(n,uSun), lit = smoothstep(-.35, .85, l)*mix(.34, 1., smoothstep(.0,.42,m.b)), rim = pow(max(q,0.),6.)*(1.-a)*2.4;      // rim: against the sun the thin edges shine
+            vec3 w = uBeam*(vec3(.036,.031,.026) + lit*.28 + rim*.22) + uSky*(.62+.46*m.b)*(.74+.26*n.y); float dist = 1.-exp(-.055/max(up,.012)*mix(.45,1.4,haze)); w = mix(w, mix(uFog, c, .35), clamp(dist, 0., .96)); c = mix(c, w, smoothstep(0.,1.,a)); }
+          if (uGrey > 0.) { float s = textureLod(tC, vec2(atan(d.z,d.x)/6.2831853*2.+uTurn*3., sqrt(up)), 0.).b; vec3 g = uSky*mix(1.10, .74, smoothstep(.0,.6,up))*(.86+.30*s); c = mix(c, g, uGrey); }      // rain: one low grey ceiling
+          c = mix(c, uFog, clamp(exp(-up*mix(60., 12., haze))*1.02, 0., 1.)); gl_FragColor = vec4(c, 1.);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }` })); this.mesh.frustumCulled = false; this.shadows(); this.again();
+  }
+  /** The picture of the clouds, in strips so that no graphics card has to work on it for long at a stretch. */
+  again() {
+    this.map?.dispose(); const w = this.w, h = w / 4, t = this.map = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); t.texture.wrapS = THREE.RepeatWrapping;
+    const raw = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); raw.texture.wrapS = THREE.RepeatWrapping; raw.scissorTest = true;
+    const q = new FullScreenQuad(new THREE.ShaderMaterial({ uniforms: { cover: { value: 0.06 } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: BAKE.replaceAll('STEPS', this.steps), depthTest: false, depthWrite: false })); for (let i = 0; i < 16; i++) { raw.scissor.set(i * w / 16, 0, w / 16, h); this.r.setRenderTarget(raw); q.render(this.r); }
+    const b = new FullScreenQuad(new THREE.ShaderMaterial({ uniforms: { t: { value: raw.texture }, px: { value: new THREE.Vector2(1 / w, 1 / h) } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: `uniform sampler2D t; uniform vec2 px; varying vec2 vUv; void main(){ vec4 s = vec4(0.); float k = 0.; for (int y = -2; y < 3; y++) for (int x = -2; x < 3; x++) { vec4 c = texture2D(t, vUv+px*vec2(x,y)); float g = exp(-float(x*x+y*y)*.45); s += vec4(c.rgb*c.a, c.a)*g; k += g; } gl_FragColor = vec4(s.a > 1e-3 ? s.rgb/s.a : vec3(.5,1.,1.), s.a/k); }`, depthTest: false, depthWrite: false }));      // the second pass takes away the grain of the first
+    this.r.setRenderTarget(t); b.render(this.r); this.r.setRenderTarget(null); for (const o of [q, b]) { o.material.dispose(); o.dispose(); } raw.dispose(); this.u.tC.value = t.texture;
+  }
+  /** Where the clouds keep the sun off the plain: a tile six kilometres wide that drifts with the wind. */
+  shadows() {
+    const n = SUNS.image.width, A = SUNS.image.data, h = (x, y, p) => { x = ((x % p) + p) % p; y = ((y % p) + p) % p; const v = Math.sin(x * 127.1 + y * 311.7 + p * 7.7) * 43758.5453; return v - Math.floor(v); }, vn = (x, y, p) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, s = f * f * (3 - 2 * f), t = g * g * (3 - 2 * g); return lerp(lerp(h(i, j, p), h(i + 1, j, p), s), lerp(h(i, j + 1, p), h(i + 1, j + 1, p), s), t); };
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const u = x / n, v = y / n; let s = 0, a = 0.5; for (let p = 7; p < 120; p *= 2) { s += a * vn(u * p, v * p, p); a *= 0.5; } A[y * n + x] = 255 * (1 - 0.80 * smooth(0.55, 0.66, s)); } SUNS.needsUpdate = true;
+  }
+  /** The clear sky in one direction, as the graphics card works it out. */
+  clear(d, s, dusty) {
+    const mu = d[0] * s[0] + d[1] * s[1] + d[2] * s[2], up = Math.max(d[1], 0), low = clamp(s[1], 0, 1), g = 0.74, e = mass(low), f = mass(up), p = (1 - g * g) / (1 + g * g - 2 * g * mu) ** 1.5 * 0.72;
+    return AIR.map((a, i) => { const m = DUST[i] * dusty, b = a + m, T = Math.exp(-b * e * lerp(0.30, 0.55, Math.exp(-up * 6))); return ((a * 0.75 * (1 + mu * mu) + m * p) / b * T + a / b * 0.42 * Math.exp(-b * e * 0.18)) * (1 - Math.exp(-b * f * 1.75)) * smooth(-0.12, 0.10, s[1]); });
+  }
+  /** The record of the hour gets the colour of its haze from this sky, so that plain and sky run into each other at the horizon. grey: 0 fair, 1 rain. */
+  air(D, sunDir, grey, dt) {
+    const u = this.u, e = D.high * RAD, a = D.dusk.az * RAD, s = [Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)], x = D.A / 0.56, day = smooth(-7, 4, D.high); u.uTrue.value.set(...s); u.uDay.value = 1.0; const q = this.clear([s[2] * 0.995, 0.055, -s[0] * 0.995], s, u.uDusty.value), dusk = D.dusk.red.map((v) => v * 0.16);
+    D.fog = D.fog.map((v, i) => lerp(lerp(v * 0.8, q[i] * 0.94 + dusk[i], day), v, grey)); u.uGrey.value = smooth(0.05, 0.9, grey); u.uSky.value.setRGB(...D.sky).multiplyScalar(D.A * 0.95); u.uBeam.value.setRGB(...D.sun).multiplyScalar(D.I * 0.36); void x; void sunDir;
+    this.t = (this.t || 0) + dt; u.uTurn.value = this.t * 0.000035; DRIFT.set(this.t * 9.5, this.t * 4.2, SPAN, 0);
+  }
+}
