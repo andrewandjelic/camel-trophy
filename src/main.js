@@ -569,12 +569,12 @@ function hud(dt) {
 }
 
 // ---------- sound ----------
-const ear = { x: 0, y: 0, z: 0, rx: 1, rz: 0, cab: 0, foot: 0 };
+const ear = { x: 0, y: 0, z: 0, rx: 1, rz: 0, cab: 0, foot: 0, hatch: 0, ajar: 0 };
 /** One sound of its own, at a point of the world, or close by you when none is given. */
 const noise = (name, a = 1, at = null, o = {}) => sound?.hit(name, a, { ...(at ? from(ear, at) : { g: 1.4, pan: 0 }), ...o });
 function listen(dt) {
   if (!sound) return; sound.run(S.mode !== 'pause' && !document.hidden); if (S.mode === 'pause') return;
-  const T = truck, e = cam.matrixWorld.elements, l = Math.hypot(e[0], e[2]) || 1, D = S.day; Object.assign(ear, { x: cam.position.x, y: cam.position.y, z: cam.position.z, rx: e[0] / l, rz: e[2] / l, cab: S.mode === 'drive' && (S.cam === 1 || S.cam === 2), foot: S.mode === 'foot' }); if (T.track) ear.cab = 0;      // heads out of the hatches
+  const T = truck, e = cam.matrixWorld.elements, l = Math.hypot(e[0], e[2]) || 1, D = S.day; Object.assign(ear, { x: cam.position.x, y: cam.position.y, z: cam.position.z, rx: e[0] / l, rz: e[2] / l, cab: S.mode === 'drive' && (S.cam === 1 || S.cam === 2), foot: S.mode === 'foot' }); ear.ajar = Math.min(1, Math.abs(model.gate?.rotation.y || 0) / 1.19); ear.hatch = T.track && ear.cab ? 1 : 0; if (T.track) ear.cab = 0;      // heads out of the hatches
   const p = hear(T, world, ear, { rain: D.rain, first: D.first, gust: D.gust, hour: D.h, day: (1 - D.rain) * clamp(D.A * 1.6, 0.4, 1), puff: PLAIN ? jungle.puffs(ear) : undefined }, S.crank > 0 ? 1 : 0); if (column) p.others = column.moving.map(({ t }) => ({ ...from(ear, t.p), far: Math.hypot(t.p[0] - ear.x, t.p[2] - ear.z), rpm: t.rpm, load: t.input.throttle, v: Math.abs(t.speed) })); if (S.mode === 'finish' || S.mode === 'end') { const k = lerp(0.55, 1, (SLOW() - 0.25) / 0.75); p.rpm *= k; p.v *= k; p.prop *= k; if (p.track) { p.track.l *= k; p.track.r *= k; } for (const w of p.w) { w.om *= k; w.vf *= k; w.slip *= k; } }      // slowed down, everything sounds deeper
   if (people) p.folk = people.sound(ear, noise); sound.update(p);
   for (const [k, a, x, y, z] of T.hits) noise(k, a, T.point([x, y, z]), { x, y, z }); T.hits.length = 0; for (const [k, a, p] of loose.hits) noise(k, a, p); loose.hits.length = 0; for (const [x, z] of model.dents.shards()) noise('glass', 1, T.point([x, 1.4 - T.S.cg, z]));

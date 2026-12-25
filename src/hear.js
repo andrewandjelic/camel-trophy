@@ -7,13 +7,13 @@ export const from = (ear, p) => { const dx = p[0] - ear.x, dy = p[1] - ear.y, dz
 
 /** What a wheel stands on, for the sound of 1991; nothing of it on the trail and in the yard. grit: 0 fine dust to 1 gravel (more of it where litter.js has strewn some). rib, wave: how far up and down the washboard goes and from crest to crest, m. glue: how thick black cotton soil has packed the arch, 0 to 1. */
 const dry = (w) => (w.g.earth ? { grit: clamp(0.38 - 0.2 * w.g.road - 0.28 * w.g.black + (w.grit || 0), 0, 1), sand: w.g.sand, rock: w.g.rock, rib: w.g.rib, wave: 0.75, glue: w.cake } : null);
-/** ear: {x, y, z, rx, rz (unit vector to the listener's right), cab, foot}. sky: {rain, first (single fat drops, 0 to 1), day, gust, hour}. crank: the starter is turning. */
+/** ear: {x, y, z, rx, rz (unit vector to the listener's right), cab, foot, hatch (the head out of a hatch), ajar (a door stands open, 0 to 1)}. sky: {rain, first (single fat drops, 0 to 1), day, gust, hour}. crank: the starter is turning. */
 export function hear(T, W, ear, sky, crank = 0) {
   const at = (x, y, z) => from(ear, T.on(x, y, z));
   const q = W.locate(ear.x, ear.z, {}), a = W.at(q.s, 0), along = ROUTE.river - q.s, off = Math.max(0, Math.abs(along) - RIVER.half);
   const yW = W.waterY(T.p[0], T.p[2]), S = T.S, pipe = T.on(...S.pipe), full = S.motor?.peak || 255;
   return {
-    cab: ear.cab ? 1 : 0, foot: ear.foot ? 1 : 0,
+    cab: ear.cab ? 1 : 0, foot: ear.foot ? 1 : 0, hatch: ear.hatch ? 1 : 0, ajar: ear.ajar || 0, kind: S.kind,
     on: T.engineOn && !T.stalled ? 1 : 0, crank, rpm: T.rpm, motor: S.motor?.voice, load: clamp((T.eng?.torque || 0) / full, -1, 1), throttle: T.pedal, boost: T.eng?.boost || 0, brake: T.input.brake,
     gear: T.gear, low: T.low ? 1 : 0, lock: T.dog ? 1 : 0, tq: clamp((T.tq || 0) / full, -1.5, 1.5), v: T.speed, prop: T.wheel.reduce((s, w) => s + w.om, 0) / 4 * S.axle,
     w: T.wheel.map((w, i) => ({ om: w.om, vf: w.vf || 0, slip: w.slip, N: w.N, sink: w.sink, soft: w.soft, wade: w.wade, clog: w.clog, kind: w.g.deck === 1 ? 1 : w.g.fixed ? 2 : 0, air: w.contact ? 0 : 1, ...dry(w), comp: T.axle[i >> 1].comp[i & 1], ...from(ear, T.point([(i & 1 ? -1 : 1) * S.track / 2, 0.4 - S.cg, i > 1 ? S.zR : S.zF])) })),

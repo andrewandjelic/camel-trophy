@@ -32,7 +32,7 @@ export default class Mud {
     let i = 0; while (i < this.pool.length && this.pool[i].on) i++; const v = this.pool[i] ?? this.spare;
     v.plain(t, a); this.aim(v, w.g, clamp(w.pan + (this.rnd() - 0.5) * 2 * wide, -1, 1), cab); return v;
   }
-  aim(v, g, pan, cab) { const x = (pan + 1) * Math.PI / 4, l = Math.cos(x), r = Math.sin(x); v.gl = g * l; v.gr = g * r; v.cl = this.cab * cab * l; v.cr = this.cab * cab * r; }
+  aim(v, g, pan, cab) { if (this.cab) g *= 0.8; const x = (pan + 1) * Math.PI / 4, l = Math.cos(x), r = Math.sin(x); v.gl = g * l; v.gr = g * r; v.cl = this.cab * cab * l; v.cr = this.cab * cab * r; }
 
   // ---------- what the ground does ----------
   /** Air pressed out of a pocket (out = 0) or sucked back in (out = 1) past a sticky lip. size 0: the hollow behind one lug, about 900 Hz; 1: a bucketful, 280 Hz.
@@ -121,13 +121,13 @@ export default class Mud {
 
       // The tread itself, lug by lug. Spinning: slaps, with the trench behind them ringing lower the more clay is in it. Rolling in mud: small pockets pressed shut and pulled open. On the road: a dull crunch.
       const L = W.lugs, spinA = 0.52 * press * spin * deep * W.load * (1 - 0.4 * w.clog), rollA = 0.058 * press * deep * W.load * Math.min(turn, 4) ** 0.5 / (1 + 2 * slip), roadA = 0.0046 * press * firm * loose * Math.min(go, 12) ** 0.6 * (1 + 0.1 * slip) * (1 - 0.15 * rock), sum = spinA + rollA + roadA;
-      if (this.keep(L, sum, W)) {
+      if (this.keep(L, sum, W, 0.12 + 0.4 * deep)) {
         const m = spinA / sum, q = roadA / sum; L.gap = 1 / lug; L.gapR = 0.14 + 0.35 * q * (1 - 0.9 * rock) + 0.2 * w.clog + (turn < 0.5 * slip ? 0.6 : 0); L.R = 0.5 - 0.38 * m; L.alt = 0.6; L.len = clamp(0.006 / (go + 0.5), 0.0005, 0.004);
         L.fe = (m * (230 - 100 * big) + (1 - m - q) * 330) * (1.5 - 0.7 * W.load) + q * (85 + 60 * rock); L.wob = 0.35; L.q = 1.7; L.m1 = 1 - 0.5 * m; L.r2 = 2.2; L.spread = 1.5 + 2.5 / (1 + lug / 80); L.m2 = 1; L.r3 = 2.2; L.m3 = 0.5; L.qh = 2.4; L.nz = 1.2; L.nl = clamp(0.22 / lug, 0.0008, 0.0018 + 0.002 * m); L.rise = 1 + 0.02 * (1 - q);
       }
       // Loose grit under the tread and stones thrown at the arches; in mud, clay peeling off the rubber.
       const G = W.grit, sandA = 0.0024 * sand * Math.min(1, 0.4 + 8 * W.sink) * Math.min(go, 12) ** 0.7 * (1 + 0.12 * slip), gritA = 0.0056 * firm * loose * Math.min(go, 12) ** 0.7 * (1 + 0.1 * slip) * (1 - 0.85 * rock), peelA = deep * (0.021 * spin + 0.008 * Math.min(1, v));
-      if (sandA > gritA + peelA) { if (this.keep(G, press * sandA, W)) this.hiss(G, go); } else if (this.keep(G, press * (gritA + peelA), W)) { this.grains(G, peelA / (gritA + peelA)); G.gap = (0.7 + W.stony) / clamp(20 + 45 * go, 20, 600); G.f = G.fe = 190 - 90 * W.stony; }
+      if (sandA > gritA + peelA) { if (this.keep(G, press * sandA, W, 1.7)) this.hiss(G, go); } else if (this.keep(G, press * (gritA + peelA), W, 0.06 + 0.55 * W.stony + 0.4 * deep)) { this.grains(G, peelA / (gritA + peelA)); G.gap = (0.7 + W.stony) / clamp(20 + 45 * go, 20, 600); G.f = G.fe = 190 - 90 * W.stony; }
       if (firm * dry * v > 2 && this.chance(0.008 * v * v * firm * loose * (1 - rock))) this.ping(0.1 * (0.3 + rnd()) * Math.min(1, v / 8), W);
 
       // Rolling, most lugs make next to no noise; one in ten lands with a smack, one in fifty has caught a pocket of air and sucks as it pulls out.
@@ -157,10 +157,10 @@ export default class Mud {
     }
     for (let i = 0; i < this.pool.length; i++) this.ring(this.pool[i], o, c, n);
   }
-  /** Keeps a wheel's endless train of pushes running at strength a, or lets it ring out when there is nothing to hear. */
-  keep(v, a, W) {
+  /** Keeps a wheel's endless train of pushes running at strength a, or lets it ring out when there is nothing to hear. floor: how much of it strikes the floor and the arches, heard in the cab only. */
+  keep(v, a, W, floor = 0) {
     if (a < 1e-4) { if (v.left > 0) { v.left = 0; v.tail = 0.1 * this.sr; } return false; }
-    if (!v.on) v.plain(0, a); if (v.left < 2) v.left = 1e9; this.aim(v, W.g, W.pan, 0); v.amp = a; v.next = Math.min(v.next, 2.5 * v.gap * this.sr); return true;
+    if (!v.on) v.plain(0, a); if (v.left < 2) v.left = 1e9; this.aim(v, W.g, W.pan, floor); v.amp = a; v.next = Math.min(v.next, 2.5 * v.gap * this.sr); return true;
   }
 
   // ---------- the one engine: a push, smoothed to its length, and noise into three resonances ----------

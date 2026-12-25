@@ -8,6 +8,7 @@
  *  - the rest of the forest: thousands of hits a second from every distance, too many to tell apart, coloured by leaves, clay and air
  *  - the first drops of a shower, some five a second: fat ones that one can count, on the ground, on the bonnet, on the roof over one's head
  *  - thunder: one shock from each bend of a crooked channel kilometres long, each heard when it arrives */
+import { cabOf } from './cab.js';
 const TAU = Math.PI * 2, clamp = (x, a, b) => (x < a ? a : x > b ? b : x), step = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const SIZES = [1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6], N = SIZES.length, FALL = SIZES.map((D) => 9.65 - 10.3 * Math.exp(-0.6 * D)), PUSH = SIZES.map((D, k) => 8.5e-4 * (FALL[k] * D) ** 2);   // mm, m/s, newtons
 const GRAINS = 96, SKY = 1 << 19, STROKE = [1, 0.55, 0.4], pair = (n) => [new Float32Array(n), new Float32Array(n)], shift = (x, n) => { x.copyWithin(0, n); x.fill(0, x.length - n); };
@@ -138,7 +139,7 @@ export default class Rain {
 
   /** the inputs, eased. The loops are kept apart, in weather(): the compiler leaves a function slow for as long as it keeps meeting new kinds of p in it */
   render(o, c, n, p) {
-    const S = this.S, dt = n / this.sr, first = !S.on, w = first ? 1 : 1 - Math.exp(-dt / 0.15); S.on = 1; S.open = p.open ? 1 : 0; S.rain += (p.rain - S.rain) * w; S.first += ((p.first || 0) - S.first) * w; S.wet += (p.wet - S.wet) * w; S.gust += (p.gust - S.gust) * w; S.v += (Math.abs(p.v) - S.v) * w;
+    const S = this.S, dt = n / this.sr, first = !S.on, w = first ? 1 : 1 - Math.exp(-dt / 0.15); S.on = 1; S.open = p.open ? 1 : 0; S.drum = p.cab ? cabOf(p).drum : 1; S.rain += (p.rain - S.rain) * w; S.first += ((p.first || 0) - S.first) * w; S.wet += (p.wet - S.wet) * w; S.gust += (p.gust - S.gust) * w; S.v += (Math.abs(p.v) - S.v) * w;
     S.mg += (p.mid.g - S.mg) * w; S.mp += (p.mid.pan - S.mp) * w; S.rg += (p.rack.g - S.rg) * w; S.rp += (p.rack.pan - S.rp) * w; S.cab += (p.cab - S.cab) * (first ? 1 : 4 * w); S.run += (p.rain - S.run) * (first ? 1 : dt / (p.rain > S.run ? 5 : 25));   // the gutters fill in 5 s and run on for 25
     if (this.T.on) this.thunder(o, n); this.weather(o, c, n, dt);
   }
@@ -168,7 +169,7 @@ export default class Rain {
     // ----- the truck: from outside its panels, tarpaulin and cans; inside the roof, the glass in front of you and the gutters -----
     const H = inside ? this.roof : this.truck; for (let k = 0; k < N; k++) flux[k] *= squall; for (let q = this.count(2, soaked * (2 + 6 * rain) * dt); q > 0; q--) H.drip(rnd() * n | 0, 0.12 + 1.9 * rain ** 1.5); if (S.first > 0.004) for (let q = this.count(6, 3.2 * S.first * dt); q > 0; q--) H.drip(rnd() * n | 0, 0.55);
     if (!inside) H.render(o, n, flux, 0.00015, 0.7, 5000, S.mg, S.rg, S.mp, S.rp); else {
-      H.render(c, n, flux, 0.00066 * S.cab, 1.8 * S.cab, 4500);   // the lining keeps the top. S.cab fades in some 40 ms, as the game's cab wall does
+      H.render(c, n, flux, 0.00066 * S.cab * S.drum, 1.8 * S.cab * S.drum, 4500);   // the lining keeps the top. S.cab fades in some 40 ms, as the game's cab wall does
       if (wet) for (let q = this.count(3, (30 + 50 * S.gust * here + 12 * S.v) * (0.3 + rain) * dt); q > 0; q--) { const k = this.pick(); this.drop(5, SIZES[k], 0.15 * Math.sqrt(PUSH[k]) * (0.4 + 0.8 * rnd()), 0.25 + 0.7 * (rnd() - 0.5), 1, rnd() * dt, 1); }   // the screen stands upright: wind and speed throw the drops at it
       for (let q = this.count(4, S.run * (15 + 60 * S.run) * Math.exp(this.patch[0].w) * dt); q > 0; q--) this.drop(rnd() < 0.65 ? 2 : 3, 3 + 4 * rnd(), 0.05 + 0.18 * rnd() ** 3, rnd() < 0.6 ? -0.8 : 0.9, 0.2, rnd() * dt, 1);   // and what runs off the gutters splashes down beside the doors in broken strings
     }

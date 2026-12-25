@@ -7,6 +7,7 @@
  * The player's own recording has lines just where these put them: the transfer box pair at 17.25, 24.1 and 31.28 per engine turn in
  * 3rd, 4th and 5th, the axles at 9.21 and (stronger) twice that, the propshaft joints at twice shaft speed. How loud each one is, on
  * the pull and on the overrun, is measured from those lines. Rattle and clonk are small simulations of parts loose in their backlash. */
+import { cabOf } from './cab.js';
 const TAU = Math.PI * 2, N = 4096, AXLE = 46 / 13, TB = 41 / 26;
 const LAY = [0, 13, 19, 29, 0, 37, 14], OUT = [0, 32, 27, 27, 0, 19, 32];                    // teeth by gear, on the layshaft and on the mainshaft; the last is reverse
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), F = (n, x = 0) => new Float64Array(n).fill(x), K = (dt, t) => 1 - Math.exp(-dt / t);
@@ -80,7 +81,7 @@ export default class Gearbox {
       else if (k === 4) { this.knock(tube, 0, 0.8, 1.4); this.knock(box, 0, 1, 1); this.knock(gate, 0, 0.3, 0.5); } else if (k === 5) { this.knock(tube, 0, 0.35, 5); this.knock(box, 0, 0.4, 1.8); } else this.gr = this.gr0 = a;
     }
     // the crank, summed just as engine.js sums it, so that the gears answer the very knocks you hear and do not drift past them like a second engine
-    const kR = K(1 / sr, p.on ? 0.012 : 0.12), want = p.on ? Math.max(500, p.rpm) : 260, run = Math.min(1, this.e / 5); if (p.on && !this.was) this.rev = want; this.was = p.on; this.out = p.on ? 0 : this.out + dt;
+    const kR = K(1 / sr, p.on ? 0.012 : 0.12), want = p.on ? Math.max(500, p.rpm) : 260, run = Math.min(1, this.e / 5), seat = p.cab ? cabOf(p) : null; if (p.on && !this.was) this.rev = want; this.was = p.on; this.out = p.on ? 0 : this.out + dt;
     if (this.out < 1.476) for (let i = 0; i < n; i++) {                                            // engine.js turns on for 1.474 s after the engine is switched off
       this.rev += (want - this.rev) * kR; this.th += this.rev / 120 / sr; if (this.th >= 1) this.th -= 1; const k = this.th * 4 | 0; if (k !== this.cyl) { this.cyl = k; this.amp[k] += (0.5 + rnd() - this.amp[k]) * 0.4; }
       S[i] = -run * Math.cos(TAU * 4 * this.th) * this.amp[k];                                     // four pushes a cycle, never quite alike. The crank is slowest where a cylinder fires
@@ -99,7 +100,7 @@ export default class Gearbox {
     // ----- rattle: gears that carry no load are thrown to and fro across 0.1-0.2 mm of backlash. They hit both flanks at every push, and bounce -----
     if (V > 0.004) for (let g = 0; g < 4; g++) {
       if (ratio && g === (gi & 3)) continue;
-      let v = this.gv[g], y = this.gy[g], lash = this.gl[g]; const drag = (9 + 4 * g) / sr, m = 1.5 - 0.25 * g;
+      let v = this.gv[g], y = this.gy[g], lash = this.gl[g]; const drag = (9 + 4 * g) / sr, m = (1.5 - 0.25 * g) * (seat ? 0.3 : 1);      // the recorded engine idles with its own gears rattling along: in the cab, where nothing else covers it, that was heard twice
       for (let i = 0; i < n; i++) {
         const vd = V * S[i]; v -= drag; y += (v - vd) / sr; if (y >= 0 && y <= lash) continue;
         const d = Math.abs(v - vd), back = y > 0; if ((v > vd) === back) { v = vd + (back ? -0.45 : 0.45) * d; if (d > 0.012) this.knock(box, i, m * d, 0.14); }
@@ -136,14 +137,14 @@ export default class Gearbox {
     }
 
     // ----- into the metal: the meshes, with oil and rolling bearings that hiss a little by themselves and a lot between loaded teeth; the synchro's rub, the dogs' graunch, the lever's clatter -----
-    const u = box.in, t = tube.in, turn = this.inp + this.main, oil = 0.05 * Math.min(1.5, turn / 80), kn = 1 - Math.exp(-TAU * 2600 / sr), kr = Math.exp(-20 / sr), kl = Math.exp(-28 / sr), G = this.G += ((low ? 0.035 : 0.024) - this.G) * k3;          // in low the casing strains hardest
+    const u = box.in, t = tube.in, turn = this.inp + this.main, oil = 0.05 * Math.min(1.5, turn / 80), kn = 1 - Math.exp(-TAU * 2600 / sr), kr = Math.exp(-20 / sr), kl = Math.exp(-28 / sr), G = this.G += ((low ? 0.035 : 0.024) * (seat ? 0.36 : 1) - this.G) * k3, ax = seat ? 0.45 : 0.9;          // in low the casing strains hardest. In the seat over it the tones of the teeth were as loud as the engine: on the pump bench they lie 12 to 14 dB under it
     if (turn > 0.3) box.live = tube.live = 40;
     for (let i = 0; i < n; i++) {
       this.nl += (rnd() * 2 - 1 - this.nl) * kn; const nz = this.nl * 2.6; let x = Y[i] * (1 + 0.9 * nz) + nz * oil;
       if (this.rub > 0.004) { this.rub *= kr; this.grP += (60 + 420 * this.rub) / sr; if (this.grP >= 1) this.grP -= 1; x += 1.8 * nz * this.rub * (0.4 + 0.6 * Math.abs(1 - 2 * this.grP)); }
       if (this.gr > 0) { this.gr -= 1 / sr; this.grP += (40 + 500 * this.gr) / sr; if (this.grP >= 1) { this.grP -= 0.6 + 0.8 * rnd(); const a = rnd() * Math.sin(Math.PI * this.gr / this.gr0); this.knock(box, i, 0.7 * a, 0.3); this.knock(gate, i, 0.4 * a, 0.2); } }
       if (this.cl > 0.003) { this.cl *= kl; if (rnd() < 110 / sr) { const a = this.cl * (0.3 + rnd()); this.knock(gate, i, a, 0.12 + 0.3 * rnd()); this.knock(box, i, 0.4 * a, 0.4); } }
-      u[i] += x * G; t[i] += X[i] * (1 + 0.8 * nz) * G * 0.9;
+      u[i] += x * G; t[i] += X[i] * (1 + 0.8 * nz) * G * ax;
     }
 
     // ----- backlash in transfer box, propshaft splines and joints, and diffs. Torque, and the spring of the shafts it had wound up, throw the slack across in some 10, 15 and 25 ms, so it is k-lo-nk and not a click. Faster is louder; torque that hunts wears the clonk out for a while -----
@@ -181,12 +182,12 @@ export default class Gearbox {
     // ----- the way out: through the floor into the cab (the driver sits left of it), and, much fainter and duller, out from under the truck -----
     L.fill(0, 0, n); R.fill(0, 0, n); OL.fill(0, 0, n); OR.fill(0, 0, n); box.run(L, R, n); tube.run(OL, OR, n); gate.run(OL, OR, n);
     const g0 = this.g; this.g += (p.mid.g - g0) * k3; this.pan += (p.mid.pan - this.pan) * k3; const th = (this.pan + 1) * Math.PI / 4, gl = Math.cos(th) * 1.414, gr = Math.sin(th) * 1.414;
-    const kc = 1 - Math.exp(-TAU * 2400 / sr), ko = 1 - Math.exp(-TAU * 1500 / sr), kw = 1 - Math.exp(-TAU * 130 / sr), hum = 0.01 * Math.min(1, (prop / 30) ** 1.5); if (!p.cab) this.c1 = this.c2 = 0;
+    const much = seat ? seat.gears : 0, kc = 1 - Math.exp(-TAU * 2400 * Math.sqrt(much) / sr), ko = 1 - Math.exp(-TAU * 1500 / sr), kw = 1 - Math.exp(-TAU * 130 / sr), hum = 0.01 * Math.min(1, (prop / 30) ** 1.5); if (!p.cab) this.c1 = this.c2 = 0;
     for (let i = 0; i < n; i++) {
       // the propshaft joints speed up and slow down twice a turn: a faint thrum
       this.pa += 2 * prop / sr; if (this.pa >= 1) this.pa -= 1; this.lo += (rnd() * 2 - 1 - this.lo) * kw; const tw = Math.sin(TAU * this.pa), thrum = hum * (tw * 0.5 + this.lo * 5 * (1 + tw));
       this.o1 += ((L[i] + R[i]) * 0.15 + (OL[i] + OR[i]) * 0.38 + thrum - this.o1) * ko; const y = this.o1 * (g0 + (this.g - g0) * i / n); o[0][i] += y * gl; o[1][i] += y * gr;
-      if (p.cab) { this.c1 += (L[i] + OL[i] - this.c1) * kc; this.c2 += (R[i] + OR[i] - this.c2) * kc; c[0][i] += this.c1 * gl + thrum; c[1][i] += this.c2 * gr + thrum; }
+      if (p.cab) { this.c1 += (L[i] + OL[i] - this.c1) * kc; this.c2 += (R[i] + OR[i] - this.c2) * kc; c[0][i] += (this.c1 * gl + thrum) * much; c[1][i] += (this.c2 * gr + thrum) * much; }
     }
   }
 }
