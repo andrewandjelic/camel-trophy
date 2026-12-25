@@ -162,7 +162,7 @@ export class Pane {
       d.v += (d.want - d.v) * Math.min(1, dt * 14); const s = d.v * dt, x0 = d.x, y0 = d.y; d.x += d.dx * s; d.y += d.dy * s; d.r = Math.min(0.0080, d.r + s * 0.0035); d.way -= s;
       if (d.way < 0) { const e = 0.24 + 0.22 * rnd(); d.way = 0.006 + 0.016 * rnd(); W.dot(x0 - d.dx * d.r * 3.2 + (rnd() - 0.5) * d.r, y0 - d.dy * d.r * 3.2, d.r * e * 1.35, DROP, 0.8); d.r *= 1 - 0.10 * e; }
       if (Math.abs(d.x) > P.W / 2 + 0.01 || d.y < -0.01 || d.y > P.H + 0.01) continue; const tail = d.r * (1.6 + Math.min(4, d.v * 22)), h = (tail + 2.3 * d.r + s) / 2, b = d.r * 1.25; W.add(d.x - d.dx * (h - 1.15 * d.r), d.y - d.dy * (h - 1.15 * d.r), -d.dy * b, d.dx * b, d.dx * h, d.dy * h, RUN, 1.05, d.r, tail, b, h);
-      if (s > 1e-5) M.add(d.x - d.dx * (h - 1.15 * d.r), d.y - d.dy * (h - 1.15 * d.r), -d.dy * b, d.dx * b, d.dx * h, d.dy * h, RUN, Math.min(0.5, 60 * s), d.r, tail, b, h); if (d.v > 0.002 || d.go > 0 || this.damp > 0.4) keep.push(d);
+      if (s > 1e-5) M.add(d.x - d.dx * (h - 1.15 * d.r), d.y - d.dy * (h - 1.15 * d.r), -d.dy * b, d.dx * b, d.dx * h, d.dy * h, RUN, Math.min(0.5, 60 * s), d.r, tail, b, h); if (d.v > 0.0005 || d.want > 0 || this.damp > 0.4) keep.push(d);
     } this.runs = keep;
   }
   /** The wipers. They start when the driver can no longer see properly, pause while the glass stays clear, and always end their round at rest. */
