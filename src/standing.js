@@ -144,9 +144,9 @@ export class Standing {
   // ---------- who touches what ----------
   /** What stands near a truck: looked up anew only when she has come to another square. */
   near(T) { const a = Math.floor(T.p[0] / GRID), b = Math.floor(T.p[2] / GRID), k = this.key(a, b); let q = this.seen.get(T); if (!q) this.seen.set(T, q = { k: -1, L: [] }); if (q.k !== k) { q.k = k; q.L.length = 0; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const c = this.cells.get(this.key(a + i, b + j)); if (c) q.L.push(...c); } } return q.L; }
-  /** Whether that truck is where it stands: then the place in her own axes. One looks at the height of her middle, or as far up as the thing goes. */
+  /** Whether that truck is where it stands: then the place in her own axes. One looks at the height of her middle, or as far up as the thing goes; a peg that is lower than her bumper is met by a wheel. */
   meets(t, T) {
-    if (Math.abs(T.p[0] - t.x) > 4.2 || Math.abs(T.p[2] - t.z) > 4.2) return null; const up = T.R[4] > 0.6, [W, b, f] = edge(T.S), low = T.S.boxes[0][1] - 0.12;
+    if (Math.abs(T.p[0] - t.x) > 4.2 || Math.abs(T.p[2] - t.z) > 4.2) return null; if (t.h < 0.45) { const W = T.wheel.find((W) => W.contact && Math.hypot(W.c[0] - t.x, W.c[2] - t.z) < 0.32); return W ? T.toBody([W.c[0] - T.p[0], W.c[1] - T.p[1], W.c[2] - T.p[2]]) : null; } const up = T.R[4] > 0.6, [W, b, f] = edge(T.S), low = T.S.boxes[0][1] - 0.12;
     for (const [x, z] of t.at) for (const y of up ? [clamp(T.p[1], t.y + 0.25, t.y + t.h)] : [0.25, 0.7, 1.2, 1.8].filter((k) => k < t.h).map((k) => t.y + k)) { const m = T.toBody([x - T.p[0], y - T.p[1], z - T.p[2]]); if (up ? Math.abs(m[0]) < W && m[2] > b && m[2] < f && m[1] > low && m[1] < 1.3 : inside(T.S, m, 0.03)) return m; } return null;
   }
   /** Truck T has struck it at m, her own axes. It goes the way that part of her goes, and outwards where the corner of a bumper or a flank strikes it. */
