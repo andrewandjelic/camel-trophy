@@ -1,9 +1,9 @@
 /* How finely the game is drawn, in three grades, and who decides that. A picture that is not ready when the screen wants it is seen as a stutter, and then nobody looks at the stones. So the game climbs down rung by rung until it runs smoothly: to a smaller picture first, which is drawn out to the size of the window, then to the next grade. It climbs up again when it has run smoothly for a while. */
-/** lines: the picture is no higher than that. msaa: samples at an edge. map: points to a side of the map of shadows. squares: which ladder for the ground (plain.js). steps: from how many metres on the lean doubles of a truck are drawn (lean.js). plants, trees: how far and how densely they reach. much: the share of the small things on the ground. */
+/** lines: the picture is no higher than that. msaa: samples at an edge. map: points to a side of the map of shadows. squares: which ladder for the ground (plain.js). steps: from how many metres on the lean doubles of a truck are drawn, lump: the first of them with cloth, tyres and seats in it (lean.js). plants, trees: how far and how densely they reach. much: the share of the small things on the ground. */
 export const GRADES = {
-  fine: { lines: 1200, msaa: 4, map: 3072, squares: 0, steps: [6.5, 26, 60], plants: 1, trees: 1, much: 1 },
-  medium: { lines: 1000, msaa: 4, map: 2048, squares: 1, steps: [5, 20, 48], plants: 0.8, trees: 0.8, much: 0.75 },
-  fast: { lines: 800, msaa: 2, map: 1536, squares: 2, steps: [3, 13, 34], plants: 0.6, trees: 0.62, much: 0.5 }
+  fine: { lines: 1200, msaa: 4, map: 3072, squares: 0, steps: [6.5, 26, 60], lump: false, plants: 1, trees: 1, much: 1 },
+  medium: { lines: 1000, msaa: 4, map: 2048, squares: 1, steps: [5, 20, 48], lump: true, plants: 0.8, trees: 0.8, much: 0.75 },
+  fast: { lines: 800, msaa: 2, map: 1536, squares: 2, steps: [3, 13, 34], lump: true, plants: 0.6, trees: 0.62, much: 0.5 }
 };
 /** What holds just now. n counts the changes, for whoever has laid something out for the last one. */
 export const NOW = { name: 'fine', n: 0, ...GRADES.fine };
