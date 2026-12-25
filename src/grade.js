@@ -9,7 +9,7 @@ export const GRADES = {
 export const NOW = { name: 'fine', n: 0, ...GRADES.fine };
 const RUNGS = { auto: [['fine', 1], ['fine', 0.86], ['medium', 1], ['medium', 0.86], ['fast', 1], ['fast', 0.86], ['fast', 0.73], ['fast', 0.6]] }; for (const g in GRADES) RUNGS[g] = [1, 0.9, 0.8, 0.7, 0.6, 0.5].map((k) => [g, k]);
 /** What the graphics chip calls itself, as far as the browser tells. */
-export const chip = (gl) => { const x = gl.getExtension('WEBGL_debug_renderer_info'), t = String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); return (t.match(/ANGLE \([^,]*, (?:ANGLE Metal Renderer: )?([^,(]*?)(?:,| Direct3D| \(0x|\(0x|\)$)/)?.[1] || t).replace(/\(R\)|\(TM\)|Graphics/g, '').replace(/\s+/g, ' ').trim(); };
+export const chip = (gl) => { const x = gl.getExtension('WEBGL_debug_renderer_info'), t = String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)).replace(/\((R|TM)\)|Graphics/g, ''); return (t.match(/ANGLE \([^,]*, (?:ANGLE Metal Renderer: )?([^,(]*?)(?:,| Direct3D| \(0x|\(0x|\)$)/)?.[1] || t).replace(/\s+/g, ' ').trim(); };
 /** With which grade to begin: a card of its own is fast, one that shares the memory with the processor is not, and those of phones and old laptops need the third. */
 const guess = (name) => (/M\d+ (Pro|Max|Ultra)|RTX|GTX|Quadro|Radeon (RX|Pro)|\bRX \d|Arc|GeForce/i.test(name) ? 'fine' : /Custom GPU 0(405|932)|vangogh|sephiroth|UHD|HD Graphics|\bHD \d|Iris|Adreno|Mali|PowerVR|SwiftShader|llvmpipe|Basic Render/i.test(name) ? 'fast' : 'medium');
 export class Pace {
