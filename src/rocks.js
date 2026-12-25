@@ -4,45 +4,47 @@
  *   grove.casters.push(...rocks.casters());      // their shadows far off (acacia.js)
  *   scene.add(hills({ x, z, U: sward.U })); */
 import * as THREE from 'three';
-import { rng, clouds, texture, STAND, Look } from './grass.js';
+import { rng, clouds, texture, STAND, Look } from './grass.js'; import { STONE } from './granite.js';
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, V = (x, y, z) => new THREE.Vector3(x, y, z);
 
-/** The skin of the granite, 1 cm a texel: slope along both sides, height, large pale and dark patches. */
+/** Bumps and hollows of a boulder, 3 cm a texel: slope along both sides, height, large pale and dark patches. */
 let SKIN = null; const skin = () => { if (SKIN) return SKIN; const n = 256, H = clouds(n, 41, [6, 14, 30, 64, 128], 0.72, 1.3), at = (x, y) => H[((y + n) % n) * n + (x + n) % n], sl = (f) => Float32Array.from({ length: n * n }, (_, i) => { const x = i % n, y = Math.floor(i / n); return clamp(f(x, y) * 5 + 0.5, 0, 1); }); return SKIN = texture(n, [sl((x, y) => at(x + 1, y) - at(x - 1, y)), sl((x, y) => at(x, y + 1) - at(x, y - 1)), H, clouds(n, 42, [3, 7, 15, 40], 0.6, 1.9)]); };
-/** A boulder about 1 m in radius. Granite cracks along planes and then the edges weather off: a body cut by planes, its corners rounded, with a shell that has come loose in places. detail: 7 gives 1,280 triangles, 2 gives 180. */
+/** A boulder about 1 m in radius. Granite cracks along planes and then the edges weather off: a body cut by planes, its corners rounded, with a shell that has come loose in places. detail: 9 gives 2,000 triangles, 2 gives 180. */
 export function boulder(seed, detail) {
   const R = rng(seed), any = (k) => (R() - 0.5) * k, cuts = Array.from({ length: 13 }, () => [V(any(2), any(1.5), any(2)).normalize(), 0.62 + 0.40 * R()]), axes = V(1.12, 0.66 + 0.24 * R(), 0.86 + 0.2 * R()), f = Array.from({ length: 9 }, () => R() * 9), shell = V(any(1), 0.6 + R(), any(1)).normalize();
   const wave = (d, k, o) => Math.sin(d.x * k + f[o]) * Math.sin(d.y * k * 1.13 + f[o + 1]) + Math.sin(d.z * k * 0.93 + f[o + 2]) * Math.sin(d.x * k * 0.71 - d.y * k * 0.6 + f[o]), t = V();
-  const at = (d, out) => { let s = 0; for (const [n, o] of cuts) { const c = Math.max(0, d.dot(n)) / o; s += c ** 11; } let r = Math.min(1.25, s ** (-1 / 11)); r *= 1 + 0.045 * wave(d, 2.7, 0) + 0.018 * wave(d, 7.3, 3); r *= 1 - 0.055 * smooth(-0.02, 0.05, d.dot(shell) - 0.42 + 0.13 * wave(d, 3.9, 6)); return out.copy(d).multiplyScalar(r).multiply(axes); };
+  const at = (d, out) => { let s = 0; for (const [n, o] of cuts) { const c = Math.max(0, d.dot(n)) / o; s += c ** 6; } let r = Math.min(1.25, 1.07 * s ** (-1 / 6)); r *= 1 + 0.045 * wave(d, 2.7, 0) + 0.010 * wave(d, 6.1, 3); r *= 1 - 0.055 * smooth(-0.02, 0.05, d.dot(shell) - 0.42 + 0.13 * wave(d, 3.9, 6)); return out.copy(d).multiplyScalar(r).multiply(axes); };
   const src = new THREE.IcosahedronGeometry(1, detail).attributes.position, id = [], P = [], N = [], seen = new Map(), d = V(), a = V(), b = V(), c = V(), u = V(), v = V();
   for (let i = 0; i < src.count; i++) { d.fromBufferAttribute(src, i).normalize(); const k = [d.x, d.y, d.z].map((q) => Math.round(q * 2000)).join(); if (!seen.has(k)) { seen.set(k, P.length / 3); at(d, a); u.set(0.31, 0.17, 0.93).cross(d).normalize(); v.crossVectors(d, u); at(t.copy(d).addScaledVector(u, 0.02).normalize(), b).sub(a); at(t.copy(d).addScaledVector(v, 0.02).normalize(), c).sub(a); b.cross(c).normalize(); P.push(a.x, a.y, a.z); N.push(b.x, b.y, b.z); } id.push(seen.get(k)); }
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(id); return g;
 }
 const PLACE = `
-  attribute vec4 i0, i1, i2; varying vec3 vRo, vRn, vRl; varying vec4 vRh;      // i0: where, how large; i1: how it is turned; i2: ground at its foot, tone, how flat
+  attribute vec4 i0, i1, i2, i3; varying vec3 vRo, vRn, vRl; varying vec4 vRh; varying float vRb;      // i0: where, how large; i1: how it is turned; i2: ground under its middle, tone, how flat; i3: the slope it lies on, east and south, and 1 on bare rock
   vec3 roTurn(vec3 v){ return v + 2.*cross(i1.xyz, cross(i1.xyz, v) + i1.w*v); }`;
 
 export class Rocks {
   constructor({ height, places, U, seed = 5, kinds = 4 }) {
-    this.group = new THREE.Group(); const R = rng(seed); this.list = places(R).map((p) => { const y = height(p.x, p.z), flat = p.flat || 0.8 + 0.2 * R(), q = new THREE.Quaternion().setFromEuler(new THREE.Euler((R() - 0.5) * 0.7 * flat ** 2, R() * TAU, (R() - 0.5) * 0.7 * flat ** 2, 'YXZ')); return { ...p, flat, y: y + (p.up || 0) + p.r * flat * ((flat < 0.7 ? -0.30 : 0.05) + 0.22 * R()), g: p.foot ?? y, q, kind: Math.floor(R() * kinds), tone: R() }; });
+    this.group = new THREE.Group(); const R = rng(seed); this.list = places(R).map((p) => { const y = height(p.x, p.z), e = 0.7 * p.r, slope = [(height(p.x + e, p.z) - height(p.x - e, p.z)) / (2 * e), (height(p.x, p.z + e) - height(p.x, p.z - e)) / (2 * e)], flat = p.flat || 0.8 + 0.2 * R(), q = new THREE.Quaternion().setFromEuler(new THREE.Euler((R() - 0.5) * 0.7 * flat ** 2, R() * TAU, (R() - 0.5) * 0.7 * flat ** 2, 'YXZ')); return { ...p, flat, slope, mid: p.foot < -90 ? p.foot : y, y: y + (p.up || 0) + p.r * flat * ((flat < 0.7 ? -0.30 : 0.05) + 0.22 * R()), g: p.foot ?? y, q, kind: Math.floor(R() * kinds), tone: R() }; });
     this.U = { ...U, uGranite: { value: skin() } }; this.ball = new THREE.Sphere(); this.eye = V(); this.look = new Look(); this.sets = []; const mat = this.material(), dep = this.depth();
-    for (let k = 0; k < kinds; k++) for (const fine of [1, 0]) { const g = boulder(40 + k * 7, fine ? 7 : 2), n = Math.max(8, this.list.filter((r) => r.kind === k).length); for (const name of ['i0', 'i1', 'i2']) { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(name, a); } g.instanceCount = 0; const o = new THREE.Mesh(g, mat), set = { g, o, n: 0, all: 0 }; o.frustumCulled = false; o.matrixAutoUpdate = false; o.castShadow = !!fine; o.receiveShadow = true; o.customDepthMaterial = dep; o.onBeforeShadow = () => { g.instanceCount = set.all; }; o.onBeforeRender = () => { g.instanceCount = set.n; }; this.group.add(o); this.sets.push(set); }
+    for (let k = 0; k < kinds; k++) for (const fine of [1, 0]) { const g = boulder(40 + k * 7, fine ? 9 : 2), n = Math.max(8, this.list.filter((r) => r.kind === k).length); for (const name of ['i0', 'i1', 'i2', 'i3']) { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(name, a); } g.instanceCount = 0; const o = new THREE.Mesh(g, mat), set = { g, o, n: 0, all: 0 }; o.frustumCulled = false; o.matrixAutoUpdate = false; o.castShadow = !!fine; o.receiveShadow = true; o.customDepthMaterial = dep; o.onBeforeShadow = () => { g.instanceCount = set.all; }; o.onBeforeRender = () => { g.instanceCount = set.n; }; this.group.add(o); this.sets.push(set); }
   }
   casters() { return this.list.filter((r) => r.r > 0.6).map((r) => ({ x: r.x, y: r.g, z: r.z, up: r.r * 0.35 * r.flat, r: r.r * 0.95, thick: r.r * 0.7 * r.flat, dark: 0.8 })); }
   material() {
     const m = new THREE.MeshLambertMaterial(); m.onBeforeCompile = (s) => { Object.assign(s.uniforms, this.U);
-      s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>${PLACE}`).replace('#include <beginnormal_vertex>', 'vec3 objectNormal = roTurn(normalize(normal/vec3(1., i2.z, 1.)));').replace('#include <begin_vertex>', 'vec3 ro = roTurn(position*vec3(1., i2.z, 1.))*i0.w, transformed = i0.xyz + ro; vRo = transformed; vRn = objectNormal; vRl = position; vRh = vec4(transformed.y - i2.x, i2.y, normalize(ro.xz + 1e-4)*(.30 + .05*i0.w));');
+      s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>${PLACE}`).replace('#include <beginnormal_vertex>', 'vec3 objectNormal = roTurn(normalize(normal/vec3(1., i2.z, 1.)));').replace('#include <begin_vertex>', 'vec3 ro = roTurn(position*vec3(1., i2.z, 1.))*i0.w, transformed = i0.xyz + ro; vRo = transformed; vRn = objectNormal; vRl = position; vRb = i3.z; vRh = vec4(transformed.y - i2.x - dot(ro.xz, i3.xy), i2.y, normalize(ro.xz + 1e-4)*(.42 + .08*i0.w));');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
         #define TEX(m, u) texture2D(m, u)
-        varying vec3 vRo, vRn, vRl; varying vec4 vRh; uniform sampler2D uGranite; vec3 roN; float roSun = 1.;${STAND}`)
+        precision highp sampler2DArray; varying vec3 vRo, vRn, vRl; varying vec4 vRh; varying float vRb; uniform sampler2D uGranite; uniform sampler2DArray tL; uniform float uWet; vec3 roN; float roSun = 1., roWet = 0.;${STAND}${STONE}`)
         .replace('#include <map_fragment>', `
-        { vec3 n = normalize(vRn), w = pow(abs(n), vec3(4.)); w /= w.x+w.y+w.z; vec3 p = vRo; vec4 a = texture2D(uGranite, p.zy*.40), b = texture2D(uGranite, p.xz*.40), c = texture2D(uGranite, p.xy*.40), A = texture2D(uGranite, p.zy*.083+.3), B = texture2D(uGranite, p.xz*.083), C = texture2D(uGranite, p.xy*.083+.6);      // seen from three sides, at two sizes
-          vec4 f = a*w.x + b*w.y + c*w.z, g = A*w.x + B*w.y + C*w.z; vec3 s = w.x*vec3(0., a.y-.5 + 1.6*(A.y-.5), a.x-.5 + 1.6*(A.x-.5)) + w.y*vec3(b.x-.5 + 1.6*(B.x-.5), 0., b.y-.5 + 1.6*(B.y-.5)) + w.z*vec3(c.x-.5 + 1.6*(C.x-.5), c.y-.5 + 1.6*(C.y-.5), 0.); roN = normalize(n - (s - n*dot(s,n))*1.15);
-          vec3 k = mix(vec3(.300,.258,.212), vec3(.430,.366,.300), f.z*.55 + vRh.y*.45); k = mix(k, vec3(.170,.148,.128), smoothstep(.42, .78, g.w*.8 + f.w*.2)*.50);      // pale grey granite with a little pink in it, and the dark skin that a few thousand years of sun give it
-          float run = texture2D(uTufts, vRh.zw + vec2(vRh.y*3., p.y*.010)).a*.7 + f.w*.3; k = mix(k, vec3(.070,.062,.058), smoothstep(.58, .74, run)*smoothstep(.75, .25, n.y)*.55);      // where the rain runs down it has turned black
-          k = mix(k, mix(vec3(.40,.385,.27), vec3(.46,.28,.10), step(.55, f.w)), smoothstep(.60, .74, f.z*.6 + g.z*.4)*.45*smoothstep(-.1, .5, n.y));      // lichen
-          vec3 q = normalize(vec3(sin(vRh.y*40.), .35, cos(vRh.y*40.))); float d = abs(dot(vRl, q) - .18 + .22*(g.z-.5)), crack = (1.-smoothstep(.004, .020 + fwidth(d), d))*step(.4, fract(vRh.y*7.));      // many have a crack right through them
-          k *= (.66 + .68*f.z)*(1.-.75*crack); k = mix(k, vec3(.33,.215,.13), smoothstep(.55, 0., vRh.x + (g.w-.5)*.7)*.55); diffuseColor.rgb = k*(1.-.45*smoothstep(.40, 0., vRh.x)); }`)
+        { vec3 n = normalize(vRn), w = pow(abs(n), vec3(4.)); w /= w.x+w.y+w.z; vec3 p = vRo; vec4 a = texture(tL, vec3(p.zy*.31,4.)), b = texture(tL, vec3(p.xz*.31,4.)), c = texture(tL, vec3(p.xy*.31,4.)), A = texture2D(uGranite, p.zy*.13+.3), B = texture2D(uGranite, p.xz*.13), C = texture2D(uGranite, p.xy*.13+.6);      // the grain of the hill (plain.js), and bumps: seen from three sides
+          vec4 f = a*w.x + b*w.y + c*w.z, g = A*w.x + B*w.y + C*w.z; float far = smoothstep(.02, .10, length(fwidth(p))), up = n.y + .5*(g.z-.5);
+          a.xy = a.xy*2.-1. + .9*(A.xy-.5); b.xy = b.xy*2.-1. + .9*(B.xy-.5); c.xy = c.xy*2.-1. + .9*(C.xy-.5); vec3 s = w.x*vec3(0., a.y, a.x) + w.y*vec3(b.x, 0., b.y) + w.z*vec3(c.x, c.y, 0.); roN = normalize(n - (s - n*dot(s,n))*.55);
+          // the top is old and dark, and from its rim the rain has drawn black lines down the sides, thick and thin, long and short, on some sides many and on others none; underneath it is pale and clean
+          vec4 r1 = texture2D(uTufts, vRh.zw + vec2(vRh.y*3., p.y*.015)); float run = r1.a*.55 + texture2D(uTufts, vRh.zw*2.6 + vec2(vRh.y*7., p.y*.05)).a*.45; run = .85*smoothstep(.55, .88, run + .55*(g.w-.5) + .35*(g.z-.5) - .25*(f.a-.5) + .14*vRh.y - .07)*smoothstep(-.35, .55, up + 1.6*(r1.g-.5))*smoothstep(1.02, .72, up)*smoothstep(.12, .55, length(vRl.xz));
+          float old = clamp(.06 + .6*(g.w-.5) + .36*vRh.y + .30*smoothstep(.2, .9, up) - .5*smoothstep(.10, -.45, up), 0., 1.), skin = smoothstep(.22, .78, old + .8*(g.z-.5) + .18*(f.a-.5)), few = clamp(1.2*old - .50 + .35*n.z*step(.35, vRh.y) + .9*(g.z-.5) - run, 0., .7)*smoothstep(-.5, .1, up);
+          vec3 k = lichen(stone(f.a, skin, run), f.a, f.b, few, g.z, far);
+          vec3 q = normalize(vec3(sin(vRh.y*40.), .35, cos(vRh.y*40.))); float d = abs(dot(vRl, q) - .18 + .14*(g.z-.5) + .34*(g.w-.5) + .02*(f.a-.5)), crack = (1.-smoothstep(.002, .004 + .014*g.z + fwidth(d), d))*step(.4, fract(vRh.y*7.));      // many have a crack right through them
+          k *= 1.-.75*crack; k = mix(k*1.12, vec3(.27,.150,.085)*(.6+.8*f.a), smoothstep(.45, 0., vRh.x + (g.w-.5)*.5)*.6*(1.-vRb)); roWet = clamp(uWet*1.25-.25, 0., 1.); diffuseColor.rgb = k*(1.-.42*roWet)*(1.-.35*smoothstep(.30, 0., vRh.x)); }`)
         .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix*vec4(roN, 0.)).xyz);')
         .replace('#include <lights_fragment_begin>', `{ float inside = 0.;
           #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
@@ -50,16 +52,19 @@ export class Rocks {
           #endif
           roSun = mix(svTrees(vRo + vec3(0., 1., 0.)), 1., inside); }
         ${THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= roSun;')}`)
-        .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= .45 + .55*smoothstep(0., .7, vRh.x);'); }; m.customProgramCacheKey = () => 'granite'; return m;
+        .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse *= .60 + .40*smoothstep(0., .5, vRh.x);
+          #if NUM_HEMI_LIGHTS > 0
+          if (roWet > .02) { vec3 e = normalize(cameraPosition-vRo); reflectedLight.indirectDiffuse += hemisphereLights[0].skyColor*(.03+.72*pow(1.-clamp(dot(e,roN),0.,1.), 5.))*.35*roWet*(.25+.75*clamp(reflect(-e,roN).y*2.,0.,1.)); }
+          #endif`); }; m.customProgramCacheKey = () => 'granite'; return m;
   }
   depth() { const m = new THREE.MeshDepthMaterial(); m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>${PLACE}`).replace('#include <begin_vertex>', 'vec3 transformed = i0.xyz + roTurn(position*vec3(1., i2.z, 1.))*i0.w;'); }; m.customProgramCacheKey = () => 'graniteshadow'; return m; }
   /** Only what is in the picture or near it, and nothing smaller than a pixel or two: what gets too small sinks into the ground before it is left out. */
   update(cam, high = 800) {
     if (!this.look.moved(cam)) return; const VIEW = this.look.view, E = this.eye.setFromMatrixPosition(cam.matrixWorld), px = 2 * Math.tan(cam.fov * Math.PI / 360) / high; for (const s of this.sets) s.n = 0; const late = [];
-    const put = (r, s, k) => { const A = s.g.attributes, i = s.n++ * 4; if (i >= A.i0.array.length) { s.n--; return; } A.i0.array.set([r.x, r.y - (1 - k) * r.r, r.z, r.r * k], i); A.i1.array.set([r.q.x, r.q.y, r.q.z, r.q.w], i); A.i2.array.set([r.g, r.tone, r.flat, 0], i); };
+    const put = (r, s, k) => { const A = s.g.attributes, i = s.n++ * 4; if (i >= A.i0.array.length) { s.n--; return; } A.i0.array.set([r.x, r.y - (1 - k) * r.r, r.z, r.r * k], i); A.i1.array.set([r.q.x, r.q.y, r.q.z, r.q.w], i); A.i2.array.set([r.mid, r.tone, r.flat, 0], i); A.i3.array.set([...r.slope, r.bare ? 1 : 0, 0], i); };
     for (const r of this.list) { const d = Math.hypot(r.x - E.x, r.y - E.y, r.z - E.z), k = smooth(1.0, 2.4, r.r / (d * px)); if (k <= 0) continue; const s = this.sets[r.kind * 2 + (d < 14 + 22 * r.r ? 0 : 1)]; this.ball.center.set(r.x, r.y, r.z); this.ball.radius = r.r * 1.4; if (VIEW.intersectsSphere(this.ball)) put(r, s, k); else if (d < 60) late.push([r, s, k]); }
     for (const s of this.sets) s.all = s.n; for (const [r, s, k] of late) { const n = s.n; s.n = s.all; put(r, s, k); s.all = s.n; s.n = n; }
-    for (const s of this.sets) { s.o.visible = s.all > 0; for (const n of ['i0', 'i1', 'i2']) { const a = s.g.attributes[n]; a.clearUpdateRanges(); a.addUpdateRange(0, s.all * 4); a.needsUpdate = true; } }
+    for (const s of this.sets) { s.o.visible = s.all > 0; for (const n of ['i0', 'i1', 'i2', 'i3']) { const a = s.g.attributes[n]; a.clearUpdateRanges(); a.addUpdateRange(0, s.all * 4); a.needsUpdate = true; } }
   }
 }
 
