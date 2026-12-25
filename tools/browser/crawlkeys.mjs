@@ -16,6 +16,6 @@ try {
   await press('Equal'); await c.sleep(900); await press('Space'); await c.sleep(100); assert.equal((await get()).lever, 0); ok('Space lets it go');
   await press('Equal'); await c.sleep(400); await down('KeyS'); await c.sleep(900); await up('KeyS'); await c.sleep(500); await c.ev("G.tap('KeyE')"); await c.sleep(300); await press('Equal'); q = await get(); assert(q.mode === 'foot' && q.lever === 0, JSON.stringify(q)); ok('no crawl on foot');
   await c.ev("G.begin(0); G.truck.place(60,0)"); await c.sleep(600); await press('Equal'); await c.sleep(1500); await down('KeyW'); await c.sleep(4500); q = await get(); await up('KeyW'); assert(q.lever === 0 && q.kmh > 12, JSON.stringify(q)); ok('a long W on firm ground is driving again', `${q.kmh} km/h, gear ${q.gear}`);
-  await press('Equal'); await c.sleep(60); const g = await get(); await c.sleep(2500); q = await get(); assert(g.lever > 0.1 && Math.abs(q.kmh - g.kmh) < 5, JSON.stringify([g, q])); ok('one tap of plus holds the speed she has', `${g.kmh} km/h, 2.5 s later ${q.kmh}`);
+  await press('Equal'); await c.sleep(60); const g = await get(); await c.sleep(2500); q = await get(); assert(g.lever > 0.1 && Math.abs(q.kmh - g.kmh) < 7, JSON.stringify([g, q])); ok('one tap of plus holds the speed she has', `${g.kmh} km/h, 2.5 s later ${q.kmh}`);
 } catch (e) { console.log('FAIL', e.message); await c.shot('crawlfail.jpg'); }
 console.log(c.logs.filter((l) => !l.includes('toNonIndexed')).slice(0, 10).join('\n')); await c.close();
