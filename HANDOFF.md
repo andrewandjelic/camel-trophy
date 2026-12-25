@@ -452,7 +452,7 @@ What to know before you change something:
 - **Whoever plants more trees** asks `built(s, d)` first, or they grow through the roofs. The wild herds do it already (`shunned` in `people.js`).
 - Colours are quiet on purpose. The first greens looked like plastic beside the acacias.
 
-Measured on 25 December 2026 (1280 x 800, sixteen places): at most 7 drawing calls and 44,000 triangles, 23,000 of them bananas in the worst picture, with `much` 0.25 at most 26,000. On the small graphics chip of the processor (`WEAK=1`) a picture takes 1 to 2 ms longer, nearly 4 on the pass, of 40 to 55. The script needs 0.1 to 0.3 ms while the camera turns. Everything is built in about 0.7 s while the game loads.
+Measured on 25 December 2026 (1280 x 800, sixteen places, `village.mjs cost`): 2 to 7 drawing calls and 4,000 to 41,000 triangles, most of them in a yard and at the beach; with `much` 0.25 at most 25,000. On the small graphics chip of the processor (`WEAK=1`) a picture takes 1.3 ms longer on average, and up to 3.7 on the pass, of 37 to 55. The script needs 0.1 to 0.3 ms while the camera turns or somebody moves, and next to nothing otherwise. Everything is built in about a second while the game loads, and drawn once at the start: a kind that is drawn for the first time holds the graphics card up.
 
 Known: the figures have no fingers and walk over steps in the ground without lifting their feet more; whoever is pushed aside at the last moment at 50 km/h jumps half a metre; bananas go down before her, but do not hold her; the faces are painted, and only close by; the train never moves off; there is no horn in the game yet.
 
