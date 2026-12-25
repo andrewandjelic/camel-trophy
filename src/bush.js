@@ -1,6 +1,6 @@
 /* What grows and lies about on the dry savannah: grass (grass.js), acacias, whistling thorn and shrubs (acacia.js), granite (rocks.js). It takes the place of Jungle (jungle.js) and answers to the same names. Where everything stands is in savannah.js. */
 import * as THREE from 'three';
-import { clamp, lerp, smooth, noise, ND, DS, HALF } from './world.js'; import { sown, boulders, granite, SIZE, PART } from './savannah.js'; import { old, beyond, isle, riverside } from './korongo.js'; import { grown, hedge, woodland, river, turf } from './road/plan.js'; import { extra } from './slow91.js'; import { brink } from './brink.js'; import { Timber } from './timber.js'; import { Sward } from './grass.js'; import { Grove } from './acacia.js'; import { Rocks } from './rocks.js'; import { Herds } from './herd.js'; import { Press } from './press.js';
+import { clamp, lerp, smooth, noise, ND, DS, HALF } from './world.js'; import { sown, boulders, granite, SIZE, PART } from './savannah.js'; import { old, beyond, isle, riverside } from './korongo.js'; import { grown, hedge, woodland, river, turf } from './road/plan.js'; import { extra } from './slow91.js'; import { brink } from './brink.js'; import { Timber } from './timber.js'; import { Sward } from './grass.js'; import { Grove } from './acacia.js'; import { Rocks } from './rocks.js'; import { Herds } from './herd.js'; import { Press } from './press.js'; import { tree } from './roam.js'; import { PLAINS } from './road/plots.js';
 import { strewn } from './litter.js';      // fallen trees, boulders and the like: they are laid out before the animals choose their places
 const TALL = [7.4, 5.6, 9.2, 4.3, 14, 7.2];      // the heights of the sorts of tree in acacia.js, m
 /** Which of them a tree of this height is grown from, and how large it is then. */
@@ -29,7 +29,11 @@ export class Bush {
     for (const q of strewn(w, this).large) note(q.x, q.z, q.r + 0.6);
     return (x, z) => { if (near.get(key(x, z))?.some(([a, b, r]) => (a - x) ** 2 + (b - z) ** 2 < r * r)) return true; if (granite(x, -z) > 0.1 || (Math.abs(x - river(-z)) < 16 && Math.abs(z) < 300)) return true; if (Math.abs(z) < 262 && isle(x, -z) > 0.1) return true; const e = 0.9, H = (a, b) => w.height(a, b); return Math.hypot(H(x + e, z) - H(x - e, z), H(x, z + e) - H(x, z - e)) / (2 * e) > 0.42; };
   }
-  async load(renderer) { this.herds = new Herds({ height: (x, z) => this.w.height(x, z), avoid: this.shunned(), box: [-420, -480, 900, 480], area: [0, -HALF, PART, HALF], seed: 1991, U: this.sward.U }); this.group.add(this.herds.group); this.again(renderer); }
+  /** What an animal walks round, one by one (roam.js): trees and shrubs as thick as they are, boulders, fallen trees. */
+  posts() { return [...this.grove.trees.map(tree), ...this.rocks.list.filter((b) => b.r > 0.25).map((b) => ({ x: b.x, z: b.z, r: 0.95 * b.r })), ...strewn(this.w, this).large.map((q) => ({ x: q.x, z: q.z, r: q.r }))]; }
+  /** Where nobody sets foot, but for what is too steep: the bare granite, the river in the west, the island in the dry one, the village on the plain and what lies round it. Asked once for every metre. */
+  ground() { return (x, z) => Math.hypot(x - PLAINS.s, z + PLAINS.d) < PLAINS.reach + 9 || granite(x, -z) > 0.1 || (Math.abs(x - river(-z)) < 16 && Math.abs(z) < 300) || (Math.abs(z) < 262 && isle(x, -z) > 0.1); }
+  async load(renderer) { this.herds = new Herds({ height: (x, z) => this.w.height(x, z), avoid: this.shunned(), posts: this.posts(), ground: this.ground(), box: [-420, -480, 900, 480], area: [0, -HALF, PART, HALF], seed: 1991, U: this.sward.U }); this.group.add(this.herds.group); this.again(renderer); }
   again(renderer) { const g = this.grove; if (this.up) g.again(renderer); else g.load(renderer); this.up = true; const U = this.sward.U; U.uShade.value = g.shade.texture; U.uShadeBox.value = g.shadeBox; if (this.herds.sets) this.herds.again(renderer); else this.herds.load(renderer); this.r = renderer; }
   /** sun: the light itself. sight: 1 in clear air. */
   update(cam, s, dt, gust, at, shade, sight, more) {
