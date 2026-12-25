@@ -278,11 +278,11 @@ export class Truck {
         TOUCH.length = 0; for (const B of w.beamsAt(c[0], c[2])) { const l = touch(B, c, [cs * left[0] - sn * fwd[0], cs * left[1] - sn * fwd[1], cs * left[2] - sn * fwd[2]], Rw); if (l) TOUCH.push(l); } if (!TOUCH.length) W.bark = null;
         if (TOUCH.length) { TOUCH.sort((p, q) => q.pen - p.pen); if (!W.contact) { W.flat -= W.flat * ease; W.lean -= W.lean * ease; W.N = W.slip = W.soft = W.Fx = 0; } let n = 0, slip = 0, load = 0;
           for (const l of TOUCH) {
-            const vn = vx * l.nx + vy * l.ny + vz * l.nz, N = clamp(l.pen * S.tyreK * 0.9 + 1.4e6 * Math.max(0, l.pen - 0.10) - vn * (S.tyreC + 1400), 0, 60000), q = l.t, vf = vx * q[0] + vy * q[1] + vz * q[2], ll = [l.ny * q[2] - l.nz * q[1], l.nz * q[0] - l.nx * q[2], l.nx * q[1] - l.ny * q[0]], vl = vx * ll[0] + vy * ll[1] + vz * ll[2], Re = Rw - 0.4 * Math.min(l.pen, 0.08), sv = vf - W.om * Re, slide = Math.hypot(sv, vl);
+            const B = l.B, [Bx, , Bz] = B.vel || FAST, vn = (vx - Bx) * l.nx + vy * l.ny + (vz - Bz) * l.nz, N = clamp(l.pen * S.tyreK * 0.9 + 1.4e6 * Math.max(0, l.pen - 0.10) - vn * (S.tyreC + 1400), 0, 60000), q = l.t, vf = (vx - Bx) * q[0] + vy * q[1] + (vz - Bz) * q[2], ll = [l.ny * q[2] - l.nz * q[1], l.nz * q[0] - l.nx * q[2], l.nx * q[1] - l.ny * q[0]], vl = (vx - Bx) * ll[0] + vy * ll[1] + (vz - Bz) * ll[2], Re = Rw - 0.4 * Math.min(l.pen, 0.08), sv = vf - W.om * Re, slide = Math.hypot(sv, vl);
             const above = tipped && c[1] > this.p[1] + 0.2; if (above) hung = true; const mu = lerp(0.88, 0.62, wet) * (1 - 0.15 * W.clog) * (above ? grasp : 1), lim = mu * N * (1 - 0.16 * smooth(0.4, 3.5, slide)) + 20; let fx, fy;      // bark, with the lugs of a mud tyre hooked over it: more than on the peeled poles of the bridge (ASSUMED)
             if (!n) { const C = W.contact ? (W.bark ||= { ux: 0, uy: 0 }) : W, K = 26 * N + 20000, relax = Math.exp(-dt * Math.abs(W.om * Re) / 0.32); C.ux = (C.ux + sv * dt) * relax; C.uy = (C.uy + vl * dt) * relax; const m = Math.hypot(C.ux, C.uy) * K; if (m > lim) { C.ux *= lim / m; C.uy *= lim / m; } if (m >= lim * 0.98) slip = Math.max(slip, slide); fx = -K * C.ux - 600 * clamp(sv, -0.4, 0.4); fy = -K * C.uy - 900 * clamp(vl, -0.4, 0.4); const e = Math.hypot(fx, fy); if (e > lim) { fx *= lim / e; fy *= lim / e; } }
             else { const f = -lim * Math.tanh(slide / 0.12) / (slide + 1e-6); fx = f * sv; fy = f * vl; if (slide > 0.4) slip = Math.max(slip, slide * 0.7); } n++;
-            wood += fx * Re / S.R; load += N; const f = [q[0] * fx + ll[0] * fy, q[1] * fx + ll[1] * fy, q[2] * fx + ll[2] * fy], U = f[0] * up[0] + f[1] * up[1] + f[2] * up[2] + N * (l.nx * up[0] + l.ny * up[1] + l.nz * up[2]), a1 = this.toBody(f, TB), f0 = a1[0], f1 = a1[1], f2 = a1[2], a2 = this.toBody([l.nx * N, l.ny * N, l.nz * N], TB), n0 = a2[0], n2 = a2[2], b0 = f0 + n0, b2 = f2 + n2, h = this.toBody([-l.nx * Re, -l.ny * Re, -l.nz * Re], TB);
+            wood += fx * Re / S.R; load += N; const f = [q[0] * fx + ll[0] * fy, q[1] * fx + ll[1] * fy, q[2] * fx + ll[2] * fy]; if (B.feel) B.feel([f[0] + l.nx * N, f[1] + l.ny * N, f[2] + l.nz * N], [l.nx, l.ny, l.nz]); const U = f[0] * up[0] + f[1] * up[1] + f[2] * up[2] + N * (l.nx * up[0] + l.ny * up[1] + l.nz * up[2]), a1 = this.toBody(f, TB), f0 = a1[0], f1 = a1[1], f2 = a1[2], a2 = this.toBody([l.nx * N, l.ny * N, l.nz * N], TB), n0 = a2[0], n2 = a2[2], b0 = f0 + n0, b2 = f2 + n2, h = this.toBody([-l.nx * Re, -l.ny * Re, -l.nz * Re], TB);
             Fax[W.ax][0] += U; Fax[W.ax][1] += sx * U + (S.link[W.ax] - h[1]) * f0 + S.link[W.ax] * n0; F[0] += R[0] * b0 + R[2] * b2; F[1] += R[3] * b0 + R[5] * b2; F[2] += R[6] * b0 + R[8] * b2; const yc = y0 + a.y + S.link[W.ax]; T[0] += cy * n2 + (cy + h[1]) * f2 - h[2] * f1; T[1] += a.z * b0 - cx * b2; T[2] += -yc * b0;
             if (vn < -0.7 && !(W.knock > 0)) { this.bump('belly', Math.min(0.7, -vn / 4), [cx, cy, a.z]); W.knock = 0.2; }
           }
@@ -341,7 +341,7 @@ export class Truck {
       }
       crawl = Math.max(crawl, W.slip);
     }
-    if (this.track) [onGround, crawl] = this.track.stand(dt, F, T, addW, up, fwd, left, onLogs, press);
+    if (this.track) [onGround, crawl] = this.track.stand(dt, F, T, addW, up, fwd, left, onLogs, press); if (w.rolls) for (const b of w.rolls) b.roll(dt);      // logs that lie loose: what the tyres have just done to them (rough.js)
     this.airT = onGround ? 0 : this.airT + dt;
 
     // ----- the diff housings plough when the ruts are deeper than the wheels are tall: then she rests on them, and the wheels turn with little weight on them -----
@@ -608,7 +608,7 @@ export class Truck {
   }
 }
 
-const ROUTE_RIVER = ROUTE.river, TB = v3(), RB = v3(), GT = {}, RUNG = {}, LQ = {}, LOGS = [], TOUCH = [], RIM = 0.09;
+const ROUTE_RIVER = ROUTE.river, TB = v3(), RB = v3(), GT = {}, RUNG = {}, LQ = {}, LOGS = [], TOUCH = [], FAST = [0, 0, 0], RIM = 0.09;
 /** Where a tyre and a log touch. The tyre: a disc round the hub c that turns about ax, R high, its edge rounded by RIM. The distance from a place on the log's middle line to the disc first falls and then rises again along the log: halving finds the nearest one.
  * Returns how deep it is, n: away from the log, t: the way the tread would run over it there, y: how high that is. */
 function touch(B, c, ax, R) {
@@ -616,6 +616,6 @@ function touch(B, c, ax, R) {
   const Rc = R - RIM; let d0 = 0, d1 = 0, d2 = 0; const at = (t) => { const p0 = w0 + u[0] * t, p1 = w1 + u[1] * t, p2 = w2 + u[2] * t, h = p0 * ax[0] + p1 * ax[1] + p2 * ax[2], q0 = p0 - ax[0] * h, q1 = p1 - ax[1] * h, q2 = p2 - ax[2] * h, l = Math.hypot(q0, q1, q2), k = l > Rc ? Rc / l : 1; d0 = p0 - q0 * k; d1 = p1 - q1 * k; d2 = p2 - q2 * k; return d0 * u[0] + d1 * u[1] + d2 * u[2]; };
   let lo = clamp(t0 - 0.7, 0, L), hi = clamp(t0 + 0.7, 0, L), t = lo; if (at(lo) < 0) { t = hi; if (at(hi) > 0) { for (let i = 0; i < 13; i++) { t = (lo + hi) / 2; if (at(t) < 0) lo = t; else hi = t; } at(t); } }
   const D = Math.hypot(d0, d1, d2), pen = r + RIM - D; if (pen <= 0 || D < 1e-4) return null; const nx = -d0 / D, ny = -d1 / D, nz = -d2 / D; let q0 = ax[1] * nz - ax[2] * ny, q1 = ax[2] * nx - ax[0] * nz, q2 = ax[0] * ny - ax[1] * nx; const l = Math.hypot(q0, q1, q2) || 1; q0 /= l; q1 /= l; q2 /= l;
-  return { pen: Math.min(pen, 0.16), nx, ny, nz, t: [q0, q1, q2], y: c[1] - ny * R };
+  return { B, pen: Math.min(pen, 0.16), nx, ny, nz, t: [q0, q1, q2], y: c[1] - ny * R };
 }
 

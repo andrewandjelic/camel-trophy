@@ -1,8 +1,8 @@
-/* The end of the day in Bujumbura: the points of all fourteen trials, where they would have put her among the crews of 1991, and the three prizes there were that year. Countries only, and no points for them: nobody knows those any more. */
+/* The end of the day in Bujumbura: the points of all sixteen trials, where they would have put her among the crews of 1991, and the three prizes there were that year. Countries only, and no points for them: nobody knows those any more. */
 import { clamp } from '../world.js';
 /** The seventeen crews in the order they came in. The car one drives is the sixth. */
 export const CREWS = ['Turkey', 'Switzerland', 'Belgium', 'Greece', 'United Kingdom', 'United States', 'Italy', 'Canary Islands', 'Austria', 'France', 'Yugoslavia', 'Spain', 'Poland', 'Germany', 'Soviet Union', 'Netherlands', 'Japan'], OURS = 5;
-const FIRST = 1300, STEP = 45, STARS = 8;      // so many points are first place, so many fewer one place further down, and so many stars win the special tasks (all ASSUMED)
+const FIRST = 1475, STEP = 51, STARS = 9;      // so many points are first place, so many fewer one place further down, and so many stars win the special tasks (all ASSUMED)
 /** Which place so many points are worth. */
 export const place = (sum) => clamp(1 + Math.ceil((FIRST - sum) / STEP), 1, CREWS.length);
 /** all: [{ n, name, todo, points (or undefined), star }], condition: 0 to 100, spirit: the Dutch are up, there are four pictures and nobody had to call the crew. Returns { rows: [[text, value, class]], sum, place, crews: [[place, country, is it ours]], prizes, verdict }. */

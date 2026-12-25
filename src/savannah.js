@@ -4,7 +4,7 @@
  * Pure arithmetic, no three.js: tools/test_plains.mjs drives on it in Node. How it looks is in plain.js and bush.js.
  *
  * What the ground is made of, for every square of the grid, 0..255: sand, black (cotton soil), rock, road (driven bare, dust on it), grass (how thick it stands). */
-import { noise } from './noise.js'; import { World, ND, DS, DD, HALF, clamp, lerp, smooth, rng } from './world.js'; import { trace, around, forget } from './yard.js'; import { under, slump, heap, dry, strand } from './soil.js'; import * as ROAD from './road/plan.js'; import { inland } from './road/shore.js'; import { DEEP, old, section, beyond, ford, carve, floor, bed, trample, stranded, riverside } from './korongo.js'; export { korongo, half, DEEP } from './korongo.js';
+import { noise } from './noise.js'; import { World, ND, DS, DD, HALF, clamp, lerp, smooth, rng } from './world.js'; import { trace, around, forget } from './yard.js'; import { under, slump, heap, dry, strand } from './soil.js'; import * as ROAD from './road/plan.js'; import { inland } from './road/shore.js'; import { DEEP, old, section, beyond, ford, carve, floor, bed, trample, stranded, riverside } from './korongo.js'; export { korongo, half, DEEP } from './korongo.js'; import { PATHS, lay, aside, fallen } from './slow91.js';
 const hump = (x, c, w) => { const t = Math.abs(x - c) / w; return t >= 1 ? 0 : (1 - t * t) * (1 - t * t); }, PI = Math.PI;
 /** The grid: how long it is, half its width, and the squares it is drawn out from. PART: so long is the plain, where the seven trials lie and the herds graze. */
 export const SIZE = { len: ROAD.LEN, half: 76, cell: 0.4 }, PART = ROAD.FROM;
@@ -18,7 +18,8 @@ export const WAYS = {
   slab: { w: 2.3, soft: 5, grade: 0.52, worn: 0, p: [[334, 0], [344, 8], [356, 17], [369, 25], [381, 31.5], [392, 36]] },
   task: { w: 2.6, soft: 10, grade: 0.22, worn: 0.03, p: [[64, 0], [66, -16], [70, -34], [80, -52], [94, -62], [110, -65.5], [130, -67], [150, -68], [170, -68.5], [188, -67], [203, -58], [212, -47]] },
   back: { w: 2.3, soft: 6, grade: 0.46, worn: 0.02, p: [[392, 36], [400, 32], [407, 25], [414, 17], [421, 8], [430, -3], [440, -14]] },
-};
+  ...PATHS,
+}, OLD = Object.keys(WAYS).filter((k) => !(k in PATHS));      // OLD: those that were there when the trees were sown
 /** The flat where the water stands in the rains and leaves its black clay: middle, and how far it reaches along and across. */
 export const FLAT = { s: 160, d: -38, a: 46, b: 25 };
 export const flatAt = (s, d) => 1 - Math.hypot((s - FLAT.s) / FLAT.a, (d - FLAT.d) / FLAT.b) + 0.16 * noise(s / 13, d / 13) + 0.05 * noise(s / 4, d / 4);
@@ -129,7 +130,7 @@ export class Savannah extends World {
       over(BANK.u, BANK.up + 8, (k, x, v) => { const e = 1 - smooth(BANK.half, BANK.half + (v > 0 ? BANK.left : BANK.side), Math.abs(v) + 0.25 * noise(x / 1.7, v)), up = x < -BANK.up ? 0 : x < 0 ? ((x + BANK.up) / BANK.up) ** 1.15 : x < BANK.flat ? 1 : 1 - smooth(BANK.flat, BANK.flat + BANK.down, x); h[k] += BANK.h * up * e; if (up * e > 0.1) { this.grass[k] *= 0.3; soft[k] = 0.012; } }, BANK.half + BANK.left + 0.4);
       const i = Math.round(HEAP.u / T.step), ts = T.TS[i], td = T.TD[i], y = this.gridH(T.S[i], T.D[i]); over(HEAP.u, 3.2, (k, x, v) => { h[k] = Math.max(h[k], y + 0.44 * hump3(x, -3.0, -0.25, 0.40, 1.25) * (1 - smooth(HEAP.half - 0.5, HEAP.half + 0.2, Math.abs(v)))); this.grass[k] = 0; });
       HEAP.trunks.forEach(([x, up, r], n) => { const a = 0.02 * (n % 2 ? 1 : -1), l = HEAP.half - 0.12 * n, c = [T.S[i] + ts * x, T.D[i] + td * x], w = [-td * Math.cos(a) - ts * Math.sin(a), ts * Math.cos(a) - td * Math.sin(a)], at = (e) => [c[0] + w[0] * e, y + up + 0.02 * e / l, -(c[1] + w[1] * e)]; this.addLog(at(-l), at(l), r); }); this.task = T; }
-    trample(this, { DS, DD, ND }); stranded(this); this.bridge = Object.assign(this.bridge, { s0: 1e6, s1: 1e6 + 1, y0: -1e3, y1: -1e3, r: 0.2, logs: [], x: 1e6, z: 1e6, bars: [] }); this.bridges = []; this.h0 = h.slice(); this.soft0 = soft.slice();
+    trample(this, { DS, DD, ND }); stranded(this); lay(this, { ND, DS, DD, ns: N }); this.bridge = Object.assign(this.bridge, { s0: 1e6, s1: 1e6 + 1, y0: -1e3, y1: -1e3, r: 0.2, logs: [], x: 1e6, z: 1e6, bars: [] }); this.bridges = []; this.h0 = h.slice(); this.soft0 = soft.slice();
   }
   /** What a wheel finds, and what that is made of. */
   ground(x, z, y, o, soil) {
@@ -154,7 +155,7 @@ export class Savannah extends World {
 export const plants = (W) => [...sown(W).filter((p) => !p.gone), ...riverside(W)];
 /** What was sown on the plain when its river was a ditch, in the same order and with the same dice, so that all of it stands where it always did. gone: it has had to make room for the wide one. */
 export function sown(W) {
-  const { mid: korongo, half } = old, WAS = Object.assign(trace({ p: [[238, -7], [250, 2], [258, 13], [262, 26], [257, 38], [246, 49], [240, 58], [226, 61], [206, 56]] }), { w: 1.8 }), R = rng(1991), out = [], lines = Object.keys(WAYS).map((k) => (k === 'bed' ? WAS : W.lines[k])), clear = (s, d, m) => lines.every((T) => { for (let i = 0; i <= T.n; i += 6) if (Math.hypot(T.S[i] - s, T.D[i] - d) < T.w + m) return false; return true; }), alone = (s, d, m) => out.every((q) => Math.hypot(q.s - s, q.d - d) > (m + q.room) / 2), put = (kind, s, d, h, r, room, more = {}) => out.push({ kind, s, d, h, r, room, yaw: R() * 2 * PI, lean: (R() - 0.5) * 0.16, ...more });
+  const { mid: korongo, half } = old, WAS = Object.assign(trace({ p: [[238, -7], [250, 2], [258, 13], [262, 26], [257, 38], [246, 49], [240, 58], [226, 61], [206, 56]] }), { w: 1.8 }), R = rng(1991), out = [], lines = OLD.map((k) => (k === 'bed' ? WAS : W.lines[k])), clear = (s, d, m) => lines.every((T) => { for (let i = 0; i <= T.n; i += 6) if (Math.hypot(T.S[i] - s, T.D[i] - d) < T.w + m) return false; return true; }), alone = (s, d, m) => out.every((q) => Math.hypot(q.s - s, q.d - d) > (m + q.room) / 2), put = (kind, s, d, h, r, room, more = {}) => out.push({ kind, s, d, h, r, room, yaw: R() * 2 * PI, lean: (R() - 0.5) * 0.16, ...more });
   for (const [s, d, h] of [[68, 18, 8.5], [112, 22, 6.6], [196, 12, 9.4], [228, 9, 7.6], [272, 12, 10.2], [276, -18, 9.0], [231, -30, 7.8], [320, 22, 7.0], [352, -22, 8.8], [410, -36, 7.4], [452, 6, 8.2], [46, -22, 7.2], [98, -36, 6.4], [160, 26, 7.8], [330, -46, 8.4], [214, 36, 8.0], [282, 44, 9.6]]) put('umbrella', s, d, h, 0.16 + 0.012 * h, 11);
   // palms on the banks, where water lies under the sand, and a few round the start; candelabra trees where it is stony
   for (const [d, off, h] of [[47, 5, 15], [52, 9, 12.5], [30, -6, 14], [-24, 6, 12.5], [-58, -5, 14.5], [-63, 7, 13.5], [-59, 12, 11.5], [12, 7, 12], [66, -7, 13]]) { const s = korongo(d) + Math.sign(off) * half(d) + off; if (clear(s, d, 2.5)) put('palm', s, d, h, 0.02 * h, 6); }
@@ -165,18 +166,18 @@ export function sown(W) {
   for (let i = 0, n = 0; i < 900 && n < 44; i++) { const s = FLAT.s + (R() - 0.5) * 2.1 * FLAT.a, d = FLAT.d + (R() - 0.5) * 2.1 * FLAT.b; if (Math.abs(d) > HALF - 2 || flatAt(s, d) < 0.05 || !clear(s, d, 1.4) || !alone(s, d, 4.6)) continue; n++; put('thorn', s, d, 1.2 + 1.5 * R() ** 1.5, 0.035, 4.6); }
   for (let i = 0, n = 0; i < 2400 && n < 170; i++) { const s = 4 + 472 * R(), d = (R() - 0.5) * 2 * (HALF - 2), c = Math.abs(s - korongo(d)) - half(d); if (c < 0.4 || flatAt(s, d) > -0.05 || !clear(s, d, 1.0) || !alone(s, d, 3)) continue; const g = granite(s, d); if (g > -0.4 || noise(s / 19, d / 19 + 12) < 0.05 - 0.5 * smooth(8, 0, c)) continue; n++; put('bush', s, d, 0.9 + 1.5 * R(), 0.03, 3); }
   for (const [s, d, h] of [[397, 41, 5.6], [385, 43, 6.4], [408, 40, 6.0]]) put('candle', s, d, h, 0.27, 5);      // on top of the hill, in the cracks: what the cable goes to on the way up
-  const T = W.lines.bed, on = (p) => { for (let i = 0; i <= T.n; i += 4) if (Math.hypot(T.S[i] - p.s, T.D[i] - p.d) < T.w + 2) return true; return false; }; for (const p of out) p.gone = beyond(p.s, p.d) < (p.kind === 'bush' ? 1.5 : 3.2) || (beyond(p.s, p.d) < 14 && ford(p.s, p.d) < 5.5) || (p.s > 200 && p.s < 250 && on(p)); return out;
+  const T = W.lines.bed, on = (p) => { for (let i = 0; i <= T.n; i += 4) if (Math.hypot(T.S[i] - p.s, T.D[i] - p.d) < T.w + 2) return true; return false; }; for (const p of out) p.gone = beyond(p.s, p.d) < (p.kind === 'bush' ? 1.5 : 3.2) || (beyond(p.s, p.d) < 14 && ford(p.s, p.d) < 5.5) || (p.s > 200 && p.s < 250 && on(p)); return out.map((q) => aside(W, q));
 }
 /** The six posts beside the earth bank of the special task: { s, d, y }. */
 export const posts = (W) => [BANK.u - 5.5, BANK.u - 1.5, BANK.u + 2.4].flatMap((u) => [-4.3, 4.3].map((v) => { const T = W.task, i = Math.round(u / T.step), s = T.S[i] - T.TD[i] * v, d = T.D[i] + T.TS[i] * v; return { s, d, y: W.gridH(s, d) }; }));
 /** Boulders on and round the hill: { s, d, r, sink, seed, yaw }. The large ones stop a truck. */
 export function boulders(W) {
-  const R = rng(77), out = [], lines = Object.keys(WAYS).map((k) => W.lines[k]), clear = (s, d, m) => lines.every((T) => { for (let i = 0; i <= T.n; i += 4) if (Math.hypot(T.S[i] - s, T.D[i] - d) < T.w + m) return false; return true; });
+  const R = rng(77), out = [], lines = OLD.map((k) => W.lines[k]), clear = (s, d, m) => lines.every((T) => { for (let i = 0; i <= T.n; i += 4) if (Math.hypot(T.S[i] - s, T.D[i] - d) < T.w + m) return false; return true; });
   // three piles, as the tops of these hills fall to pieces: one great block, others leaning against it, one on top. up: how high it lies on the rest
   for (const [s, d, r, up = 0] of [[406, 57, 4.3], [411.8, 53.2, 2.9], [401.2, 53.6, 2.5], [407.4, 50.6, 2.2], [414.6, 57.4, 2.1], [399.6, 58.8, 1.8], [409.6, 54.2, 1.9, 3.1], [404.8, 53.4, 1.5, 2.6], [377, 55, 2.9], [381.8, 57.2, 2.3], [373, 53.4, 1.9], [378.6, 51.2, 1.6], [379, 55.8, 1.5, 2.7], [432, 51.4, 2.5], [436.4, 49, 1.9], [429.2, 47.6, 1.6], [433.4, 50.8, 1.3, 2.3]]) if (clear(s, d, r + 0.3)) out.push({ s, d, r, up, sink: 0.22, seed: R(), yaw: R() * 6.28 });
   for (const [s, d, r] of [[398, 45, 1.5], [374, 44, 1.2], [424, 46, 1.6], [385, 21, 1.4], [361, 32, 1.3], [429, 40, 1.3], [350, 29, 1.0], [446, 33, 1.2], [366, 15, 0.9]]) if (clear(s, d, r + 0.3)) out.push({ s, d, r, sink: 0.22, seed: R(), yaw: R() * 6.28 });
   for (let i = 0; i < 1500 && out.length < 150; i++) { const s = 334 + 132 * R(), d = 2 + 72 * R(), g = granite(s, d); if (g < -2.2 || g > 1.4 || R() < 0.35) continue; const r = 0.16 + 0.75 * R() ** 2.6; if (!clear(s, d, r + 0.15) || out.some((q) => Math.hypot(q.s - s, q.d - d) < (q.r + r) * 0.9)) continue; out.push({ s, d, r, sink: 0.30 + 0.25 * R(), seed: R(), yaw: R() * 6.28 }); }
-  return out;
+  return [...out, ...fallen(W)];
 }
 
 // ---------- where the crew helps ----------
