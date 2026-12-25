@@ -11,7 +11,7 @@ const F0 = 196, FW = 232, FD = 76, FN = 305; let NEAR = null;
 const fords = () => { const A = new Float32Array(FW * FN); for (let i = 0; i < FW; i++) for (let j = 0; j < FN; j++) { const s = F0 + i / 2, d = j / 2 - FD; let e = 100; for (const P of FORDS) for (let n = 1; n < P.length; n++) { const [a, b] = P[n - 1], [c, f] = P[n], x = c - a, y = f - b, t = clamp(((s - a) * x + (d - b) * y) / (x * x + y * y), 0, 1); e = Math.min(e, (s - a - x * t) ** 2 + (d - b - y * t) ** 2); } A[i * FN + j] = Math.sqrt(e); } return A; };
 export function ford(s, d) { const u = (s - F0) * 2, v = (d + FD) * 2; if (u < 0 || v < 0 || u >= FW - 1 || v >= FN - 1) return 10; NEAR ||= fords(); const i = u | 0, j = v | 0, a = u - i, b = v - j, k = i * FN + j; return (NEAR[k] * (1 - b) + NEAR[k + 1] * b) * (1 - a) + (NEAR[k + FN] * (1 - b) + NEAR[k + FN + 1] * b) * a; }
 /** The island: s, d, half its length across the river and along it, how high it stands over the channels. */
-export const ISLAND = { s: 257, d: 11, a: 5.2, b: 11.5, up: 1.25 };
+export const ISLAND = { s: 257, d: 11, a: 6.4, b: 11.5, up: 1.05 };
 /** Elephants dig for water where it runs under the sand long after the last rain: [s, d, how wide, how deep]. */
 const WELLS = [[276.2, 33, 0.62, 0.42], [277.6, 35.1, 0.5, 0.34], [274.4, 36, 0.42, 0.25], [230.6, -31, 0.6, 0.4], [229.2, -33.2, 0.45, 0.28]];
 
@@ -29,8 +29,8 @@ export const korongo = (d) => { const q = section(clamp(d, -260, 260)); return (
 export const beyond = (s, d) => { const q = section(clamp(d, -260, 260)); return Math.max(q.near - s, s - q.far); };
 /** How much of a channel a place is in: 1 in it, 0 on the banks between them. Where the water runs round the outside of a bend it has cut a step, on the other side the sand runs out gently. */
 export function chan(s, d, q = section(d)) { let m = 0; for (let i = 0; i < 3; i++) { const x = s - q.c[i], e = Math.abs(x) - q.w[i], g = (i === 0 ? x > 0 : i === 2 ? x < 0 : x * Math.cos(d / 19 - 1.0) > 0) ? 0.35 : 1.5; m = Math.max(m, 1 - smooth(-g, g, e)); } return m; }
-/** The island: 1 on it, 0 beside it. Its upper end is steep, where it splits the water; behind it the sand has gathered in a long tail. */
-export const isle = (s, d) => { const y = d - ISLAND.d; if (Math.abs(y) > 17 || Math.abs(s - ISLAND.s) > 9) return 0; const b = y > 0 ? ISLAND.b * 0.85 : ISLAND.b * 1.15, r = Math.hypot((s - ISLAND.s + 0.10 * y) / ISLAND.a, y / b) + 0.10 * noise(s / 1.9, d / 1.9) + 0.05 * noise(s / 0.8, d / 0.8); return 1 - smooth(y > 0 ? 0.82 : 0.70, y > 0 ? 1.0 : 1.12, r); };
+/** The island: 1 on it, 0 beside it. Its upper end is steep, where it splits the water; to the sides it slopes away gently, or whoever brushes against it would roll over; behind it the sand has gathered in a long tail. */
+export const isle = (s, d) => { const y = d - ISLAND.d; if (Math.abs(y) > 17 || Math.abs(s - ISLAND.s) > 9) return 0; const b = y > 0 ? ISLAND.b * 0.85 : ISLAND.b * 1.15, r = Math.hypot((s - ISLAND.s + 0.10 * y) / ISLAND.a, y / b) + 0.06 * noise(s / 2.4, d / 2.4) + 0.03 * noise(s / 0.8, d / 0.8), front = clamp(y / b, 0, 1); return 1 - smooth(lerp(0.42, 0.80, front), lerp(1.08, 1.0, front), r); };
 /** How high the bed is. */
 export function floor(s, d, q = section(d)) {
   const bar = (1 - chan(s, d, q)) * (1 - q.k) * lerp(0.35, 1, smooth(2, 7, ford(s, d))); let y = -DEEP + 0.07 * noise(s / 7, d / 9); if (bar > 0) y += bar * (0.40 + 0.07 * noise(s / 2.3, d / 3.6)); const i = isle(s, d); return i > 0 ? y + (ISLAND.up - 0.40 * bar) * i : y;
