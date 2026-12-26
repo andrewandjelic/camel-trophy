@@ -784,13 +784,13 @@ The owner, after some hours with build .6: *"the lowering of air should keep ben
 How it works:
 
 - **At 2.2 bar nothing has changed, to the last bit**, on all maps with all five vehicles: `rubber()` hands out ones and zeros there, and nothing is added that is not multiplied by them.
-- **Good for**: rock (22 % more grip), mud and black soil (sinks in less, holds more), ledges and logs, washboard (the wheels stay on the ground), sand as before. The one exception is thin slush on a firm road: there a hard narrow tyre cuts through (`hug` of the wet `road` is below nought).
+- **Good for**: rock (22 % more grip), mud and black soil (sinks in less, holds more), ledges and logs, washboard (the wheels stay on the ground), sand as before. Her belly hangs 4 to 5 cm lower for it. The one exception is thin slush on a firm road: there a hard narrow tyre cuts through (`hug` of the wet `road` is below nought).
 - **Bad for**: anything fast. She answers the wheel late (it twists on its print first, then takes its time), needs more room, her tail comes after; rolling costs two to three times as much, so she gets no faster than 70 to 77 km/h; the outer tyre folds under in hard bends and holds a third less.
 - **Heat.** Up to 40 km/h they last for ever. Faster they get hot, and the gauge shows it from 70 °C on. At 84 °C, or nine seconds before the end, your co-driver says so; at 104 it smells and smokes, the wheel shakes in his hands; at 121 one bursts. Below 35 they cool down, in water within seconds. In truth all of that takes minutes, not half of one (ASSUMED).
 - **Off its rim** goes the outer one in three seconds of a hard bend above some 40 km/h, or thrown sideways against the wall of a rut at 5 m/s. Never before your co-driver has said so once, and not in the four seconds after that (`told`).
 - **On the rim** she drags that corner, pulls to its side, reaches some 40 km/h and wears down. [U] is the key for the spare wheel then: seventeen seconds, she has two. With a third one the prompt names [R], and the crew brings one. Whoever is set down somewhere has whole tyres again.
 - **What your co-driver says**, once each, only when the line is free: before the rock, the step, the black soil of the road, the wall (let some out); before the palm flat, the slalom, the pass and the last lap (pump them up). The key stands on the screen at all of them, and before the first trial, where nothing is said because one has to go at once. After the river they may stay soft: the rock comes next.
-- **Two walls are there for the cable** (the step and the high ledge). At first a soft tyre sank so far into their bars that the winch could not lift her at all; then, with stiffer ones, she climbed them alone at 10 to 15 km/h, because she floats over the sand in front of them and keeps her run-up. So against a bar a soft tyre is stiffer than on the ground (`edge`), and on their upright rock it finds no hold (`steep`, only for bars with `stone`). **Whoever turns `edge`, `steep` or the sand runs `SOFT=1 node tools/test_slow.mjs plain walls`.**
+- **Two walls are there for the cable** (the step and the high ledge). At first a soft tyre sank so far into their bars that the winch could not lift her at all; then, with stiffer ones, she climbed them alone at 10 to 15 km/h, because she floats over the sand in front of them and keeps her run-up. So against the bars of these two (they are marked `stone`) a soft tyre is stiffer than elsewhere (`edge`), and where their rock is upright it finds no hold (`steep`). **Whoever turns `edge`, `steep` or the sand runs `SOFT=1 node tools/test_slow.mjs plain walls`.**
 
 Measured on 25 December 2026 (`test_flat.mjs`; hard / soft, that is 2.2 / 0.9 bar):
 
@@ -807,7 +807,7 @@ Measured on 25 December 2026 (`test_flat.mjs`; hard / soft, that is 2.2 / 0.9 ba
 | Thin slush on a firm road | 14.4 / 12.8 kN | 11.3 / 10.6 | 12.7 / 11.9 |
 | Washboard at 30 km/h: how hard she shakes | 1.3 / 1.0 m/s² | 1.9 / 1.2 | 1.5 / 1.0 |
 | Washboard at 45: a wheel hangs in the air | 5 / 0 % | 9 / 0 | 7 / 0 |
-| Palm trunks of the last lap, 10 to 14 km/h | 1.1 / 1.0 m/s² | 1.4 / 1.1 | 1.2 / 1.0 |
+| Palm trunks of the last lap, 10 to 14 km/h | 1.1 / 1.1 m/s² | 1.4 / 1.2 | 1.2 / 1.1 |
 | Half the turn is there after, at 30 km/h | 0.19 / 0.43 s | 0.19 / 0.43 | 0.19 / 0.43 |
 | At 60 km/h | 0.14 / 0.42 s | 0.14 / 0.35 | 0.15 / 0.40 |
 | Goes round in, at 60 km/h, the wheel held | 60 / 66 m | 51 / 84 | 49 / 70 |
