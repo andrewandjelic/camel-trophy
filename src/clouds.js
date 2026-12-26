@@ -73,7 +73,7 @@ export class Heaven {
   /** Where the clouds keep the sun off the plain: a tile six kilometres wide that drifts with the wind. */
   shadows() {
     const n = SUNS.image.width, A = SUNS.image.data, h = (x, y, p) => { x = ((x % p) + p) % p; y = ((y % p) + p) % p; const v = Math.sin(x * 127.1 + y * 311.7 + p * 7.7) * 43758.5453; return v - Math.floor(v); }, vn = (x, y, p) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, s = f * f * (3 - 2 * f), t = g * g * (3 - 2 * g); return lerp(lerp(h(i, j, p), h(i + 1, j, p), s), lerp(h(i, j + 1, p), h(i + 1, j + 1, p), s), t); };
-    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const u = x / n, v = y / n; let s = 0, a = 0.5; for (let p = 7; p < 120; p *= 2) { s += a * vn(u * p, v * p, p); a *= 0.5; } A[y * n + x] = 255 * (1 - 0.80 * smooth(0.55, 0.66, s)); } SUNS.needsUpdate = true;
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const u = x / n, v = y / n; let s = 0, a = 0.5; for (let p = 7; p < 120; p *= 2) { s += a * vn(u * p, v * p, p); a *= 0.5; } A[y * n + x] = 255 * (1 - (ANDES ? 0.66 * smooth(0.60, 0.70, s) : 0.80 * smooth(0.55, 0.66, s))); } SUNS.needsUpdate = true;
   }
   /** The clear sky in one direction, as the graphics card works it out. */
   clear(d, s, dusty) {

@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
-import { clamp, lerp, smooth, noise, rng, ROUTE, TRIAL, PLAIN, ROAM, ND, DD, across } from './world.js'; import { TREES, edge, creek } from './yard.js'; import { CLOUD, SUNLIT } from './ground.js'; import { Timber, clump } from './timber.js'; import { SHOVE, SHOVED } from './brush.js'; import { LAID, MOVERS, Press } from './press.js';
+import { clamp, lerp, smooth, noise, rng, ROUTE, TRIAL, PLAIN, ROAM, ND, DD, across, ANDES } from './world.js'; import { TREES, edge, creek } from './yard.js'; import { CLOUD, SUNLIT } from './ground.js'; import { Timber, clump } from './timber.js'; import { SHOVE, SHOVED } from './brush.js'; import { LAID, MOVERS, Press } from './press.js';
 
 const NEAR = 26, ATLAS = 4096;
 // name, node letters, how much bigger than the potted specimen it grows here
@@ -22,10 +22,10 @@ const TIME = { value: 0 }, GUST = { value: 0.3 }, CLOSE = { value: NEAR }, EYE =
 const K = THREE.ShaderChunk, share = (v) => { v.clone = () => v; return v; };      // three copies the uniforms of its own materials: these stay one and the same
 const map = (n) => { const t = share(new THREE.DataTexture(new Uint8Array(n * n).fill(255), n, n, THREE.RedFormat)); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = t.needsUpdate = true; return t; };
 const SUNS = map(512), OPEN = map(1024), BOX = share(new THREE.Vector4(0, 0, 1, 1)); SUNS.wrapS = SUNS.wrapT = THREE.RepeatWrapping;
-/** On the savannah there are no leaves overhead, but clouds: SUNS is then the pattern of their shadows (clouds.js), and this is how far the wind has carried it, and how wide it is. */
-const DRIFT = share(new THREE.Vector4(0, 0, 6000, 0)); export { SUNS, OPEN, BOX, DRIFT };
-for (const id of ['physical', 'lambert']) Object.assign(THREE.ShaderLib[id].uniforms, { uSuns: { value: SUNS }, uOpen: { value: OPEN }, uBox: { value: BOX }, ...(PLAIN && { uDrift: { value: DRIFT } }) });
-K.lights_pars_begin = K.lights_pars_begin.replace('float dapple(', 'float dappleSlow(') + (PLAIN ? `
+/** On the savannah and in the Andes (HEAVEN) there are no leaves overhead, but clouds: SUNS is then the pattern of their shadows (clouds.js), and this is how far the wind has carried it, and how wide it is. */
+const HEAVEN = PLAIN || ANDES, DRIFT = share(new THREE.Vector4(0, 0, 6000, 0)); export { SUNS, OPEN, BOX, DRIFT };
+for (const id of ['physical', 'lambert']) Object.assign(THREE.ShaderLib[id].uniforms, { uSuns: { value: SUNS }, uOpen: { value: OPEN }, uBox: { value: BOX }, ...(HEAVEN && { uDrift: { value: DRIFT } }) });
+K.lights_pars_begin = K.lights_pars_begin.replace('float dapple(', 'float dappleSlow(') + (HEAVEN ? `
   uniform sampler2D uSuns, uOpen; uniform vec4 uBox, uDrift;
   float open(vec3 w){ return texture2D(uOpen, (w.xz - uBox.xy)*uBox.zw).r; }
   float dapple(vec3 vp, vec3 l, vec3 c){ vec3 w = cameraPosition - vp*mat3(viewMatrix), L = l*mat3(viewMatrix); return texture2D(uSuns, (w.xz - L.xz*(w.y/max(.2,L.y)) - uDrift.xy)/uDrift.z).r; }` : `
