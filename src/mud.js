@@ -83,7 +83,7 @@ export class Coat {
     if (!w.arid) { const wet = smooth(0.25, 0.75, w.wet); q.k = kind === 'rock' ? 0.12 * wet : smooth(0.005, 0.11, sink) * lerp(0.8, 1, wet); q.w = Math.max(lerp(0.6, 1, wet), smooth(0.04, 0.14, sink)); }
     else { const d = g.earth?.dirt || 0, wet = Math.min(1, (w.top || 0) / 40); c = code(col, kind === 'sand' ? 0.70 : 0.78); q.w = Math.max(0.35, wet); q.k = kind === 'black' ? d * (0.45 + 0.55 * smooth(0.005, 0.04, sink)) : kind === 'sand' ? Math.max(0.30 * wet, 0.42 * (g.damp || 0)) : kind === 'rock' ? 0.12 * wet : d / 0.7 * (0.40 + 0.60 * smooth(0.006, 0.030, sink));
       if (kind !== 'sand' && kind !== 'rock' && w.waterY(W.c[0], W.c[2]) > (g.h ?? 1e9) - 0.35) { q.k = Math.max(q.k, 0.8); q.w = 1; c = SILT; } else if (g.damp > 0.4) q.w = 1; }      // the banks of a river are wet in the driest weather
-    [q.l, q.r] = c; q.loose = { road: 1, earth: 0.7, black: 0.8, sand: 0.9 }[kind] || 0.1;      // loose: how much dry powder of it stays in the tread
+    [q.l, q.r] = c; q.loose = { road: 1, earth: 0.7, black: 0.8, sand: 0.9, salt: 0.8 }[kind] || 0.1;      // loose: how much dry powder of it stays in the tread
   }
   /** What has come together since the last picture. air: { rain, sun, dust, world }. Everything is added up in I, and each cell takes what has been added since its last turn, so it does not matter how often that comes. */
   add(dt, t, air) {

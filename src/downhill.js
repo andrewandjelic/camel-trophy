@@ -5,7 +5,7 @@
  *   brook: white ice holds, black ice is thin. Whoever is quick is over it before it breaks (Ice).
  *   train: be at the second crossing before it is. It keeps its speed, whatever happens (Train).
  *   salt: once round, flat out. */
-import { clamp, smooth, noise, DS, DD, ND, HALF } from './world.js'; import { BENDS, END, metre, RAILWAY } from './andes.js'; import { trace } from './yard.js'; import { axis, cleft, gap, LAP, LIP, SALT, THIN, mid } from './descent.js'; export { RAILWAY };
+import { clamp, smooth, noise, DS, DD, ND, HALF } from './world.js'; import { BENDS, END, metre, RAILWAY } from './andes.js'; import { trace } from './yard.js'; import { axis, LAP, LIP, SALT, THIN, mid } from './descent.js'; export { RAILWAY };
 const G = (o) => Object.assign(o, { pays: true });
 /** The gates in the bowl: metre of the strip, how far beside its middle, and where that is. */
 export const GATES = [[1264, 1], [1240, 8], [1215, -9], [1190, 9], [1166, -7]].map(([s, e]) => [s, mid(s) + e]);
@@ -62,7 +62,7 @@ export const LOWER = [
 // ---------- the ice ----------
 /** Black ice: the brook runs under it, and it holds for a moment only. Where a wheel has stood on it for four tenths of a second it breaks, a hole a metre and more wide and a foot deep. */
 export class Ice {
-  constructor({ world, noise, splash }) { Object.assign(this, { w: world, noise, splash }); this.load = new Map(); this.list = []; this.holes = 0; const { black, glass } = world; for (let i = Math.round(THIN.s0 / DS) - 40; i < THIN.s1 / DS + 40; i++) for (let j = 0; j < ND; j++) { const k = i * ND + j; if (glass[k] > 120) black[k] = 255 * thin(i * DS, j * DD - HALF); } world.waterY = (x, z) => (this.list.length && x > THIN.s0 - 8 && x < THIN.s1 + 8 && this.list.some((q) => Math.hypot(q.x - x, q.z - z) < q.r + 0.4) ? axis(x) - 0.13 : -1e9); }
+  constructor({ world, noise, splash }) { Object.assign(this, { w: world, noise, splash }); this.load = new Map(); this.list = []; this.holes = 0; world.waterY = (x, z) => (this.list.length && x > THIN.s0 - 8 && x < THIN.s1 + 8 && this.list.some((q) => Math.hypot(q.x - x, q.z - z) < q.r + 0.4) ? axis(x) - 0.13 : -1e9); }
   reset() { for (const q of this.list) for (const [k, g, b] of q.was) { this.w.glass[k] = g; this.w.black[k] = b; } this.list.length = 0; this.load.clear(); this.holes = 0; }
   /** Every sixtieth of a second, for whoever drives there. */
   step(T, dt) {
@@ -75,9 +75,6 @@ export class Ice {
     W.mark(i0 - 1, i1 + 1); this.list.push({ x, z, r, was }); this.holes++; for (const k of [...this.load.keys()]) if (Math.hypot(Math.floor(k / 1000 + 0.5) * 0.9 - x, 0) < r) this.load.delete(k); this.noise('break', 1, [x, axis(x), z], {}); this.splash?.(x, axis(x) - 0.1, z);
   }
 }
-/** Where the ice is thin, 0 to 1: all over the lower stretch but for a path of white ice, four and a half metres wide, that goes from one wall to the other and back. */
-export function thin(s, d) { const e = smooth(THIN.s0 - 3, THIN.s0 + 2, s) * smooth(THIN.s1 + 3, THIN.s1 - 2, s); if (e <= 0) return 0; const g = gap(s), way = cleft(s) + (g - 2.5) * 0.9 * Math.sin((s - THIN.s0) / (THIN.s1 - THIN.s0) * 4.6 + 0.4); return e * smooth(2.1, 2.6, Math.abs(d - way) + 0.25 * noise(s * 0.9, d * 0.9)); }
-
 // ---------- the train ----------
 /** Where it is, and what it does to somebody in its way. u: metre of the railway at which its nose is. How it looks is in train.js. */
 export class Train {

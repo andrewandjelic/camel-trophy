@@ -3,21 +3,23 @@
  * s falls on the way down: the pass lies at 1,450, the cleft at 850 to 690, the salt from 545 on. OFF: so many metres lie before the old strip. Two rooms: whoever is above CUT sees the mountain, whoever is below it the plain, and nobody sees both, for in the cleft one sees only rock. */
 import { clamp, lerp, smooth, noise } from './world.js'; import { curve } from './road/plan.js';
 export const OFF = 1250, CUT = 785, SALT = -41, LIP = 1143;
+/** A curve that is asked millions of times, always for one of the lines of the grid: worked out once for each, and read from a table. */
+const often = (f, a = 0, b = 1750, st = 0.2) => { const T = Float64Array.from({ length: Math.round((b - a) / st) + 1 }, (_, i) => f(a + i * st)); return (s) => { const u = (s - a) / st, i = Math.round(u); return i >= 0 && i < T.length && Math.abs(u - i) < 1e-6 ? T[i] : f(s); }; };
 /** A bank that begins at x = 0 and is as steep as slope after soft metres. */
 export const bank = (x, soft, slope) => (x <= 0 ? 0 : x < soft ? slope * x * x / (2 * soft) : slope * (x - soft / 2));
 const smin = (a, b, k) => { const h = Math.max(0, k - Math.abs(a - b)) / k; return Math.min(a, b) - h * h * k / 4; }, smax = (a, b, k) => -smin(-a, -b, k);
 
 // ---------- the plan ----------
 /** The bottom of the valley, by s: how high. */
-export const axis = curve([[-400, SALT], [545, SALT], [600, -39.6], [660, -37], [700, -34.6], [755, -31.2], [815, -27], [850, -24.2], [870, -20.8], [900, -14.2], [950, -2.8], [1000, 8.7], [1050, 20.2], [1085, 28.2], [1110, 33.6], [1126, 36.6], [1141, 39.3], [1160, 39.7], [1180, 40.4], [1210, 42.2], [1238, 44.8], [1262, 47.2], [1285, 49.6], [1310, 51.6], [1340, 53.2]]);
+export const axis = often(curve([[-400, SALT], [545, SALT], [600, -39.6], [660, -37], [700, -34.6], [755, -31.2], [815, -27], [850, -24.2], [870, -20.8], [900, -14.2], [950, -2.8], [1000, 8.7], [1050, 20.2], [1085, 28.2], [1110, 33.6], [1126, 36.6], [1141, 39.3], [1160, 39.7], [1180, 40.4], [1210, 42.2], [1238, 44.8], [1262, 47.2], [1285, 49.6], [1310, 51.6], [1340, 53.2]]));
 /** The middle of the bowl, and of the valley below it; how wide the level part is to either side; how steep its sides get, towards the valley of La Poma and towards the mountain. */
-export const mid = curve([[900, 0], [1080, 0], [1120, -4], [1143, -9], [1175, -21], [1210, -35], [1238, -46], [1270, -58], [1310, -64]]), wide = curve([[860, 14], [900, 46], [1090, 46], [1130, 17], [1160, 14], [1230, 11], [1300, 6]]), left = curve([[850, 1.0], [900, 0.86], [980, 0.62], [1060, 0.56], [1120, 0.42], [1160, 0.36], [1300, 0.36]]), right = curve([[850, 1.0], [900, 0.80], [1000, 0.52], [1100, 0.42], [1160, 0.33], [1300, 0.30]]);
+export const mid = often(curve([[900, 0], [1080, 0], [1120, -4], [1143, -9], [1175, -21], [1210, -35], [1238, -46], [1270, -58], [1310, -64]])), wide = often(curve([[860, 14], [900, 46], [1090, 46], [1130, 17], [1160, 14], [1230, 11], [1300, 6]])), left = often(curve([[850, 1.0], [900, 0.86], [980, 0.62], [1060, 0.56], [1120, 0.42], [1160, 0.36], [1300, 0.36]])), right = often(curve([[850, 1.0], [900, 0.80], [1000, 0.52], [1100, 0.42], [1160, 0.33], [1300, 0.30]]));
 /** The crest between the bowl and the valley one has come up from: where, and how high. */
-const crestD = curve([[850, 128], [950, 116], [1050, 96], [1090, 71], [1130, 47], [1170, 24], [1210, 3], [1238, -9], [1270, -27], [1305, -46], [1340, -60]]), crestY = curve([[850, 47], [1000, 44], [1090, 44], [1130, 45.4], [1170, 46.8], [1210, 48], [1238, 49.2], [1270, 50.4], [1305, 51.6], [1340, 53]]);
+const crestD = often(curve([[850, 128], [950, 116], [1050, 96], [1090, 71], [1130, 47], [1170, 24], [1210, 3], [1238, -9], [1270, -27], [1305, -46], [1340, -60]])), crestY = often(curve([[850, 47], [1000, 44], [1090, 44], [1130, 45.4], [1170, 46.8], [1210, 48], [1238, 49.2], [1270, 50.4], [1305, 51.6], [1340, 53]]));
 /** The first leg of the road up, below that crest. */
-const lowD = curve([[1100, 150], [1160, 116], [1200, 90], [1230, 72], [1250, 64], [1295, 61], [1330, 51], [1360, 51]]), lowY = curve([[1100, -9], [1160, -5.6], [1200, -3.6], [1230, -1.6], [1250, 0], [1295, 2.6], [1330, 5.2], [1360, 7.2]]);
+const lowD = often(curve([[1100, 150], [1160, 116], [1200, 90], [1230, 72], [1250, 64], [1295, 61], [1330, 51], [1360, 51]])), lowY = often(curve([[1100, -9], [1160, -5.6], [1200, -3.6], [1230, -1.6], [1250, 0], [1295, 2.6], [1330, 5.2], [1360, 7.2]]));
 /** The middle of the cleft, and half its width at the bottom. */
-export const cleft = curve([[660, -2], [684, 2], [696, -2], [707, -11], [719, -19], [732, -23], [746, -22], [760, -20.5], [772, -17.5], [781, -8], [790, 5], [801, 15.5], [815, 19], [832, 12], [848, 2], [870, 0]]), gap = (s) => 4.8 + 1.0 * noise(s / 13, 3.3) + 2.1 * smooth(728, 740, s) * smooth(788, 774, s) + 7 * smooth(838, 862, s) + 30 * smooth(714, 680, s);
+export const cleft = often(curve([[660, -2], [684, 2], [696, -2], [707, -11], [719, -19], [732, -23], [746, -22], [760, -20.5], [772, -17.5], [781, -8], [790, 5], [801, 15.5], [815, 19], [832, 12], [848, 2], [870, 0]])), gap = often((s) => 4.8 + 1.0 * noise(s / 13, 3.3) + 2.1 * smooth(728, 740, s) * smooth(788, 774, s) + 7 * smooth(838, 862, s) + 30 * smooth(714, 680, s));
 
 // ---------- the land ----------
 /** The valley: level at the bottom, banks to either side, on the left as far as the crest and down behind it. */
@@ -43,9 +45,9 @@ export const HOLLOWS = [[800, 26, 8], [704, -22.5, 7.5]];
 /** How far into one of the hollows a place lies, m. */
 export const nook = (s, d) => { let v = 0; for (const [a, b, r] of HOLLOWS) if (Math.abs(s - a) < r) v = Math.max(v, r - Math.hypot(s - a, d - b)); return v; };
 /** How far a place is from the foot of the wall, m: below zero on the bottom of the cleft. */
-export const wall = (s, d) => Math.min(Math.abs(d - cleft(s)) - gap(s), ...HOLLOWS.map(([a, b, r]) => Math.hypot(s - a, d - b) - r));
+export const wall = (s, y) => { const c = cleft(s), d = y + 0.9 * noise(s / 6.5, y > c ? 4 : 9); return Math.min(Math.abs(d - c) - gap(s), ...HOLLOWS.map(([a, b, r]) => Math.hypot(s - a, d - b) - r)); };
 /** The same with the cleft cut into it: fine work, for each square of the grid. */
-export function cutting(s, d, y) { const all = smooth(664, 688, s); if (all <= 0 || s > 872) return y; const x = wall(s, d + 0.9 * noise(s / 6.5, d > cleft(s) ? 4 : 9)), n = 0.9 * noise(s / 3.1, d / 4.4) * smooth(0.3, 2, x), k = 1.05 + 0.25 * noise(s / 24, d > 0 ? 1 : 2); return Math.min(y, lerp(y, axis(s) + slot(x, k) + n, all)); }
+export function cutting(s, d, y) { const all = smooth(664, 688, s); if (all <= 0 || s > 872) return y; const x = wall(s, d), n = 0.9 * noise(s / 3.1, d / 4.4) * smooth(0.3, 2, x), k = 1.05 + 0.25 * noise(s / 24, d > 0 ? 1 : 2); return Math.min(y, lerp(y, axis(s) + slot(x, k) + n, all)); }
 /** The lip the wind has built of the snow at the lower end of the bowl: up over seventeen metres to the height of a man, and off. Beside it, on the left, the road goes down without one. */
 export const lip = (s, d) => { const x = LIP - s, e = d - mid(s), w = smooth(-34, -26, e) * (1 - smooth(4, 9, e)); return w <= 0 ? 0 : w * (x < 0 ? 2.0 * clamp((x + 17) / 17, 0, 1) ** 2.1 : 2.0 * clamp(1 - x / 5, 0, 1) ** 1.2); };
 
@@ -72,7 +74,9 @@ export function snowed(s, d, n3, n4) {
 }
 /** The brook in the cleft: 1 where there is ice, and how thick it is: under THIN of it lies water. */
 export const THIN = { s0: 742, s1: 772 };
-export function frozen(s, d, n3) { if (s < 688 || s > 846) return 0; const e = wall(s, d); return smooth(0.6, -0.2, e + 0.35 * n3) * Math.max(smooth(844, 838, s) * smooth(804, 811, s), smooth(781, 775, s) * smooth(728, 735, s)); }
+export function frozen(s, d, n3) { if (s < 688 || s > 846) return 0; const e = wall(s, d); return smooth(0.16, -0.22, e + 0.12 * n3) * Math.max(smooth(844, 838, s) * smooth(804, 811, s), smooth(781, 775, s) * smooth(728, 735, s)); }
+/** Where the ice is thin, 0 to 1: all over the lower stretch but for a path of white ice, four and a half metres wide, that goes from one wall to the other and back. */
+export function thin(s, d) { const e = smooth(THIN.s0 - 3, THIN.s0 + 2, s) * smooth(THIN.s1 + 3, THIN.s1 - 2, s); if (e <= 0) return 0; const g = gap(s), way = cleft(s) + (g - 2.5) * 0.9 * Math.sin((s - THIN.s0) / (THIN.s1 - THIN.s0) * 4.6 + 0.4); return e * smooth(2.1, 2.6, Math.abs(d - way) + 0.25 * noise(s * 0.9, d * 0.9)); }
 /** Salt, from its shore on. */
 export const salty = (s, d, n3, n4) => smooth(556, 541, s + 5 * n4 + 1.5 * n3) * smooth(51, 45, d + 1.6 * n4 + 0.5 * n3);
 /** Dark patches: wet salt that carries less. They lie in the way of whoever takes the short line through the bends. */
