@@ -35,7 +35,10 @@ export class Sling {
     const H = this.hook = new THREE.Group(); { const o = new THREE.Mesh(new THREE.TorusGeometry(0.042, 0.012, 6, 16, 4.6), fx.steel); o.castShadow = true; H.add(o); const e = new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.009, 5, 10), fx.steel); e.position.y = 0.064; H.add(e); } this.scene.add(H); B.visible = H.visible = false;
   }
   /** All of it is put away. */
-  clear() { this.R = null; if (!this.rings) return; for (const o of [...this.rings, this.third, this.web, this.rope, this.block, this.hook]) o.visible = false; if (this.wheel) { this.scene.remove(this.wheel.o); if (this.wheel.i >= 0 && this.wheel.M.pieces[this.wheel.i].gone) mount(this.wheel.M, this.wheel.i); this.wheel = null; } if (this.crew.rope2) this.crew.rope2 = null; }
+  clear() { this.R = null; if (!this.rings) return; for (const o of [...this.rings, this.third, this.web, this.rope, this.block, this.hook]) o.visible = false; this.back(); if (this.crew.rope2) this.crew.rope2 = null; }
+
+  /** The spare wheel out of the ground and on to her again. */
+  back() { const q = this.wheel; if (!q) return; this.wheel = null; this.scene.remove(q.o); if (q.i >= 0 && q.M.pieces[q.i].gone) mount(q.M, q.i); }
 
   /** The strop goes round c, on the side that is away from her: the usual one round a tree, one that follows the stone or the earth round anything else. */
   rig(R, c) {
@@ -49,7 +52,7 @@ export class Sling {
   bark(c) { const ray = new THREE.Raycaster(), L = []; this.scene.traverse((o) => { if (o.isMesh && o.userData.stone) L.push(o); }); return (a) => { void ray; void L; return c.r * (0.97 + 0.02 * Math.sin(3 * a)); }; }
   /** Your co-driver digs the wheel in at c. Returns how long that takes. */
   dig(R, c) {
-    this.make(); const { crew, world: W, truck: T } = this, to = (() => { const x = T.p[0] - c.x, z = T.p[2] - c.z, l = Math.hypot(x, z) || 1; return [x / l, z / l]; })(), p = [c.x, W.height(c.x, c.z), c.z], M = this.model();
+    this.make(); this.back(); const { crew, world: W, truck: T } = this, to = (() => { const x = T.p[0] - c.x, z = T.p[2] - c.z, l = Math.hypot(x, z) || 1; return [x / l, z / l]; })(), p = [c.x, W.height(c.x, c.z), c.z], M = this.model();
     const hole = () => W.crater(c.x - to[0] * 0.05, c.z - to[1] * 0.05, 0.55, 0.30), wheel = () => { const i = M.pieces.findIndex((q) => q.what === 'spare wheel' && !q.gone), o = new THREE.Group(); if (i >= 0) { const q = M.shed([i])[0], P = M.pieces[i], k = P.h.indexOf(Math.min(...P.h)), n = [0, 0, 0]; n[k] = 1; q.position.set(-P.c[0], -P.c[1], -P.c[2]); const s = new THREE.Group(); s.add(q); s.quaternion.setFromUnitVectors(V(...n), V(0, 0, 1)); o.add(s); } else { const t = new THREE.Mesh(new THREE.TorusGeometry(0.29, 0.115, 10, 28), new THREE.MeshStandardMaterial({ color: '#17181a', roughness: 0.95 })); t.castShadow = true; o.add(t); }
       const y = W.height(c.x, c.z); o.position.set(c.x, y + 0.16, c.z); o.quaternion.setFromEuler(new THREE.Euler(-0.30, Math.atan2(to[0], to[1]), 0, 'YXZ')); this.scene.add(o); this.wheel = { o, i, M }; };
     return crew.start('bury', { p, to, hole, wheel });
