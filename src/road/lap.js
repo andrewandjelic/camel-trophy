@@ -3,8 +3,8 @@
 import { pond } from './shore.js';
 export const CALLS = [[1334, 'Slowly round the bend, left past the reeds.'], [1394, 'Palm trunks. Straight over them.'], [1427, 'One more trunk, then water. Hold her straight.'], [1484, 'Past the boats, and keep the run.'], [1560, 'Soft sand up to the top. Do not lift now.'], [1612, 'Slowly over the top, then right, along the lake.'], [1704, 'Slowly round the point, to the right. Mind the stones.'], [1750, 'There it is!']];      // at which metre your co-driver says what
 export default {
-  id: 'lap', name: 'The last lap', star: 45, points: (t) => 100 - 2 * Math.max(0, t.t - 45) - t.pen, wide: 20, far: 48, again: 1303, legs: [['west', 1318, 1770]],
-  brief: 'Once round the bay to the banner on the other side, against the clock. 0:45 is a star, and every second more costs two points. As often as you like, the best time counts. Watch for trunks, water and soft sand.',
+  id: 'lap', name: 'The last lap', par: 64, star: 45, points: (t) => 100 - 2 * Math.max(0, t.t - 45) - t.pen, wide: 20, far: 48, again: 1303, legs: [['west', 1318, 1770]],      // par: for the clock of the day only (day.js), the points go by the star
+  brief: 'Once round the bay to the banner, against the clock. 0:45 is a star, every second more costs two points. As often as you like: the best time counts. Watch for trunks, water and soft sand.',
   hint: 'If the sand holds her: [U] lets the tyres down. Or [B] for the ladders.',
   reset() { this.next = 0; this.mud = false; },
   step(dt, u, v, { S, say, truck: { p } }) { if (!this.mud && p[0] < 1545 && pond(p[0], -p[2]) > 1) { this.mud = true; say('Mud and reeds, and deep water behind them. Back out, and go round.', 4); } if (S.task?.stage !== this) return; for (; this.next < CALLS.length && u > CALLS[this.next][0]; this.next++) { const [at, text] = CALLS[this.next]; if (u < at + 9) say(text, 2.8); } },
