@@ -408,7 +408,7 @@ export class Defender {
     this.wheels.forEach((o, i) => { const w = t.wheel[i], a = t.axle[i >> 1], s = w.side * (Q.track / 2 + (w.off || 0)); o.pivot.position.set(s * Math.cos(a.a), y0 + a.y + s * Math.sin(a.a), a.z); o.pivot.rotation.set(0, w.steer || 0, a.a, 'ZYX'); o.spin.rotation.x = w.rot;
       const n = V(-w.hit[0], -w.hit[1], -w.hit[2]).applyQuaternion(this.q.copy(this.root.quaternion).multiply(o.pivot.quaternion).multiply(o.spin.quaternion).multiply(o.w.quaternion).invert()).normalize(); o.skin.uGnd.value.set(n.x, n.y, n.z, Q.R - w.flat + 0.003); o.skin.uSqz.value.set(w.flat, i & 1 ? -w.lean : w.lean); });
     this.links.update(t); const lies = 1 - 2 * (t.q[0] ** 2 + t.q[2] ** 2); this.U.tip.value = Math.min(1, Math.max(0, (0.8 - lies) / 0.6));
-    this.dial.x = 2.36 + Math.min(150, Math.abs(t.speed || 0) * 3.6) / 140 * 4.71; this.dial.y = 2.36 + Math.min(6100, t.rpm || 0) / 6000 * 4.71; this.steer.rotation.z = t.steer * 6; this.hook.visible = !t.lineSet; this.m.back.emissiveIntensity = t.gear < 0 ? 1.6 : 0;
+    this.dial.x = 2.36 + Math.min(150, Math.abs(t.speed || 0) * 3.6) / 140 * 4.71; this.dial.y = 2.36 + Math.min(6100, t.rpm || 0) / 6000 * 4.71; this.steer.rotation.z = (t.steer + (t.shimmy ? 0.02 * t.shimmy * Math.sin(t.t * 46) : 0)) * 6; this.hook.visible = !t.lineSet; this.m.back.emissiveIntensity = t.gear < 0 ? 1.6 : 0;
   }
 }
 export { canvas, badge, word, BOLD, flags };
