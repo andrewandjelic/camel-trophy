@@ -1,5 +1,6 @@
 /* The Camel Trophy Defender 110: materials, mud, running gear and the object the game moves about. The bodywork itself is in body.js.
  * Truck space: x left, y up from the ground, z forward from the centre of gravity. */
+import { wet, glaze } from './windows.js';
 import * as THREE from 'three';
 import { rng, YEAR, PLAIN } from './world.js'; import { SPEC, KINDS } from './vehicle.js'; import { Kit, round, OWNER } from './kit.js'; import { bodyKit, spots, LIFT, CLOTH, STUCK } from './body.js'; import { discoKit } from './disco.js'; import { wildKit, wildWheel } from './wildcat.js'; import { axle, small, Links } from './under.js'; import { DENT, NONE, Dents, holes, brittle, follow, panes, shadowOf } from './dents.js'; import { still, swing } from './pane.js'; import { COAT_GLSL, SOIL, bare, Coat } from './mud.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI;
@@ -292,7 +293,7 @@ export function materials(team, kind = '110') {
   const m = {
     paint: M(wild ? WILD.paint : SAND, wild ? 0.27 : 0.38), cream: M(WILD.cream, 0.34), black: M('#141518', 0.5), beam: M('#16171a', 0.45), panel: M('#0f1012', 0.42), flare: M('#2a2b2e', 0.72), trim: S('#84816f', 0.82), inner: S('#9b763f', 0.80), lining: S('#ffffff', 0.95, 0, { map: cloth }), blue: M('#1d3a6b', 0.55), can: M('#c2912c', 0.6), winch: M('#8f1a18', 0.45), mirror: S('#b9bfc1', 0.04, 1, { map: glasses }), crew, psp: caked(old ? S('#6c655b', 0.60, 0.35) : kind === 'disco' || wild ? S('#b9bbb6', 0.45, 0.6) : S('#5f5e57', 0.55, 0.55), U), hole: caked(S('#0b0b0c', 0.9), U, '.6'), dark: S('#0b0b0c', 0.9), alloy: M('#a9adb0', 0.42, 0.75), steel: M('#3a3b3e', 0.5, 0.5), chrome: S('#dfe3e6', 0.16, 0.95), rope: M('#8f8878', 0.7, 0.2), rubber: mudify(S('#17171a', 0.88), U, true), rim: wild ? mudify(S(WILD.rim, 0.34, 0.8), U, true) : mudify(S(SAND, 0.5), U, true), snork: M(SAND, 0.42),
     olive: M('#33382a', 0.7), pelican: M('#1c1d20', 0.6), strap: M('#d07a1c', 0.8), tarp: crumpled(M(CLOTH.sand[1], 0.92)), wood: M('#8a6238', 0.7), scr: M('#17181a', 0.6), wiper: swing(M('#17181a', 0.6), U.wipe), dash: S('#363639', 0.62), seat: S('#6b6963', 0.70, 0, { map: vinyl }), belt: S('#1c1c1e', 0.75),
-    glass: pane('#1b2624', 0.60), screen: pane('#1d2826', 0.56), glassd: S('#56686a', 0.08),
+    glass: glaze(pane('#1b2624', 0.60), U, SOIL, COAT_GLSL), screen: pane('#1d2826', 0.56), glassd: wet(S('#56686a', 0.08), U),
     lens: A('#dedcd6', 0.13, 0.86, { map: head, emissive: '#ffe2a8', emissiveMap: head, emissiveIntensity: 0 }), spot: A('#d6d3ca', 0.16, 0.80, { map: extra, emissive: '#fff0cc', emissiveMap: extra, emissiveIntensity: 0 }),
     clear: A('#c9cac4', 0.18, 0.15, { map: ribs, emissive: '#fff0cc', emissiveIntensity: 0 }), amber: A('#e2700f', 0.2, 0, { map: ribs }), red: A('#a5120c', 0.2, 0, { map: ribs, emissive: '#ff1408', emissiveIntensity: 0 }), fog: A('#a5120c', 0.2, 0, { map: ribs }), back: A('#c9cac4', 0.18, 0.15, { map: ribs, emissive: '#fff6e2', emissiveIntensity: 0 }),
     dead: S('#8d8a82', 0.24, 0.5, { map: extra }),      // a lamp that lies on the ground
@@ -321,6 +322,7 @@ export function materials(team, kind = '110') {
     gauges: S('#ffffff', 0.90, 0, { map: panel, emissive: '#ffffff', emissiveIntensity: 0 }),
   };
   for (const [k, g] of Object.entries({ paint: 0.62, cream: 0.62, snork: 0.6, black: 0.7, beam: 0.6, panel: 0.7, blue: 0.8, can: 0.5, olive: 0.35, pelican: 0.4, flare: 0.25 })) if (m[k]) (m[k].defines ||= {}).GLOSS = g.toFixed(2);      // how much of her surroundings shows in it
+  for (const k in m) if (/^(mudfalse|canvas)/.test(m[k].customProgramCacheKey?.()) && k !== 'wiper' && !(wild && k === 'steel')) wet(m[k], U);      // in the rain water runs down whatever takes mud, but for the wheels, the wipers and the cage inside the fast one
   for (const k of PICTURE) if (m[k]) Object.assign(m[k], { polygonOffset: true, polygonOffsetUnits: -4 });      // drawn four steps of the depth buffer nearer than it is, or from forty metres on it would flicker with what it is stuck on
   const shade = (m, k) => { const f = m.onBeforeCompile, c = m.customProgramCacheKey(); m.onBeforeCompile = (s) => { f(s); s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `outgoingLight *= ${k};\n#include <opaque_fragment>`); }; m.customProgramCacheKey = () => c + k; return m; };   // places little light gets to
   const rub = (m) => { shade(m, 'mix(0.2, 1.0, vUv.x)').defines.USE_UV = ''; m.color.set('#201e1c'); return m; }; rub(m.rubber); for (let i = 0; i < 4; i++) { m['tyre' + i] = squash(rub(mudify(S('#17171a', 0.88), U, true, false, i))); m['rim' + i] = mudify(m.rim.clone(), U, true, false, i); }      // the wheels on the ground each have their own
