@@ -141,7 +141,7 @@ export class Standing {
     D[i + 12] = t.sheet ? (t.sheet.broken ? 0.08 : 0.5) : lerp(1 + 0.9 * t.gust, 0.08, k); D[i + 13] = t.turn * k + t.swing * (1 - k); D[i + 14] = b * (t.dir[0] * c - t.dir[1] * s); D[i + 15] = b * (t.dir[0] * s + t.dir[1] * c); this.fresh = true;
   }
   /** Whether anything is on its way just now, for whoever keeps shadows from one picture to the next. The wind in the cloth does not count. */
-  get busy() { return this.moving.size + this.stirred.size + this.swaying.size > 0 || this.fresh; }
+  get busy() { return this.moving.size + this.stirred.size + this.swaying.size > 0 || this.fresh || !!this.w.give?.busy; }
   /** Every picture, before it is drawn. */
   look(dt, cam) { if (!this.mesh) return; this.T.value = (this.T.value + dt) % 3600; this.cam = cam; if (this.fresh) { this.fresh = false; sendRows([[this.table, this.news]]); this.news.clear(); } if (Math.abs(cam.position.x - this.eye.x) > 8) this.range(cam.position); }
 
@@ -187,6 +187,7 @@ export class Standing {
   // ---------- as time goes by ----------
   /** Every step of the game. trucks: the one that is driven first, then all the others. */
   step(dt, trucks) {
+    const E = this.w.give; if (E) { E.step(dt, trucks, this.cam); for (const [k, a, at] of E.hits) this.sound(k, a, at); for (const q of E.puffs) this.puff(...q); E.hits.length = E.puffs.length = 0; }      // what stands in the villages of 1991 (road/give.js)
     if (!this.mesh || !(dt > 0)) return; this.trucks = trucks; this.now += dt; this.quiet -= dt; for (const T of trucks) if (Math.abs(T.v[0]) + Math.abs(T.v[2]) + Math.abs(T.om[1]) > 0.08) for (const t of this.near(T)) if (!t.down) { const m = this.meets(t, T); if (m) this.knock(t, T, m); else if (t.fly) this.brush(t, T); }
     for (const t of this.swaying) { if (t.wiped !== this.now) { t.sv -= (70 * t.swing + 5 * t.sv) * dt; t.swing += t.sv * dt; } t.gust = Math.max(0, t.gust - dt / 1.4); if (!t.gust && t.wiped !== this.now && Math.abs(t.swing) + Math.abs(t.sv) * 0.1 < 0.01) { t.swing = t.sv = 0; this.swaying.delete(t); } this.write(t); }
     this.roll(dt, trucks); for (const t of this.moving) this.fall(t, dt, trucks); for (const B of this.banners) if (B.broken) this.pull(B, dt, trucks);
@@ -245,7 +246,7 @@ export class Standing {
   /** Gets up, in half a second; a drum or the bar is just there again. */
   get(t) { this.due.delete(t); if (t.body) return this.plant(t); this.lying.delete(t); t.from = { th: t.th, q: t.q.clone(), p: [...t.p] }; t.rise = 1; t.b = t.bv = 0; this.moving.add(t); }
   /** Everything stands, at the start of a day. */
-  clear() { for (const t of this.list) if (t.down || t.th || t.swing || t.gust) this.plant(t); for (const B of this.banners) if (B.broken) { B.broken = B.stir = false; this.drape(B); } this.seen.clear(); this.tick = 1; }
+  clear() { this.w.give?.reset(); for (const t of this.list) if (t.down || t.th || t.swing || t.gust) this.plant(t); for (const B of this.banners) if (B.broken) { B.broken = B.stir = false; this.drape(B); } this.seen.clear(); this.tick = 1; }
   /** Whether nobody is in the way of it, nor drives towards it with it right before her nose. */
   free(t, trucks) { const L = [[t.x, t.z], [t.p[0], t.p[2]], ...(t.body ? [] : [[t.p[0] + t.dir[0] * 0.8 * t.h, t.p[2] + t.dir[1] * 0.8 * t.h]])]; return trucks.every((T, i) => L.every(([x, z]) => Math.hypot(T.p[0] - x, T.p[2] - z) > 4.2) && (i > 0 || (() => { const m = T.toBody([t.x - T.p[0], 0, t.z - T.p[2]]); return m[2] < 0 || m[2] > NOSE || Math.abs(m[0]) > 2.4; })())); }
   /** A trial is begun anew: what belongs to it stands again, or gets up as soon as she is out of its way; but not what she has only just run over, such as the flag at its start. dark: the screen is black, so nobody sees it happen. */
@@ -256,6 +257,7 @@ export class Standing {
   about() { return this.list.filter((t) => t.r && (!t.down || t.kind === 'drum')).map((t) => ({ x: t.p[0], z: t.p[2], r: t.r })); }
   /** A round of the gun has landed there. */
   burst(x, z, far = 3.5) {
+    this.w.give?.shot(x, z, far);
     for (const t of this.list) { const a = t.p[0] - x, b = t.p[2] - z, e = Math.hypot(a, b); if (e > far || t.sheet) continue; const v = 3 + 10 * (1 - e / far); if (!t.body) { if (!t.down) this.topple(t, a || 1, b, v); continue; } const q = t.body, l = e || 1; q.v[0] += a / l * v; q.v[1] += 0.35 * v; q.v[2] += b / l * v; q.om[0] += b / l * v; q.om[2] -= a / l * v; q.still = false; q.rest = 0; t.down = true; t.when = this.now; this.stirred.add(q); this.lying.delete(t); }
   }
 }

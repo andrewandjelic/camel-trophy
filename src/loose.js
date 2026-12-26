@@ -70,7 +70,7 @@ export class Loose {
     }
     if (!on) b.free = true; b.near = Math.hypot(p[0] - T.p[0], p[2] - T.p[2]) < 3.8;
     if (b.near) for (const W of T.wheel) { const d = [p[0] - W.c[0], p[1] - W.c[1] + 0.1, p[2] - W.c[2]], l = Math.hypot(...d) || 1, e = T.S.R + b.s * 0.7 - l; if (e > 0 && b.free) { const n = [d[0] / l, Math.max(0, d[1] / l), d[2] / l], k = 1 / (Math.hypot(...n) || 1); add(n.map((c) => -c * k * b.s), n.map((c) => c * k), Math.min(e, 0.08), 0.4, T.velAt([W.side * T.S.track / 2, T.S.R - T.S.cg, W.ax ? T.S.zR : T.S.zF])); } }
-    for (const t of w.near2 || w.trunks) { if (t.solid) continue; const dx = p[0] - t.x, dz = p[2] - t.z, D = Math.hypot(dx, dz), e = t.r + b.s - D; if (e > 0 && D > 1e-3) { const n = [dx / D, 0, dz / D]; add(n.map((c) => -c * b.s), n, Math.min(e, 0.08), 0.4); } }
+    for (const t of w.near2 || w.trunks) { if (t.solid && !t.house) continue; const dx = p[0] - t.x, dz = p[2] - t.z, D = Math.hypot(dx, dz), e = t.r + b.s - D; if (e > 0 && D > 1e-3) { const n = [dx / D, 0, dz / D]; add(n.map((c) => -c * b.s), n, Math.min(e, 0.08), 0.4); } }
     let hit = 0; for (let it = 0; it < 5; it++) for (const c of C) {
       const { r, n } = c, vel = () => { const o = cross(om, r); return [0, 1, 2].map((i) => v[i] + o[i] - c.u[i]); }, push = (J) => { const o = inv(cross(r, J)); for (let i = 0; i < 3; i++) { v[i] += J[i] / b.m; om[i] += o[i]; } };
       let e = vel(), vn = dot(e, n); if (!it) { hit = Math.max(hit, -vn); c.up = Math.max(vn < -0.7 ? -vn * (b.round ? 0.42 : 0.22) : 0, c.pen > 0.004 ? Math.min(2.2, (c.pen - 0.004) * 0.18 / h) : 0); }
