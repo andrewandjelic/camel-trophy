@@ -777,6 +777,44 @@ Five testers who had never seen the joined version drove it on Christmas Day; ea
 - **A fist on the roof** (`src/nerves.js`): the speed, more for rough ground, jumps and dents add up to how much your co-driver has to bear. Over 62 "felt" km/h (50 on a road is about 57) the patience runs out: a fist from the window on to the roof, from the wing on to the bonnet, in the tank on to the turret, with a line that gets angrier over three levels; after 40 s of sensible driving one level is forgiven. Not in the practice drive, not while there is work to do.
 - Check: `tools/browser/rhino.mjs [port] elder` and `fist`.
 
+### 3.21 Back on her wheels with her own winch (`right`)
+
+The owner: "can we add self recovery if you flip? I should be able to pick a winch point from preset locations on the vehicles and go find an object to winch myself over from". So whoever lies on her side or on her roof can get out ([E]) and do it: the hook from the drum on to a place on her, the block out to something that stands fast, then [T]. [R] is still the easy way out. It works on all three maps, in every vehicle; in the practice drive nothing has changed.
+
+| File | What it is |
+|---|---|
+| `right.js` | The pull and the rules, without three.js: the places on her (`SPOTS`), how the cable runs (`run`), the winch at work on her own body (`heave`), what a place is good for (`worth`), what stands fast near her (`look4`), what the keys do and what is said |
+| `sling.js` | What one sees: rings, strop, strap, block, cable, the wheel in the ground; and three jobs for your co-driver (`climbOut`, `bury`, `belay`) |
+| `vehicle.js` | Two lines: `winchStep()` and `lineLen()` hand over to `right.js` when `lineSet.own` is set |
+
+How it works:
+
+- **The cable** leaves the drum at her nose, runs to the block and back to the hook, 38 m there and back. So both ends pull at her with what the winch pulls, and the block carries twice as much. Something that stands further off than the cable reaches is taken with a strap of 8 m; the block then hangs in the line of the pull.
+- **Eight places** on her, four on each side: both ends of the rack's rail, the sill, the tow eye. A bright ring is best, a pale one will do, a faint one sits on the low side. On her side the ones near her tail are best, because the winch pulls at her nose already; on her roof it is the sill on the far side, which brings her all the way up, while the near one only brings her on to her side.
+- **What the block may hang on**: trees, rocks of more than half a metre, termite hills, 6 to 27 m off, within 45 degrees of where her wheels point (`SQUARE`). Not houses, litter or other trucks. The best one gets the bright ring (`cost`): square, some eleven paces off, nothing in between, and from her roof down the hill rather than up.
+- **Nothing there?** The spare wheel is taken off her door and dug in (`bury`), 8 s to watch and 75 s more on the clock (`DIG`, ASSUMED). On the trail there was a tree in 59 of 60 places, in the yard in 37, on the plain and its road in 37 of 80.
+- **What holds her against the ground** is the one thing that is not real friction (`bite`): the rail of the rack, a mirror and the shoulders of the lower tyres dig in. Without it her bodywork creeps under any pull and she swings round instead of coming up. It counts only while she hangs on her own cable; nothing else drives or slides differently, to the last bit.
+- **[G] in time.** Once she is past the balance she comes down by herself, and nothing the winch does can stop her: the cable is slack by then. So your co-driver stands on the side of her roof with a rope from her rack (`belay`, 6.5 kN at most, ASSUMED) and lets it run while [G] is held. On a slope of 15 degrees and more down to the tree this is what keeps her from rolling on.
+- **[E] is always the next step, and the right one; [F] goes one back**, or does something of little use, such as a hook on her low side. So whoever only ever presses [E] gets there, and nobody undoes by pressing twice what was just done. [Q] brings all of it in. The hook comes off by itself once she has stood quietly for 0.7 s.
+- **Lying there costs nothing any more** once somebody has got out: her damage stands still (before, 2.4 points a second went by for as long as her roof touched the ground, and still do while one only sits in her).
+- `winch.power` may only be turned down in `step()`: while somebody stands where she comes down, and once she tips.
+
+Measured on 25 December 2026 (`test_right.mjs`, the best place for the tree, tree 10 and 20 m off, level and ten degrees each way):
+
+| | From her side | From her roof | On each end of the cable |
+|---|---|---|---|
+| 110 | 20 of 20, 10 to 14 s | 8 of 8, 18 to 24 s | 7.6 to 12.4 kN of the 36 the winch can pull |
+| 90 | 20 of 20, 8 to 14 s | 8 of 8, up to 25 s | 12.2 kN at most |
+| Discovery | 20 of 20, 8 to 14 s | 8 of 8, up to 24 s | 12.6 kN at most |
+
+On the real plain, at places chosen by dice, tree 8 to 21 m off and up to 40 degrees from square: 60 of 60, and 88 of 90 in a run with other dice and more roofs (both failures from her roof). She lands at 1.7 rad/s if one just pulls, at 0.4 to 0.5 with [G] in time; 18 degrees down to the tree she rolls on without it and stands with it, all three trucks. What a bad choice does in 25 s, on both sides: a hook on her low side drags her 2.5 m, the block on the side of her roof 4 to 5 m or on to her roof, a tree 75 degrees from square turns her round; the cable then carries 14 to 21 kN. From her roof she has to be pulled on the level or down the hill: at 2 degrees up to the tree none of 12 tries failed, at 4 degrees 3, at 6 degrees 8, at 8 degrees 10, so more than three degrees up are never offered as the right thing (`uphill`), and the spare wheel goes in below her. The table leaves out the slope up to the tree for her roof, for that reason.
+
+The whole thing takes somebody who reads for three seconds at every step 37 to 47 s, in real time on the untouched page 46 s; with the spare wheel dug in 35 s and 75 more on the clock. The hidden two can do it as well (Bowler 8 to 16 s, tank 23 s with up to 38 of her 58 kN).
+
+It costs 0.0007 ms of script a picture while nobody needs it, 0.06 ms and up to six drawing calls (some 3,000 triangles) while she hangs on her cable.
+
+Known: the strop goes round a leaning acacia where its foot is, as it does for every other cable; the engine still runs while she lies there, as before; people who live by the road take no notice; between trees that stand close the block may be offered on one that a branch of the cable grazes.
+
 ## 4. What the owner wants
 
 - As real as possible: the event, the truck, the mud. Fun counts as much. The last climb should stay hard.
@@ -859,6 +897,8 @@ Each stops after 110 s (300 s on Windows) unless `LIMIT` says otherwise. Run one
 | `node B/guide.mjs 8093`, or parts of it: `arrow`, `held`, `back` (`KIND=110`), `first`, `page`, `real`, `signs`, `yard`, `cost` | A driver who sees nothing but the arrow, from the start to every trial and back to the gate; what a newcomer sees and hears; the clicks and the key; the untouched page in real time; what the signposts say and where they stand; what it costs | "all good" |
 | `node tools/test_plains.mjs` | Animals and wind of the savannah: no bad numbers, silence when it should be silent, no louder than the forest; the photographer's camera; the surf beside the river | 8 times ok |
 | `node B/sky.mjs 8093`, or one part of it: `plain`, `yard`, `trail`, `road`, `real` | Nothing about the sky jumps (3.14): sixty numbers every tenth of a second over whole days with and without rain; `real` plays the first minute of the day and the rain button in real time, with keys. `SHOTS=1`: rows of pictures of a storm | "all good" |
+| `node tools/test_right.mjs`, or its parts `table`, `bad`, `soft`, `land`, `hidden`, and vehicles | Righting her with her own winch, without a browser (3.21): from both sides and the roof, level and on slopes, trees at 10 and 20 m; what a bad choice does; [G] in time; twenty places on the plain for each truck. `table show` prints every run | "all good", some five minutes: run it in parts |
+| `node B/right.mjs 8093`, or parts of it: `first`, `roof`, `bad`, `wheel`, `hold`, `pads`, `cost`, `learn`, `trail`, `yard`, `real` (`KIND=110` and the others) | The same in the page, by somebody who does what the screen says: under two minutes, no points lost; what your co-driver says to a bad choice; the spare wheel; [R], [Q] and a new start in the middle of it; a gamepad and a Steam Deck; the untouched page in real time | "all good" |
 | `node tools/test_rhino.mjs`, or its parts `trail`, `net`, `out`, `turn`, `near`, `courses`, `tank`, `foot`, `spares`, and vehicles | The rhino at the border without a browser: her trail round trunks, houses, railway and people; what the last thorns hold; blows at 17 places and how often one ends on its side; nobody touched who stays inside, no course disturbed by any vehicle; the tank, people on foot | "all good", some ten minutes in all: run it in parts |
 | `node B/rhino.mjs 8093`, or one part of it: `there`, `blow` (vehicles behind it), `foot`, `cost` | The same in the game: she is there and in sight at eight places, never jumps where one can see it, throws whoever leaves back, sooner the second time, the hole in the metal, a walker, the photographer, what she costs | "all good" |
 | `node tools/test_village.mjs`, or one part: `plan`, `fence`, `hit`, `ease`, `sound`; vehicles and `s1` to `s3` (a third of the people) behind it | The villages without a browser: nothing on or near a way, no house in a tree, everybody has room; hedges hold her, on her wheels, and let her out again; a truck steered after every single one of them hits nobody; everybody finds home again, goes in when it rains; the voices. `hit disco s1` alone takes one to two minutes | "all good" |

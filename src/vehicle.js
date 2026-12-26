@@ -11,7 +11,7 @@
  *
  * Body axes: x left, y up, z forward. Wheels: 0 front left, 1 front right, 2 rear left, 3 rear right.
  */
-import { clamp, lerp, smooth, ROUTE, YEAR } from './world.js'; import { Tracks } from './tracks.js';
+import { clamp, lerp, smooth, ROUTE, YEAR } from './world.js'; import { Tracks } from './tracks.js'; import { heave, run } from './right.js';
 const G = 9.81, MAN = 85, SWAY = 4.4, ROCK = 0.22, LOOSE = 0.6;           // the co-driver, kg; how he rocks her: rad/s, and how far out and in of his middle, m; and how much less the mud holds her wheels while he does (ASSUMED)
 export const SPEC = {
   mass: 2520, axleMass: 229,                       // kg: loaded 110 less its axles; each axle with its wheels (oleo: 114.5 a corner)
@@ -588,8 +588,9 @@ export class Truck {
   }
   fairlead() { return this.point(this.S.lead); }
   anchor() { const t = this.lineSet.target; return t.truck ? t.truck.point(t.r) : [t.x, t.y, t.z]; }
-  lineLen() { const a = this.fairlead(), b = this.anchor(); return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); }
+  lineLen() { if (this.lineSet.own) return run(this).L; const a = this.fairlead(), b = this.anchor(); return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); }
   winchStep(dt, addW) {
+    if (this.lineSet?.own) return heave(this, dt, addW);                      // out to a block and back to herself, when she lies on her side: right.js
     const W = this.winch, S = this.S.winch; W.motor = 0; W.heat = Math.max(0, W.heat - dt * 0.012);
     if (!this.lineSet) { W.tension = 0; return; }
     const n = this.lineSet.parts, L = this.lineLen(), stretch = L * n - W.out;
