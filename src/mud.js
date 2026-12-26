@@ -73,6 +73,7 @@ export class Coat {
   paint() {
     const { G, Q } = this, tex = this.pair[this.odd = 1 - (this.odd || 0)], D = tex.image.data, { n, from } = G; for (let i = 0; i < N[0]; i++) { const L = G.hubs[i], a = 8 * (n + i); for (let k = 0; k < 8; k++) { let s = 0; for (const q of L) s += Q[8 * q + k]; Q[a + k] = L.length ? s / L.length : 0; } }
     for (let c = 0, e = 4 * ALL; c < 4 * ALL; c += 4, e += 4) { const q = 8 * from[c >> 2]; if (q < 0) continue; for (let k = 0; k < 4; k++) { D[c + k] = Q[q + k] * 255 + 0.5; D[e + k] = Q[q + k + 4] * 255 + 0.5; } } tex.needsUpdate = true; this.m.U.coat.value = tex;
+    G.roof ||= Array.from({ length: n }, (_, c) => c).filter((c) => G.Y[c] > 1.75); let sum = 0; for (const c of G.roof) sum += Q[8 * c]; this.roof = G.roof.length ? sum / G.roof.length : 0;      // how much has come down on her load: the ladders up there take it from here
     this.m.U.tyre.value.forEach((v, i) => { const w = this.tyre[i]; v.set(w.k, w.l, w.r, w.w); });
   }
   /** What a wheel stands in: how much of it sticks (0 to 1), its colour when it is dry, how wet it is. */

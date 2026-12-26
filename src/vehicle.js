@@ -249,7 +249,7 @@ export class Truck {
     const wet = w.wet, delta = answer(this, dt), swing = this.man?.swing || 0, free = 1 - LOOSE * swing, slump = 0.8 * swing * smooth(4, 10, this.man?.stood || 0) * (1 - smooth(6, 12, Math.abs(R[3]) * 57.3) * smooth(0.1, 0.4, delta / S.steer * Math.sign(R[3]))), side = lerp(1.45, S.side, smooth(0.35, 0.65, R[4])); let onGround = 0;      // side: tipped far over she stands on the shoulders of her tyres, and those dig in instead of sliding (ASSUMED). Without it the Dutch truck would slide along on the cable, and never come up
     const rocks = beams && w.arid ? crags(this, w.near2 || w.trunks) : FEW;      // boulders within reach (crag.js)
     for (const W of tyres) {
-      const air = rubber(W, this.let || 0), TK = S.tyreK * air.K, a = this.axle[W.ax], sx = W.side * S.track / 2, cx = sx * Math.cos(a.a), cy = y0 + a.y + sx * Math.sin(a.a), r = RB; r[0] = cx; r[1] = cy; r[2] = a.z;
+      const air = rubber(W, this.lineSet && !this.lineSet.own ? 0 : this.let || 0), TK = S.tyreK * air.K, a = this.axle[W.ax], sx = W.side * S.track / 2, cx = sx * Math.cos(a.a), cy = y0 + a.y + sx * Math.sin(a.a), r = RB; r[0] = cx; r[1] = cy; r[2] = a.z;
       const c = this.toWorld(r, W.c); c[0] += this.p[0]; c[1] += this.p[1]; c[2] += this.p[2];
       // the wheel's own directions, steered (Ackermann: the inside wheel turns further)
       let st = 0; if (!W.ax && delta) { const t = Math.tan(delta), L = S.zF - S.zR; st = Math.atan(L / (L / t - W.side * S.track / 2)); }

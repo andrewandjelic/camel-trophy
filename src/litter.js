@@ -172,7 +172,7 @@ export class Litter {
     };
     make('hard', id(0, h.fine), wrap(SIDES, RINGS), HARD, NUM, { form: forms.hard }); make('hardlow', id(h.fine, h.low), wrap(LOW[0], LOW[1]), HARD, NUM, { form: forms.hard }); make('leafy', id(0, l.fine), quads(QUADS), LEAFY, NUM, { form: forms.leafy, side: THREE.DoubleSide, defines: { SOFT: '.40' } }); make('leafylow', id(l.fine, l.low), quads(FEW), LEAFY, NUM, { form: forms.leafy, side: THREE.DoubleSide, defines: { LOW: '', SOFT: '1.1' } });
     const thin = { depthWrite: false, blending: THREE.CustomBlending }; GRID.forEach((n, k) => make(k ? 'layerslow' : 'layers', ...plate(n), LAYER, NUM, thin)); make('shades', new THREE.BufferAttribute(new Float32Array([-1, -1, 1, -1, 1, 1, -1, 1]), 2), [0, 2, 1, 0, 3, 2], SHADE, 8, { ...thin, side: THREE.DoubleSide });
-    for (const q of this.strew.large) if (!this.strew.swept(...q.site)) world.trunks.push({ x: q.x, z: q.z, r: q.r, s: q.x, d: -q.z, rock: 1, heap: 1, top: q.top, litter: 1, site: q.site });      // site: where the middle of the thing is that it belongs to
+    for (const q of this.strew.large) if (!this.strew.swept(...q.site)) world.trunks.push({ x: q.x, z: q.z, r: q.r, s: q.x, d: -q.z, rock: q.log ? 0 : 1, heap: 1, top: q.top, litter: 1, site: q.site });      // site: where the middle of the thing is that it belongs to
   }
   get much() { return this.U.uMuch.value; }
   set much(v) { this.U.uMuch.value = clamp(v, 0.25, 1); this.news = true; }

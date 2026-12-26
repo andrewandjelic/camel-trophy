@@ -1,7 +1,7 @@
 /* What it is like to sit beside you. Your co-driver bears a lot; but who drives much too fast for the ground, jumps, and bangs into things is told so: with a fist, from the window on to the roof, or on the bonnet by one who hangs out on her side. First short, then longer, then in a fury; whoever drives sensibly for a while is forgiven.
  * How bad it is: the speed, more for rough ground, against what one puts up with (LIMIT). Measured on the way to Burundi: 45 to 50 km/h is as fast as a good driver gets along, and that is 57 at most; so nothing is said to whoever is only quick (ASSUMED, like the words).
  *
- *   const nerves = new Nerves({ truck: () => truck, crew: () => crew, S, noise, chat });  nerves.reset();  nerves.step(dt) while one drives */
+ *   const nerves = new Nerves({ truck: () => truck, crew: () => crew, S, noise, chat, say });  nerves.reset();  nerves.step(dt) while one drives */
 import { smooth } from './world.js';
 const LIMIT = { wildcat: 88, scimitar: 62 }, USUAL = 62, WAIT = 11;
 /** What is shouted: at first, then, and at the end of all patience. */
@@ -20,7 +20,7 @@ export class Nerves {
     if (off && T.up > 0.4) this.air += dt; else { if (this.air > 0.4 && v > 15) this.fear += 0.7; this.air = 0; } if (this.hurt >= 0 && T.damage > this.hurt + 1.5 && v > 12) this.fear += 0.5; this.hurt = T.damage;
     this.fear = Math.max(0, Math.min(1.6, this.fear + dt * (bad > this.limit * (C.perch ? 0.55 : 1) ? (bad - this.limit * (C.perch ? 0.55 : 1)) / 30 + 0.04 : -0.22))); if (bad < 0.7 * this.limit) { if ((this.calm += dt) > 40 && this.level) { this.level--; this.calm = 15; } } else this.calm = 0;
     if ((this.quiet -= dt) > 0 || this.fear < 1 || !sits || C.fury || S.mode !== 'drive' || S.lesson || S.job || T.up < 0.6 || T.stalled) return;
-    const L = WORDS[this.level], i = (this.told[this.level] + 1 + Math.floor(Math.random() * (L.length - 1))) % L.length; this.told[this.level] = i; C.fury = { t: 0, n: 3 + 2 * this.level, k: 0, level: this.level }; this.chat(L[i], 3.4, 1.5); this.quiet = WAIT + 5 * this.level; this.fear = 0.2; this.level = Math.min(2, this.level + 1);
+    const L = WORDS[this.level], i = (this.told[this.level] + 1 + Math.floor(Math.random() * (L.length - 1))) % L.length; this.told[this.level] = i; C.fury = { t: 0, n: 3 + 2 * this.level, k: 0, level: this.level }; if (S.big && S.sayT > 0) this.chat(L[i], 3.4, 1.5); else this.say(L[i], 3.4); this.quiet = WAIT + 5 * this.level; this.fear = 0.2; this.level = Math.min(2, this.level + 1);
   }
   /** One blow after the other: each is heard where the fist comes down. */
   bang(dt, C, T) { const f = C.fury; f.t += dt; if (f.k < f.n && f.t > beat(f.k)) { const hard = 0.75 + 0.2 * f.level; this.noise('wing', 1.5 * hard, C.fist(), {}); this.noise('door', 0.45 * hard, C.fist(), {}); f.k++; } if (f.t > beat(f.n - 1) + 0.6 || T.up < 0.5) C.fury = null; }

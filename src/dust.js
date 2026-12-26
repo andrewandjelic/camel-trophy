@@ -21,7 +21,7 @@ export class Dust {
   /** What a wheel stands on: which kind it is, its colours there (the earth of Burundi is red, the palm flat pale), how much grass grows. */
   under(g) {
     if (!this.w.arid) { const w = this.w, k = clamp(Math.round((g.s || 0) / DS), 0, w.ns - 1) * ND + clamp(Math.round((g.d || 0) / DD + (ND - 1) / 2), 0, ND - 1); return { kind: g.deck || g.fixed ? 'rock' : 'clay', col: KINDS.clay[0], dark: LUMPS.clay, turf: g.deck || g.fixed ? 0 : TRIAL ? 1 - clamp((w.bare?.[k] ?? 255) / 120, 0, 1) : smooth(2.1, 3.1, Math.abs(g.d || 0)), green: 1 }; } const kind = kindOf(g), s = g.s || 0, col = [...KINDS[kind][0]], dark = LUMPS[kind].map((c) => [...c]);
-    if (s > 480) { const z = zone(s), pale = smooth(1440, 1470, s); [[0.92, 0.70, 0.62], [1.06, 1.16, 1.14]].forEach((c, j) => { const k = j ? pale : z.red; for (const q of [col, ...dark]) q.forEach((v, i) => { q[i] = v * lerp(1, c[i], k); }); }); }
+    if (s > 480) { const z = zone(s), pale = smooth(1440, 1470, s); [[0.92, 0.70, 0.62], [1.06, 1.16, 1.14]].forEach((c, j) => { const k = j ? pale : z.red; for (const q of [col, ...dark]) q.forEach((v, i) => { q[i] = v * lerp(1, c[i], k); }); }); if (pale > 0 && (kind === 'earth' || kind === 'road')) [col, ...dark].forEach((q, j) => (j ? LUMPS.sand[j - 1] : KINDS.sand[0]).forEach((v, i) => { q[i] = lerp(q[i], v, 0.8 * pale); })); }      // by the lake the ground is pale, and what flies up from it as well
     const k = Math.round(s / DS) * ND + Math.round((g.d || 0) / DD + (ND - 1) / 2); return { kind, col, dark, turf: (this.w.grass?.[k] || 0) / 255, green: s > 480 ? zone(s).green : 0 };
   }
   /** What the wheels of a truck raise in dt seconds. dry: 1 after weeks without rain, 0 when all is wet. */

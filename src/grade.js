@@ -15,7 +15,7 @@ const guess = (name) => (/M\d+ (Pro|Max|Ultra)|RTX|GTX|Quadro|Radeon (RX|Pro)|\b
 export class Pace {
   /** apply(share): draws at that share of the lines from now on. store: what the browser remembers. */
   constructor({ gl, store, apply }) {
-    this.name = chip(gl); this.store = store; this.apply = apply; this.from = this.cap = this.top = this.tries = this.good = 0; this.wall = -1; this.hold = 26; const kept = store('ct-grade'); this.mode = RUNGS[kept] ? kept : 'auto'; const r = parseInt(store('ct-rung'), 10); this.at = this.mode !== 'auto' ? 0 : r >= 0 && r < RUNGS.auto.length ? r : RUNGS.auto.findIndex((q) => q[0] === guess(this.name)); this.go(this.at);
+    this.name = chip(gl); this.store = store; this.apply = apply; this.from = this.cap = this.top = this.tries = this.good = 0; this.wall = -1; this.hold = 26; const kept = store('ct-grade'); this.mode = Object.hasOwn(RUNGS, kept) ? kept : 'auto'; const r = parseInt(store('ct-rung'), 10); this.at = this.mode !== 'auto' ? 0 : r >= 0 && r < RUNGS.auto.length ? r : RUNGS.auto.findIndex((q) => q[0] === guess(this.name)); this.go(this.at);
   }
   go(at) { this.at = at; this.calm = 0; const [name, share] = RUNGS[this.mode][at]; if (NOW.name !== name) { Object.assign(NOW, GRADES[name], { name }); NOW.n++; } this.apply(share); }
   /** 'auto' or one of the grades: whoever plays has chosen. */

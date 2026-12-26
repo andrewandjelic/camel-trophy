@@ -34,6 +34,7 @@ export class Gun {
   look({ p, d }, far = FAR) {
     const { w } = this, h = Math.hypot(d[0], d[2]) || 1e-6; let end = far, what = 'air', tree = null;
     for (const t of w.trunks) { if (t.of) continue; const x = t.x - p[0], z = t.z - p[2], a = (x * d[0] + z * d[2]) / (h * h); if (a < 0.3 || a > end + 1) continue; const c = Math.abs(x * d[2] - z * d[0]) / h; if (c > t.r) continue; const e = a - Math.sqrt(t.r * t.r - c * c) / h; if (e > 0 && e < end && p[1] + d[1] * e < (t.top ?? p[1] + 16)) { end = e; what = 'tree'; tree = t; } }
+    const g = this.beast?.(); if (g) { const x = g.x - p[0], z = g.z - p[2], a = (x * d[0] + z * d[2]) / (h * h), c = Math.abs(x * d[2] - z * d[0]) / h, e = a - Math.sqrt(Math.max(0, g.r * g.r - c * c)) / h, y = p[1] + d[1] * e; if (c < g.r && e > 0 && e < end && y > g.y && y < g.y + g.h) { end = e; what = 'beast'; tree = null; } }      // the old white one: a round only annoys him
     const deep = (t) => { const x = p[0] + d[0] * t, y = p[1] + d[1] * t, z = p[2] + d[2] * t; return Math.max(w.height(x, z), w.waterY(x, z)) - y; };
     for (let t = 0.4, was = 0; was < end; was = t, t += 0.5 + t * 0.03) { const q = Math.min(t, end); if (deep(q) < 0) continue; let a = was, b = q; for (let k = 0; k < 7; k++) { const m = (a + b) / 2; if (deep(m) < 0) a = m; else b = m; } const x = p[0] + d[0] * b, z = p[2] + d[2] * b; end = b; what = w.waterY(x, z) > w.height(x, z) ? 'water' : 'ground'; tree = null; break; }
     return { far: end, at: [0, 1, 2].map((i) => p[i] + d[i] * end), what, tree };
@@ -65,7 +66,7 @@ export class Gun {
   }
   /** What a round does where it lands: earth, water or splinters. */
   burst({ d, hit: { at: [x, y, z], what, tree, far } }) {
-    if (what === 'air') return; this.landed?.(x, z); const { fx, w } = this, T = fx.T, wet = what === 'water', wood = what === 'tree'; this.burn = 0.05; this.spot = [x, y + (wood ? 0 : 0.15), z];
+    if (what === 'air') return; if (what === 'beast') { this.burn = 0.05; this.spot = [x, y, z]; for (let i = 0; i < 40; i++) { const k = 2 + 6 * Math.random(); this.fx.clod.add(x, y, z, this.fx.T, (R() - d[0] * 0.6) * k, (R() + 0.4) * k, (R() - d[2] * 0.6) * k, 0.008 + 0.014 * Math.random(), 0.3, 1.2, 0.6, Math.random()); } return this.struck?.([x, y, z]); } this.landed?.(x, z); const { fx, w } = this, T = fx.T, wet = what === 'water', wood = what === 'tree'; this.burn = 0.05; this.spot = [x, y + (wood ? 0 : 0.15), z];
     if (!wood && !wet) w.crater(x, z, 0.55, 0.20); const y0 = wood ? y : Math.max(y, wet ? y : w.height(x, z));
     let n = [0, 1, 0]; if (wood) { const a = x - tree.x, b = z - tree.z, l = Math.hypot(a, b) || 1; n = [a / l, 0.25, b / l]; }
     for (let i = 0; i < (wet ? 150 : wood ? 60 : 110); i++) { const b = Math.random() * 6.283, c = (wet ? 0.35 : wood ? 0.9 : 0.75) * Math.sqrt(Math.random()), k = (wet ? 3 + 7.5 * Math.random() : wood ? 1.5 + 6 * Math.random() : 2 + 7.5 * Math.random()), q = Math.random(), s = [Math.sin(c) * Math.cos(b), Math.cos(c), Math.sin(c) * Math.sin(b)], D = wood ? [n[0] * s[1] + s[0], s[2] * 0.9 + 0.25, n[2] * s[1] + s[0] * -n[2] + s[2] * 0.4] : [s[0] - d[0] * 0.18, s[1], s[2] - d[2] * 0.18];

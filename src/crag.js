@@ -22,8 +22,8 @@ export function edge(W, c, hx, hz, R, o, v = 0) {
 const LOW = 0.54, HIGH = 0.66, SINK = 0.25, TMP = new Float64Array(3), RND = 0.25, NEAR = [];      // RND: how round the corners of the bodywork are
 /** The dome of a trunk, worked out when a truck first comes near it: y0: the ground there, H: how high, wide: its radius at the ground, p: how square its shoulders are: a low one is round, one that stands higher than a bonnet has steep sides. For the tyres a ball, or a round post with a ball on top if it is taller than wide: as a log has them, from a along u, L long, r thick. most: N, how hard it pushes a wheel; crush: how hard her bodywork is pushed in, up: how much of that goes upwards. */
 function shape(W, t) {
-  const y0 = W.height(t.x, t.z), H = Math.max(0.12, (t.top ?? y0 + 0.8) - y0), a = t.r * (t.litter ? 1 : 1.12), r = H > a ? a : (a * a + H * H) / (2 * H), low = Math.min(y0, y0 + H - r);
-  return { x: t.x, z: t.z, y0, H, wide: a, p: lerp(2, 4, smooth(0.5, 1, H)), low, rock: 1, most: 45000, crush: 5e4 * 40 ** smooth(LOW + 0.02, HIGH + 0.06, H), up: 0.7 * smooth(HIGH, LOW, H), lift: 0, a: [t.x, low, t.z], u: [0, 1, 0], L: Math.max(0, H - r), r };
+  const y0 = W.height(t.x, t.z), H = Math.max(0.12, (t.top ?? y0 + 0.8) - y0), a = t.r * (t.litter ? 1 : 1.12), r = H > a ? a : (a * a + H * H) / (2 * H), low = Math.min(y0, y0 + H - r), thin = a < 0.4 && H > 0.48;      // thin: a stump or a chimney as high as her bumper is a post, or she would get over it with the front wheels on either side and hang on it with an axle
+  return { x: t.x, z: t.z, y0, H, wide: a, p: lerp(2, 4, smooth(0.5, 1, H)), low, rock: 1, most: 45000, crush: 5e4 * 40 ** (thin ? 1 : smooth(LOW + 0.02, HIGH + 0.06, H)), up: thin ? 0 : 0.7 * smooth(HIGH, LOW, H), lift: 0, a: [t.x, low, t.z], u: [0, 1, 0], L: Math.max(0, H - r), r };
 }
 /** Those within reach of her, each as she feels it: fast as she comes, or came a moment ago, it gives more. */
 export function crags(T, list) {

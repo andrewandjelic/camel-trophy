@@ -3,7 +3,7 @@
  *
  *   const he = new Elder({ world, truck, S, trees, chat, say }, she);      // she: the warden, whose eyes (sense()) and legs (feet()) he uses
  *   he.think(dt, eye) every picture, he.tick(h) every step of the physics, he.news as hers */
-import { clamp, lerp, rng } from './world.js'; import { inside } from './vehicle.js'; import { Warden, SHE, GRAZE, CHARGE, BLOW, STAND, HOME } from './warden.js';
+import { clamp, lerp, rng } from './world.js'; import { inside } from './vehicle.js'; import { rails } from './road/plots.js'; import { Warden, SHE, GRAZE, CHARGE, BLOW, STAND, HOME } from './warden.js';
 const TAU = Math.PI * 2, turn = (a) => a - TAU * Math.round(a / TAU);
 /** top: m/s. push: m/s2. far: from how far off he comes. away, up, spin: what he gives a tank, m/s, m/s and rad/s; long: in how many seconds. */
 export const SIZE = 2.1, HE = { top: 15, push: 5.6, far: 64, away: 13, up: 4.9, spin: 1.3, long: 0.16 };
@@ -19,7 +19,7 @@ export class Elder {
     this.eye = eye; if (dt <= 0) return; const { she, truck: T, S } = this, q = she.q, play = S.mode === 'drive' || S.mode === 'foot', was = this.t; this.t += dt; if (!q) return; const at = (s) => was < s && this.t >= s; this.shake = Math.max(0, this.shake - dt); this.toss += ((this.stage === 'blow' ? 1 : 0) - this.toss) * Math.min(1, dt * (this.stage === 'blow' ? 9 : 2));
     if (!this.stage) { if (!play || q.on || T.R[4] < 0.5 || she.spares) return; if (she.beaten > this.count) { this.count = she.beaten; this.wait = 3.6; this.go('called', GRAZE); } else if (this.known && q.deep > 0.2 && (q.out > 0.3 || q.deep > 2)) { this.wait = 0.9; this.go('called', GRAZE); } return; }
     if (this.stage === 'called') {      // she squeals, and far out in the bush somebody answers
-      if (!this.known) { if (at(1.0)) { she.say('squeal', 1); she.shake = 0.9; this.tell('Who is she calling?', 3); } if (at(2.5)) { const [x, z] = this.lane(q); this.say('bellow', 1, x, this.w.height(x, z), z); } } if (this.t >= this.wait) this.come(q); return; }
+      if (!this.known) { if (at(1.0)) { she.say('squeal', 1); she.shake = 0.9; this.tell('Who is she calling?', 3); } if (at(2.5)) { const f = this.lane(q); if (f) this.say('bellow', 1, f[0], this.w.height(...f), f[1]); } } if (this.t >= this.wait) this.come(q); return; }
     if (this.stage === 'come') { this.low += (1 - this.low) * Math.min(1, 3 * dt); this.look *= 1 - Math.min(1, 5 * dt); if ((this.puff -= dt) < 0) { this.puff = 0.46; this.say('puff', 1); } this.lost = q.deep < -12 && q.out < 0.5 ? (this.lost || 0) + dt : 0; if (this.lost > 0.3 || this.t > 12 || q.on || she.spares || T.R[4] < 0.4) { this.say('skid', 1); this.go('stand', STAND); } }
     else if (this.stage === 'stand') {      // he stops, looks after what he has sent on its way, and says so
       this.v = Math.max(0, this.v - 7 * dt); this.move(dt); this.low += (0.1 - this.low) * Math.min(1, 2 * dt); this.gaze(q, 1); if (at(0.45) && this.blows && this.fresh) { this.fresh = false; this.tell('Pick on someone your own size!', 5, true); } if (at(1.1)) this.say('snort', 1); if (at(2.1)) { this.say('bellow', 1); this.shake = 1.2; } if (this.t > 2.2 && this.again(q)) return; if (this.t > 5) this.go('home', HOME);
@@ -28,11 +28,11 @@ export class Elder {
   }
   /** He is still out here, and there comes the same one again. */
   again(q) { if (q.on || q.deep < 0.4 || this.she.spares || Math.hypot(this.x - q.x, this.z - q.z) < 9) return false; this.go('come', CHARGE); this.lost = 0; return true; }
-  /** From where he comes: straight from outside or at a slant, where the fewest trunks stand in his way, and rather where nobody looks. */
+  /** From where he comes: straight from outside or at a slant, where the fewest trunks stand in his way, and rather where nobody looks. null: only over the bank of the railway and through the train; there he does not come at all. */
   lane(q) {
-    const T = this.truck.p, a0 = Math.atan2(q.nd, -q.ns); let best = 1e9, at = null; for (const a of [0, 0.25, -0.25, 0.5, -0.5, 0.75, -0.75]) { const x = T[0] + HE.far * Math.cos(a0 + a), z = T[2] + HE.far * Math.sin(a0 + a), ux = Math.cos(a0 + a), uz = Math.sin(a0 + a); let c = 0.8 * Math.abs(a) + (this.seen(x, z) ? 0.5 : 0); for (const t of this.trees) { if (t.kind === 3) continue; const dx = t.x - T[0], dz = t.z - T[2], f = dx * ux + dz * uz; if (f > 4 && f < HE.far + 3 && Math.abs(dz * ux - dx * uz) < t.r + 1.7) c += 1; } if (c < best) { best = c; at = [x, z]; } } return at;      // outwards is (-ns, nd), as in dash() of hers
+    const T = this.truck.p, a0 = Math.atan2(q.nd, -q.ns); let best = 1e9, at = null; for (const a of [0, 0.25, -0.25, 0.5, -0.5, 0.75, -0.75]) { const x = T[0] + HE.far * Math.cos(a0 + a), z = T[2] + HE.far * Math.sin(a0 + a), ux = Math.cos(a0 + a), uz = Math.sin(a0 + a); let c = 0.8 * Math.abs(a) + (this.seen(x, z) ? 0.5 : 0); for (const t of this.trees) { if (t.kind === 3) continue; const dx = t.x - T[0], dz = t.z - T[2], f = dx * ux + dz * uz; if (f > 4 && f < HE.far + 3 && Math.abs(dz * ux - dx * uz) < t.r + 1.7) c += 1; } for (let f = 4; f < HE.far; f += 4) if (rails(T[0] + ux * f, -T[2] - uz * f) < 5) { c = 99; break; } if (c < best) { best = c; at = [x, z]; } } return best < 99 ? at : null;      // outwards is (-ns, nd), as in dash() of hers
   }
-  come(q) { const [x, z] = this.lane(q), T = this.truck.p; Object.assign(this, { here: true, x, z, y: this.w.height(x, z), yaw: Math.atan2(-(T[2] - z), T[0] - x), v: 7, back: 0, low: 0.5, hx: 1e9, lost: 0, puff: 0 }); this.known = true; this.go('come', CHARGE); if (this.blows) this.say('bellow', 0.8); }
+  come(q) { const from = this.lane(q); if (!from) return this.go('', GRAZE); const [x, z] = from, T = this.truck.p; Object.assign(this, { here: true, x, z, y: this.w.height(x, z), yaw: Math.atan2(-(T[2] - z), T[0] - x), v: 7, back: 0, low: 0.5, hx: 1e9, lost: 0, puff: 0 }); this.known = true; this.go('come', CHARGE); if (this.blows) this.say('bellow', 0.8); }
   seen(x, z) { return Warden.prototype.seen.call(this, x, z); }
   gaze(q, most) { Warden.prototype.gaze.call(this, q, most); }
   move(dt) { this.x += Math.cos(this.yaw) * this.v * dt; this.z -= Math.sin(this.yaw) * this.v * dt; }

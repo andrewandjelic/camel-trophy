@@ -400,8 +400,8 @@ export class Defender {
   lit() { const fine = (y, h, a) => { const [x, Y, z] = spots(this.S)(y, h, a); return this.dents.at(x, Y + this.S.cg, z) < 0.2; }, H = this.S.head, s = this.pieces.filter((p) => LIGHTS.includes(p.what)); return [[1, -1].filter((e) => fine(e * H[0], H[1], H[2])).length / 2, s.length ? s.filter((p) => !p.gone).length / s.length : 1]; }
   setLadders(n) { this.ladders.forEach((l, i) => { l.visible = i < n; }); }
   lights(on, brake) { this.m.lens.emissiveIntensity = on ? 3.2 : 0; this.m.spot.emissiveIntensity = on > 1 ? 4 : 0; this.m.clear.emissiveIntensity = on ? 0.9 : 0; this.m.red.emissiveIntensity = brake ? 2.2 : on ? 0.35 : 0; this.m.gauges.emissiveIntensity = on ? 0.16 : 0; }
-  /** plank: the mud on the sand ladders, from the ground, and what flies up to them where they hang low. */
-  muddy(t) { const U = this.U; (this.coat ||= new Coat(this)).look(t); U.mud.value = t.mud; U.fresh.value = t.fresh || 0; U.dust.value = t.dust || 0; U.plank.value = Math.max(t.caked || 0, t.mud * Math.min(1, Math.max(0, 2 * (1.75 - this.S.rack[0])))); }
+  /** plank: the mud on the sand ladders, from the ground, what flies up to them where they hang low, and what comes down on the roof. */
+  muddy(t) { const U = this.U; (this.coat ||= new Coat(this)).look(t); U.mud.value = t.mud; U.fresh.value = t.fresh || 0; U.dust.value = t.dust || 0; U.plank.value = Math.max(t.caked || 0, t.mud * Math.min(1, Math.max(0, 2 * (1.75 - this.S.rack[0]))), Math.min(1, 1.3 * (this.coat.roof || 0))); }
   update(t, wet = 0.3) {
     this.root.position.set(t.p[0], t.p[1], t.p[2]); this.root.quaternion.set(...t.q); this.muddy(t); this.m.dirt.opacity = Math.min(0.9, 0.12 + t.mud * 1.1); this.U.wet.value = Math.max(wet, Math.min(0.9, (t.depth || 0) * 3));
     if (t.mended) { this.dents.clear(); this.whole(); t.mended = false; } for (const q of t.marks) { q[1] += this.S.cg; this.dents.add(q); } if (t.marks.length) this.peel(); t.marks.length = 0; if (this.S.rack[0] < 1.75 && this.dents.n !== (this.bent || 0)) this.press();

@@ -547,7 +547,7 @@ export class Crew {
   /** Where others see him or her on foot out there: [x, z], or null for somebody who sits in the truck or hangs on its side. m is no good for that: a job is planned as a whole, and m is where it ends. */
   get abroad() { const P = this.out; return P[SEAT] < 0.5 && !(P[PERCH] > 0.1) ? [P[0], P[2]] : null; }
   update(dt) {
-    this.swish(dt); this.weigh(dt); const { S, truck, last } = this, [x, , z] = truck.p; this.last = [x, z]; if (last && Math.hypot(x - last[0], z - last[1]) > 2.5 || !this.rows && this.seat < 1 && truck.speed > 2 && Math.hypot(x - this.m.x, z - this.m.z) > 25) return this.reset();                    // set down somewhere else by the support crew, or gone without him: he jumped on behind
+    this.swish(dt); this.weigh(dt); const { S, truck, last } = this, [x, , z] = truck.p; this.last = [x, z]; if (last && Math.hypot(x - last[0], z - last[1]) > 2.5 || !this.rows && this.seat < 1 && truck.speed > 2 && Math.hypot(x - this.m.x, z - this.m.z) > 25) return this.reset(); if (!this.guest && this.seat < 1 && truck.raft?.on > 0.5 && !truck.raft.sunk) return this.reset();                    // she floats, and he does not walk on the bed of a lake; or set down somewhere else by the support crew, or gone without him: he jumped on behind
     if (this.rows) {
       this.job ||= S.job; if (!this.job || S.job !== this.job) this.cancel(); else { const t = Math.min((this.job.all - this.job.t) / DT * PACE, this.rows.length - 1); while (this.events.length && this.events[0][0] <= t) this.events.shift()[1](); this.between(this.rows[Math.floor(t)], this.rows[Math.min(this.rows.length - 1, Math.floor(t) + 1)], t % 1); return this.watch(dt, t); }
     }
@@ -594,7 +594,7 @@ export class Crew {
   }
   /** Puts him, his door and what he carries where the numbers say. */
   draw() {
-    const P = this.show, { fig, truck, fx, S } = this, tank = !!truck.track, sits = this.out[SEAT] >= 1, gone = !this.guest && !!truck.raft?.sunk, mad = sits && !gone && !this.guest && this.fury && truck.up > 0.5 ? this.fury : null, on = !sits || !!mad || (tank && !this.guest && truck.up > 0.5 && !(S.cam === 2 && (S.mode === 'drive' || (S.mode === 'pause' && !S.orbit)))), e = V(); P.set(this.out); if (sits && on) this.ride(P, 1); fig.mesh.visible = on; if (!this.guest) { this.model.seat(sits && !mad && !gone, !gone && S.mode !== 'foot' && S.back !== 'foot' && !(this.pair && S.mode === 'menu')); this.gate.rotation.y = 1.19 * ajar(P[SEAT]); } this.sash.visible = on && P[STROP] < 0; this.iron.visible = on && P[HOOK + 3] > 0;
+    const P = this.show, { fig, truck, fx, S } = this, tank = !!truck.track, sits = this.out[SEAT] >= 1, gone = !this.guest && !!truck.raft?.sunk, mad = sits && !gone && !this.guest && this.fury && truck.up > 0.5 && !(S.cam === 2 && S.mode === 'drive') ? this.fury : null, on = !sits || !!mad || (tank && !this.guest && truck.up > 0.5 && !(S.cam === 2 && (S.mode === 'drive' || (S.mode === 'pause' && !S.orbit)))), e = V(); P.set(this.out); if (sits && on) this.ride(P, 1); fig.mesh.visible = on; if (!this.guest) { this.model.seat(sits && !mad && !gone, !gone && S.mode !== 'foot' && S.back !== 'foot' && !(this.pair && S.mode === 'menu')); this.gate.rotation.y = 1.19 * ajar(P[SEAT]); this.gate.down = !!mad && !tank; } this.sash.visible = on && P[STROP] < 0; this.iron.visible = on && P[HOOK + 3] > 0;
     if (truck.lineSet?.target.truck) this.rope(truck.anchor(), Math.max(0, truck.winch.out - truck.lineLen()), truck.winch.tension);
     this.strand.visible = false; this.planks.forEach((m, i) => { m.visible = on && P[PLANK + i * 10 + 9] > 0.5; }); if (!on) return;
     if (this.rows && !sits) this.drift(P); if (tank && P[SEAT] > 0.5) this.turned(P); if (P[PERCH] > 0) this.cling(P, P[PERCH], P[FLANK]); if (this.fury && !this.guest && (mad || P[PERCH] === 1)) this.thump(P, tank);
@@ -606,7 +606,7 @@ export class Crew {
   }
   /** How the chase view should turn so that the work can be seen: beside him while he is at the truck, else so far that the truck does not hide him. */
   watch(dt, t) {
-    const { S, truck, view: v } = this, busy = t !== undefined && S.cam === 0 && S.mode === 'drive' && this.look.t > 1.5, k = 1 - Math.exp(-dt * 2); let a = 0, up = 0, x = 0, z = 0;
+    const { S, truck, view: v } = this, busy = t !== undefined && S.cam === 0 && S.mode === 'drive' && this.look.t > 1.5, k = 1 - Math.exp(-dt * (this.fury ? 4 : 2)); let a = 0, up = 0, x = 0, z = 0;
     if (busy) {
       const R = this.rows[Math.min(this.rows.length - 1, Math.floor(t + 40))], [X, , Z] = truck.toBody([R[0] - truck.p[0], 0, R[2] - truck.p[2]]), d = Math.hypot(X, Z), n = Math.min(0.35, 2.6 / (d || 1)), by = smooth(7, 3, Math.abs(Z)); if (Math.abs(X) > 0.7) v.s = X < 0 ? 1 : -1; let best = 1e9;
       for (let q = -2.2; q < 2.25; q += 0.1) {                                // from there: is he in the picture, and is the truck in the way?
@@ -615,7 +615,7 @@ export class Crew {
         const cost = Math.abs(q - v.s * 0.95 * by) + (t0 < t1 ? 1.5 : 0) + 6 * Math.max(0, out - 0.42) + 0.2 * Math.abs(q - v.a); if (cost < best) { best = cost; a = q; }
       }
       up = d > 6 ? 0.10 : 0.06; x = (R[0] - truck.p[0]) * n; z = (R[2] - truck.p[2]) * n;
-    } else if (this.perch && S.cam === 0 && S.mode === 'drive' && this.look.t > 1.5) a = -0.5 * this.flank * this.perch * smooth(2.2, 0.7, Math.abs(truck.speed));      // out on her side: from straight behind the load would hide him. On the move the view goes back there
+    } else if (this.perch && S.cam === 0 && S.mode === 'drive' && this.look.t > 1.5) a = -0.5 * this.flank * this.perch * smooth(2.2, 0.7, Math.abs(truck.speed)); if (this.fury && !this.guest && S.cam === 0 && S.mode === 'drive' && this.look.t > 1.5) a = this.perch ? -0.55 * this.flank : 0.6;      // out on her side: from straight behind the load would hide him. On the move the view goes back there
     v.a += (a - v.a) * k; v.up += (up - v.up) * k; v.x += (x - v.x) * k; v.z += (z - v.z) * k;
   }
 }
