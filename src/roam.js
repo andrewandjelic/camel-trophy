@@ -10,11 +10,12 @@ const SQ = 8, REACH = 11, STEP = 1.1, FAN = 0.27, STEEP = 0.42, NONE = [], cos =
 /** How thick the wood of a tree is as high up as a zebra's back (1.6 m), and as a giraffe's (3 m), how low its leaves hang and how far out, and its wood as high as her head, all for one as large as acacia.js draws it. Measured on its shapes there: umbrella thorns with one stem, with four from the ground up, tall ones, shrubs, palms, candelabra trees. */
 const WOOD = [[0.55, 1.4, 5.1, 7.0, 2.7], [1.15, 2.4, 3.6, 5.7, 5.4], [0.45, 0.65, 6.1, 5.6, 1.3], [2.2, 2.2, 2.1, 3.7, 3.7], [0.32, 0.30, 9.7, 2.4, 0.35], [1.3, 3.1, 1.0, 3.2, 3.2]], NECK = 4.9;      // NECK: how high a giraffe carries her horns, m
 /** A tree or shrub of acacia.js as a post. Over a low shrub a giraffe walks if it has to, but it does not stop in it. */
-export const tree = (t) => { const [low, high, leaves, wide, top] = WOOD[t.kind], s = t.s, low3 = t.kind === 3 && t.h < 1.3; return { x: t.x, z: t.z, r: low * s, g: low3 ? 0 : high * s, w: low3 ? 0.55 * wide * s : t.kind !== 3 && leaves * s > NECK ? top * s : 0.92 * wide * s, tree: t.kind < 3 ? 1 : 0, h: t.h }; };
+export const tree = (t) => { const [low, high, leaves, wide, top] = WOOD[t.kind], s = t.s, low3 = t.kind === 3 && t.h < 1.3; return { x: t.x, z: t.z, r: low * s, g: low3 ? 0 : high * s, w: low3 ? 0.55 * wide * s : t.kind !== 3 && leaves * s > NECK ? top * s : 0.92 * wide * s, tree: t.kind < 3 ? 1 : 0, bush: t.kind === 3, h: t.h }; };
 
 export class Roam {
-  constructor({ posts = [], ground = () => false, height = () => 0, box }) {
-    const [x0, z0, x1, z1] = this.box = box; this.ground = ground; this.height = height; this.nx = Math.ceil((x1 - x0) / SQ); this.nz = Math.ceil((z1 - z0) / SQ); this.lists = new Array(this.nx * this.nz); this.raw = new Map(); this.wide = Math.ceil(x1 - x0); this.long = Math.ceil(z1 - z0); this.map = new Uint8Array(this.wide * this.long); this.high = new Float32Array((this.wide + 1) * (this.long + 1)).fill(NaN); this.far = 0; for (const p of posts) this.add(p);
+  /** Without height every ground is firm: only the posts count then. */
+  constructor({ posts = [], ground = () => false, height = null, box }) {
+    const [x0, z0, x1, z1] = this.box = box; this.ground = ground; this.height = height; this.nx = Math.ceil((x1 - x0) / SQ); this.nz = Math.ceil((z1 - z0) / SQ); this.lists = new Array(this.nx * this.nz); this.raw = new Map(); this.wide = Math.ceil(x1 - x0); this.long = Math.ceil(z1 - z0); this.far = 0; if (height) { this.map = new Uint8Array(this.wide * this.long); this.high = new Float32Array((this.wide + 1) * (this.long + 1)).fill(NaN); } else this.firm = () => true; for (const p of posts) this.add(p);
   }
   add(p) { const i = Math.floor((p.x - this.box[0]) / SQ), j = Math.floor((p.z - this.box[1]) / SQ), k = i * 4096 + j, L = this.raw.get(k); p.g ??= p.r; p.w ??= p.g; if (L) L.push(p); else this.raw.set(k, [p]); }
   /** All posts that may matter to somebody in that square. The list is made once. */
