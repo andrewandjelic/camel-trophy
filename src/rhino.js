@@ -151,7 +151,7 @@ const COLOUR = `
     } else if (kind < 2.5) { float d = vQ.x; c = mix(vec3(.004,.003,.003), vec3(.050,.026,.014), smoothstep(.10, .55, d)); c = mix(c, vec3(.045,.034,.028), smoothstep(.72, .95, d)); rGloss = 1.;
     } else if (kind < 3.5) { c = mix(vec3(.135,.112,.094), vec3(.215,.184,.154), smoothstep(.75, .0, vQ.y) + .25*(t.b - .5))*(1. - .55*smoothstep(.70, .98, vQ.y))*(1. - .45*smoothstep(.72, 1., abs(vQ.x))); c = mix(c, vec3(.335,.212,.138), uCoat.x*.45); rGloss = .06;
     } else { c = mix(vec3(.150,.106,.088), vec3(.040,.032,.028), smoothstep(.72, .98, vQ.w))*(.75 + .25*t.r); }
-    if (uPale > .5) { float l = dot(c, vec3(.3,.6,.1)); c = kind > 1.5 && kind < 2.5 ? mix(vec3(.05,.0,.0), vec3(.62,.03,.03), smoothstep(.02, .30, vQ.x)) : mix(vec3(.93,.87,.81)*clamp(.50 + 3.1*l, 0., 1.15), c*2.1, .10); c = mix(c, vec3(.66,.40,.36), .45*cav); }      // the old white one: the light and dark of her skin on chalk, pink in its folds, and red eyes
+    if (uPale > .5) { float l = dot(c, vec3(.3,.6,.1)); c = kind > 1.5 && kind < 2.5 ? mix(vec3(.05,.0,.0), vec3(.62,.03,.03), smoothstep(.02, .30, vQ.x)) : mix(vec3(.72,.66,.60)*clamp(.05 + 5.2*l, .12, 1.12), c*2.1, .10); c = mix(c, vec3(.66,.40,.36), .45*cav); }      // the old white one: the light and dark of her skin on chalk, pink in its folds, and red eyes
     c *= 1. - .42*uCoat.y; rGloss += .22*uCoat.y; diffuseColor.rgb = c; diffuseColor.a = 1.; }`;
 /** The relief of the skin bends the light: rG is how much higher the next pixel to the right and the next one above lie. */
 const RELIEF = `{ vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), a = cross(py, normal), b = cross(normal, px); float d = dot(px, a); normal = normalize(abs(d)*normal - sign(d)*(rG.x*a + rG.y*b)); }`;
