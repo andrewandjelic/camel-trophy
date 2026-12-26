@@ -1,7 +1,7 @@
 # Handoff
 
 The game is called **Trophy Years** since 24 December 2026 (before: Sabah ’93, Camel Trophy). Its years are chapters: Sabah ’93, Tanzania ’91, more to come (3.6).
-The address of the game page and the names of the folders are the old ones.
+The names of the folders are the old ones; the old address of the game page leads to the new one.
 
 State on 26 December 2026. The game was begun on a Mac (Apple M2, 16 GB) and is now built on two computers. This file is what a new session on
 another computer needs: how to start, what is where, what comes next and how to check it.
@@ -1298,9 +1298,9 @@ py tools/pack.py "Trophy Years.html"
 The first file is for playing in the browser on itch.io ("This file will be played in the browser" ticked, 1280 x 720, fullscreen button on).
 The second is the download: put it into a ZIP, and run `one.mjs` on it first.
 
-On the Windows PC, itch.io's own tool is signed in: `butler push <folder> andjel-games/sabah-93:html5 --userversion 2026.12.23.8`, with a folder that holds only those four things. Ask the owner before every upload, and look at the live page afterwards.
+On the Windows PC, itch.io's own tool is signed in: `butler push <folder> andjel-games/trophy-years:html5 --userversion 2026.12.23.8`, with a folder that holds only those four things. Ask the owner before every upload, and look at the live page afterwards.
 
-**The game page** has the new name, cover and look since 26 December 2026; its address is still the old one. Page `#14110d`, behind the text `#1a150f`, text `#e9dfcc`, headings `#f4e9d2` in Rokkitt, links `#eca43a`, buttons `#d9822b`. itch.io does not scale the picture behind "Run game": it has to be 1280 x 720, the size of the game's window. Screenshots only show when the theme says "Sidebar". The pictures and the texts lie in the folder `itch-trophy-years` beside the working copies on the Windows PC, and `make.py` there makes the pictures anew. The text names the chapters, so it changes when one is added.
+**The game page** has the new name, cover and look since 26 December 2026, and since that evening the address andjel-games.itch.io/trophy-years; the old one, /sabah-93, leads there. Page `#14110d`, behind the text `#1a150f`, text `#e9dfcc`, headings `#f4e9d2` in Rokkitt, links `#eca43a`, buttons `#d9822b`. itch.io does not scale the picture behind "Run game": it has to be 1280 x 720, the size of the game's window. Screenshots only show when the theme says "Sidebar". The pictures and the texts lie in the folder `itch-trophy-years` beside the working copies on the Windows PC, and `make.py` there makes the pictures anew. The text names the chapters, so it changes when one is added.
 
 The game shows the names of real people on the door, and the badges of Camel Trophy, Land Rover and Defender, which are trademarks of others. The README
 says that this is a fan project. No licence has been chosen for the code or the engine recording.

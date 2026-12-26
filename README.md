@@ -6,7 +6,7 @@ A driving game that runs in the browser, about the years of the Camel Trophy. Th
 every mark you leave in it. You choose the truck: Defender 110, Defender 90 or Discovery. You get a winch, four sand ladders and a co-driver.
 
 **Status: playable, with two routes, the beginning of a third, three trucks and an old log yard to roam in. Still being worked on.**
-Play it in the browser: <https://andjel-games.itch.io/sabah-93>
+Play it in the browser: <https://andjel-games.itch.io/trophy-years>
 
 ## Play it
 
