@@ -27,7 +27,7 @@ const BAKE = `
   /** Along the way the sun takes there are few: she shall not drive in their shade all day. a: a place in m, seen from the plain. */
   float gap(vec2 a){ vec3 d = normalize(vec3(a.x, 1900., a.y)); return .24*(1.-smoothstep(.08,.30,abs(dot(d, vec3(${ANDES ? [-0.788 * Math.sin(COMPASS * RAD), 0.616, 0.788 * Math.cos(COMPASS * RAD)].map((v) => v.toFixed(3)) : `0.,.559,${(0.829 * Math.cos(COMPASS * RAD)).toFixed(3)}`})))))*smoothstep(.03,.14,d.y); }
   /** How far inside a cloud a point is, in parts of 1,400 m. p: m, H: m above the plain. A cloud is a heap of balls: every square of CELL metres may have one, the larger the deeper it lies inside the cloud, flat underneath, and the largest carry a second one. Lumps of 235, 96 and 43 m sit on them. */
-  float cloud(vec3 p, float H, bool fine){ if (H < 1400. || H > ${TOP + 60}.) return -.2; vec2 q = p.xz/1000.; float b = .30*(n2(q*.085+2.)-.5) - .554 + cover*.22 - LESS; if (.80*n2(q*.66+vec2(3.1,8.7)) + b < -.36) return -.10;
+  float cloud(vec3 p, float H, bool fine){ if (H < 1400. || H > ${TOP + 60}.) return -.2; vec2 q = p.xz/1000.; float b = .30*(n2(q*.085+2.)-.5) - .554 + cover*.22 - LESS; if (.80*n2(q*.66+vec2(3.1,8.7)) + b < -.36) return -.24;
     float B = ${BASE + 90}. + 170.*(n2(q*.9+5.)-.5), m = -300.; vec2 i = floor(p.xz/CELL);
     for (int x = -1; x < 2; x++) for (int y = -1; y < 2; y++) { vec2 k = i+vec2(x,y), a = (k+.12+.76*vec2(h2(k), h2(k+19.3)))*CELL; float n = h2(k+7.7), v = min((.80*n2(a*.00066+vec2(3.1,8.7)) + b + OWN*(n-.5) - gap(a))*3.3, 1.); if (v > 0.) { float h = h2(k+3.3), r = CELL*(SMALL+LARGE*v)*(.86+.28*h); vec3 o = vec3(p.x-a.x, H-B-r*.5, p.z-a.y), e = o; if (e.y < 0.) e.y *= FLAT; float d = r-length(e), s = max(90.-abs(m-d), 0.)/90.; m = max(m,d) + s*s*22.5;
       if (v*(.45+h) > TOWER) { r *= .76; o.y -= r*1.02; o.xz += (vec2(n,h)-.5)*r*.8; d = r-length(o); s = max(90.-abs(m-d), 0.)/90.; m = max(m,d) + s*s*22.5; } } }
@@ -35,9 +35,9 @@ const BAKE = `
   void main(){ float a = vUv.x*6.2831853, e = 1.5707963*vUv.y*vUv.y; vec3 d = vec3(cos(e)*cos(a), sin(e), cos(e)*sin(a)); const float R = 6371000.; float se = d.y*R;
     #define AT(H) (-se + sqrt(se*se + 2.*R*(H) + (H)*(H)))
     float t0 = AT(${BASE - 20}.), t1 = AT(${TOP + 60}.), st = max((t1-t0)/STEPS., 22.), t = t0 + st*h2(gl_FragCoord.xy), T = 1., wt = 0., far = 0., hit = 0.;
-    for (int i = 0; i < STEPS; i++) { if (t > t1 || T < .02) break; vec3 p = d*t; float H = sqrt(R*R + t*t + 2.*se*t) - R, D = cloud(p, H, st < 120.);
+    for (int i = 0; i < STEPS; i++) { if (t > t1 || T < .05) break; vec3 p = d*t; float H = sqrt(R*R + t*t + 2.*se*t) - R, D = cloud(p, H, st < 120.);
       if (D > 0.) { float k = 1.-exp(-min(D*7.,1.)*st*.0085), w = k*T; far += w*t; wt += w; T *= 1.-k; if (T < .55 && hit <= 0.) hit = t; t += st; }
-      else t += st*clamp(-D*4., 1., 2.5); }
+      else t += max(st, -D*1400.-190.); }      // where no ball is near it goes on by more than a step at a time
     // how much light comes through the cloud to the place one sees, from the left and the right, from above and below: that makes it round, and dark where it is thick above
     float A = 1.-T; vec3 rt = vec3(-sin(a),0.,cos(a)); vec4 V = vec4(1.); if (wt > .02) { float u = hit > 0. ? mix(far/wt, hit, .6) : far/wt; vec3 p = d*u; float H = sqrt(R*R + u*u + 2.*se*u) - R; for (int k = 0; k < nine-5; k++) { vec3 o = k == 0 ? rt : k == 1 ? -rt : k == 2 ? vec3(0.,1.,0.) : vec3(0.,-1.,0.); float s = 0., x = 38., l = 72.; for (int j = 0; j < nine-5; j++) { s += min(max(cloud(p+o*x, H+o.y*x, false), 0.)*7., 1.)*l; l *= 1.95; x += l; } s = exp(-s*.0036); if (k == 0) V.x = s; else if (k == 1) V.y = s; else if (k == 2) V.z = s; else V.w = s; } }
     gl_FragColor = vec4(.5+.5*(V.x-V.y), .5+.5*(V.z-V.w), dot(V, vec4(.18,.18,.50,.14)), A*mix(1., .25, smoothstep(60000., 130000., wt > 0. ? far/wt : 0.))); }`;
