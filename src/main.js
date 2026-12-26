@@ -192,7 +192,7 @@ function close() {
   if (truck.S.light && !truck.wheel.some((W) => world.items.some((q) => Math.hypot(q.x - W.c[0], q.z - W.c[2]) < 1.3))) { say('She is too light for this and would only slide. Sand ladders under her wheels first ([B]).', 5); return true; }
   if (nedOff() > truck.S.clear) return false; say('Too close to pull her over. Back up a length first.', 4); return true;
 }
-function slack() { if (tension() > 900 && steps?.done && steps.done === truck.lineSet && Math.abs(truck.speed) < 0.5) { truck.winch.out = truck.lineLen() + 0.4; truck.winch.tension = 0; return true; } if (tension() > 900) {      // up one of the high steps, where your co-driver has just said so: he lets some out himself
+function slack() { const L = truck.lineSet; if (tension() > 900 && L && (steps?.done === L || (S.near && S.near === L.target)) && Math.abs(truck.speed) < 0.5) { truck.winch.out = truck.lineLen() + 0.4; truck.winch.tension = 0; return true; } if (tension() > 900) {      // up one of the high steps, or with all of the cable in, where one has just been told so: he lets some out himself, and the brake holds her
     say('There is weight on the cable. Pay some out first ([G]).', 3); return false; } return true; }
 function unhook() { truck.unhook(); fx.clearGear(); fx.lines.forEach((l) => { l.visible = false; }); S.tree = null; noise('clank', 0.6, truck.fairlead()); }
 function hookTree(t, double) {
