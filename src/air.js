@@ -100,7 +100,7 @@ export class Air {
   warm(dt, v) {
     const t = this.truck, gone = wear(t, dt), now = t.hot || HEAT.air; for (const { W, why } of gone) this.burst(W, why); if (t.flats) return this.limp(dt, v); if (!(t.let > 0)) return; if (now < HEAT.WARM - 14) this.said.warm = this.said.smoke = 0;
     const wait = this.S.big && this.S.sayT > 0 && t.left > 6; if (alarm(t) && !this.said.warm && !wait) { this.said.warm = 1; this.say('Slowly on soft tyres: they are getting hot. Below 35 they cool down, or stop, and [U] pumps them up.', 6); } else if (now > HEAT.HOT && !this.said.smoke && !wait) { this.said.smoke = 1; this.say('That smell is rubber. Slower, or a tyre goes!', 5); }      // wait: the points of a trial are read first, if there is time for it
-    if ((t.told && !this.said.rim) || (t.folds > 0.6 && v > 9.5 && !(this.T < (this.bent || 0)))) { this.bent = this.T + 14; this.said.rim = 1; t.told ||= dt; this.say('The outer tyre folds under. Slower into the bends, or it comes off its rim.', 5); }
+    if ((t.told && !this.said.rim && v > 3) || (t.folds > 0.6 && v > 9.5 && !(this.T < (this.bent || 0)))) { this.bent = this.T + 14; this.said.rim = 1; t.told ||= dt; this.say('The outer tyre folds under. Slower into the bends, or it comes off its rim.', 5); }
     if (now > HEAT.HOT - 4 && this.dust) for (const W of t.wheel) { const k = smooth(HEAT.HOT - 4, HEAT.BURST, W.hot), c = W.c; if (!k || !W.contact || Math.random() > 26 * dt * (0.35 + 0.65 * k) * (0.12 + 0.88 * smooth(1, 9, v))) continue; const a = Math.random(), b = Math.random() - 0.5; this.dust.add(c[0] - t.v[0] * dt * a, c[1] - 0.25 + 0.4 * a, c[2] - t.v[2] * dt * a, t.v[0] * 0.55 + b, 0.7 + 0.8 * a, t.v[2] * 0.55 - b, 0.26, SMOKE, 0.13 + 0.17 * k, c[1] - 0.4, 1.2 + 0.8 * a, 1.6); }
   }
   /** It goes: a bang and rags of rubber, or a rush of air when the bead leaves the rim. */
@@ -117,7 +117,7 @@ export class Air {
   /** Your co-driver changes that wheel. Its corner comes up on the jack, the old one off, the spare on. The clock runs on. */
   change(W) {
     const t = this.truck, n = this.spares; W.up = 0.001; const secs = this.crew.start('spare', { i: W.i, k: t.gear < 0 ? -1 : 1, jack: (u) => { W.lift = u; }, take: (m) => { W.away = m; } }) + 0.3;
-    this.job(`Your co-driver is changing the ${NAME[W.i]} wheel`, secs, () => { this.job0 = null; this.used++; W.gone = W.up = W.off = W.lift = W.away = 0; W.hot = HEAT.air; t.flats = t.wheel.filter((q) => q.gone).length; this.said = {}; this.say(t.flats ? 'That one is done. [U] for the next.' : `The spare is on, ${bar(t.let || 0)} like the others. ${n > 1 ? 'One more is left.' : 'That was the last one.'}`, 5); }, 'air'); this.job0 = this.S.job; Object.assign(this.S.job, { again: () => { this.S.job = null; this.stop(); }, quit: () => this.stop() });
+    this.job(`Your co-driver is changing the ${NAME[W.i]} wheel`, secs, () => { this.job0 = null; this.used++; W.gone = W.up = W.off = W.lift = W.away = 0; W.hot = HEAT.air; t.flats = t.wheel.filter((q) => q.gone).length; for (const q of t.wheel) q.peel = q.fold = 0; t.told = 0; this.said = {}; this.say(t.flats ? 'That one is done. [U] for the next.' : `The spare is on, ${bar(t.let || 0)} like the others. ${n > 1 ? 'One more is left.' : 'That was the last one.'}`, 5); }, 'air'); this.job0 = this.S.job; Object.assign(this.S.job, { again: () => { this.S.job = null; this.stop(); }, quit: () => this.stop() });
   }
 
   // ---------- the gauge ----------

@@ -798,8 +798,8 @@ Measured on 25 December 2026 (`test_flat.mjs`; hard / soft, that is 2.2 / 0.9 ba
 |---|---|---|---|
 | Steepest bare rock, dry (54 is all that was tried) | 54 / 54° | 42 / 46° | 42 / 50° |
 | The same, wet | 40 / 50° | 42 / 44° | 36 / 46° |
-| Ledges of 35 to 85 cm she gets up, dry, of 24 | 19 / 19 | 17 / 22 | 17 / 16 |
-| The same, wet | 17 / 18 | 17 / 18 | 17 / 21 |
+| Ledges of 35 to 85 cm she gets up, dry, of 24 | 19 / 19 | 17 / 20 | 17 / 17 |
+| The same, wet | 17 / 20 | 17 / 17 | 17 / 20 |
 | Pull in black soil, 3 cm deep | 6.5 / 7.0 kN | 5.5 / 6.1 | 6.2 / 6.8 |
 | 8 cm deep | 4.0 / 4.9 kN | 3.2 / 4.4 | 3.8 / 4.5 |
 | 18 cm deep | 0 / 4.3 kN | 0 / 3.9 | 0 / 4.0 |
@@ -812,15 +812,15 @@ Measured on 25 December 2026 (`test_flat.mjs`; hard / soft, that is 2.2 / 0.9 ba
 | At 60 km/h | 0.14 / 0.42 s | 0.14 / 0.35 | 0.15 / 0.40 |
 | Goes round in, at 60 km/h, the wheel held | 60 / 66 m | 51 / 84 | 49 / 70 |
 | Foot down on the dust road | 111 / 70 km/h | 116 / 77 | 115 / 75 |
-| Last lap, never above 30 km/h | 55.0 / 55.4 s | 55.0 / 54.9 | 55.5 / 55.3 |
-| Last lap, foot down | 44.9 / 53.1 s | 45.3 / 51.7 | 44.8 / 61.2 |
+| Last lap, never above 30 km/h | 55.0 / 55.3 s | 55.0 / 54.9 | 55.5 / 55.4 |
+| Last lap, foot down, three drivers | 44.9 / 52.7 s | 45.3 / 52.9, and one of the three lost a tyre and the way | 44.8 / 61.4 |
 | Slalom, the best without missing a gate | 19.1 / 20.0 s | 18.8 / 21.9 | 18.6 / 21.4 |
 | A tyre is gone at 40 km/h | never | never | never |
 | at 50 | after 58 s | 102 s | 74 s |
 | at 60 | 28 s | 39 s | 33 s |
 | at 80 | 12 s | 15 s | 13 s |
 
-The wall at 9 km/h, 16 climbs each: the Ninety gets up 10 times on hard tyres and 15 on soft ones, the Discovery 14 and 16; at 5 km/h everybody always does. All fifteen trials can be done on soft tyres by somebody who does what the screen says (`SOFT=1` before a browser check). The last lap is 10 to 30 points worse that way, and somebody who steers badly and never lifts needs up to two minutes for it.
+The wall at 9 km/h, 16 climbs each: the Ninety gets up 10 times on hard tyres and 15 on soft ones, the Discovery 14 and 16; at 5 km/h everybody always does. All fifteen trials can be done on soft tyres by somebody who does what the screen says (`SOFT=1` before a browser check). With the foot down the last lap is 15 to 35 points worse that way, never above 30 km/h it is the same, and somebody who steers badly and never lifts needs up to two minutes for it.
 
 What it costs: 0.001 ms of script a picture on hard tyres and 0.002 on soft ones; a step of the physics takes 0.084 ms with either. No drawing call, no texture. The smoke is at most some hundred puffs in the dust that is drawn anyway: with four smoking tyres at 60 km/h the small graphics chip took 47 to 53 ms a picture, without any 50 to 55 (`WEAK=1`, twice the pixels, seven other builders at work).
 
