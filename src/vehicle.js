@@ -490,7 +490,7 @@ export class Truck {
     const S = this.S, R = this.R, [n0, n1, b0, b1] = S.prow, n = [0, n0 - S.cg, S.bend(n1)], b = [0, b0 - S.cg, S.bend(b1)], v = this.velAt(n), sp = Math.max(0, (v[0] - cur[0]) * R[2] + v[1] * R[5] + (v[2] - cur[2]) * R[8]), dip = clamp((yW - this.point(n)[1]) / 0.3, 0, 1);
     const over = clamp(yW + dip * 0.026 * sp * sp - this.point(b)[1], 0, 1.2); this.wash = dip * sp > 0.5 ? over : 0;
     if (over > 0 && dip > 0) {
-      if (!S.dry) this.swamp = Math.min(1, this.swamp + dt * over * 1.9 * S.seal); addW([0, -9000 * over * o, 0], b);      // dry: her engine deck is sealed, and she wades through whatever there is. The real ones even swam, with a screen put up all round (ASSUMED without one)
+      if (!S.dry) this.swamp = Math.min(1, this.swamp + dt * over * 1.9 * S.seal * lerp(0.22, 1, o)); addW([0, -9000 * over * o, 0], b);      // dry: her engine deck is sealed, and she wades through whatever there is. The real ones even swam, with a screen put up all round (ASSUMED without one)
       if (sp > 5) this.hurt((sp - 5) * over * dt * 9);
       if (this.swamp >= 1 && !this.stalled) { this.stalled = true; this.hits.push(['hiss', 0.8, 0, 0, S.prow[3]]); }
     } else this.swamp = Math.max(0, this.swamp - dt * 0.14);

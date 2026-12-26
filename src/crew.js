@@ -587,7 +587,7 @@ export class Crew {
   }
   /** Puts him, his door and what he carries where the numbers say. */
   draw() {
-    const P = this.show, { fig, truck, fx, S } = this, tank = !!truck.track, sits = this.out[SEAT] >= 1, on = !sits || (tank && !this.guest && truck.up > 0.5 && !(S.cam === 2 && (S.mode === 'drive' || (S.mode === 'pause' && !S.orbit)))), e = V(); P.set(this.out); if (tank && sits && on) this.ride(P, 1); fig.mesh.visible = on; if (!this.guest) { this.model.seat(sits, S.mode !== 'foot' && S.back !== 'foot' && !(this.pair && S.mode === 'menu')); this.gate.rotation.y = 1.19 * ajar(P[SEAT]); } this.sash.visible = on && P[STROP] < 0; this.iron.visible = on && P[HOOK + 3] > 0;
+    const P = this.show, { fig, truck, fx, S } = this, tank = !!truck.track, sits = this.out[SEAT] >= 1, on = !sits || (tank && !this.guest && truck.up > 0.5 && !(S.cam === 2 && (S.mode === 'drive' || (S.mode === 'pause' && !S.orbit)))), e = V(); P.set(this.out); if (tank && sits && on) this.ride(P, 1); fig.mesh.visible = on; if (!this.guest) { const out = !!truck.raft?.sunk; this.model.seat(sits && !out, !out && S.mode !== 'foot' && S.back !== 'foot' && !(this.pair && S.mode === 'menu')); this.gate.rotation.y = 1.19 * ajar(P[SEAT]); } this.sash.visible = on && P[STROP] < 0; this.iron.visible = on && P[HOOK + 3] > 0;
     if (truck.lineSet?.target.truck) this.rope(truck.anchor(), Math.max(0, truck.winch.out - truck.lineLen()), truck.winch.tension);
     this.strand.visible = false; this.planks.forEach((m, i) => { m.visible = on && P[PLANK + i * 10 + 9] > 0.5; }); if (!on) return;
     if (this.rows && !sits) this.drift(P); if (tank && P[SEAT] > 0.5) this.turned(P); if (P[PERCH] > 0) this.cling(P, P[PERCH], P[FLANK]);
