@@ -46,6 +46,7 @@ export const LOWER = [
     begin(C, r) { C.train.start(); Object.assign(C.S.task, { won: false, lost: false, lead: 0 }); r.told = 0; },
     step(C, r, dt) {
       const T = C.truck, t = C.S.task, s = T.p[0], d = -T.p[2], N = C.train; if (!t.won && !t.lost) { if (N.u > CROSS[1] - 1) { t.lost = true; C.say('The train was first. Now it takes its time.', 3.5); } else if (s < 128 && d < 60.5) { t.won = true; t.lead = (CROSS[1] - N.u) / SPEED; C.say(`There first, by ${t.lead.toFixed(1)} seconds!`, 3); } else if (!r.told && t.t > 6 && N.u + 9 > at(s, 59)) { r.told = 1; C.chat('It is beside us. Come on, come on!', 3); } }
+      if (N.on && r.told !== 2 && s < 200 && s > 124 && d > 60 && T.speed > 3) { const e = (s - 118) / T.speed, a = (CROSS[1] - N.u) / SPEED; if (e > a - 1.2 && e < a + LONG / SPEED + 0.8) { r.told = 2; C.say('Stop! Wait for it, let it go by!', 3); } }      // both would be there at once
       void dt; if (s > 585) return 'off'; return (t.won || t.lost) && d < 48 ? 'over' : d < 47 && s < 520 ? 'off' : 0;
     },
     tells: (t) => (t.won ? `first by ${t.lead.toFixed(1)} s` : 'the train was first') }),
@@ -95,7 +96,7 @@ export class Train {
     if (this.hit < 0) { T.bump?.('body', 1, spot); T.mark?.(spot, 0.7, 0.8, 1, [n[0] * side, 0.1, -n[1] * side]); T.hurt(6); T.knock = 1; this.noise('ram', 1, T.point(spot), {}); this.hit = 0.6; this.struck = true; } T.still = false;
   }
 }
-/** Where somebody plays, in the bowl and on the ice between the walls, a hand steadies him when he leans too far, or every third slide into a drift would end on his side. Nothing real does that (ASSUMED, for the fun of it, as after the blow of the rhino, warden.js); whoever is over already is not lifted up. */
+/** Where there is snow and ice to play in, from the bowl down to the mouth of the cleft, a hand steadies him when he leans too far, or every third slide into a drift would end on his side. Nothing real does that (ASSUMED, for the fun of it, as after the blow of the rhino, warden.js); whoever is over already is not lifted up. */
 export function hand(T) {
-  const s = T.p[0]; if (T.track || !((s > 690 && s < 850) || (s > 1090 && s < 1290)) || T.R[4] < 0.45) return; const roll = Math.atan2(T.R[3], T.R[4]), a = Math.abs(roll); if (a < 0.14) return; const M = T.S.mass, up = [T.R[1], T.R[4], T.R[7]], f = -clamp((15 * Math.sign(roll) * smooth(0.14, 0.45, a) + 6 * T.om[2]) * M / 3.9, -11 * M, 11 * M); (T.extra ||= []).push({ f: up.map((e) => e * f), r: [0.7, 0, 0] }, { f: up.map((e) => -e * f), r: [-0.7, 0, 0] });
+  const s = T.p[0]; if (T.track || s < 690 || s > 1290 || T.R[4] < 0.45) return; const roll = Math.atan2(T.R[3], T.R[4]), a = Math.abs(roll); if (a < 0.14) return; const M = T.S.mass, up = [T.R[1], T.R[4], T.R[7]], f = -clamp((24 * Math.sign(roll) * smooth(0.14, 0.45, a) + 9 * T.om[2]) * M / 3.9, -15 * M, 15 * M); (T.extra ||= []).push({ f: up.map((e) => e * f), r: [0.7, 0, 0] }, { f: up.map((e) => -e * f), r: [-0.7, 0, 0] });
 }
