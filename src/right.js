@@ -67,7 +67,7 @@ export class Right {
   /** Nothing is rigged any more. */
   clear() { this.at = this.held = this.best = this.wheel = this.free = null; this.list = []; this.said = {}; this.T = this.look0 = this.quiet = 0; this.from = null; this.done = this.shown = false; if (this.S.carry === 'block') this.S.carry = null; this.look?.clear(); }
   /** She lies there, and it is up to the driver. Not in the practice drive, where the crew does it. */
-  get can() { return !this.S.lesson && over(this.truck); }
+  get can() { const T = this.truck, r = T.raft; return !this.S.lesson && over(T) && !(r && (r.afloat > 0 || r.sunk)) && !(T.depth > 1.55); }      // not where nobody can stand beside her
   get on() { return !!this.truck.lineSet?.own; }
   /** One foot on the ground, and she lies there or hangs on her own cable: then the keys mean something else than usual. */
   get live() { return this.S.mode === 'foot' && !this.S.lesson && (this.on || (over(this.truck) && !this.truck.lineSet)); }
