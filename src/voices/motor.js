@@ -22,7 +22,7 @@ export default class Motor {
   constructor(sr, rnd) { this.sr = sr; this.rnd = rnd; this.kind = ''; this.on = 0; this.gm = [0, 0]; this.gt = [0, 0]; this.crank = 0; this.line = [0, 1, 2, 3].map(() => new Float32Array(LEN)); this.set('v8'); }
   set(kind) {
     this.kind = kind; const q = this.q = KIND[kind]; this.even = q.fire.map(() => 1 + (this.rnd() - 0.5) * (q.uneven || 0.16)); this.hard = q.clack && q.fire.map((_, k) => 0.55 + 0.35 * (k % 2) + 0.5 * this.rnd()); this.plates = BLOCK.map(([f, ms, g]) => { const r = Math.exp(-1 / (ms / 1000 * this.sr)); return [2 * r * Math.cos(2 * Math.PI * f / this.sr), -r * r, g * Math.sqrt(1 - r * r), 0, 0]; }); this.chest = 0; if (q.chest) { const [f, Q, g] = q.chest, A = 10 ** (g / 40), w = 2 * Math.PI * f / this.sr, al = Math.sin(w) / 2 / Q, c = -2 * Math.cos(w), a = 1 + al / A; this.chest = [(1 + al * A) / a, c / a, (1 - al * A) / a, c / a, (1 - al / A) / a]; } this.z1 = this.z2 = this.jit = this.kn = this.lk = this.spin = this.wh = this.wn = this.wm = 0; for (const l of this.line) l.fill(0);
-    this.th = 0; this.k = 0; this.rpm = q.idle; this.wander = 0; this.lv = this.lg = 0; this.i = 0; this.load = 0; this.air = 0; this.a0 = this.a1 = this.b0 = this.b1 = this.d0 = this.d1 = this.e0 = this.e1 = this.r0 = this.r1 = this.rt = this.ra = this.s0 = this.s1 = this.h = this.x0 = this.x1 = this.v0 = this.v1 = this.hv = this.u0 = this.u1 = this.next0 = this.next1 = this.nx = this.n1 = this.pop = this.popn = this.t1 = this.t2 = this.t3 = this.t4 = this.sw = this.heave = this.sp = 0;
+    this.th = 0; this.k = 0; this.rpm = q.idle; this.wander = 0; this.lv = this.lg = 0; this.i = 0; this.load = 0; this.air = 0; this.a0 = this.a1 = this.b0 = this.b1 = this.d0 = this.d1 = this.e0 = this.e1 = this.r0 = this.r1 = this.rt = this.ra = this.s0 = this.s1 = this.h = this.x0 = this.x1 = this.v0 = this.v1 = this.hv = this.u0 = this.u1 = this.next0 = this.next1 = this.nx = this.n1 = this.pop = this.popn = this.t1 = this.t2 = this.t3 = this.t4 = this.sw = this.heave = this.sp = 0; this.calm = 1;
   }
   render(o, c, n, p, e) {
     if (p.motor && p.motor !== this.kind) this.set(p.motor); const run = p.motor && p.on, turn = p.motor ? p.crank : 0; if (!run && !turn && this.on < 1e-4 && this.crank < 1e-3) return;
@@ -36,7 +36,7 @@ export default class Motor {
     const clack = q.clack ? 10 ** ((q.clack[0] + (q.clack[1] - q.clack[0]) * (0.45 * fast + 0.55 * hot)) / 20) : 0, dk = Math.exp(-1 / (0.0022 * sr)), chest = this.chest, squash = q.squash || 0.42, spin = q.clack && run ? clamp(p.boost || 0, 0, 1) : 0, whine = q.clack ? 10 ** (q.whine / 20) * 1.4 : 0, plates = this.plates;
     const pan = (s, g, m) => { const a = (clamp(s.pan, -1, 1) + 1) * 0.7854, l = s.g > 1 && q.near ? s.g ** q.near : s.g; g[0] += (l * Math.cos(a) * 1.414 * m - g[0]) * kB; g[1] += (l * Math.sin(a) * 1.414 * m - g[1]) * kB; }; pan(p.mid, this.gm, 1); pan(p.tail, this.gt, 1 - 0.8 * step(-0.02, 0.15, p.pipe));
     // two resonances for the clatter of the valve gear
-    const w1 = 2350 * PIk, w2 = 3900 * PIk, r1 = 0.985, r2 = 0.978, c1 = 2 * r1 * Math.cos(w1), c2 = 2 * r2 * Math.cos(w2), tick = q.tick * (0.35 + 0.65 * fast), hiss = (0.10 + 0.34 * hot) * (q.rough || 1), [near, far] = q.in;
+    const w1 = 2350 * PIk, w2 = 3900 * PIk, r1 = 0.985, r2 = 0.978, c1 = 2 * r1 * Math.cos(w1), c2 = 2 * r2 * Math.cos(w2), tick = q.tick * (0.35 + 0.65 * fast), hiss = (0.10 + 0.34 * hot) * (q.rough || 1), [near, far] = q.in, calm = e ? 10 ** (-0.2 * (db + 22) / 20) : 0;      // calm: in the cab idling and a hard pull lie closer together, as in engine.js
     for (let i = 0; i < n; i++) {
       this.on += ((run ? 1 : 0) - this.on) * kOn; this.rpm += (want + this.wander - this.rpm) * kR; this.load += (body - this.load) * kL; this.air += (open - this.air) * kL; this.lv += (level - this.lv) * kL; this.lg += (gulp - this.lg) * kL;
       const w0 = q.loose ? rnd() * 2 - 1 : 0; let u0 = this.next0, u1 = this.next1, ux = this.nx, tk = 0; this.next0 = this.next1 = this.nx = 0; if (q.loose) this.jit += (w0 * 0.05 - this.jit) * kj; const inc = this.rpm / 120 / sr * (1 + this.jit); this.th += inc; if (this.th >= 1) { this.th -= 1; this.k = -1; this.wander += ((rnd() - 0.5) * 90 * (1 - Math.min(1, fast * 4)) - this.wander) * 0.3; }
@@ -66,7 +66,7 @@ export default class Motor {
         this.crank += (turn - this.crank) * K(0.03); this.heave += 3.6 * q.start * N / 8 / sr * 3.4; this.heave -= this.heave | 0; const H = Math.cos(6.2832 * this.heave); this.sp += (168 - 26 * H) / sr; this.sp -= this.sp | 0; const s = this.sp, g = (s < 0.5 ? s * 4 - 1 : 3 - s * 4) * 0.5 + (((s * 3) % 1) - 0.5) * 0.45 + this.n1 * 0.35; this.sw += (g - this.sw) * F(1900); mid += this.sw * this.crank * (0.62 - 0.38 * H) * 0.030; tail += Math.max(0, H) ** 3 * this.crank * 0.012;
       }
       const l = tail * this.gt[0] + mid * this.gm[0], r = tail * this.gt[1] + mid * this.gm[1]; o[0][i] += l; o[1][i] += r;
-      if (e) e[i] += mid * near + tail * far;
+      if (e) { this.calm += (calm - this.calm) * kL; e[i] += (mid * near + tail * far) * this.calm; }
     }
     for (const x of ['a0', 'a1', 'b0', 'b1', 'd0', 'd1', 'e0', 'e1', 'r0', 'r1', 'rt', 'ra', 's0', 's1', 'h', 'v0', 'v1', 'hv', 't1', 't2', 't3', 't4', 'sw', 'n1', 'crank', 'pop']) if (Math.abs(this[x]) < 1e-15) this[x] = 0;
   }
