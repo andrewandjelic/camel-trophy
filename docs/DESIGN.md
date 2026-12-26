@@ -1,0 +1,122 @@
+# How we decide
+
+The owner, on 26 December 2026: "I'm passionate about rovers and love video games, I'm inspired by the history of this event ... I wonder if you could spend some time reading the concepts of good game design, especially the challenge of design choices and realism vs. fun ... don't wanna drown out the creative soul of this game; I'm very happy with it right now, but let's do some learning together!"
+
+So this is a tool, not a law. It helps when two good things pull in different directions. Where it speaks against something that is simply lovely, the lovely thing stays.
+
+## The soul: what stays as it is
+
+- Old Land Rovers, a real event, real places: real mountains, real stars over the right country in the right month.
+- She is slow, heavy and dirty, and every mark stays: in the ground, on the paint, in the doors.
+- **Getting stuck is the game, not the end of it.** That is what the winch, the ladders and your co-driver are for.
+- It has a sense of humour. A rhino that says no. "TRIPLE CAUTION!"
+- It is built for love and not for a market. The man who invented MudRunner says the same of his: he kept building something he loved, he does not want to make anybody angry, and he hopes it is even a little peaceful [7].
+
+## The rules
+
+**1. Realism is for the eyes and ears. Fun decides what the hands have to do.**
+Everything one can see, hear and laugh at may be as real as we can make it. What the player has to put up with is chosen. Sid Meier took the rise and fall of nations out of Civilization, true as it is, because players want to get on; and floods out of Railroad Tycoon's bridges, because they were fun for him to make and not for anybody to suffer [1, 2]. The test: *who is having the fun, the player, the designer, or the simulation?*
+*Here:* black smoke at 4,900 m is a joy to look at. Losing pull because one holds [W] was only fun for the simulation.
+
+**2. Never ask for what the keys cannot do.**
+[W] is on or off. A trial that needs half a pedal is not difficult, it is a trap. Either the game gives a tool for it (the crawl throttle), or the driver's foot is clever by itself.
+
+**3. Pay for the good instead of fining the bad.**
+World of Warcraft took experience away from people who played long, and they hated it. The same sums, called a bonus for being rested, were loved [4]. Fines work for a moment and then only annoy [5].
+*Here:* not "black smoke, ten points off" but a star for a clean climb. A fine is for something reckless that was announced: a wheel over the edge.
+
+**4. Whoever fails must know why, and must have been warned.**
+A player who saw it coming blames himself and tries again; one who did not blames the game and leaves [6]. Danger shows itself early (a sign, a wreck, stones that roll), there is a way out, and afterwards one line says what happened and what to do next time.
+
+**5. Help in secret.**
+Celeste, a very hard game, fudges everything a tiny bit in the player's favour: one may jump a moment after the ledge has ended, and a corner is slid round [3]. Nobody notices, everybody feels that the game is on their side.
+*Here:* a wheel counts as over the edge only when it really is; the hook reaches a hand further than it looks; your co-driver waves her on to the logs. More of that.
+
+**6. A choice is one only if both ways are right sometimes, and one knows enough to choose** [1, 8].
+*Here:* the road with its hairpin, or straight up with the anchor. Hard tyres for speed, soft ones for grip.
+
+**7. One idea for each stretch: teach it, build on it, turn it round, then let them show it.**
+That is how Super Mario levels are made: first safely, then harder, then a surprise, then the test [9].
+*Here, snow:* first a wide bowl where nothing can happen, then snow on a road, then in a hairpin, then all of it against the clock.
+
+**8. Something every few metres, and rest after every peak.**
+Valve counts what happens by distance and not by time, so that nothing waits and nothing starts without the player [6]. Pacing is the change between tension and rest: forty to sixty seconds of work, then twenty to forty of easy road and a view [10, 11]. Too long a peak tires, too long a trough bores.
+
+**9. The world answers everything one does** [6].
+Tracks, spray, dust, dents, a shout from the next seat. Small, at once, every time. It costs little and is half of the joy.
+
+**10. First a toy, then a task.**
+Every kind of ground gets a place where one may play without points or a clock. Art of Rally and our log yard do that [12]. If it is no fun there, no trial will make it so.
+
+**11. She has to be predictable, above all when she slides.**
+A slide builds up slowly and can be caught. Wheels that spin cost drive, not steering: that is what the makers of F1 23 changed when people kept spinning [13]. Whoever changes one thing in the handling changes others too: drive everything again afterwards.
+
+**12. Change things so much that one can feel it.**
+Double it or halve it, look, and then go back a little [2].
+
+## Before building: three sentences
+
+What does the player **feel** here? What does he **do**? What does he **decide**? In that order: one experiences a game from the feeling inwards, and builds it from the rules outwards, so we have to walk the way in both directions [14]. If one of the three stays empty, it is scenery. Scenery is fine, as rest.
+
+## Eight questions for every stretch
+
+1. What is the one idea? Is it new here, or a known one with a turn?
+2. Which step is it: teach, build on it, turn it round, or show it?
+3. Peak or rest? What came before, and what comes next?
+4. From how far off does one see the danger, and what announces it?
+5. What answers when one does something?
+6. For how long does nothing happen? More than half a minute is a gap.
+7. What draws one on: a view, a goal, the clock, something behind?
+8. Whoever gets stuck: what are the two ways out, and does one of them make a good story?
+
+## Who plays it, before it is finished
+
+- Somebody who has never played, holds [W], steers late and does exactly what the screen says.
+- The owner, in the Bowler, flat out, looking for what breaks.
+- Somebody who stops at the pass to look at the stars.
+
+## Where we break our own rules
+
+Checked on 26 December 2026, worst first. Whoever repairs one takes it off the list.
+
+| Where | What | Rule |
+|---|---|---|
+| Andes, trial 1 | [W] held down gives less pull than half a pedal, costs ten points a cloud and boils the engine | 1, 2, 3 |
+| Andes, snow and ice | She spins before one has done anything wrong, and the brake is fined | 3, 11 |
+| Andes, as a whole | 700 m, six trials, nothing to play with; the best idea, snow, comes once, for eight metres, beside a drop | 7, 8, 10 |
+| Andes, the short cut | Nobody says that it is meant for the winch | 4 |
+| Andes | No small map, no soft tyres, though snow is what soft tyres are for | 6 |
+| Tanzania, last lap | One who steers late gets stuck at metre 1,656 now and then, and nothing explains it | 4 |
+
+## The Andes: over the pass and down the other side
+
+The north side of the Abra del Acay leads down to San Antonio de los Cobres, the railway to the clouds with its viaduct, and the salt of Salinas Grandes. So the way down is real, only shorter.
+
+| | Feel | Do | Idea, step | Seconds |
+|---|---|---|---|---|
+| 1 to 6, up (there already) | Thin air, a drop beside the wheels, the view | Climb, creep, winch, look | Height | 180 |
+| 7 The bowl | Children on a sledge | Slide, plough, jump off the wind lip; gates for those who want them | Snow, taught, as a toy | 60 and more |
+| 8 The zigzag | Flying, just under control | Five wide hairpins down, banks of snow on the outside instead of a drop | Snow and gravel, built on | 60 |
+| 9 The brook | "Will it hold?" | A frozen ford: slowly over the thick ice, or through the thin | Ice, turned round | 25 |
+| Llamas, stone huts | Breathing out | Nothing | Rest | 30 |
+| 10 Beside the train | Racing something that does not stop | Reach the crossing before it does, on washboard, under the viaduct | Speed with a goal in sight | 40 |
+| 11 The salt | Nothing in the way for once | Flat out over white ground; dark patches carry less | Speed, set free | 60 |
+
+First as bare ground that can be driven, to judge length and pace. Then the looks.
+
+## Read on 26 December 2026
+
+1. [Sid Meier on the psychology of games](https://www.gamedeveloper.com/game-platforms/gdc-sid-meier-s-lessons-on-gamer-psychology), K. Graft, 2010, and [on interesting decisions](https://gamedeveloper.com/design/gdc-2012-sid-meier-on-how-to-see-games-as-sets-of-interesting-decisions), L. Alexander, 2012
+2. [Sid Meier's key design lessons](https://www.gamedeveloper.com/game-platforms/analysis-sid-meier-s-key-design-lessons), S. Johnson, 2009; the floods: [Just one more turn](https://www.gamedeveloper.com/game-platforms/just-one-more-turn---game-development-tips-and-tricks-from-the-creator-of-civilization-sid-meier-) (only a summary read)
+3. [Celeste and forgiveness](https://maddymakesgames.com/articles/celeste_and_forgiveness/index.html), M. Thorson
+4. [Framing and World of Warcraft's rest system](https://www.psychologyofgames.com/2010/03/framing-and-world-of-warcrafts-rest-system/), J. Madigan, 2010
+5. [Influencing player behavior](https://gamedeveloper.com/design/influencing-player-behavior), M. Stout, 2015
+6. [The Cabal: how Half-Life was designed](https://www.gamedeveloper.com/design/the-cabal-valve-s-design-process-for-creating-i-half-life-i-), K. Birdwell, 1999
+7. [How one man's love for spinning tyres birthed MudRunner](https://www.pcgamer.com/how-one-mans-love-for-spinning-tyres-birthed-mudrunner/), J. Peel, 2021
+8. [Designing interesting decisions, and when not to](https://www.gamedeveloper.com/design/designing-interesting-decisions-in-games-and-when-not-to-), C. Compton, 2019
+9. [The secret to Mario level design](https://www.gamedeveloper.com/design/the-secret-to-i-mario-i-level-design), C. Nutt with K. Hayashida, 2012
+10. [Building a pacing structure](https://www.gamedeveloper.com/design/gameplay-fundamentals-revisited-part-2-building-a-pacing-structure), M. Lopez, 2008. The seconds in rule 8 are ours (ASSUMED)
+11. [Examining game pace](https://www.gamedeveloper.com/design/examining-game-pace-how-single-player-levels-tick), M. Davies, 2009, and [Pacing problems](https://www.gamedeveloper.com/design/pacing-problems-in-game-design), J. Bycer, 2015
+12. [art of rally, an interview](https://gamingbolt.com/art-of-rally-interview-art-style-development-and-more), with D. Casu, 2021, and [SnowRunner](https://gamingbolt.com/snowrunner-interview-physics-progression-customization-and-more), 2020
+13. [How F1 2023 balanced the handling](https://www.autosport.com/f1/news/how-f1-2023-has-better-balanced-the-handling-conundrum-of-racing-games/10507628/), J. Noble, 2023
+14. MDA: mechanics, dynamics, aesthetics, by Hunicke, LeBlanc and Zubek, 2004 (only a [summary](https://en.wikipedia.org/wiki/MDA_framework) read)

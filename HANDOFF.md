@@ -6,6 +6,8 @@ The names of the folders are the old ones; the old address of the game page lead
 State on 26 December 2026. The game was begun on a Mac (Apple M2, 16 GB) and is now built on two computers. This file is what a new session on
 another computer needs: how to start, what is where, what comes next and how to check it.
 
+**How we decide** what is fun and what is only correct: `docs/DESIGN.md`, twelve rules with their sources, a list of where we break them ourselves, and the plan for the rest of the Andes. Read it before you design anything.
+
 **In short:** the game is playable from start to camp, in two chapters, and the first piece of a third, the Andes of 1994 (3.32), can be driven. `road` is the newest version; `main` is where the Mac's two branches were cut off. The public
 game page runs build 2026.12.26.2, the game files of `road`. Every upload needs the owner's yes, so later it is often an older one. Unfinished work sits on branches of its own.
 
