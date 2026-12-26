@@ -10,10 +10,10 @@ const deep = (R, f) => { const T = even(R); let i = 1; while (i < 26 && T[i] < f
 /** The ledge that a wheel at x, z is near: or null. */
 export function brink(W, x, z) { for (const b of W.brinks) { const s = x - b.s, d = -z - b.d; if (s * s + d * d > 40) continue; const f = s * b.ts + d * b.td, v = d * b.ts - s * b.td; if (Math.abs(v) < b.half && f > -1.3 && f < 1.3) return b; } return null; }
 /** A tyre of radius R, its hub at c, that rolls the way hx, hz: { pen: as deep as it would have to be in even ground to be pushed as hard, nx, ny, nz: which way it is pushed }. pen 0: it touches nothing. */
-export function edge(W, c, hx, hz, R, o) {
+export function edge(W, c, hx, hz, R, o, v = 0) {
   const l = 1 / Math.hypot(hx, hz), ux = hx * l, uz = hz * l, wx = uz * WIDE, wz = -ux * WIDE; for (let i = 0; i < N; i++) { const x = c[0] + ux * X[i], z = c[2] + uz * X[i], a = W.gridH(x + wx, -(z + wz)), b = W.gridH(x - wx, -(z - wz)); P[i] = (a + b) / 2; Q[i] = (a - b) / (2 * WIDE); }
   let fx = 0, fy = 0, side = 0, all = 0; for (let i = 0; i < N; i++) { const x = X[i], y = c[1] - P[i], r = Math.hypot(x, y); if (r >= R) continue; const k = Math.hypot(DX, (P[Math.min(N - 1, i + 1)] - P[Math.max(0, i - 1)]) / (i && i < N - 1 ? 2 : 1)) * (R - r); fx -= k * x / r; fy += k * y / r; side += k * Q[i]; all += k; }
-  if (!(all > 0)) { o.pen = 0; return o; } let f = Math.hypot(fx, fy); o.pen = deep(R, f); fx *= EASE; f = Math.hypot(fx, fy); fx /= f; fy /= f; const s = -side / all * Math.max(0, fy); o.nx = fx * ux + s * uz; o.ny = fy; o.nz = fx * uz - s * ux; const m = 1 / Math.hypot(o.nx, o.ny, o.nz); o.nx *= m; o.ny *= m; o.nz *= m; return o;
+  if (!(all > 0)) { o.pen = 0; return o; } let f = Math.hypot(fx, fy); o.pen = deep(R, f); fx *= lerp(EASE, 1.3, smooth(2.5, 6, v)); f = Math.hypot(fx, fy); fx /= f; fy /= f; const s = -side / all * Math.max(0, fy); o.nx = fx * ux + s * uz; o.ny = fy; o.nz = fx * uz - s * ux; const m = 1 / Math.hypot(o.nx, o.ny, o.nz); o.nx *= m; o.ny *= m; o.nz *= m; return o;
 }
 
 /* Boulders: whatever stands in world.trunks with rock: 1 (boulders, but also stumps, chimneys of termites and fallen trees, litter.js). They used to be round posts without an end, as trees are, and a stone that hardly reached her hub stopped her dead. Now each has a shape: a dome as high and as wide as one sees it.

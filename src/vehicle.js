@@ -263,7 +263,7 @@ export class Truck {
       // the end of a sand ladder under the tyre: firm, as far as the mud holds the ladder up, with whatever mud is above it
       const rung = w.items.length && !g.on && w.rung(c[0], c[2], Rw, RUNG) && RUNG.h > hB - soft ? RUNG : null; if (rung) { soft = Math.max(0, hB - rung.h); hB = Math.max(hB, rung.h); }
       let gap = (c[1] - hB) * ny - Rw, top = null;                          // < 0: the tyre is in the ground
-      const lip = w.brinks && Rw > S.R - 0.01 && !rung && !g.on && brink(w, c[0], c[2]) ? edge(w, c, hx, hz, Rw, LIP) : null; if (lip) { gap = lip.pen ? -lip.pen : 1; if (lip.pen) ({ nx, ny, nz } = lip); soft = g.soft; a.rough = 0.5; }      // near a ledge the tyre feels its edge with every bit of its tread (crag.js)
+      const lip = w.brinks && Rw > S.R - 0.01 && !rung && !g.on && brink(w, c[0], c[2]) ? edge(w, c, hx, hz, Rw, LIP, Math.abs(vb[2])) : null; if (lip) { gap = lip.pen ? -lip.pen : 1; if (lip.pen) ({ nx, ny, nz } = lip); soft = g.soft; a.rough = 0.5; }      // near a ledge the tyre feels its edge with every bit of its tread (crag.js)
       // speed of the hub over the ground
       const wx = om[1] * r[2] - om[2] * r[1], wy = om[2] * r[0] - om[0] * r[2] + a.vy + sx * a.va, wz = om[0] * r[1] - om[1] * r[0];
       const bx = wx + vb[0], by = wy + vb[1], bz = wz + vb[2];
@@ -299,7 +299,7 @@ export class Truck {
       const thin = E ? 0 : smooth(0.30, 0.64, soft), Km = S.tread * (E ? E.carry(vx * hx + vz * hz, this.let || 0, S.tread) : lerp(40000, 25000, wet)) * (0.5 + 4.2 * inMud), Nm = Km * inMud, Nf = firm * TK + 1.6e6 * Math.max(0, firm - 0.11);      // past 11 cm the rim itself comes down on the tyre
       { const mm = Rw < S.R - 0.03 ? 0 : Math.min(0.12, firm + 0.4 * Nm / TK); W.flat += (mm - W.flat) * ease; W.hit[0] += (nx - W.hit[0]) * ease; W.hit[1] += (ny - W.hit[1]) * ease; W.hit[2] += (nz - W.hit[2]) * ease; }
       let Nn = Math.max(0, Nm + Nf - vn * (firm > 0 ? S.tyreC + 1600 : 2600 * clamp(inMud / 0.04, 0, 1)) * (lip ? 2.5 : 1));
-      Nn = Math.min(Nn, 60000); W.N = Nn; const share = Nf / (Nm + Nf + 1);
+      Nn = Math.min(Nn, 60000); W.N = Nn; const share = Nf / (Nm + Nf + 1); if (lip && vn < -1) this.hurt(Nn * (-vn - 1) * dt / S.mass);      // taken fast, an edge goes through to the rim
       if (rung) { const e = rung.k * rung.e / Rw, m = rung.m; nx = lerp(nx, m.fx * e, share); nz = lerp(nz, m.fz * e, share); ny = Math.sqrt(Math.max(0.05, 1 - nx * nx - nz * nz)); }      // the weight on that end pushes the tyre back, away from it
       if (slump) { const k = 1 - slump * (1 - share); nx *= k; nz *= k; ny = Math.sqrt(Math.max(0.05, 1 - nx * nx - nz * nz)); }      // hung up in the holes her own wheels have dug: he rocks her until the mud in front of them caves in. Not while she leans with her wheels turned uphill: with the bank caving in as well, she climbed it and went over
       if (g.hole > 0.02 && !g.on && !rung) { const k = 1 - 0.7 * smooth(0.02, 0.12, g.hole); nx *= k; nz *= k; ny = Math.sqrt(Math.max(0.05, 1 - nx * nx - nz * nz)); }      // hole: how deep the wheels have already dug here. Its walls are loose sand: they run down before her and do not hold her like a bank
