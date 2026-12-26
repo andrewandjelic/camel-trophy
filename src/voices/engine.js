@@ -3,7 +3,21 @@
  * Any speed and load is then put together from cycles that were really recorded close to that speed, joined at the same crank angle so the firing never stumbles.
  * Three stocks of cycles: L no load (idle, free revs), P full pull, O overrun. The turbo whine on top is the pump bench's own model, fitted to the same truck. */
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), step = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
-const THUMP = [1, 0.86, 1.10, 0.93];      // no two cylinders push alike
+/** What the bulkhead gets while somebody sits in the cab. The low end of the recording is the tailpipe's steady 100 Hz, which hums. In the pump bench's cabin every firing of the idling engine is a thump of its own: the box swings once at 90 Hz, and is quiet till the next one comes. So at low revs most of the hum is taken out and the box is struck once for every firing; from 1300 rpm on the recording has its own again. Pitch, damping and softness are fitted to 186 firings of that idle, lined up and averaged: 50 to 125 Hz come out within 1 dB (HANDOFF 3.20). */
+const PUSH = [1, 0.86, 1.10, 0.93];
+class Seat {
+  constructor(sr) { this.sr = sr; this.z = new Float64Array(10); this.lo = new Float32Array(128); this.kick = new Float32Array(128); this.shot = this.wait = -1; }
+  /** The crank stands at th: is it a firing? No two cylinders push alike, none does it twice the same, and none is quite on time: up to 1 ms */
+  fires(i, th, rnd) { const k = th * 4 | 0; if (k !== this.shot) { this.shot = k; this.wait = 0.001 * this.sr * rnd() | 0; } if (this.wait >= 0 && this.wait-- === 0) this.kick[i] = PUSH[k] * (0.82 + 0.36 * rnd()); }
+  /** e: the bulkhead. push: how hard one firing hits, idle: 1 at tick-over to 0, cut: how much of the hum goes, gain: loudness */
+  run(e, n, push, idle, cut, gain) {
+    const { sr, z, lo, kick } = this, f = 74 + 16 * idle, r = Math.exp(-Math.PI * f / (1.6 + 0.6 * idle) / sr), turn = 2 * r * Math.cos(2 * Math.PI * f / sr), rr = r * r, soft = 1 - Math.exp(-1000 / ((1.6 - 0.54 * idle) * sr)), all = push * (1 - idle), change = push * idle * sr / (2 * Math.PI * f), w = 2 * Math.PI * 100 / sr, al = Math.sin(w) / 1.6, kb = al / (1 + al), c1 = 2 * Math.cos(w) / (1 + al), c2 = (1 - al) / (1 + al), k = 1 - Math.exp(-1 / (0.03 * sr)); let [p, a, b, x1, x2, y1, y2, cu, g, q] = z;
+    for (let i = 0; i < n; i++) { p += kick[i]; kick[i] = 0; const v = p * soft; p -= v; q += v; const u = q * soft; q -= u; const s = u + turn * a - rr * b, x = lo[i], y = kb * (x - x2) + c1 * y1 - c2 * y2; x2 = x1; x1 = x; y2 = y1; y1 = y; cu += (cut - cu) * k; g += (gain - g) * k; e[i] = (e[i] + x - cu * y + all * s + change * (s - a)) * g; b = a; a = s; }
+    z[0] = p; z[1] = a; z[2] = b; z[3] = x1; z[4] = x2; z[5] = y1; z[6] = y2; z[7] = cu; z[8] = g; z[9] = q; for (let i = 0; i < 10; i++) if (Math.abs(z[i]) < 1e-15) z[i] = 0;
+  }
+}
+
+export const CAB = { push: 0.14, cut: 0.92, hum: 0.3, load: 0.4, less: 0.35 };
 
 class Stock {
   constructor(runs, x, sr) {
@@ -31,7 +45,7 @@ export default class Engine {
   /** rec: the recording {x: samples, sr, runs: [[stock, cycle starts...]], starter, fire, door, latch: [from, to]} */
   constructor(sr, rnd, rec) {
     this.sr = sr; this.rnd = rnd; this.rec = rec; this.k = rec.sr / sr; for (const g of 'LPO') this[g] = new Stock(rec.runs.filter((r) => r[0] === g).map((r) => r[1]), rec.x, rec.sr);
-    this.th = 0; this.rpm = 750; this.on = 0; this.lv = 0; this.lo = 0; this.lo2 = 0; this.near = 1; this.tame = this.deep = 0; this.gm = [0, 0]; this.gt = [0, 0]; this.turbo = 0; this.ph = 0; this.fm = 0; this.was = 0; this.crank = 0; this.gr = [{ p: 0, t: 0 }, { p: 0, t: 0.5 }]; this.stroke = 0; this.fire = -1; this.play = -1; this.end = 0; this.amp = 0;
+    this.th = 0; this.rpm = 750; this.on = 0; this.lv = 0; this.lo = 0; this.lo2 = 0; this.gm = [0, 0]; this.gt = [0, 0]; this.turbo = 0; this.ph = 0; this.fm = 0; this.was = 0; this.crank = 0; this.gr = [{ p: 0, t: 0 }, { p: 0, t: 0.5 }]; this.stroke = 0; this.fire = -1; this.play = -1; this.end = 0; this.amp = 0;
   }
   hit(k, a, o) { const s = k === 'door' ? this.rec.door : k === 'latch' ? this.rec.latch : 0; if (s) { this.play = s[0]; this.from = s[0]; this.end = s[1] - 2; let m = 1e-6; for (let i = s[0]; i < s[1]; i++) m = Math.max(m, Math.abs(this.rec.x[i])); this.amp = a * 0.2 / m * (o?.g ?? 1); } }
   raw(p) { const x = this.rec.x, k = p | 0, f = p - k; return x[k] + (x[k + 1] - x[k]) * f; }
@@ -45,8 +59,7 @@ export default class Engine {
     const x = clamp((this.rpm - 750) / 2000, -0.1, 1.5), level = 10 ** ((-39.5 + 10 * x + 7.5 * Math.max(0, p.load) ** 0.7) / 20), kOn = K(p.on ? (this.fire >= 0 ? 0.45 : 0.08) : 0.16);
     const pan = (q, g, m) => { const a = (clamp(q.pan, -1, 1) + 1) * 0.7854; g[0] += (q.g * Math.cos(a) * 1.414 * m - g[0]) * kB; g[1] += (q.g * Math.sin(a) * 1.414 * m - g[1]) * kB; }; pan(p.mid, this.gm, 1); pan(p.tail, this.gt, 1 - 0.8 * step(-0.02, 0.15, p.pipe));
     const low = 1 / (1 + 1.7 * (wP + wO) * step(2300, 3100, this.rpm));   // the exhaust microphone sat right at the tailpipe: from here its 100 Hz boom is tamer
-    // in the cab: what separates idling from a hard pull is drawn together a little, as by the pump bench's compressor. And every firing gives the box a push of its own, which it answers at the pitch it booms at: the microphones heard nothing below 60 Hz, and somebody in the seat does
-    const near = e ? 10 ** (-0.2 * (20 * Math.log10(level) + 28) / 20) : 0, box = e ? this.box || (this.box = [0, 0, 0]) : null, ring = Math.exp(-Math.PI * 74 / 1.6 / sr), turn = 2 * ring * Math.cos(2 * Math.PI * 74 / sr), soft = 1 - Math.exp(-1 / (0.0022 * sr)), push = 0.06 * level * (0.62 + 0.38 * Math.max(0, p.load)) * (0.45 + 0.55 * step(850, 1250, this.rpm)) * (1 - 0.92 * step(1300, 2200, this.rpm)), kD = 1 - Math.exp(-2 * Math.PI * 95 / sr), tame = e ? 0.55 * (wP + wO) * step(1950, 2350, this.rpm) : 0
+    const seat = e ? this.seat || (this.seat = new Seat(sr)) : null;
     const N0 = p.on ? Math.min(1.12, Math.sqrt(Math.max(0, (1 + p.boost) ** 0.286 - 1) / 0.253) * (0.94 + 0.06 * p.rpm / 4000)) : 0, kT = K(N0 > this.turbo ? 0.35 : 0.9), live = this.on > 1e-4 || p.on, crank = p.crank || this.crank > 1e-3 || this.fire >= 0;
     if (!live && !crank && this.play < 0) return;
     for (let i = 0; i < n; i++) {
@@ -66,8 +79,10 @@ export default class Engine {
       // below about 320 Hz it is mostly exhaust and comes from the tailpipe, above it is mostly the engine itself
       this.lo += (v - this.lo) * kS; const hi = v - this.lo + t, lo = this.lo * low; let l = lo * this.gt[0] + hi * this.gm[0], r = lo * this.gt[1] + hi * this.gm[1];
       if (this.play >= 0) { const q = this.raw(this.play) * this.amp * Math.min(1, (this.play - this.from) / 60, (this.end - this.play) / 2500); if (e) { c[0][i] += 0.55 * q; c[1][i] += 0.8 * q; } else { l += q; r += q; } this.play += this.k; if (this.play >= this.end) this.play = -1; }
-      o[0][i] += l; o[1][i] += r; if (e) { const f = this.th * 4 | 0; if (f !== this.shot) { this.shot = f; if (live) box[2] += push * THUMP[f] * (0.85 + 0.3 * rnd()) * this.on; } const u = box[2] * soft; box[2] -= u; const b = u + turn * box[0] - ring * ring * box[1]; box[1] = box[0]; box[0] = b; this.near += (near - this.near) * kG; this.tame += (tame - this.tame) * kG; this.deep += (lo - this.deep) * kD; e[i] += (lo + hi + t + b - this.deep * this.tame) * this.near; }
+      o[0][i] += l; o[1][i] += r; if (seat) { seat.lo[i] = lo; e[i] = hi + 2.6 * t; if (live) seat.fires(i, this.th, rnd); }
     }
-    if (Math.abs(this.lo) < 1e-15) this.lo = 0; if (box && Math.abs(box[0]) + Math.abs(box[1]) < 1e-15) box.fill(0);
+    if (Math.abs(this.lo) < 1e-15) this.lo = 0;
+    // what separates idling from a hard pull is drawn together a little, as by the pump bench's compressor: 0.2 dB of every dB away from -28
+    if (seat) { const idle = 1 - step(900, 1350, this.rpm), hard = Math.max(0, p.load); seat.run(e, n, this.on * level * CAB.push * (0.62 + 0.38 * hard) * (1 - CAB.less * step(1100, 1500, this.rpm)) * (1 - 0.92 * step(1300, 2200, this.rpm)), idle * (1 - CAB.load * step(0.15, 0.7, hard)), CAB.hum + (CAB.cut - CAB.hum) * idle, 10 ** ((-0.2 * (20 * Math.log10(level) + 28) - 1.5 * idle) / 20)); }
   }
 }
