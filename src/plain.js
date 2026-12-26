@@ -2,7 +2,7 @@
  * It takes the place of Ground (ground.js) and answers to the same names, but shares no code with it except the sky: dry earth needs no mirrors and no mud, and the forest needs no horizon. */
 import * as THREE from 'three';
 import { painter } from './early.js';
-import { ND, DS, DD, HALF, clamp, smooth, noise, rng } from './world.js'; import { sendRows } from './send.js'; import { NOW } from './grade.js'; import { country, hills, rim, SIZE, PART } from './savannah.js'; import { beyond } from './korongo.js'; import { LAKE, clay, turf } from './road/plan.js'; import { Water, SHORE, SHORE_PARS } from './road/water.js'; import { Strand } from './road/strand.js'; import { Heaven, heights } from './clouds.js'; import { weather, weathers, ROCK, STONE } from './granite.js'; import { lumber } from './logs.js';
+import { ND, DS, DD, HALF, clamp, smooth, noise, rng } from './world.js'; import { sendRows } from './send.js'; import { NOW } from './grade.js'; import { country, hills, rim, SIZE, PART } from './savannah.js'; import { beyond } from './korongo.js'; import { LAKE, clay, turf } from './road/plan.js'; import { Water, SHORE, SHORE_PARS } from './road/water.js'; import { Strand } from './road/strand.js'; import { Heaven, heights } from './clouds.js'; import { PAINT as BANDS } from './stars.js'; import { weather, weathers, ROCK, STONE } from './granite.js'; import { lumber } from './logs.js';
 const LAST = 5, MOST = 2400, TOP = 6, ROOT = 16 * 2 ** (TOP - 2), MID = (ND - 1) / 2;      // a ladder of squares as in ground.js, two steps longer: 5, 10, 20, 40, 80, 160, 320 cm, up to the distances in LADDERS
 const Q = {}, VIEW = new THREE.Frustum(), MAT = new THREE.Matrix4(), BALL = new THREE.Sphere(), TILE = 2.4;
 
@@ -46,7 +46,7 @@ export function bake(renderer, size, kinds = [0, 1, 2, 3, 4, 5].map(soil), rise 
   for (let i = 0; i < 6; i++) { renderer.setRenderTarget(mid); A[i].render(renderer); b.material.uniforms.steep.value = rise[i]; renderer.setRenderTarget(out, i); b.render(renderer); } renderer.setRenderTarget(null); mid.dispose(); for (const q of [...A, b]) { q.material.dispose(); q.dispose(); } return out;
 }
 /** Everything that is painted once while loading, for early.js. */
-export const paints = (coarse) => [...[0, 1, 2, 3, 4, 5].map(soil), NORMALS, ...heights(coarse), ...weathers];
+export const paints = (coarse) => [...[0, 1, 2, 3, 4, 5].map(soil), NORMALS, ...heights(coarse), BANDS, ...weathers];
 
 // ---------- the ground ----------
 // sRGB, read off photographs of that country in open light; which one is worth what is told where it is used

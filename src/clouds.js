@@ -17,7 +17,8 @@ const GLSL = `
     return (one*T + fill)*(1.-exp(-B*mass(up)*1.75))*smoothstep(-.12,.10,s.y); }`;
 
 const BAKE = `
-  varying vec2 vUv; uniform float cover; float gap = 0., under = 0.;      // under: where the underside is at the place looked at last
+  varying vec2 vUv; uniform float cover; uniform int nine;      // nine is 9. Were it a plain number in the loop round the cloud, the driver would write all of that out four times over, and need seconds to translate it
+  float gap = 0., under = 0.;      // under: where the underside is at the place looked at last
   float h3(vec3 p){ p = fract(p*.1031); p += dot(p, p.zyx+31.32); return fract((p.x+p.y)*p.z); }
   float h2(vec2 p){ vec3 q = fract(vec3(p.xyx)*.1031); q += dot(q, q.yzx+33.33); return fract((q.x+q.y)*q.z); }
   float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*f*(f*(f*6.-15.)+10.); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }
@@ -27,13 +28,13 @@ const BAKE = `
   float lumps(vec2 p){ vec2 i = floor(p), f = fract(p); float m = 9.; for (int x = -1; x < 2; x++) for (int y = -1; y < 2; y++) { vec2 c = vec2(x,y), r = c+vec2(h2(i+c), h2(i+c+19.3))-f; m = min(m, dot(r,r)); } return 1.-sqrt(min(m,1.)); }      // the same on a plane
   /** How far inside a cloud a point is, in parts of the layer. p: m, H: m above the plain. */
   float cloud(vec3 p, float H, bool fine){ float y = (H-${BASE}.)/${TOP - BASE}.; if (y < -.02 || y > 1.05) return -1.; vec2 q = p.xz/1000.; float c = f2(q*.66+vec2(3.1,8.7)) + .30*(n2(q*.085+2.)-.5) - (.625-cover*.22) - gap; if (c < -.02) return c*4.-.02;
-    float big = smoothstep(.0,.13,c), top = .10*big + .90*pow(clamp(c*3.1, 0., 1.), .85), w = heaps(p/vec3(560.,460.,560.))*.56 + heaps(p/235.+5.)*.29; if (fine) w += heaps(p/96.+9.)*.15; else w += .07; float sag = lumps(p.xz/430.+3.)*.60 + lumps(p.xz/181.+9.)*.40, foot = .20*pow(1.-smoothstep(.0,.26,c), 1.5) + .125*(1.-sag) + .08*(n2(q*.9+5.)-.35); under = foot;      // foot: how high its underside stands there. It rises towards the edge, where the cloud is thin, and in between it hangs down in soft bulges
+    float big = smoothstep(.0,.13,c), top = .10*big + .90*pow(clamp(c*3.1, 0., 1.), .85), w = heaps(p/vec3(560.,460.,560.))*.56 + heaps(p/235.+5.)*.29; if (fine) w += heaps(p/96.+9.)*.15; else w += .07; float foot = under = 0.; if (y < .60) { float sag = lumps(p.xz/430.+3.)*.60 + lumps(p.xz/181.+9.)*.40; foot = under = .20*pow(1.-smoothstep(.0,.26,c), 1.5) + .125*(1.-sag) + .08*(n2(q*.9+5.)-.35); }      // foot: how high its underside stands there. It rises towards the edge, where the cloud is thin, and in between it hangs down in soft bulges
     ${ANDES ? 'if (fine) w += (heaps(p/43.+3.)-.5)*.16; return min(min((top - y)*1.1, c*5.) + (w-.58)*mix(.45,1.05,big)*smoothstep(-.02,.14,y), (y-foot)*4.2+.04+.55*(w-.5));' : 'return min(min((top - y)*1.1, c*9.) + (w-.55)*mix(.30,.90,big)*smoothstep(-.02,.14,y), (y-foot)*7.+.06+.40*(w-.5));'} }
   void main(){ float a = vUv.x*6.2831853, e = 1.5707963*vUv.y*vUv.y; vec3 d = vec3(cos(e)*cos(a), sin(e), cos(e)*sin(a)); const float R = 6371000.; float se = d.y*R; gap = .16*(1.-smoothstep(.10,.30,abs(dot(d, vec3(${ANDES ? [-0.788 * Math.sin(COMPASS * RAD), 0.616, 0.788 * Math.cos(COMPASS * RAD)].map((v) => v.toFixed(3)) : `0.,.559,${(0.829 * Math.cos(COMPASS * RAD)).toFixed(3)}`})))))*smoothstep(.03,.14,d.y);      // along the way the sun takes there are few: she shall not drive in their shade all day
     #define AT(H) (-se + sqrt(se*se + 2.*R*(H) + (H)*(H)))
     float t0 = AT(${BASE - 20}.), t1 = AT(${TOP + 60}.), st = max((t1-t0)/STEPS., 26.), t = t0 + st*h2(gl_FragCoord.xy), T = 1., high = 0., wt = 0., far = 0.; vec3 N = vec3(0.);
     for (int i = 0; i < STEPS; i++) { if (t > t1 || T < .02) break; vec3 p = d*t; float H = sqrt(R*R + t*t + 2.*se*t) - R, D = cloud(p, H, st < 120.), up = clamp((H-${BASE}.)/${TOP - BASE}. - under, 0., 1.);
-      if (D > 0.) { float k = 1.-exp(-min(D*${ANDES ? '7.' : '22.'},1.)*st*${ANDES ? '.0075' : '.011'}), w = k*T; if (w > .015) { float E = max(34., st*.4); vec2 q = vec2(E,0.); float s = cloud(p, H, false); N += w*vec3(s-cloud(p+q.xyy, H, false), s-cloud(p+q.yxy, H+E, false), s-cloud(p+q.yyx, H, false))/E; } high += w*up; far += w*t; wt += w; T *= 1.-k; t += st; }
+      if (D > 0.) { float k = 1.-exp(-min(D*${ANDES ? '7.' : '22.'},1.)*st*${ANDES ? '.0075' : '.011'}), w = k*T; if (w > .015) { float E = max(34., st*.4); float s = 0.; vec3 G = vec3(0.); for (int j = 0; j < nine-5; j++) { vec3 o = vec3(j == 1, j == 2, j == 3)*E; float v = cloud(p+o, H+o.y, false); if (j == 0) s = v; else G += (s-v)*o; } N += w*G/(E*E); } high += w*up; far += w*t; wt += w; T *= 1.-k; t += st; }
       else t += st*clamp(-D*5., 1., 2.5); }
     float A = 1.-T; vec3 rt = vec3(-sin(a),0.,cos(a)), n = normalize(N+vec3(0.,1e-6,0.)); gl_FragColor = vec4(.5+.5*dot(n,rt), .5+.5*n.y, wt > 0. ? high/wt : 0., A*mix(1., .25, smoothstep(60000., 130000., wt > 0. ? far/wt : 0.))); }`;
 
@@ -67,7 +68,7 @@ export class Heaven {
   again() {
     this.map?.dispose(); const w = this.w, h = w / 4, t = this.map = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter }); t.texture.wrapS = THREE.RepeatWrapping;
     const raw = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); raw.texture.wrapS = THREE.RepeatWrapping; raw.scissorTest = true;
-    const [far, soft] = heights(w < 4096), q = painter(far, { cover: { value: ANDES ? -0.20 : 0.14 } }); for (let i = 0; i < 16; i++) { raw.scissor.set(i * w / 16, 0, w / 16, h); this.r.setRenderTarget(raw); q.render(this.r); }
+    const [far, soft] = heights(w < 4096), q = painter(far, { cover: { value: ANDES ? -0.20 : 0.14 }, nine: { value: 9 } }); for (let i = 0; i < 64; i++) { raw.scissor.set(i * w / 64, 0, w / 64, h); this.r.setRenderTarget(raw); q.render(this.r); this.r.getContext().flush(); }      // flush: each strip is an order of its own. A weak graphics card needs seconds for all of them, and when one order keeps it busy that long the system takes it away from the game
     const b = painter(soft, { t: { value: raw.texture }, px: { value: new THREE.Vector2(1 / w, 1 / h) } });      // the second pass takes away the grain of the first
     this.r.setRenderTarget(t); b.render(this.r); this.r.setRenderTarget(null); for (const o of [q, b]) { o.material.dispose(); o.dispose(); } raw.dispose(); this.u.tC.value = t.texture;
   }

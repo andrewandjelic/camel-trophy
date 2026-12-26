@@ -1,7 +1,7 @@
 /* How the high Andes of 1994 look: the last bend below the Abra del Acay, and the real mountains round it as far as Quewar and Tuzgle, fifty kilometres off. Where everything lies is in andes.js; the net of real heights is assets/andes.bin.
  * It is the ground of the savannah (plain.js) with another painter: the same squares, wheels, prints and shadows, but gravel, scree, snow and ice instead of dust, clay and sand. Colours are read off slides of the event and photographs of the place (design-1994/RECON.md, section 3), linear. */
 import * as THREE from 'three';
-import { cliff } from './cliff.js'; import { ND, DS, DD, HALF, clamp, lerp, smooth, noise } from './world.js'; import { Plain, bake, soil, HEAD, TILE, LAST, NORMALS } from './plain.js'; import { SIZE, SHEET, country, beyond, real, net, outside } from './andes.js'; import { Heaven, heights } from './clouds.js'; import { weather, weathers } from './granite.js'; import { carve, CARVE, MID, HALF_, NEAR, STEEP } from './carve.js';
+import { cliff } from './cliff.js'; import { ND, DS, DD, HALF, clamp, lerp, smooth, noise } from './world.js'; import { Plain, bake, soil, HEAD, TILE, LAST, NORMALS } from './plain.js'; import { SIZE, SHEET, country, beyond, real, net, outside } from './andes.js'; import { Heaven, heights } from './clouds.js'; import { PAINT as BANDS } from './stars.js'; import { weather, weathers } from './granite.js'; import { carve, CARVE, MID, HALF_, NEAR, STEEP } from './carve.js';
 
 // ---------- kinds of ground, seen from close by ----------
 /** 0 gravel of all sizes, 1 the road, 2 slabs and rubble that touch each other, 3 snow that sun and wind have worked on, 4 a face of split rock. 5, straw, is that of the savannah. */
@@ -26,7 +26,7 @@ const STONY = (i) => `#define KIND ${i}\n${HEAD}
     gl_FragColor = vec4(h, t, e, 1.); }`;
 const KINDS = () => [STONY(0), STONY(1), STONY(2), STONY(3), STONY(4), soil(5)];
 /** Everything that is painted once while loading, for early.js. */
-export const paints = (coarse) => [...KINDS(), NORMALS, CARVE, ...heights(coarse), ...weathers];
+export const paints = (coarse) => [...KINDS(), NORMALS, CARVE, ...heights(coarse), BANDS, ...weathers];
 
 /** What stands between the marks <paint and paint> in plain.js. M: snow, loose stones, rock, tufts. O: ice. */
 const PAINT = `
