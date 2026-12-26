@@ -86,7 +86,7 @@ export class Trials {
   // ---------- the day: its hour, what is kept of it, who waits where ----------
   /** The hour, and whether it is to rain, for weather() in main.js, once a picture while the day goes on. On the plain only the first trial brings rain (squall.js); but whoever drives up to the gate sees the clouds of the road stand in the west. */
   sky(dt) {
-    const { S } = this, W = S.weather, [s, d] = this.at(); if (S.road && this.near < 1e8) { S.hour = this.day.clock(S.hour, this.u, dt); S.pour = this.day.rain(this.u, W); W.most = 1; return; } S.hour = (S.hour + dt * PACE(S.hour)) % 24;
+    const { S } = this, W = S.weather, [s, d] = this.at(), run = S.flow !== false && !S.grab; if (S.road && this.near < 1e8) { if (run) S.hour = this.day.clock(S.hour, this.u, dt); S.pour = this.day.rain(this.u, W); W.most = 1; return; } if (run) S.hour = (S.hour + dt * PACE(S.hour)) % 24;
     const loom = s > GATE - 100 && s < GATE && !this.squall.on && Math.abs(d - yAt(this.road, s)) < 9; if (loom === this.loom) return; this.loom = S.pour = loom; if (loom) this.day.loom(W); else W.most = 1;
   }
   /** Written down after every trial. done: the last one of the road, or 9 behind the gate; 0: still on the plain, where there is no order. */
