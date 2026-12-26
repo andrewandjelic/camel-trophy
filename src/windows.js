@@ -88,7 +88,7 @@ export function glaze(m, U, soil, coat = '') {
   m.onBeforeCompile = (s, r) => { f(s, r); Object.assign(s.uniforms, W, on);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aAt, aBox; varying vec4 vAt, vBox, vClip;').replace('#include <project_vertex>', '#include <project_vertex>\nvAt = aAt; vBox = aBox; vClip = gl_Position;');
     s.fragmentShader = s.fragmentShader.replace('void main() {', HEAD(coat) + '\nvoid main() {').replace('#include <opaque_fragment>', LOOK(coat)).replace('#include <lights_fragment_begin>', 'vec3 geometryViewDir = normalize(vViewPosition); if (wIn.x < .5) {\n#include <lights_fragment_begin>').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n}'); };      // from the cab the glass itself is next to nothing: no lamp, no shadow and no reflection has to be worked out for it, and that pays for all that lies on it
-  m.customProgramCacheKey = () => c.call(m) + 'glaze'; return m;
+  m.customProgramCacheKey = () => c.call(m) + 'glaze' + (coat && 'coat'); return m;
 }
 
 // ---------- seen from the cab ----------
