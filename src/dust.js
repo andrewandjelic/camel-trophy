@@ -1,19 +1,21 @@
 /* What wheels raise, on all three maps. On dry ground dust: low and thick right behind the tyre, then wider and thinner while the wind carries it off, and golden when the sun stands behind it; clods and grit with it, and torn grass where some grows. On wet ground lumps and a brown spray.
  * There are two reasons for it. The wake: she drives, and every tyre stirs up what lies there. And work: a tyre that spins, slides, stands locked or comes down from a jump throws the ground about, and how much of it goes by the power that is lost there, some 1 kW at the wheel of a 110 with the foot down, 50 at one of the fast car.
  * How a cloud looks and moves is in billow.js, the small things that fly in bits.js, the curtain of river sand in sand.js. */
-import { clamp, lerp, smooth, ND, DS, DD, TRIAL } from './world.js'; import { SOIL } from './defender.js'; import { Sand } from './sand.js'; import { Billow, COVER } from './billow.js'; import { Bits, CLOD, BLADE } from './bits.js'; import { zone } from './road/plan.js'; import { shallows, over } from './shallows.js';
+import { clamp, lerp, smooth, ND, DS, DD, TRIAL, ANDES } from './world.js'; import { SOIL } from './defender.js'; import { Sand } from './sand.js'; import { Billow, COVER } from './billow.js'; import { Bits, CLOD, BLADE } from './bits.js'; import { zone } from './road/plan.js'; import { shallows, over } from './shallows.js';
 /** What the dust of each kind of ground looks like (linear), how much of it a wheel raises, and how long it hangs: the powder of the road, baked earth, dry black clay, river sand, rock. ASSUMED, by eye from films of rallies there. */
 export const KINDS = { road: [[0.50, 0.250, 0.140], 1, 1], earth: [[0.47, 0.262, 0.150], 0.42, 0.9], black: [[0.235, 0.198, 0.166], 0.62, 1], sand: [[0.43, 0.315, 0.205], 0.90, 0.80], rock: [[0.42, 0.36, 0.30], 0.05, 0.5], clay: [[0.36, 0.165, 0.088], 0.62, 0.8] };      // clay: the red one of Sabah, which is never as dry
+if (ANDES) Object.assign(KINDS, { road: [[0.400, 0.345, 0.290], 0.80, 1.1], earth: [[0.340, 0.282, 0.226], 0.30, 0.9], rock: [[0.36, 0.31, 0.27], 0.10, 0.5], snow: [[0.80, 0.83, 0.88], 0.45, 0.5] });      // grey-beige and fine, and it hangs for a long time in the thin air
 /** What flies in lumps off the tyres: dry, and soaked (linear). */
 const LUMPS = { road: [[0.26, 0.125, 0.070], [0.075, 0.034, 0.018]], earth: [[0.21, 0.11, 0.062], [0.066, 0.034, 0.020]], black: [[0.085, 0.072, 0.063], [0.030, 0.0265, 0.0225]], sand: [[0.46, 0.33, 0.215], [0.17, 0.125, 0.085]], rock: [[0.2, 0.15, 0.11], [0.08, 0.06, 0.05]], clay: [[0.20, 0.090, 0.045], [0.050, 0.024, 0.012]] };
+if (ANDES) Object.assign(LUMPS, { road: [[0.235, 0.190, 0.150], [0.10, 0.08, 0.06]], earth: [[0.215, 0.170, 0.132], [0.09, 0.07, 0.055]], snow: [[0.78, 0.81, 0.86], [0.70, 0.73, 0.78]] });
 export const lump = (g, wet) => { const [a, b] = LUMPS[kindOf(g)]; return a.map((v, i) => lerp(v, b[i], wet)); };
 /** Which one a wheel stands on. */
-export const kindOf = (g) => (g.rock > 0.5 ? 'rock' : g.sand > 0.5 ? 'sand' : g.black > 0.5 ? 'black' : g.road > 0.4 ? 'road' : 'earth');
+export const kindOf = (g) => ((g.white || 0) > 0.5 || g.glass > 0.5 ? 'snow' : g.rock > 0.5 ? 'rock' : g.sand > 0.5 ? 'sand' : g.black > 0.5 ? 'black' : g.road > 0.4 ? 'road' : 'earth');
 
 export class Dust {
   /** air: the light the other puffs live in (fx.js). sun: where it stands. */
   constructor(scene, world, air, sun) {
-    if (world.arid) { SOIL[0].value.set(0.120, 0.078, 0.050); SOIL[1].value.set(0.330, 0.245, 0.170); }      // here the mud is grey-brown, and dries pale
+    if (world.arid) { SOIL[0].value.set(0.120, 0.078, 0.050); SOIL[1].value.set(0.330, 0.245, 0.170); if (ANDES) { SOIL[0].value.set(0.150, 0.118, 0.090); SOIL[1].value.set(0.370, 0.310, 0.250); } }      // here the mud is grey-brown, and dries pale
     const H = (x, z) => world.height(x, z); this.w = world; this.T = 0; this.mem = new Map(); this.wind = [1.5, 0.7]; this.cloud = new Billow(scene, air, sun, H, world.arid || TRIAL ? 0 : 0.45); this.mesh = this.cloud.mesh; this.bits = new Bits(scene, air, sun, H, world.arid || TRIAL ? 0 : 0.8); if (world.arid) this.sand = new Sand(scene, air, sun);
   }
   /** One puff by itself, for the hooves of the herds. */
@@ -21,7 +23,7 @@ export class Dust {
   /** What a wheel stands on: which kind it is, its colours there (the earth of Burundi is red, the palm flat pale), how much grass grows. */
   under(g) {
     if (!this.w.arid) { const w = this.w, k = clamp(Math.round((g.s || 0) / DS), 0, w.ns - 1) * ND + clamp(Math.round((g.d || 0) / DD + (ND - 1) / 2), 0, ND - 1); return { kind: g.deck || g.fixed ? 'rock' : 'clay', col: KINDS.clay[0], dark: LUMPS.clay, turf: g.deck || g.fixed ? 0 : TRIAL ? 1 - clamp((w.bare?.[k] ?? 255) / 120, 0, 1) : smooth(2.1, 3.1, Math.abs(g.d || 0)), green: 1 }; } const kind = kindOf(g), s = g.s || 0, col = [...KINDS[kind][0]], dark = LUMPS[kind].map((c) => [...c]);
-    if (s > 480) { const z = zone(s), pale = smooth(1440, 1470, s); [[0.92, 0.70, 0.62], [1.06, 1.16, 1.14]].forEach((c, j) => { const k = j ? pale : z.red; for (const q of [col, ...dark]) q.forEach((v, i) => { q[i] = v * lerp(1, c[i], k); }); }); if (pale > 0 && (kind === 'earth' || kind === 'road')) [col, ...dark].forEach((q, j) => (j ? LUMPS.sand[j - 1] : KINDS.sand[0]).forEach((v, i) => { q[i] = lerp(q[i], v, 0.8 * pale); })); }      // by the lake the ground is pale, and what flies up from it as well
+    if (s > 480 && !ANDES) { const z = zone(s), pale = smooth(1440, 1470, s); [[0.92, 0.70, 0.62], [1.06, 1.16, 1.14]].forEach((c, j) => { const k = j ? pale : z.red; for (const q of [col, ...dark]) q.forEach((v, i) => { q[i] = v * lerp(1, c[i], k); }); }); if (pale > 0 && (kind === 'earth' || kind === 'road')) [col, ...dark].forEach((q, j) => (j ? LUMPS.sand[j - 1] : KINDS.sand[0]).forEach((v, i) => { q[i] = lerp(q[i], v, 0.8 * pale); })); }      // by the lake the ground is pale, and what flies up from it as well
     const k = Math.round(s / DS) * ND + Math.round((g.d || 0) / DD + (ND - 1) / 2); return { kind, col, dark, turf: (this.w.grass?.[k] || 0) / 255, green: s > 480 ? zone(s).green : 0 };
   }
   /** What the wheels of a truck raise in dt seconds. dry: 1 after weeks without rain, 0 when all is wet. */

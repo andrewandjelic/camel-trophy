@@ -5,6 +5,6 @@ export class Feel {
   constructor(g, out) { Object.assign(this, g); this.out = out; this.brush = new Brush(g); }
   get trucks() { return [this.truck, this.ned, ...this.convoy.map((c) => c.t)]; }
   step(dt, eye) { this.brush.step(dt, this.trucks, this.out(), eye); }
-  draw(dt, eye) { const all = this.trucks, feet = this.out(); this.jungle.press?.update(dt, all, feet, eye); this.brush.draw(all, feet, eye); }
-  clear() { this.jungle.press?.clear(); this.brush.clear(); }
+  draw(dt, eye) { const all = this.trucks, feet = this.out(); if (this.jungle.press?.update) this.jungle.press.update(dt, all, feet, eye); else if (dt > 0) for (const t of all) if (!t.still && Math.hypot(t.v[0], t.v[2]) > 0.15) for (const W of t.wheel) if (W.contact) this.jungle.press?.(W.c[0], W.c[2], 0.16); this.brush.draw(all, feet, eye); }
+  clear() { if (this.jungle.press?.clear) this.jungle.press.clear(); else this.jungle.clear?.(); this.brush.clear(); }
 }

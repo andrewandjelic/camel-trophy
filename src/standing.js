@@ -8,9 +8,9 @@
  *   stand.put(kind, s, d, [part(geometry, picture), ...], { yaw, h, feet, of, pen, r });      // any other shape, y up from the ground
  * of: the trial it belongs to: when that one is begun anew, it stands again. pen: the points it costs in that trial. */
 import * as THREE from 'three';
-import { clamp, lerp, smooth, rng, PLAIN, TRIAL } from './world.js'; import { canvas, badge } from './defender.js'; import { inside } from './vehicle.js'; import { Loose } from './loose.js'; import { thicket } from './road/plan.js'; import { sendRows } from './send.js';
+import { clamp, lerp, smooth, rng, PLAIN, OPEN, TRIAL } from './world.js'; import { canvas, badge } from './defender.js'; import { inside } from './vehicle.js'; import { Loose } from './loose.js'; import { thicket } from './road/plan.js'; import { sendRows } from './send.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), G = 9.81, PI = Math.PI, ONE = V(1, 1, 1), UP = V(0, 1, 0), P = V(0, 0, 0), A = V(0, 0, 0), Q = new THREE.Quaternion(), M = new THREE.Matrix4(), YELLOW = '#e9ab18', BLUE = '#17224a';
-const GRID = 8, LOW = 0.55, AWAY = 60, LONG = 20, NOSE = 14, FAR = PLAIN ? 560 : TRIAL ? 420 : 170;      // GRID: m, the squares in which one looks for what a truck could touch. LOW: how high the lower edge of a bumper is, m. AWAY, LONG: what lies stands again once she has been so many metres away for so many seconds. NOSE: nothing gets up so close in front of her. FAR: from there on nobody sees any of it
+const GRID = 8, LOW = 0.55, AWAY = 60, LONG = 20, NOSE = 14, FAR = OPEN ? 560 : TRIAL ? 420 : 170;      // GRID: m, the squares in which one looks for what a truck could touch. LOW: how high the lower edge of a bumper is, m. AWAY, LONG: what lies stands again once she has been so many metres away for so many seconds. NOSE: nothing gets up so close in front of her. FAR: from there on nobody sees any of it
 const EDGE = 5;      // px that each picture is painted beyond what one sees of it, or from afar it would take on the colour of its neighbour
 
 // ---------- shapes ----------

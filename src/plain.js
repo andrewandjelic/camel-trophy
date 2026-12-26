@@ -8,7 +8,7 @@ const Q = {}, VIEW = new THREE.Frustum(), MAT = new THREE.Matrix4(), BALL = new 
 
 // ---------- six kinds of ground, seen from close by, baked once by the graphics card ----------
 /** Height and tone of each, in squares of TILE metres that repeat without a seam. 0 baked earth with stones, 1 the dust of the road, 2 black clay cracked into plates, 3 sand in ripples, 4 the grain of granite (blue: lichen, for the others the height), 5 straw. */
-const BAKE = `
+const HEAD = `
   uniform float seed; varying vec2 vUv;
   vec2 h2(vec2 p){ p = fract(p*vec2(.1031,.1030)+seed*.017); p += dot(p, p.yx+33.33); return fract((p.xx+p.yx)*p.yx*vec2(1.,1.37)); }
   float h1(vec2 p){ return h2(p).x; }
@@ -18,6 +18,7 @@ const BAKE = `
   vec2 stones(vec2 p, float n, float share){ vec2 q = p*n, i = floor(q), b = vec2(0.); for (int y = -1; y < 2; y++) for (int x = -1; x < 2; x++) { vec2 c = i+vec2(x,y), r = h2(mod(c,n)+n), o = h2(mod(c,n)+n+7.); if (r.x > share) continue; float R = mix(.16,.46,r.y*r.y); vec2 d = q-c-.2-.6*o; float a = o.x*6.28; d = vec2(d.x*cos(a)-d.y*sin(a), (d.x*sin(a)+d.y*cos(a))*(1.2+.6*o.y)); float e = 1.-dot(d,d)/(R*R); e = e > 0. ? pow(e,.42)*R : 0.; if (e > b.x) b = vec2(e, r.y*.7+o.y*.3); } return b; }
   /** Plates of dried clay: how far from the nearest crack (in cells), and which plate. */
   vec2 plates(vec2 p, float n){ vec2 q = p*n, i = floor(q), f = fract(q), mg, mr; float md = 9., id = 0.; for (int y = -1; y < 2; y++) for (int x = -1; x < 2; x++) { vec2 g = vec2(x,y), o = h2(mod(i+g,n)+3.), r = g+o*.86-f; float d = dot(r,r); if (d < md) { md = d; mr = r; mg = g; id = h1(mod(i+g,n)+11.); } } md = 9.; for (int y = -2; y < 3; y++) for (int x = -2; x < 3; x++) { vec2 g = mg+vec2(x,y), o = h2(mod(i+g,n)+3.), r = g+o*.86-f; if (dot(mr-r,mr-r) > 1e-4) md = min(md, dot(.5*(mr+r), normalize(r-mr))); } return vec2(md, id); }
+`, BAKE = `${HEAD}
   void main(){ vec2 p = vUv; float h = 0., t = .5, e = -1.;
     #if LAYER == 0
     { vec2 a = stones(p, 26., .30), b = stones(p+.31, 60., .42), c = stones(p+.67, 130., .5); h = .020*fb(p,5.) + .010*fb(p+.4,22.) + .010*a.x*2. + .0052*b.x*2. + .0024*c.x*2.; t = .30+.42*fb(p+.2,9.)+.16*(vn(p,190.)-.5) + step(.02,a.x)*(.10+.30*(a.y-.4)) + step(.02,b.x)*(b.y-.5)*.34; }
@@ -38,10 +39,11 @@ const BAKE = `
     #endif
     gl_FragColor = vec4(h, t, e, 1.); }`, soil = (i) => `#define LAYER ${i}\n${BAKE}`;      // a shader for each: with all six in one, Windows needs five to fifteen seconds to translate it
 const NORMALS = `uniform sampler2D t; uniform float px, steep; varying vec2 vUv; void main(){ vec3 a = texture2D(t, vUv).rgb; float u = steep*${(1 / TILE).toFixed(5)}/px*.5; vec2 g = vec2(texture2D(t, vUv+vec2(px,0.)).r-texture2D(t, vUv-vec2(px,0.)).r, texture2D(t, vUv+vec2(0.,px)).r-texture2D(t, vUv-vec2(0.,px)).r)*u; gl_FragColor = vec4(clamp(.5+.5*g, 0., 1.), a.b < 0. ? clamp(a.r*22., 0., 1.) : a.b, clamp(a.g, 0., 1.)); }`;
-function bake(renderer, size) {
+export { HEAD, TILE, soil };
+export function bake(renderer, size, kinds = [0, 1, 2, 3, 4, 5].map(soil), rise = [1, 1, 0.8, 1.1, 1, 1]) {
   const out = new THREE.WebGLArrayRenderTarget(size, size, 6, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, anisotropy: 4 }), mid = new THREE.WebGLRenderTarget(size, size, { type: THREE.FloatType, depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); for (const q of [out.texture, mid.texture]) q.wrapS = q.wrapT = THREE.RepeatWrapping;
-  const A = [0, 1, 2, 3, 4, 5].map((i) => painter(soil(i), { seed: { value: 3 } })), b = painter(NORMALS, { t: { value: mid.texture }, px: { value: 1 / size }, steep: { value: 1 } });
-  for (let i = 0; i < 6; i++) { renderer.setRenderTarget(mid); A[i].render(renderer); b.material.uniforms.steep.value = [1, 1, 0.8, 1.1, 1, 1][i]; renderer.setRenderTarget(out, i); b.render(renderer); } renderer.setRenderTarget(null); mid.dispose(); for (const q of [...A, b]) { q.material.dispose(); q.dispose(); } return out;
+  const A = kinds.map((k) => painter(k, { seed: { value: 3 } })), b = painter(NORMALS, { t: { value: mid.texture }, px: { value: 1 / size }, steep: { value: 1 } });
+  for (let i = 0; i < 6; i++) { renderer.setRenderTarget(mid); A[i].render(renderer); b.material.uniforms.steep.value = rise[i]; renderer.setRenderTarget(out, i); b.render(renderer); } renderer.setRenderTarget(null); mid.dispose(); for (const q of [...A, b]) { q.material.dispose(); q.dispose(); } return out;
 }
 /** Everything that is painted once while loading, for early.js. */
 export const paints = (coarse) => [...[0, 1, 2, 3, 4, 5].map(soil), NORMALS, ...heights(coarse), ...weathers];
@@ -51,13 +53,14 @@ export const paints = (coarse) => [...[0, 1, 2, 3, 4, 5].map(soil), NORMALS, ...
 const col = (h) => { const c = new THREE.Color(h); return `vec3(${c.r.toFixed(4)},${c.g.toFixed(4)},${c.b.toFixed(4)})`; };
 /** Up to how many metres each size of square reaches, for faster and for slower graphics chips (squares in grade.js). As coarse as can be without a gap: up to its limit plus the diagonal of a square of the next size, that one must not begin to melt into the one after it, which it does at 0.8 of its own limit. The numbers of the ground are 20 cm apart, so what is finer than that only serves the bulge round a tyre; and further off, squares finer than these are less than a pixel high, and each pixel is then painted three or four times over. */
 const LADDERS = [[0, 4.4, 11, 24.5, 51.5, 106, 1e9], [0, 0, 6.5, 18.5, 44, 97, 1e9]];
+export { LAST, NORMALS };
 export const GOLD = ['#a4864c', '#c7a865', '#8d6f3f'];      // dry grass: as a whole, its tips in the light, its shaded foot
 const SHARED = `
   varying vec3 vW, vWN; varying vec4 vM, vA; varying float vRoad, vLine, vFar; varying vec2 vWide;      // vM: sand, black, rock, grass. vA: shade under trucks, hollow (+) or ridge (-), a tyre's print, a tyre standing here. vWide: the slope of the ground as a whole, over 2.4 m
   float gh(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
   uniform sampler2D tN; float gn(vec2 p){ vec2 i=floor(p), f=p-i; return textureLod(tN, (i+.5+f*f*(3.-2.*f))/256., 0.).r; }`;      // soft noise, one step to the metre: the four numbers round a place are blended by the graphics card itself
 /** 256 x 256 numbers between 0 and 1 by chance, for the soft noise in the shaders. */
-let speck = null; const SPECK = () => { if (speck) return speck; const R = rng(77), D = new Uint8Array(65536); for (let i = 0; i < 65536; i++) D[i] = 256 * R(); speck = new THREE.DataTexture(D, 256, 256, THREE.RedFormat); speck.wrapS = speck.wrapT = THREE.RepeatWrapping; speck.magFilter = speck.minFilter = THREE.LinearFilter; speck.needsUpdate = true; return speck; };
+let speck = null; export const SPECK = () => { if (speck) return speck; const R = rng(77), D = new Uint8Array(65536); for (let i = 0; i < 65536; i++) D[i] = 256 * R(); speck = new THREE.DataTexture(D, 256, 256, THREE.RedFormat); speck.wrapS = speck.wrapT = THREE.RepeatWrapping; speck.magFilter = speck.minFilter = THREE.LinearFilter; speck.needsUpdate = true; return speck; };
 export class Plain {
   constructor(world, renderer, coarse) {
     this.w = world; this.r = renderer; this.size = coarse ? 512 : 1024; this.group = new THREE.Group(); const V4 = (n, z = 0) => Array.from({ length: n }, () => new THREE.Vector4(1e6, 0, z, 1));
@@ -124,6 +127,7 @@ export class Plain {
         vec2 rl = vec2(vRoad, vLine), pr = vA.yz;
         #endif
         float cut = smoothstep(.86, .62, N.y)*(1.-M.b); vec2 p = vW.xz, u = p/${TILE}, q = mix(u, vec2((vW.x+vW.z)/${TILE}, vW.y/${TILE}), step(.5, cut)), sl = vec2(0.); float ro = 1.; gX = dFdx(u); gY = dFdy(u); vec2 qX = dFdx(q), qY = dFdy(q), upX = dFdx(vW.yy)/${TILE}, upY = dFdy(vW.yy)/${TILE};
+        //<paint
         // The colours are measured: what photographs of that country show, turned round into what a surface must throw back under this sun to look like that (linear). Baked earth first, and straw where tufts have been: that is what one sees between them
         // how much there is of each: road, black soil, sand, granite. From that and from the grass standing on it one knows how much of the soil shows (svHid 1: nothing), and what does not show is not worked out
         float vL = rl.y, vR = rl.x, road = smoothstep(.30, .70, vR + (m2-.5)*.45*(1.-abs(2.*vR-1.)) + (m1-.5)*.25*(1.-abs(2.*vR-1.))), blk = edge(M.g, m2*.5+m1*.5), snd = edge(M.r, m2*.6+m1*.4), rok = smoothstep(.35, .65, M.b + (m2-.5)*.25);
@@ -148,6 +152,7 @@ export class Plain {
         ${ROCK.replaceAll('TILE', TILE.toFixed(2))}
         ${SHORE}
         }
+        //paint>
         float damp = clamp(uWet*1.25-.25, 0., 1.)*(1.-blk); c *= 1.-.42*damp; ro = mix(ro, .5, damp*.7);
         c *= 1.-.45*vA.w; gA *= vA.x*(1.-.30*clamp(pr.x,0.,1.)); gWet = (1.-ro);
         gN = normalize(N - vec3(sl.x, 0., -sl.y)*mix(.55, .0, smoothstep(40., 160., dist))*vec3(1.,1.,-1.)); diffuseColor.rgb = c;`)
@@ -175,7 +180,7 @@ export class Plain {
   update(s, dt, eye, far) {
     this.U.uT.value += dt; const w = this.w, { tH, tS } = this.U; this.U.uSoak.value = w.soaked || 0;
     for (const r of w.rows) this.row(r); if (!this.whole) sendRows([[tH.value, w.rows], [tS.value, w.rows]]); w.rows.clear(); w.dirty.clear();      // rows: those that wheels, spades and shells have touched (Savannah.mark)
-    w.locate(eye.x, eye.z, Q); this.water.see(eye); this.water.wake(this.U.uTruck.value[0], dt); s = clamp(eye.x, -200, SIZE.len + 200); const d = clamp(-eye.z, -300, 300), up = Math.max(0.3, eye.y - w.height(eye.x, eye.z)), c = this.cam, F = c && c.position === eye, A = this.at.array; if (F && this.D) { this.strand.much = NOW.much; this.strand.update(c, this.D, this.U.uTruck.value[0]); } this.U.uEye.value.set(s, d, up); if (F) VIEW.setFromProjectionMatrix(MAT.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); let n = 0;
+    w.locate(eye.x, eye.z, Q); this.water?.see(eye); this.water?.wake(this.U.uTruck.value[0], dt); s = clamp(eye.x, -200, w.len + 200); const d = clamp(-eye.z, -300, 300), up = Math.max(0.3, eye.y - w.height(eye.x, eye.z)), c = this.cam, F = c && c.position === eye, A = this.at.array; if (F && this.D && this.strand) { this.strand.much = NOW.much; this.strand.update(c, this.D, this.U.uTruck.value[0]); } this.U.uEye.value.set(s, d, up); if (F) VIEW.setFromProjectionMatrix(MAT.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); let n = 0;
     this.U.uEven.value = [0.14, 0.17][NOW.squares]; const LOD = LADDERS[NOW.squares], put = (l, i, j) => {
       const q = 2 ** (l - 2), z = 16 * q, a = z / 2 * DS, b = z / 2 * DD; if (j >= ND - 1 || j + z <= 0 || i >= w.ns - 1 || i + z <= 0) return; const ms = (i + z / 2) * DS, md = (j + z / 2 - MID) * DD, e = Math.hypot(Math.max(0, Math.abs(ms - s) - a), Math.max(0, Math.abs(md - d) - b), up);
       if (F) { const r = clamp(Math.round(i + z / 2), 0, w.ns - 1); BALL.center.set(ms, w.h[r * ND + clamp(Math.round(j + z / 2), 0, ND - 1)], -md); BALL.radius = Math.hypot(a, b) + 0.6 + z * 0.10; if (!VIEW.intersectsSphere(BALL)) return; }

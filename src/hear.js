@@ -1,6 +1,6 @@
 /* What reaches the ear: every sound source of the truck, the ground and the weather as plain numbers.
  * The game sends this to the sound thread each frame; tools/test_sound.mjs plays it in Node. */
-import { ROUTE, RIVER, PLAIN, clamp } from './world.js';
+import { ROUTE, RIVER, PLAIN, OPEN, clamp } from './world.js';
 
 /** How loud (1 at 6.5 m) and where between left and right a point of the world is for this ear. */
 export const from = (ear, p) => { const dx = p[0] - ear.x, dy = p[1] - ear.y, dz = p[2] - ear.z, d = Math.max(1, Math.hypot(dx, dy, dz)); return { g: Math.min(2.5, 6.5 / d), pan: clamp((dx * ear.rx + dz * ear.rz) / d, -1, 1) * 0.8 }; };
@@ -20,7 +20,7 @@ export function hear(T, W, ear, sky, crank = 0) {
     track: T.track ? { l: T.track.side[0].u, r: T.track.side[1].u, turret: T.gun?.turned || 0 } : 0, jolt: T.accUp, scrape: T.scrape, depth: T.depth, wash: T.wash || 0, pipe: Math.max(-1, yW - pipe[1]), flow: Math.hypot(T.v[0], T.v[2]),
     winch: T.winch.motor, pull: clamp(T.winch.tension / S.winch.pull, 0, 1.3), slack: T.lineSet ? 0 : 1,
     mid: at(0, 1, 0.9), nose: at(0, 0.7, 2.1), tail: at(...S.pipe), rack: at(0, 2.1, -0.6),
-    rain: sky.rain, first: sky.first || 0, wet: W.wet, day: sky.day, gust: sky.gust, hour: sky.hour, open: PLAIN ? 1 : 0, thorn: PLAIN ? W.thorns?.(q.s, q.d) ?? 0 : 0, puff: sky.puff, surf: W.surf?.(ear),      // surf: the waves of the lake (road/water.js). thorn: how near the whistling thorns are, puff: the gust one sees in the grass 25 m to the left, here, and 25 m to the right, 0 to 1 each
+    rain: sky.rain, first: sky.first || 0, wet: W.wet, day: sky.day, gust: sky.gust, hour: sky.hour, open: OPEN ? 1 : 0, thorn: PLAIN ? W.thorns?.(q.s, q.d) ?? 0 : 0, puff: sky.puff, surf: W.surf?.(ear),      // surf: the waves of the lake (road/water.js). thorn: how near the whistling thorns are, puff: the gust one sees in the grass 25 m to the left, here, and 25 m to the right, 0 to 1 each
     river: { g: 1 / (1 + (off / 13) ** 2), pan: clamp(along / 14, -1, 1) * 0.7 * (Math.sin(a.yaw) * ear.rx + Math.cos(a.yaw) * ear.rz) },
   };
 }

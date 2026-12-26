@@ -2,11 +2,11 @@
  * The clouds are worked out once, when the game loads, and laid down in a picture that says for every direction how thick they are, which way their surface looks and how far up in the cloud it is. From that they are lit afresh by every hour of the day. */
 import * as THREE from 'three';
 import { painter } from './early.js';
-import { clamp, lerp, smooth } from './world.js'; import { SUNS, DRIFT } from './jungle.js'; import { COMPASS } from './hours.js'; import { WALL } from './weather.js';
+import { clamp, lerp, smooth, ANDES } from './world.js'; import { SUNS, DRIFT } from './jungle.js'; import { COMPASS } from './hours.js'; import { WALL } from './weather.js';
 const RAD = Math.PI / 180, BASE = 1500, TOP = 2900, SPAN = 6000;      // m above the plain: undersides and highest tops of the clouds. SPAN: how wide the tile with their shadows is
 
 /** What air of this kind does with light, straight up: how much it scatters of red, green and blue, and how much the dust in it does. 1100 m above the sea. */
-const AIR = [0.042, 0.098, 0.240], DUST = [0.050, 0.044, 0.036];
+const THIN = ANDES ? [0.60, 0.16] : [1, 1], AIR = [0.042, 0.098, 0.240].map((v) => v * THIN[0]), DUST = [0.050, 0.044, 0.036].map((v) => v * THIN[1]);      // THIN: on the pass of 1994, at 4,900 m, more than a third of that air is missing and nearly all of the dust
 const mass = (up) => 1 / (up + 0.15 * Math.max(3.885 + Math.asin(clamp(up, 0, 1)) / RAD, 0.2) ** -1.253);      // through how much air one looks, or the light comes: 1 straight up, 38 level (Kasten)
 const GLSL = `
   const vec3 AIR = vec3(${AIR}), DUST = vec3(${DUST});
@@ -27,7 +27,7 @@ const BAKE = `
   /** How far inside a cloud a point is, in parts of the layer. p: m, H: m above the plain. */
   float cloud(vec3 p, float H, bool fine){ float y = (H-${BASE}.)/${TOP - BASE}.; if (y < -.02 || y > 1.05) return -1.; vec2 q = p.xz/1000.; float c = f2(q*.66+vec2(3.1,8.7)) + .30*(n2(q*.085+2.)-.5) - (.625-cover*.22) - gap; if (c < -.02) return c*4.-.02;
     float big = smoothstep(.0,.13,c), top = .10*big + .90*pow(clamp(c*3.1, 0., 1.), .85), w = heaps(p/vec3(560.,460.,560.))*.56 + heaps(p/235.+5.)*.29; if (fine) w += heaps(p/96.+9.)*.15; else w += .07; return min(min((top - y)*1.1, c*9.) + (w-.55)*mix(.30,.90,big)*smoothstep(-.02,.14,y), y*11.+.08+.30*(w-.5)); }
-  void main(){ float a = vUv.x*6.2831853, e = 1.5707963*vUv.y*vUv.y; vec3 d = vec3(cos(e)*cos(a), sin(e), cos(e)*sin(a)); const float R = 6371000.; float se = d.y*R; gap = .16*(1.-smoothstep(.10,.30,abs(dot(d, vec3(0.,.559,${(0.829 * Math.cos(COMPASS * RAD)).toFixed(3)})))))*smoothstep(.03,.14,d.y);      // along the way the sun takes there are few: she shall not drive in their shade all day
+  void main(){ float a = vUv.x*6.2831853, e = 1.5707963*vUv.y*vUv.y; vec3 d = vec3(cos(e)*cos(a), sin(e), cos(e)*sin(a)); const float R = 6371000.; float se = d.y*R; gap = .16*(1.-smoothstep(.10,.30,abs(dot(d, vec3(${ANDES ? [-0.788 * Math.sin(COMPASS * RAD), 0.616, 0.788 * Math.cos(COMPASS * RAD)].map((v) => v.toFixed(3)) : `0.,.559,${(0.829 * Math.cos(COMPASS * RAD)).toFixed(3)}`})))))*smoothstep(.03,.14,d.y);      // along the way the sun takes there are few: she shall not drive in their shade all day
     #define AT(H) (-se + sqrt(se*se + 2.*R*(H) + (H)*(H)))
     float t0 = AT(${BASE - 20}.), t1 = AT(${TOP + 60}.), st = max((t1-t0)/STEPS., 26.), t = t0 + st*h2(gl_FragCoord.xy), T = 1., high = 0., wt = 0., far = 0.; vec3 N = vec3(0.);
     for (int i = 0; i < STEPS; i++) { if (t > t1 || T < .02) break; vec3 p = d*t; float H = sqrt(R*R + t*t + 2.*se*t) - R, D = cloud(p, H, st < 120.);
@@ -66,7 +66,7 @@ export class Heaven {
   again() {
     this.map?.dispose(); const w = this.w, h = w / 4, t = this.map = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter }); t.texture.wrapS = THREE.RepeatWrapping;
     const raw = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); raw.texture.wrapS = THREE.RepeatWrapping; raw.scissorTest = true;
-    const [far, soft] = heights(w < 4096), q = painter(far, { cover: { value: 0.06 } }); for (let i = 0; i < 16; i++) { raw.scissor.set(i * w / 16, 0, w / 16, h); this.r.setRenderTarget(raw); q.render(this.r); }
+    const [far, soft] = heights(w < 4096), q = painter(far, { cover: { value: ANDES ? -0.52 : 0.06 } }); for (let i = 0; i < 16; i++) { raw.scissor.set(i * w / 16, 0, w / 16, h); this.r.setRenderTarget(raw); q.render(this.r); }
     const b = painter(soft, { t: { value: raw.texture }, px: { value: new THREE.Vector2(1 / w, 1 / h) } });      // the second pass takes away the grain of the first
     this.r.setRenderTarget(t); b.render(this.r); this.r.setRenderTarget(null); for (const o of [q, b]) { o.material.dispose(); o.dispose(); } raw.dispose(); this.u.tC.value = t.texture;
   }
