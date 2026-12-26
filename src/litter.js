@@ -48,7 +48,7 @@ const AIR = `
     #ifdef FOREST
       float o = textureLod(uOpen, (w.xz - uBox.xy)*uBox.zw, 0.).r; return vec4(S*mix(.5, mix(textureLod(uSuns, q/64., 0.).r, 1., ${ROAM ? 'smoothstep(.6, 1., o)' : '0.'}), smoothstep(${CLOUD.map((v) => (v * SUNLIT).toFixed(3))}, max(S.r, S.b)))*o, o);
     #else
-      return vec4(S*mix(textureLod(uSuns, (q - uDrift.xy)/uDrift.z, 0.).r, 1., uDrift.w), 1.);
+      ${ANDES ? 'vec2 hill = textureLod(uOpen, (w.xz - uBox.xy)*uBox.zw, 0.).rg; return vec4(S*mix(textureLod(uSuns, (q - uDrift.xy)/uDrift.z, 0.).r, 1., uDrift.w)*hill.g, hill.r);' : 'return vec4(S*mix(textureLod(uSuns, (q - uDrift.xy)/uDrift.z, 0.).r, 1., uDrift.w), 1.);'}
     #endif
   }
   float farShade(vec3 w){ vec2 q = (w.xz - uSunW.xz*((w.y - uShadeBox.w)/max(uSunW.y, .04)) - uShadeBox.xy)*uShadeBox.z; return 1. - textureLod(uShade, q, 0.).r*step(max(abs(q.x-.5), abs(q.y-.5)), .498); }      // as svTrees in grass.js

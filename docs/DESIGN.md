@@ -85,28 +85,30 @@ Checked on 26 December 2026, worst first. Whoever repairs one takes it off the l
 
 | Where | What | Rule |
 |---|---|---|
-| Andes, trial 1 | [W] held down gives less pull than half a pedal, costs ten points a cloud and boils the engine | 1, 2, 3 |
-| Andes, snow and ice | She spins before one has done anything wrong, and the brake is fined | 3, 11 |
-| Andes, as a whole | 700 m, six trials, nothing to play with; the best idea, snow, comes once, for eight metres, beside a drop | 7, 8, 10 |
-| Andes, the short cut | Nobody says that it is meant for the winch | 4 |
-| Andes | No small map, no soft tyres, though snow is what soft tyres are for | 6 |
+| Andes, the broken edge and the hairpin | Twenty points for a wheel over the edge, ten for every bit of speed: fines, where the drop itself says enough | 3 |
 | Tanzania, last lap | One who steers late gets stuck at metre 1,656 now and then, and nothing explains it | 4 |
 
 ## The Andes: over the pass and down the other side
 
-The north side of the Abra del Acay leads down to San Antonio de los Cobres, the railway to the clouds with its viaduct, and the salt of Salinas Grandes. So the way down is real, only shorter.
+Planned with the rules above before anything stood there, then built the same evening (HANDOFF 3.35). In 1994 they went from the pass to San Antonio de los Cobres, beside the railway to the clouds, and over the Salar de Arizaro; so the way down is real, only shorter. The seconds in the last column are measured, with a Discovery and a steady driver.
 
-| | Feel | Do | Idea, step | Seconds |
-|---|---|---|---|---|
-| 1 to 6, up (there already) | Thin air, a drop beside the wheels, the view | Climb, creep, winch, look | Height | 180 |
-| 7 The bowl | Children on a sledge | Slide, plough, jump off the wind lip; gates for those who want them | Snow, taught, as a toy | 60 and more |
-| 8 The zigzag | Flying, just under control | Five wide hairpins down, banks of snow on the outside instead of a drop | Snow and gravel, built on | 60 |
-| 9 The brook | "Will it hold?" | A frozen ford: slowly over the thick ice, or through the thin | Ice, turned round | 25 |
-| Llamas, stone huts | Breathing out | Nothing | Rest | 30 |
-| 10 Beside the train | Racing something that does not stop | Reach the crossing before it does, on washboard, under the viaduct | Speed with a goal in sight | 40 |
-| 11 The salt | Nothing in the way for once | Flat out over white ground; dark patches carry less | Speed, set free | 60 |
+| | Feel | Do | Decide | Idea, step | Seconds |
+|---|---|---|---|---|---|
+| 1 to 6, up | Thin air, a drop beside the wheels, the view | Climb, creep, winch, look | | Height | 180 |
+| 7 The bowl | Children on a sledge | Slide, plough, jump off the wind lip | Gates or speed for the lip | Snow, taught, as a toy | 24, and as long as one likes |
+| 8 The zigzag | Flying, just under control | Five wide hairpins, banks of snow on the outside instead of a drop | Round, or straight down | Snow and gravel, built on | 65 |
+| 9 The brook | "Will it hold?" | A frozen brook between walls | Slowly along the white ice, or fast over the black | Ice, turned round | 24 to 53 |
+| Viaduct, house, llamas | Out of the dark into the light; breathing out | Nothing | | Rest | 15 |
+| 10 Beside the train | Racing something that does not stop | 460 m of washboard | Which side of the road shakes less; try it, or wait | Speed with a goal in sight | 28 |
+| 11 The salt | Nothing in the way for once | Flat out over white ground | The short line through the wet patches, or the long one round them | Speed, set free, shown | 65 |
 
-First as bare ground that can be driven, to judge length and pace. Then the looks.
+What the building taught:
+
+- **The toy first** was right. The lip was wrong three times on paper and right after ten minutes of jumping: a ramp has to go on rising to its very edge, and the ground behind it has to fall.
+- **Dark, then light.** The narrow cleft is there for the moment one comes out of it.
+- **A choice needs a straight.** "Fast over the black ice" was no choice as long as the ice lay in a bend.
+- **A place to fail softly** costs less than any warning: a hollow full of snow where somebody too fast goes straight on.
+- **Give something back.** She has pulled badly all the way up; on the way down her breath comes back, and the last thing she does is the fastest.
 
 ## Read on 26 December 2026
 

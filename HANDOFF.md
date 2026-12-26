@@ -8,7 +8,7 @@ another computer needs: how to start, what is where, what comes next and how to 
 
 **How we decide** what is fun and what is only correct: `docs/DESIGN.md`, thirteen rules with their sources, a list of where we break them ourselves, and the plan for the rest of the Andes. Read it before you design anything.
 
-**In short:** the game is playable from start to camp, in two chapters, and the first piece of a third, the Andes of 1994 (3.32), can be driven. `road` is the newest version; `main` is where the Mac's two branches were cut off. The public
+**In short:** the game is playable from start to camp, in two chapters, and a third, the Andes of 1994 (3.32 and 3.35), can be driven from the last bend below the pass down to the salt. `road` is the newest version; `main` is where the Mac's two branches were cut off. The public
 game page runs build 2026.12.26.2, the game files of `road`. Every upload needs the owner's yes, so later it is often an older one. Unfinished work sits on branches of its own.
 
 ## 1. Start on a Windows PC
@@ -67,7 +67,7 @@ else running. The M2 needs about 18, 16, 12 and 15.
 | `day-night` | `vehicles` plus a stronger sun, a day, a night and rain in the free roam, new paint, more detail on the trucks, a wet windscreen with wipers (3.3j to 3.3l) | Done on 24 December, contained in `vehicles` |
 | `savannah` | `vehicles` plus the name Trophy Years, the dry plain of 1991 with its seven trials (3.7, `docs/1991.md`), a photographer and three to choose from as co-driver (3.1) | Was on itch.io as build 2026.12.25.3. Contained in `road` |
 | `road` | `savannah` plus the long stage of 1991 from the gate on the plain to Lake Tanganyika, 1.8 km (3.8), and everything the owner asked for after the first drive on 25 December: it runs on a weak graphics chip (3.9), poles and flags fall over, signposts and an arrow show the way, sixty metres of dry river, dust and grass that lies down, weather that takes its course, villages, stones and dead wood, slow ground that wants the winch, a bay with a beach, a rhino that minds the border (3.10 to 3.19) | And since 26 December, 15:27, everything of `andes`: the first piece of 1994 (3.32), a true sky for each year (3.33), dusk, hyenas and vultures (3.34). **On itch.io since then as build 2026.12.26.2 (the package is commit `7f776f0`, but for one comment in `dusk.js`).** Before it: 2026.12.26.1 of the same day, 00:26 (`7333e9f`), and .25.6 of 25 December, 17:20 (`b37a94c`), with Tanzania as the first chapter and all wishes of the owner's second drive (3.21 to 3.31), built on ten branches and joined here. The bare road was build 2026.12.25.4. **The newest version, start here.** The plan with a working sketch and its tests lies on the owner's PC, `design-1991/PLAN.md` beside the folders of the branches |
-| `andes` | `road` plus the first piece of 1994: the last bend below the Abra del Acay, 700 m of road at 4,900 m, thin air, six trials, a ground anchor (3.32, `docs/1994.md`); and mud that lies on her in the order she drove through it (3.26) | Done on 26 December, contained in `road`. The rest of 1994 goes on from here |
+| `andes` | `road` plus 1994: the last bend below the Abra del Acay, 700 m of road at 4,900 m, thin air, six trials, a ground anchor (3.32, `docs/1994.md`); the way down the other side, two miles of it, with five more (3.35); and mud that lies on her in the order she drove through it (3.26) | Done on 26 December, contained in `road`. The rest of 1994 goes on from here |
 | `quick` | `road` as it was on itch.io, plus nothing but the speed (3.9): for the owner's MacBook, in case the rest takes longer | Contained in `road` |
 | `vehicles` | Everything: a choice of trucks, damage, a co-driver who hangs out on the side, a bog, river, ladders and gates that behave, two hidden vehicles, gamepads, day and night, a wet windscreen (3.3b to 3.3l), the first savannah of 1991 (3.7) | Was on itch.io as build 2026.12.24.6. Contained in `savannah` |
 | `better-graphics` | More picture quality at the same speed, light worked out once instead of every frame | Being built on the Mac |
@@ -778,7 +778,7 @@ Five testers who had never seen the joined version drove it on Christmas Day; ea
 
 - **Voices** (`src/voices/rhino.js`): built after what was measured in eight films of rhinos on YouTube (only numbers were taken, no sound). A snort swells for a quarter of a second, is 0.4 to 0.6 s long, has its weight at 250 to 500 Hz (12 dB less at 1 kHz, 20 less at 2 kHz) and flutters 45 to 53 times a second. The old one began at once and was as bright as steam. New: `rhgrowl` (a voice at 210 Hz), `rhsqueal` (from 340 to 1,000 Hz, held for two seconds: how she calls), `rhbellow`. `size` makes any of them deeper and slower.
 - **The old white one** (`src/elder.js`): only for whoever sits in the tank, which she bounces off. She squeals, somebody bellows far out, and he comes: twice her length, white, red eyes, 54 km/h. He throws eight tonnes back some 20 m, two metres high, and it comes down on its tracks (`steady()` of hers sees to that). "Pick on someone your own size!" is his line. Whoever backs out in time is left alone. He is drawn by `rhino.js` with her body, her textures and her shader (`size`, `pale`), and is only made once a tank is there. Nothing in any text says that there is a tank.
-- **A fist on the roof** (`src/nerves.js`): the speed, more for rough ground, jumps and dents add up to how much your co-driver has to bear. Over 62 "felt" km/h (50 on a road is about 57) the patience runs out: a fist from the window on to the roof, from the wing on to the bonnet, in the tank on to the turret, with a line that gets angrier over three levels; after 40 s of sensible driving one level is forgiven. Not in the practice drive, not while there is work to do.
+- **A fist on the roof** (`src/nerves.js`): the speed, more for rough ground, jumps and dents add up to how much your co-driver has to bear. Over 62 "felt" km/h (50 on a road is about 57) the patience runs out. Since 26 December in two manners. **Outside** (on the wing, on the step, out of the turret) a fist on to the bonnet or the roof, with a line that gets angrier over three levels. **Inside** no fist: "codriver complains about speed while inside the car"; there it is a rally co-driver who calls (`CALLS`), the later (over 79) and the louder the worse it gets, by what has happened: "YOU ARE BREAKING THE CAR!", "LISTEN TO MY CALLS!", "TRIPLE CAUTION!" are the owner's own words. After 40 s of sensible driving one level is forgiven. Not in the practice drive, not while there is work to do.
 - Check: `tools/browser/rhino.mjs [port] elder` and `fist`.
 
 ### 3.22 Back on her wheels with her own winch (`right`)
@@ -1101,8 +1101,8 @@ The ten branches of 3.21 to 3.30 were joined in two hours; then eight people who
 
 How it works:
 
-- **Thin air.** The model of the pump bench knows how high it stands (`world.high`, `HIGH.model`). With the foot flat down it gives 194 Nm at 2,200 rpm and black smoke, with 70 % of the pedal 219 and hardly any: less gives more, and that is the first trial. Below 1,800 rpm there is next to nothing, so the driver changes down earlier (`revs()`) and slips the clutch higher (`SLIP`); without the latter she stood at the foot of the short cut and choked at 1,000 rpm. Petrol and tank engines lose what the thin air takes from them (`diesel()`, `petrol()`).
-- **Heat** goes in with the fuel, more of it when it burns badly, and out with the fan, the road wind and the wind on her nose. Flat out she boils after some hundred seconds (113 degrees under her cap), pulls less than half, and steams; idling brings the needle back. All rates ASSUMED.
+- **Thin air.** The model of the pump bench knows how high it stands (`world.high`, `HIGH.model`). With the foot flat down it gives 194 Nm at 2,200 rpm and black smoke, with 70 % of the pedal 219 and hardly any: less gives more. That was the first trial, and a key cannot do it: since 26 December the driver has a clever foot (`foot()`), [W] gives the best there is, and the smoke is for the eyes (3.36). Below 1,800 rpm there is next to nothing, so the driver changes down earlier (`revs()`) and slips the clutch higher (`SLIP`); without the latter she stood at the foot of the short cut and choked at 1,000 rpm. Petrol and tank engines lose what the thin air takes from them (`diesel()`, `petrol()`).
+- **Heat** goes in with the fuel and out with the fan, the road wind and the wind on her nose. Nobody boils who drives (changed on 26 December, see 3.36); somebody who stands and spins his wheels does after a good minute (113 degrees under her cap), pulls less than half, and steams; idling brings the needle back. All rates ASSUMED.
 - **The broken edge** is soft and narrow; whoever drives on the outside goes down the mountain. Beyond the edge it is 33 degrees of loose rock for 35 m.
 - **There is no tree.** [Q] sends your co-driver up with a ground anchor (`buried()` in `main.js`, `*anchor()` in `crew.js`, `stake()` in `fx.js`). It holds 33 kN in loose rock and 46 in firm ground; beyond that it ploughs through the ground (`hold` in `winchStep`), and after 90 cm it is out. With all of the cable in, one is told so; [Q] then loosens it (`slack()`, the brake holds her even on the loose part) and once more sets the anchor further up. By hand: [E] at her nose takes the hook, [E] where one stands drives the anchor in.
 - **Light.** Bare ground in the sun throws more light into the shade up there than the sky does (`up` in `weather()`). In the afternoon half the land lies in the shade: the sky counts for more then and the picture opens up a little, as an eye would, or those slopes are black. Far mountains lose blue first and get blue back: that is why they stand there violet and clear at fifty kilometres.
@@ -1115,7 +1115,7 @@ What it costs on the weak chip (`WEAK=1`, medium, 1600 x 1000): 27 to 30 ms a pi
 
 **What fresh eyes found** on the first evening, all repaired and most of it in `B/andes.mjs`, part `rules`: whoever fell over the side was set down looking downhill; the card of the broken edge came four seconds before its flags, and no card ever came twice; the anchor went in beyond the edge and the winch pulled her over; texts spoke of trees; right behind the start the bank ended in a step and the road stopped dead; blocks hung in the air before the wall; the photographer stood inside a parked truck; night fell after two trials.
 
-Seen but not fixed, or still missing: the tufts do not know wind from the west; snow does not fall, and the rain button is hidden there; no llamas and no vicuñas; nobody is on foot at the pass but you; the gauge in the dash of the Bowler and the tank does not move. **Next**, after `docs/1994.md`, section 8: the bush that holds a truck above the drop, wash-outs by moonlight, Payogasta, the train, Laguna Socompa, the Atacama and the sea.
+Seen but not fixed, or still missing: the tufts do not know wind from the west; snow does not fall, and the rain button is hidden there; nobody is on foot at the pass but you; the gauge in the dash of the Bowler and the tank does not move. **Next**, after `docs/1994.md`, section 8: the bush that holds a truck above the drop, wash-outs by moonlight, Payogasta, Laguna Socompa, the Atacama and the sea.
 
 ### 3.33 The sky of each year (`andes`, evening of 26 December)
 
@@ -1146,6 +1146,59 @@ The model is Carl Akeley's group of striped hyenas from the 1890s, with a painte
 - **Eyes** (`eyes()` in `hyena.js`): two small lights for every animal, wherever its head is, that shine when the beam falls into them and one looks from about where the lamp is. They blink. What colour each kind's eyes have is ASSUMED.
 - **Vultures and nests** (`perch.js`): five of the tall umbrella thorns of the plain have two to four vultures on top, seven others the nests of sparrow-weavers, all on the west side, away from the wind, as those birds build them.
 - Not built: the giant puya of the Andes. It grows in Peru and Bolivia, not where the event went in 1994; the tall plant of that road is the cardón cactus at Payogasta (docs/1994.md, section 8).
+
+### 3.35 The way down from the pass (`andes`, evening of 26 December)
+
+"the content for the andes seems so limited to me, the least content. What else can we do up there? I'd love more driving in that level. snow also seems so dangerous, I feel like these trucks should be having fun in it, not getting spun by it." So the road goes on behind the pass: 1.9 km of it and a lap of 960 m, five trials (7 to 11), and a new chapter of land every minute. What each stretch is for and in which order they come was decided before anything was built, in `docs/DESIGN.md`, and how it feels came before how it looks: the bare ground was driven first.
+
+| From metre | What | Trial, and what it pays for |
+|---|---|---|
+| 760 | **The bowl**: snow behind the crest, banks to either side, a lip built by the wind | 7: five gates, 14 points each, and 2.5 for every metre in the air (35 km/h: 7 m; flat out: 27 m, and no truck has rolled). No clock |
+| 1,060 | **The zigzag**: five hairpins, 60 m down, banks of snow round the outside | 8: 8 points for each bend, 60 for the time (par 66 s). Straight down through the snow takes half as long and leaves the bends out |
+| 1,675 | **The cleft**: a gorge, a frozen brook | 9: white ice holds, black ice breaks after 0.4 s under a wheel |
+| 1,875 | Out: the viaduct with the train on it, a stone house, llamas. Rest | |
+| 2,020 | **Beside the train**: 460 m between rails and bluff, washboard | 10: be at the second crossing before it is. 60 points, and 8 for every second |
+| 2,500 | **The salt**: flat out, and as far out as one likes (480 m beyond the strip, to three sides) | 11: one lap, par 62 s. Dark patches are wet and hold her back |
+
+None of them fines anybody (rule 3 in the guide). A run is broken off only by going back up out of it.
+
+| File | What it does |
+|---|---|
+| `src/descent.js` | The land of the way down as arithmetic, and its plan: `WAY`, `TURNS`, `LAP`, `RAILS`, `axis` (how high the bottom of the valley is), `fall()` the land, `cutting()` the cleft in it, `lip()`, `snowed()`, `frozen()`, `thin()`, `salty()`, `damp()` |
+| `src/andes.js` | Puts both ways together. The strip is 1,750 m long now, the old one lies at its upper end from `OFF` (1,250) on and is the same to the millimetre: whatever belongs to it reckons with s - OFF. `UPWARD` says which squares it lays. `mountain()` and `flat()` lay the new ones |
+| `src/downhill.js` | The five trials (`begin`, `step`, `points`, `tells`), the ice that breaks (`Ice`), the train and what it does to somebody in its way (`Train`), the steadying hand (`hand`) |
+| `src/depot.js` | What people have built: rails, sleepers, telegraph poles, viaduct, train, the house with its oven and pens |
+| `src/salar.js` | The paint of the salt and the ring of mountains round it: Llullaillaco, Socompa, Aracar and Macón in their true directions, twice as near |
+| `src/chart94.js` | The small map ([N]) and the three maps of the pause page, drawn from the ground itself |
+| `src/voices/railway.js` | Train, horn, ice, gates (each a step higher than the last), landings |
+| `src/herd.js`, `LLAMA` | Llamas and vicuñas in the places of zebra and impala, only in this chapter |
+
+How it works:
+
+- **Two rooms.** From the zigzag one would look over the cleft on to the salt, and from the salt back up. So the land outside of the strip exists twice (`country(…, room)`, `SHEET[0]` and `[1]`), and whoever is above `CUT` sees the mountain, below it the plain; the change comes between two bends of the cleft, where there is only rock to see. `Puna.enter()` picks the room, the rows of the strip that are drawn (`uSpan`), and the lids: the cleft shut behind its first bend, for whoever looks over its rim from outside.
+- **Real and made up.** The mountain is the true one, the way down is not: the north side of the pass, the railway and the Salar de Arizaro lie a hundred miles apart (`docs/1994.md`, section 1). Here it is two, as on the road to Burundi. ASSUMED.
+- **She gets her breath back** on the way down: `HIGH.up(y)` is 1 at the pass and 0 on the salt.
+- **Soft tyres** float on deep snow ([U], 3.30): 39 to 44 km/h in 22 cm of it instead of 24. Nobody has to.
+- **Snow** (`soil.js`) was looked for on a flat field among 36 kinds. A **drift** (more than a hand deep) stops a fast truck and lets a slow one out again: it brakes by the square of the speed (`fling`).
+- **Failing softly.** Snow round the outside of the hairpins; hollows full of it straight ahead of the ice (`HOLLOWS`); and from the bowl to the mouth of the cleft a hand that steadies her when she leans (`hand()`). Before that every third slide ended on her side. Eight runs each with 90, 110 and Discovery, from careful to mad: nobody rolls, but a mad one takes 110 s instead of 68.
+- **Walls.** The cleft has upright ones, and the ground is a height for every square. Two things in `vehicle.js` belong to that, only with `world.high`: how deep a corner of her is in the wall is measured across it, not downwards, and no tyre climbs what is steeper than 65 degrees. Without them she was thrown into the air.
+- **The lift.** A click on a trial in the pause page and the crew sets her down 34 m before its flags (`Climb.lift`). The road is two miles long.
+
+What it costs on the weak chip (medium, 1600 x 1000): 29 to 35 ms, in the cleft 43, by the house and on the salt 39 (it was 27 to 33 before). Memory 521 MB after cleaning up, Tanzania 597. Loading 15 s where the first piece took 10 and Tanzania takes 18; the land alone 5 to 6 (`around()` in `yard.js` looks only at squares that lie abreast now, and the curves of `descent.js` are read from tables).
+
+**Learned here:** every one of my drivers began at a trial, so none of them found the step of 1.37 m that lay in the road forty metres after the start, where the old land met the new; `tools/test_descent.mjs`, which needs no browser, found it at once. Checks: `B/down.mjs`, parts `way` (with every vehicle), `bowl`, `zigzag`, `brook`, `train`, `salt`, `stop`, `look`, `map`.
+
+Not done yet: fresh eyes have not looked at it; there is no light of its own in the cleft, where the sun should hardly get down; the train has no people in its windows; nobody comes out of the house.
+
+### 3.36 Small things the owner found on 26 December (`andes`)
+
+- **"low crawl throttle causes the truck to lurch"**: the clutch pushed the wheels past the engine and pulled them back, 5 km/h to and fro. A slipping clutch never drives further than the engine turns now (`driveline()` in `vehicle.js`), and on the crawl throttle it bites softly.
+- **"weirdness trying to crawl in manual up these slopes … gearshifts in crawl mode make little sense"**: in automatic the lever [+] stands for a **pace**, which stays the same through the gears ("Crawl 4.5 km/h"); in manual for the engine speed ("Crawl 12 %"). While the gear changes the revs are held.
+- **"the black puff penalty seems unfair for a WASD game"**: see 3.32. The height is felt as a fifth to a third less pull, and seen as a puff.
+- **"can we add some ambiance in the menus?"**: the land of the chapter is to be heard in the menu and in the pause, the truck is not (`REST`, `listen()`, `rest` in `voices.js`); from the first touch or key on, for no browser lets a page sound before. [M] or "Sound on" turns it off, and the page remembers it.
+- **"subtitles are in the middle of the screen"**: `room()` puts them at the bottom edge between the dash and the list of keys, whatever size the window has.
+- **"no daytime control in the pause menu for africa?"**: `daybar`, without the button for rain, for the weather there takes its own course.
+- Checks: `B/menus.mjs`, parts `plain`, `sabah`, `andes`, `say`, `day`; the crawl in `B/crawlkeys.mjs`.
 
 ## 4. What the owner wants
 
@@ -1221,6 +1274,8 @@ Each stops after 110 s (300 s on Windows) unless `LIMIT` says otherwise. Run one
 | `node B/hours.mjs 8093` | The day and the night of the free roam: clock, sliders, Hold, lamps in the dark, nothing of it on the trail | "all good" |
 | `node B/mud.mjs 8093`, or one part of it: `soils`, `dry`, `water`, `start`, `cost`, `roof`, `layers` | What sticks to her (3.26): the colours of black soil and red road and which lies on top, drying in the sun and at night, the ford, three minutes of rain, a new start, no work while nothing happens, the roof after a fast run into the bog | "all good" |
 | `node tools/test_stars.mjs` | The night sky (3.33): 58 known stars, planets on known dates, how high things stand over each country, and whether what your co-driver says about it is true |
+| `node B/down.mjs 8093` (`KIND=110`, `90`, `wildcat`, `scimitar`), or one part of it: `way`, `bowl`, `zigzag`, `brook`, `train`, `salt`, `stop`, `look`, `map`; `node tools/test_descent.mjs` without a browser | The way down (3.35): the whole road, each trial driven well and badly, cards and help, the camera beside the road, both maps | all good |
+| `node B/menus.mjs 8093`, or one part: `plain`, `sabah`, `andes`, `say`, `day` | What is to be heard in the menus, where the subtitles stand, the time of day in the pause page | all good |
 | `node B/andes.mjs 8093` (`KIND=110`, `90`), or one part of it: `road`, `short`, `foot`, `heat`, `rules`, `start`, `more` | The Andes (3.32): thin air, the broken edge, the hairpin, snow and ice driven well and badly; straight up with the wheels and then with the ground anchor; the four mountains from the pass; foot flat down until she boils; which way she stands after a fall, anchors never beyond the edge, cards in time and once more; page, screen and the edge of the land; whether the camera beside the road sees her everywhere, a second setting of the anchor, the anchor by hand, ten minutes from morning to sunset, the best climb on the page. The numbers are meant for the three trucks: the tank is slow in the hairpin and quick in the snow. Half a minute to a minute and a half a part | "all good" |
 | `node B/pane.mjs 8093` | The windscreen: rain, dew, mud, wave, wipers, washing, no rain in the cab, blades that stay on the glass, the rain button | "all good" |
 | `node B/windows.mjs 8093` (`KIND=disco`, `90`, `wildcat`, `scimitar`) | The other windows: dry and no work when it is dry, drops and tracks in the rain, streaks at 30 and 60 km/h, splashes from a ford, a faint trace afterwards, dust and mud of her flanks, washed clean, wet for whoever gets in. `SHOTS=1`: the driver looks ahead, left, right and back in each of these | "all good" |
