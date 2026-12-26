@@ -154,7 +154,7 @@ export class Truck {
     this.lineSet = null; this.winch = { out: 0, tension: 0, heat: 0, power: 0, motor: 0, broken: 0 };
     this.damage = 0; this.knock = 0; this.scrape = 0; this.wetIn = 0; this.depth = 0; this.wash = this.swamp = 0; this.mud = 0.15; this.fresh = this.caked = 0; this.t = 0; this.airT = 0; this.hung = this.barT = 0; this.gForce = 0; this.accUp = 0; this.hits = []; this.marks = []; this.mended = false;
     if (VESim) {
-      const W = new VESim.World(); this.rig = new VESim.Rig('mech', W); W.cfg.env.altitude = world.high?.model ?? 280; W.cfg.env.seaLevelC = world.high?.sea ?? 31;      // world.high: thin air (thin.js)
+      const W = new VESim.World(); this.rig = new VESim.Rig('mech', W); this.sky = W.cfg.env; W.cfg.env.altitude = world.high?.model ?? 280; W.cfg.env.seaLevelC = world.high?.sea ?? 31;      // world.high: thin air (thin.js)
       this.eng = { torque: 0, boost: 0, opacity: 0 }; this.engT = 0;
     }
     this.rpm = 760; this.pedal = 0;                                       // pedal: foot or crawl lever, whichever asks for more
@@ -195,7 +195,7 @@ export class Truck {
   /** From the engine to the wheels. S.hot: a gearbox that changes under power, as the one in the Scimitar does: one gear lets go while the next one takes hold, and she never stops pulling */
   ratio() { const S = this.S, q = (g) => (g < 0 ? -S.reverse : g ? S.gears[g - 1] : 0); return (S.hot && this.shiftT > 0 && this.gear > 0 && this.wantGear > 0 ? lerp(q(this.gear), q(this.wantGear), smooth(0, 1, 1 - this.shiftT / S.change)) : q(this.gear)) * (this.low ? S.low : S.high) * S.axle; }
   /** How hard she would push in gear g at v m/s, foot right down, N. */
-  push(g, v = Math.abs(this.speed)) { const S = this.S, q = S.gears[g - 1] * (this.low ? S.low : S.high) * S.axle, r = S.tracks?.r || S.R; const n = clamp(v / r * q * 9.55, S.revs.low, S.revs.top), thin = this.w.high; return line(S.motor?.pull || S.pull)(n) * (thin ? (S.motor ? (S.motor.turbo ? 0.86 : thin.air) : left(n)) : 1) * q * S.eff / r; }
+  push(g, v = Math.abs(this.speed)) { const S = this.S, q = S.gears[g - 1] * (this.low ? S.low : S.high) * S.axle, r = S.tracks?.r || S.R; const n = clamp(v / r * q * 9.55, S.revs.low, S.revs.top), thin = this.w.high; return line(S.motor?.pull || S.pull)(n) * (thin ? lerp(1, S.motor ? (S.motor.turbo ? 0.86 : thin.air) : left(n), thin.up(this.p[1])) : 1) * q * S.eff / r; }
 
   shift(g) { if (g !== this.gear && this.shiftT <= 0) { this.wantGear = g; this.shiftT = this.S.change; if (!(this.S.hot && this.gear > 0 && g > 0)) this.gear = 0; } }
 
@@ -208,7 +208,7 @@ export class Truck {
       // the crawl lever asks for an engine speed, and the pump finds the fuel to hold it: the all-speed governor of the bench. The foot can always give more
       const set = I.lever ? clamp((leverRpm(I.lever, this.S) - this.rpm) / ((this.S.revs.band || 250) * (1 + I.lever)), 0, 1) : 0;
       // the lever holds the engine speed while the gears change as well. puff: high up he has put his foot down (thin.js)
-      this.pedal = this.shiftT > 0 && !this.gear ? set : Math.max(set, I.throttle, this.gas); if (this.w.high && !this.S.motor) { if (I.throttle > (this.trod || 0) + 0.3) this.puff = 1; this.trod = I.throttle; this.puff = (this.puff || 0) * Math.exp(-this.engT / 0.8); this.pedal = Math.min(this.pedal, foot(this.rpm)); } this.rig.gear = 0; const o = this.S.motor?.turbo ? diesel(this.S, this.rpm, this.pedal, this.engT, this.eng.boost || 0, this.w.high) : this.S.motor ? { torque: petrol(this.S, this.rpm, this.pedal, this.t, this.w.high?.air), boost: 0, opacity: 0 } : this.rig.step(this.pedal, this.engT, clamp(this.rpm, 420, 5200)); this.engT = 0;
+      this.pedal = this.shiftT > 0 && !this.gear ? set : Math.max(set, I.throttle, this.gas); const high = this.w.high, up = high ? high.up(this.p[1]) : 0; if (high && !this.S.motor) { this.sky.altitude = lerp(high.low, high.model, up); if (I.throttle > (this.trod || 0) + 0.3) this.puff = up; this.trod = I.throttle; this.puff = (this.puff || 0) * Math.exp(-this.engT / 0.8); this.pedal = Math.min(this.pedal, lerp(1, foot(this.rpm), up)); } this.rig.gear = 0; const o = this.S.motor?.turbo ? diesel(this.S, this.rpm, this.pedal, this.engT, this.eng.boost || 0, up > 0.4 ? high : null) : this.S.motor ? { torque: petrol(this.S, this.rpm, this.pedal, this.t, high ? lerp(1, high.air, up) : undefined), boost: 0, opacity: 0 } : this.rig.step(this.pedal, this.engT, clamp(this.rpm, 420, 5200)); this.engT = 0;
       this.eng.torque = o.torque - (this.swamp > 0.25 ? Math.max(0, o.torque) * Math.min(0.9, this.swamp * (0.55 + 0.45 * Math.sin(this.t * 23) * Math.sin(this.t * 7.3))) : 0); if (this.boil > 0 && this.eng.torque > 0) this.eng.torque *= 1 - 0.6 * this.boil; this.eng.fuel = o.fuelLph; this.eng.boost = o.boost; this.eng.opacity = this.S.motor ? o.opacity : Math.max(o.opacity / 100, this.w.high ? 0.95 * (this.puff || 0) : 0);      // the bench counts its smoke in percent
     }
   }
@@ -312,7 +312,7 @@ export class Truck {
       // grip. Treads fill with clay and lose their bite; spinning them fast throws it off again
       const clay = g.slick * (0.35 + 0.65 * wet);
       const muFirm = (E ? E.firm * (1 + E.hug * air.k) : (g.deck === 1 ? lerp(0.55, 0.3, wet) : g.fixed ? 0.78 : lerp(0.76, 0.42, clay)) * (1 + HUG * air.k)) * air.grip, muMud = (E ? E.mud * (1 + E.bite * (this.let || 0)) : lerp(0.54, 0.42, wet) * (1 - S.soup * thin * (1 - swing)) * (1 + BITE * air.k)) * air.grip;      // in deep soup the lugs find less to hold on to: that is what stops her, on whichever line she tries it. Rocked, they bite afresh with every swing
-      const mu = (lerp(muMud, g.on ? 1.02 : rung ? 1.3 : muFirm, share) * (1 - (E ? E.bald : 0.24) * W.clog * (g.fixed ? 0.4 : 1))) * (1 - 0.12 * clamp(W.wade, 0, 1)) * (1 - 0.13 * share * clamp(Nn / rest - 1, -0.6, 1.4));      // a tyre with twice the load grips less than twice as well: that is what makes the more heavily loaded end run wide first
+      const mu = (lerp(muMud, g.on ? 1.02 : rung ? 1.3 : muFirm, share) * (1 - (E ? E.bald : 0.24) * W.clog * (g.fixed ? 0.4 : 1))) * (1 - 0.12 * clamp(W.wade, 0, 1)) * (1 - 0.13 * share * clamp(Nn / rest - 1, -0.6, 1.4)) * (w.high && ny < 0.6 ? 0.12 + 0.88 * smooth(0.22, 0.6, ny) : 1);      // up an upright wall no tyre climbs: it slides along it. And a tyre with twice the load grips less than twice as well: that is what makes the more heavily loaded end run wide first
       // a sand ladder: the lugs hook into its rungs, and best of all over its edge. Her weight presses that end down into the mud
       if (g.on || rung) { w.press(g.on || rung.m, rung ? rung.a : g.a, Nf, dt); if (g.on && g.over > 0.01) w.deform(g.s, g.d, Math.min(g.over, 0.6 * dt), 0, 0.22); }
       W.clog = E ? E.fill(W, inMud, vf, dt) : clamp(W.clog + dt * ((inMud > 0.03 ? 0.25 : 0.02) * (0.3 + wet) * Math.min(1, Math.abs(W.om) * 0.4) * (1 - W.clog) - (0.05 * Math.max(0, Math.abs(W.om) - 16) + 0.5 * W.wade * Math.min(1, Math.abs(W.om) * 0.2) + (g.soft < 0.03 ? 0.04 : 0)) * W.clog), 0, 1);
@@ -372,7 +372,8 @@ export class Truck {
     // ----- chassis, bumpers, bodywork, roof -----
     const yW = w.waterY(this.p[0], this.p[2]);
     for (const h of this.hull) {
-      h.hit = Math.max(0, h.hit - dt); const pw = this.point(h.r), o = w.ground(pw[0], pw[2], pw[1], GT); o.pen = o.h - pw[1];
+      h.hit = Math.max(0, h.hit - dt); const pw = this.point(h.r), o = w.ground(pw[0], pw[2], pw[1], GT); o.pen = (o.h - pw[1]) * (w.high ? Math.min(1, 1.6 * o.ny) : 1);      // high: in the Andes there are walls. How deep she is in one is measured across it, not downwards, or it would throw her into the air
+     
       if (o.pen > 0) {
         const pen = o.pen, v = this.velAt(h.r), mud = Math.min(pen, o.soft || 0), hard = pen - mud, vn = v[0] * o.nx + v[1] * o.ny + v[2] * o.nz;
         const n = clamp(38000 * mud + 150000 * hard - 5200 * vn, 0, 90000), tx = v[0] - vn * o.nx, ty = v[1] - vn * o.ny, tz = v[2] - vn * o.nz, vt = Math.hypot(tx, ty, tz) + 1e-6, fr = -(h.k === 1 ? 0.4 : 0.55) * n * Math.tanh(vt / 0.12) / vt;
