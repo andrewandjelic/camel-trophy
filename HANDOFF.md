@@ -1076,6 +1076,7 @@ The ten branches of 3.21 to 3.30 were joined in two hours; then eight people who
 - **[Q] after one of the high steps** gives some slack by itself once your co-driver has said that she is up (`slack()`).
 - **It costs nothing**: measured on the quiet PC with the weak chip in Medium, build .6 and this version in turn: camp 34.1 and 34.0 ms, a village 34.0 and 34.2, the beach 34.9 and 34.1, a muddy truck in the rain from behind 39.2 and 39.1; the same number of drawing calls; ready after 17 s, both. The sound thread needs 23 to 29 % of one core.
 - Known, left as it is: in the hedged yards on the hills a truck can wedge herself in so that only [R] helps (3 of 130 drives, before as well); the fast car goes over backwards at the step with the foot down; `The rock` can be driven as well on hard tyres.
+- Three checks fail now and then or always, the same to the digit in build 2026.12.26.1, and are not worth a day: `guide.mjs arrow` to trial 9 (she has let air out for the river, and at 29 km/h on soft tyres a stone near s 325, d -62 throws her over in some runs and not in others), `test_village.mjs hit disco` (a woman passes 21 cm from the bodywork; nobody is hit), and `sand.mjs out` with the short Defender (14 of 16 places).
 
 ### 3.32 The Andes of 1994 (`andes`, `#andes`)
 
