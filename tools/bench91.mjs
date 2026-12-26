@@ -1,8 +1,8 @@
-/* The land of 1991 with trucks on it, without a browser: what tools/test_road.mjs drives with, and whoever builds a trial of the road. world() makes the land, truck() a vehicle, go() drives it along a way as a steady driver would. */
+/* The land of 1991 with trucks on it, without a browser: what tools/test_road.mjs drives with, and whoever builds a trial of the road. world() makes the land, truck() a vehicle, go() drives it along a way as a steady driver would. SOFT=1 in front of a check: with the air let out of her tyres. */
 import fs from 'fs'; import vm from 'vm'; globalThis.location = { hash: '#plain' }; const R = new URL('../', import.meta.url);
 export const M = await import(new URL('src/savannah.js', R)), Wd = await import(new URL('src/world.js', R)), { Truck, KINDS } = await import(new URL('src/vehicle.js', R)), Soil = await import(new URL('src/soil.js', R)), Road = await import(new URL('src/road/plan.js', R)); export const { clamp, lerp, smooth, ND, DS, DD, HALF, noise } = Wd, H = 1 / 240;
 const ctx = vm.createContext({ console }); vm.runInContext(fs.readFileSync(new URL('vendor/sim.js', R), 'utf8'), ctx); export const VESim = vm.runInContext('VESim', ctx);
-export const truck = (W, kind = 'disco') => { const t = new Truck(W, VESim, kind); t.others = []; return t; };
+export const truck = (W, kind = 'disco') => { const t = new Truck(W, VESim, kind); t.others = []; if (!t.track) t.let = +(process.env.SOFT || 0); return t; };
 export const world = () => { const W = new M.Savannah(); W.items = []; W.trunks = []; W.near2 = []; W.wet = 0; return W; };
 /** So much rain is in the ground: seconds of it in the black soil, and in all the others. */
 export const rain = (W, t, top = Math.min(t, 60)) => { if (!t) { Soil.dry(W); return; } W.rained = t; Soil.soak(W, 1, 0, 0, true); W.top = top; Soil.law(t, top); };
