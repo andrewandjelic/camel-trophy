@@ -11,7 +11,7 @@
  *
  * Body axes: x left, y up, z forward. Wheels: 0 front left, 1 front right, 2 rear left, 3 rear right.
  */
-import { clamp, lerp, smooth, ROUTE, YEAR } from './world.js'; import { left, SLIP } from './thin.js'; import { Tracks } from './tracks.js'; import { heave, run } from './right.js'; import { brink, edge, crags, strike } from './crag.js'; import { DEEP, Raft } from './afloat.js'; import { rubber, answer, fold, knead, HUG, BITE } from './flat.js';
+import { clamp, lerp, smooth, ROUTE, YEAR } from './world.js'; import { left, foot, SLIP } from './thin.js'; import { Tracks } from './tracks.js'; import { heave, run } from './right.js'; import { brink, edge, crags, strike } from './crag.js'; import { DEEP, Raft } from './afloat.js'; import { rubber, answer, fold, knead, HUG, BITE } from './flat.js';
 const G = 9.81, MAN = 85, SWAY = 4.4, ROCK = 0.22, LOOSE = 0.6;           // the co-driver, kg; how he rocks her: rad/s, and how far out and in of his middle, m; and how much less the mud holds her wheels while he does (ASSUMED)
 export const SPEC = {
   mass: 2520, axleMass: 229,                       // kg: loaded 110 less its axles; each axle with its wheels (oleo: 114.5 a corner)
@@ -137,7 +137,7 @@ const outline = (S) => {
 export const leverRpm = (k, S = SPEC) => S.revs.idle + k * S.revs.span;
 /** A turbo diesel, as simple as it can be: without boost the pump gives less than two thirds of the fuel, the turbo takes half a second to come up, and what it cannot burn until then is smoke. Worn injectors and a pump turned up: working hard she smokes as well, most of all when the revs are low. The governor closes the pump by itself above 2,600 (motor.pull). */
 const diesel = (S, rpm, pedal, dt, boost, thin) => {
-  const { pull, drag } = S.motor, full = line(pull)(Math.max(rpm, pull[0][0])), loss = drag[0] + drag[1] * rpm / 1000, ask = Math.max(pedal ** 0.85, rpm < S.revs.idle * 1.4 ? clamp((S.revs.idle - rpm) / 120 + loss / (full + loss), 0, 1) : 0), most = thin ? 0.34 + 0.42 * boost : 0.62 + 0.38 * boost, fuel = Math.min(ask, most);
+  const { pull, drag } = S.motor, full = line(pull)(Math.max(rpm, pull[0][0])), loss = drag[0] + drag[1] * rpm / 1000, ask = Math.max(pedal ** 0.85, rpm < S.revs.idle * 1.4 ? clamp((S.revs.idle - rpm) / 120 + loss / (full + loss), 0, 1) : 0), most = thin ? 0.44 + 0.42 * boost : 0.62 + 0.38 * boost, fuel = Math.min(ask, most);
   const to = clamp(1.1 * fuel, 0, 1) * smooth(650, 1600, rpm); return { torque: fuel * (full + loss) - loss, boost: boost + (to - boost) * (1 - Math.exp(-dt / (to > boost ? 0.45 : 1.6))), opacity: clamp(0.06 * fuel + 3 * (ask - most) * smooth(0.3, 0.9, pedal) + 0.62 * smooth(0.45, 1, fuel) * (1 - 0.35 * smooth(1500, 2400, rpm)), 0, 1) };
 };
 /** A petrol engine, as simple as it can be: what it pulls with the throttle open (motor.pull, over rpm), its own friction and pumping, a governor for idling, and a limiter that cuts the sparks. There is no turbo and no smoke. */
@@ -195,7 +195,7 @@ export class Truck {
   /** From the engine to the wheels. S.hot: a gearbox that changes under power, as the one in the Scimitar does: one gear lets go while the next one takes hold, and she never stops pulling */
   ratio() { const S = this.S, q = (g) => (g < 0 ? -S.reverse : g ? S.gears[g - 1] : 0); return (S.hot && this.shiftT > 0 && this.gear > 0 && this.wantGear > 0 ? lerp(q(this.gear), q(this.wantGear), smooth(0, 1, 1 - this.shiftT / S.change)) : q(this.gear)) * (this.low ? S.low : S.high) * S.axle; }
   /** How hard she would push in gear g at v m/s, foot right down, N. */
-  push(g, v = Math.abs(this.speed)) { const S = this.S, q = S.gears[g - 1] * (this.low ? S.low : S.high) * S.axle, r = S.tracks?.r || S.R; const n = clamp(v / r * q * 9.55, S.revs.low, S.revs.top), thin = this.w.high; return line(S.motor?.pull || S.pull)(n) * (thin ? (S.motor ? (S.motor.turbo ? 0.76 : thin.air) : left(n)) : 1) * q * S.eff / r; }
+  push(g, v = Math.abs(this.speed)) { const S = this.S, q = S.gears[g - 1] * (this.low ? S.low : S.high) * S.axle, r = S.tracks?.r || S.R; const n = clamp(v / r * q * 9.55, S.revs.low, S.revs.top), thin = this.w.high; return line(S.motor?.pull || S.pull)(n) * (thin ? (S.motor ? (S.motor.turbo ? 0.86 : thin.air) : left(n)) : 1) * q * S.eff / r; }
 
   shift(g) { if (g !== this.gear && this.shiftT <= 0) { this.wantGear = g; this.shiftT = this.S.change; if (!(this.S.hot && this.gear > 0 && g > 0)) this.gear = 0; } }
 
@@ -207,8 +207,9 @@ export class Truck {
     if (this.engT >= 0.01) {
       // the crawl lever asks for an engine speed, and the pump finds the fuel to hold it: the all-speed governor of the bench. The foot can always give more
       const set = I.lever ? clamp((leverRpm(I.lever, this.S) - this.rpm) / ((this.S.revs.band || 250) * (1 + I.lever)), 0, 1) : 0;
-      this.pedal = this.shiftT > 0 && !this.gear ? 0 : Math.max(set, I.throttle, this.gas); this.rig.gear = 0; const o = this.S.motor?.turbo ? diesel(this.S, this.rpm, this.pedal, this.engT, this.eng.boost || 0, this.w.high) : this.S.motor ? { torque: petrol(this.S, this.rpm, this.pedal, this.t, this.w.high?.air), boost: 0, opacity: 0 } : this.rig.step(this.pedal, this.engT, clamp(this.rpm, 420, 5200)); this.engT = 0;
-      this.eng.torque = o.torque - (this.swamp > 0.25 ? Math.max(0, o.torque) * Math.min(0.9, this.swamp * (0.55 + 0.45 * Math.sin(this.t * 23) * Math.sin(this.t * 7.3))) : 0); if (this.boil > 0 && this.eng.torque > 0) this.eng.torque *= 1 - 0.6 * this.boil; this.eng.fuel = o.fuelLph; this.eng.boost = o.boost; this.eng.opacity = this.S.motor ? o.opacity : o.opacity / 100;      // the bench counts its smoke in percent
+      // the lever holds the engine speed while the gears change as well. puff: high up he has put his foot down (thin.js)
+      this.pedal = this.shiftT > 0 && !this.gear ? set : Math.max(set, I.throttle, this.gas); if (this.w.high && !this.S.motor) { if (I.throttle > (this.trod || 0) + 0.3) this.puff = 1; this.trod = I.throttle; this.puff = (this.puff || 0) * Math.exp(-this.engT / 0.8); this.pedal = Math.min(this.pedal, foot(this.rpm)); } this.rig.gear = 0; const o = this.S.motor?.turbo ? diesel(this.S, this.rpm, this.pedal, this.engT, this.eng.boost || 0, this.w.high) : this.S.motor ? { torque: petrol(this.S, this.rpm, this.pedal, this.t, this.w.high?.air), boost: 0, opacity: 0 } : this.rig.step(this.pedal, this.engT, clamp(this.rpm, 420, 5200)); this.engT = 0;
+      this.eng.torque = o.torque - (this.swamp > 0.25 ? Math.max(0, o.torque) * Math.min(0.9, this.swamp * (0.55 + 0.45 * Math.sin(this.t * 23) * Math.sin(this.t * 7.3))) : 0); if (this.boil > 0 && this.eng.torque > 0) this.eng.torque *= 1 - 0.6 * this.boil; this.eng.fuel = o.fuelLph; this.eng.boost = o.boost; this.eng.opacity = this.S.motor ? o.opacity : Math.max(o.opacity / 100, this.w.high ? 0.95 * (this.puff || 0) : 0);      // the bench counts its smoke in percent
     }
   }
 

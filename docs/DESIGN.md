@@ -54,6 +54,10 @@ A slide builds up slowly and can be caught. Wheels that spin cost drive, not ste
 **12. Change things so much that one can feel it.**
 Double it or halve it, look, and then go back a little [2].
 
+**13. Consequences, not prohibitions.**
+The owner's own rule, from building dungeons in Minecraft: let people do it, and let it cost something. And his other one: nobody should ever wonder what to do here.
+*Here:* nothing stops anybody at the border of the plain. There is a rhino.
+
 ## Before building: three sentences
 
 What does the player **feel** here? What does he **do**? What does he **decide**? In that order: one experiences a game from the feeling inwards, and builds it from the rules outwards, so we have to walk the way in both directions [14]. If one of the three stays empty, it is scenery. Scenery is fine, as rest.

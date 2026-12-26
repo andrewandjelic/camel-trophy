@@ -1,10 +1,10 @@
-/* What there is to do on the last bend below the Abra del Acay, April 1994: six trials along one road, one after the other or in any order, and a hundred points each. After what happened there (design-1994/RECON.md, section 6 and 8): engines that choked and boiled, an edge that had slipped away, a hairpin over nothing, snow in the shade, and at the top four mountains and a camera.
+/* What there is to do on the last bend below the Abra del Acay, April 1994: six trials along one road, one after the other or in any order, and a hundred points each. After what happened there (design-1994/RECON.md, section 6 and 8): engines out of breath, an edge that had slipped away, a hairpin over nothing, snow in the shade, and at the top four mountains and a camera.
  * main.js keeps time and points as everywhere (S.task, S.score); where each of them begins and what costs points is in here. They are measured in metres of the road (andes.js), the drop is on the left on the way up to the hairpin and on the right after it.
  *   const climb = new Climb({ S, world, truck, foot, cam, stand, say, chat, brief, done, noise, album, store }); climb.update(dt); climb.label(cam) */
 import * as THREE from 'three'; import { place, reach, drop, APEX, PASS, SLIDE, SNOW, SHORT } from './andes.js'; import { sign, part, rod } from './standing.js';
 const BEST = 'ct-best-94', V = new THREE.Vector3(), RAD = Math.PI / 180;
 export const TRIALS = [
-  { id: 'thin', n: 1, name: 'Thin air', from: 72, to: 200, par: 22, brief: 'Uphill, on half the air. With the foot flat down she chokes on her own smoke, and every black cloud costs ten points. Tap [W] and feel for the pedal: less gives more.', tank: 'Uphill, on half the air. With the foot flat down she chokes on her own smoke, and every black cloud costs ten points. Less gives more.' },
+  { id: 'thin', n: 1, name: 'Thin air', from: 72, to: 200, par: 22, brief: 'Uphill, on half the air. She has lost a good part of her pull up here, so way is worth gold: foot down, and do not lift in the bends.' },
   { id: 'edge', n: 2, name: 'The broken edge', from: SLIDE[0] - 10, to: SLIDE[1] + 10, par: 20, slow: 10, brief: 'Ten metres of the outer edge have slipped away, and there are rocks on the inner side. Creep past, 10 km/h at most, left wheels just on the road. Every wheel over the edge costs twenty points.' },
   { id: 'short', n: 3, name: 'Straight up', line: [[SHORT.s, 0.9], [SHORT.s, -27.9]], foot: SHORT.low, par: 150, brief: 'Off the road, to the right and straight up through loose rock. Low range ([L]) and diff lock ([K]) first. Where she digs in, [Q]: your co-driver drives the ground anchor in above, and [T] winds her up.', tank: 'Off the road, to the right and straight up through loose rock. Slowly, and straight.' },
   { id: 'bend', n: 4, name: 'The hairpin', from: APEX - 20, to: APEX + 20, par: 14, back: true, brief: 'Tighter than she likes to turn, and straight ahead there is nothing but air. Come in wide on the right, turn late. Reversing costs ten points, a wheel over the edge twenty.' },
@@ -31,7 +31,7 @@ export class Climb {
     if (q && !this.top && Math.abs(u - PASS) < 9) { this.top = true; if (!this.run) this.say('Abra del Acay, 4,895 metres above the sea. You have made it up. Stop, and look round.', 6); }
     this.photo(dt);
   }
-  begin(q) { const { S } = this; this.run = { q, soot: 0, calm: 0, off: 0, back: 0, over: 0 }; S.task = { stage: q, t: 0, pen: 0 }; this.stand.again(q.id); this.say('Go!', 1.6); }
+  begin(q) { const { S } = this; this.run = { q, calm: 0, off: 0, back: 0, over: 0 }; S.task = { stage: q, t: 0, pen: 0 }; this.stand.again(q.id); this.say('Go!', 1.6); }
   /** How far up a line that runs across the land, and how far to its left. */
   along(p, s, d) { const [[a, b], [c, e]] = p.line, l = Math.hypot(c - a, e - b), x = (c - a) / l, y = (e - b) / l; return [(s - a) * x + (d - b) * y, (d - b) * x - (s - a) * y, l]; }
   climbs(dt, r, s, d) { const { S } = this, [m, side, l] = this.along(r.q, s, d); this.last = m; if (m > l && Math.abs(side) < 6) this.over(r.q); else if (m < -9 || Math.abs(side) > 10) { this.again = r.q; this.run = null; S.task = null; this.say('That is off the course. The clock is stopped: begin again at the yellow flags.', 4.5); } }
@@ -41,7 +41,6 @@ export class Climb {
   rules(dt, r, q) {
     const { S, truck: T } = this, p = r.q, u = this.u, fine = (n, text) => { S.task.pen += n; this.say(text, 2.6); }; for (const k of ['calm', 'over', 'cold']) r[k] = (r[k] || 0) - dt;
     if (!q) { if ((r.off += dt) > 2.5) { this.again = p; this.run = null; S.task = null; this.say('That is off the road. The clock is stopped: go back to the yellow flags and try it again.', 5); } return; } r.off = 0;
-    if (p.id === 'thin' && T.eng.opacity > 0.6 && T.input.throttle > 0.4 && (r.soot += dt) > 1.6) { r.soot = 0; fine(10, 'Black smoke. Ten points.'); } if (p.id === 'thin' && T.boil > 0.5 && !r.boiled) { r.boiled = true; fine(30, 'Boiling. Thirty points.'); }
     if (p.slow && T.speed * 3.6 > p.slow + 1 && r.calm < 0) { r.calm = 1.8; const n = 10 * Math.min(5, Math.ceil((T.speed * 3.6 - p.slow) / 6)); fine(n, `Faster than ${p.slow} km/h: the ground shakes loose. ${['Ten', 'Twenty', 'Thirty', 'Forty', 'Fifty'][n / 10 - 1]} points.`); }
     if (p.back) { const b = T.gear < 0 && T.speed < -0.15; if (b && !r.back) fine(10, 'Back and forth: ten points.'); r.back = b; }
     if (p.ice && T.input.brake > 0.3 && Math.abs(T.speed) > 0.6 && r.cold < 0 && this.wheels().some((W) => W.k && this.world.glass[W.k] > 120)) { r.cold = 2.5; fine(10, 'Brakes on the ice. Ten points.'); }
