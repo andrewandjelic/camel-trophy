@@ -1,7 +1,7 @@
 /* What sticks to a truck, and where. Every truck carries a small map of herself, 12 x 13 x 28 cells of some 20 cm, and in each of them stands how thick the mud is there, what colour it has and how wet it is: the mud on top, what lies under it (older mud of another colour, or what is left once it has been washed down) and the dust over all of it.
  * Each wheel throws what it carries: that lands where it would, new colours over old ones. It dries, thin mud first, and falls off in crusts; rivers wash off what is under water and streak what is above it, rain begins at the top. The wheels have a coat of their own (tyre), which changes at once.
  * All of that is done here, a tenth of the cells at a time, and only while something happens. The shader (mudify() in defender.js) looks a place up with two reads of one small texture and lays its fine splats, runs and crusts over what it finds. Rates and shares are ASSUMED, by eye, after photographs of the event. */
-import * as THREE from 'three'; import { clamp, lerp, smooth } from './world.js';
+import * as THREE from 'three'; import { clamp, lerp, smooth } from './world.js'; import { CLOD } from './bits.js';
 const N = [12, 13, 28], LO = [-1.2, 0, -2.9], CELL = [0.2, 0.19, 0.2], ALL = N[0] * N[1] * N[2], PARTS = 10, WAYS = 10, MORE = 9;      // cells across, up and along; where they begin; how large they are, m. PARTS: so many rounds until every cell has had its turn. WAYS: what each wheel throws slowly and fast, and what comes down from above on her left and right. MORE: what else is added up between two turns, see add()
 /** Colours are kept as two numbers: how bright (the root of the red), and how red, from the grey of river mud (0) over sand (0.3) and earth (0.7) to laterite (1). Every soil of the game lies close to that surface. */
 export const COAT_GLSL = `
@@ -86,6 +86,7 @@ export class Coat {
   /** What has come together since the last picture. air: { rain, sun, dust, world }. Everything is added up in I, and each cell takes what has been added since its last turn, so it does not matter how often that comes. */
   add(dt, t, air) {
     const { I } = this, w = air.world, v = Math.hypot(t.v[0], t.v[2]), wheel = t.wheel, i0 = this.turn++ & 3; if (wheel[i0].contact) this.find(wheel[i0], this.found[i0], w, air.dust); let busy = false;
+    if (w.items?.length && this.found[i0].k > 0.05) { const { soilA: A, soilB: B } = this.m.U, m = Math.min(1, 1.5 * dt), C = plain(this.found[i0].l, this.found[i0].r); ['x', 'y', 'z'].forEach((k, j) => { B.value[k] += (C[j] - B.value[k]) * m; A.value[k] = B.value[k] * SOIL[0].value[k] / SOIL[1].value[k]; }); }      // the sand ladders come back with the colour of what they lay in
     for (let i = 0; i < 4; i++) {
       const W = wheel[i], y = this.tyre[i], q = this.found[i], u = Math.abs(W.om) * 0.405, go = u * dt, wade = W.wade > 0.02, e = i & 1;
       if (W.contact && !wade) { if (q.k > 0.04) { const to = 0.35 + 0.65 * Math.min(1, q.k), h = 1 - Math.exp(-go / 1.8), m = h * Math.min(1, 2.2 * q.k); y.k += (to - y.k) * (to > y.k ? h : go / 25); y.l += (q.l - y.l) * m; y.r += (q.r - y.r) * m; y.w += (q.w - y.w) * m; } else { y.k -= (y.k - Math.min(y.k, 0.05)) * (1 - Math.exp(-go / 26)); y.w *= Math.exp(-go / 90); } }      // it takes on what it rolls through within a few metres, and loses it again over the next fifty
@@ -107,10 +108,10 @@ export class Coat {
     for (let q = 0; q < G.n; q++) { const e = (G.X[q] - r[0]) ** 2 + (G.Y[q] - y0) ** 2 + (G.Z[q] - r[2]) ** 2; if (e < 0.14) spot[q] += k * (1 - e / 0.14); }
   }
   /** One tenth of the cells: what has landed on them, what the water takes, what dries, what falls off. */
-  some(t, w) {
+  some(t, w, air) {
     const c = this.part = (this.part + 1) % PARTS, { G, Q, I, d, spot, now } = this, J = this.J[c], a0 = Math.floor(c * G.n / PARTS), a1 = Math.floor((c + 1) * G.n / PARTS); for (let k = 0; k < I.length; k++) { d[k] = I[k] - J[k]; J[k] = I[k]; }
     const sum = d[WAYS + 3], ln = sum ? d[WAYS] / sum : now[0], rn = sum ? d[WAYS + 1] / sum : now[1], wn = sum ? d[WAYS + 2] / sum : now[2], dt = Math.min(2, d[WAYS + 4]), rain = d[WAYS + 5], dry = d[WAYS + 6], dust = d[WAYS + 7], shake = d[WAYS + 8], v = Math.hypot(t.v[0], t.v[2]);
-    const yW = w.waterY(t.p[0], t.p[2]), R = t.R, y0 = t.p[1] - R[4] * t.S.cg - yW, under = y0 < 1.0, stream = under ? Math.min(3, v + (w.flow ? 0.7 : 0)) : 0, bath = 0.10 + 0.55 * smooth(0.2, 3, stream), high = 0.12 + 0.11 * Math.min(8, v); if (!c) this.wet = 0;      // high: how far above the water it splashes
+    const yW = w.waterY(t.p[0], t.p[2]), R = t.R, y0 = t.p[1] - R[4] * t.S.cg - yW, under = y0 < 1.0, stream = under ? Math.min(3, v + (w.flow ? 0.7 : 0)) : 0, bath = 0.10 + 0.55 * smooth(0.2, 3, stream), high = 0.12 + 0.11 * Math.min(8, v), wave = Math.min(1, 2 * (t.wash || 0)); if (!c) this.wet = 0;      // high: how far above the water it splashes. wave: it comes over the bonnet
     for (let q = a0; q < a1; q++) {
       const o = 8 * q, u = q * WAYS; let a = 0; if (sum) for (let k = 0; k < 8; k++) a += d[k] * G.W[u + k]; a *= (0.45 + 1.1 * G.rnd[(q * 7 + this.turn) % G.n]) * Math.max(0, 1 - Q[o] / G.most[q]); const s = spot[q]; if (s) { spot[q] = 0; a += s * (1 - Q[o]); }
       if (a > 1e-6) {      // something has landed. If it is another earth, what lay there becomes the coat under it
@@ -118,15 +119,17 @@ export class Coat {
         const f = a / (a + 0.35 * Q[o] + 0.004); Q[o + 1] += (l - Q[o + 1]) * f; Q[o + 2] += (r - Q[o + 2]) * f; Q[o] = Math.min(1, Q[o] + a); Q[o + 3] += (Math.max(wn, s ? 0.9 : 0) - Q[o + 3]) * Math.min(1, 8 * a); Q[o + 7] *= 1 - Math.min(1, 3 * a);
         const g = 0.30 * a, h = g / (g + 0.5 * Q[o + 4] + 0.004); if (Q[o + 4] < 0.5) { Q[o + 5] += (l - Q[o + 5]) * h; Q[o + 6] += (r - Q[o + 6]) * h; Q[o + 4] += g * (1 - 2 * Q[o + 4]); }      // the brown water in it spreads further than the lumps
       }
-      if (under) { const h = y0 + R[3] * G.X[q] + R[4] * G.Y[q] + R[5] * G.Z[q]; if (h < high) { const k = h < 0 ? 1 : 0.30 * (1 - h / high) ** 2 * (G.rnd[(q * 3) % G.n] < 0.6 ? 1.5 : 0.1) * smooth(0.5, 3, stream); if (k > 0.004) { this.wash(o, bath * k * G.bath[q] * dt, 0.5); Q[o + 3] = Math.max(Q[o + 3], h < 0 ? 1 : Math.min(1, 6 * k)); } } }
+      if (under) { const h = y0 + R[3] * G.X[q] + R[4] * G.Y[q] + R[5] * G.Z[q]; if (h < high || wave > 0) { const k = h < 0 ? 1 : Math.max(h < high ? 0.30 * (1 - h / high) ** 2 * (G.rnd[(q * 3) % G.n] < 0.6 ? 1.5 : 0.1) * smooth(0.5, 3, stream) : 0, wave > 0 && G.Z[q] > 0.45 ? wave * smooth(1.7, 1.2, G.Y[q]) : 0); if (k > 0.004) { this.wash(o, bath * k * G.bath[q] * dt, 0.5); Q[o + 3] = Math.max(Q[o + 3], h < 0 ? 1 : Math.min(1, 6 * k)); } } }
       if (rain > 0) { const k = G.rain[q] * rain; if (k > 0) { const x = this.wash(o, k, 0.55), n = G.under[q]; if (n >= 0 && x > 0) this.run(8 * n, Q[o + 5], Q[o + 6], 0.4 * x); } Q[o + 3] += (Math.min(1, 40 * G.rain[q] + 0.35) - Q[o + 3]) * Math.min(1, rain * (k > 0 ? 0.14 : 0.02)); }
       if (dry > 0 && Q[o + 3] > 0) Q[o + 3] = Math.max(0, Q[o + 3] - dry * G.air[q] / (42 + 145 * Q[o]));
       if (dust > 0) Q[o + 7] += dust * G.dust[q] * (1 - Q[o + 3]) * Math.max(0, 1 - Q[o + 7] / 0.95);
-      if (shake > 0 && Q[o] > 0.45 && Q[o + 3] < 0.3) { Q[o] -= (Q[o] - 0.45) * Math.min(0.3, 0.012 * shake); if (Math.random() < 0.0035 * shake) { const x = Q[o] * (0.25 + 0.4 * Math.random()); this.sink(o, x, 0.35); Q[o] -= x; } }      // dry crusts: they crumble, and now and then a piece drops off and leaves its stain
+      if (shake > 0 && Q[o] > 0.45 && Q[o + 3] < 0.3) { Q[o] -= (Q[o] - 0.45) * Math.min(0.3, 0.004 * shake); if (Math.random() < 0.006 * shake) { const x = Q[o] * (0.25 + 0.4 * Math.random()); if (air && G.air[q] === 1) this.crumbs(t, q, air.dust); this.sink(o, x, 0.35); Q[o] -= x; } }      // dry crusts: they crumble, and now and then a piece drops off and leaves its stain
       if (Q[o + 3] > this.wet) this.wet = Q[o + 3];
     }
     if (c === PARTS - 1) this.paint();
   }
+  /** What one sees of it: three or four crumbs that fall beside her. */
+  crumbs(t, q, dust) { const { G, Q } = this, R = () => Math.random() - 0.5, p = t.point([G.X[q], G.Y[q] - t.S.cg, G.Z[q]]), col = plain(Q[8 * q + 1], Q[8 * q + 2]).map((v) => 0.85 * v); for (let j = 0; j < 4; j++) dust.bits.add(dust.T, p[0] + 0.16 * R(), p[1] + 0.12 * R(), p[2] + 0.16 * R(), 0.92 * t.v[0] + 0.8 * R(), t.v[1] + 0.3, 0.92 * t.v[2] + 0.8 * R(), 0.007 + 0.016 * Math.random() ** 2, CLOD, col); }
   /** x of what is on top goes into the coat under it, or so much of that (keep) as stays. */
   sink(o, x, keep) { this.run(o, this.Q[o + 1], this.Q[o + 2], keep * x); }
   run(o, l, r, x) { const { Q } = this, h = x / (x + 0.6 * Q[o + 4] + 0.004); Q[o + 5] += (l - Q[o + 5]) * h; Q[o + 6] += (r - Q[o + 6]) * h; Q[o + 4] += x * (1 - Q[o + 4]); }
@@ -144,6 +147,6 @@ export class Grime {
     if (!(dt > 0)) return; const A = this.air, L = this.cars(); A.rain = D.rain || 0; A.sun = clamp(D.I / 12, 0, 1); this.n++;
     L.forEach(([t, m], i) => {
       const c = m.coat; if (!c) return; c.look(t); if (i && (this.n + i) % 10) { c.owes = (c.owes || 0) + dt; return; } const all = i ? (c.owes || 0) + dt : dt; c.owes = 0; if (i && t.still && A.rain < 0.02 && !c.live) return;
-      const busy = c.add(all, t, A) || (this.w.waterY(t.p[0], t.p[2]) > t.p[1] - t.S.cg + 0.1); if (busy) c.live = true; if (!c.live) return; c.some(t, this.w); if (!busy && c.part === PARTS - 1 && c.wet < 0.01) c.live = false; });
+      const busy = c.add(all, t, A) || (this.w.waterY(t.p[0], t.p[2]) > t.p[1] - t.S.cg + 0.1); if (busy) c.live = true; if (!c.live) return; c.some(t, this.w, i ? null : A); if (!busy && c.part === PARTS - 1 && c.wet < 0.01) c.live = false; });
   }
 }
