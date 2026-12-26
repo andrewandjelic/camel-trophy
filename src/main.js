@@ -462,7 +462,7 @@ function herd() {
 /** How far she flew, on the savannah: from the moment no wheel touches anything until one does again. */
 function flight(dt) {
   const T = truck, up = T.up > 0.5 && !(T.depth > 0.4) && !T.wheel.some((W) => W.contact), F = S.fly; if (up) { if (F) F.t += dt; else S.fly = { t: 0, x: T.p[0], z: T.p[2] }; return; }
-  S.fly = null; if (F && F.t > 0.32) { const far = Math.hypot(T.p[0] - F.x, T.p[2] - F.z), best = far > (S.leap || 0) + 0.1; S.leap = Math.max(S.leap || 0, far); if (far > 2) (S.big && S.sayT > 0 ? chat : say)(`${far.toFixed(1)} metres through the air${best && S.flown ? ', your best so far' : ''}.`, 3); S.flown = true; }
+  S.fly = null; if (F && F.t > 0.32) { const far = Math.hypot(T.p[0] - F.x, T.p[2] - F.z), best = far > (S.leap || 0) + 0.1; S.leap = Math.max(S.leap || 0, far); if (far > 2) (S.big && S.sayT > 0 ? chat : say)(`${far.toFixed(1)} metres through the air${best && S.flown ? ', your best so far' : ''}.${nerves?.due.air > 16 ? ' TRIPLE CAUTION!' : ''}`, 3); S.flown = true; }      // due: your co-driver has shouted just now (nerves.js), and both are heard
 }
 /** Is the Dutch truck back on her wheels? */
 function coming(dt) {
