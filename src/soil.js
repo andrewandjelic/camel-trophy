@@ -1,16 +1,17 @@
 /* How the ground of 1991 drives: black cotton soil, river sand, granite, dust road, plain. Pure arithmetic, so tools/ can drive on it in Node.
  * Savannah.ground() says with `earth` what a tyre stands on, and vehicle.js then takes its numbers from here instead of those of the red clay. The trail and the yard have no earth and drive as before, to the last bit. */
-import { clamp, lerp, smooth, DS, DD, ND, CHUNK } from './world.js';
+import { clamp, lerp, smooth, DS, DD, ND, CHUNK } from './world.js'; import { knead } from './flat.js';
 const MID = (ND - 1) / 2;
 /** What a wheel finds. bear: how much the soft layer carries, N/m² (the clay of the trail: 40000 dry, 25000 wet). plane: how much more at speed. spread: how much more with the tyres let down, their print is so much longer. mud, firm: grip in the soft layer and on what lies under it. bald: how much of it a full tread loses.
  * roll: how hard the soft layer is to push through, against that clay. give: how stiffly the ground holds the tread, 1 = only the tyre gives; sand gives way first, so it takes a fifth of slip before she pulls. side: how much of the grip is left sideways. plough: how much the soft layer beside the tyre holds against sliding, and brakes a wheel that is turned. spun: how much grip goes when the wheels race.
+ * hug, bite: how much more a tyre with little air in it holds on the firm ground, and in the soft. flex: what kneading it costs in sand; on all the others that is knead() in flat.js.
  * dig: how fast a spinning wheel digs. stick, shed: how fast the tread fills, and clears itself, for every metre it rolls. arch: how hard clay in the arches brakes. dirt: how much of it stays on the paint. */
 class Earth {
-  constructor(id, o) { this.id = id; this.bear = 40000; this.plane = 0; this.spread = 0.5; this.mud = 0.5; this.firm = 0.7; this.bald = 0.15; this.roll = 1; this.give = 1; this.side = 1; this.plough = 1; this.spun = 0.16; this.dig = 1; this.stick = 0; this.shed = 0.1; this.arch = 0; this.dirt = 0; this.fling = 0; this.skim = 0; this.even = 0; this.bite = 0; this.flex = 0.03; Object.assign(this, o); }
+  constructor(id, o) { this.id = id; this.bear = 40000; this.plane = 0; this.spread = 0.5; this.mud = 0.5; this.firm = 0.7; this.bald = 0.15; this.roll = 1; this.give = 1; this.side = 1; this.plough = 1; this.spun = 0.16; this.dig = 1; this.stick = 0; this.shed = 0.1; this.arch = 0; this.dirt = 0; this.fling = 0; this.skim = 0; this.even = 0; this.bite = 0; this.hug = 0.10; this.flex = 0; Object.assign(this, o); }
   /** v: m/s over the ground, low: 0..1, how far the tyres are let down */
   carry(v, low, tread = 1) { return this.bear * (1 + this.plane * smooth(2, 8, Math.abs(v)) + this.skim * v * v) * (1 + this.spread * low) / (this.even ? tread : 1); }
   /** What holds a wheel back, N: z deep in the soft layer, with N on it. Clay that has packed the arch rubs on the tyre like a brake. free: the co-driver rocks her. */
-  drag(W, z, N, v, free, low) { return 6000 * z * (1 + 3 * z) * this.roll * free + (0.02 + this.flex * low + this.arch * (W.cake || 0)) * N + this.fling * z * v * v; }
+  drag(W, z, N, v, free, low) { return 6000 * z * (1 + 3 * z) * this.roll * free + (0.02 + (this.flex ? this.flex * low : knead(low, W, v)) + this.arch * (W.cake || 0)) * N + this.fling * z * v * v; }
   /** The tread fills within a few metres (returned: how full it is), the arch in 30 to 40 (W.cake). Fast wheels throw it off, water washes it out, hard ground wears it away. */
   fill(W, z, v, dt) {
     const u = Math.abs(W.om) * 0.405, m = u * dt, c = W.cake || 0, wash = 0.5 * W.wade * Math.min(1, u * 0.5);
@@ -18,7 +19,7 @@ class Earth {
     return clamp(W.clog + m * (this.stick * smooth(0.004, 0.03, z) * (1 - W.clog) / 5 - this.shed * W.clog) - dt * (0.05 * Math.max(0, Math.abs(W.om) - (this.stick > 0.2 ? 26 : 16)) + wash) * W.clog, 0, 1);
   }
 }
-export const plain = new Earth('plain', { roll: 1.6 }), road = new Earth('road'), black = new Earth('black'), sand = new Earth('sand', { spread: 4.2, skim: 0.004, fling: 120, even: 1, bite: 0.18, flex: 0.012, bald: 0, plough: 1.5, shed: 0.2 }), rock = new Earth('rock', { shed: 0.15, spun: 0.22 });
+export const plain = new Earth('plain', { roll: 1.6, hug: 0.12, bite: 0.20 }), road = new Earth('road'), black = new Earth('black', { spread: 0.75, bite: 0.30, hug: 0.20 }), sand = new Earth('sand', { hug: 0, spread: 4.2, skim: 0.004, fling: 120, even: 1, bite: 0.18, flex: 0.012, bald: 0, plough: 1.5, shed: 0.2 }), rock = new Earth('rock', { shed: 0.15, spun: 0.22, hug: 0.22 });
 /** Sand that the waves of the lake keep wet, or that many wheels have pressed: it carries like a road and leaves hardly a rut. Neither rain nor sun changes it. */
 export const strand = new Earth('strand', { bear: 95000, spread: 0.8, mud: 0.56, firm: 0.64, roll: 1.25, bald: 0, spun: 0.16, side: 0.92, dig: 1.5, give: 0.6, plough: 1.2, shed: 0.2, dirt: 0.02 });
 /** What it is that the tyre stands on: the record of Savannah.ground(). */
@@ -30,7 +31,7 @@ export const glue = (t) => Math.min(0.36, Math.max(0, t - 40) * 0.0005);
 export function law(t, top = Math.min(t, SKIN)) {
   const film = smooth(5, 60, t), skin = smooth(5, 60, top), wet = smooth(5, 45, top), g = glue(t);
   Object.assign(plain, { firm: lerp(0.70, 0.45, skin), mud: lerp(0.60, 0.40, skin), bear: lerp(60000, 34000, skin), stick: 0.15 * skin, dirt: 0.6 * skin });
-  Object.assign(road, { firm: lerp(0.62, 0.50, wet), mud: lerp(0.54, 0.45, wet), bear: lerp(60000, 40000, wet), give: lerp(0.7, 1, wet), stick: 0.05 * wet, dirt: 0.7 * wet });
+  Object.assign(road, { firm: lerp(0.62, 0.50, wet), mud: lerp(0.54, 0.45, wet), bear: lerp(60000, 40000, wet), give: lerp(0.7, 1, wet), stick: 0.05 * wet, dirt: 0.7 * wet, hug: lerp(0.08, -0.06, wet) });      // hug: wet, there is thin slush on it and firm ground below: a hard narrow tyre cuts through, a soft one swims
   Object.assign(black, { firm: lerp(0.72, 0.30, film), mud: lerp(0.60, 0.36, film), bear: lerp(60000, 24000, smooth(0, 0.10, g)), roll: lerp(1, 1.35, film), bald: lerp(0.10, 0.32, film), stick: smooth(30, 100, t) * (1 - 0.4 * smooth(500, 800, t)), shed: lerp(0.08, 0.01, film), arch: 0.13 * film, give: lerp(1, 0.6, film), side: lerp(1, 0.25, smooth(40, 150, t)), plough: lerp(1, 0.3, film), dig: lerp(1, 1.6, film), dirt: film });
   Object.assign(sand, { bear: lerp(32000, 35500, wet), roll: 2.0, mud: lerp(0.42, 0.47, wet), firm: lerp(0.68, 0.62, wet), spun: lerp(0.40, 0.30, wet), dig: lerp(6, 4, wet), give: lerp(0.25, 0.4, wet), dirt: 0.12 * wet });      // a shower only wets its skin: what is under that stays loose
   Object.assign(rock, { firm: lerp(0.95, 0.66, wet), mud: 0.6 });

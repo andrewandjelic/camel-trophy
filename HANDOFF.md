@@ -355,7 +355,7 @@ It lives in files of its own and leaves the trail and the yard alone. `world.js`
 | `trials.js` | What there is to do: nine trials with boards, flags, a clock and points, in any order (Race the rain, The palm flat, Team spirit, The dry river, The rock, The slalom, The photographer, and since 3.17 The waterhole and The step), the arrow to the nearest one, the closed road behind the start (its bar gives way), the gate to Burundi at the other end, and all the rules of the long stage (3.8) |
 | `photo.js` | The photographer: once she has stood still for a moment near a herd, he looks for a place some 8 to 20 m from her from which truck and animals are both seen and nothing stands in front, for three frames the eye of the game is his behind a white flash, and the picture is kept: on the screen, on the pause page, under the results. A click saves it. The sound is `voices/shutter.js` |
 | `convoy.js` | The two trucks at the start pull out after 22 seconds and drive a round of 389 m, with full physics (0.2 ms each on the PC). They look where everybody stands. What has stood for two seconds they drive round, if there is room between trees, banks and termite hills, never in a hairpin or in the river; otherwise they wait, back up straight if need be, and take a run when they are stuck. One at a time through the river. Only a truck that hangs far from the player is set back on the road. They let the tyres down at the top of the bank, the first time they come to the river |
-| `herd.js` | Zebras, wildebeest, giraffes, impala, elephants far off, vultures: grown by code, moved in the shader, pictures of themselves from 90 m. They look up at 80 m, run at 30 to 50 (22 from somebody who creeps), find their way by `roam.js` (3.21), sometimes cross the road before a slow truck, and are never touched. Nobody can shoot one: whoever stands in the line of fire leaps aside before the shot, and the herd runs (`leap`, `burst`) |
+| `herd.js` | Zebras, wildebeest, giraffes, impala, elephants far off, vultures: grown by code, moved in the shader, pictures of themselves from 90 m. They look up at 80 m, run at 30 to 50 (22 from somebody who creeps), find their way by `roam.js` (3.28), sometimes cross the road before a slow truck, and are never touched. Nobody can shoot one: whoever stands in the line of fire leaps aside before the shot, and the herd runs (`leap`, `burst`) |
 | `chart91.js` | The map |
 | `voices/plains.js`, `beasts.js`, `passing.js`, `air.js` | Doves, cicadas, francolins, crickets, hyenas, hardly ever a lion, wind in grass and thorn galls. The herds close by. Other trucks that drive past. The valve and the compressor |
 
@@ -523,7 +523,7 @@ The owner, after driving all of Tanzania '91 for the first time: "the sand traps
 |---|---|
 | `korongo.js` | The river as a plan: `section(d)` says for every metre across the plain where its two banks and its three channels are, `floor()`, `carve()` and `bed()` how high the bed lies and what it is made of, `FORDS` where wheels cross it (there the banks are worn down to ramps and the gravel is mixed under), `ISLAND`, `WELLS` (elephants dig for water), `PATHS` (prints of animals), `STRANDED` (whole trees that the tyres feel), `riverside()` (what grows along it, with dice of its own). `old` is the ditch it was before: the plain, its trees and those far outside were sown round that one and stay where they were |
 | `drift.js` | Roots, limbs and sticks of what the flood has left. They go into the meshes of `logs.js`: triangles, but not one drawing call |
-| `air.js` | The air in the tyres: the key, your co-driver's round from wheel to wheel (`valves`, a job like those in `crew.js`), the gauge above the clinometer, what is said and when, and how hot soft tyres get |
+| `air.js` | The air in the tyres: the key, your co-driver's round from wheel to wheel (`valves`, a job like those in `crew.js`), the gauge above the clinometer, what is said and when; since 3.30 also the heat, the bang and the spare wheel |
 
 How it works:
 
@@ -531,9 +531,9 @@ How it works:
 - **Wheels that race dig** (`dig`, `spun`). The walls of the hole are loose and hold nobody back (`hole` in `vehicle.js`), but her axles come to rest on the sand between the wheels. `clear()` in `soil.js` shovels that away and leaves a slope: with [U] as well as before the ladders go down, or a deep hole would keep her off them.
 - **Never the end.** From everywhere in the bed [U] alone gets her out, or [B] on hard tyres, six metres at a time (some nine layings and six minutes for all of it), and nearly everywhere [Q]: from the road the cable goes to the first tree of the island and from there to the one beside the far ramp (five minutes). The support crew is the last one.
 - **[U] always does what helps.** On firm ground it lets the air out or pumps it up again; in the sand it lets it out and digs her free, and on soft tyres it only digs. Pressed while she rolls, it is kept in mind until she stands. The same key again, or driving off, and the tyres stay at what they are. Nine seconds to let it out, twelve to pump it up, seventeen with the shovel. It is an order like [Q], [B] and [J] now (`ORDERS` in `main.js`), so it also works on foot and waits its turn.
-- **What your co-driver says**: some 35 m before any deep sand, once; when she sinks; when she only digs; on firm ground again. When the convoy stops at the top of the bank and lets its air out, a hint to do the same.
+- **What your co-driver says**: some 35 m before any deep sand, once; when she sinks; when she only digs; on firm ground again, unless rock or mud lies ahead (3.30). When the convoy stops at the top of the bank and lets its air out, a hint to do the same.
 - **Trial 4** starts its clock at the flags on the near bank. Whoever stops before them and presses [U] has full points and the star with a little care (10 to 14 s, par is 17); whoever sinks in first loses about half.
-- **The price on firm ground** (`wall`, `turn` in `vehicle.js`, `flex` in `soil.js`): she needs 13 s to 50 km/h instead of 12, the wheel turns a third slower, in a fast bend she runs 5.3 m wide instead of 3.2 and leans 10 degrees instead of 7; a lap at full tilt costs her three seconds more. Above 35 km/h soft tyres get hot (`warm()` in `air.js`): your co-driver says so after nine seconds at 60, and thirteen seconds later they smoke and wear her down, a point a second.
+- **The price on firm ground** is in 3.30 now: it was too small.
 - **In the rain** only the skin of the sand gets wet, what is under it stays loose: a run carries hard tyres as far as when it is dry, the one with the V8 ten metres further, and nobody across.
 - `node tools/test_road.mjs same` has two rows of fingerprints now: the plain up to s 186 and from s 317 on, which must stay what it was in build 2026.12.25.4, and all of it with the river.
 
@@ -599,7 +599,7 @@ In 1991 whole villages came to the road to see the cars. Now they do: a small vi
 
 | File in `src/road/` | What it is |
 |---|---|
-| `plots.js` | **Where everything stands**, as data, without three.js: `SHORE`, `PLAINS`, `RUGOS`, `BEYOND`, `STANDS`, `GROVES`, `FIELDS`, `PATHS`, `BAOBABS`, `RAIL`. A place has a middle (s, d), a turn and lists in its own axes: `plots` (houses and things), `folk`, `herd`. `lay()` works yards, field steps and paths into the grid (called at the end of `buildGrid` in `savannah.js`), `walls()` puts round things into `world.trunks` and makes `world.give` (3.21), `fence()` is what a hedge does to a truck (called first thing in `hold()` of `plan.js`), `built()` says where no shrub may stand, `worn()` where the grass is trodden away |
+| `plots.js` | **Where everything stands**, as data, without three.js: `SHORE`, `PLAINS`, `RUGOS`, `BEYOND`, `STANDS`, `GROVES`, `FIELDS`, `PATHS`, `BAOBABS`, `RAIL`. A place has a middle (s, d), a turn and lists in its own axes: `plots` (houses and things), `folk`, `herd`. `lay()` works yards, field steps and paths into the grid (called at the end of `buildGrid` in `savannah.js`), `walls()` puts round things into `world.trunks` and makes `world.give` (3.24), `fence()` is what a hedge does to a truck (called first thing in `hold()` of `plan.js`), `built()` says where no shrub may stand, `worn()` where the grass is trodden away |
 | `village.js` | The shapes: houses, granaries, hedges, thorn kraal, mango, baobab, bananas, fields, boats, nets, train. All of them out of dice, each in a fine and a coarse shape |
 | `kit91.js` | What they are put together with. `Kit` collects corners, `Stock` keeps all pieces that stand still in **one** list of corners: when the camera has moved, only the list of triangles is written anew, so everything is one drawing call and one for its shadow. `stuff()` is the one material |
 | `skins.js` | 23 pictures of 256 x 256 (mud, brick, thatch, cloth, hide ...), painted while loading, in one texture. They hold no colours, only light and shade and how much of the second colour of a thing shows |
@@ -944,7 +944,7 @@ No two runs agree to better than half a millisecond. Script: 0.10 to 0.13 ms a p
 
 Known: whoever looks straight back has the driver's own head rest before most of the rear window; the painted mirrors show no rain; after a picture by the photographer, or a moment in another camera, the drops lie elsewhere; the windscreen from outside is as it was.
 
-### 3.21 Animals that know their way (`herd`)
+### 3.28 Animals that know their way (`herd`)
 
 The owner on 25 December: "Animals get stuck on trees", "animals keep getting stuck in weird places". Every animal used to walk straight at where it wanted to be and was only pushed off a trunk when it touched it; bushes, boulders and fallen trees nobody asked about, and whoever stood where none may stand (a slope, the hedge at the edge) did not get away again.
 
@@ -965,7 +965,7 @@ Measured on 25 December 2026 without a browser, ten situations of ten minutes ea
 
 Known: hunted into a corner by somebody fast a herd runs to and fro for some seconds; `test_rhino.mjs near` and one line of `plain.mjs first2` (the words before the gate) say BAD, and did so before this; on rough ground a hoof may stand 15 cm in the earth or above it, as before; two zebras that rest head to tail touch, that is meant; the rhino still wades through bushes where her trail has no way round.
 
-### 3.22 Deep water, wet sand, and the top of the dune (`float`)
+### 3.29 Deep water, wet sand, and the top of the dune (`float`)
 
 The owner: "you can drive underwater and steer even though you are stalled. the truck should float for a bit before sinking" and "You can still get sand effects when driving through puddles on the beach". It was so: with a dead engine she rolled on along the bed for 17 m, down to 3.7 m, and ended on her roof; and dust rode out over the lake with her.
 
@@ -998,6 +998,61 @@ The tank swims, slowly, and never drowns. How long each lasts and how leaky she 
 What it costs: nothing is drawn and 0.001 ms of script used while no water flies. In the splash one drawing call, 1,812 triangles, 0.01 ms of script; on the small chip (`WEAK=1 DPR=2`) 7 ms of 49 at its worst moment, for less than a second. A floating truck takes 0.05 ms more physics a picture. The cut-out in the lake's shader cannot be measured.
 
 Known: your co-driver cannot swim, so no cable goes out while she floats; the trucks of the convoy float and sink as well, but throw no sheets; the engine that drowns and the bubbles were measured and never heard by anybody; the mirrors show dry land, as ever.
+
+### 3.30 Soft tyres are a choice for the whole day (`tyres`)
+
+The owner, after some hours with build .6: *"the lowering of air should keep benefits across multiple surface types including bare rock, mud, etc. There should be more severe speed limit punishments + more vague handling."* Until then soft tyres were good for sand and for nothing else, and cost next to nothing. Now they are better at everything slow and worse at everything fast, and whoever goes on too fast loses one.
+
+| File | What it is |
+|---|---|
+| `flat.js` | What a tyre is like with some of its air out and with none at all, pure arithmetic: `rubber()` gives `vehicle.js` the numbers for a wheel, `answer()` says where the front wheels really point, `knead()` what rolling costs, `fold()` how far the outer one folds under, `wear()` how hot they get and which one goes. All numbers one may want to turn are here (`soft`, `GONE`, `PLAY`, `LATE`, `TUG`, `HEAT`) and in `soil.js` (`hug`, `bite`: how much more a soft one holds on each kind of ground) |
+| `air.js` | What is said and where (`PLACES`), the warnings, the bang, the rim, the wheel that is changed (`change`, and `spare`: his work with jack and brace), the gauge with the heat round it |
+| `voices/air.js` | The bang, the dull pop of one that leaves its rim, the rag that slaps the ground once a turn. Measured, not heard |
+
+How it works:
+
+- **At 2.2 bar nothing has changed, to the last bit**, on all maps with all five vehicles: `rubber()` hands out ones and zeros there, and nothing is added that is not multiplied by them.
+- **Good for**: rock (22 % more grip), mud and black soil (sinks in less, holds more), ledges and logs, washboard (the wheels stay on the ground), sand as before. Her belly hangs 4 to 5 cm lower for it. The one exception is thin slush on a firm road: there a hard narrow tyre cuts through (`hug` of the wet `road` is below nought).
+- **Bad for**: anything fast. She answers the wheel late (it twists on its print first, then takes its time), needs more room, her tail comes after; rolling costs two to three times as much, so she gets no faster than 70 to 77 km/h; the outer tyre folds under in hard bends and holds a third less.
+- **Heat.** Up to 40 km/h they last for ever. Faster they get hot, and the gauge shows it from 70 °C on. At 84 °C, or nine seconds before the end, your co-driver says so; at 104 it smells and smokes, the wheel shakes in his hands; at 121 one bursts. Below 35 they cool down, in water within seconds. In truth all of that takes minutes, not half of one (ASSUMED).
+- **Off its rim** goes the outer one in three seconds of a hard bend above some 40 km/h, or thrown sideways against the wall of a rut at 5 m/s. Never before your co-driver has said so once, and not in the four seconds after that (`told`).
+- **On the rim** she drags that corner, pulls to its side, reaches some 40 km/h and wears down. [U] is the key for the spare wheel then: seventeen seconds, she has two. With a third one the prompt names [R], and the crew brings one. Whoever is set down somewhere has whole tyres again.
+- **What your co-driver says**, once each, only when the line is free: before the rock, the step, the black soil of the road, the wall (let some out); before the palm flat, the slalom, the pass and the last lap (pump them up). The key stands on the screen at all of them, and before the first trial, where nothing is said because one has to go at once. After the river they may stay soft: the rock comes next.
+- **Two walls are there for the cable** (the step and the high ledge). At first a soft tyre sank so far into their bars that the winch could not lift her at all; then, with stiffer ones, she climbed them alone at 10 to 15 km/h, because she floats over the sand in front of them and keeps her run-up. So against the bars of these two (they are marked `stone`) a soft tyre is stiffer than elsewhere (`edge`), and where their rock is upright it finds no hold (`steep`). **Whoever turns `edge`, `steep` or the sand runs `SOFT=1 node tools/test_slow.mjs plain walls`.**
+
+Measured on 25 December 2026 (`test_flat.mjs`; hard / soft, that is 2.2 / 0.9 bar):
+
+| | 110 | 90 | Discovery |
+|---|---|---|---|
+| Steepest bare rock, dry (54 is all that was tried) | 54 / 54° | 42 / 46° | 42 / 50° |
+| The same, wet | 40 / 50° | 42 / 44° | 36 / 46° |
+| Ledges of 35 to 85 cm she gets up, dry, of 24 | 19 / 19 | 17 / 20 | 17 / 17 |
+| The same, wet | 17 / 20 | 17 / 17 | 17 / 20 |
+| Pull in black soil, 3 cm deep | 6.5 / 7.0 kN | 5.5 / 6.1 | 6.2 / 6.8 |
+| 8 cm deep | 4.0 / 4.9 kN | 3.2 / 4.4 | 3.8 / 4.5 |
+| 18 cm deep | 0 / 4.3 kN | 0 / 3.9 | 0 / 4.0 |
+| Pull in red mud, 20 cm | 4.3 / 7.5 kN | 3.8 / 7.1 | 4.3 / 7.4 |
+| Thin slush on a firm road | 14.4 / 12.8 kN | 11.3 / 10.6 | 12.7 / 11.9 |
+| Washboard at 30 km/h: how hard she shakes | 1.3 / 1.0 m/s² | 1.9 / 1.2 | 1.5 / 1.0 |
+| Washboard at 45: a wheel hangs in the air | 5 / 0 % | 9 / 0 | 7 / 0 |
+| Palm trunks of the last lap, 10 to 14 km/h | 1.1 / 1.1 m/s² | 1.4 / 1.2 | 1.2 / 1.1 |
+| Half the turn is there after, at 30 km/h | 0.19 / 0.43 s | 0.19 / 0.43 | 0.19 / 0.43 |
+| At 60 km/h | 0.14 / 0.42 s | 0.14 / 0.35 | 0.15 / 0.40 |
+| Goes round in, at 60 km/h, the wheel held | 60 / 66 m | 51 / 84 | 49 / 70 |
+| Foot down on the dust road | 111 / 70 km/h | 116 / 77 | 115 / 75 |
+| Last lap, never above 30 km/h | 55.0 / 55.3 s | 55.0 / 54.9 | 55.5 / 55.4 |
+| Last lap, foot down, three drivers | 44.9 / 52.7 s | 45.3 / 52.9, and one of the three lost a tyre and the way | 44.8 / 61.4 |
+| Slalom, the best without missing a gate | 19.1 / 20.0 s | 18.8 / 21.9 | 18.6 / 21.4 |
+| A tyre is gone at 40 km/h | never | never | never |
+| at 50 | after 58 s | 102 s | 74 s |
+| at 60 | 28 s | 39 s | 33 s |
+| at 80 | 12 s | 15 s | 13 s |
+
+The wall at 9 km/h, 16 climbs each: the Ninety gets up 10 times on hard tyres and 15 on soft ones, the Discovery 14 and 16; at 5 km/h everybody always does. All fifteen trials can be done on soft tyres by somebody who does what the screen says (`SOFT=1` before a browser check). With the foot down the last lap is 15 to 35 points worse that way, never above 30 km/h it is the same, and somebody who steers badly and never lifts needs up to two minutes for it.
+
+What it costs: 0.001 ms of script a picture on hard tyres and 0.002 on soft ones; a step of the physics takes 0.084 ms with either. No drawing call, no texture. The smoke is at most some hundred puffs in the dust that is drawn anyway: with four smoking tyres at 60 km/h the small graphics chip took 47 to 53 ms a picture, without any 50 to 55 (`WEAK=1`, twice the pixels, seven other builders at work).
+
+Known: the time a tyre lasts depends on her weight, so the One Ten loses one first; after a bang at 60 km/h she leaves her line by 3 to 5 m; one needle stands for all four tyres, the one that is flat only has its name below it; the three sounds were only measured.
 
 ## 4. What the owner wants
 
@@ -1032,7 +1087,7 @@ Each stops after 110 s (300 s on Windows) unless `LIMIT` says otherwise. Run one
 | `node tools/test_yard.mjs [kind]` | The same along every way of the free roam: climbs, both bridges, circuit, whoops, jump, bog; and that the yard outside its three slow lanes is what it was, to the last bit | 34 times ok; a truck that goes over in the whoops at 40 km/h now and then is not a fault |
 | `node tools/test_slow.mjs yard`, then `plain`, or parts of it: `twist`, `walls`, `round`, and in the yard `logs`, `rut`, `roll`; and vehicles; `wet` for the plain after rain | The slow places (3.17) as tables: with and without lock and low range, at 4, 8, 15 km/h and with a run-up; every wall alone and on the cable; the ways round. All of it takes some 20 minutes | "all good" |
 | `node B/slow.mjs 8093`, or one part of it: `pan`, `step`, `wall`, `twist`, `logs`, `steep`, `weak` (KIND=110), and `real`, `real2`, `real3` | The same places in the page, played by somebody who does what the screen says and no more (`person.mjs`); the last three play the untouched page in real time, and take one to four minutes each | "all good" |
-| `node tools/test_crag.mjs`, or its parts `ledges`, `rocks`, and vehicles; `print` for the whole table of the rocks | Ledges and boulders (3.21): everybody up without hopping; over a low stone, aside from a high one, stopped only square on, damage by the square of the speed, never hung up on one | 8 times ok |
+| `node tools/test_crag.mjs`, or its parts `ledges`, `rocks`, and vehicles; `print` for the whole table of the rocks | Ledges and boulders (3.25): everybody up without hopping; over a low stone, aside from a high one, stopped only square on, damage by the square of the speed, never hung up on one | 8 times ok |
 | `node tools/test_sound.mjs` | Random driving through the sound thread, and the tank's belts | 5 times ok |
 | `node B/cost.mjs 8093 pc "1,200" "2,370" "5,890" "7,1120"` | Time for a frame, graphics card included | No slower than before your change |
 | `node B/costs.mjs 8093 "1,200,0"` | What each part of a frame costs | |
@@ -1069,7 +1124,7 @@ Each stops after 110 s (300 s on Windows) unless `LIMIT` says otherwise. Run one
 | `node B/yard.mjs 8093` | The free roam from the menu and back, with keys: climbs, bridges, ford, bog, ladders, winch, rescue, jump, whoops, on foot over the bare logs | "all good" |
 | `node B/cab.mjs 8093` | What one hears in the cab, rendered in the page with the real recording: against the numbers of the owner's pump bench, thumps at idle, gears, ground, wind, an open door, fades, no clipping | "all good". The version before this one: 8 BAD |
 | `node B/hours.mjs 8093` | The day and the night of the free roam: clock, sliders, Hold, lamps in the dark, nothing of it on the trail | "all good" |
-| `node B/mud.mjs 8093`, or one part of it: `soils`, `dry`, `water`, `start`, `cost`, `roof` | What sticks to her (3.21): the colours of black soil and red road and which lies on top, drying in the sun and at night, the ford, three minutes of rain, a new start, no work while nothing happens, the roof after a fast run into the bog | "all good" |
+| `node B/mud.mjs 8093`, or one part of it: `soils`, `dry`, `water`, `start`, `cost`, `roof` | What sticks to her (3.26): the colours of black soil and red road and which lies on top, drying in the sun and at night, the ford, three minutes of rain, a new start, no work while nothing happens, the roof after a fast run into the bog | "all good" |
 | `node B/pane.mjs 8093` | The windscreen: rain, dew, mud, wave, wipers, washing, no rain in the cab, blades that stay on the glass, the rain button | "all good" |
 | `node B/windows.mjs 8093` (`KIND=disco`, `90`, `wildcat`, `scimitar`) | The other windows: dry and no work when it is dry, drops and tracks in the rain, streaks at 30 and 60 km/h, splashes from a ford, a faint trace afterwards, dust and mud of her flanks, washed clean, wet for whoever gets in. `SHOTS=1`: the driver looks ahead, left, right and back in each of these | "all good" |
 | `node tools/test_road.mjs`, or its parts `same seam line`, `verge`, `edge`, `black ford wall`, `lap`, and vehicles | The road to Burundi without a browser: the plain unchanged to the last bit (but for the waterhole and the step),  no step in the land beside the road, three trucks from the gate to the banner in one go, nobody on the roof for leaving the road, nobody out through the thicket. `lap` also lets somebody drive it who steers late. `black`, `ford` and `wall` print times and speeds only. All of it takes ten minutes, so take it in parts | "all good" |
@@ -1077,6 +1132,8 @@ Each stops after 110 s (300 s on Windows) unless `LIMIT` says otherwise. Run one
 | `node B/cost91.mjs 8093` | What a picture costs at fourteen places of the long stage, five of them at the lake, beside three of the forest. `SHOTS=1` takes pictures as well | No place dearer than the forest |
 | `node B/plain.mjs 8093`, or one part of it: `pages`, `ground`, `rules`, `dutch`, `convoy`, `trials`, `trials2`, `first`, `first2`, `first3` | The savannah: its first page and map, the sky at four hours, black soil dry and wet, sand with hard and soft tyres, river, granite, special task, dust, the rescue, the convoy's round, every trial driven and won, the photographer's pictures, the gate, the thorns | "all good" |
 | `node tools/test_grade.mjs` | The pilot that picks the grade, on nine made-up computers | "all good" |
+| `node tools/test_flat.mjs`, or its parts `rock`, `ledge`, `pull`, `ride`, `turn`, `top`, `lap`, `slalom`, `heat`, `gone`, and vehicles | Hard tyres against soft ones, without a browser (3.30): prints the table there, and says whether soft is still better at everything slow and worse at everything fast. All of it takes six minutes | "all good" |
+| `node B/flat.mjs 8093`, or one part of it: `hot`, `offer`, `cost`, and vehicles | The same in the game: heat, warnings, bang, rim, the wheel that is changed, two spares, what your co-driver says where. `SOFT=1` before any browser check or `test_slow.mjs`, `test_road.mjs line`: with the air let out | "all good" |
 | `node B/sand.mjs 8093`, or one part of it: `table`, `out`, `ways`, `person`, `real`, `key`, `price`, with vehicles behind it (`disco,110,90,wildcat,scimitar`) | The wide river and the air in the tyres (3.12): how far everybody gets on hard and on soft tyres from a stop and at 20 to 70 km/h, the ways out from everywhere in the bed, the whole way over with ladders or cable, somebody who does what the screen says, the untouched page in real time, what soft tyres cost on firm ground. All of it takes a quarter of an hour, so take it in parts | "all good" |
 | `node B/feel.mjs 8093`, or one part of it: `dust`, `grass`, `bush`, `forest`, `yard` | Dust from spinning, locked and landing wheels, none in the rain, what a thick cloud may cover; the lane in the grass, how it stands up, how little is sent; a bush clipped, driven over, broken off, the thicket; ferns and red dust on trail and yard | "all good" |
 | `node tools/test_convoy.mjs`, or one part: `parked`, `close`, `over`, `people`, `river`, `laps`, `worn`, `race` | The convoy with something in its way: it passes, or waits, and touches nothing | "all good" |
@@ -1085,19 +1142,19 @@ Each stops after 110 s (300 s on Windows) unless `LIMIT` says otherwise. Run one
 | `node B/guide.mjs 8093`, or parts of it: `arrow`, `held`, `back` (`KIND=110`), `first`, `page`, `real`, `signs`, `yard`, `cost` | A driver who sees nothing but the arrow, from the start to every trial and back to the gate; what a newcomer sees and hears; the clicks and the key; the untouched page in real time; what the signposts say and where they stand; what it costs | "all good" |
 | `node tools/test_plains.mjs` | Animals and wind of the savannah: no bad numbers, silence when it should be silent, no louder than the forest; the photographer's camera; the surf beside the river | 8 times ok |
 | `node B/sky.mjs 8093`, or one part of it: `plain`, `yard`, `trail`, `road`, `real` | Nothing about the sky jumps (3.14): sixty numbers every tenth of a second over whole days with and without rain; `real` plays the first minute of the day and the rain button in real time, with keys. `SHOTS=1`: rows of pictures of a storm | "all good" |
-| `node tools/test_right.mjs`, or its parts `table`, `bad`, `soft`, `land`, `hidden`, and vehicles | Righting her with her own winch, without a browser (3.21): from both sides and the roof, level and on slopes, trees at 10 and 20 m; what a bad choice does; [G] in time; twenty places on the plain for each truck. `table show` prints every run | "all good", some five minutes: run it in parts |
+| `node tools/test_right.mjs`, or its parts `table`, `bad`, `soft`, `land`, `hidden`, and vehicles | Righting her with her own winch, without a browser (3.22): from both sides and the roof, level and on slopes, trees at 10 and 20 m; what a bad choice does; [G] in time; twenty places on the plain for each truck. `table show` prints every run | "all good", some five minutes: run it in parts |
 | `node B/right.mjs 8093`, or parts of it: `first`, `roof`, `bad`, `wheel`, `hold`, `pads`, `cost`, `learn`, `trail`, `yard`, `real` (`KIND=110` and the others) | The same in the page, by somebody who does what the screen says: under two minutes, no points lost; what your co-driver says to a bad choice; the spare wheel; [R], [Q] and a new start in the middle of it; a gamepad and a Steam Deck; the untouched page in real time | "all good" |
 | `node tools/test_herd.mjs`, or its parts `still`, `convoy`, `chase`, `creep`, `night`, `rain`, `leap`, `near`, `rhino`, `folk`, `photo`, and minutes | All animals of 1991 without a browser, three minutes for each situation: nobody who wants to go stands for longer than two seconds, nobody stays in a trunk, a rock or somebody else, spins, floats or leaves the land; herds are near the ways and let a slow truck come close; the rhino among real trees; whoever a truck chased is home again; pictures that are worth taking. `TOP=5` shows the worst moments | "all good", some two minutes on a quiet computer |
 | `node tools/test_rhino.mjs`, or its parts `trail`, `net`, `out`, `turn`, `near`, `courses`, `tank`, `foot`, `spares`, and vehicles | The rhino at the border without a browser: her trail round trunks, houses, railway and people; what the last thorns hold; blows at 17 places and how often one ends on its side; nobody touched who stays inside, no course disturbed by any vehicle; the tank, people on foot | "all good", some ten minutes in all: run it in parts |
 | `node B/rhino.mjs 8093`, or one part of it: `there`, `blow` (vehicles behind it), `foot`, `cost` | The same in the game: she is there and in sight at eight places, never jumps where one can see it, throws whoever leaves back, sooner the second time, the hole in the metal, a walker, the photographer, what she costs | "all good" |
 | `node tools/test_village.mjs`, or one part: `plan`, `fence`, `hit`, `ease`, `sound`; vehicles and `s1` to `s3` (a third of the people) behind it | The villages without a browser: nothing on or near a way, no house in a tree, everybody has room; hedges hold her, on her wheels, and let her out again; a truck steered after every single one of them hits nobody; everybody finds home again, goes in when it rains; the voices. `hit disco s1` alone takes one to two minutes | "all good" |
 | `node B/village.mjs 8093`, or one part: `cost`, `day`, `drive`, `rough`, `walk`, `hidden`, `real` | The same in the game: what it costs at sixteen places (`WEAK=1` on the small chip), rain, night and a new start, down the red road at two paces and with late hands, into every hedge, on foot into a yard, the hidden vehicles, the untouched page in real time | "all good" |
-| `node tools/test_solid.mjs`, or its parts `list`, `hit`, `along`, `foot`, `home`; vehicles; and what: `hard`, `light`, `soft` or a name such as `pots` | The villages are solid (3.21), without a browser: a truck at every single thing from two sides at 15 and 40 km/h, with one line of what happened for each kind; along the walls at a flat angle; on foot; nobody left holding on to nothing, everything back later. `hit disco` takes some two minutes, `hit scimitar` four | "all good" |
+| `node tools/test_solid.mjs`, or its parts `list`, `hit`, `along`, `foot`, `home`; vehicles; and what: `hard`, `light`, `soft` or a name such as `pots` | The villages are solid (3.24), without a browser: a truck at every single thing from two sides at 15 and 40 km/h, with one line of what happened for each kind; along the walls at a flat angle; on foot; nobody left holding on to nothing, everything back later. `hit disco` takes some two minutes, `hit scimitar` four | "all good" |
 | `node B/solid.mjs 8093`, or one part of it: `drawn`, `fall`, `foot`, `heap`, `cost` | The same in the game: nothing is drawn at the height of her body that neither holds nor gives way; fallen things are drawn where they lie, and a new start puts back every corner to the last bit; the heap in the yard as a person plays it; what it costs | "all good" |
 | `node B/laps.mjs 8093` | Laps: the clock to a hundredth, sectors, best lap, ghost, cut corners, the map | "all good" |
 | `node B/trackside.mjs 8093` | Posts, boards, signs, stumps: nothing in a way, falls and stands again, everybody fits under the banner | "all good" |
 | `node B/standing.mjs 8093`, or one part of it: `draw`, `fall`, `roll`, `banner`, `rules`, `others` (`KIND=scimitar` as well), `trail`, `yard`, `first`, `real` | What gives way beside the road: one drawing call, every kind of thing struck at four speeds, drums, banners, points, when things stand again, somebody who steers late, and the untouched page in real time | "all good" |
-| `node tools/test_water.mjs`, or its parts `ford`, `deep`, `stay`, `back`, `bed`, `dune`, `sound`; and vehicles | Deep water without a browser (3.22): the ford of the road untouched, how the lake takes her speed and how long she floats, that a dead engine neither drives nor steers, who can still be saved, that she settles on her wheels, whom the sand before the top of the dune holds. All of it takes four minutes | "all good" |
+| `node tools/test_water.mjs`, or its parts `ford`, `deep`, `stay`, `back`, `bed`, `dune`, `sound`; and vehicles | Deep water without a browser (3.29): the ford of the road untouched, how the lake takes her speed and how long she floats, that a dead engine neither drives nor steers, who can still be saved, that she settles on her wheels, whom the sand before the top of the dune holds. All of it takes four minutes | "all good" |
 | `node B/water.mjs 8093`, or one part of it: `sink`, `back`, `beach` (each with `KIND=`), `river`, `cost` (`WEAK=1 DPR=2`) | The same in the page: what your co-driver says and when, the lamps, the eye above the water, [R]; somebody who reads the line and then presses the key; no sand and no dust that comes down in water; the river of Sabah; what it costs | "all good" |
 | `node B/finish.mjs 8093` | Turning the camera while paused, slow motion over the line at up to 70 km/h | "all good" |
 | `node B/one.mjs "Sabah 93.html" one.jpg` | The one-file version, opened like a double-click | All ok |
