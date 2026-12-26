@@ -6,7 +6,7 @@ The address of the game page and the names of the folders are the old ones.
 State on 26 December 2026. The game was begun on a Mac (Apple M2, 16 GB) and is now built on two computers. This file is what a new session on
 another computer needs: how to start, what is where, what comes next and how to check it.
 
-**In short:** the game is playable from start to camp, in two chapters. `road` is the newest version; `main` is where the Mac's two branches were cut off. The public
+**In short:** the game is playable from start to camp, in two chapters, and the first piece of a third, the Andes of 1994 (3.32), can be driven. `road` is the newest version, `andes` lies on top of it; `main` is where the Mac's two branches were cut off. The public
 game page runs an upload that the owner has agreed to, often an older one. Unfinished work sits on branches of its own.
 
 ## 1. Start on a Windows PC
@@ -65,6 +65,7 @@ else running. The M2 needs about 18, 16, 12 and 15.
 | `day-night` | `vehicles` plus a stronger sun, a day, a night and rain in the free roam, new paint, more detail on the trucks, a wet windscreen with wipers (3.3j to 3.3l) | Done on 24 December, contained in `vehicles` |
 | `savannah` | `vehicles` plus the name Trophy Years, the dry plain of 1991 with its seven trials (3.7, `docs/1991.md`), a photographer and three to choose from as co-driver (3.1) | Was on itch.io as build 2026.12.25.3. Contained in `road` |
 | `road` | `savannah` plus the long stage of 1991 from the gate on the plain to Lake Tanganyika, 1.8 km (3.8), and everything the owner asked for after the first drive on 25 December: it runs on a weak graphics chip (3.9), poles and flags fall over, signposts and an arrow show the way, sixty metres of dry river, dust and grass that lies down, weather that takes its course, villages, stones and dead wood, slow ground that wants the winch, a bay with a beach, a rhino that minds the border (3.10 to 3.19) | On itch.io since 26 December, 00:26, as build 2026.12.26.1 (the package is commit `7333e9f`; before it: .25.6 of 25 December, 17:20, b37a94c), with Tanzania as the first chapter and all wishes of the owner's second drive (3.21 to 3.31), built on ten branches and joined here. The bare road was build 2026.12.25.4. **The newest version, start here.** The plan with a working sketch and its tests lies on the owner's PC, `design-1991/PLAN.md` beside the folders of the branches |
+| `andes` | `road` plus the first piece of 1994: the last bend below the Abra del Acay, 700 m of road at 4,900 m, thin air, six trials, a ground anchor (3.32, `docs/1994.md`); and mud that lies on her in the order she drove through it (3.26) | Begun on 26 December, to be merged into `road` |
 | `quick` | `road` as it was on itch.io, plus nothing but the speed (3.9): for the owner's MacBook, in case the rest takes longer | Contained in `road` |
 | `vehicles` | Everything: a choice of trucks, damage, a co-driver who hangs out on the side, a bog, river, ladders and gates that behave, two hidden vehicles, gamepads, day and night, a wet windscreen (3.3b to 3.3l), the first savannah of 1991 (3.7) | Was on itch.io as build 2026.12.24.6. Contained in `savannah` |
 | `better-graphics` | More picture quality at the same speed, light worked out once instead of every frame | Being built on the Mac |
@@ -328,7 +329,7 @@ Order: (1) the version with day, night and the wet windscreen online; (2) `bette
 
 | Year | Where | Teams drove | Wanted |
 |---|---|---|---|
-| 1994 | Argentina, Paraguay, Chile: from the Iguazú Falls through the Chaco and over the Andes to the Pacific near Antofagasta | Discovery 200 Tdi | Chaco scrub, Andes, Atacama desert; thin air, scree, snow, soft sand |
+| 1994, **begun** (3.32) | Argentina, Paraguay, Chile: from the Iguazú Falls through the Chaco and over the Andes to the Pacific near Antofagasta | Discovery 200 Tdi | Chaco scrub, Andes, Atacama desert; thin air, scree, snow, soft sand |
 | 1986 | Australia, from Cooktown to Darwin | Ninety | Red outback, with the 90 |
 | 1990 | Siberia, around Lake Baikal | Discovery 200 Tdi with three doors (a body the game does not have yet) | Taiga, bogs, rivers |
 | 1997 | Mongolia | Discovery 300 Tdi | Steppe and Gobi |
@@ -912,9 +913,9 @@ The owner, after some hours of driving: "I feel like sometimes there is no mud t
 How it works:
 
 - **Where a truck has an outside** is worked out once for each kind from her own triangles (`shape()`, some 90 ms while loading): 1,400 of the 4,368 cells hold some of her. Each knows whether rain, spray and water get at it, and how much of ten ways of throwing mud lands there: four wheels slowly, four fast, and from above on her left and right (`G.W`). Whoever changes her body has nothing to do here.
-- **A wheel takes on what it rolls through** within two metres, and loses it on hard ground over the next fifty (`tyre`: how much, colour, wet). What it carries it throws: slowly it only rubs off in the arches, fast it goes up the flanks behind it, under the floor and round to the tail. Colours come from `under()` in `dust.js`; the banks of a river are grey (`SILT`, ASSUMED).
+- **A wheel takes on what it rolls through** within two metres, and is clear of it after some eight metres of hard ground (`CLEAR`; it used to be fifty, and black soil was thrown about on the red road for minutes) (`tyre`: how much, colour, wet). What it carries it throws: slowly it only rubs off in the arches, fast it goes up the flanks behind it, under the floor and round to the tail. Colours come from `under()` in `dust.js`; the banks of a river are grey (`SILT`, ASSUMED).
 - **Over the top.** How high a front wheel throws goes by depth times speed (`W.sink * v`). In the ruts of the trail at 28 km/h that is 0.7 and nothing flies; from 0.95 on lumps land on the bonnet and on the roof load, at 2.0 as many as there are. Wheels that race in deep mud and a drop into a bog do it too. Rivers and the lake are clean: they only wash.
-- **Layers.** Two colours are kept as two numbers, brightness and redness (`code()`, `plain()`): every soil of the game lies close to that surface. When another earth lands, what lay there goes into the coat below, and the shader shows both.
+- **Layers, the newest on top.** Two colours are kept as two numbers, brightness and redness (`code()`, `plain()`): every soil of the game lies close to that surface. When another earth lands, what lay there goes into the coat below, and the shader shows both. **Dust does the same**: it has the colour of the ground it was stirred up from, settles faster on old mud than on paint (`GRIT`, `POWDER`), mixes with it while it is thin, and once enough of it lies there the old mud becomes the coat below. The owner saw black mud on trucks that had long been on red roads and asked for "layering mud colors based on the order they were driven": before that, dust needed more than a kilometre to show on mud. `B/mud.mjs layers` drives black soil, red road, sand and black soil again, and looks at what lies on top after each.
 - **Water**: below the water line all of it goes within seconds while she drives, slowly while she stands; above it streaks, the higher the faster she goes; the wave over the bonnet washes the bonnet. **Rain** begins at the top and carries what it takes one cell further down; what is sheltered stays. A third of what is washed off stays as a brown film.
 - **Drying**: thin mud in 45 s of sun, thick mud in some three minutes, sooner while she drives, hardly at night. Bumps make thick dry crusts crumble, and now and then one sees some crumbs fall.
 - **She lies on her side**: whatever of her outline (`truck.skin`) touches the ground gets coated.
@@ -1076,6 +1077,36 @@ The ten branches of 3.21 to 3.30 were joined in two hours; then eight people who
 - **It costs nothing**: measured on the quiet PC with the weak chip in Medium, build .6 and this version in turn: camp 34.1 and 34.0 ms, a village 34.0 and 34.2, the beach 34.9 and 34.1, a muddy truck in the rain from behind 39.2 and 39.1; the same number of drawing calls; ready after 17 s, both. The sound thread needs 23 to 29 % of one core.
 - Known, left as it is: in the hedged yards on the hills a truck can wedge herself in so that only [R] helps (3 of 130 drives, before as well); the fast car goes over backwards at the step with the foot down; `The rock` can be driven as well on hard tyres.
 
+### 3.32 The Andes of 1994 (`andes`, `#andes`)
+
+"Let's start building the next area. Time to go to the Andes!" (26 December). It is the last bend below the Abra del Acay in Salta, Argentina, a strip of 500 x 152 m between 4,901 and 4,957 m above the sea: two legs of gravel road, a hairpin with nothing behind it, and the pass. Facts, measurements and sources: `docs/1994.md`. It is the third chapter in the menu.
+
+| File | What it does |
+|---|---|
+| `src/andes.js` | The land as arithmetic: `LINE` (the road), `slope()`, `land()`, `country()`, and the class `Andes`, a `World` like the others. `place(u, v)` is metre u of the road, v m to its left; `drop(u)` says on which side the drop is; `reach(u)` how wide the road is; `chute()` the short cut. `SLIDE`, `WALL`, `SNOW`, `ICE`, `SHORT`, `PASS`: where things are, in metres of the road |
+| `assets/andes.bin`, `tools/make_andes.py` | The real heights round it, out to 53 km, in 126 rings of 384 directions, from the open terrain tiles |
+| `src/puna.js` | How it looks: the ground of the savannah (`plain.js`) with another painter, put between the marks `//<paint` and `//paint>`; three sheets of slopes to 4.6 km; and a ring of real mountains, drawn as far away as they look (`peaks()`) |
+| `src/carve.js` | Gullies, ribs and crags for those slopes, worked out once by the graphics card from the real heights: stripes down the slope, 640 m apart, then 320 and so on down to ten, each set following what the coarser ones have left |
+| `src/ichu.js` | Bunch grass, 58,000 tufts in one table, three shapes by distance; it lies down under a wheel and stands up again. It answers to the names of the forest (`jungle.js`) |
+| `src/shingle.js` | Loose stones round the eye, 10,000 of them, not one written down: the vertex shader finds each one's place, size and turn from its square of the ground |
+| `litter/where.js`, `high()`, `blocks()`, `shard()` | Blocks that a wheel feels: the rim along the drop, what came down at the broken edge, the rock wall, the stone heap at the pass |
+| `src/thin.js` | Thin air: the pull that is left, the gear changes, the clutch, the heat of the engine, its gauge |
+| `src/climb.js` | The six trials, their flags and boards, the signs of the pass, the names over the mountains, the photographs |
+| `src/voices/high.js` | Nothing but wind |
+
+How it works:
+
+- **Thin air.** The model of the pump bench knows how high it stands (`world.high`, `HIGH.model`). With the foot flat down it gives 194 Nm at 2,200 rpm and black smoke, with 70 % of the pedal 219 and hardly any: less gives more, and that is the first trial. Below 1,800 rpm there is next to nothing, so the driver changes down earlier (`revs()`) and slips the clutch higher (`SLIP`); without the latter she stood at the foot of the short cut and choked at 1,000 rpm. Petrol and tank engines lose what the thin air takes from them (`diesel()`, `petrol()`).
+- **Heat** goes in with the fuel, more of it when it burns badly, and out with the fan, the road wind and the wind on her nose. Flat out she boils after some hundred seconds (113 degrees under her cap), pulls less than half, and steams; idling brings the needle back. All rates ASSUMED.
+- **The broken edge** is soft and narrow; whoever drives on the outside goes down the mountain. Beyond the edge it is 33 degrees of loose rock for 35 m.
+- **There is no tree.** [Q] sends your co-driver up with a ground anchor (`buried()` in `main.js`, `*anchor()` in `crew.js`, `stake()` in `fx.js`). It holds 33 kN in loose rock and 46 in firm ground; beyond that it ploughs through the ground (`hold` in `winchStep`), and after 90 cm it is out.
+- **Light.** Bare ground in the sun throws more light into the shade up there than the sky does (`up` in `weather()`), and far mountains lose blue first and get blue back: that is why they stand there violet and clear at fifty kilometres.
+- **Four mountains.** Nevado de Acay, San Miguel, Quewar and Tuzgle stand where they stand. The net had missed the summit of Tuzgle, whose cone is slimmer than its squares: `peaks()` sets it.
+
+What it costs on the weak chip (`WEAK=1`, medium, 1600 x 1000): 27 to 30 ms a picture, Tanzania 34; 402 MB of script memory against 719.
+
+Seen but not fixed, or still missing: seen against the light the rock wall is a little flat; the tufts do not know wind from the west; snow does not fall, and the rain button is hidden there; no llamas and no vicuñas; nobody is on foot at the pass but you; the gauge in the dash of the Bowler and the tank does not move. **Next**, after `docs/1994.md`, section 8: the bush that holds a truck above the drop, wash-outs by moonlight, Payogasta, the train, Laguna Socompa, the Atacama and the sea.
+
 ## 4. What the owner wants
 
 - As real as possible: the event, the truck, the mud. Fun counts as much. The last climb should stay hard.
@@ -1146,7 +1177,8 @@ Each stops after 110 s (300 s on Windows) unless `LIMIT` says otherwise. Run one
 | `node B/yard.mjs 8093` | The free roam from the menu and back, with keys: climbs, bridges, ford, bog, ladders, winch, rescue, jump, whoops, on foot over the bare logs | "all good" |
 | `node B/cab.mjs 8093` | What one hears in the cab, rendered in the page with the real recording: against the numbers of the owner's pump bench, thumps at idle, gears, ground, wind, an open door, fades, no clipping | "all good". The version before this one: 8 BAD |
 | `node B/hours.mjs 8093` | The day and the night of the free roam: clock, sliders, Hold, lamps in the dark, nothing of it on the trail | "all good" |
-| `node B/mud.mjs 8093`, or one part of it: `soils`, `dry`, `water`, `start`, `cost`, `roof` | What sticks to her (3.26): the colours of black soil and red road and which lies on top, drying in the sun and at night, the ford, three minutes of rain, a new start, no work while nothing happens, the roof after a fast run into the bog | "all good" |
+| `node B/mud.mjs 8093`, or one part of it: `soils`, `dry`, `water`, `start`, `cost`, `roof`, `layers` | What sticks to her (3.26): the colours of black soil and red road and which lies on top, drying in the sun and at night, the ford, three minutes of rain, a new start, no work while nothing happens, the roof after a fast run into the bog | "all good" |
+| `node B/andes.mjs 8093` (`KIND=110`, `90`), or one part of it: `road`, `short`, `foot`, `heat`, `start` | The Andes (3.32): thin air, the broken edge, the hairpin, snow and ice driven well and badly; straight up with the wheels and then with the ground anchor; the four mountains from the pass; foot flat down until she boils; page, screen and the edge of the land. Half a minute to a minute and a half a part | "all good" |
 | `node B/pane.mjs 8093` | The windscreen: rain, dew, mud, wave, wipers, washing, no rain in the cab, blades that stay on the glass, the rain button | "all good" |
 | `node B/windows.mjs 8093` (`KIND=disco`, `90`, `wildcat`, `scimitar`) | The other windows: dry and no work when it is dry, drops and tracks in the rain, streaks at 30 and 60 km/h, splashes from a ford, a faint trace afterwards, dust and mud of her flanks, washed clean, wet for whoever gets in. `SHOTS=1`: the driver looks ahead, left, right and back in each of these | "all good" |
 | `node tools/test_road.mjs`, or its parts `same seam line`, `verge`, `edge`, `black ford wall`, `lap`, and vehicles | The road to Burundi without a browser: the plain unchanged to the last bit (but for the waterhole and the step),  no step in the land beside the road, three trucks from the gate to the banner in one go, nobody on the roof for leaving the road, nobody out through the thicket. `lap` also lets somebody drive it who steers late. `black`, `ford` and `wall` print times and speeds only. All of it takes ten minutes, so take it in parts | "all good" |
