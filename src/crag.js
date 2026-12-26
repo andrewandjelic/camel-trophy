@@ -1,0 +1,59 @@
+/* Hard edges and boulders as a truck feels them (1991 only; the trail and the yard have none of this and drive as ever, to the last bit). Pure arithmetic, no three.js. vehicle.js asks here and does the pushing.
+ *
+ * Edges: elsewhere a tyre looks at the ground under its hub and a hand's width before and behind it, and takes the highest of the three. On a step it jumped from one to the next, and the direction it was pushed in jumped with it: a rear wheel left the ground up to ten times in two seconds, and came down with up to ten times its load. And because it was pushed nearly straight up while the ground under it rose like a stair, the step threw her tail into the air without taking any speed for it.
+ * Near a ledge (world.brinks) every bit of rubber that is in the rock pushes for itself, towards the hub, as the spokes of a wheel would. What comes out of it turns smoothly from the upright face over the edge to the top, it is soft where only the edge is in the tyre, and climbing costs nearly as much speed as it gives height (EASE). On even ground it is the same as elsewhere. */
+import { clamp, lerp, smooth } from './world.js';
+const N = 21, REACH = 0.42, DX = 2 * REACH / (N - 1), X = Float64Array.from({ length: N }, (_, i) => i * DX - REACH), P = new Float64Array(N), Q = new Float64Array(N), WIDE = 0.07, EASE = 0.82;
+/** How hard rubber of radius R is pressed together, all in all, when it stands so and so many cm deep in even ground: the measure for everything else. */
+const EVEN = new Map(), even = (R) => { let T = EVEN.get(R); if (!T) { T = Float64Array.from({ length: 27 }, (_, i) => { let s = 0; for (const x of X) { const y = R - i * 0.01, r = Math.hypot(x, y); if (r < R) s += (R - r) * y / r; } return s * DX; }); EVEN.set(R, T); } return T; };
+const deep = (R, f) => { const T = even(R); let i = 1; while (i < 26 && T[i] < f) i++; return 0.01 * Math.min(27, i - 1 + (f - T[i - 1]) / (T[i] - T[i - 1])); };
+/** The ledge that a wheel at x, z is near: or null. */
+export function brink(W, x, z) { for (const b of W.brinks) { const s = x - b.s, d = -z - b.d; if (s * s + d * d > 40) continue; const f = s * b.ts + d * b.td, v = d * b.ts - s * b.td; if (Math.abs(v) < b.half && f > -1.3 && f < 1.3) return b; } return null; }
+/** A tyre of radius R, its hub at c, that rolls the way hx, hz: { pen: as deep as it would have to be in even ground to be pushed as hard, nx, ny, nz: which way it is pushed }. pen 0: it touches nothing. */
+export function edge(W, c, hx, hz, R, o, v = 0) {
+  const l = 1 / Math.hypot(hx, hz), ux = hx * l, uz = hz * l, wx = uz * WIDE, wz = -ux * WIDE; for (let i = 0; i < N; i++) { const x = c[0] + ux * X[i], z = c[2] + uz * X[i], a = W.gridH(x + wx, -(z + wz)), b = W.gridH(x - wx, -(z - wz)); P[i] = (a + b) / 2; Q[i] = (a - b) / (2 * WIDE); }
+  let fx = 0, fy = 0, side = 0, all = 0; for (let i = 0; i < N; i++) { const x = X[i], y = c[1] - P[i], r = Math.hypot(x, y); if (r >= R) continue; const k = Math.hypot(DX, (P[Math.min(N - 1, i + 1)] - P[Math.max(0, i - 1)]) / (i && i < N - 1 ? 2 : 1)) * (R - r); fx -= k * x / r; fy += k * y / r; side += k * Q[i]; all += k; }
+  if (!(all > 0)) { o.pen = 0; return o; } let f = Math.hypot(fx, fy); o.pen = deep(R, f); fx *= lerp(EASE, 1.3, smooth(2.5, 6, v)); f = Math.hypot(fx, fy); fx /= f; fy /= f; const s = -side / all * Math.max(0, fy); o.nx = fx * ux + s * uz; o.ny = fy; o.nz = fx * uz - s * ux; const m = 1 / Math.hypot(o.nx, o.ny, o.nz); o.nx *= m; o.ny *= m; o.nz *= m; return o;
+}
+
+/* Boulders: whatever stands in world.trunks with rock: 1 (boulders, but also stumps, chimneys of termites and fallen trees, litter.js). They used to be round posts without an end, as trees are, and a stone that hardly reached her hub stopped her dead. Now each has a shape: a dome as high and as wide as one sees it.
+ * One that is lower than her bumper (LOW) she gets over: a tyre climbs it like a log (touch() in vehicle.js), under her an axle strikes it and jumps, and her belly slides over the top. A higher one (HIGH) meets the bumper: it turns her aside when a corner catches it, and stops her when she hits it square; she never climbs up on it, or she would hang there with all wheels in the air.
+ * It gives a little: hit fast, a stone sinks, tips and rolls, so it pushes a wheel up with no more than so many N (lift), and a high one even less high (SINK). With stones that give nothing at all trucks went over that met one of half a metre with one wheel at 50 km/h. All numbers here are ASSUMED, turned until tools/test_crag.mjs looked right. */
+const LOW = 0.54, HIGH = 0.66, SINK = 0.25, TMP = new Float64Array(3), RND = 0.25, NEAR = [];      // RND: how round the corners of the bodywork are
+/** The dome of a trunk, worked out when a truck first comes near it: y0: the ground there, H: how high, wide: its radius at the ground, p: how square its shoulders are: a low one is round, one that stands higher than a bonnet has steep sides. For the tyres a ball, or a round post with a ball on top if it is taller than wide: as a log has them, from a along u, L long, r thick. most: N, how hard it pushes a wheel; crush: how hard her bodywork is pushed in, up: how much of that goes upwards. */
+function shape(W, t) {
+  const y0 = W.height(t.x, t.z), H = Math.max(0.12, (t.top ?? y0 + 0.8) - y0), a = t.r * (t.litter ? 1 : 1.12), r = H > a ? a : (a * a + H * H) / (2 * H), low = Math.min(y0, y0 + H - r);
+  return { x: t.x, z: t.z, y0, H, wide: a, p: lerp(2, 4, smooth(0.5, 1, H)), low, rock: 1, most: 45000, crush: 5e4 * 40 ** smooth(LOW + 0.02, HIGH + 0.06, H), up: 0.7 * smooth(HIGH, LOW, H), lift: 0, a: [t.x, low, t.z], u: [0, 1, 0], L: Math.max(0, H - r), r };
+}
+/** Those within reach of her, each as she feels it: fast as she comes, or came a moment ago, it gives more. */
+export function crags(T, list) {
+  NEAR.length = 0; for (const t of list) {
+    if (!t.rock) continue; const x = t.x - T.p[0], z = t.z - T.p[2], far = 3.4 + 1.2 * t.r; if (x > far || x < -far || z > far || z < -far) continue; const g = (t.dome ||= shape(T.w, t)), v = Math.hypot(T.v[0], T.v[2]); if (T.p[1] - T.S.cg > g.y0 + g.H + 0.3) continue;
+    g.v = g.at === T ? Math.max(v, g.v - 0.012) : v; g.at = T; const k = smooth(3, 9, g.v); g.lift = lerp(34000, 18000, k); g.a[1] = g.low - k * clamp(g.H - 0.42, 0, SINK); NEAR.push(g);
+  } return NEAR;
+}
+/** How high the boulders within reach stand at a place, and which way they slope there; null beside them. For belts, which lie on them as on a hill (tracks.js). */
+export function dome(L, x, z, o) { o.h = -1e9; for (const g of L) { const dx = x - g.x, dz = z - g.z, r = Math.hypot(dx, dz), e = r / g.wide; if (e >= 1) continue; const q = 1 - e ** g.p, h = g.y0 + g.H * q ** (1 / g.p); if (h <= o.h) continue; const k = Math.min(3, g.H / g.wide * e ** (g.p - 1) * q ** (1 / g.p - 1)), l = 1 / Math.hypot(1, k); o.h = h; o.ny = l; o.nx = r > 1e-3 ? dx / r * k * l : 0; o.nz = r > 1e-3 ? dz / r * k * l : 0; } return o.h > -1e8 ? o : null; }
+/** How much of her weight is behind a place of her body when it is pushed the way n (world). */
+const heft = (T, M, at, n) => { const { I, Iroll } = T.S, b = T.toBody(n, TMP); return 1 / (1 / M + (at[1] * b[2] - at[2] * b[1]) ** 2 / I[1] + (at[2] * b[0] - at[0] * b[2]) ** 2 / I[2] + (at[0] * b[1] - at[1] * b[0]) ** 2 / Iroll); };
+/** What is not a tyre: the axles, and the bodywork as the boxes that another truck feels as well, their corners round. L: what crags() found, up: her way up, Fax: what each axle is pushed with, addW: a force at a place of her body. */
+export function strike(T, L, up, Fax, addW, dt) {
+  const { S, R } = T, M = S.mass + 2 * S.axleMass, y0 = S.R - S.cg; T.cragT = (T.cragT || 0) - dt;
+  const [W, , , back0, front0] = S.boxes[0]; for (const g of L) {
+    { const m = T.toBody([g.x - T.p[0], g.y0 - T.p[1], g.z - T.p[2]], TMP), far = g.wide + 0.1; if (Math.abs(m[0]) > W + far + 0.3 * Math.abs(R[3]) + 0.2 || m[2] > front0 + far + 0.2 || m[2] < back0 - far - 0.2) continue; }      // beside her
+    if (!T.track) for (const [x0, x1, y, , rad, k] of S.beams) {      // axle tubes and housings: the springs feel an axle that is thrown up
+      if (k === undefined) continue; const a = T.axle[k], m = T.toBody([g.x - T.p[0], 0, g.z - T.p[2]], TMP), x = clamp(m[0], x0, x1), r = [x, y0 + a.y + x * a.a + y, a.z], p = T.point(r), h = clamp(p[1], g.a[1], g.a[1] + g.L), dx = p[0] - g.x, dy = p[1] - h, dz = p[2] - g.z, D = Math.hypot(dx, dy, dz), pen = g.r + rad - D; if (pen <= 0 || D < 1e-3) continue;
+      const nx = dx / D, ny = Math.max(dy / D, 0.3), nz = dz / D, l = 1 / Math.hypot(nx, ny, nz), n = [nx * l, ny * l, nz * l], v = T.velAt(r), u = a.vy + r[0] * a.va; for (let i = 0; i < 3; i++) v[i] += up[i] * u; const vn = v[0] * n[0] + v[1] * n[1] + v[2] * n[2], N = clamp(150000 * pen - 4000 * vn, 0, 45000), t = [v[0] - vn * n[0], v[1] - vn * n[1], v[2] - vn * n[2]], vt = Math.hypot(...t) + 1e-6, fr = -0.3 * N * Math.tanh(vt / 0.12) / vt, U = N * (n[0] * up[0] + n[1] * up[1] + n[2] * up[2]);
+      Fax[k][0] += U; Fax[k][1] += r[0] * U; addW([n[0] * N - up[0] * U + t[0] * fr, n[1] * N - up[1] * U + t[1] * fr, n[2] * N - up[2] * U + t[2] * fr], r); a.rough = 0.5; T.scrape = Math.max(T.scrape, clamp(N * vt / 9000, 0, 1)); if (vn < -0.7 && T.cragT <= 0) { T.bump('belly', Math.min(1, -vn / 4), r); T.cragT = 0.2; } if (vn < 0) T.hurt(0.5 * N * -vn * dt / M);
+    }
+    for (let q = 0; q < 2; q++) {      // r: her nearest place, D: how far that is from the middle of the stone, h: how high over its foot. s: 1 on its skin, less inside; n: straight out of it
+      const [w, lo, hi, back, front] = S.boxes[q], m = T.toBody([g.x - T.p[0], g.y0 - T.p[1], g.z - T.p[2]]), r = [clamp(m[0], RND - w, w - RND), clamp(m[1], lo, hi), clamp(m[2], back + RND, front - RND)], p = T.point(r), dx = p[0] - g.x, dz = p[2] - g.z, D = Math.hypot(dx, dz), h = p[1] - g.y0, o = Math.max(0, D - RND); if (h > g.H || o > g.wide) continue;
+      const e = o / g.wide, f = Math.max(0, h) / g.H, s = (e ** g.p + f ** g.p) ** (1 / g.p); if (s >= 1) continue; const gh = e ** (g.p - 1) / g.wide, gv = Math.max(1e-6, g.up * f ** (g.p - 1) / g.H), l = 1 / Math.hypot(gh, gv), nh = gh * l, ny = gv * l, ax = D > 1e-3 ? dx / D : 0, az = D > 1e-3 ? dz / D : 0, n = D > 1e-3 ? [nh * ax, ny, nh * az] : [0, 1, 0], pen = Math.min(0.6, s > 0.05 ? (o * nh + h * ny) * (1 / s - 1) : g.H - h);
+      const at = [r[0], clamp((r[1] + Math.min(hi, m[1] + g.H * R[4])) / 2, lo, hi), r[2]], b = T.toBody([-ax * Math.min(RND, D), 0, -az * Math.min(RND, D)], TMP); at[0] = clamp(r[0] + b[0], -w, w); at[2] = clamp(r[2] + b[2], back, front);      // where it pushes: halfway up what is in the stone. Lower down, it turned her over
+      const v = T.velAt(at), vn = v[0] * n[0] + v[1] * n[1] + v[2] * n[2], H = heft(T, M, at, n) / dt, N = (1 - 0.65 * smooth(0.3, 1.5, vn)) * clamp(M * (130 * pen * (1 + (pen / 0.3) ** 2) - 12 * vn), 0, Math.min(g.crush, Math.max(0, 0.5 - vn) * H)); if (N <= 0) continue;
+      const t = [v[0] - vn * n[0], v[1] - vn * n[1], v[2] - vn * n[2]], vt = Math.hypot(...t) + 1e-6, fr = -Math.min(0.2 * N * Math.tanh(vt / 0.15), 0.5 * vt * H) / vt, F = [n[0] * N + t[0] * fr, Math.min(n[1] * N + t[1] * fr, 0.45 * g.lift), n[2] * N + t[2] * fr];
+      if (D > 1e-3) { const less = Math.max(0, F[0] * ax + F[2] * az - Math.max(0, 0.6 - v[0] * ax - v[2] * az) * heft(T, M, at, [ax, 0, az]) / dt); F[0] -= ax * less; F[2] -= az * less; } addW(F, at);      // it never throws her back faster than a walk, not even when she falls down on it
+      const hit = g.last > T.t - 0.25; g.last = T.t; if (vn < -0.3 && !hit) { T.bump('body', Math.min(1, -vn / 3), at); T.mark(at, (-vn - 0.5) * 0.11, 0, 0, n); } T.rub(g, vt * N * dt, at); T.scrape = Math.max(T.scrape, clamp(N * vt / 9000, 0, 1)); if (vn < 0) { T.hurt(N * -vn * dt / M); if (vn < -1) T.knock = Math.max(T.knock, Math.min(1, -vn / 4)); }
+    }
+  }
+}
