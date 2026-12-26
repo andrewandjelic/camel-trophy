@@ -1,12 +1,11 @@
 # Trophy Years
 
-A driving game that runs in the browser, about the years of the Camel Trophy. It begins in Tanzania '91: a plain with nine trials,
-animals, dust and deep sand, and behind its gate the road to Lake Tanganyika. Sabah '93, the second and harder one, is one day in the mud of Borneo. Andes '94 is the beginning of a third: the last bend below a pass 4,895 m up in Argentina, with thin air, a broken edge, snow and ice. You drive a Land Rover of your choice: Defender 110, Defender 90 or Discovery. You get a winch, four sand ladders and a co-driver. The track is deep clay, and it keeps
-every mark you leave in it.
+![Trophy Years: Tanzania '91, Sabah '93, Andes '94](docs/banner.jpg)
 
-![A muddy yellow Discovery in knee-deep red ruts, with rainforest on both sides](docs/ruts.jpg)
+A driving game that runs in the browser, about the years of the Camel Trophy. Three old expeditions, one Land Rover, and ground that keeps
+every mark you leave in it. You choose the truck: Defender 110, Defender 90 or Discovery. You get a winch, four sand ladders and a co-driver.
 
-**Status: playable, three trucks, one route and an old log yard to roam in, still being worked on.**
+**Status: playable, with two routes, the beginning of a third, three trucks and an old log yard to roam in. Still being worked on.**
 Play it in the browser: <https://andjel-games.itch.io/sabah-93>
 
 ## Play it
@@ -28,9 +27,23 @@ To get the whole game as one file that opens with a double-click, without a serv
 python3 tools/pack.py "Trophy Years.html"
 ```
 
-## The day
+## Tanzania '91: dust
 
-The route is 1.3 km long and climbs through rainforest to the foot of the Maliau escarpment. Every
+Start here. A dry plain in May with nine trials, in whatever order you like: black soil that is a road until it rains, sixty metres of
+deep sand, bare granite, a heap of palm trunks, and a photographer who wants you and the giraffes in one picture. Behind the gate the road
+goes on to Burundi: through a river, up a wall of eight ledges, through grass higher than your roof and down three hairpins, to a last lap
+along Lake Tanganyika. Stay out after dark, and there are eyes in the headlamps.
+
+<p>
+  <img src="docs/lake.jpg" width="49%" alt="A Discovery drifting round a red hairpin, dust behind it, Lake Tanganyika and palm trees below">
+  <img src="docs/ford.jpg" width="49%" alt="The Discovery throwing up water in a wide ford between marker poles, acacias behind it">
+  <img src="docs/rhino.jpg" width="49%" alt="A rhino pushing the Discovery backwards over cracked black soil">
+  <img src="docs/hyenas.jpg" width="49%" alt="Three striped hyenas on the road at night, their eyes shining in the headlamps, a thin moon above">
+</p>
+
+## Sabah '93: mud
+
+The harder one. The route is 1.3 km long and climbs through rainforest to the foot of the Maliau escarpment. Every
 section can be practised on its own from the menu.
 
 | | |
@@ -50,11 +63,22 @@ The truck keeps every dent and scratch of the day, exactly where she was hit. Ro
 and the load, the lamps and the mirrors come off as well.
 
 <p>
+  <img src="docs/ruts.jpg" width="49%" alt="A muddy yellow Discovery in knee-deep red ruts, with rainforest on both sides">
   <img src="docs/bog.jpg" width="49%" alt="The co-driver carrying a sand ladder past a Defender 110 that is stuck in the bog">
   <img src="docs/river.jpg" width="49%" alt="The Discovery wading a brown river in the rain, water up to its bonnet">
-  <img src="docs/climb.jpg" width="49%" alt="The Defender 110 pulling itself up the escarpment on the winch cable, the co-driver walking back to his door">
+  <img src="docs/climb.jpg" width="49%" alt="The Defender 110 pulling itself up the escarpment on the winch cable, the co-driver walking back to the door">
   <img src="docs/logs.jpg" width="49%" alt="A muddy Defender 90 with one wheel up on a half-buried log, on one of the hill climbs of the free roam">
   <img src="docs/wreck.jpg" width="49%" alt="A dented Defender 110 after a roll, its load scattered on the ground behind it">
+</p>
+
+## Andes '94: thin air
+
+New, and only the beginning: the last bend below a pass 4,895 m up in Argentina. The engine gets half its air, the road has lost its
+outer edge, and no tree grows there for the winch, so your co-driver drives an anchor into the ground.
+
+<p>
+  <img src="docs/andes.jpg" width="49%" alt="The Discovery climbing a stony slope between yellow tufts of grass, bare mountains and snow behind it">
+  <img src="docs/stars.jpg" width="49%" alt="The Discovery on the pass at night, headlamps on, under the Milky Way and the Magellanic Clouds">
 </p>
 
 ## Controls
@@ -73,7 +97,7 @@ The keys also stay on screen while you drive; `Tab` hides them.
 | `Q` | Co-driver rigs or brings in the winch cable |
 | `T` / `G` | Winch in / pay out. Hold for a second or tap twice, and it keeps running until the next tap |
 | `B` | Co-driver lays or collects the sand ladders |
-| `J` | Co-driver climbs out and hangs on her high side. Stuck in the mud, stay on the throttle and he rocks her |
+| `J` | Co-driver climbs out and hangs on her high side. Stuck in the mud, stay on the throttle, and your co-driver rocks her |
 | `U` | Tanzania: at a stop, some air out of the tyres for deep sand, or back in. Dug in, the wheels are shovelled free as well |
 | `E` | Get out or in, and use what is in front of you |
 | Hold `R` | The support crew puts you back on the track, for points. Whoever fails the bog, the bridge or the river tries it again from the front |
@@ -92,8 +116,10 @@ touch on the screen.
 
 ## What is real
 
-- **The ground.** Its shape is real elevation data from the foot of the Maliau escarpment. The track
-  on it is made up, and so are its ruts, its bridge and its river.
+- **The ground.** In Sabah its shape is real elevation data from the foot of the Maliau escarpment, and the mountains round
+  the pass in the Andes are the real ones, out to fifty kilometres. The tracks are made up, and so are their ruts, bridges
+  and rivers. The plain of Tanzania is made up after photographs of the event.
+- **The sky.** The stars, the planets and the new moon stand where they stood in those years.
 - **The event.** Team USA, Tim Hensley and Michael Hussey, won in Sabah in 1993, the only American win
   ([Camel Trophy Club](https://www.cameltrophyclub.com/history/sabah-malaysia-1993),
   [Wikipedia](https://en.wikipedia.org/wiki/Camel_Trophy)). The teams drove Discoverys that year and the
@@ -111,8 +137,8 @@ touch on the screen.
 
 - **Not a training tool.** How tyres sink, dig and grip in clay is an estimate, set so that the truck
   behaves believably.
-- **Not finished.** Three trucks, one route and one yard. The rest of the convoy only stands and watches. The gamepad
-  and Steam Deck controls have only been tested with simulated ones.
+- **Not finished.** Three trucks, two routes, the beginning of a third, and one yard. In Sabah the rest of the convoy only
+  stands and watches. The gamepad and Steam Deck controls have only been tested with simulated ones.
 - **Not official.** Land Rover, Defender and Discovery are trademarks of JLR, and the Camel Trophy name and
   badge belong to their owners. This is a fan project and has no connection with either.
 
