@@ -523,7 +523,7 @@ The owner, after driving all of Tanzania '91 for the first time: "the sand traps
 |---|---|
 | `korongo.js` | The river as a plan: `section(d)` says for every metre across the plain where its two banks and its three channels are, `floor()`, `carve()` and `bed()` how high the bed lies and what it is made of, `FORDS` where wheels cross it (there the banks are worn down to ramps and the gravel is mixed under), `ISLAND`, `WELLS` (elephants dig for water), `PATHS` (prints of animals), `STRANDED` (whole trees that the tyres feel), `riverside()` (what grows along it, with dice of its own). `old` is the ditch it was before: the plain, its trees and those far outside were sown round that one and stay where they were |
 | `drift.js` | Roots, limbs and sticks of what the flood has left. They go into the meshes of `logs.js`: triangles, but not one drawing call |
-| `air.js` | The air in the tyres: the key, your co-driver's round from wheel to wheel (`valves`, a job like those in `crew.js`), the gauge above the clinometer, what is said and when, and how hot soft tyres get |
+| `air.js` | The air in the tyres: the key, your co-driver's round from wheel to wheel (`valves`, a job like those in `crew.js`), the gauge above the clinometer, what is said and when; since 3.21 also the heat, the bang and the spare wheel |
 
 How it works:
 
@@ -531,9 +531,9 @@ How it works:
 - **Wheels that race dig** (`dig`, `spun`). The walls of the hole are loose and hold nobody back (`hole` in `vehicle.js`), but her axles come to rest on the sand between the wheels. `clear()` in `soil.js` shovels that away and leaves a slope: with [U] as well as before the ladders go down, or a deep hole would keep her off them.
 - **Never the end.** From everywhere in the bed [U] alone gets her out, or [B] on hard tyres, six metres at a time (some nine layings and six minutes for all of it), and nearly everywhere [Q]: from the road the cable goes to the first tree of the island and from there to the one beside the far ramp (five minutes). The support crew is the last one.
 - **[U] always does what helps.** On firm ground it lets the air out or pumps it up again; in the sand it lets it out and digs her free, and on soft tyres it only digs. Pressed while she rolls, it is kept in mind until she stands. The same key again, or driving off, and the tyres stay at what they are. Nine seconds to let it out, twelve to pump it up, seventeen with the shovel. It is an order like [Q], [B] and [J] now (`ORDERS` in `main.js`), so it also works on foot and waits its turn.
-- **What your co-driver says**: some 35 m before any deep sand, once; when she sinks; when she only digs; on firm ground again. When the convoy stops at the top of the bank and lets its air out, a hint to do the same.
+- **What your co-driver says**: some 35 m before any deep sand, once; when she sinks; when she only digs; on firm ground again, unless rock or mud lies ahead (3.21). When the convoy stops at the top of the bank and lets its air out, a hint to do the same.
 - **Trial 4** starts its clock at the flags on the near bank. Whoever stops before them and presses [U] has full points and the star with a little care (10 to 14 s, par is 17); whoever sinks in first loses about half.
-- **The price on firm ground** (`wall`, `turn` in `vehicle.js`, `flex` in `soil.js`): she needs 13 s to 50 km/h instead of 12, the wheel turns a third slower, in a fast bend she runs 5.3 m wide instead of 3.2 and leans 10 degrees instead of 7; a lap at full tilt costs her three seconds more. Above 35 km/h soft tyres get hot (`warm()` in `air.js`): your co-driver says so after nine seconds at 60, and thirteen seconds later they smoke and wear her down, a point a second.
+- **The price on firm ground** is in 3.21 now: it was too small.
 - **In the rain** only the skin of the sand gets wet, what is under it stays loose: a run carries hard tyres as far as when it is dry, the one with the V8 ten metres further, and nobody across.
 - `node tools/test_road.mjs same` has two rows of fingerprints now: the plain up to s 186 and from s 317 on, which must stay what it was in build 2026.12.25.4, and all of it with the river.
 
@@ -771,6 +771,61 @@ Five testers who had never seen the joined version drove it on Christmas Day; ea
 - **Plants** are sieved at the end (`sieve()` in `plan.js`): nothing grows in the lagoon, on the railway or on a pole of the slalom. Yards are swept (`W.swept`). Crowns fade from their fine shape into the coarse one (`acacia.js`).
 - `tools/browser/newcomer.mjs` checks what a newcomer stumbled over: slalom by the arrow alone, results that can be read, a day kept on the plain, the warning before the gate, the way back to a trial.
 
+### 3.21 Soft tyres are a choice for the whole day (`tyres`)
+
+The owner, after some hours with build .6: *"the lowering of air should keep benefits across multiple surface types including bare rock, mud, etc. There should be more severe speed limit punishments + more vague handling."* Until then soft tyres were good for sand and for nothing else, and cost next to nothing. Now they are better at everything slow and worse at everything fast, and whoever goes on too fast loses one.
+
+| File | What it is |
+|---|---|
+| `flat.js` | What a tyre is like with some of its air out and with none at all, pure arithmetic: `rubber()` gives `vehicle.js` the numbers for a wheel, `answer()` says where the front wheels really point, `knead()` what rolling costs, `fold()` how far the outer one folds under, `wear()` how hot they get and which one goes. All numbers one may want to turn are here (`soft`, `GONE`, `PLAY`, `LATE`, `TUG`, `HEAT`) and in `soil.js` (`hug`, `bite`: how much more a soft one holds on each kind of ground) |
+| `air.js` | What is said and where (`PLACES`), the warnings, the bang, the rim, the wheel that is changed (`change`, and `spare`: his work with jack and brace), the gauge with the heat round it |
+| `voices/air.js` | The bang, the dull pop of one that leaves its rim, the rag that slaps the ground once a turn. Measured, not heard |
+
+How it works:
+
+- **At 2.2 bar nothing has changed, to the last bit**, on all maps with all five vehicles: `rubber()` hands out ones and zeros there, and nothing is added that is not multiplied by them.
+- **Good for**: rock (22 % more grip), mud and black soil (sinks in less, holds more), ledges and logs, washboard (the wheels stay on the ground), sand as before. The one exception is thin slush on a firm road: there a hard narrow tyre cuts through (`hug` of the wet `road` is below nought).
+- **Bad for**: anything fast. She answers the wheel late (it twists on its print first, then takes its time), needs more room, her tail comes after; rolling costs two to three times as much, so she gets no faster than 70 to 77 km/h; the outer tyre folds under in hard bends and holds a third less.
+- **Heat.** Up to 40 km/h they last for ever. Faster they get hot, and the gauge shows it from 70 °C on. At 84 °C, or nine seconds before the end, your co-driver says so; at 104 it smells and smokes, the wheel shakes in his hands; at 121 one bursts. Below 35 they cool down, in water within seconds. In truth all of that takes minutes, not half of one (ASSUMED).
+- **Off its rim** goes the outer one in three seconds of a hard bend above some 40 km/h, or thrown sideways against the wall of a rut at 5 m/s. Never before your co-driver has said so once, and not in the four seconds after that (`told`).
+- **On the rim** she drags that corner, pulls to its side, reaches some 40 km/h and wears down. [U] is the key for the spare wheel then: seventeen seconds, she has two. With a third one the prompt names [R], and the crew brings one. Whoever is set down somewhere has whole tyres again.
+- **What your co-driver says**, once each, only when the line is free: before the rock, the step, the black soil of the road, the wall (let some out); before the palm flat, the slalom, the pass and the last lap (pump them up). The key stands on the screen at all of them, and before the first trial, where nothing is said because one has to go at once. After the river they may stay soft: the rock comes next.
+- **Two walls are there for the cable** (the step and the high ledge). At first a soft tyre sank so far into their bars that the winch could not lift her at all; then, with stiffer ones, she climbed them alone at 10 to 15 km/h, because she floats over the sand in front of them and keeps her run-up. So against a bar a soft tyre is stiffer than on the ground (`edge`), and on their upright rock it finds no hold (`steep`, only for bars with `stone`). **Whoever turns `edge`, `steep` or the sand runs `SOFT=1 node tools/test_slow.mjs plain walls`.**
+
+Measured on 25 December 2026 (`test_flat.mjs`; hard / soft, that is 2.2 / 0.9 bar):
+
+| | 110 | 90 | Discovery |
+|---|---|---|---|
+| Steepest bare rock, dry (54 is all that was tried) | 54 / 54° | 42 / 46° | 42 / 50° |
+| The same, wet | 40 / 50° | 42 / 44° | 36 / 46° |
+| Ledges of 35 to 85 cm she gets up, dry, of 24 | 19 / 19 | 17 / 22 | 17 / 16 |
+| The same, wet | 17 / 18 | 17 / 18 | 17 / 21 |
+| Pull in black soil, 3 cm deep | 6.5 / 7.0 kN | 5.5 / 6.1 | 6.2 / 6.8 |
+| 8 cm deep | 4.0 / 4.9 kN | 3.2 / 4.4 | 3.8 / 4.5 |
+| 18 cm deep | 0 / 4.3 kN | 0 / 3.9 | 0 / 4.0 |
+| Pull in red mud, 20 cm | 4.3 / 7.5 kN | 3.8 / 7.1 | 4.3 / 7.4 |
+| Thin slush on a firm road | 14.4 / 12.8 kN | 11.3 / 10.6 | 12.7 / 11.9 |
+| Washboard at 30 km/h: how hard she shakes | 1.3 / 1.0 m/s² | 1.9 / 1.2 | 1.5 / 1.0 |
+| Washboard at 45: a wheel hangs in the air | 5 / 0 % | 9 / 0 | 7 / 0 |
+| Palm trunks of the last lap, 10 to 14 km/h | 1.1 / 1.0 m/s² | 1.4 / 1.1 | 1.2 / 1.0 |
+| Half the turn is there after, at 30 km/h | 0.19 / 0.43 s | 0.19 / 0.43 | 0.19 / 0.43 |
+| At 60 km/h | 0.14 / 0.42 s | 0.14 / 0.35 | 0.15 / 0.40 |
+| Goes round in, at 60 km/h, the wheel held | 60 / 66 m | 51 / 84 | 49 / 70 |
+| Foot down on the dust road | 111 / 70 km/h | 116 / 77 | 115 / 75 |
+| Last lap, never above 30 km/h | 55.0 / 55.4 s | 55.0 / 54.9 | 55.5 / 55.3 |
+| Last lap, foot down | 44.9 / 53.1 s | 45.3 / 51.7 | 44.8 / 61.2 |
+| Slalom, the best without missing a gate | 19.1 / 20.0 s | 18.8 / 21.9 | 18.6 / 21.4 |
+| A tyre is gone at 40 km/h | never | never | never |
+| at 50 | after 58 s | 102 s | 74 s |
+| at 60 | 28 s | 39 s | 33 s |
+| at 80 | 12 s | 15 s | 13 s |
+
+The wall at 9 km/h, 16 climbs each: the Ninety gets up 10 times on hard tyres and 15 on soft ones, the Discovery 14 and 16; at 5 km/h everybody always does. All fifteen trials can be done on soft tyres by somebody who does what the screen says (`SOFT=1` before a browser check). The last lap is 10 to 30 points worse that way, and somebody who steers badly and never lifts needs up to two minutes for it.
+
+What it costs: @COST@
+
+Known: the time a tyre lasts depends on her weight, so the One Ten loses one first; after a bang at 60 km/h she leaves her line by 3 to 5 m; one needle stands for all four tyres, the one that is flat only has its name below it; the three sounds were only measured.
+
 ## 4. What the owner wants
 
 - As real as possible: the event, the truck, the mud. Fun counts as much. The last climb should stay hard.
@@ -844,6 +899,8 @@ Each stops after 110 s (300 s on Windows) unless `LIMIT` says otherwise. Run one
 | `node B/cost91.mjs 8093` | What a picture costs at fourteen places of the long stage, five of them at the lake, beside three of the forest. `SHOTS=1` takes pictures as well | No place dearer than the forest |
 | `node B/plain.mjs 8093`, or one part of it: `pages`, `ground`, `rules`, `dutch`, `convoy`, `trials`, `trials2`, `first`, `first2`, `first3` | The savannah: its first page and map, the sky at four hours, black soil dry and wet, sand with hard and soft tyres, river, granite, special task, dust, the rescue, the convoy's round, every trial driven and won, the photographer's pictures, the gate, the thorns | "all good" |
 | `node tools/test_grade.mjs` | The pilot that picks the grade, on nine made-up computers | "all good" |
+| `node tools/test_flat.mjs`, or its parts `rock`, `ledge`, `pull`, `ride`, `turn`, `top`, `lap`, `slalom`, `heat`, `gone`, and vehicles | Hard tyres against soft ones, without a browser (3.21): prints the table there, and says whether soft is still better at everything slow and worse at everything fast. All of it takes six minutes | "all good" |
+| `node B/flat.mjs 8093`, or one part of it: `hot`, `offer`, `cost`, and vehicles | The same in the game: heat, warnings, bang, rim, the wheel that is changed, two spares, what your co-driver says where. `SOFT=1` before any browser check or `test_slow.mjs`, `test_road.mjs line`: with the air let out | "all good" |
 | `node B/sand.mjs 8093`, or one part of it: `table`, `out`, `ways`, `person`, `real`, `key`, `price`, with vehicles behind it (`disco,110,90,wildcat,scimitar`) | The wide river and the air in the tyres (3.12): how far everybody gets on hard and on soft tyres from a stop and at 20 to 70 km/h, the ways out from everywhere in the bed, the whole way over with ladders or cable, somebody who does what the screen says, the untouched page in real time, what soft tyres cost on firm ground. All of it takes a quarter of an hour, so take it in parts | "all good" |
 | `node B/feel.mjs 8093`, or one part of it: `dust`, `grass`, `bush`, `forest`, `yard` | Dust from spinning, locked and landing wheels, none in the rain, what a thick cloud may cover; the lane in the grass, how it stands up, how little is sent; a bush clipped, driven over, broken off, the thicket; ferns and red dust on trail and yard | "all good" |
 | `node tools/test_convoy.mjs`, or one part: `parked`, `close`, `over`, `people`, `river`, `laps`, `worn`, `race` | The convoy with something in its way: it passes, or waits, and touches nothing | "all good" |
