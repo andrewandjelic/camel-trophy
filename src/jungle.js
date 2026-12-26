@@ -22,13 +22,13 @@ const TIME = { value: 0 }, GUST = { value: 0.3 }, CLOSE = { value: NEAR }, EYE =
 const K = THREE.ShaderChunk, share = (v) => { v.clone = () => v; return v; };      // three copies the uniforms of its own materials: these stay one and the same
 const map = (n) => { const t = share(new THREE.DataTexture(new Uint8Array(n * n).fill(255), n, n, THREE.RedFormat)); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = t.needsUpdate = true; return t; };
 const SUNS = map(512), OPEN = map(1024), BOX = share(new THREE.Vector4(0, 0, 1, 1)); SUNS.wrapS = SUNS.wrapT = THREE.RepeatWrapping;
-/** On the savannah and in the Andes (HEAVEN) there are no leaves overhead, but clouds: SUNS is then the pattern of their shadows (clouds.js), and this is how far the wind has carried it, and how wide it is. */
+/** On the savannah and in the Andes (HEAVEN) there are no leaves overhead, but clouds: SUNS is then the pattern of their shadows (clouds.js), and this is how far the wind has carried it, how wide it is, and how many of them have melted away (0 to 1). */
 const HEAVEN = PLAIN || ANDES, DRIFT = share(new THREE.Vector4(0, 0, 6000, 0)); export { SUNS, OPEN, BOX, DRIFT };
 for (const id of ['physical', 'lambert']) Object.assign(THREE.ShaderLib[id].uniforms, { uSuns: { value: SUNS }, uOpen: { value: OPEN }, uBox: { value: BOX }, ...(HEAVEN && { uDrift: { value: DRIFT } }) });
 K.lights_pars_begin = K.lights_pars_begin.replace('float dapple(', 'float dappleSlow(') + (HEAVEN ? `
   uniform sampler2D uSuns, uOpen; uniform vec4 uBox, uDrift;
   float open(vec3 w){ return texture2D(uOpen, (w.xz - uBox.xy)*uBox.zw).r; }
-  float dapple(vec3 vp, vec3 l, vec3 c){ vec3 w = cameraPosition - vp*mat3(viewMatrix), L = l*mat3(viewMatrix); return texture2D(uSuns, (w.xz - L.xz*(w.y/max(.2,L.y)) - uDrift.xy)/uDrift.z).r; }` : `
+  float dapple(vec3 vp, vec3 l, vec3 c){ vec3 w = cameraPosition - vp*mat3(viewMatrix), L = l*mat3(viewMatrix); return mix(texture2D(uSuns, (w.xz - L.xz*(w.y/max(.2,L.y)) - uDrift.xy)/uDrift.z).r, 1., uDrift.w); }` : `
   uniform sampler2D uSuns, uOpen; uniform vec4 uBox;
   float open(vec3 w){ return texture2D(uOpen, (w.xz - uBox.xy)*uBox.zw).r; }
   float dapple(vec3 vp, vec3 l, vec3 c){ vec3 w = cameraPosition - vp*mat3(viewMatrix), L = l*mat3(viewMatrix); float o = open(w); return mix(.5, mix(texture2D(uSuns, (w.xz - L.xz*(w.y/max(.2,L.y)))/64.).r, 1., ${ROAM ? 'smoothstep(.6, 1., o)' : '0.'}), smoothstep(${CLOUD.map((v) => (v * SUNLIT).toFixed(3))}, max(c.r,c.b)))*o; }`);      // in the clearing no leaves are overhead, so no flecks either

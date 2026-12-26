@@ -117,7 +117,7 @@ const VERTEX = `
     P += normalize(mix(flatSide, face, .35 + .55*smoothstep(4., 24., d)))*side*w*taper;      // a blade turned edge-on would come and go: it is turned towards the eye, a little near by and nearly all the way further off
     vec4 mv = viewMatrix*vec4(P, 1.); gl_Position = projectionMatrix*mv;
     #if NUM_DIR_LIGHTS > 0
-      vec3 S = directionalLights[0].color*textureLod(uSuns, (a.xz - uSunW.xz*(a.y/max(.2, uSunW.y)) - uDrift.xy)/uDrift.z, 0.).r;      // the shadow of a cloud
+      vec3 S = directionalLights[0].color*mix(textureLod(uSuns, (a.xz - uSunW.xz*(a.y/max(.2, uSunW.y)) - uDrift.xy)/uDrift.z, 0.).r, 1., uDrift.w);      // the shadow of a cloud
     #else
       vec3 S = vec3(0.);
     #endif
