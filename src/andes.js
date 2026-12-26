@@ -14,6 +14,8 @@ const climb = curve(LINE.map(([s, d, y]) => [metreOf(s, d), y])); T.Y = Float32A
 export const APEX = metreOf(437.5, -12.5), PASS = metreOf(200, -59), BROOK = 62, SLIDE = [262, 272], WALL = [295, 330], SNOW = [PASS - 146, PASS - 62], ICE = [PASS - 104, PASS - 96], FROM = 14;
 /** The road at metre u, v metres to its left: { s, d, yaw, y }. */
 export const place = (u, v = 0) => { const i = clamp(Math.round((u + at0) / T.step), 0, T.n); return { s: T.S[i] - T.TD[i] * v, d: T.D[i] + T.TS[i] * v, yaw: Math.atan2(T.TD[i], T.TS[i]), y: T.Y[i] }; };
+/** How far the first point of world.lines.road lies before metre 0. */
+export const BEFORE = at0;
 /** 1 while the drop is on the left, -1 after the hairpin. */
 export const drop = (u) => (u < APEX ? 1 : -1);
 const near = (u, [a, b], e) => smooth(a - e, a + e, u) * (1 - smooth(b - e, b + e, u));
