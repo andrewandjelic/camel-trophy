@@ -1,7 +1,7 @@
 /* How the high Andes of 1994 look: the last bend below the Abra del Acay, and the real mountains round it as far as Quewar and Tuzgle, fifty kilometres off. Where everything lies is in andes.js; the net of real heights is assets/andes.bin.
  * It is the ground of the savannah (plain.js) with another painter: the same squares, wheels, prints and shadows, but gravel, scree, snow and ice instead of dust, clay and sand. Colours are read off slides of the event and photographs of the place (design-1994/RECON.md, section 3), linear. */
 import * as THREE from 'three';
-import { ND, DS, DD, HALF, clamp, lerp, smooth, noise } from './world.js'; import { Plain, bake, soil, HEAD, TILE, LAST, NORMALS } from './plain.js'; import { SIZE, SHEET, country, beyond, real, net, outside } from './andes.js'; import { Heaven, heights } from './clouds.js'; import { weather, weathers } from './granite.js'; import { carve, CARVE, MID, HALF_, NEAR, STEEP } from './carve.js';
+import { cliff } from './cliff.js'; import { ND, DS, DD, HALF, clamp, lerp, smooth, noise } from './world.js'; import { Plain, bake, soil, HEAD, TILE, LAST, NORMALS } from './plain.js'; import { SIZE, SHEET, country, beyond, real, net, outside } from './andes.js'; import { Heaven, heights } from './clouds.js'; import { weather, weathers } from './granite.js'; import { carve, CARVE, MID, HALF_, NEAR, STEEP } from './carve.js';
 
 // ---------- kinds of ground, seen from close by ----------
 /** 0 gravel of all sizes, 1 the road, 2 slabs and rubble that touch each other, 3 snow that sun and wind have worked on, 4 a face of split rock. 5, straw, is that of the savannah. */
@@ -62,15 +62,16 @@ const PAINT = `
         // on a steep bank the bumps lie across it and up it, not north and east
         if (cut > .5 || (vFar > .5 && N.y < .74)) { vec3 o = abs(N.x) > abs(N.z) ? vec3(0., sl.y, sl.x) : vec3(sl.x, sl.y, 0.); N = normalize(N - o*mix(.55, .0, smoothstep(40., 160., dist))); sl = vec2(0.); }
         `;
-const cutOut = (t) => { const a = t.indexOf('//<paint'), b = t.indexOf('//paint>'); if (a < 0 || b < 0) throw new Error('plain.js has lost the marks round its painting'); return t.slice(0, a) + PAINT + t.slice(b); };
+const cutOut = (t, paint = PAINT) => { const a = t.indexOf('//<paint'), b = t.indexOf('//paint>'); if (a < 0 || b < 0) throw new Error('plain.js has lost the marks round its painting'); return t.slice(0, a) + paint + t.slice(b); };
 
 export class Puna extends Plain {
-  async load() { this.again(); this.track(); this.country(); this.peaks(); this.heaven = new Heaven(this.r, this.U, this.size < 1024); this.sky = this.heaven.mesh; this.sky.renderOrder = LAST + 3; this.group.add(this.sky); }
+  async load() { this.again(); this.track(); this.country(); this.peaks(); this.group.add(cliff(this.w, this)); this.heaven = new Heaven(this.r, this.U, this.size < 1024); this.sky = this.heaven.mesh; this.sky.renderOrder = LAST + 3; this.group.add(this.sky); }
   again() { this.baked?.dispose(); this.baked = bake(this.r, this.size, KINDS(), [1.1, 1, 1.25, 0.9, 1, 1]); this.U.tL.value = this.baked.texture; this.worn?.dispose(); this.worn = weather(this.r); this.U.tK.value = this.worn.texture; this.carved?.dispose(); this.carved = carve(this.r, this.size * 2); (this.U.tE ||= { value: null }).value = this.carved.texture; this.U.uTuft ||= { value: 132 }; this.heaven?.again(); if (this.S) this.kinds(); }
   air(D, sun, grey, dt) { this.heaven.air(D, sun, grey, dt); const u = this.ring.uniforms, h = this.heaven.u; u.uBeam.value.copy(h.uBeam.value); u.uSky.value.copy(h.uSky.value); u.uD.value = D.d; this.D = D; }
   grass(sward) { this.sward = sward; for (const m of [this.soil, this.mat]) m.needsUpdate = true; }
-  material(track) {
-    const m = super.material(track), first = m.onBeforeCompile, n = this.w.ns; m.onBeforeCompile = (s) => { first(s); s.vertexShader = s.vertexShader.replace('vM = mat; vA = vec4(1.,0.,0.,0.); vRoad = vLine = 0.;', 'vM = vec4(max(mat.x, 0.), mat.yzw); vA = vec4(1.,0.,0.,0.); vRoad = max(-mat.x, 0.); vLine = .5*vRoad;'); s.fragmentShader = s.fragmentShader.replace(/vec2\(\(vW\.x\+vW\.z\)\/([\d.]+), vW\.y\/[\d.]+\)/, 'vec2(abs(N.x) > abs(N.z) ? vW.z : vW.x, vW.y*1.35)/$1'); if (!s.fragmentShader.includes('vW.y*1.35')) throw new Error('plain.js looks at steep ground in another way now'); s.fragmentShader = cutOut(s.fragmentShader).replace('uniform sampler2DArray tL;', 'uniform sampler2DArray tL, tE; uniform float uTuft;').replace(/\(vW\.x\*([\d.]+)\+\.5\)\/2401\.\)/, `(vW.x*$1+.5)/${n}.)`); }; m.customProgramCacheKey = () => 'puna' + !!track; return m;
+  /** paint: something else to be painted there, name: what that is called (cliff.js). */
+  material(track, paint, name = '') {
+    const m = super.material(track), first = m.onBeforeCompile, n = this.w.ns; m.onBeforeCompile = (s) => { first(s); s.vertexShader = s.vertexShader.replace('vM = mat; vA = vec4(1.,0.,0.,0.); vRoad = vLine = 0.;', 'vM = vec4(max(mat.x, 0.), mat.yzw); vA = vec4(1.,0.,0.,0.); vRoad = max(-mat.x, 0.); vLine = .5*vRoad;'); s.fragmentShader = s.fragmentShader.replace(/vec2\(\(vW\.x\+vW\.z\)\/([\d.]+), vW\.y\/[\d.]+\)/, 'vec2(abs(N.x) > abs(N.z) ? vW.z : vW.x, vW.y*1.35)/$1'); if (!s.fragmentShader.includes('vW.y*1.35')) throw new Error('plain.js looks at steep ground in another way now'); s.fragmentShader = cutOut(s.fragmentShader, paint).replace('uniform sampler2DArray tL;', 'uniform sampler2DArray tL, tE; uniform float uTuft;').replace(/\(vW\.x\*([\d.]+)\+\.5\)\/2401\.\)/, `(vW.x*$1+.5)/${n}.)`); }; m.customProgramCacheKey = () => 'puna' + !!track + name; return m;
   }
   kinds() {
     const w = this.w, n = w.ns * ND, M = new Uint8Array(n * 4), O = new Uint8Array(n * 4), up = (t, data) => { t.image = { data, width: ND, height: w.ns }; t.needsUpdate = true; t.onUpdate = () => { t.image.data = null; t.onUpdate = null; }; };
