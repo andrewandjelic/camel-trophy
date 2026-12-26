@@ -41,6 +41,7 @@ export const PROWL = {
 // ---------- the eyes ----------
 /** Behind the retina of an animal of the night lies a mirror: it sends the light back to where it came from. What colour it has, and how far to the side the eye looks (degrees), for each kind. */
 const SHINE = { zebra: [[0.78, 1.00, 0.74], 62], giraffe: [[1.00, 0.72, 0.46], 62], gnu: [[0.72, 1.00, 0.78], 58], impala: [[1.00, 0.86, 0.52], 60], hyena: [[0.86, 1.00, 0.42], 30] };
+export const shines = (name) => name in SHINE;
 /** What the lamps are, for the eyes: where, which way, how bright (0: off, or it is day). uPix: how wide a pixel is, one metre away. */
 export const lamps = () => ({ uLampAt: { value: new THREE.Vector3() }, uLampTo: { value: new THREE.Vector3(1, 0, 0) }, uLampK: { value: 0 }, uPix: { value: 0.001 } });
 /** Two small lights for every animal that g draws: g has their places and poses, POSE (herd.js) puts the eyes where the head is. */

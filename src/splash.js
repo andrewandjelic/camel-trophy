@@ -72,5 +72,7 @@ export class Splash {
     // the eye under water: outside below the lake, inside below what has run in
     const e = cam.position, y = this.w.waterY(e.x, e.z), inside = seen && in_ && !raft?.sunk, over = inside ? level : y, deep = over > -1e8 ? smooth(-0.02, 0.10, over - e.y) : 0; if (this.veil && deep !== this.deep) { this.deep = deep; this.veil.hidden = !deep; } if (deep && this.veil) { const k = clamp(0.25 + 0.9 * sky, 0.1, 1), d = clamp((y - e.y) / 5, 0, 1), c = fx.clear ? [16, 92, 96] : [74, 52, 26], f = (m, a) => `rgb(${c.map((q) => Math.round(q * k * m)).join(' ')} / ${(a * deep).toFixed(2)})`; const css = `linear-gradient(${f(1.5 - 0.6 * d, 0.50 + 0.25 * d)}, ${f(0.55 - 0.25 * d, 0.80 + 0.12 * d)})`; if (css !== this.css) { this.css = css; this.veil.style.background = css; } } return deep;
   }
+  /** Something has broken through into water at x, y, z: it comes up all round (the ice of the brook, downhill.js). */
+  burst(x, y, z) { for (let i = 0; i < 30; i++) { const a = Math.random() * 6.2832, r = 0.35 + 0.5 * Math.random(), v = 0.5 + 1.7 * Math.random(); this.add(x + r * Math.cos(a), y, z + r * Math.sin(a), v * Math.cos(a), 1.0 + 2.3 * Math.random(), v * Math.sin(a), 0.14 + 0.22 * Math.random(), 0.45 + 0.35 * Math.random(), y, i % 4 ? SHEET : FOAM, 0.7); } }
   wipe() { this.A.fill(-99); this.end = -1; this.b.clearUpdateRanges(); this.b.addUpdateRange(0, MOST * 12); this.b.needsUpdate = true; this.sent = this.i; this.air = this.power = this.was = 0; this.acc.fill(0); }
 }

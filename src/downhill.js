@@ -64,7 +64,7 @@ export const LOWER = [
 export class Ice {
   constructor({ world, noise, splash }) { Object.assign(this, { w: world, noise, splash }); this.load = new Map(); this.list = []; this.holes = 0; const { black, glass } = world; for (let i = Math.round(THIN.s0 / DS) - 40; i < THIN.s1 / DS + 40; i++) for (let j = 0; j < ND; j++) { const k = i * ND + j; if (glass[k] > 120) black[k] = 255 * thin(i * DS, j * DD - HALF); } world.waterY = (x, z) => (this.list.length && x > THIN.s0 - 8 && x < THIN.s1 + 8 && this.list.some((q) => Math.hypot(q.x - x, q.z - z) < q.r + 0.4) ? axis(x) - 0.13 : -1e9); }
   reset() { for (const q of this.list) for (const [k, g, b] of q.was) { this.w.glass[k] = g; this.w.black[k] = b; } this.list.length = 0; this.load.clear(); this.holes = 0; }
-  /** Every step, for whoever drives there. */
+  /** Every sixtieth of a second, for whoever drives there. */
   step(T, dt) {
     if (T.p[0] < THIN.s0 - 9 || T.p[0] > THIN.s1 + 9) return; const W = this.w, heavy = T.S.mass > 4000 ? 3 : 1; for (const q of T.track ? T.track.side.flatMap((s) => s.wheels) : T.wheel) { if (!q.contact) continue; const s = q.c[0], d = -q.c[2], k = W.cell(s, d); if (W.glass[k] < 110) { if (this.list.length && Math.abs(T.speed) < 3 && T.input.throttle > 0.2) { const g = T.gear < 0 ? -0.75 : 0.75, a = s + T.R[2] * g, b = d - T.R[8] * g, n = W.cell(a, b); if (W.glass[n] > 110) this.press(a, b, dt * heavy, q); } continue; } if (W.black[k] < 110) continue;      // in a hole already: whoever drives on breaks his way through, edge by edge
       this.press(s, d, dt * heavy, q); }
@@ -88,10 +88,17 @@ export class Train {
   at(u) { const q = clamp(u / RAILWAY.step, 0, RAILWAY.n), i = Math.round(q); return { s: RAILWAY.S[i], d: RAILWAY.D[i], yaw: Math.atan2(RAILWAY.TD[i], RAILWAY.TS[i]) }; }
   step(dt) {
     if (!this.on) return; const was = this.u; this.u += SPEED * dt; if (this.u - LONG > RAILWAY.len - 2) { this.on = false; return; } this.hit -= dt; if ((this.horn -= dt) < 0) { this.horn = 1e9; const n = this.at(this.u); this.noise('horn', 1, [n.s, SALT + 3, -n.d], {}); } if (was < CROSS[1] - 95 && this.u >= CROSS[1] - 95) this.horn = 0;      // before every crossing it blows its horn
-    const T = this.truck, s = T.p[0], d = -T.p[2]; if (Math.abs(d - 59) > 9 && s < 520) return; let far = 1e9, k = 0; const i0 = Math.max(0, Math.round((this.u - LONG) / RAILWAY.step)), i1 = Math.min(RAILWAY.n, Math.round(this.u / RAILWAY.step)); for (let i = i0; i <= i1; i += 4) { const e = Math.hypot(RAILWAY.S[i] - s, RAILWAY.D[i] - d); if (e < far) { far = e; k = i; } } if (far > 5.5) return;
+  }
+  /** Every step of the physics, before the truck takes it. */
+  tick() {
+    if (!this.on) return; const T = this.truck, s = T.p[0], d = -T.p[2]; if (Math.abs(d - 59) > 9 && s < 520) return; let far = 1e9, k = 0; const i0 = Math.max(0, Math.round((this.u - LONG) / RAILWAY.step)), i1 = Math.min(RAILWAY.n, Math.round(this.u / RAILWAY.step)); for (let i = i0; i <= i1; i += 4) { const e = Math.hypot(RAILWAY.S[i] - s, RAILWAY.D[i] - d); if (e < far) { far = e; k = i; } } if (far > 5.5) return;
     // the corners of the truck against a box three metres wide that comes along the rails
     const c = [RAILWAY.TS[k], RAILWAY.TD[k]], n = [-c[1], c[0]], x0 = RAILWAY.S[k], y0 = RAILWAY.D[k], M = T.S.mass, side = Math.sign((s - x0) * n[0] + (d - y0) * n[1]) || 1; let deep = 0, spot = null; for (const [a, b] of [[0.9, 2.2], [-0.9, 2.2], [0.9, -2.2], [-0.9, -2.2], [0.9, 0], [-0.9, 0], [0, 2.3], [0, -2.3]]) { const p = T.point([a, 0, b]), v = (p[0] - x0) * n[0] + (-p[2] - y0) * n[1], along = (p[0] - RAILWAY.S[i1]) * RAILWAY.TS[i1] + (-p[2] - RAILWAY.D[i1]) * RAILWAY.TD[i1], in_ = 1.5 - side * v; if (in_ > deep && along < 0.4) { deep = in_; spot = [a, 0, b]; } } if (!spot) return;
-    const v = T.velAt(spot), out = v[0] * n[0] * side - v[2] * n[1] * side, go = v[0] * c[0] - v[2] * c[1], push = clamp(M * (60 * deep - 7 * out), 0, 34 * M), drag = clamp(M * 5 * (SPEED - go), -4 * M, 13 * M); (T.extra ||= []).push({ f: [n[0] * side * push + c[0] * drag, 0.10 * push, -(n[1] * side * push + c[1] * drag)], r: spot });
+    const v = T.velAt(spot), out = v[0] * n[0] * side - v[2] * n[1] * side, go = v[0] * c[0] - v[2] * c[1], push = clamp(M * (16 * deep - 3 * out), 0, 15 * M), drag = clamp(M * 2 * (SPEED - go), -2 * M, 6 * M); (T.extra ||= []).push({ f: [n[0] * side * push + c[0] * drag, 0.10 * push, -(n[1] * side * push + c[1] * drag)], r: spot });
     if (this.hit < 0) { T.bump?.('body', 1, spot); T.mark?.(spot, 0.7, 0.8, 1, [n[0] * side, 0.1, -n[1] * side]); T.hurt(6); T.knock = 1; this.noise('ram', 1, T.point(spot), {}); this.hit = 0.6; this.struck = true; } T.still = false;
   }
+}
+/** Where somebody plays, in the bowl and on the ice between the walls, a hand steadies him when he leans too far, or every third slide into a drift would end on his side. Nothing real does that (ASSUMED, for the fun of it, as after the blow of the rhino, warden.js); whoever is over already is not lifted up. */
+export function hand(T) {
+  const s = T.p[0]; if (T.track || !((s > 690 && s < 850) || (s > 1090 && s < 1290)) || T.R[4] < 0.45) return; const roll = Math.atan2(T.R[3], T.R[4]), a = Math.abs(roll); if (a < 0.14) return; const M = T.S.mass, up = [T.R[1], T.R[4], T.R[7]], f = -clamp((15 * Math.sign(roll) * smooth(0.14, 0.45, a) + 6 * T.om[2]) * M / 3.9, -11 * M, 11 * M); (T.extra ||= []).push({ f: up.map((e) => e * f), r: [0.7, 0, 0] }, { f: up.map((e) => -e * f), r: [-0.7, 0, 0] });
 }

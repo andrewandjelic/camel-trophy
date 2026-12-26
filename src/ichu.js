@@ -1,6 +1,6 @@
 /* What grows high up in the Andes: bunch grass, in tufts half a metre wide and a metre apart, gold on pale gravel, and flat gold pads near the pass. It takes the place of the forest (jungle.js) and answers to the same names. How thickly it stands is written down in the grid (andes.js), sizes after slides of the event: 0.45 to 0.7 m wide, 0.4 to 0.6 m high.
  * Every tuft is one record; those that are in the picture are gathered cell by cell into three lists, each drawn in one call: with a hundred blades close by, with three dozen broader ones further off, and with fifteen of one triangle each beyond that. From there on they are dots that puna.js paints (uTuft: from how many metres on). */
-import * as THREE from 'three'; import { Timber } from './timber.js'; import { sendRows } from './send.js'; import { clamp, lerp, smooth, noise, rng, HALF } from './world.js'; import { SIZE, OFF, country, slope, beyond } from './andes.js'; import { snowed } from './descent.js'; import { NOW } from './grade.js'; import { MOVERS } from './press.js'; const FLAT = new THREE.DataTexture(new Uint8Array(4), 1, 1); FLAT.needsUpdate = true;      // the map of what has been pressed down (press.js): tufts keep that themselves, so here it is empty
+import * as THREE from 'three'; import { Timber } from './timber.js'; import { sendRows } from './send.js'; import { clamp, lerp, smooth, noise, rng, HALF } from './world.js'; import { SIZE, OFF, country, slope, beyond } from './andes.js'; import { snowed, HUT } from './descent.js'; import { Herds, ZEBRA, IMPALA } from './herd.js'; import { NOW } from './grade.js'; import { MOVERS } from './press.js'; const FLAT = new THREE.DataTexture(new Uint8Array(4), 1, 1); FLAT.needsUpdate = true;      // the map of what has been pressed down (press.js): tufts keep that themselves, so here it is empty
 const CELL = 8, X0 = -64, X1 = SIZE.len + 72, Z0 = -152, Z1 = 152, NX = Math.ceil((X1 - X0) / CELL), NZ = Math.ceil((Z1 - Z0) / CELL), REACH = [15, 52, 132], MOST = [1300, 6500, 16000], W = 12, VIEW = new THREE.Frustum(), MAT = new THREE.Matrix4(), BALL = new THREE.Sphere(), E = new THREE.Vector3();      // REACH: up to how many metres each shape is drawn. W: numbers of a tuft: place, turn; radius, height, tone, chance; slope of the ground, how flat it has been pressed, whether it is a pad
 
 /** A tuft of n blades, 1 wide and 1 high: thin ones stand in the middle, those round them bend over until their tips touch the ground. */
@@ -11,6 +11,8 @@ function tuft(n, broad, steps) {
     for (let j = 0; j < steps; j++) { const q = base + 2 * j; if (j < steps - 1) I.push(q, q + 1, q + 2, q + 2, q + 1, q + 3); else I.push(q, q + 1, q + 2); }
   } return { P, N, T, I };
 }
+/** What stands about where the llamas live: the house and its pens (depot.js), as circles. */
+function pens() { const { s, d, a } = HUT, k = Math.cos(a), n = Math.sin(a), at = (x, z, r) => ({ x: s + x * k + z * n, z: -d - x * n + z * k, r }), L = [at(-1.6, 0, 2.6), at(1.6, 0, 2.6), at(5.9, 1.6, 1.1)]; for (const [cx, cz, r, gate] of [[-9.5, -4.5, 5.2, 1.1], [-10.5, 6.6, 4.6, 5.4], [1.5, -10.5, 4.2, 2.0]]) for (let f = 0; f < 6.28; f += 0.9 / r) if (Math.abs(Math.atan2(Math.sin(f - gate), Math.cos(f - gate))) > 0.24) L.push(at(cx + r * Math.cos(f), cz + r * Math.sin(f), 0.45)); return L; }
 export class Ichu {
   constructor(world, soil) {
     this.w = world; this.soil = soil; this.group = new THREE.Group(); this.kinds = []; this.trees = []; this.ferns = []; this.rows = [{ plants: [] }]; this.grove = { trees: [], casters: [], stale: false }; this.rocks = { list: [] }; this.timber = new Timber(this); this.time = 0; this.gust = 0.4; this.sow(); this.U = { uPress: { value: FLAT }, uPressBox: { value: new THREE.Vector4(1e6, 1e6, 1, 1) }, uPressN: { value: new THREE.Vector3() }, uBody: { value: Array.from({ length: 2 * MOVERS }, () => new THREE.Vector4(1e6, 0, 0, 1)) }, uTime: { value: 0 }, uGust: { value: 0.4 }, uSunXZ: { value: new THREE.Vector3(1, 0, 0) } }; this.lists = [];
@@ -49,13 +51,14 @@ export class Ichu {
         vertexShader: 'attribute vec4 tA, tB, tC; uniform vec3 uSunXZ; varying vec2 v; varying float vK; void main(){ v = position.xz; float r = tB.x*1.12, l = tB.y*uSunXZ.z*(1.-.7*tC.z); vec2 u = -uSunXZ.xy, w = vec2(-u.y,u.x), p = u*(position.x*(r+.5*l)+.5*l) + w*position.z*r; vec3 q = tA.xyz + vec3(p.x, dot(p, tC.xy)+.015, p.y); vec4 e = viewMatrix*vec4(q,1.); vK = 1.-smoothstep(34., 56., length(e.xyz)); gl_Position = projectionMatrix*e; }',
         fragmentShader: 'varying vec2 v; varying float vK; uniform float uDeep; void main(){ float a = smoothstep(1., .35, length(v))*uDeep*vK; gl_FragColor = vec4(vec3(1.-a), 1.); }' }); const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.matrixAutoUpdate = false; o.renderOrder = 7; this.group.add(o); return { g, m }; }); return L;
   }
-  async load(renderer) { this.r = renderer; this.soil.grass(this); }
+  async load(renderer) { this.r = renderer; this.soil.grass(this); const H = (x, z) => this.w.height(x, z); this.herds = new Herds({ height: H, avoid: (x, z) => { const s = x, d = -z, e = 0.9, q = this.w.on(s, d, 9); return (q && Math.abs(q.v) < 5) || (s < 552 && d < 50) || Math.hypot(s - HUT.s, d - HUT.d) < 7 || Math.hypot(H(x + e, z) - H(x - e, z), H(x, z + e) - H(x, z - e)) / (2 * e) > 0.42; }, posts: this.posts(), ground: (x, z) => (x < 552 && -z < 50), box: [380, -240, 720, 240], area: [560, -60, 690, 66], seed: 1994, folk: [[ZEBRA, 9, [606, 40], 0], [IMPALA, 8, [628, 150], 1], [IMPALA, 6, [470, -150], 1], [IMPALA, 5, [560, 205], 1]] }); this.group.add(this.herds.group); this.herds.load(renderer); }
   /** The ground asks for the hidden share of itself under a sward; tufts hide next to nothing (plain.js). */
   onGround(s) { s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nfloat svHid = 0.; void svStand(float g){}'); }
-  again() {}
+  again(renderer) { this.herds?.again(renderer || this.r); }
   update(cam, s, dt, gust, at, shade, sight, more) {
     this.time += dt; this.gust = gust; this.U.uTime.value = this.time % 6283; this.U.uGust.value = 0.25 + 0.9 * gust; E.setFromMatrixPosition(cam.matrixWorld); MAT.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); const el = cam.matrixWorld.elements, turned = !this.was || Math.hypot(E.x - this.was[0], E.z - this.was[1]) > 1.2 || Math.abs(E.y - this.was[2]) > 1.2 || el[8] * this.was[3] + el[9] * this.was[4] + el[10] * this.was[5] < 0.9992 || this.was[6] !== NOW.n || this.was[7] !== cam.fov;
     if (more?.sun) { const q = more.sun.position, t = more.sun.target.position, x = q.x - t.x, y = q.y - t.y, z = q.z - t.z, l = Math.hypot(x, z) || 1; this.U.uSunXZ.value.set(x / l, z / l, clamp(l / Math.max(y, 0.05 * l), 0, 4)); const deep = clamp((more.sun.intensity || 0) / 9, 0, 1) * 0.62; for (const q of this.shade) q.m.uniforms.uDeep.value = deep; }
+    if (this.herds) { const on = E.x < 760; this.herds.group.visible = on; if (on) this.herds.update(this.r, cam, dt, { gust, sun: more.sun, box: shade, high: more.high, ...more.wild }); }
     this.rise(dt); if (!turned && !this.stir) return; this.stir = false; this.was = [E.x, E.z, E.y, el[8], el[9], el[10], NOW.n, cam.fov]; this.gather(cam);
   }
   /** Which cells are in the picture, a little beyond its edges, and in which shape. */
@@ -70,7 +73,7 @@ export class Ichu {
   }
   rise(dt) { if (!this.pressed.size || !(dt > 0)) return; this.wait = (this.wait || 0) + dt; if (this.wait < 0.5) return; for (const [k, v] of this.pressed) { const n = v - this.wait / 60; if (n <= 0.02) { this.pressed.delete(k); this.all[k * W + 10] = 0; } else { this.pressed.set(k, n); this.all[k * W + 10] = n; } } this.wait = 0; this.stir = true; }
   clear() { for (const k of this.pressed.keys()) this.all[k * W + 10] = 0; this.pressed.clear(); this.stir = true; }
-  around() {} posts() { return []; }
+  around() {} posts() { return pens(); }
   puffs(ear) { const g = this.gust, t = this.time; return [-25, 0, 25].map((a, i) => clamp(g * (0.75 + 0.45 * Math.sin(t * 0.37 + i * 1.9 + 0.02 * ((ear?.x || 0) + a)) + 0.25 * Math.sin(t * 1.13 + i)), 0, 1)); }
 }
 void sendRows; void country;
