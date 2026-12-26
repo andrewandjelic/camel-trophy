@@ -3,7 +3,7 @@
  * Everything is one mesh and one drawing call, squares of 1.6 m at the water's edge and of half a kilometre out on the lake. It is drawn after the ground, which shines through it, and before the sky, which need not be drawn behind it.
  * Contract: new Water(world, U, renderer), its group goes into the scene; wind(U of the grass); see(eye) and draw(D, sky) once a picture. SHORE is the piece of the ground's own shader that knows the beach (plain.js). */
 import * as THREE from 'three';
-import { HALF, DS, DD, ND, clamp, lerp, smooth, rng } from '../world.js'; import { SUNLIT } from '../ground.js'; import { SUNS, DRIFT } from '../jungle.js'; import { LAKE, river } from './plan.js'; import { SEA, PERIOD, BOATS, waves, pond, inland, toShore } from './shore.js';
+import { HALF, DS, DD, ND, clamp, lerp, smooth, rng } from '../world.js'; import { SUNLIT } from '../ground.js'; import { SUNS, DRIFT } from '../jungle.js'; import { LAKE, river } from './plan.js'; import { SEA, PERIOD, BOATS, waves, pond, inland, toShore } from './shore.js'; import { HOLD, HOLD_PARS, HOLDS, hold } from '../splash.js';
 const f = (v) => v.toFixed(5), TAU = Math.PI * 2;
 
 // ---------- two pictures worked out once ----------
@@ -79,10 +79,10 @@ const VERT = `
     vW = P; vK.z = -(viewMatrix*vec4(P, 1.)).z; gl_Position = projectionMatrix*viewMatrix*vec4(P, 1.); }`;
 const FRAG = `
   uniform sampler2D tSea, tWav, tSky, uLand, uSuns; uniform vec4 uAir, uDrift, uHull; uniform vec3 uSun, uSunC, uSkyC, uFogC, uGo2; uniform float uT, uRain, uFogD; uniform vec4 uLamps[3]; varying vec3 vW; varying vec3 vK; ${WHERE}${CREST}
-  const float PER = ${f(PERIOD)};
+  const float PER = ${f(PERIOD)}; ${HOLD_PARS}
   vec3 hazed(vec3 V){ float q = max(-dot(V, uSun), 0.), low = 1.-smoothstep(.06, .45, uSun.y); return uFogC + uSunC*(1.+1.5*low)*(.045*pow(q, 8.) + .10*pow(q, 64.)); }      // the haze of ground.js (K.fog_fragment there)
   vec3 sky(vec3 r, float lod){ return textureLod(tSky, vec2(atan(r.z, r.x)*.15915494, sqrt(asin(clamp(r.y, 0., 1.))*.63661977)), lod).rgb; }
-  void main(){
+  void main(){ ${HOLDS}
     vec3 E = cameraPosition - vW; float D = length(E); vec3 V = E/D;
     if (vK.y > .5) { float k = vK.y-1., up = vW.y/max(vK.x, 1.), clear = exp(-uFogD*uFogD*6.5e5), h = mix(1., mix(.36+.145*k, .96, exp(-max(up,0.)*(3.1-.3*k))), clear); vec3 m = vec3(.030,.040,.050)*(uSkyC*.9 + uSunC*(.10+.35*max(dot(V.xz, uSun.xz), 0.))); gl_FragColor = vec4(mix(m, mix(sky(-V, 0.), hazed(V), clear), clamp(h, 0., 1.)), 1.);      // in the rain they are nothing but sky
       #include <tonemapping_fragment>
@@ -125,8 +125,8 @@ const FRAG = `
 export class Water {
   /** U: the uniforms of the ground (uT, uRain, uSun). They get two more from here, tSea and tWav, for SHORE. */
   constructor(world, U, renderer) {
-    this.w = world; this.r = renderer; this.group = new THREE.Group(); this.river = new River(world, this.RU = { uT: U.uT, uRain: U.uRain, uSun: U.uSun, uLow: { value: new THREE.Color() }, uHigh: { value: new THREE.Color() } }); this.group.add(this.river.mesh); this.sea = chart(world); U.tSea = { value: this.sea.map }; U.tWav = { value: ripples() }; const C = () => ({ value: new THREE.Color() });
-    this.U = { tSea: U.tSea, tWav: U.tWav, tSky: { value: null }, uLand: { value: null }, uSuns: { value: SUNS }, uDrift: { value: DRIFT }, uAir: { value: new THREE.Vector4(0, 0, 0.3, 0) }, uT: U.uT, uRain: U.uRain, uSun: U.uSun, uSunC: C(), uSkyC: C(), uFogC: C(), uFogD: { value: 0.0005 }, uHull: { value: new THREE.Vector4(1e6, 0, 0, 0) }, uLamps: { value: BOATS.filter((b) => b[5] === 2).map(([s, d]) => new THREE.Vector4(s, LAKE + 1.5, -d, 0)) } }; this.near = false; this.was = {}; this.build(); world.surf = (ear) => this.hear(ear);
+    this.w = world; this.r = renderer; this.group = new THREE.Group(); this.river = new River(world, this.RU = { uT: U.uT, uRain: U.uRain, uSun: U.uSun, uLow: { value: new THREE.Color() }, uHigh: { value: new THREE.Color() } }); this.group.add(this.river.mesh); hold(this.river.mesh.material); this.sea = chart(world); U.tSea = { value: this.sea.map }; U.tWav = { value: ripples() }; const C = () => ({ value: new THREE.Color() });
+    this.U = { tSea: U.tSea, tWav: U.tWav, tSky: { value: null }, uLand: { value: null }, uSuns: { value: SUNS }, uDrift: { value: DRIFT }, uAir: { value: new THREE.Vector4(0, 0, 0.3, 0) }, uT: U.uT, uRain: U.uRain, uSun: U.uSun, uSunC: C(), uSkyC: C(), uFogC: C(), uFogD: { value: 0.0005 }, uHull: { value: new THREE.Vector4(1e6, 0, 0, 0) }, ...HOLD, uLamps: { value: BOATS.filter((b) => b[5] === 2).map(([s, d]) => new THREE.Vector4(s, LAKE + 1.5, -d, 0)) } }; this.near = false; this.was = {}; this.build(); world.surf = (ear) => this.hear(ear); world.water.swell = (x, z) => this.swell(x, z); world.water.film = (x, z, o) => this.film(x, z, o);
   }
   /** The squares: a tree of them, fine where water and sand meet, coarse far out. Where a small one lies beside a large one the large one is cut into a fan that has the same corners, so nothing gapes. In front of them in the list are the mountains, for the far away see nothing else of all this. */
   build() {
@@ -145,6 +145,10 @@ export class Water {
   see(eye) { const near = eye.x > 1150 || eye.y > 24; if (near !== this.near || !this.set) { this.set = true; this.near = near; this.g.setDrawRange(0, near ? this.count : this.hills); } if (eye.x > 1440) this.wash(); }
   /** Where she drives through the lake. t: x, z, and the sine and cosine of the way she points. */
   wake(t, dt) { const q = this.U.uHull.value, v = dt > 0 ? Math.hypot(t.x - q.x, t.y - q.y) / dt : 0, deep = t.x > 1470 ? clamp((LAKE - this.w.height(t.x, t.y)) * 4, 0, 1) : 0, to = v < 40 ? deep * smooth(0.6, 6, v) : 0; q.w += (to - q.w) * Math.min(1, dt * 4); if (q.w < 0.005) q.w = 0; q.x = t.x; q.y = t.y; q.z = Math.atan2(t.z, t.w); }
+  /** How much higher than the still lake the water stands at x, z just now: the waves as VERT draws them, all of the same middling height. Whatever floats rides over them (afloat.js). */
+  swell(x, z) { const s = x, d = -z; if (s < SEA[0] + 2 || s > SEA[0] + SEA[2] - 2 || Math.abs(d) > SEA[2] / 2 - 2) return 0; const dep = -this.sea.bed(s, d); if (dep < 0.02 || dep > 5) return 0; const p = ((this.U.uT.value - this.sea.time(s, d) + toShore(dep)) / PERIOD % 1 + 1) % 1, w = Math.min(p, 1 - p) * PERIOD, H = Math.min(0.12 * Math.max(0, this.sea.much(s, d)), 0.6 * dep + 0.02); return H * Math.exp(-w * w * lerp(3.4, 0.7, smooth(0.4, 2, dep))) * smooth(5, 2.5, dep); }
+  /** How high the wave stands that runs up the beach at x, z just now, m above the still lake; o.reach: how high they get there and keep the sand wet (the dark band in SHORE). */
+  film(x, z, o) { const s = x, d = -z; if (s < SEA[0] + 2 || s > SEA[0] + SEA[2] - 2 || Math.abs(d) > SEA[2] / 2 - 2) return 0; const m = Math.max(0, this.sea.much(s, d)), b = this.sea.bed(s, d); o.reach = 0.10 + 0.30 * m; if (b > 0.5 || b < -0.6) return 0; const q = ((this.U.uT.value - this.sea.time(s, d) + toShore(-b)) / PERIOD % 1 + 1) % 1 / 0.78; return q < 1 ? (0.24 * m + 0.018) * 4 * q * (1 - q) : 0; }
   /** What one hears of the waves: the nearest piece of the shore (how loud, on which side, how high its waves are, and how long ago the last one got there) and the roar of the open beach further off. A shore is a line and not a point: it gets quieter slowly. */
   hear(ear) {
     const s = ear.x, d = -ear.z; if (s < 1230) return undefined; const q = inland(s, d), e = 1.5, a = inland(s + e, d) - inland(s - e, d), b = inland(s, d + e) - inland(s, d - e), l = Math.hypot(a, b) || 1, x = -q * a / l, y = -q * b / l, r = Math.abs(q), near = Math.abs(d + y) < 158 && s + x > SEA[0] && s + x < SEA[0] + SEA[2] - 1, side = (u, v) => clamp((u * ear.rx - v * ear.rz) / Math.max(3, Math.hypot(u, v)), -1, 1) * 0.85, [os, od] = [[1746, 66], [1748, 34], [1749, 2], [1746, -28], [1735, -56]].reduce((m, p) => (Math.hypot(p[0] - s, p[1] - d) < Math.hypot(m[0] - s, m[1] - d) ? p : m)), far = Math.hypot(os - s, od - d);

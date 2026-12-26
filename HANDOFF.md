@@ -965,6 +965,40 @@ Measured on 25 December 2026 without a browser, ten situations of ten minutes ea
 
 Known: hunted into a corner by somebody fast a herd runs to and fro for some seconds; `test_rhino.mjs near` and one line of `plain.mjs first2` (the words before the gate) say BAD, and did so before this; on rough ground a hoof may stand 15 cm in the earth or above it, as before; two zebras that rest head to tail touch, that is meant; the rhino still wades through bushes where her trail has no way round.
 
+### 3.22 Deep water, wet sand, and the top of the dune (`float`)
+
+The owner: "you can drive underwater and steer even though you are stalled. the truck should float for a bit before sinking" and "You can still get sand effects when driving through puddles on the beach". It was so: with a dead engine she rolled on along the bed for 17 m, down to 3.7 m, and ended on her roof; and dust rode out over the lake with her.
+
+| File | What it is |
+|---|---|
+| `afloat.js` | `Raft`: what deep water does with a truck, without three.js. Each gets one when the water under her is deeper than `DEEP` for the first time. `RAFT` is the table of what floats of each vehicle. What others may ask: `truck.raft?.on`, `afloat`, `cab`, `sunk`, `dark` |
+| `splash.js` | How that looks: the wall of water, fans beside the wheels, foam, bubbles, water that runs out of her, all of it one mesh; the water in her cab; a coloured veil when the eye is below the surface; `HOLD`, the cut-out that keeps the lake out of her cab |
+| `shallows.js` | How wet it is where a wheel stands (`shallows()`), and whether what flies comes down in water (`over()`). Asked by `sand.js`, `dust.js`, `fx.js` |
+
+- **Every ford is what it was, to the last bit.** Up to 1.24 m of water nothing of this counts (the ford of Sabah has 0.92 m, 1.12 where wheels have dug, that of the road 0.5), from 1.5 m on all of it.
+- **She floats**: her hull is a row of upright boxes, each lifted by what it pushes aside. The bay under the bonnet fills at once, the cab through pedals, doors, flaps and at last the windows, and the water in her runs to where she is deepest. So she goes down nose first, by herself.
+- **The lake takes her speed**: the resistance grows with the square of it. Turning wheels push her along at 2.6 km/h at most (`PADDLE`), and only while the engine runs. A dead engine is in gear and holds the wheels (`holds()`): nothing moves her on the bed.
+- **She can be saved while she floats**: [S] within two or three seconds, as your co-driver says, and she is on the beach after 11 to 14 s; a cable that is on already pulls her out as long as the battery is dry. On land the water runs out of her within half a minute.
+- **It is over** (`sunk`) when the cab is full, or when she stands on the bed in more than 1.55 m with a dead engine. Then nobody sits in her any more, the lamps are out, only [R] helps. Everything your co-driver says out there is in `swims()` in `main.js`.
+- **One thing is not real**: a hidden hand keeps her from turning over. In four metres and more she stood on her nose and came down on her roof every time, as many a real car does.
+- **Why sand still flew in the wet**: the game asked whether the tyre itself stood 2 cm deep in the still lake. On the wet edge, under a wave that runs up and in water a finger deep it did not; and what was thrown on the last dry metres rode on over the water with her. Now it looks a few metres ahead. Wet sand throws clumps.
+- **The top of the dune** (`HOLDS` in `shore.js`): nine metres of sand, 22 cm deep, that thin out over the last four. Hard tyres stick there up to 18 or 22 km/h; from 25 on a run carries them over, and whoever keeps his foot down from the village on comes with 33 or more. Soft ones go through at any pace and from a stop. In sand a run helps over a few metres only: what is thrown aside grows with the square of the speed (3.12). Wheels that are turned plough and brake: somebody who swings the wheel from lock to lock (the late drivers of `test_road.mjs` and `road.mjs`) sticks there three times in four, presses [U] as the screen says, and is on his way again after 17 s. Your co-driver gives the choice 60 m before: keep the run, or stop and press [U].
+
+With [W] held down, km/h, and how long she lasts (`node tools/test_water.mjs deep`):
+
+| | at the water's edge | where it gets deep, 13 m on | one length on | two | engine dead after | full after |
+|---|---|---|---|---|---|---|
+| Discovery | 15 / 30 / 50 | 11 / 17 / 26 | 4.4 / 4.2 / 7.3 | 2.6 / she stands / 1.6 | 17 s / at once / at once | 26 / 30 / 27 s |
+| 110 | 15 / 30 / 50 | 11 / 18 / 27 | 4.7 / 4.2 / 7.8 | 2.5 / she stands / 1.6 | 12 s / at once / at once | 20 / 25 / 21 s |
+| 90 | 15 / 30 / 50 | 10 / 15 / 24 | 4.3 / 2.6 / 5.8 | 2.6 / she stands / 0.6 | 17 s / at once / at once | 23 / 28 / 25 s |
+| the one with the V8 | 15 / 30 / 50 | 14 / 18 / 22 | 4.1 / 4.7 / 5.5 | 2.7 / 2.7 / 2.7 | 17 s | 20 s |
+
+The tank swims, slowly, and never drowns. How long each lasts and how leaky she is, is ASSUMED.
+
+What it costs: nothing is drawn and 0.001 ms of script used while no water flies. In the splash one drawing call, 1,812 triangles, 0.01 ms of script; on the small chip (`WEAK=1 DPR=2`) 7 ms of 49 at its worst moment, for less than a second. A floating truck takes 0.05 ms more physics a picture. The cut-out in the lake's shader cannot be measured.
+
+Known: your co-driver cannot swim, so no cable goes out while she floats; the trucks of the convoy float and sink as well, but throw no sheets; the engine that drowns and the bubbles were measured and never heard by anybody; the mirrors show dry land, as ever.
+
 ## 4. What the owner wants
 
 - As real as possible: the event, the truck, the mud. Fun counts as much. The last climb should stay hard.
@@ -1063,6 +1097,8 @@ Each stops after 110 s (300 s on Windows) unless `LIMIT` says otherwise. Run one
 | `node B/laps.mjs 8093` | Laps: the clock to a hundredth, sectors, best lap, ghost, cut corners, the map | "all good" |
 | `node B/trackside.mjs 8093` | Posts, boards, signs, stumps: nothing in a way, falls and stands again, everybody fits under the banner | "all good" |
 | `node B/standing.mjs 8093`, or one part of it: `draw`, `fall`, `roll`, `banner`, `rules`, `others` (`KIND=scimitar` as well), `trail`, `yard`, `first`, `real` | What gives way beside the road: one drawing call, every kind of thing struck at four speeds, drums, banners, points, when things stand again, somebody who steers late, and the untouched page in real time | "all good" |
+| `node tools/test_water.mjs`, or its parts `ford`, `deep`, `stay`, `back`, `bed`, `dune`, `sound`; and vehicles | Deep water without a browser (3.22): the ford of the road untouched, how the lake takes her speed and how long she floats, that a dead engine neither drives nor steers, who can still be saved, that she settles on her wheels, whom the sand before the top of the dune holds. All of it takes four minutes | "all good" |
+| `node B/water.mjs 8093`, or one part of it: `sink`, `back`, `beach` (each with `KIND=`), `river`, `cost` (`WEAK=1 DPR=2`) | The same in the page: what your co-driver says and when, the lamps, the eye above the water, [R]; somebody who reads the line and then presses the key; no sand and no dust that comes down in water; the river of Sabah; what it costs | "all good" |
 | `node B/finish.mjs 8093` | Turning the camera while paused, slow motion over the line at up to 70 km/h | "all good" |
 | `node B/one.mjs "Sabah 93.html" one.jpg` | The one-file version, opened like a double-click | All ok |
 

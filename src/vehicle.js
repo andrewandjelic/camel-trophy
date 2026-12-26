@@ -11,7 +11,7 @@
  *
  * Body axes: x left, y up, z forward. Wheels: 0 front left, 1 front right, 2 rear left, 3 rear right.
  */
-import { clamp, lerp, smooth, ROUTE, YEAR } from './world.js'; import { Tracks } from './tracks.js'; import { heave, run } from './right.js'; import { brink, edge, crags, strike } from './crag.js';
+import { clamp, lerp, smooth, ROUTE, YEAR } from './world.js'; import { Tracks } from './tracks.js'; import { heave, run } from './right.js'; import { brink, edge, crags, strike } from './crag.js'; import { DEEP, Raft } from './afloat.js';
 const G = 9.81, MAN = 85, SWAY = 4.4, ROCK = 0.22, LOOSE = 0.6;           // the co-driver, kg; how he rocks her: rad/s, and how far out and in of his middle, m; and how much less the mud holds her wheels while he does (ASSUMED)
 export const SPEC = {
   mass: 2520, axleMass: 229,                       // kg: loaded 110 less its axles; each axle with its wheels (oleo: 114.5 a corner)
@@ -171,7 +171,7 @@ export class Truck {
     const qm = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
     this.q = qm(qm([0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)], [Math.sin(pitch / 2), 0, 0, Math.cos(pitch / 2)]), [0, 0, Math.sin(roll / 2), Math.cos(roll / 2)]);
     this.p.set([x, (hf + hr) / 2 + S.cg + 0.03 + lift, z]); this.v.fill(0); this.om.fill(0);
-    for (const a of this.axle) { a.y = a.vy = a.a = a.va = 0; } for (const w of this.wheel) { w.om = 0; w.ux = w.uy = 0; } this.dog = this.lock; this.wind = 0; this.touch = this.extra = null; this.track?.still();
+    for (const a of this.axle) { a.y = a.vy = a.a = a.va = 0; } for (const w of this.wheel) { w.om = 0; w.ux = w.uy = 0; } this.raft?.clear(); this.dog = this.lock; this.wind = 0; this.touch = this.extra = null; this.track?.still();
     this.rot();
   }
   rot() {
@@ -410,17 +410,17 @@ export class Truck {
     // ----- water: lift, drag, and the current -----
     this.depth = Math.max(0, yW - (this.p[1] - S.cg));
     if (yW > this.p[1] - S.cg - 1.2) {
-      const fl = w.at(ROUTE_RIVER).yaw, fw = w.flowAt(this.p[0], this.p[2]), cur = [-Math.cos(fl) * fw, 0, Math.sin(fl) * fw]; let under = 0;
+      const fl = w.at(ROUTE_RIVER).yaw, fw = w.flowAt(this.p[0], this.p[2]), cur = [-Math.cos(fl) * fw, 0, Math.sin(fl) * fw], k = smooth(DEEP[0], DEEP[1], Raft.depth(this, yW)), o = 1 - k; let under = 0;      // k: how much of what holds for deep water (afloat.js) holds here, o: how much of the ford. In every ford o is 1
       const [fx, zA, zB, fy] = S.float; for (const [x, z] of [[fx, zA], [-fx, zA], [fx, 0], [-fx, 0], [fx, zB], [-fx, zB]]) {
         const r = [x, fy - S.cg, z], pw = this.point(r), sub = clamp(yW - pw[1], 0, 1.35); if (sub <= 0) continue; under += sub / 6;
         const v = this.velAt(r), rx = v[0] - cur[0], rz = v[2] - cur[2], fb = 1000 * G * sub * 1.15 * lerp(S.boat[0], S.boat[1], this.wetIn), q = 330 * S.catch * sub * Math.hypot(rx, rz), sl = rx * R[0] + rz * R[6], qs = 620 * S.catch * sub * Math.abs(sl);       // her side catches three times as much of the current as her nose: wheels, sills and doors against a bonnet
-        addW([-rx * q - R[0] * sl * qs, fb - v[1] * 900 * sub, -rz * q - R[6] * sl * qs], r);
+        addW([(-rx * q - R[0] * sl * qs) * o, (fb - v[1] * 900 * sub) * o, (-rz * q - R[6] * sl * qs) * o], r);
       }
-      this.bow(dt, yW, cur, addW);
+      this.bow(dt, yW, cur, addW, o); if (k > 0) this.raft ||= new Raft(this); this.raft?.step(dt, k, yW, this.stream(cur), addW);
       this.wetIn = clamp(this.wetIn + dt * (under > 0.35 ? 0.03 * under : -0.02), 0, 1);
       this.mud = Math.max(0.12, this.mud - dt * 0.05 * under); this.fresh = Math.min(1, this.fresh + dt * under);       // the river washes it off, and leaves the rest wet
-      if (!S.dry && this.point(this.S.snorkel)[1] < yW) { if (!this.stalled) this.hurt(25); this.stalled = true; }        // the snorkel went under
-    } else { this.wetIn = Math.max(0, this.wetIn - dt * 0.03); this.wash = 0; this.swamp = Math.max(0, this.swamp - dt * 0.14); }
+      if (!S.dry && this.point(this.S.snorkel)[1] < yW) { if (!this.stalled) { this.hurt(25); this.hits.push(['hiss', 0.8, 0, 0, S.prow[3]]); } this.stalled = true; }        // the snorkel went under
+    } else { this.wetIn = Math.max(0, this.wetIn - dt * 0.03); this.wash = 0; this.swamp = Math.max(0, this.swamp - dt * 0.14); this.raft?.step(dt, 0, -1e9, null, addW); }
 
     if (onLogs && this.barred(onLogs.bars, up, grasp, dt, addW)) hung = true;
     this.hung = hung ? this.hung + dt : Math.max(0, this.hung - dt); if (hung && this.hung > 0.8) {      // and she tips off it, away from the bridge
@@ -490,15 +490,17 @@ export class Truck {
   bump(kind, a, r) { if (this.hits.length < 12) this.hits.push([kind, clamp(a, 0, 1), r[0], r[1], r[2]]); }
   /** The bow wave. It stands as high as the speed through the water lets it (v²/2g, half of it lost to the sides). At a walking pace it stays in front of her; faster, it comes over the bonnet. There the fan throws it over the engine:
    * she coughs, and with enough of it (swamp = 1) she drowns, whatever the snorkel does. It drains in some seconds. Hitting water hard also bends things. ASSUMED: how much is too much; tuned so that 15 km/h is safe and 30 is not. */
-  bow(dt, yW, cur, addW) {
+  bow(dt, yW, cur, addW, o = 1) {
     const S = this.S, R = this.R, [n0, n1, b0, b1] = S.prow, n = [0, n0 - S.cg, S.bend(n1)], b = [0, b0 - S.cg, S.bend(b1)], v = this.velAt(n), sp = Math.max(0, (v[0] - cur[0]) * R[2] + v[1] * R[5] + (v[2] - cur[2]) * R[8]), dip = clamp((yW - this.point(n)[1]) / 0.3, 0, 1);
     const over = clamp(yW + dip * 0.026 * sp * sp - this.point(b)[1], 0, 1.2); this.wash = dip * sp > 0.5 ? over : 0;
     if (over > 0 && dip > 0) {
-      if (!S.dry) this.swamp = Math.min(1, this.swamp + dt * over * 1.9 * S.seal); addW([0, -9000 * over, 0], b);      // dry: her engine deck is sealed, and she wades through whatever there is. The real ones even swam, with a screen put up all round (ASSUMED without one)
+      if (!S.dry) this.swamp = Math.min(1, this.swamp + dt * over * 1.9 * S.seal * lerp(0.22, 1, o)); addW([0, -9000 * over * o, 0], b);      // dry: her engine deck is sealed, and she wades through whatever there is. The real ones even swam, with a screen put up all round (ASSUMED without one)
       if (sp > 5) this.hurt((sp - 5) * over * dt * 9);
-      if (this.swamp >= 1 && !this.stalled) this.stalled = true;
+      if (this.swamp >= 1 && !this.stalled) { this.stalled = true; this.hits.push(['hiss', 0.8, 0, 0, S.prow[3]]); }
     } else this.swamp = Math.max(0, this.swamp - dt * 0.14);
   }
+  /** The current at her nose and at her tail, where she is in deep water: in the middle of a river it is faster than along the banks, and that turns her. On the lake wind and waves carry her along. */
+  stream(cur) { const { w, p, R } = this, drift = w.water?.drift?.(p[0], p[2]); if (drift) return [drift, drift]; const f0 = w.flowAt(p[0], p[2]) || 1; return [1.6, -1.6].map((z) => { const f = w.flowAt(p[0] + R[2] * z, p[2] + R[8] * z) / f0; return [cur[0] * f, 0, cur[2] * f]; }); }
   /** Rubbing along something: work, collected until it shows. */
   rub(h, work, r = h.r, tall = 0) { h.rub = (h.rub || 0) + work; if (h.rub > 500) { this.mark(r, 0, h.rub / 5000, tall); h.rub = 0; } }
   /** A mark on the bodywork at r: dent, how hard it was hit; rub, how much scraped along; tall, whether it was a trunk, which leaves an upright one; way: which way she was pushed there (in the world). The model draws it (dents.js). */
@@ -567,7 +569,7 @@ export class Truck {
     if (I.hand) { const n = this.dog ? 0 : 2, h = (n ? 3000 : 1500) * dt * B, m = n ? (A[2] + A[3]) / 2 : (A[0] + A[1] + A[2] + A[3]) / 4, c = clamp(m, -h, h); for (let i = n; i < 4; i++) A[i] -= c; }
     // brakes
     for (let i = 0; i < 4; i++) {
-      const tb = (S.brake * I.brake * (i < 2 ? 0.62 : 0.38) * 2 * (1 - 0.45 * clamp(W[i].wade, 0, 1)) + (I.hold ? 1500 : 0)) * dt * B;
+      const tb = (S.brake * I.brake * (i < 2 ? 0.62 : 0.38) * 2 * (1 - 0.45 * clamp(W[i].wade, 0, 1)) + (I.hold ? 1500 : 0) + (this.raft?.holds() || 0)) * dt * B;
       A[i] = Math.abs(A[i]) <= tb ? 0 : A[i] - Math.sign(A[i]) * tb;
       W[i].om = clamp(A[i], -140, 140); W[i].rot += W[i].om * dt;
     }

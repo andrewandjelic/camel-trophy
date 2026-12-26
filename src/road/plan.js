@@ -3,6 +3,7 @@
  * LINE and its heights are fixed: trials, trees and tests count on them. Pure arithmetic, no three.js, so that tools/test_road.mjs can drive on it in Node. It must not import savannah.js: that one imports this. */
 import { noise } from '../noise.js'; import { clamp, lerp, smooth, rng, DS, DD, ND, HALF } from '../world.js'; import { trace, around } from '../yard.js'; import * as SHORE from './shore.js'; import { cliff, HIGH } from '../slow91.js'; import { fence, built, rails } from './plots.js';
 const hump = (x, c, w) => { const t = Math.abs(x - c) / w; return t >= 1 ? 0 : (1 - t * t) * (1 - t * t); };
+const DRIFT = [-0.17, 0, 0.10], BREEZE = [-5.2, 3.1];      // whatever floats on the lake goes with the waves, out of the south-west and slowly towards the beach, m/s; and the breeze there, [x, z] (ASSUMED both)
 export const FROM = 480, LEN = 1750, LAKE = -8.9, GOAL = 13, DEPTH = 0.5;      // FROM: where the plain ends, LAKE: how high the lake stands, GOAL: so many metres before the end of the way hangs the banner, DEPTH: how much water stands over the ford (it does not rise yet)
 /** The way: [s, d, how high it runs]. The last lap has no heights of its own: it lies on the land as shore.js has it. */
 export const LINE = [[466, -9.4, -0.6], [480, -6.7, -0.6], [500, -2, -0.9], [520, 4, -1.4], [540, 8, -1.7], [570, 6, -1.7], [600, -1, -1.7], [635, -8, -1.7], [665, -6, -1.7], [685, 0, -1.6], [705, 5, -0.5], [728, 6, 0.3], [750, 3, 0.2], [762, 1, -0.1], [781, 0, -3.3], [799, 0, -3.3], [818, 1, -0.1], [832, 6, 0.4], [856, 12, 0.5], [866, 8, 0.3], [886, -4, 0], [906, -16, 0], [930, -14, 0.1], [948, 4, 0.2], [966, 20, 0.2], [988, 18, 0.2], [1004, 2, 0.3], [1020, -12, 0.4], [1040, -14, 0.4], [1058, -6, 0.5], [1071, 0, 0.5], [1081, 0, -1.5], [1087.5, 0, -1.5], [1088.1, 0, 0.5], [1100, 0, 0.8],
@@ -84,7 +85,7 @@ export function raise(W, land) {
   SHORE.lay(W, L, lap, LAKE);
   cliff(W, L, { ND, DS, DD, ns: W.ns }, trace);
   // the water: a river that stands still so far, and the lake
-  let bed = 1e9; for (let s = 783; s < 797; s++) bed = Math.min(bed, W.gridH(s, 0)); W.level = bed + DEPTH; const run = 0.5 + 0.9 * DEPTH; W.water = { y: (x, z) => (x > 1476 ? LAKE : x > 760 && x < 820 && Math.abs(z) < 300 && Math.abs(x - river(-z)) < 17 ? W.level : -1e9), flow: (x, z) => { if (x > 1000) return 0; const k = (x - river(-z)) / 10; return run * (1.5 - clamp(k * k, 0, 1)); } };
+  let bed = 1e9; for (let s = 783; s < 797; s++) bed = Math.min(bed, W.gridH(s, 0)); W.level = bed + DEPTH; const run = 0.5 + 0.9 * DEPTH; W.water = { y: (x, z) => (x > 1476 ? LAKE : x > 760 && x < 820 && Math.abs(z) < 300 && Math.abs(x - river(-z)) < 17 ? W.level : -1e9), flow: (x, z) => { if (x > 1000) return 0; const k = (x - river(-z)) / 10; return run * (1.5 - clamp(k * k, 0, 1)); }, drift: (x) => (x > 1476 ? DRIFT : null), wind: BREEZE };
   return { L };
 }
 
