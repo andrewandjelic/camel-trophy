@@ -120,7 +120,7 @@ export class Coat {
       }
       if (under) { const h = y0 + R[3] * G.X[q] + R[4] * G.Y[q] + R[5] * G.Z[q]; if (h < high) { const k = h < 0 ? 1 : 0.30 * (1 - h / high) ** 2 * (G.rnd[(q * 3) % G.n] < 0.6 ? 1.5 : 0.1) * smooth(0.5, 3, stream); if (k > 0.004) { this.wash(o, bath * k * G.bath[q] * dt, 0.5); Q[o + 3] = Math.max(Q[o + 3], h < 0 ? 1 : Math.min(1, 6 * k)); } } }
       if (rain > 0) { const k = G.rain[q] * rain; if (k > 0) { const x = this.wash(o, k, 0.55), n = G.under[q]; if (n >= 0 && x > 0) this.run(8 * n, Q[o + 5], Q[o + 6], 0.4 * x); } Q[o + 3] += (Math.min(1, 40 * G.rain[q] + 0.35) - Q[o + 3]) * Math.min(1, rain * (k > 0 ? 0.14 : 0.02)); }
-      if (dry > 0 && Q[o + 3] > 0) Q[o + 3] = Math.max(0, Q[o + 3] - dry * G.air[q] / (46 + 165 * Q[o]));
+      if (dry > 0 && Q[o + 3] > 0) Q[o + 3] = Math.max(0, Q[o + 3] - dry * G.air[q] / (42 + 145 * Q[o]));
       if (dust > 0) Q[o + 7] += dust * G.dust[q] * (1 - Q[o + 3]) * Math.max(0, 1 - Q[o + 7] / 0.95);
       if (shake > 0 && Q[o] > 0.45 && Q[o + 3] < 0.3) { Q[o] -= (Q[o] - 0.45) * Math.min(0.3, 0.012 * shake); if (Math.random() < 0.0035 * shake) { const x = Q[o] * (0.25 + 0.4 * Math.random()); this.sink(o, x, 0.35); Q[o] -= x; } }      // dry crusts: they crumble, and now and then a piece drops off and leaves its stain
       if (Q[o + 3] > this.wet) this.wet = Q[o + 3];
