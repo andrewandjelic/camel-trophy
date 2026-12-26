@@ -815,6 +815,30 @@ It costs 0.0007 ms of script a picture while nobody needs it, 0.06 ms and up to 
 
 Known: the strop goes round a leaning acacia where its foot is, as it does for every other cable; the engine still runs while she lies there, as before; people who live by the road take no notice; between trees that stand close the block may be offered on one that a branch of the cable grazes.
 
+### 3.21 What one hears in the cab (`cab`)
+
+The owner: "Interior audio does not sound right. check the boost pump project for more info". That project, a test bench of their own, has a listening position Cabin, whose engine is the truck this game's recording comes from, and whose balance he has set by ear. Both were rendered at the same speed and load and compared in thirds of octaves, in the depth of the pulses and in loudness. What was wrong: a hole of 9 to 16 dB between 250 and 400 Hz, where the body of the sound is; a clatter above 1.5 kHz that was 7 to 13 dB too bright; gears as loud as the engine, 5 to 13 dB over everything beside them, even while she stood; at idle a hum of 100 Hz in place of thumps; no wind; tyres and load drowned by all that; and a Discovery that sounded just like a 110.
+
+| File | What it is |
+|---|---|
+| `voices/cab.js` | The ways into the cab. `CABS`: one line of numbers for each vehicle (walls, the boom of the box, bulkhead, loudness, floor, gears, rattle, rain, wind). `mix()` puts everything together, `wind()` is the wind round the gutters |
+| `Seat` and `SEAT` in `voices/engine.js` | The low end at the driver's seat. At low revs most of the tailpipe's 100 Hz is taken out, and every firing strikes the box once: 90 Hz, gone after one swing. Fitted to 186 firings of his recorded idle, lined up and averaged; nothing of that recording is in the game |
+| `Mixer.render()` in `voices.js` | Three more buses while somebody sits in there: `x` the engine as heard outside, `e` the engine at the bulkhead, `f` what strikes the floor. Every voice still writes `o` (outside) and `c` (in the cab) |
+| `hear.js`, `listen()` in `main.js` | Two new words for the thread: `hatch` (heads out of the tank) and `ajar` (your co-driver's door, 0 to 1), and the name of the vehicle |
+| `tools/browser/cab.mjs` | The check. The numbers of his bench are in it |
+
+- **The engine goes through the bulkhead as on his bench**: nothing lost below 160 Hz, 7 dB an octave above, a boom near 80 Hz. The recording here has the tailpipe mixed in, so the edge lies at 676 Hz and the hole at 272 Hz is filled by 7.5 dB; that came out of the comparison, third by third. The V8 and the tank's diesel take the same way without the filling (`in` in `motor.js`).
+- **Idling and a hard pull lie 12 to 13 dB apart, not 16 to 18** (0.2 dB for every dB): his bench does that with a compressor.
+- **Gears are down by 9 dB in the cab**, so that the transfer box stands about as far out of the noise as he has set it, and still more in low range. The recorded engine idles with its own gears rattling along, so `gearbox.js` holds back there, or one hears it twice.
+- **The ground**: stones, sand and mud strike floor and arches (`floor` in `keep()` of `mud.js`); washboard, which the physics do not know of, shakes what is loose in the cab (`rib` in `metal.js`).
+- **The wind** begins at 50 km/h and grows with the third power of the speed. It is kept dull on purpose: he called the hiss of another position on his bench "terribly harsh".
+- **The bonnet camera sounds like the cab too**, as it always has.
+- **Outside and on foot every sample is what it was**, to the last bit, until somebody sits in the cab for the first time; from then on the dice of the engine fall differently. Whoever changes a voice for the cab keeps to `e`, `c` and `f`.
+
+Measured on 25 December 2026, before and after, rms of the difference to his cabin over the thirds from 63 Hz to 8 kHz: idle 7.9 and 1.8 dB, 1500 rpm light 9.1 and 3.6, 2500 rpm full 8.5 and 5.5, 60 km/h 8.2 and 5.9, overrun 8.4 and 5.2, a pull through the gears 8.1 and 6.2. (What is left at full load is mostly his bench: its pipe has a gap at 83 Hz that his own two microphones do not show.) The firings pulse 23 dB deep at idle (13 before, 26 on his bench). Loudness of a 110 against before: idle +2.5 dB, light +2.3, 60 km/h +1.0, full -0.4, overrun -1.2, pull -2.6; a Discovery is 3 to 4 dB quieter than that, the V8 some 5 dB louder. The limiter has to act on a quarter to three quarters of the samples it did. The thread takes as much as before while driving in the cab (9.9 % of a core on the PC) and 4.9 % standing (4.5 before); there is no audio node more. **`test_sound.mjs` fails with "too slow for real time" on a computer that is busy with other things**, the version before this one just as much: run it alone.
+
+Known: only measured, nobody has listened yet; samples of 20 s, before and now, were made for the owner. The wind, the tyres and the load have no recording behind them. What the other vehicles have in place of a Defender's bare metal is ASSUMED.
+
 ## 4. What the owner wants
 
 - As real as possible: the event, the truck, the mud. Fun counts as much. The last climb should stay hard.
@@ -882,6 +906,7 @@ Each stops after 110 s (300 s on Windows) unless `LIMIT` says otherwise. Run one
 | `PORT=8093 node B/play.mjs bog river` | Single sections; the names are in the file | |
 | `PORT=8093 node B/g3.mjs name "ruts=at(1,200)"` | A picture from anywhere: section, metre | |
 | `node B/yard.mjs 8093` | The free roam from the menu and back, with keys: climbs, bridges, ford, bog, ladders, winch, rescue, jump, whoops, on foot over the bare logs | "all good" |
+| `node B/cab.mjs 8093` | What one hears in the cab, rendered in the page with the real recording: against the numbers of the owner's pump bench, thumps at idle, gears, ground, wind, an open door, fades, no clipping | "all good". The version before this one: 8 BAD |
 | `node B/hours.mjs 8093` | The day and the night of the free roam: clock, sliders, Hold, lamps in the dark, nothing of it on the trail | "all good" |
 | `node B/pane.mjs 8093` | The windscreen: rain, dew, mud, wave, wipers, washing, no rain in the cab, blades that stay on the glass, the rain button | "all good" |
 | `node tools/test_road.mjs`, or its parts `same seam line`, `verge`, `edge`, `black ford wall`, `lap`, and vehicles | The road to Burundi without a browser: the plain unchanged to the last bit (but for the waterhole and the step),  no step in the land beside the road, three trucks from the gate to the banner in one go, nobody on the roof for leaving the road, nobody out through the thicket. `lap` also lets somebody drive it who steers late. `black`, `ford` and `wall` print times and speeds only. All of it takes ten minutes, so take it in parts | "all good" |

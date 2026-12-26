@@ -5,6 +5,7 @@
  * and stones under the belly and from the winch. What keeps it a loaded truck and not a row of bells is damping: bare steel loses 0.1 %
  * of its energy per radian of swing, bolted, muddy, strapped-down panels 3 to 10 %. In the pump-bench recording a real Land Rover door,
  * slammed, is 20 dB down after some 80 ms below 350 Hz and 50 ms above 700 Hz: past a point high notes die no faster, and so it is here. */
+import { cabOf } from './cab.js';
 const TAU = Math.PI * 2, clamp = (x, a, b) => (x < a ? a : x > b ? b : x), K = (dt, t) => 1 - Math.exp(-dt / t), HISS = [560, 1300, 2900], X = new Float32Array(128);
 /** A panel has hundreds of modes; n of them, unevenly spaced from the lowest, f0, up to f1, stand for the rest. */
 export const panel = (f0, f1, n) => Array.from({ length: n }, (_, k) => f0 * (f1 / f0) ** ((k + 0.45 * Math.sin(k * 2.4 + f0)) / (n - 0.6)));
@@ -37,7 +38,7 @@ export class Body {
 
 /** Bodies, and the pushes on their way to them. */
 export class Bodies {
-  constructor(sr, rnd) { this.sr = sr; this.rnd = rnd; this.seed = (rnd() * 4294967296) | 0; this.dl = 0; this.P = Array.from({ length: 256 }, () => ({ b: null, t: 0, n: 1, J: 0, c: 0, s: false, z: 0 })); this.np = 0; this.N = new Float32Array(128); this.D = new Float32Array(128); }
+  constructor(sr, rnd) { this.sr = sr; this.rnd = rnd; this.seed = (rnd() * 4294967296) | 0; this.dl = 0; this.trim = 1; this.P = Array.from({ length: 256 }, () => ({ b: null, t: 0, n: 1, J: 0, c: 0, s: false, z: 0 })); this.np = 0; this.N = new Float32Array(128); this.D = new Float32Array(128); }
   /** Something touches: body, strength, how long (ms), when (s from now), crush: not one clean knock but a rough one, 1 = crumpling metal, 0.3 = bark, 0.05 = clay. same: where it touched before. */
   push(b, J, ms, at = 0, crush = 0, same = false) { if (this.np > 255) return; const q = this.P[this.np++]; q.b = b; q.t = Math.round(at * this.sr); q.n = Math.max(3, Math.round(ms * this.sr / 1000)); q.J = J; q.c = crush; q.s = same; q.z = 0; }
   /** Pours the pushes that fall into these n samples into their bodies. */
@@ -56,7 +57,7 @@ export class Bodies {
   noise(n) { const { N, D } = this; let s = this.seed, d = this.dl; for (let i = 0; i < n; i++) { s = (Math.imul(s, 1664525) + 1013904223) | 0; N[i] = s * 4.6566e-10; D[i] = d += (N[i] - d) * 0.3; } this.seed = s; this.dl = d; }
   /** thin: how much of the thin sheet metal is heard. Armour plate does not drum. */
   ring(o, c, n, cab, at, wide, thin = 1) {
-    for (const B of this.list) if (B.live) { const home = typeof B.at === 'string', q = home ? at[B.at] : B.at, a = (clamp(q.pan + (home ? B.side * wide : 0), -1, 1) + 1) * Math.PI / 4, g = 0.1 * B.out * q.g * (B.thin ? thin : 1) * (cab ? 0.3 / Math.max(0.3, B.size) : 1), h = cab ? 0.1 * B.cab : 0; B.G[0] = g * Math.cos(a); B.G[1] = g * Math.sin(a); B.G[2] = h * Math.cos(a); B.G[3] = h * Math.sin(a); B.run(o, c, n, this.D); }
+    for (const B of this.list) if (B.live) { const home = typeof B.at === 'string', q = home ? at[B.at] : B.at, a = (clamp(q.pan + (home ? B.side * wide : 0), -1, 1) + 1) * Math.PI / 4, g = 0.1 * B.out * q.g * (B.thin ? thin : 1) * (cab ? 0.3 / Math.max(0.3, B.size) : 1), h = cab ? 0.1 * B.cab * this.trim : 0; B.G[0] = g * Math.cos(a); B.G[1] = g * Math.sin(a); B.G[2] = h * Math.cos(a); B.G[3] = h * Math.sin(a); B.run(o, c, n, this.D); }
   }
 }
 
@@ -84,7 +85,7 @@ export default class Metal extends Bodies {
     this.deck = [S(b.log, 5, 1.7, 0.5, 0.1, 0.5, 2), S(b.log, 4, 1.3, 0.5, 0.1, 0.45, 1.6)]; this.wrap = S(b.rope, 1, 1, 0.9, 1e9, 0.06, 0.3); this.lash = S(b.pole, 2, 1.1, 0.4, 1e9, 0.3, 1); this.stone = S(b.skid, 1, 8, 0.35, 1e9, 0.12, 0.6);
     const four = () => new Float64Array(4), spot = () => ({ g: 1, pan: 0 }); this.c1 = four(); this.c2 = four(); this.C = four(); this.W = four(); this.n1 = four(); this.n2 = four(); this.top = four(); this.at = { mid: spot(), nose: spot(), tail: spot(), rack: spot() };
     // one by one: Object.assign would turn this into a slow object that litters at every step. How the truck moves; the slow dice; what is under it; belly; ropes; winch
-    this.fresh = true; this.step = 16 / sr; this.now = this.a = this.roll = this.cab = this.jl = this.slow = this.rx = this.rv = this.v = this.rough = this.tw = this.calm = 0;
+    this.fresh = true; this.step = 16 / sr; this.now = this.a = this.roll = this.cab = this.jl = this.slow = this.rx = this.rv = this.v = this.rough = this.tw = this.calm = this.rib = this.crest = 0;
     this.rn = this.rn2 = this.sway = 0; this.soft = 0.1; this.poles = this.sc = this.drag = 0; this.chip = 0.1; this.long = 1; this.lashT = 0; this.tie = 'rack';
     this.pull = this.pl = this.R = this.ph = this.wph = this.on = 0; this.bite = 1; this.off = 9;
     // one turn of the winch motor: 25 commutator bars of uneven height under four brushes, and a 12-tooth pinion with uneven teeth
@@ -141,7 +142,7 @@ export default class Metal extends Bodies {
     for (let i = 0; i < n; i += 16) {
       const at = this.now = i / sr, z = rnd() * 2 - 1; this.jl += (jolt - this.jl) * (step / 0.006); this.slow += (this.jl - this.slow) * (step / 0.07); this.rn += (z - this.rn) * 0.08; this.rn2 += (this.rn - this.rn2) * 0.08; this.sway += (z - this.sway) * 0.002;
       // only the jumps of the jolt shake things, plus the grain of the road, too fine for the physics; the loaded rack sways at 12 Hz and passes on its own version
-      this.a = this.jl - this.slow + this.rough * this.rn2; this.rv += (-6200 * this.rx - 22 * this.rv - this.a) * step; this.rx += this.rv * step; this.roll = -6200 * this.rx - 22 * this.rv; this.hop(this.loose); if (this.cab) this.hop(this.inside);
+      if (this.rib) this.crest = (this.crest + v / 0.75 * step) % 1; this.a = this.jl - this.slow + this.rough * this.rn2 + (this.rib ? this.rib * Math.sin(TAU * this.crest) : 0); this.rv += (-6200 * this.rx - 22 * this.rv - this.a) * step; this.rx += this.rv * step; this.roll = -6200 * this.rx - 22 * this.rv; this.hop(this.loose); if (this.cab) this.hop(this.inside);
       for (let q = 0; q < 4; q++) this.slip(this.bush[q], this.C[q], this.W[q]); this.slip(this.twist, this.tw, 1);
       for (let q = 0; q < 2; q++) if (this.n1[q] > 0.02) {                       // the bridge: logs and poles bend and rub in fits as the load moves on; fibres crack only at a load they have not carried yet
         const m = this.n1[q], S = this.deck[q], wood = !this.poles || this.soft < 0.03; S.body = !wood ? b.ladder : this.poles && rnd() < 0.4 ? b.pole : b.log;   // laid in deep mud it is a sand ladder
@@ -177,7 +178,7 @@ export default class Metal extends Bodies {
     for (const q in at) { const a = at[q], z = p[q], f = first ? 1 : K(dt, 0.02); a.g += (z.g - a.g) * f; a.pan += (z.pan - a.pan) * f; }
     for (let i = 0; i < 4; i++) { const q = w[i]; if (first) c1[i] = c2[i] = q.comp; c1[i] += (q.comp - c1[i]) * K(dt, 0.018); c2[i] += (c1[i] - c2[i]) * K(dt, 0.03); C[i] = (c1[i] - c2[i]) / 0.03; this.W[i] = Math.min(1.5, q.N / 6000); soft += q.soft / 4; if (q.sink > 0.03) mud += 0.15; if (q.kind === 2) poles = 1; }
     for (let i = 0; i < 2; i++) { const l = w[2 * i], r = w[2 * i + 1], q = ((l.kind ? l.N : 0) + (r.kind ? r.N : 0)) / 1e4; if (first) n1[i] = n2[i] = this.top[i] = q; n1[i] += (q - n1[i]) * K(dt, 0.03); n2[i] += (n1[i] - n2[i]) * K(dt, 0.04); }   // 10 kN on the bridge, front and rear axle
-    this.tw = (C[0] - C[1] - C[2] + C[3]) / 2; this.rough = 1.17 * this.v * (1 - mud); this.soft = soft; this.poles = poles; const wide = (w[0].pan - w[1].pan) / 2;
+    this.tw = (C[0] - C[1] - C[2] + C[3]) / 2; this.rough = 1.17 * this.v * (1 - mud); this.soft = soft; this.poles = poles; const wide = (w[0].pan - w[1].pan) / 2; if (cab) { let rib = 0; for (const q of w) rib += q.air ? 0 : (q.rib || 0) / 4; this.rib = 1.7 * Math.min(1.2, rib / 0.02) * Math.min(1, this.v / 9); this.trim = cabOf(p).rattle; } else this.rib = 0;      // washboard, which the physics do not know of (mud.js counts its crests): in the cab all that is loose rattles along
     // ---- winch: a solenoid slams shut, the motor runs up; let go, it stops at once, held by its worm. Unloaded 113 turns a second, 22 at full load, and it loses the first ones easily, as series-wound motors do ----
     const go = winch !== 0; this.off = go ? 0 : this.off + dt; this.pull = clamp(p.pull, 0, 1.3); this.pl += (this.pull - this.pl) * K(dt, 0.1);
     if (go && !this.on) { this.on = 1; this.push(b.winch, 1, 0.6); this.push(b.hook, 0.08, 0.4, 0.004); this.push(b.winch, 0.8, 3, 0.03); } if (this.on && this.off > 0.09) { this.on = 0; this.push(b.winch, 0.7, 0.7); this.push(b.winch, 0.5, 2.5, 0.05); }
