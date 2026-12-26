@@ -770,6 +770,12 @@ Five testers who had never seen the joined version drove it on Christmas Day; ea
 - **Fishing nets fall** (`fence()` in `standing.js`, `nets()` in `strand.js`): something wide that is drawn elsewhere can ask such a fence how far it has gone over.
 - **Plants** are sieved at the end (`sieve()` in `plan.js`): nothing grows in the lagoon, on the railway or on a pole of the slalom. Yards are swept (`W.swept`). Crowns fade from their fine shape into the coarse one (`acacia.js`).
 - `tools/browser/newcomer.mjs` checks what a newcomer stumbled over: slalom by the arrow alone, results that can be read, a day kept on the plain, the warning before the gate, the way back to a trial.
+### 3.21 The rhino's voice, the old white one, and a fist on the roof (branch `roar`, Christmas 2026)
+
+- **Voices** (`src/voices/rhino.js`): built after what was measured in eight films of rhinos on YouTube (only numbers were taken, no sound). A snort swells for a quarter of a second, is 0.4 to 0.6 s long, has its weight at 250 to 500 Hz (12 dB less at 1 kHz, 20 less at 2 kHz) and flutters 45 to 53 times a second. The old one began at once and was as bright as steam. New: `rhgrowl` (a voice at 210 Hz), `rhsqueal` (from 340 to 1,000 Hz, held for two seconds: how she calls), `rhbellow`. `size` makes any of them deeper and slower.
+- **The old white one** (`src/elder.js`): only for whoever sits in the tank, which she bounces off. She squeals, somebody bellows far out, and he comes: twice her length, white, red eyes, 54 km/h. He throws eight tonnes back some 20 m, two metres high, and it comes down on its tracks (`steady()` of hers sees to that). "Pick on someone your own size!" is his line. Whoever backs out in time is left alone. He is drawn by `rhino.js` with her body, her textures and her shader (`size`, `pale`), and is only made once a tank is there. Nothing in any text says that there is a tank.
+- **A fist on the roof** (`src/nerves.js`): the speed, more for rough ground, jumps and dents add up to how much your co-driver has to bear. Over 62 "felt" km/h (50 on a road is about 57) the patience runs out: a fist from the window on to the roof, from the wing on to the bonnet, in the tank on to the turret, with a line that gets angrier over three levels; after 40 s of sensible driving one level is forgiven. Not in the practice drive, not while there is work to do.
+- Check: `tools/browser/rhino.mjs [port] elder` and `fist`.
 
 ## 4. What the owner wants
 
