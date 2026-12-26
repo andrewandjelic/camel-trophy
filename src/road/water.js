@@ -54,7 +54,7 @@ class River {
     const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }); m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, this.U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = position;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-        varying vec3 vW; uniform float uT, uRain; uniform vec3 uSun, uLow, uHigh; vec3 waN;`)
+        varying vec3 vW; uniform float uT, uRain; uniform vec3 uSun, uLow, uHigh; uniform float uOwn; vec3 waN;`)
         .replace('#include <lights_pars_begin>', `#include <lights_pars_begin>
         vec3 waG(vec2 p){ vec2 i=floor(p), f=fract(p), u=f*f*(3.-2.*f), v=6.*f*(1.-f); float a=dH(i), b=dH(i+vec2(1,0)), c=dH(i+vec2(0,1)), d=dH(i+vec2(1,1)); return vec3(mix(mix(a,b,u.x),mix(c,d,u.x),u.y), v*vec2(mix(b-a,d-c,u.y), mix(c-a,d-b,u.x))); }      // noise with its slope`)
         .replace('#include <map_fragment>', `float dist = length(vViewPosition), px = dist*.0022/max(.05, abs(cameraPosition.y-vW.y)/dist); vec2 q = vW.xz - vec2(0., 1.1)*uT;
@@ -63,7 +63,7 @@ class River {
           diffuseColor.rgb = mix(vec3(.175,.118,.058), vec3(.118,.082,.041), .5*a.x+.5*c.x);`)
         .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix*vec4(waN, 0.)).xyz);')
         .replace('#include <aomap_fragment>', `{ vec3 V = normalize(cameraPosition-vW), r = reflect(-V, waN); r.y = abs(r.y); float f = .02+.98*pow(1.-clamp(dot(V,waN),0.,1.), 5.), wide = smoothstep(.1,1.5,px); f = mix(f, .02+.62*pow(1.-clamp(V.y,0.,1.), 5.), wide)*.62; reflectedLight.directDiffuse *= 1.-f; reflectedLight.indirectDiffuse = reflectedLight.indirectDiffuse*(1.-f)*1.35 + mix(uLow*vec3(.60,.62,.50), uHigh*vec3(.80,.74,.62), smoothstep(.0,.55,r.y))*f;      // the river lies between trees
-          float g = clamp(dot(r,uSun),0.,1.); reflectedLight.directDiffuse += directLight.color*(pow(g, mix(420., 90., wide))*mix(5., 1.6, wide) + .10*pow(g, 12.)*wide)*(.15+f); }      // the path of light under the sun`);
+          float g = clamp(dot(r,uSun),0.,1.); reflectedLight.directDiffuse += directLight.color*(pow(g, mix(420., 90., wide))*mix(5., 1.6, wide) + .10*pow(g, 12.)*wide)*(.15+f)*uOwn; }      // the path of light under the sun`);
     }; m.customProgramCacheKey = () => 'water1'; return m;
   }
 }
@@ -78,7 +78,7 @@ const VERT = `
         P.y += a; float far = distance(cameraPosition, P); P.y = max(P.y, ${f(LAKE)} + min(S.r, .8) + .045 + .0009*far); } }
     vW = P; vK.z = -(viewMatrix*vec4(P, 1.)).z; gl_Position = projectionMatrix*viewMatrix*vec4(P, 1.); }`;
 const FRAG = `
-  uniform sampler2D tSea, tWav, tSky, uLand, uSuns; uniform vec4 uAir, uDrift, uHull; uniform vec3 uSun, uSunC, uSkyC, uFogC, uGo2; uniform float uT, uRain, uFogD; uniform vec4 uLamps[3]; varying vec3 vW; varying vec3 vK; ${WHERE}${CREST}
+  uniform sampler2D tSea, tWav, tSky, uLand, uSuns; uniform vec4 uAir, uDrift, uHull; uniform vec3 uSun, uSunC, uSkyC, uFogC, uGo2; uniform float uT, uRain, uFogD, uOwn; uniform vec4 uLamps[3]; varying vec3 vW; varying vec3 vK; ${WHERE}${CREST}
   const float PER = ${f(PERIOD)}; ${HOLD_PARS}
   vec3 hazed(vec3 V){ float q = max(-dot(V, uSun), 0.), low = 1.-smoothstep(.06, .45, uSun.y); return uFogC + uSunC*(1.+1.5*low)*(.045*pow(q, 8.) + .10*pow(q, 64.)); }      // the haze of ground.js (K.fog_fragment there)
   vec3 sky(vec3 r, float lod){ return textureLod(tSky, vec2(atan(r.z, r.x)*.15915494, sqrt(asin(clamp(r.y, 0., 1.))*.63661977)), lod).rgb; }
@@ -110,7 +110,7 @@ const FRAG = `
     float cloud = textureLod(uSuns, (p - uSun.xz*(vW.y/max(.2,uSun.y)) - uDrift.xy)/uDrift.z, 0.).r; vec3 sun = uSunC*cloud;
     vec3 back = sky(normalize(r), 1.2+min(sg*14., 3.6));
     // the sun in the water: how many of the small waves are turned so that they throw it into the eye
-    vec3 H = normalize(V+uSun); vec2 z = -H.xz/max(H.y,.02) - g; float s2 = var + .0012, P = exp(-min(dot(z,z)/s2, 60.))/(3.14159*s2), fs = .02+.98*pow(1.-max(dot(V,H),0.), 5.), hy = H.y*H.y; float glit = fs*P/(4.*hy*hy*max(max(V.y,uSun.y), .06))*smoothstep(0.,.03,uSun.y); vec3 spec = min(sun*glit, vec3(26.))*(1.-.8*foam);
+    vec3 H = normalize(V+uSun); vec2 z = -H.xz/max(H.y,.02) - g; float s2 = var + .0012, P = exp(-min(dot(z,z)/s2, 60.))/(3.14159*s2), fs = .02+.98*pow(1.-max(dot(V,H),0.), 5.), hy = H.y*H.y; float glit = fs*P/(4.*hy*hy*max(max(V.y,uSun.y), .06))*smoothstep(0.,.03,uSun.y); vec3 spec = min(sun*glit*uOwn, vec3(26.))*(1.-.8*foam);      // uOwn: how much of the light still comes from the sun itself. The glow it leaves in the sky has no path on the water
     if (uLamps[0].w > 0.) for (int i = 0; i < 3; i++) { vec3 l = uLamps[i].xyz-vW; float r2 = dot(l,l); l /= sqrt(r2); vec3 h = normalize(V+l); vec2 y = -h.xz/max(h.y,.02) - g; spec += vec3(1.,.60,.24)*uLamps[i].w*exp(-min(dot(y,y)/(s2*1.6), 60.))/(3.14159*s2)*(.02+.98*pow(1.-max(dot(V,h),0.), 5.))/(4.*max(V.y,.05))*260./(r2+60.); }      // the lamps of the fishermen
     // the water itself: light that comes back out of it. Shallow it is green from the sand, deep it is blue; the lagoon is brown
     float path = film*(1.+1./sqrt(1.-(1.-V.y*V.y)*.5653)), thick = 1.-exp(-path*mix(.13, 1.5, mud)); vec3 deep = mix(vec3(.020,.128,.110), vec3(.0040,.028,.058), 1.-exp(-max(film,0.)*.115)); deep = mix(deep, vec3(.040,.036,.018), mud); vec3 in_ = uSkyC*.85 + sun*max(uSun.y,0.)*.9;
@@ -125,8 +125,8 @@ const FRAG = `
 export class Water {
   /** U: the uniforms of the ground (uT, uRain, uSun). They get two more from here, tSea and tWav, for SHORE. */
   constructor(world, U, renderer) {
-    this.w = world; this.r = renderer; this.group = new THREE.Group(); this.river = new River(world, this.RU = { uT: U.uT, uRain: U.uRain, uSun: U.uSun, uLow: { value: new THREE.Color() }, uHigh: { value: new THREE.Color() } }); this.group.add(this.river.mesh); hold(this.river.mesh.material); this.sea = chart(world); U.tSea = { value: this.sea.map }; U.tWav = { value: ripples() }; const C = () => ({ value: new THREE.Color() });
-    this.U = { tSea: U.tSea, tWav: U.tWav, tSky: { value: null }, uLand: { value: null }, uSuns: { value: SUNS }, uDrift: { value: DRIFT }, uAir: { value: new THREE.Vector4(0, 0, 0.3, 0) }, uT: U.uT, uRain: U.uRain, uSun: U.uSun, uSunC: C(), uSkyC: C(), uFogC: C(), uFogD: { value: 0.0005 }, uHull: { value: new THREE.Vector4(1e6, 0, 0, 0) }, ...HOLD, uLamps: { value: BOATS.filter((b) => b[5] === 2).map(([s, d]) => new THREE.Vector4(s, LAKE + 1.5, -d, 0)) } }; this.near = false; this.was = {}; this.build(); world.surf = (ear) => this.hear(ear); world.water.swell = (x, z) => this.swell(x, z); world.water.film = (x, z, o) => this.film(x, z, o);
+    this.w = world; this.r = renderer; this.group = new THREE.Group(); this.river = new River(world, this.RU = { uT: U.uT, uRain: U.uRain, uSun: U.uSun, uLow: { value: new THREE.Color() }, uHigh: { value: new THREE.Color() }, uOwn: { value: 1 } }); this.group.add(this.river.mesh); hold(this.river.mesh.material); this.sea = chart(world); U.tSea = { value: this.sea.map }; U.tWav = { value: ripples() }; const C = () => ({ value: new THREE.Color() });
+    this.U = { tSea: U.tSea, tWav: U.tWav, tSky: { value: null }, uLand: { value: null }, uSuns: { value: SUNS }, uDrift: { value: DRIFT }, uAir: { value: new THREE.Vector4(0, 0, 0.3, 0) }, uT: U.uT, uRain: U.uRain, uSun: U.uSun, uSunC: C(), uSkyC: C(), uFogC: C(), uOwn: this.RU.uOwn, uFogD: { value: 0.0005 }, uHull: { value: new THREE.Vector4(1e6, 0, 0, 0) }, ...HOLD, uLamps: { value: BOATS.filter((b) => b[5] === 2).map(([s, d]) => new THREE.Vector4(s, LAKE + 1.5, -d, 0)) } }; this.near = false; this.was = {}; this.build(); world.surf = (ear) => this.hear(ear); world.water.swell = (x, z) => this.swell(x, z); world.water.film = (x, z, o) => this.film(x, z, o);
   }
   /** The squares: a tree of them, fine where water and sand meet, coarse far out. Where a small one lies beside a large one the large one is cut into a fan that has the same corners, so nothing gapes. In front of them in the list are the mountains, for the far away see nothing else of all this. */
   build() {
@@ -161,12 +161,12 @@ export class Water {
   }
   /** The hour's light and sky in the water: D is the record of the hour, heaven the sky (clouds.js). The sky is painted small, all the way round, whenever it has changed: that is what the water mirrors. uTrue: the sun, also when it is the moon that shines, or the water would change its colour at once when the two take turns. */
   draw(D, heaven) {
-    const u = this.U, g = heaven.u.uGrey.value; u.uSunC.value.setRGB(...D.sun).multiplyScalar(D.I * SUNLIT); u.uSkyC.value.setRGB(...D.sky).multiplyScalar(D.A * 2.5); u.uFogC.value.setRGB(...D.fog); u.uFogD.value = D.d; for (const l of u.uLamps.value) l.w = D.dark ? 1 : 0;
+    const u = this.U, g = heaven.u.uGrey.value; u.uSunC.value.setRGB(...D.sun).multiplyScalar(D.I * SUNLIT); u.uSkyC.value.setRGB(...D.sky).multiplyScalar(D.A * 2.5); u.uFogC.value.setRGB(...D.fog); u.uFogD.value = D.d; u.uOwn.value = D.beam ?? 1; for (const l of u.uLamps.value) l.w = D.dark ? 1 : 0;
     { const s = heaven.u.uTrue.value, l = Math.hypot(s.x, s.z) || 1, at = (up) => { const c = heaven.clear([-s.x / l * Math.sqrt(1 - up * up), up, -s.z / l * Math.sqrt(1 - up * up)], heaven.u.uTrue.value.toArray(), 1); return c.map((v, i) => (v + [0.0085, 0.0135, 0.0290][i] * (D.high < 0 ? 1 : 0.25)) * (1 - g) + D.sky[i] * D.A * 0.9 * g); }; this.RU.uLow.value.setRGB(...at(0.10).map((v, i) => 0.35 * v + 0.65 * D.fog[i])); this.RU.uHigh.value.setRGB(...at(0.75)); }
     const w = this.was, k = this.near ? 1 : 3; if (!this.pic || !(Math.abs(w.high - D.high) < 0.06 * k && Math.abs(w.g - g) < 0.015 * k && Math.abs(w.A - D.A) < 0.01 * k)) { Object.assign(w, { high: D.high, g, A: D.A, more: 2 }); this.paint(heaven); } else if (w.more > 0) { w.more--; this.paint(heaven); }      // more: some of the sky's own colours are set only after this (weather() in main.js), so it is painted once more. k: far from the lake only its mountains are to be seen, on the horizon; but they would glow white all night if they kept the sky of noon
   }
   paint(heaven) {
-    if (!this.pic) { this.pic = new THREE.WebGLRenderTarget(256, 64, { type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter }); this.pic.texture.wrapS = THREE.RepeatWrapping; this.U.tSky.value = this.pic.texture; const q = heaven.mesh.material; this.easel = new THREE.Scene(); const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2, 96, 24), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { ...q.uniforms, uDisc: { value: new THREE.Color(0, 0, 0) } }, vertexShader: 'varying vec3 v; void main(){ float a = uv.x*6.2831853, e = uv.y*uv.y*1.5707963; v = vec3(cos(e)*cos(a), sin(e), cos(e)*sin(a)); gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: q.fragmentShader })); m.frustumCulled = false; this.easel.add(m); this.lens = new THREE.Camera(); }
+    if (!this.pic) { this.pic = new THREE.WebGLRenderTarget(256, 64, { type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter }); this.pic.texture.wrapS = THREE.RepeatWrapping; this.U.tSky.value = this.pic.texture; const q = heaven.mesh.material; this.easel = new THREE.Scene(); const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2, 96, 24), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { ...q.uniforms, uDisc: { value: new THREE.Color(0, 0, 0) }, uCres: { value: new THREE.Vector4(0, 1, 0, 0) } }, vertexShader: 'varying vec3 v; void main(){ float a = uv.x*6.2831853, e = uv.y*uv.y*1.5707963; v = vec3(cos(e)*cos(a), sin(e), cos(e)*sin(a)); gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: q.fragmentShader })); m.frustumCulled = false; this.easel.add(m); this.lens = new THREE.Camera(); }
     const r = this.r, old = r.getRenderTarget(), auto = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false; r.setRenderTarget(this.pic); r.render(this.easel, this.lens); r.setRenderTarget(old); r.shadowMap.autoUpdate = auto;
   }
   /** The graphics card has lost its pictures. */
