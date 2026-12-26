@@ -31,7 +31,11 @@ export class Album {
     if (this.of !== herd) this.frame(herd); this.of = null; this.name = name; this.left = 3; this.flash.classList.add('on');
   }
   /** A mountain, with the truck beside it in front: a, which way it stands, t: { x, z } of the truck, name for the line below. */
-  view(a, t, name, G) { const k = 11 * RAD, far = 12.5, side = [-1, 1].map((e) => { const b = a + e * k, x = t.x - far * Math.cos(b), z = t.z - far * Math.sin(b), y = Math.max(G(x, z) + 1.5, G(t.x, t.z) + 0.9); return { x, y, z, yaw: a + e * k * 0.42, pitch: 0.035, half: 0.225, low: Math.abs(G(x, z) - G(t.x, t.z)) }; }); this.at = side[0].low < side[1].low ? side[0] : side[1]; this.of = null; this.name = name; this.left = 3; this.flash.classList.add('on'); }
+  view(a, t, name, G) {
+    const them = this.truck.others.filter((o) => Math.hypot(o.p[0] - t.x, o.p[2] - t.z) < 60).map((o) => [o.p[0], o.p[2]]), y0 = G(t.x, t.z), past = (x, z, b, far) => them.reduce((m, [u, v]) => { const f = (u - x) * Math.cos(b) + (v - z) * Math.sin(b), o = Math.abs((v - z) * Math.cos(b) - (u - x) * Math.sin(b)); return Math.min(m, f > -3 && f < far ? o : 9); }, 9); let best = null, c0 = 1e9;
+    for (const k of [11, 14, 8, 18]) for (const e of [-1, 1]) for (const far of [12.5, 10, 15, 18]) { const b = a + e * k * RAD, x = t.x - far * Math.cos(b), z = t.z - far * Math.sin(b), y = Math.max(G(x, z) + 1.5, y0 + 0.9), near = them.reduce((m, [u, v]) => Math.min(m, Math.hypot(u - x, v - z)), 99), c = Math.abs(G(x, z) - y0) * 2 + Math.abs(k - 11) * 0.12 + Math.abs(far - 12.5) * 0.15 + (near < 3.6 ? 40 : 0) + 8 * Math.max(0, 2.6 - past(x, z, b, far)) + 5 * Math.max(0, 2.6 - past(x, z, a, 45)); if (c < c0) { c0 = c; best = { x, y, z, yaw: a + e * k * RAD * 0.42, pitch: 0.035, half: 0.225 }; } }      // nobody else's truck round him, none between him and her, none before the mountain
+    this.at = best; this.of = null; this.name = name; this.left = 3; this.flash.classList.add('on');
+  }
   /** After the game has set its camera for this picture, and before anything is drawn. */
   before() {
     if (!this.left) return; const { cam, S, at } = this; this.was = [cam.position.clone(), cam.quaternion.clone(), cam.fov, S.cam]; S.cam = 0; cam.position.set(at.x, at.y, at.z); cam.fov = 2 * Math.atan(at.half * W / H / Math.min(cam.aspect, W / H)) / RAD; cam.updateProjectionMatrix(); cam.lookAt(at.x + Math.cos(at.yaw) * 10, at.y + 10 * at.pitch, at.z + Math.sin(at.yaw) * 10); cam.updateMatrixWorld();
