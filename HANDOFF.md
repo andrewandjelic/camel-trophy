@@ -822,7 +822,7 @@ Measured on 25 December 2026 (`test_flat.mjs`; hard / soft, that is 2.2 / 0.9 ba
 
 The wall at 9 km/h, 16 climbs each: the Ninety gets up 10 times on hard tyres and 15 on soft ones, the Discovery 14 and 16; at 5 km/h everybody always does. All fifteen trials can be done on soft tyres by somebody who does what the screen says (`SOFT=1` before a browser check). The last lap is 10 to 30 points worse that way, and somebody who steers badly and never lifts needs up to two minutes for it.
 
-What it costs: @COST@
+What it costs: 0.001 ms of script a picture on hard tyres and 0.002 on soft ones; a step of the physics takes 0.084 ms with either. No drawing call, no texture. The smoke is at most some hundred puffs in the dust that is drawn anyway: with four smoking tyres at 60 km/h the small graphics chip took 47 to 53 ms a picture, without any 50 to 55 (`WEAK=1`, twice the pixels, seven other builders at work).
 
 Known: the time a tyre lasts depends on her weight, so the One Ten loses one first; after a bang at 60 km/h she leaves her line by 3 to 5 m; one needle stands for all four tyres, the one that is flat only has its name below it; the three sounds were only measured.
 
