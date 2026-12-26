@@ -2,8 +2,8 @@
  * The belt lays its own road: it bridges holes shorter than the gap between two wheels, spreads her weight over five times the area of a truck's tyres, and its slope in front climbs a ledge half as high as she is.
  * The gearbox turns both sprockets together and adds a difference for steering, so one belt runs faster and the other slower by as much, whatever the ground does. Standing still they run against each other, and she turns on the spot. In a bend the belts have to be dragged sideways over the ground, which is what costs the power.
  * Pure arithmetic, like vehicle.js, which calls this in place of its own springs, tyres and shafts. */
-import { clamp, lerp, smooth } from './world.js';
-const G = 9.81, v3 = () => new Float64Array(3), RB = v3(), GT = {}, LOGS = [], SPAN = [[-0.3, 0.07], [-0.15, 0.02], [0.15, 0.02], [0.3, 0.07]];      // where else than under the wheel the ground can hold the belt up, and how much higher it has to be there
+import { clamp, lerp, smooth } from './world.js'; import { dome } from './crag.js';
+const G = 9.81, v3 = () => new Float64Array(3), RB = v3(), GT = {}, LOGS = [], SPAN = [[-0.3, 0.07], [-0.15, 0.02], [0.15, 0.02], [0.3, 0.07]], OVER = [[0, 0], ...SPAN], ON = {};      // where else than under the wheel the ground can hold the belt up, and how much higher it has to be there
 
 export class Tracks {
   constructor(T) {
@@ -14,7 +14,7 @@ export class Tracks {
   still() { for (const s of this.side) { s.u = 0; for (const W of s.wheels) W.y = W.vy = W.ux = W.uy = 0; } }
 
   /** Springs and ground: adds what they do to the body to F (world) and T (body). Returns how many wheels stand on something, and how fast the belts slip. */
-  stand(dt, F, Q, addW, up, fwd, left, onLogs, press) {
+  stand(dt, F, Q, addW, up, fwd, left, onLogs, press, rocks) {
     const { T, K } = this, { S, w, R, om } = T, vb = T.toBody(T.v), wet = w.wet, y0 = K.h - S.cg, last = K.z.length - 1, m = 2 * S.axleMass / K.z.length / 2; let on = 0, crawl = 0;
     for (const side of this.side) {
       side.F = 0; const x = side.e * K.x; let mean = 0, feet = 0;
@@ -30,7 +30,7 @@ export class Tracks {
         // ----- the belt on the ground -----
         const r = RB; r[0] = x; r[1] = y0 + W.y; r[2] = z; const c = T.toWorld(r, W.c); c[0] += T.p[0]; c[1] += T.p[1]; c[2] += T.p[2];
         const low = c[1] - K.R, g = w.ground(c[0], c[2], low, W.g); let h = g.h, soft = g.soft, U = 0;
-        for (const [q, less] of SPAN) { if ((i === 0 && q > 0.2) || (i === last && q < -0.2)) continue; const o = w.ground(c[0] + fwd[0] * q, c[2] + fwd[2] * q, low, GT), e = o.h - fwd[1] * q - less; if (e > h) { h = e; soft = o.soft; } }
+        for (const [q, less] of SPAN) { if ((i === 0 && q > 0.2) || (i === last && q < -0.2)) continue; const o = w.ground(c[0] + fwd[0] * q, c[2] + fwd[2] * q, low, GT), e = o.h - fwd[1] * q - less; if (e > h) { h = e; soft = o.soft; } } if (rocks.length) for (const [q, less] of OVER) { const o = dome(rocks, c[0] + fwd[0] * q, c[2] + fwd[2] * q, GT); if (o && o.h - fwd[1] * q - less > h) { h = o.h - fwd[1] * q - less; soft = 0; } }
         let nx = lerp(g.nx, up[0], 0.6), ny = lerp(g.ny, up[1], 0.6), nz = lerp(g.nz, up[2], 0.6); if (up[1] < 0.5) ({ nx, ny, nz } = g); { const l = 1 / Math.hypot(nx, ny, nz); nx *= l; ny *= l; nz *= l; }      // links press on the ground as a flat plate does: at right angles to themselves
         const wx = om[1] * z - om[2] * r[1] + vb[0], wy = om[2] * x - om[0] * z + W.vy + vb[1], wz = om[0] * r[1] - om[1] * x + vb[2], vx = R[0] * wx + R[1] * wy + R[2] * wz, vy = R[3] * wx + R[4] * wy + R[5] * wz, vz = R[6] * wx + R[7] * wy + R[8] * wz;
         let gap = (c[1] - h) * ny - K.R, top = 0, ox = 0; if (onLogs) for (const a of [-0.19, 0, 0.19]) for (const l of w.logs(c[0] + left[0] * a, c[2] + left[2] * a, low, low + 0.4, 0.02, LOGS)) {      // half her belt is as wide as a log is thick, so she may stand on the outer or the inner half of it
@@ -61,7 +61,7 @@ export class Tracks {
       if (feet) crawl = Math.max(crawl, Math.abs(side.u - mean / feet));
       // ----- where it climbs to the sprocket and to the idler, the belt pushes against whatever stands in the way, and pulls itself up on it -----
       for (const [y, z, dy, dz] of K.slope) {
-        const r = [x, y - S.cg, z], p = T.point(r), o = w.ground(p[0], p[2], p[1], GT); let pen = o.h - p[1], n = [o.nx, o.ny, o.nz], soft = o.soft || 0, wood = o.deck === 1 || o.fixed;
+        const r = [x, y - S.cg, z], p = T.point(r), o = w.ground(p[0], p[2], p[1], GT); let pen = o.h - p[1], n = [o.nx, o.ny, o.nz], soft = o.soft || 0, wood = o.deck === 1 || o.fixed; if (rocks.length) { const d = dome(rocks, p[0], p[2], ON); if (d && d.h - p[1] > pen) { pen = Math.min(0.3, d.h - p[1]); n = [d.nx, d.ny, d.nz]; soft = 0; wood = false; } }
         if (onLogs) for (const l of w.logs(p[0], p[2], p[1], p[1], 0.05, LOGS)) if (l.pen > pen) { pen = l.pen; n = [l.nx, l.ny, l.nz]; soft = 0; wood = true; } if (pen <= 0) continue;
         const a = T.toWorld([0, dy, dz]); if (a[1] > 0) n = n.map((q, k) => q + a[k]); { const l = 1 / Math.hypot(...n); n = n.map((q) => q * l); }
         const v = T.velAt(r), dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2], vn = dot(v, n), mud = Math.min(pen, soft), hard = pen - mud, N = clamp(60000 * mud + 190000 * hard - 9000 * vn, 0, 110000), fn = dot(fwd, n); let t = [fwd[0] - fn * n[0], fwd[1] - fn * n[1], fwd[2] - fn * n[2]]; { const l = 1 / (Math.hypot(...t) || 1); t = t.map((q) => q * l); }
