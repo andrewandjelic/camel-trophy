@@ -3,21 +3,20 @@
  * Any speed and load is then put together from cycles that were really recorded close to that speed, joined at the same crank angle so the firing never stumbles.
  * Three stocks of cycles: L no load (idle, free revs), P full pull, O overrun. The turbo whine on top is the pump bench's own model, fitted to the same truck. */
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), step = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
-/** What the bulkhead gets while somebody sits in the cab. The low end of the recording is the tailpipe's steady 100 Hz, which hums. In the pump bench's cabin every firing of the idling engine is a thump of its own: the box swings once at 90 Hz, and is quiet till the next one comes. So at low revs most of the hum is taken out and the box is struck once for every firing; from 1300 rpm on the recording has its own again. Pitch, damping and softness are fitted to 186 firings of that idle, lined up and averaged: 50 to 125 Hz come out within 1 dB (HANDOFF 3.20). */
-const PUSH = [1, 0.86, 1.10, 0.93];
+/** What the bulkhead gets while somebody sits in the cab. The low end of the recording is the tailpipe's steady 100 Hz, which hums. In the pump bench's cabin every firing of the idling engine is a thump of its own: the box swings once at 90 Hz, and is quiet till the next one comes. So at low revs most of the hum is taken out and the box is struck once for every firing; from 1300 rpm on the recording has its own again. Pitch, damping and softness are fitted to 186 firings of that idle, lined up and averaged: 50 to 125 Hz come out within 1 dB. HANDOFF, What one hears in the cab. */
+// push: how hard one firing strikes the box, less: how much softer from 1500 rpm on, where the recording has its own. cut, hum: how much of the 100 Hz goes at tick-over and later. load: how far the clean thump gives way to a longer shove when she pulls. four: the cylinders, no two alike
+export const SEAT = { push: 0.16, less: 0.4, cut: 0.95, hum: 0.3, load: 0.4, four: [1, 0.86, 1.10, 0.93] };
 class Seat {
   constructor(sr) { this.sr = sr; this.z = new Float64Array(10); this.lo = new Float32Array(128); this.kick = new Float32Array(128); this.shot = this.wait = -1; }
   /** The crank stands at th: is it a firing? No two cylinders push alike, none does it twice the same, and none is quite on time: up to 1 ms */
-  fires(i, th, rnd) { const k = th * 4 | 0; if (k !== this.shot) { this.shot = k; this.wait = 0.001 * this.sr * rnd() | 0; } if (this.wait >= 0 && this.wait-- === 0) this.kick[i] = PUSH[k] * (0.82 + 0.36 * rnd()); }
+  fires(i, th, rnd) { const k = th * 4 | 0; if (k !== this.shot) { this.shot = k; this.wait = 0.001 * this.sr * rnd() | 0; } if (this.wait >= 0 && this.wait-- === 0) this.kick[i] = SEAT.four[k] * (0.82 + 0.36 * rnd()); }
   /** e: the bulkhead. push: how hard one firing hits, idle: 1 at tick-over to 0, cut: how much of the hum goes, gain: loudness */
   run(e, n, push, idle, cut, gain) {
-    const { sr, z, lo, kick } = this, f = 74 + 16 * idle, r = Math.exp(-Math.PI * f / (1.6 + 0.6 * idle) / sr), turn = 2 * r * Math.cos(2 * Math.PI * f / sr), rr = r * r, soft = 1 - Math.exp(-1000 / ((1.6 - 0.54 * idle) * sr)), all = push * (1 - idle), change = push * idle * sr / (2 * Math.PI * f), w = 2 * Math.PI * 100 / sr, al = Math.sin(w) / 1.6, kb = al / (1 + al), c1 = 2 * Math.cos(w) / (1 + al), c2 = (1 - al) / (1 + al), k = 1 - Math.exp(-1 / (0.03 * sr)); let [p, a, b, x1, x2, y1, y2, cu, g, q] = z;
+    const { sr, z, lo, kick } = this, f = 74 + 16 * idle, r = Math.exp(-Math.PI * f / (1.6 + 0.6 * idle) / sr), turn = 2 * r * Math.cos(2 * Math.PI * f / sr), rr = r * r, soft = 1 - Math.exp(-1000 / ((1.6 - 0.54 * idle) * sr)), all = push * (1 - idle), change = push * idle * sr / (2 * Math.PI * f), w = 2 * Math.PI * 100 / sr, al = Math.sin(w), kb = al / (1 + al), c1 = 2 * Math.cos(w) / (1 + al), c2 = (1 - al) / (1 + al), k = 1 - Math.exp(-1 / (0.03 * sr)); let [p, a, b, x1, x2, y1, y2, cu, g, q] = z;
     for (let i = 0; i < n; i++) { p += kick[i]; kick[i] = 0; const v = p * soft; p -= v; q += v; const u = q * soft; q -= u; const s = u + turn * a - rr * b, x = lo[i], y = kb * (x - x2) + c1 * y1 - c2 * y2; x2 = x1; x1 = x; y2 = y1; y1 = y; cu += (cut - cu) * k; g += (gain - g) * k; e[i] = (e[i] + x - cu * y + all * s + change * (s - a)) * g; b = a; a = s; }
     z[0] = p; z[1] = a; z[2] = b; z[3] = x1; z[4] = x2; z[5] = y1; z[6] = y2; z[7] = cu; z[8] = g; z[9] = q; for (let i = 0; i < 10; i++) if (Math.abs(z[i]) < 1e-15) z[i] = 0;
   }
 }
-
-export const CAB = { push: 0.14, cut: 0.92, hum: 0.3, load: 0.4, less: 0.35 };
 
 class Stock {
   constructor(runs, x, sr) {
@@ -83,6 +82,6 @@ export default class Engine {
     }
     if (Math.abs(this.lo) < 1e-15) this.lo = 0;
     // what separates idling from a hard pull is drawn together a little, as by the pump bench's compressor: 0.2 dB of every dB away from -28
-    if (seat) { const idle = 1 - step(900, 1350, this.rpm), hard = Math.max(0, p.load); seat.run(e, n, this.on * level * CAB.push * (0.62 + 0.38 * hard) * (1 - CAB.less * step(1100, 1500, this.rpm)) * (1 - 0.92 * step(1300, 2200, this.rpm)), idle * (1 - CAB.load * step(0.15, 0.7, hard)), CAB.hum + (CAB.cut - CAB.hum) * idle, 10 ** ((-0.2 * (20 * Math.log10(level) + 28) - 1.5 * idle) / 20)); }
+    if (seat) { const idle = 1 - step(900, 1350, this.rpm), hard = Math.max(0, p.load); seat.run(e, n, this.on * level * SEAT.push * (0.62 + 0.38 * hard) * (1 - SEAT.less * step(1100, 1500, this.rpm)) * (1 - 0.92 * step(1300, 2200, this.rpm)), idle * (1 - SEAT.load * step(0.15, 0.7, hard)), SEAT.hum + (SEAT.cut - SEAT.hum) * idle, 10 ** ((-0.2 * (20 * Math.log10(level) + 28) - 1.5 * idle) / 20)); }
   }
 }

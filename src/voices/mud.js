@@ -127,7 +127,7 @@ export default class Mud {
       }
       // Loose grit under the tread and stones thrown at the arches; in mud, clay peeling off the rubber.
       const G = W.grit, sandA = 0.0024 * sand * Math.min(1, 0.4 + 8 * W.sink) * Math.min(go, 12) ** 0.7 * (1 + 0.12 * slip), gritA = 0.0056 * firm * loose * Math.min(go, 12) ** 0.7 * (1 + 0.1 * slip) * (1 - 0.85 * rock), peelA = deep * (0.021 * spin + 0.008 * Math.min(1, v));
-      if (sandA > gritA + peelA) { if (this.keep(G, press * sandA, W, 1.7)) this.hiss(G, go); } else if (this.keep(G, press * (gritA + peelA), W, 0.06 + 0.55 * W.stony + 0.4 * deep)) { this.grains(G, peelA / (gritA + peelA)); G.gap = (0.7 + W.stony) / clamp(20 + 45 * go, 20, 600); G.f = G.fe = 190 - 90 * W.stony; }
+      if (sandA > gritA + peelA) { if (this.keep(G, press * sandA, W, 1.2)) this.hiss(G, go); } else if (this.keep(G, press * (gritA + peelA), W, 0.06 + 0.55 * W.stony + 0.4 * deep)) { this.grains(G, peelA / (gritA + peelA)); G.gap = (0.7 + W.stony) / clamp(20 + 45 * go, 20, 600); G.f = G.fe = 190 - 90 * W.stony; }
       if (firm * dry * v > 2 && this.chance(0.008 * v * v * firm * loose * (1 - rock))) this.ping(0.1 * (0.3 + rnd()) * Math.min(1, v / 8), W);
 
       // Rolling, most lugs make next to no noise; one in ten lands with a smack, one in fifty has caught a pocket of air and sucks as it pulls out.

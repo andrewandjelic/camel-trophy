@@ -9,7 +9,7 @@ const TAU = 2 * Math.PI, clamp = (x, a, b) => (x < a ? a : x > b ? b : x), SIZE 
 export const CABS = {
   110: { wall: [0.55, 0.32, 0.06], boom: [82, 0.68, 5.3], edge: 676, bulk: [0.60, 0.415], loud: 1.3, floor: [2600, 1], gears: 1, rattle: 1, drum: 1, wind: 1, shut: 1, in: 1 },
   90: { wall: [0.55, 0.33, 0.06], boom: [90, 0.75, 5.8], edge: 700, bulk: [0.60, 0.43], loud: 1.33, floor: [2700, 1.05], gears: 1.1, rattle: 1.05, drum: 1, wind: 1, shut: 1, in: 1 },
-  disco: { wall: [0.50, 0.24, 0.025], boom: [70, 0.7, 4.2], edge: 580, bulk: [0.58, 0.32], loud: 1.12, floor: [1500, 0.6], gears: 0.5, rattle: 0.35, drum: 0.5, wind: 0.6, shut: 1, in: 1 },
+  disco: { wall: [0.50, 0.24, 0.025], boom: [70, 0.7, 4.2], edge: 580, bulk: [0.58, 0.32], loud: 1.12, floor: [1500, 0.6], gears: 0.5, rattle: 0.35, drum: 0.5, wind: 0.5, shut: 1, in: 1 },
   wildcat: { wall: [0.55, 0.42, 0.14], boom: [104, 1.0, 4.5], edge: 1100, bulk: [0.45, 0.60], loud: 1.9, floor: [4000, 1.4], gears: 1.7, rattle: 1.2, drum: 1.1, wind: 1.5, shut: 1, in: 1 },
   scimitar: { wall: [0.55, 0.32, 0.06], boom: [58, 1.1, 6], edge: 900, bulk: [0.60, 0.50], loud: 0.5, floor: [2600, 1], gears: 1, rattle: 1, drum: 1, wind: 1.6, shut: 0, in: 0.8, sink: 0.4 },
 };
@@ -46,7 +46,7 @@ export default class Cab {
   wind(n, p, much) {
     const dt = n / this.sr, s = Math.min(1, dt / 0.15), { rnd, hiss, sr } = this; this.v += (Math.abs(p.v) - this.v) * s; this.gust += (p.gust - this.gust) * s; const U = Math.min(40, Math.hypot(this.v, 8 * this.gust)); this.slow += (rnd() - 0.5 - this.slow) * dt * 2; this.quick += (rnd() - 0.5 - this.quick) * dt * 11;
     const g0 = this.U, g1 = this.U = U < 6 ? 0 : much * 0.038 * (U / 16.7) ** 3 * Math.max(0.3, 1 + 9 * this.slow + 2.4 * this.quick), dg = (g1 - g0) / n; if (g0 + g1 < 1e-5) return;
-    const kr = 1 - Math.exp(-TAU * 150 / sr), t = Math.tan(Math.PI * clamp(400 * U / 16.7, 120, 1100) / sr), a1 = 1 / (1 + t * (t + 0.9)), ks = 1 - Math.exp(-TAU * 5200 / sr), kd = 1 - Math.exp(-TAU * 1700 / sr);
-    for (let h = 0; h < 2; h++) { const z = this.air[h], to = h ? this.R : this.L, off = rnd() * SIZE | 0, m = h ? 0.78 : 1; let [r, a, c, u, d] = z, g = g0; for (let i = 0; i < n; i++) { g += dg; const x = hiss[off + i] * g * m; r += (x - r) * kr; const H = (x - (t + 0.9) * a - c) * a1, B = t * H + a, l = t * B + c; a = t * H + B; c = t * B + l; u += (x - u) * ks; d += (u - d) * kd; to[i] += 2.6 * r + 1.1 * B + 0.34 * (u - d); } z[0] = r; z[1] = a; z[2] = c; z[3] = u; z[4] = d; }
+    const kr = 1 - Math.exp(-TAU * 150 / sr), t = Math.tan(Math.PI * clamp(400 * U / 16.7, 120, 1100) / sr), a1 = 1 / (1 + t * (t + 0.9)), ks = 1 - Math.exp(-TAU * 4200 / sr), kd = 1 - Math.exp(-TAU * 1700 / sr);
+    for (let h = 0; h < 2; h++) { const z = this.air[h], to = h ? this.R : this.L, off = rnd() * SIZE | 0, m = h ? 0.78 : 1; let [r, a, c, u, d] = z, g = g0; for (let i = 0; i < n; i++) { g += dg; const x = hiss[off + i] * g * m; r += (x - r) * kr; const H = (x - (t + 0.9) * a - c) * a1, B = t * H + a, l = t * B + c; a = t * H + B; c = t * B + l; u += (x - u) * ks; d += (u - d) * kd; to[i] += 2.6 * r + 1.1 * B + 0.26 * (u - d); } z[0] = r; z[1] = a; z[2] = c; z[3] = u; z[4] = d; }
   }
 }
