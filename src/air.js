@@ -39,7 +39,7 @@ const scoop = (fx, p, out) => { for (let i = 0; i < 16; i++) { const a = Math.ra
 export class Air {
   /** As in main.js: S, world, truck, crew, dust, job, say, chat, noise. wall: () => whether she stands before a wall that is too high for her; there the cable helps, not the air. */
   constructor(o) { Object.assign(this, o); this.dial(); this.spots = PLACES.map(([id, way, u, lead, to, text = FAST]) => { const L = this.world.lines[way], i = L ? Math.min(L.n, Math.round(u / L.step)) : 0; return { id, lead, to, text, s: L ? L.S[i] : way[0], d: L ? L.D[i] : way[1] }; }); this.reset(); }
-  reset() { this.quiet(); this.job0 = null; this.open = [-1, -1, -1, -1]; this.want = 0; this.show = 0; this.said = {}; this.far = this.wade = this.still = 0; this.T = 0; this.used = 0; this.calm = this.look = this.rim = 0; this.spot = null; whole(this.truck, 0); this.puts = this.truck.puts; }
+  reset() { this.quiet(); this.job0 = null; this.open = [-1, -1, -1, -1]; this.want = this.show = this.bent = 0; this.said = {}; this.far = this.wade = this.still = 0; this.T = 0; this.used = 0; this.calm = this.look = this.rim = 0; this.spot = null; whole(this.truck, 0); this.puts = this.truck.puts; }
   quiet() { if (this.job0) this.noise('air', 0); }
   /** Down in the bed of the river? There sand is deep sand, also where a wheel has dug down to the firm or hangs in the air. */
   bed() { const p = this.truck.p; return p[0] < 480 && beyond(p[0], -p[2]) < -1; }
@@ -116,7 +116,7 @@ export class Air {
   }
   /** Your co-driver changes that wheel. Its corner comes up on the jack, the old one off, the spare on. The clock runs on. */
   change(W) {
-    const t = this.truck, n = this.spares; W.up = 0.001; const secs = this.crew.start('spare', { i: W.i, k: t.gear < 0 ? -1 : 1, jack: (u) => { W.lift = u; }, take: (m) => { W.away = m; } }) + 0.3;
+    const t = this.truck, n = this.spares; W.lift = W.away = W.off = 0; W.up = 0.001; const secs = this.crew.start('spare', { i: W.i, k: t.gear < 0 ? -1 : 1, jack: (u) => { W.lift = u; }, take: (m) => { W.away = m; } }) + 0.3;
     this.job(`Your co-driver is changing the ${NAME[W.i]} wheel`, secs, () => { this.job0 = null; this.used++; W.gone = W.up = W.off = W.lift = W.away = 0; W.hot = HEAT.air; t.flats = t.wheel.filter((q) => q.gone).length; for (const q of t.wheel) q.peel = q.fold = 0; t.told = 0; this.said = {}; this.say(t.flats ? 'That one is done. [U] for the next.' : `The spare is on, ${bar(t.let || 0)} like the others. ${n > 1 ? 'One more is left.' : 'That was the last one.'}`, 5); }, 'air'); this.job0 = this.S.job; Object.assign(this.S.job, { again: () => { this.S.job = null; this.stop(); }, quit: () => this.stop() });
   }
 

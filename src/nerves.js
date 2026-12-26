@@ -20,7 +20,7 @@ export class Nerves {
     if (off && T.up > 0.4) this.air += dt; else { if (this.air > 0.4 && v > 15) this.fear += 0.7; this.air = 0; } if (this.hurt >= 0 && T.damage > this.hurt + 1.5 && v > 12) this.fear += 0.5; this.hurt = T.damage;
     this.fear = Math.max(0, Math.min(1.6, this.fear + dt * (bad > this.limit * (C.perch ? 0.55 : 1) ? (bad - this.limit * (C.perch ? 0.55 : 1)) / 30 + 0.04 : -0.22))); if (bad < 0.7 * this.limit) { if ((this.calm += dt) > 40 && this.level) { this.level--; this.calm = 15; } } else this.calm = 0;
     if ((this.quiet -= dt) > 0 || this.fear < 1 || !sits || C.fury || S.mode !== 'drive' || S.lesson || S.job || T.up < 0.6 || T.stalled) return;
-    const L = WORDS[this.level], i = (this.told[this.level] + 1 + Math.floor(Math.random() * (L.length - 1))) % L.length; this.told[this.level] = i; C.fury = { t: 0, n: 3 + 2 * this.level, k: 0, level: this.level }; this.chat(L[i], 3.4); this.quiet = WAIT + 5 * this.level; this.fear = 0.2; this.level = Math.min(2, this.level + 1);
+    const L = WORDS[this.level], i = (this.told[this.level] + 1 + Math.floor(Math.random() * (L.length - 1))) % L.length; this.told[this.level] = i; C.fury = { t: 0, n: 3 + 2 * this.level, k: 0, level: this.level }; this.chat(L[i], 3.4, 1.5); this.quiet = WAIT + 5 * this.level; this.fear = 0.2; this.level = Math.min(2, this.level + 1);
   }
   /** One blow after the other: each is heard where the fist comes down. */
   bang(dt, C, T) { const f = C.fury; f.t += dt; if (f.k < f.n && f.t > beat(f.k)) { const hard = 0.75 + 0.2 * f.level; this.noise('wing', 1.5 * hard, C.fist(), {}); this.noise('door', 0.45 * hard, C.fist(), {}); f.k++; } if (f.t > beat(f.n - 1) + 0.6 || T.up < 0.5) C.fury = null; }

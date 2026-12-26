@@ -65,7 +65,7 @@ export class Right {
   /** From main.js: S, world, truck, foot, crew, say, noise, off (cable, strop and block come home), job, look (sling.js draws it), hills: the termite hills, [metre, m to the left, radius, height]. */
   constructor(o) { Object.assign(this, o); this.clear(); }
   /** Nothing is rigged any more. */
-  clear() { this.at = this.held = this.best = this.wheel = this.free = null; this.list = []; this.said = {}; this.T = this.look0 = this.quiet = 0; this.from = null; this.done = this.shown = false; if (this.S.carry === 'block') this.S.carry = null; this.look?.clear(); }
+  clear() { this.at = this.held = this.best = this.wheel = this.free = null; this.list = []; this.said = {}; this.T = this.look0 = this.quiet = 0; this.from = null; this.done = this.shown = this.busy = false; if (this.S.carry === 'block') this.S.carry = null; this.look?.clear(); }
   /** She lies there, and it is up to the driver. Not in the practice drive, where the crew does it. */
   get can() { const T = this.truck, r = T.raft; return !this.S.lesson && over(T) && !(r && (r.afloat > 0 || r.sunk)) && !(T.depth > 1.55); }      // not where nobody can stand beside her
   get on() { return !!this.truck.lineSet?.own; }
