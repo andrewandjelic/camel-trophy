@@ -6,7 +6,7 @@ The address of the game page and the names of the folders are the old ones.
 State on 24 December 2026. The game was begun on a Mac (Apple M2, 16 GB) and is now built on two computers. This file is what a new session on
 another computer needs: how to start, what is where, what comes next and how to check it.
 
-**In short:** the game is playable from start to camp. `vehicles` is the newest version; `main` is where the Mac's two branches were cut off. The public
+**In short:** the game is playable from start to camp, in two chapters. `road` is the newest version; `main` is where the Mac's two branches were cut off. The public
 game page runs an upload that the owner has agreed to, often an older one. Unfinished work sits on branches of its own.
 
 ## 1. Start on a Windows PC
@@ -1070,6 +1070,9 @@ The ten branches of 3.21 to 3.30 were joined in two hours; then eight people who
 - **An undefined value is not `false`**: `fx.clear` does not exist in Malaysia, so the splashes there kept the colour of the lake.
 - On windows between 1361 and 1800 pixels, every MacBook Air, the list of keys for walking lay over the instructions for righting her: one rule in `index.html`.
 - The old white one may be shot at (he shakes his head), does not come through the standing train, and your co-driver does not scold anybody for a speed the rhino has given them.
+- **Righting her** (3.22) counts as done only with a slack cable: against a termite hill she used to "stand" at 44 degrees, held by it, and fell over again when the hook came off. There is no ring in the lake any more, no offer on the bridge of poles, and while somebody is at it (`mute()` in `main.js`) neither photographer nor convoy speaks.
+- **What is said about the air in the tyres** knows which trial a place belongs to (`OF` in `air.js`) and is silent once that one has its points; mud driven on hard tyres does not count as soft ground one has come through; and with rock, mud or the undone river ahead the key to pump up is not offered (`soon()`). A beginner was told six times in five minutes to change the air, three times wrongly.
+- **[Q] after one of the high steps** gives some slack by itself once your co-driver has said that she is up (`slack()`).
 - Known, left as it is: in the hedged yards on the hills a truck can wedge herself in so that only [R] helps (3 of 130 drives, before as well); the fast car goes over backwards at the step with the foot down; `The rock` can be driven as well on hard tyres.
 
 ## 4. What the owner wants
