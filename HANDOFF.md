@@ -771,6 +771,28 @@ Five testers who had never seen the joined version drove it on Christmas Day; ea
 - **Plants** are sieved at the end (`sieve()` in `plan.js`): nothing grows in the lagoon, on the railway or on a pole of the slalom. Yards are swept (`W.swept`). Crowns fade from their fine shape into the coarse one (`acacia.js`).
 - `tools/browser/newcomer.mjs` checks what a newcomer stumbled over: slalom by the arrow alone, results that can be read, a day kept on the plain, the warning before the gate, the way back to a trial.
 
+### 3.21 Rain on all the windows (`src/windows.js`)
+
+The owner: "No rain effects on side windows". From the cab the side windows and the rear one now get rain like the windscreen, only nobody wipes them; from outside water runs down glass and paint of every vehicle.
+
+- **From the cab** it works like the windscreen (3.3k). All her windows lie side by side in two small pictures, `water` and `dirt`, the ones near the driver finer than those far back (`lay()` in `Windows`). Drops land, the heavy ones run down in crooked tracks, two that meet go on as one, and the wind of driving pushes them back: 39 degrees below level at 30 km/h, 11 at 60 (`BLOW`, ASSUMED). A minute after the rain the glass is dry, with faint rings where drops have been. Fords and puddles throw water and dirt up from below, the front wheels at the front windows, the rear ones at the rest. The breath of the crew mists the edges a little after a minute of rain (ASSUMED).
+- **While nobody sits in the cab** nothing is kept but how wet the glass would be. Whoever gets in finds it so (`seed()`).
+- **Mud and dust are those of her flanks**: `flank()` has the same lines and the same noise as `mudify()`, so a splash goes on from the door to the window. For the cab a third small picture, `film`, holds it, laid anew when there is a little more or less, twice a second at most. In the rain the glass comes clean within half a minute (`SKY.w`), and only driving brings the dirt back. If a truck has a map of her mud (`U.coat`), `glaze()` wants the code that reads it as its fourth argument: `glaze(pane(...), U, SOIL, COAT_GLSL)`.
+- **From outside** `wet()` adds threads of water, beads and broad thin waves to any material that takes mud, up to 14 m; what is rough (cloth, dry mud) only gets darker. The simplified trucks have it as well (`lean.js`). Wheels, wipers and whatever lies in the cab stay dry. The convoy's water runs straight down however fast they drive.
+- **Her inside is drawn first** while one sits in the cab (`renderOrder` -1). three.js draws solid things in the order in which their materials were made, so the whole load on the roof was painted before the lining hid it. That alone made the view from the cab much quicker than it was before, see below. And the glass itself needs no lamps, shadows and reflections from there: `wIn.x` leaves them out.
+
+What it costs on the small chip (`WEAK=1`, 1600 x 1000, Medium, the chip's own clock, old and new materials in turn in one run): 
+
+| | Ahead | Left | Back | Behind her, 7.6 m | From 3.2 m |
+|---|---|---|---|---|---|
+| All this in the rain | +0.6 ms | +0.2 | 0 | +1.4 (of 42) | +3 (of 46) |
+| Dry and dusty | +0.5 | -0.4 | +0.7 | +0.5 | 0 |
+| Her inside drawn first | -7.7 (of 48) | -3.3 (of 37) | -13.6 (of 44) | | |
+
+No two runs agree to better than half a millisecond. Script: 0.10 to 0.13 ms a picture in the rain, 0.003 when it is dry. Triangles and draw calls: none more, but for one or two calls into the small pictures while something moves on the glass.
+
+Known: whoever looks straight back has the driver's own head rest before most of the rear window; the painted mirrors show no rain; after a picture by the photographer, or a moment in another camera, the drops lie elsewhere; the windscreen from outside is as it was.
+
 ## 4. What the owner wants
 
 - As real as possible: the event, the truck, the mud. Fun counts as much. The last climb should stay hard.
@@ -839,6 +861,7 @@ Each stops after 110 s (300 s on Windows) unless `LIMIT` says otherwise. Run one
 | `node B/yard.mjs 8093` | The free roam from the menu and back, with keys: climbs, bridges, ford, bog, ladders, winch, rescue, jump, whoops, on foot over the bare logs | "all good" |
 | `node B/hours.mjs 8093` | The day and the night of the free roam: clock, sliders, Hold, lamps in the dark, nothing of it on the trail | "all good" |
 | `node B/pane.mjs 8093` | The windscreen: rain, dew, mud, wave, wipers, washing, no rain in the cab, blades that stay on the glass, the rain button | "all good" |
+| `node B/windows.mjs 8093` (`KIND=disco`, `90`, `wildcat`, `scimitar`) | The other windows: dry and no work when it is dry, drops and tracks in the rain, streaks at 30 and 60 km/h, splashes from a ford, a faint trace afterwards, dust and mud of her flanks, washed clean, wet for whoever gets in. `SHOTS=1`: the driver looks ahead, left, right and back in each of these | "all good" |
 | `node tools/test_road.mjs`, or its parts `same seam line`, `verge`, `edge`, `black ford wall`, `lap`, and vehicles | The road to Burundi without a browser: the plain unchanged to the last bit (but for the waterhole and the step),  no step in the land beside the road, three trucks from the gate to the banner in one go, nobody on the roof for leaving the road, nobody out through the thicket. `lap` also lets somebody drive it who steers late. `black`, `ford` and `wall` print times and speeds only. All of it takes ten minutes, so take it in parts | "all good" |
 | `node B/road.mjs 8093`, or one part of it: `drive`, `rules`, `cards`, `cable`, `rough`, `lap`, `keep`, `free` | The long stage with the keys: from the camp to the sheet (`KIND=110` for another truck), failing and trying again, the cards and what is said, the cable on the wall, somebody who steers badly, the last lap in real time on the untouched page and by five late drivers, its short cuts, the waves that smooth tracks, the day that is carried on and how it ends, the free roam | "all good" |
 | `node B/cost91.mjs 8093` | What a picture costs at fourteen places of the long stage, five of them at the lake, beside three of the forest. `SHOTS=1` takes pictures as well | No place dearer than the forest |
