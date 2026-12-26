@@ -1089,8 +1089,9 @@ The ten branches of 3.21 to 3.30 were joined in two hours; then eight people who
 | `src/puna.js` | How it looks: the ground of the savannah (`plain.js`) with another painter, put between the marks `//<paint` and `//paint>`; three sheets of slopes to 4.6 km; and a ring of real mountains, drawn as far away as they look (`peaks()`) |
 | `src/carve.js` | Gullies, ribs and crags for those slopes, worked out once by the graphics card from the real heights: stripes down the slope, 640 m apart, then 320 and so on down to ten, each set following what the coarser ones have left |
 | `src/ichu.js` | Bunch grass, 58,000 tufts in one table, three shapes by distance; it lies down under a wheel and stands up again. It answers to the names of the forest (`jungle.js`) |
+| `src/cliff.js` | The wall of rock beside the road: beds that lie aslant, joints across them, a few hundred blocks, one mesh of flat faces with a paint of its own (`STONE`). What the truck feels is the ground a hand's width behind it |
 | `src/shingle.js` | Loose stones round the eye, 10,000 of them, not one written down: the vertex shader finds each one's place, size and turn from its square of the ground |
-| `litter/where.js`, `high()`, `blocks()`, `shard()` | Blocks that a wheel feels: the rim along the drop, what came down at the broken edge, the rock wall, the stone heap at the pass |
+| `litter/where.js`, `high()`, `blocks()`, `shard()` | Blocks that a wheel feels: the rim along the drop, what came down at the broken edge, the stone heap at the pass |
 | `src/thin.js` | Thin air: the pull that is left, the gear changes, the clutch, the heat of the engine, its gauge |
 | `src/climb.js` | The six trials, their flags and boards, the signs of the pass, the names over the mountains, the photographs |
 | `src/voices/high.js` | Nothing but wind |
@@ -1101,9 +1102,10 @@ How it works:
 - **Heat** goes in with the fuel, more of it when it burns badly, and out with the fan, the road wind and the wind on her nose. Flat out she boils after some hundred seconds (113 degrees under her cap), pulls less than half, and steams; idling brings the needle back. All rates ASSUMED.
 - **The broken edge** is soft and narrow; whoever drives on the outside goes down the mountain. Beyond the edge it is 33 degrees of loose rock for 35 m.
 - **There is no tree.** [Q] sends your co-driver up with a ground anchor (`buried()` in `main.js`, `*anchor()` in `crew.js`, `stake()` in `fx.js`). It holds 33 kN in loose rock and 46 in firm ground; beyond that it ploughs through the ground (`hold` in `winchStep`), and after 90 cm it is out. With all of the cable in, one is told so; [Q] then loosens it (`slack()`, the brake holds her even on the loose part) and once more sets the anchor further up. By hand: [E] at her nose takes the hook, [E] where one stands drives the anchor in.
-- **Light.** Bare ground in the sun throws more light into the shade up there than the sky does (`up` in `weather()`), and far mountains lose blue first and get blue back: that is why they stand there violet and clear at fifty kilometres.
+- **Light.** Bare ground in the sun throws more light into the shade up there than the sky does (`up` in `weather()`). In the afternoon half the land lies in the shade: the sky counts for more then and the picture opens up a little, as an eye would, or those slopes are black. Far mountains lose blue first and get blue back: that is why they stand there violet and clear at fifty kilometres.
 - **A day** lasts some ten minutes from nine in the morning to sunset (`PACE` times 0.22 in `weather()`), about as long as somebody needs who tries all six.
 - **Steep ground.** What is painted on a bank is laid across it and up it (the replacement in `Puna.material`), and its bumps have to be turned the same way: as long as they were taken for bumps on flat ground, every wall was black and full of light cracks.
+- **Grass far off** has blades as well (15 of one triangle each); as smooth domes the tufts looked like popcorn. Where the drawn ones end the painted ones begin (`uTuft`).
 - **Four mountains.** Nevado de Acay, San Miguel, Quewar and Tuzgle stand where they stand. The net had missed the summit of Tuzgle, whose cone is slimmer than its squares: `peaks()` sets it.
 
 What it costs on the weak chip (`WEAK=1`, medium, 1600 x 1000): 27 to 30 ms a picture, Tanzania 34; 402 MB of script memory against 719.
@@ -1111,6 +1113,23 @@ What it costs on the weak chip (`WEAK=1`, medium, 1600 x 1000): 27 to 30 ms a pi
 **What fresh eyes found** on the first evening, all repaired and most of it in `B/andes.mjs`, part `rules`: whoever fell over the side was set down looking downhill; the card of the broken edge came four seconds before its flags, and no card ever came twice; the anchor went in beyond the edge and the winch pulled her over; texts spoke of trees; right behind the start the bank ended in a step and the road stopped dead; blocks hung in the air before the wall; the photographer stood inside a parked truck; night fell after two trials.
 
 Seen but not fixed, or still missing: the tufts do not know wind from the west; snow does not fall, and the rain button is hidden there; no llamas and no vicuñas; nobody is on foot at the pass but you; the gauge in the dash of the Bowler and the tank does not move. **Next**, after `docs/1994.md`, section 8: the bush that holds a truck above the drop, wash-outs by moonlight, Payogasta, the train, Laguna Socompa, the Atacama and the sea.
+
+### 3.33 The sky of each year (`andes`, evening of 26 December)
+
+"I noticed these clouds are a little flat bottomed. Should look into that. Also, what about stars and the Milky Way in each location and time of year?"
+
+- **Clouds** (`clouds.js`): the underside of a heap was one level for all of it, and from below one saw grey plates. Now it rises towards the edge, where the cloud is thin, and hangs down in soft bulges in between (`foot` in `cloud()`). Heaps of fair-weather cloud live on the warmth of the ground: there are few in the morning, most at noon, and after sunset they melt away from their edges inwards (`uCalm`, `THIN` in `stars.js`), and their shadows with them (`uDrift.w`). In the Andes their shadows now fall on the ground and the trucks too, not on the stones alone.
+- **Stars** (`almanac.js`, `stars.js`): 519 real ones, down to the fourth magnitude and with the colour of their class, the planets of that very day worked out from their orbits, 5,200 faint ones that are made up but thicker towards the Milky Way, and the Milky Way itself with its core, the Great Rift, the Coalsack, Carina and the Clouds of Magellan. `NIGHTS` has the place, the day and the clock of each year; the sky turns about its true pole as the night goes on. Another year needs one line there. `node tools/test_stars.mjs` checks it against the 58 stars sailors steer by and against dates when planets stood in a known place.
+
+| | Place and day | What stands there |
+|---|---|---|
+| Sabah '93 (the yard) | 5 degrees north, 15 May 1993 (the day ASSUMED) | Jupiter high at dusk, the Southern Cross low over the trees, after midnight the core of the Milky Way in the south |
+| Tanzania '91 | 6.5 south, 21 May 1991 | Venus, Mars and Jupiter in a row in the west at dusk, the Cross in the south, the core high at one in the morning |
+| Andes '94 | 24.4 south, 28 April 1994 | Jupiter opposite the sun, rising at dusk; the Cross in the south-south-east; before dawn the core nearly overhead |
+
+- When the first stars are out your co-driver says once what stands there (`say` in `NIGHTS`; the test looks whether it is true).
+- **What is not true:** the moon. It hardly moves and shines every night, because somebody has to drive by it; it stands in the north now, so that the south is free. The night goes by a little slower than it did (`PACE`: 0.34 hours a second, in the Andes half of that), or the stars would whirl.
+- **Grain** of the picture is added last now, after the step to screen colours. Before that it was twelve times too strong in the dark and looked like leather.
 
 ## 4. What the owner wants
 
@@ -1183,6 +1202,7 @@ Each stops after 110 s (300 s on Windows) unless `LIMIT` says otherwise. Run one
 | `node B/cab.mjs 8093` | What one hears in the cab, rendered in the page with the real recording: against the numbers of the owner's pump bench, thumps at idle, gears, ground, wind, an open door, fades, no clipping | "all good". The version before this one: 8 BAD |
 | `node B/hours.mjs 8093` | The day and the night of the free roam: clock, sliders, Hold, lamps in the dark, nothing of it on the trail | "all good" |
 | `node B/mud.mjs 8093`, or one part of it: `soils`, `dry`, `water`, `start`, `cost`, `roof`, `layers` | What sticks to her (3.26): the colours of black soil and red road and which lies on top, drying in the sun and at night, the ford, three minutes of rain, a new start, no work while nothing happens, the roof after a fast run into the bog | "all good" |
+| `node tools/test_stars.mjs` | The night sky (3.33): 58 known stars, planets on known dates, how high things stand over each country, and whether what your co-driver says about it is true |
 | `node B/andes.mjs 8093` (`KIND=110`, `90`), or one part of it: `road`, `short`, `foot`, `heat`, `rules`, `start`, `more` | The Andes (3.32): thin air, the broken edge, the hairpin, snow and ice driven well and badly; straight up with the wheels and then with the ground anchor; the four mountains from the pass; foot flat down until she boils; which way she stands after a fall, anchors never beyond the edge, cards in time and once more; page, screen and the edge of the land; whether the camera beside the road sees her everywhere, a second setting of the anchor, the anchor by hand, ten minutes from morning to sunset, the best climb on the page. The numbers are meant for the three trucks: the tank is slow in the hairpin and quick in the snow. Half a minute to a minute and a half a part | "all good" |
 | `node B/pane.mjs 8093` | The windscreen: rain, dew, mud, wave, wipers, washing, no rain in the cab, blades that stay on the glass, the rain button | "all good" |
 | `node B/windows.mjs 8093` (`KIND=disco`, `90`, `wildcat`, `scimitar`) | The other windows: dry and no work when it is dry, drops and tracks in the rain, streaks at 30 and 60 km/h, splashes from a ford, a faint trace afterwards, dust and mud of her flanks, washed clean, wet for whoever gets in. `SHOTS=1`: the driver looks ahead, left, right and back in each of these | "all good" |
@@ -1246,6 +1266,9 @@ side, `G.run(5)` lets five seconds pass, `G.tap('KeyQ')` and `G.key.add('KeyW')`
 - Things that come out of one random row (trees, plants) all move when the row gets one more number. Give what is new a row of its own.
 - When several people build at once, look first whether the port is free, and read what `serve.py` says: on a port in use it stops at once, and what one then measures is somebody else's version. A server is stopped by whoever has started it.
 - `git archive` leaves out what is not committed. Commit before building the upload.
+- **A weak graphics card is taken away from the game when one order keeps it busy for some seconds** (Windows does that after two). It shows as "Context Lost" while loading, and on a strong card one never sees it. Whatever is painted once at the start has to be cut into small orders with a `flush()` after each (clouds), or painted bit by bit while the game runs (the Milky Way). Load every map once with `WEAK=1` before an upload.
+- **A loop with a fixed end is written out in full by the shader compiler on Windows**, and nested ones take it seconds (the Milky Way: 2.7 s, and then 0.1). An end that comes from a uniform (`nine`) stops that; where speed counts more, only the outermost loop gets one.
+- Look at pictures in full size, from the player's own camera, at every hour of the day. On small sheets I had passed grass that looked like popcorn, blocks glued to a wall and slopes that were black from four in the afternoon.
 
 ## 8. Release
 
