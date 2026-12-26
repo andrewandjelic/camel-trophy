@@ -185,7 +185,7 @@ export default class Wild {
   }
   render(o, c, n, p) {
     const { T, R, all, trunks, sL, sRt } = this, dt = n / this.sr, rain = this.mood(p, T), first = !this.old; let live = 0; this.old = true;
-    const din = p.on * (0.1 + 0.9 * Math.max(p.throttle, Math.abs(p.load))) * clip(p.rpm / 2600) * clip(p.mid.g); this.fear += (din - this.fear) * dt / (din > this.fear ? 3 : 15); // the truck at work: quick to hush, slow to forget
+    const din = p.on * (0.1 + 0.9 * Math.max(p.throttle, Math.abs(p.load))) * clip(p.rpm / 2600) * clip(p.mid.g); this.fear += (din - this.fear) * dt / (din > this.fear ? 3 : p.rest ? 5 : 15); // the truck at work: quick to hush, slow to forget, though not that slow while a menu is open
     for (let j = 0; j < all.length; j++) {
       const a = all[j], sp = a.sp; let want = 0; for (let q = 0; q < 5; q++) want += sp.when[q] * T[q]; if (!sp.rain) want *= 1 - rain; const shy = this.fear * clip(1.3 - a.d / 160);
       if (sp.fly) want = 1 - rain; a.calm += (clip(want * 5) * (1 - 0.8 * shy) - a.calm) * (first ? 1 : Math.min(1, dt / 1.5)); if (a.calm < 1e-4) { a.calm = 0; if (a.on) { a.on = false; this.done(a); } }

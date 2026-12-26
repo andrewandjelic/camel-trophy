@@ -548,11 +548,12 @@ export class Truck {
     // clutch: slips below idle speed rather than stall, unless the engine is lugged right down
     let Tc = 0; const wE = this.rpm * Math.PI / 30, IE = S.Iengine;
     if (ratio && !this.stalled) {
-      const kin = ratio * (front + rear) / 2, thin = this.w.high && !S.motor, [slow, more, rest] = thin ? SLIP : S.revs.launch, launch = Math.abs(this.gear) <= 2 ? slow + more * clamp((I.throttle - 0.1) / 0.9, 0, 1) * (this.low && !thin ? 0.35 : 1) : rest;      // thin: high up in the Andes nothing comes from below 1,800 rpm, and he lets the clutch bite above that
-      const cap = S.clutch * (1 - I.clutch) * (I.brake > 0.25 && I.throttle < 0.05 && kin < S.revs.free ? 0 : 1), k = 38;
-      // pulling away, the driver slips the clutch: the engine sits at the launch speed and all its torque goes through
-      Tc = kin < launch ? clamp(this.eng.torque + 4 * (wE - launch), 0, cap)
-        : clamp(k * (wE + dt * this.eng.torque / IE - kin) / (1 + k * dt * (1 / IE + ratio * ratio * S.eff * B / 4)), -cap, cap);
+      const kin = ratio * (front + rear) / 2, thin = this.w.high && !S.motor, [slow, more, rest] = thin ? SLIP : S.revs.launch, low = Math.abs(this.gear) <= 2;      // thin: high up in the Andes nothing comes from below 1,800 rpm, and he lets the clutch bite above that
+      // walk: on the crawl throttle the clutch bites the lower, the less the lever asks for, as in the tank (tracks.js), and the springs in its plate give. Held stiff, engine and truck rocked against each other through the tyres, three times a second, and the governor kept them going: at a walking pace of 3 km/h she lurched between 0.5 and 5.5
+      const walk = I.lever > 0 && I.throttle <= 0.03, bite = walk ? Math.max(62, (S.revs.idle + I.lever * S.revs.span - 0.9 * (S.revs.band || 250) * (1 + I.lever)) * Math.PI / 30) : 0, launch = walk ? (low ? bite : Math.min(bite, rest)) : low ? slow + more * clamp((I.throttle - 0.1) / 0.9, 0, 1) * (this.low && !thin ? 0.35 : 1) : rest;
+      const cap = S.clutch * (1 - I.clutch) * (I.brake > 0.25 && I.throttle < 0.05 && kin < S.revs.free ? 0 : 1), k = walk ? 10 : 38, lock = clamp(k * (wE + dt * this.eng.torque / IE - kin) / (1 + k * dt * (1 / IE + ratio * ratio * S.eff * B / 4)), -cap, cap);
+      // pulling away, the driver slips the clutch: the engine sits at the launch speed and all its torque goes through. But a clutch that slips never drives the wheels faster than the engine turns (lock): kin is what the ground leaves them before the engine has its say, and by that alone she shot off at 1,900 rpm of the wheels with the engine at 700, until the clutch took hold and stopped her with a jolt
+      Tc = kin < launch ? Math.min(clamp(this.eng.torque + 4 * (wE - launch), 0, cap), Math.max(0, lock)) : lock;
     }
     let e = wE + dt * (this.eng.torque - Tc) / IE;
     if (this.engineOn && !this.stalled && e < 38) { this.stalled = true; this.eng.torque = 0; }

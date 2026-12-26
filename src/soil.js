@@ -19,7 +19,7 @@ class Earth {
     return clamp(W.clog + m * (this.stick * smooth(0.004, 0.03, z) * (1 - W.clog) / 5 - this.shed * W.clog) - dt * (0.05 * Math.max(0, Math.abs(W.om) - (this.stick > 0.2 ? 26 : 16)) + wash) * W.clog, 0, 1);
   }
 }
-export const plain = new Earth('plain', { roll: 1.6, hug: 0.12, bite: 0.20 }), road = new Earth('road'), black = new Earth('black', { spread: 0.75, bite: 0.30, hug: 0.20 }), sand = new Earth('sand', { hug: 0, spread: 4.2, skim: 0.004, fling: 120, even: 1, bite: 0.18, flex: 0.012, bald: 0, plough: 1.5, shed: 0.2 }), rock = new Earth('rock', { shed: 0.15, spun: 0.22, hug: 0.22 });
+export const plain = new Earth('plain', { roll: 1.6, hug: 0.12, bite: 0.20 }), road = new Earth('road'), black = new Earth('black', { spread: 0.75, bite: 0.30, hug: 0.20 }), sand = new Earth('sand', { hug: 0, spread: 4.2, skim: 0.004, fling: 120, even: 1, bite: 0.18, flex: 0.012, bald: 0, plough: 1.5, shed: 0.2 }), rock = new Earth('rock', { shed: 0.15, spun: 0.22, hug: 0.30 });
 /** Sand that the waves of the lake keep wet, or that many wheels have pressed: it carries like a road and leaves hardly a rut. Neither rain nor sun changes it. */
 export const strand = new Earth('strand', { bear: 95000, spread: 0.8, mud: 0.56, firm: 0.64, roll: 1.25, bald: 0, spun: 0.16, side: 0.92, dig: 1.5, give: 0.6, plough: 1.2, shed: 0.2, dirt: 0.02 });
 /** The high Andes of 1994 (andes.js): gravel of the road, loose stones that slide away under a wheel, snow that wind and sun have packed, ice, and the hard earth between the tufts. Grip after Wong (0.60 and 0.55 on gravel, 0.20 on packed snow, 0.10 on ice); the snow here is kinder than that, and scree is ASSUMED. */

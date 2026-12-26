@@ -20,7 +20,8 @@ export class Sound {
   }
   update(p) { this.n?.port.postMessage(p); }
   hit(name, a = 1, o = {}) { this.n?.port.postMessage({ hit: name, a, o }); }
-  level(v) { if (this.out) this.out.gain.setTargetAtTime(v, this.c.currentTime, 0.03); }
+  /** slow: seconds it takes to come up, on the first page */
+  level(v, slow) { if (!this.out) return; if (slow) this.out.gain.setValueAtTime(0, this.c.currentTime); this.out.gain.setTargetAtTime(v, this.c.currentTime, slow || 0.03); }
   /** stop or go on with the game: the thread sleeps meanwhile */
   /** Browsers keep a page silent until somebody touches it. Whoever has started with the pad hears it from the first touch at the latest. */
   wake() { if (this.on !== false && this.c.state === 'suspended') this.c.resume(); }
