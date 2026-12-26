@@ -10,14 +10,16 @@ const T = trace({ p: LINE.map(([s, d]) => [s, d]) }), at0 = (() => { let i = 0; 
 /** Metres of the road are counted from where it comes into the strip. */
 const metreOf = (s, d) => { let e = 1e9, k = 0; for (let i = 0; i <= T.n; i++) { const r = (T.S[i] - s) ** 2 + (T.D[i] - d) ** 2; if (r < e) { e = r; k = i; } } return k * T.step - at0; };
 const climb = curve(LINE.map(([s, d, y]) => [metreOf(s, d), y])); T.Y = Float32Array.from({ length: T.n + 1 }, (_, i) => climb(i * T.step - at0));
-/** What there is on the way, in metres of the road. slide: the outer edge has gone. rock: a wall on the right. bend: the hairpin. snow: a bank of it lies over the half towards the mountain. ice: a spring has frozen over the road. brook: another, lower down. pass: the signs. */
-export const APEX = metreOf(437.5, -12.5), PASS = metreOf(200, -59), BROOK = 62, SLIDE = [262, 272], WALL = [295, 330], SNOW = [PASS - 146, PASS - 62], ICE = [PASS - 104, PASS - 96], FROM = 14;
+/** What there is on the way, in metres of the road. slide: the outer edge has gone. rock: a wall on the right. bend: the hairpin. snow: a bank of it lies over the half towards the mountain. ice: a spring has frozen over the road. brook: another, lower down. pass: the signs. short: from the first leg straight up to the second, through loose rock, 34 m at 22 degrees. */
+export const APEX = metreOf(437.5, -12.5), PASS = metreOf(200, -59), BROOK = 62, SLIDE = [262, 272], WALL = [295, 330], SNOW = [PASS - 146, PASS - 62], ICE = [PASS - 104, PASS - 96], FROM = 14, SHORT = { s: 370, low: metreOf(370, 3.4), high: metreOf(370, -30.4), wide: 4 };
 /** The road at metre u, v metres to its left: { s, d, yaw, y }. */
 export const place = (u, v = 0) => { const i = clamp(Math.round((u + at0) / T.step), 0, T.n); return { s: T.S[i] - T.TD[i] * v, d: T.D[i] + T.TS[i] * v, yaw: Math.atan2(T.TD[i], T.TS[i]), y: T.Y[i] }; };
 /** How far the first point of world.lines.road lies before metre 0. */
 export const BEFORE = at0;
 /** 1 while the drop is on the left, -1 after the hairpin. */
 export const drop = (u) => (u < APEX ? 1 : -1);
+/** The short cut from edge to edge of the two legs: 17 m of firm ground at 20 degrees, which she can drive, then 13 of loose rock at 30, which she cannot. */
+const chute = (s, d) => { const t = clamp(1.4 - d, 0, 29.8), k = Math.max(0, t - 16) , up = 29.97 + 0.374 * t + (k < 2 ? 0.0485 * k * k : 0.194 * (k - 1)); return up + (s - SHORT.s) * lerp(0.0875, -0.1, t / 29.8); };
 const near = (u, [a, b], e) => smooth(a - e, a + e, u) * (1 - smooth(b - e, b + e, u));
 /** How far the road reaches from its middle, towards the valley and towards the mountain. */
 export const reach = (u) => { const wall = near(u, WALL, 5), bend = Math.exp(-(((u - APEX) / 9) ** 2)), gone = near(u, SLIDE, 0.9); return [2.0 - 0.3 * wall + 0.7 * bend - 1.2 * gone, 2.0 - 0.3 * wall + 0.6 * bend]; };
@@ -62,7 +64,7 @@ export const country = (s, d) => { const e = outside(s, d); if (e <= 0) return l
 
 // ---------- the strip ----------
 export class Andes extends World {
-  constructor() { super(new ArrayBuffer(2), null); }
+  constructor() { super(new ArrayBuffer(2), null); this.swept = Array.from({ length: 12 }, (_, i) => [SHORT.s, 1.5 - 2.7 * i, 3.6]); }      // swept: where no block may lie (litter/where.js), all the way up the short cut
   buildPath() { const n = this.ns = Math.round(SIZE.len / DS) + 1; this.len = (n - 1) * DS; this.px = Float64Array.from({ length: n }, (_, i) => i * DS); this.pz = new Float64Array(n); this.tx = new Float64Array(n).fill(1); this.tz = new Float64Array(n); this.py = new Float64Array(n); this.base = new Float64Array(n); this.riverY = -1e9; this.flow = 0; this.riverAt = this.at(-1e6); this.soaked = 0; this.arid = true; this.high = HIGH; }
   locate(x, z, o) { o.s = x; o.d = -z; o.far = x < -130 || x > this.len + 130 || Math.abs(z) > 130; if (o.far) { o.s = 0; o.d = 1e3; } return o; }
   at(s, d = 0) { return { x: clamp(s, -120, this.len + 120), z: -d, tx: 1, tz: 0, yaw: PI / 2 }; }
@@ -90,8 +92,9 @@ export class Andes extends World {
         else { const cut = lerp(tan(48 + 7 * noise(u / 9, 6)), 6, stony), foot = 0.09 * hump(e, 0.32, 0.42); y = Math.min(y0, z + Math.max(0, e - 0.45) * cut + rough * smooth(0.5, 1.2, e) * 0.6) - foot; if (y0 < z) y = Math.max(y0, z - e * tan(30)); fresh = smooth(0.15, 0.45, y0 - y) * smooth(0.2, 0.7, e); wall = fresh * stony; }
         if (on) { const wob = 0.22 * noise(u / 17, 1), r = hump(v - wob, 0.74, 0.42) + hump(v - wob, -0.74, 0.42), mid = hump(v - wob, 0, 0.40), hole = Math.max(0, noise(u / 8.5, 21) - 0.40), shake = smooth(0.15, 0.55, noise(u / 21, 8)); worn = clamp(1.25 * r + 0.3 * n3 + 0.1, 0, 1); y += -0.045 * r * (1 + 0.5 * noise(u / 9, 4)) + 0.022 * mid + 0.014 * n1 + 0.010 * n2 - 0.24 * hole * hump(v - 1.1 * noise(u / 11, 2), 0, 1.2) + 0.015 * shake * Math.sin((u + 0.7 * noise(u / 8, 3)) / 0.72 * 2 * PI + 0.7 * noise(v * 0.8, u / 6)); this.shake[k] = 255 * shake; }
       }
+      const lane = !on && d < 3 && d > -29.5 ? smooth(SHORT.wide + 2.6, SHORT.wide, Math.abs(s - SHORT.s) + 0.25 * n3) : 0; if (lane > 0) { y = lerp(y, chute(s, d), lane); fresh *= 1 - lane; }
       const steepness = STEEP[k];
-      const rib = smooth(0.46, 0.74, noise(s / 11 + 30, d / 6) + 0.18 * n3) * smooth(0.34, 0.42, steepness) * (1 - on) * smooth(0.5, 3, e), loose = Math.max(fresh * (1 - wall), smooth(0.50, 0.60, steepness + 0.10 * n4), 0.8 * RILL[k]) * (1 - on) * (1 - rib), high = y0 + 3 * n4, rubble = smooth(48, 53, high) * (1 - on);      // rubble: near the pass stones lie side by side and hardly anything grows
+      const rib = smooth(0.46, 0.74, noise(s / 11 + 30, d / 6) + 0.18 * n3) * smooth(0.34, 0.42, steepness) * (1 - on) * smooth(0.5, 3, e), loose = Math.max(fresh * (1 - wall), smooth(0.50, 0.60, steepness + 0.10 * n4), 0.8 * RILL[k], lane > 0 ? smooth(0.55, 0.9, lane + 0.12 * n3) * smooth(-10.5, -13, d + 1.2 * n4) : 0) * (1 - on) * (1 - rib), high = y0 + 3 * n4, rubble = smooth(48, 53, high) * (1 - on);      // rubble: near the pass stones lie side by side and hardly anything grows
       if (!on) y += (0.030 * n1 + 0.018 * n2) * (1 + 1.3 * Math.max(loose, rubble)) * (1 - 0.6 * wall) + rib * (0.42 + 0.30 * n3); 
       // brook and spring, frozen; snow that has blown over the road from the mountain side, and strips of it above
       let glass = 0, white = 0; if (u < 1e5) { const v = V[k], bed = u + 0.5 * n4 + 0.12 * v; glass = Math.max(smooth(1.6, 1.2, Math.abs(bed - BROOK) + 0.25 * n3) * smooth(24, 18, Math.abs(v)), near(u + 0.6 * n3, ICE, 0.5) * smooth(-1.4, -0.7, -v * drop(u) + 0.35 * n3) * smooth(9, 5, Math.abs(v))); y -= 0.12 * smooth(2.1, 1.1, Math.abs(bed - BROOK)) * smooth(24, 18, Math.abs(v)); const hill = -v * drop(u), here = near(u + 2 * n3, SNOW, 4); white = here * smooth(-0.35, 0.55, hill + 0.55 * n4 + 0.18 * n3) * smooth(9.5, 6.0, hill + 1.2 * n4); const thick = here * smooth(-0.35, 2.6, hill + 0.55 * n4) * smooth(9.5, 6.0, hill + 1.2 * n4); if (white > 0) { y += 0.34 * thick * (0.75 + 0.35 * n3); this.soft[k] = Math.max(0, 0.75 * 0.34 * thick * (0.75 + 0.35 * n3)); } }

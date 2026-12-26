@@ -84,7 +84,7 @@ export class Fx {
   }
   /** The strop round a tree. Returns where the hook goes. */
   strop(tree, from, block) {
-    this.clearGear(); const y = this.w.height(tree.x, tree.z) + (tree.grip ?? 0.85), d = V(from[0] - tree.x, 0, from[2] - tree.z).normalize(), a0 = Math.atan2(d.z, d.x), r = tree.r + 0.02, pts = [];
+    this.clearGear(); if (tree.anchor) this.stake(tree); const y = this.w.height(tree.x, tree.z) + (tree.grip ?? 0.85), d = V(from[0] - tree.x, 0, from[2] - tree.z).normalize(), a0 = Math.atan2(d.z, d.x), r = tree.r + 0.02, pts = [];
     for (let i = 0; i <= 14; i++) { const a = a0 + 0.62 + (6.283 - 1.24) * i / 14; pts.push(V(tree.x + Math.cos(a) * r, y + 0.02 * Math.sin(i), tree.z + Math.sin(a) * r)); }
     const e = V(tree.x, y, tree.z).addScaledVector(d, r + 0.42); pts.unshift(e.clone()); pts.push(e.clone());
     const cv = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), g = new THREE.TubeGeometry(cv, 64, 0.03, 5), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, y + (p.getY(i) - y) * 1.5); const m = new THREE.Mesh(g, this.web); m.castShadow = true; this.gear.add(m);
@@ -92,7 +92,12 @@ export class Fx {
     if (block) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.05, 20), this.iron); b.position.copy(e).addScaledVector(d, 0.12); this.gear.add(b); e.addScaledVector(d, 0.12); }
     return { x: e.x, y: e.y, z: e.z };
   }
-  clearGear() { for (const o of [...this.gear.children]) { this.gear.remove(o); o.geometry.dispose(); } }
+  /** The ground anchor, for where no tree stands: a plate that lies on the slope, with three pins driven through it, leaning away from the pull. */
+  stake(t) {
+    const y = this.w.height(t.x, t.z), e = 0.3, n = V(this.w.height(t.x - e, t.z) - this.w.height(t.x + e, t.z), 2 * e, this.w.height(t.x, t.z - e) - this.w.height(t.x, t.z + e)).normalize(), at = V(t.x, y, t.z), way = V(t.x - t.from[0], 0, t.z - t.from[2]).normalize(), q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(0, 0, 0).crossVectors(n, way).normalize(), n, V(0, 0, 0).crossVectors(V(0, 0, 0).crossVectors(n, way), n).normalize())), add = (g, m, x, h, z, tilt = 0) => { const o = new THREE.Mesh(g, m); o.quaternion.copy(q); if (tilt) o.rotateX(tilt); o.position.copy(at).add(V(x, h, z).applyQuaternion(q)); o.castShadow = true; this.gear.add(o); };
+    add(new THREE.BoxGeometry(0.42, 0.014, 0.26), this.iron, 0, 0.025, 0); for (const x of [-0.14, 0, 0.14]) { add(new THREE.CylinderGeometry(0.015, 0.015, 0.34, 8), this.steel, x, 0.13, 0.02 * (x ? 1 : -2), 0.34); add(new THREE.CylinderGeometry(0.026, 0.026, 0.02, 8), this.steel, x, 0.29, 0.055 + 0.02 * (x ? 1 : -2), 0.34); }
+  }
+  clearGear() { for (const o of [...this.gear.children]) { this.gear.remove(o); o.geometry.dispose(); } this.gear.position.set(0, 0, 0); }
 
   /** Every copy of a sand ladder takes the metal of the ones on this truck's rack. */
   metal(ladder, others) { this.ladder = ladder; for (const m of [...this.flat, ...others]) m.children.forEach((c, i) => { c.material = ladder.children[i].material; }); }

@@ -11,7 +11,7 @@
  *
  * Body axes: x left, y up, z forward. Wheels: 0 front left, 1 front right, 2 rear left, 3 rear right.
  */
-import { clamp, lerp, smooth, ROUTE, YEAR } from './world.js'; import { left } from './thin.js'; import { Tracks } from './tracks.js'; import { heave, run } from './right.js'; import { brink, edge, crags, strike } from './crag.js'; import { DEEP, Raft } from './afloat.js'; import { rubber, answer, fold, knead, HUG, BITE } from './flat.js';
+import { clamp, lerp, smooth, ROUTE, YEAR } from './world.js'; import { left, SLIP } from './thin.js'; import { Tracks } from './tracks.js'; import { heave, run } from './right.js'; import { brink, edge, crags, strike } from './crag.js'; import { DEEP, Raft } from './afloat.js'; import { rubber, answer, fold, knead, HUG, BITE } from './flat.js';
 const G = 9.81, MAN = 85, SWAY = 4.4, ROCK = 0.22, LOOSE = 0.6;           // the co-driver, kg; how he rocks her: rad/s, and how far out and in of his middle, m; and how much less the mud holds her wheels while he does (ASSUMED)
 export const SPEC = {
   mass: 2520, axleMass: 229,                       // kg: loaded 110 less its axles; each axle with its wheels (oleo: 114.5 a corner)
@@ -548,7 +548,7 @@ export class Truck {
     // clutch: slips below idle speed rather than stall, unless the engine is lugged right down
     let Tc = 0; const wE = this.rpm * Math.PI / 30, IE = S.Iengine;
     if (ratio && !this.stalled) {
-      const kin = ratio * (front + rear) / 2, [slow, more, rest] = S.revs.launch, launch = Math.abs(this.gear) <= 2 ? slow + more * clamp((I.throttle - 0.1) / 0.9, 0, 1) * (this.low ? 0.35 : 1) : rest;
+      const kin = ratio * (front + rear) / 2, thin = this.w.high && !S.motor, [slow, more, rest] = thin ? SLIP : S.revs.launch, launch = Math.abs(this.gear) <= 2 ? slow + more * clamp((I.throttle - 0.1) / 0.9, 0, 1) * (this.low && !thin ? 0.35 : 1) : rest;      // thin: high up in the Andes nothing comes from below 1,800 rpm, and he lets the clutch bite above that
       const cap = S.clutch * (1 - I.clutch) * (I.brake > 0.25 && I.throttle < 0.05 && kin < S.revs.free ? 0 : 1), k = 38;
       // pulling away, the driver slips the clutch: the engine sits at the launch speed and all its torque goes through
       Tc = kin < launch ? clamp(this.eng.torque + 4 * (wE - launch), 0, cap)
@@ -610,7 +610,8 @@ export class Truck {
     W.tension = lerp(W.tension, f, 0.15);
     if (f > 0) {
       const F = f * n; addW([d[0] * F, d[1] * F, d[2] * F], r);
-      const t = this.lineSet.target; if (t.truck) (t.truck.extra = t.truck.extra || []).push({ f: [-d[0] * F, -d[1] * F, -d[2] * F], r: t.r });
+      const t = this.lineSet.target; if (t.hold && F > t.hold) { const c = dt * Math.min(0.9, 0.12 + 0.9 * (F / t.hold - 1)); t.x -= d[0] * c; t.z -= d[2] * c; t.give = (t.give || 0) + c; }      // a ground anchor holds so much and no more: then it ploughs through the ground
+      if (t.truck) (t.truck.extra = t.truck.extra || []).push({ f: [-d[0] * F, -d[1] * F, -d[2] * F], r: t.r });
     }
   }
 }

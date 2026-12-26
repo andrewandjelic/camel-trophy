@@ -7,6 +7,8 @@ export const HIGH = { model: 4000, sea: 27, air: 0.56 }, RED = 104, BOILS = 113,
 const LEFT = [[900, 0.44], [1200, 0.43], [1500, 0.42], [1800, 0.52], [2200, 0.71], [2600, 0.75], [3600, 0.77]];
 /** What is left of her pull with the foot flat down, by engine speed. */
 export const left = (rpm) => { let i = 1; while (i < LEFT.length - 1 && rpm > LEFT[i][0]) i++; const [a, b] = [LEFT[i - 1], LEFT[i]]; return lerp(a[1], b[1], clamp((rpm - a[0]) / (b[0] - a[0]), 0, 1)); };
+/** Where the clutch bites up there, rad/s: with little and with all the pedal, and in the higher gears. */
+export const SLIP = [95, 125, 150];
 const own = new Map();
 /** At which speeds the driver changes gear up there: he keeps her above 1,800, where the turbo still finds something. */
 export const revs = (S) => { if (S.motor) return S.revs; let R = own.get(S); if (!R) own.set(S, R = { ...S.revs, down: 1750, lug: 2050, tired: 2150 }); return R; };

@@ -488,6 +488,11 @@ export class Crew {
     this.touch(1, () => k.e, 0.30, { k: 0.12 }); this.touch(0, () => low, 0.46); for (let i = 0; i < 30; i++) { this.strop = Math.max(this.strop, k.angle(this.hands[1].v.p)); yield; }
     this.take(0, n); this.touch(0, () => k.hook, 0.36); yield* this.wait(0.36); this.strop = 7; yield* this.wait(0.12); this.mine = null;
   }
+  /** Where no tree stands: up to the place with the ground anchor, its pins driven in with a hammer, back for the hook, and then as to a tree. */
+  *anchor({ t, double }) {
+    if (this.seat) this.strop = -1; yield* this.leave(); const T = this.truck, d = unit([T.p[0] - t.x, 0, T.p[2] - t.z]), at = [t.x, this.world.height(t.x, t.z), t.z], R = [d[2], 0, -d[0]], G = { x: t.x + d[0] * 0.10 + R[0] * 0.62, z: t.z + d[2] * 0.10 + R[2] * 0.62, yaw: Math.atan2(-R[0], -R[2]), wide: 0.17, split: 0.16 };
+    yield* this.bring(G, 3.6); this.fire(() => this.fx.stake(t)); this.touch(0, () => add(at, UP, 0.16), 0.30); yield* this.wait(0.34); for (let i = 0; i < 6; i++) { const p = add(add(at, d, 0.05), R, 0.14 * ((i % 3) - 1)); this.touch(1, () => add(this.sh[1], this.dir(-0.10, 0.36, 0.20)), 0.30, { k: 0.2 }); yield* this.wait(0.31); this.touch(1, () => add(p, UP, 0.34), 0.13); yield* this.wait(0.14); this.fire(() => { this.noise('clank', 0.75, p); this.spray(p, 2, 0.5); }); } this.free(1, 0.2); this.rest(0, 0.3); yield* this.cable({ t, double });
+  }
   /** The hook off again and home, whatever it is on. */
   *stow(unhook) {
     const T = this.truck, { target, parts: n } = T.lineSet, t = !target.truck && this.S.tree, a = T.fairlead(), h = T.anchor(), ned = target.truck; yield* this.leave(); const k = t && (this.tie = this.knot(t, n > 1)); this.mine = t || null;
