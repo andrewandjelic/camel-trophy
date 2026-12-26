@@ -1,5 +1,5 @@
 /* What grows high up in the Andes: bunch grass, in tufts half a metre wide and a metre apart, gold on pale gravel, and flat gold pads near the pass. It takes the place of the forest (jungle.js) and answers to the same names. How thickly it stands is written down in the grid (andes.js), sizes after slides of the event: 0.45 to 0.7 m wide, 0.4 to 0.6 m high.
- * Every tuft is one record; those that are in the picture are gathered cell by cell into three lists, each drawn in one call: with sixty blades close by, with a dozen broad ones further off, and as a little dome beyond that. From there on they are dots that puna.js paints. */
+ * Every tuft is one record; those that are in the picture are gathered cell by cell into three lists, each drawn in one call: with a hundred blades close by, with three dozen broader ones further off, and with fifteen of one triangle each beyond that. From there on they are dots that puna.js paints (uTuft: from how many metres on). */
 import * as THREE from 'three'; import { Timber } from './timber.js'; import { sendRows } from './send.js'; import { clamp, lerp, smooth, noise, rng, HALF } from './world.js'; import { SIZE, country, slope, beyond } from './andes.js'; import { NOW } from './grade.js'; import { MOVERS } from './press.js'; const FLAT = new THREE.DataTexture(new Uint8Array(4), 1, 1); FLAT.needsUpdate = true;      // the map of what has been pressed down (press.js): tufts keep that themselves, so here it is empty
 const CELL = 8, X0 = -64, X1 = SIZE.len + 72, Z0 = -152, Z1 = 152, NX = Math.ceil((X1 - X0) / CELL), NZ = Math.ceil((Z1 - Z0) / CELL), REACH = [15, 52, 132], MOST = [1300, 6500, 16000], W = 12, VIEW = new THREE.Frustum(), MAT = new THREE.Matrix4(), BALL = new THREE.Sphere(), E = new THREE.Vector3();      // REACH: up to how many metres each shape is drawn. W: numbers of a tuft: place, turn; radius, height, tone, chance; slope of the ground, how flat it has been pressed, whether it is a pad
 
@@ -11,13 +11,10 @@ function tuft(n, broad, steps) {
     for (let j = 0; j < steps; j++) { const q = base + 2 * j; if (j < steps - 1) I.push(q, q + 1, q + 2, q + 2, q + 1, q + 3); else I.push(q, q + 1, q + 2); }
   } return { P, N, T, I };
 }
-/** From fifty metres on: a dome of six sides, ragged at the top. */
-function dome() { const P = [], N = [], T = [], I = [], R = rng(3); for (let j = 0; j < 2; j++) for (let i = 0; i < 6; i++) { const a = (i + 0.5 * j) / 6 * 6.2832, r = [0.72, 0.86][j] * lerp(0.85, 1.15, R()), y = [0, 0.52][j]; P.push(Math.cos(a) * r, y, Math.sin(a) * r); N.push(Math.cos(a) * 0.8, 0.55, Math.sin(a) * 0.8); T.push([0.05, 0.62][j], R()); } P.push(0, 0.98, 0); N.push(0, 1, 0); T.push(0.95, 0.5); for (let i = 0; i < 6; i++) { const b = (i + 1) % 6; I.push(i, b, 6 + i, 6 + i, b, 6 + b, 6 + i, 6 + b, 12); } return { P, N, T, I }; }
-
 export class Ichu {
   constructor(world, soil) {
     this.w = world; this.soil = soil; this.group = new THREE.Group(); this.kinds = []; this.trees = []; this.ferns = []; this.rows = [{ plants: [] }]; this.grove = { trees: [], casters: [], stale: false }; this.rocks = { list: [] }; this.timber = new Timber(this); this.time = 0; this.gust = 0.4; this.sow(); this.U = { uPress: { value: FLAT }, uPressBox: { value: new THREE.Vector4(1e6, 1e6, 1, 1) }, uPressN: { value: new THREE.Vector3() }, uBody: { value: Array.from({ length: 2 * MOVERS }, () => new THREE.Vector4(1e6, 0, 0, 1)) }, uTime: { value: 0 }, uGust: { value: 0.4 }, uSunXZ: { value: new THREE.Vector3(1, 0, 0) } }; this.lists = [];
-    for (const [i, g] of [tuft(96, 0.015, 3), tuft(36, 0.050, 2), dome()].entries()) this.lists.push(this.list(i, g)); this.shade = this.spots(); this.pressed = new Map();
+    for (const [i, g] of [tuft(96, 0.015, 3), tuft(36, 0.050, 2), tuft(15, 0.17, 1)].entries()) this.lists.push(this.list(i, g)); this.shade = this.spots(); this.pressed = new Map();
   }
   /** Lays them all out, cell by cell, the same every time. */
   sow() {
@@ -62,7 +59,7 @@ export class Ichu {
   }
   /** Which cells are in the picture, a little beyond its edges, and in which shape. */
   gather(cam) {
-    const k = NOW.plants ?? 1, zoom = clamp(0.466 / Math.tan(cam.fov * Math.PI / 360), 1, 2.5), reach = REACH.map((v) => v * k * zoom), n = [0, 0, 0], A = this.all; VIEW.setFromProjectionMatrix(MAT); const far = reach[2] + CELL, i0 = Math.max(0, Math.floor((E.x - far - X0) / CELL)), i1 = Math.min(NX - 1, Math.floor((E.x + far - X0) / CELL)), j0 = Math.max(0, Math.floor((E.z - far - Z0) / CELL)), j1 = Math.min(NZ - 1, Math.floor((E.z + far - Z0) / CELL));
+    const k = NOW.plants ?? 1, zoom = clamp(0.466 / Math.tan(cam.fov * Math.PI / 360), 1, 2.5), reach = REACH.map((v) => v * k * zoom), n = [0, 0, 0], A = this.all; VIEW.setFromProjectionMatrix(MAT); if (this.soil.U.uTuft) this.soil.U.uTuft.value = reach[2]; const far = reach[2] + CELL, i0 = Math.max(0, Math.floor((E.x - far - X0) / CELL)), i1 = Math.min(NX - 1, Math.floor((E.x + far - X0) / CELL)), j0 = Math.max(0, Math.floor((E.z - far - Z0) / CELL)), j1 = Math.min(NZ - 1, Math.floor((E.z + far - Z0) / CELL));
     for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const c = i * NZ + j, a = this.from[c], b = this.from[c + 1]; if (a === b) continue; const x = X0 + (i + 0.5) * CELL, z = Z0 + (j + 0.5) * CELL, e = Math.hypot(x - E.x, this.mid[c] - E.y, z - E.z); if (e > far) continue; BALL.center.set(x, this.mid[c], z); BALL.radius = 9; if (e > 14 && !VIEW.intersectsSphere(BALL)) continue; const q = e < reach[0] ? 0 : e < reach[1] ? 1 : 2, L = this.lists[q], m = Math.min(b - a, MOST[q] - n[q]); if (m <= 0) continue; L.b.array.set(A.subarray(a * W, (a + m) * W), n[q] * W); n[q] += m; }
     this.lists.forEach((L, q) => { L.g.instanceCount = L.n = n[q]; L.b.clearUpdateRanges(); L.b.addUpdateRange(0, n[q] * W); L.b.needsUpdate = true; }); this.shade.forEach((q, i) => { q.g.instanceCount = n[i]; });
   }
