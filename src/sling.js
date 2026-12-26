@@ -6,7 +6,7 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z), GOLD = new THREE.Color('#ffb5
 
 // ---------- your co-driver ----------
 /** Out of the truck that lies there, and clear of it. When she stands again he gets in by himself. */
-Crew.prototype.aside = function* () { const T = this.truck, b = belly(T), q = T.point([0, 0, T.S.boxes[0][3] - 1.3]); if (this.seat >= 1) { this.stand({ x: q[0] - b[0] * 1.1, z: q[2] - b[1] * 1.1, yaw: Math.atan2(T.R[2], T.R[8]) }); this.seat = 0; } yield* this.leave(); yield* this.home(); };
+Crew.prototype.climbOut = function* () { const T = this.truck, b = belly(T), q = T.point([0, 0, T.S.boxes[0][3] - 1.3]); if (this.seat >= 1) { this.stand({ x: q[0] - b[0] * 1.1, z: q[2] - b[1] * 1.1, yaw: Math.atan2(T.R[2], T.R[8]) }); this.seat = 0; } yield* this.leave(); yield* this.home(); };
 /** Digs the spare wheel in at p. to: which way she lies from there. hole, wheel: called when the hole is there, and when the wheel stands in it. */
 Crew.prototype.bury = function* ({ p, to, hole, wheel }) {
   yield* this.leave(); const l = [to[1], 0, -to[0]], f = [to[0], 0, to[1]], at = (u, y, o) => () => add(add([p[0], p[1] + y, p[2]], l, u), f, o); yield* this.bring({ x: p[0] - to[0] * 0.92, z: p[2] - to[1] * 0.92, yaw: Math.atan2(to[0], to[1]), wide: 0.17, split: 0.10 }, 3.9);

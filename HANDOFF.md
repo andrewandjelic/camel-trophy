@@ -778,7 +778,7 @@ The owner: "can we add self recovery if you flip? I should be able to pick a win
 | File | What it is |
 |---|---|
 | `right.js` | The pull and the rules, without three.js: the places on her (`SPOTS`), how the cable runs (`run`), the winch at work on her own body (`heave`), what a place is good for (`worth`), what stands fast near her (`look4`), what the keys do and what is said |
-| `sling.js` | What one sees: rings, strop, strap, block, cable, the wheel in the ground; and three jobs for your co-driver (`aside`, `bury`, `belay`) |
+| `sling.js` | What one sees: rings, strop, strap, block, cable, the wheel in the ground; and three jobs for your co-driver (`climbOut`, `bury`, `belay`) |
 | `vehicle.js` | Two lines: `winchStep()` and `lineLen()` hand over to `right.js` when `lineSet.own` is set |
 
 How it works:

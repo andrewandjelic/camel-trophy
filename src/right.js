@@ -152,7 +152,7 @@ export class Right {
   /** Where the driver stands when he has climbed out of her as she lies there: before her nose, where the hook is, on the side of her roof if there is room. [x, y, z, which way he looks]. */
   exit() { const T = this.truck, W = this.world, p = T.fairlead(), f = flat(T.R[2], T.R[8]), b = roof(T) ? [0, 0] : belly(T), room = (x, z) => !W.trunks.some((t) => Math.hypot(t.x - x, t.z - z) < t.r + 0.4) && Math.abs(W.height(x, z) - W.height(p[0], p[2])) < 0.9 && W.waterY(x, z) - W.height(x, z) < 1.2, q = [[1.15, -0.5], [1.15, 0.5], [0.4, -1.4], [0.4, 1.4], [1.5, 0]].map(([u, v]) => [p[0] + f[0] * u + b[0] * v, p[2] + f[1] * u + b[1] * v]).find(([x, z]) => room(x, z)) || [p[0] + f[0] * 1.15, p[2] + f[1] * 1.15]; return [q[0], 0, q[1], Math.atan2(p[0] - q[0], p[2] - q[1])]; }
   /** Your co-driver climbs out as well, keeps clear of her and says how it begins. */
-  out() { const { crew: c } = this; if (!c.rows && c.seat >= 1) c.jobs = [c.aside()]; this.look4(); this.tell('out', this.S.righted ? 'Once more, then. The hook is at her nose.' : 'Her own winch can do it. First take the hook, it sits right there at her nose.', 5); }
+  out() { const { crew: c } = this; if (!c.rows && c.seat >= 1) c.jobs = [c.climbOut()]; this.look4(); this.tell('out', this.S.righted ? 'Once more, then. The hook is at her nose.' : 'Her own winch can do it. First take the hook, it sits right there at her nose.', 5); }
 
   // ---------- as it goes ----------
   /** Once a picture, after the driver and before the physics. */
