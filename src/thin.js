@@ -1,0 +1,32 @@
+/* Thin air. At 4,900 m there is little more than half of it, and an engine lives on air: the turbo of a diesel finds nothing to compress, the pump goes on giving fuel all the same, and what cannot burn comes out black and heats her up. So up there less pedal pulls more: with the foot flat down she gives two thirds of what she gives with it half way. "Engines too hot on the climb; heater on, windows open, watch the gauge", says the film of 1994.
+ * What the engine makes of it is worked out by the model of the pump bench (vendor/sim.js), which knows how high it stands. Its turbo is a poorer one than hers; told that it stands at 4,000 m it loses what turbo diesels were measured to lose at 5,000 (design-1994/RECON.md, section 7). The heat is reckoned here: ASSUMED so that a truck driven flat out boils after about a minute and a half, and one that is driven with feeling never does.
+ *   world.high = HIGH      // on the map: every truck on it breathes that air (vehicle.js)
+ *   const thin = new Thin({ S, truck, say, chat, puff, wind: () => [x, z] }); thin.step(dt); thin.hud()      // truck.heat: degrees; truck.boil: 0 to 1, how much of her pull is gone because she boils */
+import { clamp, lerp, smooth } from './world.js';
+export const HIGH = { model: 4000, sea: 27, air: 0.56 }, RED = 104, BOILS = 113, COLD = -5, REST = 90;      // model: how high the pump bench has to stand; sea: degrees at sea level that belong to frost at the pass; air: how dense it is. BOILS: water under her cap, 15 psi, at the pass. COLD: outside
+const LEFT = [[900, 0.44], [1200, 0.43], [1500, 0.42], [1800, 0.52], [2200, 0.71], [2600, 0.75], [3600, 0.77]];
+/** What is left of her pull with the foot flat down, by engine speed. */
+export const left = (rpm) => { let i = 1; while (i < LEFT.length - 1 && rpm > LEFT[i][0]) i++; const [a, b] = [LEFT[i - 1], LEFT[i]]; return lerp(a[1], b[1], clamp((rpm - a[0]) / (b[0] - a[0]), 0, 1)); };
+const own = new Map();
+/** At which speeds the driver changes gear up there: he keeps her above 1,800, where the turbo still finds something. */
+export const revs = (S) => { if (S.motor) return S.revs; let R = own.get(S); if (!R) own.set(S, R = { ...S.revs, down: 1750, lug: 2050, tired: 2150 }); return R; };
+
+export class Thin {
+  constructor(o) { Object.assign(this, o); this.clear(); this.page(); }
+  clear() { const T = this.truck; T.heat = REST; T.boil = 0; this.hot = false; this.black = this.told = this.stands = 0; this.once = new Set(); }
+  /** Heat goes in with the fuel, the more the worse it burns; it goes out with the fan, with the wind of the road, and with the wind if her nose stands in it. */
+  step(dt) {
+    const T = this.truck, on = T.engineOn && !T.stalled, e = T.eng, v = Math.abs(T.speed) * 3.6, rich = clamp(e.opacity || 0, 0, 1), kw = on ? (e.fuel ?? Math.max(1, Math.max(0, e.torque) * T.rpm / 9550 / 0.33 / 9.95)) * 9.95 : 0, [wx, wz] = this.wind(), nose = clamp(-(wx * T.R[2] + wz * T.R[8]), 0, 1);
+    const give = (0.20 + (on ? 0.10 * T.rpm / 1000 : 0) + 0.012 * v + 0.16 * nose) * 0.75, warm = smooth(80, 88, T.heat), power = kw * (T.S.motor ? 0.19 : 0.36) * (1 + 0.35 * rich); T.heat = clamp(T.heat + (power - give * (T.heat - COLD) * lerp(0.35, 1, warm)) / 60 * dt, 40, BOILS + 3);
+    if (T.heat >= BOILS) this.hot = true; else if (T.heat < RED - 1) this.hot = false; T.boil = clamp(T.boil + (this.hot ? dt / 1.5 : -dt / 4), 0, 1); this.black = rich > 0.6 && T.input.throttle > 0.7 && this.S.mode === 'drive' ? this.black + dt : Math.max(0, this.black - 2 * dt); this.told -= dt;
+    if (this.hot && T.boil > 0.2) { if ((this.steam = (this.steam || 0) - dt) < 0) { this.steam = 0.05; const f = 1.75 + 0.35 * Math.random(), a = 0.5 * (Math.random() - 0.5), R = T.R, u = 0.55; this.puff(T.p[0] + R[2] * f + R[0] * a + R[1] * u, T.p[1] + R[5] * f + R[3] * a + R[4] * u, T.p[2] + R[8] * f + R[6] * a + R[7] * u, T); } }
+    if (this.S.mode !== 'drive' || this.S.lesson) return; const line = (id, text, len, again = 1e9) => { if (this.told > 0 || (this.once.has(id) && !(again < 1e8))) return; this.once.add(id); this.told = Math.min(again, 9); this.say(text, len); };
+    if (this.hot) { if (!this.was) { this.told = 0; line('boil', T.track ? 'She is boiling. Stop, and let her idle until the needle is back.' : 'She is boiling! Stop with her nose into the wind, and let her idle.', 6, 1); this.boils?.(); } } else if (this.was) this.say('The needle is back. Gently now.', 3.5); else if (T.heat > RED) line('red', 'The needle is climbing. Ease off until the smoke clears.', 5, 24); else if (this.black > 2.2) line('smoke', 'Black smoke: she gets more fuel than air. Ease off a little, and she pulls better.', 6);
+    this.was = this.hot;
+  }
+  /** Beside the engine speed: how warm she is, from 60 to 115 degrees, red from where it gets dangerous. */
+  page() { const css = document.createElement('style'); css.textContent = '#heat { display: flex; align-items: center; gap: .55rem; margin-top: .5rem; font-size: .86rem; color: rgb(244 233 210 / .85); } #heat .track { width: 7.5rem; } #heat .track i { transition: none; } #heat.red, #heat.red b { color: #ff7a5c; } #heat.red .track i { background: #e0452a; } #heat b { font-weight: 600; font-variant-numeric: tabular-nums; min-width: 3.1rem; }'; document.head.append(css); const e = this.el = document.createElement('div'); e.id = 'heat'; e.innerHTML = '<span>Engine</span><div class="track"><i></i></div><b></b>'; document.querySelector('#dash .revs').after(e); this.bar = e.querySelector('i'); this.num = e.querySelector('b'); }
+  hud() { const h = this.truck.heat; this.bar.style.transform = `scaleX(${clamp((h - 60) / 55, 0, 1).toFixed(3)})`; const t = `${Math.round(h)} °C`; if (t !== this.num.textContent) this.num.textContent = t; this.el.classList.toggle('red', h > RED); }
+}
+/** Where the needle of the gauge stands in the dash (defender.js), for so many degrees. */
+export const needle = (h) => lerp(3.93, 5.5, clamp(h < 88 ? (h - 55) / 33 * 0.44 : 0.44 + (h - 88) / 27 * 0.52, 0, 1));

@@ -1,7 +1,7 @@
 /* The last bend below the Abra del Acay, Salta, April 1994: 4,901 to 4,957 m above the sea. The land as arithmetic, no three.js, so that tools/ can drive on it in Node. How it looks is in puna.js, what grows there in ichu.js, what lies about in litter/where.js.
  * s runs along the strip and d to the left, as everywhere: +s points south-west (230 degrees), the valley lies on the left at d 76, the mountain stands on the right. Height 0 is 4,901 m. The road has two legs and one hairpin: 700 m to the pass, then it leaves over the back.
  * Beyond the strip it is the real mountain, out to 60 km (assets/andes.bin, tools/make_andes.py). Where the numbers come from: design-1994/RECON.md beside the worktrees, section 3 and 8. */
-import { World, DS, DD, ND, HALF, clamp, lerp, smooth, noise, rng } from './world.js'; import { trace, around } from './yard.js'; import { curve } from './road/plan.js'; import { gravel, scree, snow, ice, rock, heights } from './soil.js';
+import { World, DS, DD, ND, HALF, clamp, lerp, smooth, noise, rng } from './world.js'; import { trace, around } from './yard.js'; import { curve } from './road/plan.js'; import { gravel, scree, snow, ice, rock, heights } from './soil.js'; import { HIGH } from './thin.js';
 const PI = Math.PI, tan = (a) => Math.tan(a * PI / 180), hump = (x, c, w) => { const t = Math.abs(x - c) / w; return t >= 1 ? 0 : (1 - t * t) * (1 - t * t); };
 export const SIZE = { len: 500, half: 76 };
 /** The middle of the road: [s, d, how high]. The first two points and the last three lie off the strip. */
@@ -63,7 +63,7 @@ export const country = (s, d) => { const e = outside(s, d); if (e <= 0) return l
 // ---------- the strip ----------
 export class Andes extends World {
   constructor() { super(new ArrayBuffer(2), null); }
-  buildPath() { const n = this.ns = Math.round(SIZE.len / DS) + 1; this.len = (n - 1) * DS; this.px = Float64Array.from({ length: n }, (_, i) => i * DS); this.pz = new Float64Array(n); this.tx = new Float64Array(n).fill(1); this.tz = new Float64Array(n); this.py = new Float64Array(n); this.base = new Float64Array(n); this.riverY = -1e9; this.flow = 0; this.riverAt = this.at(-1e6); this.soaked = 0; this.arid = true; }
+  buildPath() { const n = this.ns = Math.round(SIZE.len / DS) + 1; this.len = (n - 1) * DS; this.px = Float64Array.from({ length: n }, (_, i) => i * DS); this.pz = new Float64Array(n); this.tx = new Float64Array(n).fill(1); this.tz = new Float64Array(n); this.py = new Float64Array(n); this.base = new Float64Array(n); this.riverY = -1e9; this.flow = 0; this.riverAt = this.at(-1e6); this.soaked = 0; this.arid = true; this.high = HIGH; }
   locate(x, z, o) { o.s = x; o.d = -z; o.far = x < -130 || x > this.len + 130 || Math.abs(z) > 130; if (o.far) { o.s = 0; o.d = 1e3; } return o; }
   at(s, d = 0) { return { x: clamp(s, -120, this.len + 120), z: -d, tx: 1, tz: 0, yaw: PI / 2 }; }
   demAt(x, z) { return country(x, -z); }
@@ -100,6 +100,8 @@ export class Andes extends World {
       const clump = clamp(0.60 + 0.6 * noise(s / 4.1, d / 4.1) + 0.35 * noise(s / 13, d / 13 + 40), 0, 1); this.grass[k] = 255 * clump * (1 - on) * (1 - 0.86 * loose) * (1 - rubble) * (1 - Math.max(wall, rib)) * (1 - white) * (1 - glass) * smooth(0.15, 0.7, e);
       if (!white) this.soft[k] = glass > 0.5 ? 0 : on ? 0.012 + 0.014 * (1 - worn) : lerp(0.016, 0.075 + 0.03 * n3, Math.max(loose, 0.4 * rubble)) * (1 - Math.max(wall, rib));
     } }
+    { const L = this.len, X = [0, 4, ...Array.from({ length: Math.round(L / 6) }, (_, i) => (i + 1) * 6), L - 4, L].filter((v, i, A) => v <= L && A.indexOf(v) === i).sort((p, q) => p - q), Z = [-HALF, 4 - HALF, ...Array.from({ length: 16 }, (_, i) => -60 + i * 8), HALF - 4, HALF], line = (A, f) => { const Y = A.map(f); return (v) => { let i = 1; while (i < A.length - 1 && A[i] < v) i++; return lerp(Y[i - 1], Y[i], clamp((v - A[i - 1]) / (A[i] - A[i - 1]), 0, 1)); }; }, E = [line(X, (s) => country(s, -HALF)), line(X, (s) => country(s, HALF)), line(Z, (d) => country(0, d)), line(Z, (d) => country(L, d))], w = 1.8, bend = (k, e, y) => { const t = smooth(w, 0, e); h[k] = lerp(h[k], y + 0.05, t); this.soft[k] *= 1 - t; };
+      for (let i = 0; i < N; i++) for (let j = 0; j * DD < w; j++) { bend(i * ND + j, j * DD, E[0](i * DS)); bend(i * ND + ND - 1 - j, j * DD, E[1](i * DS)); } for (let j = 0; j < ND; j++) for (let i = 0; i * DS < w; i++) { const d = j * DD - HALF, k = Math.min(1, (HALF - Math.abs(d)) / w); if (k > 0) { bend(i * ND + j, i * DS, E[2](d)); bend((N - 1 - i) * ND + j, i * DS, E[3](d)); } } }      // the squares of that sheet are 6 and 8 m wide (puna.js, country), and between their corners it is flat
     this.bridge = Object.assign(this.bridge, { s0: 1e6, s1: 1e6 + 1, y0: -1e3, y1: -1e3, r: 0.2, logs: [], x: 1e6, z: 1e6, bars: [] }); this.bridges = []; this.h0 = h.slice(); this.soft0 = this.soft.slice();
   }
   /** What a wheel finds, and what that is made of. */
@@ -108,6 +110,8 @@ export class Andes extends World {
     if (Math.abs(d) < HALF - 0.4 && s > 0.4 && s < this.len - 0.4 && !o.on) { const k = Math.round(s / DS) * ND + Math.round(d / DD + (ND - 1) / 2); o.rock = this.rock[k] / 255; o.road = this.road[k] / 255; o.rib = 0.015 * this.shake[k] / 255 * o.road; o.white = this.white[k] / 255; o.glass = this.glass[k] / 255; o.loose = this.scree[k] / 255; } else { o.rock = o.road = o.rib = o.white = o.glass = 0; o.loose = 0.6; }
     o.earth = o.on || o.deck ? null : o.white > 0.4 && o.soft > 0.012 ? snow : o.white > 0.4 || o.glass > 0.5 ? (o.glass > 0.5 ? ice : snow) : o.rock > 0.5 ? rock : o.road > 0.4 ? gravel : o.loose > 0.45 ? scree : heights; return o;
   }
+  /** Which square of the ground lies there. */
+  cell(s, d) { return clamp(Math.round(s / DS), 0, this.ns - 1) * ND + clamp(Math.round(d / DD + (ND - 1) / 2), 0, ND - 1); }
   /** Where a place lies along the road: { u: metres, v: m to its left }, or null if it is further off than far. */
   on(s, d, far = 90) { let e = far, k = -1; const look = (a, b, st) => { for (let i = Math.max(0, a); i <= Math.min(T.n, b); i += st) { const r = Math.hypot(T.S[i] - s, T.D[i] - d); if (r < e) { e = r; k = i; } } }; look(0, T.n, 8); if (k < 0) return null; look(k - 8, k + 8, 1); return { u: k * T.step - at0, v: (d - T.D[k]) * T.TS[k] - (s - T.S[k]) * T.TD[k] }; }
   deform(s, d, press, dig, width) { super.deform(s, d, press, dig, width); const c = Math.round(s / DS); this.mark(c - 1, c + 1); }

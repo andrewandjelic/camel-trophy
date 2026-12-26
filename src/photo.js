@@ -1,7 +1,7 @@
 /* The photographer's pictures: the truck with the animals behind her, from where somebody with a camera would go and stand. For three pictures the eye of the game is his, behind a white flash; what the last of them shows is kept as a print, on the screen for some seconds, then in the album on the pause page and under the results. A click on one of them saves it. */
 const W = 1200, H = 800, SMALL = 0.06, RAD = Math.PI / 180, turn = (a) => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));      // SMALL: an animal that takes up less of the picture's height is a speck
 export class Album {
-  constructor({ world, truck, cam, S, sun, front }) { Object.assign(this, { world, truck, cam, S, sun, front, left: 0, prints: [] }); this.page(); }
+  constructor({ world, truck, cam, S, sun, front, where = 'Tanzania, May 1991' }) { Object.assign(this, { world, truck, cam, S, sun, front, where, left: 0, prints: [] }); this.page(); }
   /** Where he stands and which way he looks: truck and animals both in the picture, beside each other, and as many of the animals as he can really see from there. He steps back and takes a long lens: that brings them up to the truck. L: the animals, tall: how high they are. */
   pose(L, tall) {
     const { world: w, truck: t } = this, X = t.p[0], Z = t.p[2], G = (x, z) => w.height(x, z), n = L.length, long1 = 1.6 * tall ** 0.6, mx = L.reduce((s, a) => s + a.x, 0) / n, mz = L.reduce((s, a) => s + a.z, 0) / n, a0 = Math.atan2(mz - Z, mx - X), nose = Math.atan2(t.R[8], t.R[2]), top = t.p[1] + 1.55, D = Math.hypot(mx - X, mz - Z) + 24, { bushes, things } = this.front(D), wood = w.trunks.filter((q) => !q.of && Math.hypot(q.x - X, q.z - Z) < D); let best = -1e9, b = null;
@@ -30,6 +30,8 @@ export class Album {
   shoot(herd, name) {
     if (this.of !== herd) this.frame(herd); this.of = null; this.name = name; this.left = 3; this.flash.classList.add('on');
   }
+  /** A mountain, with the truck beside it in front: a, which way it stands, t: { x, z } of the truck, name for the line below. */
+  view(a, t, name, G) { const k = 11 * RAD, far = 12.5, side = [-1, 1].map((e) => { const b = a + e * k, x = t.x - far * Math.cos(b), z = t.z - far * Math.sin(b), y = Math.max(G(x, z) + 1.5, G(t.x, t.z) + 0.9); return { x, y, z, yaw: a + e * k * 0.42, pitch: 0.035, half: 0.225, low: Math.abs(G(x, z) - G(t.x, t.z)) }; }); this.at = side[0].low < side[1].low ? side[0] : side[1]; this.of = null; this.name = name; this.left = 3; this.flash.classList.add('on'); }
   /** After the game has set its camera for this picture, and before anything is drawn. */
   before() {
     if (!this.left) return; const { cam, S, at } = this; this.was = [cam.position.clone(), cam.quaternion.clone(), cam.fov, S.cam]; S.cam = 0; cam.position.set(at.x, at.y, at.z); cam.fov = 2 * Math.atan(at.half * W / H / Math.min(cam.aspect, W / H)) / RAD; cam.updateProjectionMatrix(); cam.lookAt(at.x + Math.cos(at.yaw) * 10, at.y + 10 * at.pitch, at.z + Math.sin(at.yaw) * 10); cam.updateMatrixWorld();
@@ -41,7 +43,7 @@ export class Album {
   keep(canvas) {
     const c = document.createElement('canvas'), g = c.getContext('2d'), w = Math.min(canvas.width, canvas.height * W / H), h = w * H / W; c.width = W; c.height = H; g.filter = 'saturate(1.14) contrast(1.05)'; g.drawImage(canvas, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h, 0, 0, W, H); g.filter = 'none';      // slide film: a little richer than the eye
     const v = g.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, H * 0.95); v.addColorStop(0, 'rgba(20,10,0,0)'); v.addColorStop(1, 'rgba(20,10,0,.34)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
-    const url = c.toDataURL('image/jpeg', 0.9), text = `${this.name}, Tanzania, May 1991`; this.prints = this.prints.filter((p) => p.name !== this.name); this.prints.push({ name: this.name, url, text }); this.flash.classList.remove('on'); this.show(url, text); this.lay();
+    const url = c.toDataURL('image/jpeg', 0.9), text = `${this.name}, ${this.where}`; this.prints = this.prints.filter((p) => p.name !== this.name); this.prints.push({ name: this.name, url, text }); this.flash.classList.remove('on'); this.show(url, text); this.lay();
   }
   show(url, text) { const p = this.print; p.firstChild.src = url; p.lastChild.textContent = text; p.classList.add('on'); clearTimeout(this.t); this.t = setTimeout(() => p.classList.remove('on'), 5600); }
   clear() { this.prints = []; this.left = 0; this.print.classList.remove('on'); this.flash.classList.remove('on'); this.lay(); }
