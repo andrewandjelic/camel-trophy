@@ -782,6 +782,7 @@ The owner, after some hours in Tanzania '91: "the rear tires kinda bounce on the
 - **It gives a little** (`lift`, `SINK`), the more the faster she comes. That is not measured from anything (ASSUMED), but without it trucks went over that met a stone of half a metre with one wheel at 50 km/h.
 - **Where it pushes** matters: halfway up what is in the stone. At the lower edge of the body it turned her over. And what falls down on a stone is never thrown back faster than a walk.
 - **The tank** lays her belts over low ones as over a hill (`dome()`, asked by `tracks.js`).
+- **`rock: 1` now means: round, climb it.** The corner of a house, a post or a wall must not carry it, or she drives up on it; without it a trunk is as solid as ever.
 
 | The seven low ledges, three trucks, 252 runs from a standing start, 3.5 to 12 km/h | before | now |
 |---|---|---|
