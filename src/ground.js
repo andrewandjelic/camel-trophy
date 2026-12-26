@@ -1,6 +1,6 @@
 /* Everything underfoot: the deformable track, the land around it, the far escarpment, the river, the log bridge, the sky. */
 import * as THREE from 'three';
-import { clamp, lerp, smooth, noise, rng, DS, DD, ND, HALF, CHUNK, ROUTE, mire, RIVER, TRIAL, ROAM, across } from './world.js'; import { sendRows } from './send.js'; import { bogAt, creek } from './yard.js'; import { lumber } from './logs.js'; import { WALL } from './weather.js'; import { WAY, BAND } from './stars.js';
+import { clamp, lerp, smooth, noise, rng, DS, DD, ND, HALF, CHUNK, ROUTE, mire, RIVER, TRIAL, ROAM, across } from './world.js'; import { sendRows } from './send.js'; import { bogAt, creek } from './yard.js'; import { lumber } from './logs.js'; import { WALL } from './weather.js'; import { WAY, BAND } from './stars.js'; import { TWI, TWILIGHT } from './dusk.js';
 
 /** Sun this weak is behind cloud: an even light, no shadows, no flecks. Above the second figure it casts both in full. */
 export const CLOUD = [0.45, 1.2], SUNLIT = 0.36;      // SUNLIT: how much of the sun's figure in DAY (main.js) falls on things
@@ -402,12 +402,13 @@ export class Ground {
   setBridge(laid, left) { this.bays.forEach((g, i) => { g.visible = i < laid; }); this.poles.forEach((g, i) => { g.visible = i < left; }); }
 
   skyDome(tex) {
-    this.sky = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, defines: ROAM ? { DAYS: '' } : {}, uniforms: { t: { value: tex }, uFog: this.U.uFog, uSun: this.U.uSun, k: { value: new THREE.Color(1, 1, 1) }, haze: { value: 0.5 }, uDisc: { value: new THREE.Color(0, 0, 0) }, uGlow: { value: new THREE.Color(0, 0, 0) }, uDusk: { value: new THREE.Vector3(1, 0, 0) }, uRed: { value: new THREE.Color(0, 0, 0) }, ...(ROAM && WAY), uFront: { value: new THREE.Vector4(1, 0, 2, 2) }, uBolt: { value: new THREE.Vector4(0, 1, 0, 0) }, uShow: { value: new THREE.Vector3() } },
+    this.sky = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, defines: ROAM ? { DAYS: '' } : {}, uniforms: { t: { value: tex }, uFog: this.U.uFog, uSun: this.U.uSun, k: { value: new THREE.Color(1, 1, 1) }, haze: { value: 0.5 }, uDisc: { value: new THREE.Color(0, 0, 0) }, uGlow: { value: new THREE.Color(0, 0, 0) }, uDusk: { value: new THREE.Vector3(1, 0, 0) }, uRed: { value: new THREE.Color(0, 0, 0) }, ...(ROAM && { ...WAY, ...TWI }), uFront: { value: new THREE.Vector4(1, 0, 2, 2) }, uBolt: { value: new THREE.Vector4(0, 1, 0, 0) }, uShow: { value: new THREE.Vector3() } },
       vertexShader: 'varying vec3 v; void main(){ v = position; gl_Position = projectionMatrix*vec4(mat3(viewMatrix)*position*50., 1.); gl_Position.z = gl_Position.w; }',
-      fragmentShader: `varying vec3 v; uniform sampler2D t; uniform vec3 uFog, k, uSun, uDisc, uGlow, uDusk, uRed; uniform float haze${ROAM ? ', uNight' : ''};${WALL}${ROAM ? BAND : ''}
+      fragmentShader: `varying vec3 v; uniform sampler2D t; uniform vec3 uFog, k, uSun, uDisc, uGlow, uDusk, uRed; uniform float haze${ROAM ? ', uNight' : ''};${WALL}${ROAM ? BAND + TWILIGHT : ''}
         void main(){ vec3 d = normalize(v); vec2 st = vec2(0.), uv = vec2(atan(d.z,d.x)/6.2831853+.5, asin(clamp(d.y,-1.,1.))/3.14159265+.5); vec3 c = min(textureLod(t, uv, 0.).rgb, 6.)*k;
         #ifdef DAYS
         c = c*(1.-.90*uNight) + vec3(.0048,.0078,.0160)*uNight;      // at night the clouds of the day have thinned out to a veil, and one sees the stars
+        if (uTwi.x > 0.) { float thick = clamp(dot(textureLod(t, uv, 0.).rgb, vec3(.33)), 0., 1.4), side = pow(max(.5+.5*dot(normalize(d.xz+1e-5), uDusk.xz), 0.), 2.); vec3 w = twilight(d, uDusk); c = mix(c, mix(w*(.50+.55*thick), w*.30 + vec3(.9,.30,.13)*side*.16*smoothstep(-9.,-1.,uTwi.y), smoothstep(.42, .60, rags(d.xz/(max(d.y,0.)+.11)*1.4))*.75), uTwi.x*.92); }      // and between day and night the same twilight as over the savannah, behind torn cloud
         #endif
         if (uFront.z < 1.27) { float a = atan(d.z,d.x); st = stormAt(d, .6*sin(a*7.+d.y*5.)+.4*sin(a*17.-d.y*11.)); c = mix(c, mix(k*vec3(.30,.335,.40)*(1.+.35*smoothstep(.5,.0,st.y)), c, uShow.z), st.x); }      // a storm stands on one side of the sky. When it has covered all of it, the picture of the clouds is dark enough
         c += lightning(d); float h = exp(-max(d.y,0.)*mix(9., 2.2, haze)); c = mix(c, uFog, clamp(h*1.05,0.,1.)); c += k*pow(max(dot(d,uSun),0.),24.)*.5*(1.-haze);

@@ -1,8 +1,8 @@
 /* The night sky as it stood over each year of the event (almanac.js): the fixed stars that one can tell apart, the planets among them, some thousands of faint ones that nobody has counted here, and the Milky Way behind them, brightest towards its middle in the Archer, with the dust before it. All of it turns about the pole of the sky as the night goes on.
  * The stars are points, drawn with one call. The Milky Way is painted once, bit by bit while the game already runs, into a picture that the sky's own shader reads (BAND in clouds.js and ground.js). */
-import * as THREE from 'three'; import { painter } from './early.js'; import { stars, planets, turned, NIGHTS, GALAXY } from './almanac.js'; import { rng, clamp, lerp, PLAIN, ANDES } from './world.js';
+import * as THREE from 'three'; import { painter } from './early.js'; import { stars, planets, moon, point, turned, NIGHTS, GALAXY } from './almanac.js'; import { rng, clamp, lerp, PLAIN, ANDES } from './world.js';
 export const NIGHT = ANDES ? NIGHTS.andes : PLAIN ? NIGHTS.tanzania : NIGHTS.sabah;
-const TILES = [16, 8], FAINT = 5200, GAL = new THREE.Matrix3().set(...GALAXY.flat()), M = new THREE.Matrix3();
+const TILES = [16, 8], FAINT = 5200, GAL = new THREE.Matrix3().set(...GALAXY.flat()), M = new THREE.Matrix3(), V = new THREE.Vector3();
 /** What the shader of the sky needs for the Milky Way: its picture, how the sky is turned, how bright it is; and how far night has fallen, 0 to 1. */
 export const WAY = { tWay: { value: null }, uGal: { value: new THREE.Matrix3() }, uWay: { value: 0 }, uNight: { value: 0 } };
 export const BAND = `
@@ -39,7 +39,7 @@ export class Stars {
   /** look: the uniforms of the sky's shader, for the clouds before the stars, if it has any (clouds.js). */
   constructor(renderer, look, coarse) {
     this.r = renderer; this.wide = coarse ? 1024 : 2048; const R = rng(1994), P = [], C = [], K = [], add = ([v, mag, k], planet = 0) => { P.push(...v); C.push(...tint(k), mag); K.push(R() * 100, planet); }; for (const s of stars()) add(s); for (const s of Object.values(planets(NIGHT.day))) if (s[1] < 3) add(s, 1);
-    const back = GAL.clone().transpose(), V = new THREE.Vector3(); for (let n = 0; n < FAINT;) { const z = 2 * R() - 1, a = 2 * Math.PI * R(), c = Math.sqrt(1 - z * z), b = Math.asin(z) * 57.3; if (R() > 0.24 + 0.76 * Math.exp(-Math.abs(b) / 13) * (0.72 + 0.28 * Math.cos(a))) continue; V.set(c * Math.cos(a), c * Math.sin(a), z).applyMatrix3(back); const mag = 4.05 + Math.log10(1 + R() * (10 ** (0.50 * 2.75) - 1)) / 0.50; add([[V.x, V.y, V.z], mag, 14 + 44 * R() ** 1.2]); n++; }      // the fainter, the more of them, and most of them near the Milky Way
+    const back = GAL.clone().transpose(); for (let n = 0; n < FAINT;) { const z = 2 * R() - 1, a = 2 * Math.PI * R(), c = Math.sqrt(1 - z * z), b = Math.asin(z) * 57.3; if (R() > 0.24 + 0.76 * Math.exp(-Math.abs(b) / 13) * (0.72 + 0.28 * Math.cos(a))) continue; V.set(c * Math.cos(a), c * Math.sin(a), z).applyMatrix3(back); const mag = 4.05 + Math.log10(1 + R() * (10 ** (0.50 * 2.75) - 1)) / 0.50; add([[V.x, V.y, V.z], mag, 14 + 44 * R() ** 1.2]); n++; }      // the fainter, the more of them, and most of them near the Milky Way
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('look', new THREE.Float32BufferAttribute(C, 4)); g.setAttribute('kind', new THREE.Float32BufferAttribute(K, 2));
     const u = this.u = { uSky: { value: new THREE.Matrix3() }, uShown: { value: 0 }, uPx: { value: 1 }, uT: { value: 0 }, uAir: { value: NIGHT.air }, uMoon: look.uSun, ...(look.tC && { tC: look.tC, uTurn: look.uTurn, uCalm: look.uCalm }) }, m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: u, defines: look.tC ? { CLOUDS: '' } : {},
       vertexShader: `attribute vec4 look; attribute vec2 kind; uniform mat3 uSky; uniform float uShown, uPx, uT, uAir; uniform vec3 uMoon; varying vec3 vC;
@@ -57,7 +57,7 @@ export class Stars {
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }` }); this.points = new THREE.Points(g, m); this.points.frustumCulled = false; this.points.matrixAutoUpdate = false; this.points.renderOrder = -20; this.points.visible = false; this.points.name = 'stars';
-    this.points.onBeforeRender = (r) => { u.uPx.value = (r.getRenderTarget()?.height || r.domElement.height) / 1080; }; this.again();
+    this.look = look; this.crescent = NIGHT.crescent && look.uCres ? new THREE.Vector3(...point(...moon(NIGHT.day, NIGHT.crescent))) : null; this.points.onBeforeRender = (r) => { u.uPx.value = (r.getRenderTarget()?.height || r.domElement.height) / 1080; }; this.again();
   }
   /** Begins the picture of the Milky Way, and again when the graphics card has forgotten it. */
   again() { this.map?.dispose(); this.brush?.material.dispose(); this.brush?.dispose(); const w = this.wide, t = this.map = new THREE.WebGLRenderTarget(w, w / 2, { depthBuffer: false, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter }); t.texture.wrapS = THREE.RepeatWrapping; t.scissorTest = true; this.brush = painter(PAINT, { nine: { value: 9 } }); this.done = 0; WAY.tWay.value = t.texture; }
@@ -66,6 +66,6 @@ export class Stars {
     const t = this.map, w = t.width / TILES[0], h = t.height / TILES[1], was = this.r.getRenderTarget(); for (let n = 0; n < few && this.done < TILES[0] * TILES[1]; n++) { const k = this.done++, i = k % TILES[0], j = Math.floor(k / TILES[0]), row = TILES[1] / 2 + (j & 1 ? -1 - (j >> 1) : j >> 1); t.scissor.set(i * w, row * h, w, h); this.r.setRenderTarget(t); this.brush.render(this.r); }
     this.r.setRenderTarget(was); if (this.done >= TILES[0] * TILES[1]) { this.brush.material.dispose(); this.brush.dispose(); this.brush = null; }
   }
-  /** Turns the sky to an hour of the game's clock. shown: how far night has fallen, from 0 to 1. */
-  turn(hour, shown, dt) { const u = this.u; if (this.brush) this.paint(shown > 0 ? 6 : 1); this.points.visible = shown > 0; WAY.uNight.value = shown; WAY.uWay.value = shown * NIGHT.way * 0.16; if (!(shown > 0)) return; u.uShown.value = shown; u.uT.value = (u.uT.value + dt) % 1000; M.set(...turned(NIGHT, hour).flat()); u.uSky.value.copy(M); WAY.uGal.value.copy(GAL).multiply(M.transpose()); }
+  /** Turns the sky to an hour of the game's clock. shown: how far night has fallen, from 0 to 1. high: how high the sun stands, degrees. */
+  turn(hour, shown, dt, high) { const u = this.u; if (this.brush) this.paint(shown > 0 ? 6 : 1); this.points.visible = shown > 0; WAY.uNight.value = shown; WAY.uWay.value = shown * NIGHT.way * 0.16; const c = this.crescent, w = c && this.look.uCres.value; if (w) w.w = 0; if (!(shown > 0) && !(c && high < 6)) return; M.set(...turned(NIGHT, hour).flat()); if (w) { V.copy(c).applyMatrix3(M); w.set(V.x, V.y, V.z, V.y > -0.02 ? clamp((6 - high) / 5, 0, 1) * clamp((V.y + 0.02) * 20, 0, 1) : 0); } if (!(shown > 0)) return; u.uShown.value = shown; u.uT.value = (u.uT.value + dt) % 1000; u.uSky.value.copy(M); WAY.uGal.value.copy(GAL).multiply(M.transpose()); }
 }
