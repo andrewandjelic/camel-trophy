@@ -316,7 +316,7 @@ export class Truck {
       // the carcass: a spring between rim and tread that winds up, then lets go
       const K = (26 * Nn * (1 - 0.3 * clamp(Nn / rest - 1, -0.8, 1.2)) + 20000) * (E ? E.give : 1), relax = Math.exp(-dt * Math.abs(W.om * Re) / 0.32);
       W.ux = (W.ux + slipV * dt) * relax; W.uy = (W.uy + vl * dt) * (air.run > 1 ? Math.exp(-dt * Math.abs(W.om * Re) / (0.32 * air.run)) : relax);
-      const wall = air.wall, slide = Math.hypot(slipV, vl), sd = (E ? side * E.side : side) * air.side * (air.k ? 1 - 0.34 * fold(W, air.k, W.uy, Nn / rest, vf, dt) : 1), lim = mu * Nn * (1 - (E ? (E.even ? lerp(E.spun, 0.16, share) : E.spun) : 0.16) * smooth(0.4, 3.5, slide)) + 40;      // even: river sand. Once the wheels have dug down to firm ground, racing them costs no more than anywhere else
+      const wall = air.wall, slide = Math.hypot(slipV, vl), sd = (E ? side * E.side : side) * air.side * (air.k ? 1 - 0.34 * fold(W, air.k, W.uy, Nn / rest, vf, dt, vl, Nf / rest) : 1), lim = mu * Nn * (1 - (E ? (E.even ? lerp(E.spun, 0.16, share) : E.spun) : 0.16) * smooth(0.4, 3.5, slide)) + 40;      // even: river sand. Once the wheels have dug down to firm ground, racing them costs no more than anywhere else
       const m = Math.hypot(W.ux, W.uy * wall / sd) * K; if (m > lim) { W.ux *= lim / m; W.uy *= lim / m; }      // wall: with little air in it a tyre gives way sideways, and she wallows
       W.slip = m >= lim * 0.98 ? slide : 0;
       let Fx = -K * W.ux - 600 * clamp(slipV, -0.4, 0.4), Fy = -K * wall * W.uy - 900 * clamp(vl, -0.4, 0.4);
