@@ -777,7 +777,7 @@ Five testers who had never seen the joined version drove it on Christmas Day; ea
 - **A fist on the roof** (`src/nerves.js`): the speed, more for rough ground, jumps and dents add up to how much your co-driver has to bear. Over 62 "felt" km/h (50 on a road is about 57) the patience runs out: a fist from the window on to the roof, from the wing on to the bonnet, in the tank on to the turret, with a line that gets angrier over three levels; after 40 s of sensible driving one level is forgiven. Not in the practice drive, not while there is work to do.
 - Check: `tools/browser/rhino.mjs [port] elder` and `fist`.
 
-### 3.21 Back on her wheels with her own winch (`right`)
+### 3.22 Back on her wheels with her own winch (`right`)
 
 The owner: "can we add self recovery if you flip? I should be able to pick a winch point from preset locations on the vehicles and go find an object to winch myself over from". So whoever lies on her side or on her roof can get out ([E]) and do it: the hook from the drum on to a place on her, the block out to something that stands fast, then [T]. [R] is still the easy way out. It works on all three maps, in every vehicle; in the practice drive nothing has changed.
 
@@ -815,7 +815,7 @@ It costs 0.0007 ms of script a picture while nobody needs it, 0.06 ms and up to 
 
 Known: the strop goes round a leaning acacia where its foot is, as it does for every other cable; the engine still runs while she lies there, as before; people who live by the road take no notice; between trees that stand close the block may be offered on one that a branch of the cable grazes.
 
-### 3.21 What one hears in the cab (`cab`)
+### 3.23 What one hears in the cab (`cab`)
 
 The owner: "Interior audio does not sound right. check the boost pump project for more info". That project, a test bench of their own, has a listening position Cabin, whose engine is the truck this game's recording comes from, and whose balance he has set by ear. Both were rendered at the same speed and load and compared in thirds of octaves, in the depth of the pulses and in loudness. What was wrong: a hole of 9 to 16 dB between 250 and 400 Hz, where the body of the sound is; a clatter above 1.5 kHz that was 7 to 13 dB too bright; gears as loud as the engine, 5 to 13 dB over everything beside them, even while she stood; at idle a hum of 100 Hz in place of thumps; no wind; tyres and load drowned by all that; and a Discovery that sounded just like a 110.
 
@@ -839,7 +839,7 @@ Measured on 25 December 2026, before and after, rms of the difference to his cab
 
 Known: only measured, nobody has listened yet; samples of 20 s, before and now, were made for the owner. The wind, the tyres and the load have no recording behind them. What the other vehicles have in place of a Defender's bare metal is ASSUMED.
 
-### 3.21 The villages are solid (`solid`)
+### 3.24 The villages are solid (`solid`)
 
 The owner: "you can drive through some structures in the village". Until then only houses, granaries, baobabs and boats held her, as rows of round posts with gaps between them; everything else was air. Now nothing that is drawn there may be driven through unchanged. `src/road/give.js` owns all of it (`world.give`, made by `walls()` in `plots.js`): pure arithmetic, so that Node can drive at every single thing. `village.js` and `strand.js` only ask where the corners have gone.
 
@@ -863,7 +863,7 @@ Measured on 25 December 2026: 0.007 ms a step while nothing moves; 0.2 ms a pict
 
 Known: fallen things do not touch each other, nor does a sliding boat stop at the next one; who is driven at 40 km/h down a bank into a wall may go over her nose; houses never lose a stone; in the coarse shape, 25 m off, a wood pile has five logs, so the others are missing until one is near.
 
-### 3.21 Ledges and boulders have an edge and a shape (`ledge`)
+### 3.25 Ledges and boulders have an edge and a shape (`ledge`)
 
 The owner, after some hours in Tanzania '91: "the rear tires kinda bounce on the ledges" and "hitting some larger rocks totally kills momentum and results in a massive crash". Both are in `src/crag.js` now, and only there: `vehicle.js` asks it and does the pushing. It works in 1991 only. The trail, the yard, and every place of 1991 without a ledge or a boulder within reach drive as before, to the last bit.
 
@@ -896,7 +896,7 @@ The owner, after some hours in Tanzania '91: "the rear tires kinda bounce on the
 
 Known: between 60 and 64 cm it is a matter of luck whether she gets over. At 65 km/h a stone of 57 cm under one wheel can put the 90 on her side. On sloping ground a boulder can put her on her side, which the old posts never did, as they stopped her dead: run at every boulder of the granite hill and the beach where it lies, the One Ten went over 36 times in 415 runs at 10 to 50 km/h (before: 2). 19 of these go over on the same slope without any boulder, 17 only with it, 5 of them at 30 km/h or less.
 
-### 3.21 Mud that lives (`mud`)
+### 3.26 Mud that lives (`mud`)
 
 The owner, after some hours of driving: "I feel like sometimes there is no mud that gets on the roof", "mud on the truck needs to slowly dry, you pick up new colors and layers depending on terrain", "Water in a river should wash away the mud it touches with some splashing up higher too", "rain should slowly wash away mud". Before, the shader worked all mud out from four numbers and the height above the ground: one colour, everywhere at once, and nothing remembered where it came from.
 
@@ -922,7 +922,7 @@ What it costs: 0.1 ms of script a picture on the PC, with three more trucks abou
 
 Known: a cell is 20 cm, so a sheltered edge is as soft as that; the crew inside and the glass get nothing from here; all rates and shares are ASSUMED, by eye. `node B/mud.mjs 8093` looks after it.
 
-### 3.21 Rain on all the windows (`src/windows.js`)
+### 3.27 Rain on all the windows (`src/windows.js`)
 
 The owner: "No rain effects on side windows". From the cab the side windows and the rear one now get rain like the windscreen, only nobody wipes them; from outside water runs down glass and paint of every vehicle.
 
