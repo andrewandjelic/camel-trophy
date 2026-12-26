@@ -771,6 +771,38 @@ Five testers who had never seen the joined version drove it on Christmas Day; ea
 - **Plants** are sieved at the end (`sieve()` in `plan.js`): nothing grows in the lagoon, on the railway or on a pole of the slalom. Yards are swept (`W.swept`). Crowns fade from their fine shape into the coarse one (`acacia.js`).
 - `tools/browser/newcomer.mjs` checks what a newcomer stumbled over: slalom by the arrow alone, results that can be read, a day kept on the plain, the warning before the gate, the way back to a trial.
 
+### 3.21 Ledges and boulders have an edge and a shape (`ledge`)
+
+The owner, after some hours in Tanzania '91: "the rear tires kinda bounce on the ledges" and "hitting some larger rocks totally kills momentum and results in a massive crash". Both are in `src/crag.js` now, and only there: `vehicle.js` asks it and does the pushing. It works in 1991 only. The trail, the yard, and every place of 1991 without a ledge or a boulder within reach drive as before, to the last bit.
+
+- **Why she hopped.** A tyre looked at the ground under its hub and a hand's width before and behind it, and took the highest of the three. On a step it jumped from one to the next and the direction it was pushed in jumped with it, so a rear wheel left the ground up to ten times in two seconds, and came down with up to ten times its load. It was pushed nearly straight up as well, so a ledge gave height without asking for speed. **Now** `edge()` feels the ledge with 21 places along the tread; each pushes towards the hub, as the spokes of a wheel would, and what comes out turns smoothly from the upright face over the edge to the top. It is used near the entries of `world.brinks` only, which `raise()` in `road/plan.js` writes down for the seven low ledges of the wall. Whoever cuts another step into the ground adds it there.
+- **What calms the axle**: near an edge or a boulder (`axle.rough`, half a second) the rubber of the bump stops gives back 30 % of what it took, the tyre is damped more, and its tread gives a little before it lets go. `EASE` makes up for the lift that was a gift before: with 1 the One Ten did not get up 5 of 28 ledges at 3.5 km/h.
+- **The two high walls** (the step, the sixth ledge) are bars (`wall()` in `rough.js`), so they needed only the damping. Nobody gets up them alone, everybody does on the cable, in the same time as before.
+- **Boulders** (`rock: 1` in `world.trunks`: also stumps, chimneys of termites, fallen trees) were posts without an end. Now each is a dome as high and as wide as one sees it (`shape()`). Under 54 cm (`LOW`) she gets over it: a tyre climbs it like a log, an axle strikes it and jumps, her belly slides over the top. Over 66 cm (`HIGH`) it meets the bumper: it stops her square on and turns her aside when a corner catches it. She never climbs up on such a one: tried, and she hung there with all wheels in the air, and nothing got her down.
+- **It gives a little** (`lift`, `SINK`), the more the faster she comes. That is not measured from anything (ASSUMED), but without it trucks went over that met a stone of half a metre with one wheel at 50 km/h.
+- **Where it pushes** matters: halfway up what is in the stone. At the lower edge of the body it turned her over. And what falls down on a stone is never thrown back faster than a walk.
+- **The tank** lays her belts over low ones as over a hill (`dome()`, asked by `tracks.js`).
+
+| The seven low ledges, three trucks, 252 runs from a standing start, 3.5 to 12 km/h | before | now |
+|---|---|---|
+| Rear wheels off the ground | 643 times, up to 10 in two seconds | 8 times, up to 2 |
+| How high | 91 cm | 7 cm |
+| Load going from 1.4 times to a quarter of what it is at rest | 690 times | 41 times |
+| Got up, went over | 243, 9 | 252, 0 |
+
+| One Ten, level ground: speed 1.5 s later, damage | 10 km/h | 20 | 35 | 50 |
+|---|---|---|---|---|
+| 46 cm, one wheel: before | 0, 12 | 0, 35 | 0, 69 | -3, 98 |
+| now | 8, 1 | 16, 1 | 33, 3 | 48, 3 |
+| 112 cm, square on: before | 0, 18 | -1, 45 | -4, 85 | -7, 100 |
+| now | 0, 5 | 0, 17 | 0, 51 | -1, 100 |
+| 112 cm, half a metre of her corner: before | 1, 7 | 5, 23 | 15, 43 | 25, 58 |
+| now | 10, 2 | 15, 7 | 20, 18 | 34, 33 |
+
+**What it costs**: 5 microseconds more for a step of the physics while a wheel is at a ledge (60 before), nothing that can be measured among boulders or anywhere else. Nothing is drawn.
+
+Known: between 60 and 64 cm it is a matter of luck whether she gets over. At 65 km/h a stone of 57 cm under one wheel can put the 90 on her side. On the slopes of the granite hill and among the rocks behind the beach fast trucks go over, with or without a boulder.
+
 ## 4. What the owner wants
 
 - As real as possible: the event, the truck, the mud. Fun counts as much. The last climb should stay hard.
@@ -803,6 +835,7 @@ Each stops after 110 s (300 s on Windows) unless `LIMIT` says otherwise. Run one
 | `node tools/test_yard.mjs [kind]` | The same along every way of the free roam: climbs, both bridges, circuit, whoops, jump, bog; and that the yard outside its three slow lanes is what it was, to the last bit | 34 times ok; a truck that goes over in the whoops at 40 km/h now and then is not a fault |
 | `node tools/test_slow.mjs yard`, then `plain`, or parts of it: `twist`, `walls`, `round`, and in the yard `logs`, `rut`, `roll`; and vehicles; `wet` for the plain after rain | The slow places (3.17) as tables: with and without lock and low range, at 4, 8, 15 km/h and with a run-up; every wall alone and on the cable; the ways round. All of it takes some 20 minutes | "all good" |
 | `node B/slow.mjs 8093`, or one part of it: `pan`, `step`, `wall`, `twist`, `logs`, `steep`, `weak` (KIND=110), and `real`, `real2`, `real3` | The same places in the page, played by somebody who does what the screen says and no more (`person.mjs`); the last three play the untouched page in real time, and take one to four minutes each | "all good" |
+| `node tools/test_crag.mjs`, or its parts `ledges`, `rocks`, and vehicles; `print` for the whole table of the rocks | Ledges and boulders (3.21): everybody up without hopping; over a low stone, aside from a high one, stopped only square on, damage by the square of the speed, never hung up on one | 8 times ok |
 | `node tools/test_sound.mjs` | Random driving through the sound thread, and the tank's belts | 5 times ok |
 | `node B/cost.mjs 8093 pc "1,200" "2,370" "5,890" "7,1120"` | Time for a frame, graphics card included | No slower than before your change |
 | `node B/costs.mjs 8093 "1,200,0"` | What each part of a frame costs | |
