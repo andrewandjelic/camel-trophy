@@ -2,8 +2,11 @@
  *   const shingle = new Shingle(ground, sward.U); scene.add(shingle.group); shingle.update(cam, sun, much) */
 import * as THREE from 'three'; import { ND, DS, DD, rng, clamp } from './world.js';
 const MID = (ND - 1) / 2, SETS = [{ size: 0.34, n: 58, r: [0.020, 0.055] }, { size: 0.92, n: 66, r: [0.050, 0.135] }], E = new THREE.Vector3(), F = new THREE.Vector3();      // size: a square, m. n: squares to a side. r: how large a stone is, half its length
-/** A stone: twelve corners, flat faces. */
-function stone() { const g = new THREE.IcosahedronGeometry(1, 0), p = g.attributes.position, R = rng(94), at = new Map(), P = [], I = []; for (let i = 0; i < p.count; i++) { const k = [p.getX(i), p.getY(i), p.getZ(i)].map((v) => Math.round(v * 1e3)).join(); if (!at.has(k)) { at.set(k, P.length / 3); const s = 0.72 + 0.5 * R(); P.push(p.getX(i) * s, p.getY(i) * s, p.getZ(i) * s); } I.push(at.get(k)); } return { P, I }; }
+/** A stone as it breaks: what twelve corners on a rounded box have between them, flat faces of any shape. */
+function stone(seed) {
+  const R = rng(seed), C = [], P = [], I = []; for (let i = 0; i < 12; i++) { const y = 1 - 2 * (i + 0.5) / 12, a = i * 2.39996 + 1.1 * R(), r = Math.sqrt(1 - y * y), d = [r * Math.cos(a), y + 0.35 * (R() - 0.5), r * Math.sin(a)], m = Math.max(...d.map(Math.abs)), k = (0.74 + 0.30 * R()) / (Math.hypot(...d) ** 0.35 * m ** 0.65); C.push(d.map((v) => v * k)); }
+  for (const c of C) P.push(...c); for (let i = 0; i < 12; i++) for (let j = i + 1; j < 12; j++) for (let k = j + 1; k < 12; k++) { const [a, b, c] = [C[i], C[j], C[k]], u = b.map((v, q) => v - a[q]), w = c.map((v, q) => v - a[q]), n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], side = C.map((p, q) => (q === i || q === j || q === k ? 0 : n[0] * (p[0] - a[0]) + n[1] * (p[1] - a[1]) + n[2] * (p[2] - a[2]))); if (side.every((v) => v <= 1e-9)) I.push(i, j, k); else if (side.every((v) => v >= -1e-9)) I.push(i, k, j); } return { P, I };
+}
 const FIND = (n, ns) => `
   attribute vec2 cell; uniform highp sampler2D tH; uniform sampler2D tM, tS, tN; uniform vec2 uFrom, uGo; uniform float uSize, uHalf; uniform vec2 uR; uniform vec4 uUnder[5];
   float gn(vec2 p){ vec2 i = floor(p), f = p-i; return textureLod(tN, (i+.5+f*f*(3.-2.*f))/256., 0.).r; }
@@ -17,8 +20,8 @@ const FIND = (n, ns) => `
     b = vec4(big, mix(.42, .85, o.x), o.y, o.z); vec3 ax = normalize(vec3(-slope.x+(o.w-.5)*.9, 1., -slope.y+(r.z*7.-floor(r.z*7.)-.5)*.9)); float an = o.z*40.; vec4 up = normalize(vec4(ax.z, 0., -ax.x, 1.+ax.y)), tu = vec4(0., sin(an*.5), 0., cos(an*.5)); q = vec4(up.w*tu.xyz+tu.w*up.xyz+cross(up.xyz, tu.xyz), up.w*tu.w-dot(up.xyz, tu.xyz)); }`;
 export class Shingle {
   constructor(ground, uUnder) {
-    this.group = new THREE.Group(); const { P, I } = stone(), ns = ground.w.ns, U = ground.U; this.u = { uSunXZ: { value: new THREE.Vector3(1, 0, 1) }, uDeep: { value: 0.5 } };
-    this.sets = SETS.map((s) => { const n = s.n * s.n, C = new Float32Array(n * 2), cell = () => { const a = new THREE.InstancedBufferAttribute(C, 2); return a; }, own = { uFrom: { value: new THREE.Vector2() }, uGo: { value: new THREE.Vector2() }, uSize: { value: s.size }, uHalf: { value: s.n * s.size / 2 }, uR: { value: new THREE.Vector2(...s.r) }, tH: U.tH, tM: U.tM, tS: U.tS, tN: U.tN, uUnder };
+    this.group = new THREE.Group(); const ns = ground.w.ns, U = ground.U; this.u = { uSunXZ: { value: new THREE.Vector3(1, 0, 1) }, uDeep: { value: 0.5 } };
+    this.sets = SETS.map((s, k) => { const { P, I } = stone(94 + 5 * k), n = s.n * s.n, C = new Float32Array(n * 2), cell = () => { const a = new THREE.InstancedBufferAttribute(C, 2); return a; }, own = { uFrom: { value: new THREE.Vector2() }, uGo: { value: new THREE.Vector2() }, uSize: { value: s.size }, uHalf: { value: s.n * s.size / 2 }, uR: { value: new THREE.Vector2(...s.r) }, tH: U.tH, tM: U.tM, tS: U.tS, tN: U.tN, uUnder };
       { const O = []; for (let i = 0; i < s.n; i++) for (let j = 0; j < s.n; j++) O.push([i, j, Math.max(Math.abs(i - s.n / 2 + 0.5), Math.abs(j - s.n / 2 + 0.5))]); O.sort((a, b) => a[2] - b[2]); O.forEach((q, i) => { C[2 * i] = q[0]; C[2 * i + 1] = q[1]; }); }      // from the middle outwards, so that fewer of them means a smaller carpet
       const at = cell(), g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.setAttribute('cell', at); g.instanceCount = n;
       const m = new THREE.MeshLambertMaterial({ flatShading: true }); m.onBeforeCompile = (q) => { Object.assign(q.uniforms, own);
