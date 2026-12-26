@@ -1,13 +1,13 @@
-/* Opens the one-file version from a folder, as a double-click does: node one.mjs <file> <picture> */
+/* Opens the one-file version from a folder, as a double-click does: node one.mjs <file> <picture> [#sabah or #andes, another chapter than the first] */
 import { pathToFileURL } from 'url'; import { open } from './cdp.mjs';
-const [, , file, pic] = process.argv, t0 = Date.now(), href = pathToFileURL(file).href, c = await open(href, { w: 1280, h: 720 });
+const [, , file, pic, map = ''] = process.argv, t0 = Date.now(), href = pathToFileURL(file).href + map, c = await open(href, { w: 1280, h: 720 });
 const say = (n, ok, more = '') => console.log(`${ok ? 'ok ' : 'BAD'} ${n} ${more}`);
 try {
   console.log('address', await c.ev('location.href'), '| server in between:', (await c.ev('location.protocol')) !== 'file:');
   for (let i = 0; !(await c.ev('window.ready===true')); i++) { if (i > 600 || c.logs.some((l) => /^\[(error|exception)/.test(l))) throw new Error('the game did not get ready'); await c.sleep(200); } say('start screen up', true, `after ${((Date.now() - t0) / 1000).toFixed(1)} s, browser start included`);
   say('nothing fetched from the internet', (await c.ev(`performance.getEntriesByType('resource').filter((e) => /^https?:/.test(e.name)).length`)) === 0);
   say('packed text is gone from the page', (await c.ev(`document.querySelectorAll('script[data-file]').length`)) === 0);
-  const at = await c.ev(`(() => { const r = document.getElementById('try').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
+  const at = await c.ev(`(() => { const r = document.getElementById('go').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
   for (const type of ['mousePressed', 'mouseReleased']) await c.send('Input.dispatchMouseEvent', { type, x: at[0], y: at[1], button: 'left', clickCount: 1 }); await c.sleep(6000);
   const s = await c.ev(`({ mode: G.S.mode, sound: !!G.sound, state: G.sound?.c.state, time: G.sound?.c.currentTime, thread: !!G.sound?.n, best: (() => { try { localStorage.setItem('t', '1'); const v = localStorage.getItem('t'); localStorage.removeItem('t'); return v; } catch (e) { return e.message; } })() })`);
   say('driving', s.mode === 'drive', JSON.stringify(s)); say('sound thread runs', s.thread && s.state === 'running' && s.time > 1);

@@ -1,6 +1,6 @@
 """Packs the whole game into one HTML file that starts with a double-click:
 
-    python3 tools/pack.py "Sabah 93.html"
+    python3 tools/pack.py "Trophy Years.html"
 
 A page opened from a folder may not load anything else from that folder. So every file goes into the page itself, and a few
 lines at its end hand them out again under their old names. The game's own code stays as it is.
@@ -19,20 +19,22 @@ FROM = re.compile(r"""((?:^|[;}])[ \t]*(?:import|export)\b[^'";]*?\bfrom\s*)(['"
 TYPES = {".js": "text/javascript", ".gltf": "application/json"}
 KNOWN = mimetypes.MimeTypes()  # Python's own list, not what Windows happens to have in its registry
 
-LOADER = """<script type="module">
-const url = {}, get = window.fetch.bind(window), here = new URL('.', location).href, where = (u) => url[String(u?.url ?? u).replace('%s', '').replace(here, '')] ?? u;
+LOADER = """<script>(async () => {
+const url = {}, map = {}, get = window.fetch.bind(window), here = new URL('.', location).href, where = (u) => url[String(u?.url ?? u).replace('%s', '').replace(here, '')] ?? u;
 for (const el of document.querySelectorAll('script[data-file]')) {
   const f = el.dataset.file, type = el.dataset.type; let b = await (await get(`data:${type};base64,${el.textContent}`)).blob(), t; el.remove();
-  if (type === 'text/javascript') { t = (await b.text()).replace(/'pack:(.+?)'/g, (_, p) => `"${url[p]}"`); b = new Blob([t], { type }); }
-  // opened from a folder, Chrome refuses a sound thread from a blob but takes the text itself
-  url[f] = f.startsWith('src/voices') ? `data:${type};charset=utf-8,${encodeURIComponent(t)}` : URL.createObjectURL(b);
+  // opened from a folder, Chrome refuses a sound thread from a blob but takes the text itself, and a thread has no import map
+  if (f.startsWith('src/voices')) t = (await b.text()).replace(/'pack:(.+?)'/g, (_, p) => `"${url[p]}"`);
+  url[f] = t ? `data:${type};charset=utf-8,${encodeURIComponent(t)}` : URL.createObjectURL(b); if (type === 'text/javascript') map[`pack:${f}`] = url[f];
 }
+// everything else finds the others by name through this map, also two files that import each other
+document.head.append(Object.assign(document.createElement('script'), { type: 'importmap', textContent: JSON.stringify({ imports: map }) }));
 const img = HTMLImageElement.prototype, src = Object.getOwnPropertyDescriptor(img, 'src'), add = window.AudioWorklet?.prototype.addModule;
 window.fetch = (u, o) => get(where(u), o);
 Object.defineProperty(img, 'src', { ...src, set(u) { src.set.call(this, where(u)); } });
 if (add) AudioWorklet.prototype.addModule = function (u, o) { return add.call(this, where(u), o); };
-await import(url['src/main.js']);
-</script>""" % BASE
+await import('pack:src/main.js');
+})();</script>""" % BASE
 
 
 def swap(text, old, new):
@@ -51,9 +53,9 @@ def pack():
                 return posixpath.normpath(to + spec[len(key):])
         return posixpath.normpath(posixpath.join(posixpath.dirname(by), spec))
 
-    def add(path, above=()):  # what a file imports goes in before the file itself
-        assert path not in above, f"files that import each other: {path}"
-        if path in code:
+    def add(path, above=()):  # what a file imports goes in before the file itself, which the sound thread needs
+        assert not (path in above and path.startswith("src/voices")), f"files of the sound thread that import each other: {path}"
+        if path in code or path in above:
             return
         text = (ROOT / path).read_text("utf-8")
         for _, _, spec in FROM.findall(text):
@@ -77,7 +79,7 @@ def pack():
 
 
 if __name__ == "__main__":
-    out = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "Sabah 93.html")
+    out = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "Trophy Years.html")
     text, n = pack()
     out.write_bytes(text.encode())
     print(f"{out}: {n} files in {out.stat().st_size / 1e6:.1f} MB")

@@ -1252,7 +1252,7 @@ Each stops after 110 s (300 s on Windows) unless `LIMIT` says otherwise. Run one
 | `node tools/test_water.mjs`, or its parts `ford`, `deep`, `stay`, `back`, `bed`, `dune`, `sound`; and vehicles | Deep water without a browser (3.29): the ford of the road untouched, how the lake takes her speed and how long she floats, that a dead engine neither drives nor steers, who can still be saved, that she settles on her wheels, whom the sand before the top of the dune holds. All of it takes four minutes | "all good" |
 | `node B/water.mjs 8093`, or one part of it: `sink`, `back`, `beach` (each with `KIND=`), `river`, `cost` (`WEAK=1 DPR=2`) | The same in the page: what your co-driver says and when, the lamps, the eye above the water, [R]; somebody who reads the line and then presses the key; no sand and no dust that comes down in water; the river of Sabah; what it costs | "all good" |
 | `node B/finish.mjs 8093` | Turning the camera while paused, slow motion over the line at up to 70 km/h | "all good" |
-| `node B/one.mjs "Sabah 93.html" one.jpg` | The one-file version, opened like a double-click | All ok |
+| `node B/one.mjs "Trophy Years.html" one.jpg`, with `"#sabah"` or `"#andes"` behind it for the other chapters | The one-file version, opened like a double-click | All ok |
 
 `KIND=90` (`110`, `disco`, `wildcat`, `scimitar`) before a command picks the vehicle, and `SECRET=1` opens the hidden ones. Run what concerns driving with all of them.
 
@@ -1265,7 +1265,7 @@ side, `G.run(5)` lets five seconds pass, `G.tap('KeyQ')` and `G.key.add('KeyW')`
   colours and haze change with the distance (`S.far`).
 - `python -m http.server` drops connections, because the game asks for more than 80 files at once. Use `tools/serve.py`.
 - Sound starts only after a real click. Scripts must send mouse events (`click()` in `tape.mjs`), not call `click()` in the page.
-- In the one-file version the sound thread must come from a `data:` address. Chrome refuses a `blob:` one there. `pack.py` does this.
+- In the one-file version the sound thread must come from a `data:` address. Chrome refuses a `blob:` one there. `pack.py` does this. Everything else finds its files through an import map that the page writes for itself: since 25 December some files import each other, and addresses handed out one after another cannot do that.
 - The trail is one grid: 0.2 m along, 0.16 m across, 161 points wide. The tyres feel it, dig into it, and it is also what you see. Change one and
   you change both.
 - Physics runs about 240 steps a second, whole ones for every picture: a remainder left for the next picture is seen as judder on monitors
@@ -1290,13 +1290,15 @@ side, `G.run(5)` lets five seconds pass, `G.tap('KeyQ')` and `G.key.add('KeyW')`
 
 ```
 git archive --format=zip -o ../sabah93-itch.zip HEAD index.html src vendor assets
-py tools/pack.py "Sabah 93.html"
+py tools/pack.py "Trophy Years.html"
 ```
 
 The first file is for playing in the browser on itch.io ("This file will be played in the browser" ticked, 1280 x 720, fullscreen button on).
 The second is the download: put it into a ZIP, and run `one.mjs` on it first.
 
 On the Windows PC, itch.io's own tool is signed in: `butler push <folder> andjel-games/sabah-93:html5 --userversion 2026.12.23.8`, with a folder that holds only those four things. Ask the owner before every upload, and look at the live page afterwards.
+
+**The game page** has the new name, cover and look since 26 December 2026; its address is still the old one. Page `#14110d`, behind the text `#1a150f`, text `#e9dfcc`, headings `#f4e9d2` in Rokkitt, links `#eca43a`, buttons `#d9822b`. itch.io does not scale the picture behind "Run game": it has to be 1280 x 720, the size of the game's window. Screenshots only show when the theme says "Sidebar". The pictures and the texts lie in the folder `itch-trophy-years` beside the working copies on the Windows PC, and `make.py` there makes the pictures anew. The text names the chapters, so it changes when one is added.
 
 The game shows the names of real people on the door, and the badges of Camel Trophy, Land Rover and Defender, which are trademarks of others. The README
 says that this is a fan project. No licence has been chosen for the code or the engine recording.

@@ -25,7 +25,7 @@ tested on an Apple M2 and on a Windows 10 PC, mostly in Chrome.
 To get the whole game as one file that opens with a double-click, without a server or the internet:
 
 ```bash
-python3 tools/pack.py "Sabah 93.html"
+python3 tools/pack.py "Trophy Years.html"
 ```
 
 ## The day
