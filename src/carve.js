@@ -1,8 +1,8 @@
 /* What water and frost have made of the great slopes of the Andes: gullies that join on their way down, ribs between them, rock that looks out on the ribs. The real heights are known every sixteen metres at best (andes.js), and that is a hill of velvet. So the graphics card goes over them once while loading: it lays stripes down the slope, 640 m apart, then 320, then 160 and so on down to ten, and every set follows the slope that the coarser ones have left, so that the small gullies run into the large ones.
  *   const carved = carve(renderer, size)      // carved.texture: three pictures. 0 the land within 1.5 km, 1 within 5 km, 2 the ring of mountains from 3.9 to 60 km, laid out by direction and by how far
  * Red, green: how much steeper it is there, along x and z, (v - 0.5) * STEEP. Blue: 1 on a rib, 0 in a gully. Alpha: bare rock. */
-import * as THREE from 'three'; import { painter } from './early.js'; import { country, net } from './andes.js'; import { clamp } from './world.js';
-export const MID = [250, 0], HALF_ = [1536, 5120], NEAR = 3900, STEEP = 2.5;      // the two square maps: their middle, half their width, m. NEAR: where the ring begins
+import * as THREE from 'three'; import { painter } from './early.js'; import { country, net, OFF } from './andes.js'; import { clamp } from './world.js';
+export const MID = [OFF + 250, 0], HALF_ = [1536, 5120], NEAR = 3900, STEEP = 2.5;      // the two square maps: their middle, half their width, m. NEAR: where the ring begins
 const N0 = 256;
 export const CARVE = `
   precision highp float; varying vec2 vUv; uniform sampler2D t; uniform vec4 box; uniform float px, ring;      // box: middle, half width; for the ring its middle, where it begins, and the logarithm of how much further it reaches

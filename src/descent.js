@@ -1,0 +1,71 @@
+/* The way down from the Abra del Acay, 1994: a bowl full of snow behind the pass, five hairpins down to a cleft in the mountain, the frozen brook in the cleft, and out of it the plain with the railway and the salt. The land as arithmetic, no three.js; andes.js puts it together with the last bend below the pass, which lies at the upper end of the same strip.
+ * The places are those of the event (design-1994/RECON.md: over the Acay to San Antonio de los Cobres, beside the railway to the clouds, over the Salar de Arizaro), only that a hundred miles have become two (ASSUMED, as on the road to Burundi). What each stretch is for, and in which order, is written in docs/DESIGN.md.
+ * s falls on the way down: the pass lies at 1,450, the cleft at 850 to 690, the salt from 545 on. OFF: so many metres lie before the old strip. Two rooms: whoever is above CUT sees the mountain, whoever is below it the plain, and nobody sees both, for in the cleft one sees only rock. */
+import { clamp, lerp, smooth, noise } from './world.js'; import { curve } from './road/plan.js';
+export const OFF = 1250, CUT = 785, SALT = -41, LIP = 1143;
+/** A bank that begins at x = 0 and is as steep as slope after soft metres. */
+export const bank = (x, soft, slope) => (x <= 0 ? 0 : x < soft ? slope * x * x / (2 * soft) : slope * (x - soft / 2));
+const smin = (a, b, k) => { const h = Math.max(0, k - Math.abs(a - b)) / k; return Math.min(a, b) - h * h * k / 4; }, smax = (a, b, k) => -smin(-a, -b, k);
+
+// ---------- the plan ----------
+/** The bottom of the valley, by s: how high. */
+export const axis = curve([[-400, SALT], [545, SALT], [600, -39.6], [660, -37], [700, -34.6], [755, -31.2], [815, -27], [850, -24.2], [870, -20.8], [900, -14.2], [950, -2.8], [1000, 8.7], [1050, 20.2], [1085, 28.2], [1110, 33.6], [1126, 36.6], [1141, 39.3], [1160, 39.7], [1180, 40.4], [1210, 42.2], [1238, 44.8], [1262, 47.2], [1285, 49.6], [1310, 51.6], [1340, 53.2]]);
+/** The middle of the bowl, and of the valley below it; how wide the level part is to either side; how steep its sides get, towards the valley of La Poma and towards the mountain. */
+const mid = curve([[900, 0], [1080, 0], [1120, -4], [1143, -9], [1175, -21], [1210, -35], [1238, -46], [1270, -58], [1310, -64]]), wide = curve([[860, 14], [900, 46], [1090, 46], [1130, 17], [1160, 14], [1230, 11], [1300, 6]]), left = curve([[850, 1.0], [900, 0.86], [980, 0.62], [1060, 0.56], [1120, 0.42], [1160, 0.36], [1300, 0.36]]), right = curve([[850, 1.0], [900, 0.80], [1000, 0.52], [1100, 0.42], [1160, 0.33], [1300, 0.30]]);
+/** The crest between the bowl and the valley one has come up from: where, and how high. */
+const crestD = curve([[850, 128], [950, 116], [1050, 96], [1090, 71], [1130, 47], [1170, 24], [1210, 3], [1238, -9], [1270, -27], [1305, -46], [1340, -60]]), crestY = curve([[850, 47], [1000, 44], [1090, 44], [1130, 45.4], [1170, 46.8], [1210, 48], [1238, 49.2], [1270, 50.4], [1305, 51.6], [1340, 53]]);
+/** The first leg of the road up, below that crest. */
+const lowD = curve([[1100, 150], [1160, 116], [1200, 90], [1230, 72], [1250, 64], [1295, 61], [1330, 51], [1360, 51]]), lowY = curve([[1100, -9], [1160, -5.6], [1200, -3.6], [1230, -1.6], [1250, 0], [1295, 2.6], [1330, 5.2], [1360, 7.2]]);
+/** The middle of the cleft, and half its width at the bottom. */
+export const cleft = curve([[660, -2], [690, 0], [704, -2], [722, -10], [742, -19], [760, -18], [778, -3], [796, 15], [814, 22], [832, 13], [848, 2], [870, 0]]), gap = (s) => 4.6 + 1.2 * noise(s / 13, 3.3) + 7 * smooth(838, 862, s) + 30 * smooth(714, 680, s) + 70 * smooth(684, 644, s);
+
+// ---------- the land ----------
+/** The valley: level at the bottom, banks to either side, on the left as far as the crest and down behind it. */
+function valley(s, d) {
+  const y = axis(s), c = mid(s), w = wide(s), x = d - c; if (x <= 0) return smin(y + 0.0011 * Math.min(60, -x) ** 2 * smooth(1120, 1080, s) + bank(-x - w, 20, right(s)), 63 + 7 * noise(s / 90, d / 70), 9);
+  const a = y + 0.0011 * Math.min(60, x) ** 2 * smooth(1120, 1080, s) + bank(x - w, 20, left(s)), D = crestD(s), Y = crestY(s), k = Math.max(0.5, (Y - lowY(s) - 0.75) / Math.max(20, lowD(s) - D)); return smin(a, Y - k * (d - D), 5);
+}
+/** The mountain that shuts the valley, before anything has cut through it: a face towards the zigzag, a top, and a slope towards the plain with two spurs, on which the railway comes to the cleft and leaves it again. */
+const foot = (d) => { const ad = Math.abs(d); return 692 - 54 * smooth(36, 66, ad) + 5 * noise(d / 17, 8) - (ad > 90 ? smooth(90, 220, ad) * (70 * noise(d / 170, 4) + 30 * noise(d / 60, 7)) : 0); }, top = (s, d) => 47 + 8 * noise(s / 60, d / 50 + 9) + 0.05 * Math.min(200, Math.abs(d)), front = (s, d) => -25 + 1.12 * (858 + 5 * noise(d / 15, 2.2) - s);
+const block = (s, d) => smin(smin(front(s, d), -36 + bank(s - foot(d), 9, 1.5), 6), top(s, d), 10);
+/** The same mountain for whoever stands on one side of it, as if it went on behind its crest: seen from the zigzag, and from the plain. */
+export const beyondIt = [(s, d) => smin(front(s, d), top(s, d), 10), (s, d) => { const x = s - 800; if (x <= 0) return top(s, d); const r = 1 - Math.abs(noise(s / 430 + 3, d / 330)), q = 1 - Math.abs(noise(s / 170, d / 150 + 6)); return top(s, d) + 420 * (1 - Math.exp(-x / 800)) * (0.62 + 0.5 * r * r) + smooth(0, 160, x) * (46 * r * q * q + 12 * noise(s / 90, d / 70)); }];
+/** What closes the cleft for whoever stands outside of it and could look over its rim: from s = a on its bottom climbs up to the top of the mountain, behind the bend where nobody sees it from close by. room: as above. */
+export const lid = (room, s, d) => { const y = beyondIt[room](s, d), t = room ? smooth(800, 756, s) : smooth(742, 788, s); return t <= 0 ? y : lerp(y, Math.min(y, cutting(s, d, y)), t); };
+/** What the brook has cut: a slot with upright walls of twelve metres, a ledge, and rubble above it. x: metres from its foot. */
+const slot = (x, k) => (x <= 0 ? 0 : x < 2.4 ? 5.1 * x - 0.1 * x * x : x < 4.6 ? 11.7 + 0.5 * (x - 2.4) : 12.8 + (x - 4.6) * k);
+/** The plain: a fan of gravel before the cleft, then nothing but salt. On the left, behind the railway, a bluff of banded clay. */
+function plain(s, d) { const y = axis(s), ad = Math.abs(d), fan = 1.6 * smooth(560, 660, s) * smooth(60, 8, ad), hills = bank(d - 77, 9, 0.62) * smooth(-60, 40, s); return y + fan + (hills > 0 ? smin(hills, 9 + 4 * noise(s / 46, 5) + 0.02 * (d - 77), 5) : 0) + (0.16 * noise(s / 21, d / 21 + 5) + 0.05 * noise(s / 5.3, d / 5.3)) * smooth(520, 590, s + 0.4 * Math.max(0, d - 40)); }
+/** Height of the land of the way down, for any place, without the cut of the cleft and without the lip. */
+export function fall(s, d) { if (s > 862) return valley(s, d); const b = s > 590 ? block(s, d) : -99, o = smooth(850, 700, s), y = o >= 1 ? plain(s, d) : lerp(valley(s, d), plain(Math.min(s, 700), d) - axis(Math.min(s, 700)) + axis(s), o); return b > y - 6 ? smax(y, b, 6) : y; }
+/** The same with the cleft cut into it: fine work, for each square of the grid. */
+export function cutting(s, d, y) { if (s < 636 || s > 872) return y; const x = Math.abs(d - cleft(s) + 0.9 * noise(s / 6.5, d > cleft(s) ? 4 : 9)) - gap(s), n = 0.9 * noise(s / 3.1, d / 4.4) * smooth(0.3, 2, x), k = 1.05 + 0.25 * noise(s / 24, d > 0 ? 1 : 2); return Math.min(y, axis(s) + slot(x, k) + n); }
+/** The lip the wind has built of the snow at the lower end of the bowl: up over seventeen metres, and off. Beside it, on the left, the road goes down without one. */
+export const lip = (s, d) => { const x = LIP - s, e = d - mid(s), w = smooth(-34, -26, e) * (1 - smooth(4, 9, e)); return w <= 0 ? 0 : w * (x < 0 ? 1.55 * smooth(-19, 0, x) ** 1.4 : 1.55 * (1 - smooth(0, 1.6, x))); };
+
+// ---------- the road ----------
+const turn = (s, d, r, side) => [[r, 0], [0.7071 * r, 0.7071 * r], [0, r], [-0.7071 * r, 0.7071 * r], [-r, 0]].map(([a, b]) => [s + a, d + side * b]), R = 10.5;
+/** Where the five hairpins turn: [s, d, 1 for a turn to the left]. */
+export const TURNS = [[1084, 44, 1], [1040, -44, -1], [996, 44, 1], [952, -44, -1], [908, 44, 1]];
+/** From the pass on: through the bowl, five hairpins, the cleft, under the viaduct, over the rails, a third of a mile beside them, and back over them on to the salt. */
+export const WAY = [[1415, -61], [1375, -65], [1340, -63], [1308, -61], [1285, -59], [1262, -54], [1238, -45], [1210, -33], [1178, -17], [1154, 0], [1136, 9], [1118, 20], [1104, 33], ...TURNS.flatMap(([s, d, e]) => turn(s, d, R, e)), [884, 28], [868, 8], [850, 1], ...[832, 814, 796, 778, 760, 742, 722, 704].map((s) => [s, cleft(s)]), [686, 0], [664, -5], [640, -10], [618, -8], [600, 4], [587, 22], [575, 42], [562, 57], [545, 66], [520, 68], [400, 68], [260, 68], [146, 68], [126, 66], [111, 57], [101, 44], [94, 28], [92, 10], [97, -12], [108, -32], [124, -44], [144, -48]];
+/** Round the salt: two straights of 360 m and two bends. */
+export const LAP = { closed: true, p: [[140, -48], [230, -48], [350, -48], [450, -48], [480, -42], [502, -26], [510, -6], [502, 14], [480, 30], [450, 36], [350, 36], [230, 36], [130, 36], [100, 30], [78, 14], [70, -6], [78, -26], [100, -42]] };
+/** Where the rails lie: on the plain, and high over the mouth of the cleft. */
+export const RAIL = { d: 59, y: SALT + 0.95, from: 548 }, BRIDGE = { s: 668, y: -9.5, half: 74 };
+/** How much of the road somebody has built: nothing in the bowl, where only poles stand in the snow, and nothing on the salt. */
+export const built = (s, d) => (s > 1120 ? smooth(1290, 1335, s) + smooth(1138, 1112, s) : 1 - smooth(52, 40, d) * smooth(150, 135, s));
+
+// ---------- what lies on it ----------
+/** How much snow, 0 to 1, and how deep, m: all over the bowl; on the zigzag in the shade and in the hollows, less and less of it; none below. */
+export function snowed(s, d, n3, n4) {
+  if (s > 1330 || s < 862) return [0, 0]; const bowl = smooth(1330, 1288, s) * smooth(1112, 1140, s) * (1 - smooth(-6, 3, d - crestD(s) + 2 * n4)), low = smooth(1140, 1112, s) * (1 - smooth(-9, -2, d - crestD(s) + 2 * n4)), line = lerp(0.95, -0.55, smooth(1090, 884, s)), patch = low * smooth(-0.12, 0.14, line + noise(s / 26 + 7, d / 33) + 0.32 * n4 + 0.10 * n3), v = Math.max(bowl, patch); return [v, v <= 0 ? 0 : bowl > patch ? 0.135 + 0.05 * n4 + 0.05 * smooth(12, 34, Math.abs(d - mid(s))) : (0.15 + 0.06 * n4) * smooth(0.2, 0.9, patch)];
+}
+/** The brook in the cleft: 1 where there is ice, and how thick it is: under THIN of it lies water. */
+export const THIN = { s0: 742, s1: 772 };
+export function frozen(s, d, n3) { if (s < 688 || s > 846) return 0; const e = Math.abs(d - cleft(s)) - gap(s); return smooth(0.6, -0.2, e + 0.35 * n3) * Math.max(smooth(844, 838, s) * smooth(800, 807, s), smooth(780, 774, s) * smooth(727, 734, s)); }
+/** Salt, from its shore on. */
+export const salty = (s, d, n3, n4) => smooth(556, 541, s + 5 * n4 + 1.5 * n3) * smooth(51, 45, d + 1.6 * n4 + 0.5 * n3);
+/** Dark patches: wet salt that carries less. They lie in the way of whoever takes the short line through the bends. */
+export const DAMP = [[300, -44, 34, 6], [392, 30, 30, 7], [474, -20, 13, 10], [205, 40, 24, 5], [98, 2, 12, 9], [260, -4, 40, 13], [420, -12, 22, 9]];
+export const damp = (s, d, n4) => { let v = 0; for (const [a, b, c, e] of DAMP) { const x = (s - a) / c, y = (d - b) / e, q = x * x + y * y; if (q < 1.7) v = Math.max(v, smooth(1.25, 0.7, q + 0.45 * n4)); } return v; };
