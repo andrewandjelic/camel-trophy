@@ -11,10 +11,10 @@ export const COAT_GLSL = `
 /** The mud of the land one drives in, dark and light: red clay, as long as nobody says otherwise (linear). A truck that comes from somewhere else has this on her; how much darker its hollows are holds for all mud. */
 export const SOIL = [{ value: new THREE.Vector3(0.235, 0.098, 0.045) }, { value: new THREE.Vector3(0.40, 0.205, 0.11) }];
 /** A colour as those two numbers. */
-export const code = ([r, g], bright = 1) => [Math.sqrt(clamp(r * bright, 0, 1)), clamp((0.88 - g / r) / 0.52, 0, 1)];
+export const code = ([r, g, b], bright = 1) => { let red = 0, best = 9; for (let q = 0; q < 1.01; q += 0.02) { const e = Math.abs(0.88 - 0.52 * q - g / r) + (b ? 0.8 * Math.abs(0.76 - q + 0.41 * q * q - b / r) : 0); if (e < best) { best = e; red = q; } } return [Math.sqrt(clamp(r * bright, 0, 1)), red]; };
 /** And back. */
 export const plain = (l, r) => [l * l, l * l * (0.88 - 0.52 * r), l * l * (0.76 - r + 0.41 * r * r)];
-const CLAY = code([0.40, 0.205]), SILT = code([0.250, 0.212]);      // the clay of Sabah, dry; the grey mud at the edge of a river (ASSUMED)
+const CLAY = code([0.40, 0.205, 0.11]), SILT = code([0.250, 0.212, 0.172]);      // the clay of Sabah, dry; the grey mud at the edge of a river (ASSUMED)
 const empty = new THREE.Data3DTexture(new Uint8Array(8), 1, 1, 2); empty.needsUpdate = true;
 /** What a truck's materials share for it: goes into U in materials(). */
 export const bare = () => ({ coat: { value: empty }, tyre: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, CLAY[0], CLAY[1], 0)) }, dusty: { value: new THREE.Vector3(0.365, 0.285, 0.200) }, soilA: { value: new THREE.Vector3(0.235, 0.098, 0.045) }, soilB: { value: new THREE.Vector3(0.40, 0.205, 0.11) } });
@@ -36,14 +36,14 @@ function shape(m) {
   const cells = [], who = new Int16Array(ALL).fill(-1); for (let c = 0; c < ALL; c++) if (A[c] > 4e-4) { who[c] = cells.length; cells.push(c); }
   const n = cells.length, G = { n, X: new Float32Array(n), Y: new Float32Array(n), Z: new Float32Array(n), top: new Float32Array(n), rain: new Float32Array(n), bath: new Float32Array(n), air: new Float32Array(n), dust: new Float32Array(n), most: new Float32Array(n), under: new Int16Array(n).fill(-1), W: new Float32Array(n * WAYS), rnd: Float32Array.from({ length: n }, (_, i) => (Math.sin(i * 127.1 + 3.7) * 43758.5453 % 1 + 1) % 1) };
   const free = (i, j, k, di, dj, dk) => { for (;;) { i += di; j += dj; k += dk; if (i < 0 || j < 0 || k < 0 || i >= N[0] || j >= N[1] || k >= N[2]) return 1; if (who[(k * N[1] + j) * N[0] + i] >= 0) return 0; } }, foot = pane.y - pane.x * 1.15;      // foot: where the windscreen begins
-  G.old = new Float32Array(n * 4); cells.forEach((c, q) => {
+  G.who = who; G.cell = Int32Array.from(cells); G.old = new Float32Array(n * 4); cells.forEach((c, q) => {
     const i = c % N[0], j = Math.floor(c / N[0]) % N[1], k = Math.floor(c / N[0] / N[1]), a = A[c], x = G.X[q] = P[3 * c] / a, y = G.Y[q] = P[3 * c + 1] / a, z = G.Z[q] = P[3 * c + 2] / a, sum = F.subarray(6 * c, 6 * c + 6).reduce((s, v) => s + v, 0) || 1, f = (d) => F[6 * c + d] / sum, s = x > 0 ? 1 : -1;
-    const sky = free(i, j, k, 0, 1, 0), left = s > 0 ? free(i, j, k, 1, 0, 0) : free(i, j, k, -1, 0, 0), nose = free(i, j, k, 0, 0, 1), rear = free(i, j, k, 0, 0, -1), open = left || nose || rear, up = f(2), flat = f(s > 0 ? 0 : 1);
+    const sky = free(i, j, k, 0, 1, 0), left = s > 0 ? free(i, j, k, 1, 0, 0) : free(i, j, k, -1, 0, 0), nose = free(i, j, k, 0, 0, 1), wake = smooth(m.U.axles.value.z + 0.12, m.U.axles.value.z - 0.10, z), rear = Math.max(wake, free(i, j, k, 0, 0, -1)), open = left || nose || rear > 0.5, up = f(2), flat = f(s > 0 ? 0 : 1);
     G.top[q] = sky * up; G.air[q] = sky || open ? 1 : 0.45; G.bath[q] = open || sky ? 1 : 0.35; G.rain[q] = sky ? (0.35 + 0.65 * smooth(0.1, 0.4, up)) / 48 : open ? (0.55 + 0.85 * smooth(0.6, 1.7, y)) / 165 : 0; G.dust[q] = 0.75 + 0.5 * f(5) * rear + 0.25 * smooth(1.2, 0.5, y); if (j > 0) G.under[q] = who[c - N[0]];
     // the ways. Slowly it only drops off the tyre and rubs off in the arches; fast it flies up behind the wheels and along the flanks, and the air she drags along carries it round to the tail
     for (let w = 0; w < 4; w++) { const e = w & 1 ? -1 : 1, r = w > 1, zw = r ? S.zR : S.zF, out = x * e, back = zw - z, near = Math.hypot(back, y - 0.42), arch = smooth(0.95, 0.5, near) * smooth(0.10, 0.5, out), side = smooth(0.45, 0.7, out) * (0.35 + 0.65 * left), sill = smooth(0.95, 0.5, y) * smooth(-0.5, 0.2, back) * smooth(3.0, 1.2, back), low = f(3) * smooth(1.05, 0.6, y) * smooth(-0.5, 0.2, back) * smooth(3.4, 1.0, back) * smooth(-0.5, 0.3, out);
-      G.W[q * WAYS + 2 * w] = Math.min(1, arch + side * (0.85 * bell(y - 0.42 - 0.30 * back, 0.28) * smooth(0.25, 0.6, back) * smooth(1.6, 0.6, back) + 0.22 * sill) + 0.65 * low + (r ? 0.35 * f(5) * rear * smooth(1.0, 0.5, y) : 0.15 * f(4) * nose * smooth(0.9, 0.5, y)));
-      G.W[q * WAYS + 2 * w + 1] = Math.min(1, arch + side * (bell(y - 0.46 - 0.44 * back, 0.38) * smooth(0.25, 0.6, back) * smooth(2.4, 0.8, back) + 0.38 * sill) + 0.9 * low + (r ? 0.75 * f(5) * rear * lerp(1, 0.28, smooth(0.6, 1.9, y)) * smooth(-0.6, 0.4, out) : 0.40 * f(4) * nose * smooth(1.5, 0.6, y) * smooth(-0.5, 0.4, out) + 0.12 * G.top[q] * smooth(0.3, 0.7, out) * smooth(0, 0.5, z))); }
+      G.W[q * WAYS + 2 * w] = Math.min(1, arch + side * (0.85 * bell(y - 0.42 - 0.30 * back, 0.28) * smooth(0.25, 0.6, back) * smooth(1.6, 0.6, back) + 0.22 * sill) + 0.65 * low + (r ? 0.75 * wake * (0.5 + 0.5 * f(5)) * smooth(1.45, 0.6, y) * smooth(-0.9, 0.2, out) : 0.15 * f(4) * nose * smooth(0.9, 0.5, y)));
+      G.W[q * WAYS + 2 * w + 1] = Math.min(1, arch + side * (bell(y - 0.46 - 0.44 * back, 0.38) * smooth(0.25, 0.6, back) * smooth(2.4, 0.8, back) + 0.38 * sill) + 0.9 * low + (r ? 1.30 * wake * (0.5 + 0.5 * f(5)) * lerp(1, 0.30, smooth(0.9, 2.0, y)) * smooth(-1.0, 0.2, out) : 0.40 * f(4) * nose * smooth(1.5, 0.6, y) * smooth(-0.5, 0.4, out) + 0.12 * G.top[q] * smooth(0.3, 0.7, out) * smooth(0, 0.5, z))); }
     for (const e of [1, -1]) { const out = x * e, back = S.zF - z, lid = Math.min(1, sky * up + 0.6 * f(4) * nose), over = y < 1.36 && z > foot - 0.15 ? lid * lerp(0.45, 1, smooth(0.05, 0.6, out)) : y > 1.5 ? lid * (0.30 + 0.70 * Math.exp(-Math.max(0, foot - 0.3 - z) / 1.4)) * lerp(0.6, 1, smooth(-0.5, 0.3, out)) : 0;      // what comes down from above: on the bonnet, the roof and its load, most of it in front, and high up on the flank beside it
       G.W[q * WAYS + (e > 0 ? 8 : 9)] = Math.min(1, 0.05 * lid + over + 0.75 * smooth(0.5, 0.7, out) * left * bell(y - 1.05, 0.62) * smooth(-1.0, 0, back) * smooth(2.3, 0.3, back)); }
     let most = 0; for (let w = 0; w < 8; w++) most = Math.max(most, G.W[q * WAYS + w]); G.most[q] = Math.min(1, 0.12 + 1.35 * most);
@@ -78,8 +78,8 @@ export class Coat {
   /** What a wheel stands in: how much of it sticks (0 to 1), its colour when it is dry, how wet it is. */
   find(W, q, w, dust) {
     const g = W.g, { kind, col } = dust.under(g), sink = W.sink + (W.slip > 1 ? 0.012 : 0); let c = CLAY;
-    if (!w.arid) { const wet = smooth(0.25, 0.75, w.wet); q.k = kind === 'rock' ? 0.12 * wet : smooth(0.004, 0.05, sink) * lerp(0.7, 1, wet); q.w = lerp(0.6, 1, wet); }
-    else { const d = g.earth?.dirt || 0, wet = Math.min(1, (w.top || 0) / 40); c = code(col, kind === 'sand' ? 0.98 : 0.82); q.w = Math.max(0.35, wet); q.k = kind === 'black' ? d * (0.45 + 0.55 * smooth(0.005, 0.04, sink)) : kind === 'sand' ? Math.max(0.30 * wet, 0.42 * (g.damp || 0)) : kind === 'rock' ? 0.12 * wet : d / 0.7 * (0.30 + 0.60 * smooth(0.008, 0.035, sink));
+    if (!w.arid) { const wet = smooth(0.25, 0.75, w.wet); q.k = kind === 'rock' ? 0.12 * wet : smooth(0.01, 0.16, sink) * lerp(0.7, 1, wet); q.w = Math.max(lerp(0.6, 1, wet), smooth(0.04, 0.14, sink)); }
+    else { const d = g.earth?.dirt || 0, wet = Math.min(1, (w.top || 0) / 40); c = code(col, kind === 'sand' ? 0.70 : 0.78); q.w = Math.max(0.35, wet); q.k = kind === 'black' ? d * (0.45 + 0.55 * smooth(0.005, 0.04, sink)) : kind === 'sand' ? Math.max(0.30 * wet, 0.42 * (g.damp || 0)) : kind === 'rock' ? 0.12 * wet : d / 0.7 * (0.40 + 0.60 * smooth(0.006, 0.030, sink));
       if (kind !== 'sand' && kind !== 'rock' && w.waterY(W.c[0], W.c[2]) > (g.h ?? 1e9) - 0.35) { q.k = Math.max(q.k, 0.8); q.w = 1; c = SILT; } else if (g.damp > 0.4) q.w = 1; }      // the banks of a river are wet in the driest weather
     [q.l, q.r] = c;
   }
@@ -90,11 +90,11 @@ export class Coat {
       const W = wheel[i], y = this.tyre[i], q = this.found[i], u = Math.abs(W.om) * 0.405, go = u * dt, wade = W.wade > 0.02, e = i & 1;
       if (W.contact && !wade) { if (q.k > 0.04) { const to = 0.35 + 0.65 * Math.min(1, q.k), h = 1 - Math.exp(-go / 1.8), m = h * Math.min(1, 2.2 * q.k); y.k += (to - y.k) * (to > y.k ? h : go / 25); y.l += (q.l - y.l) * m; y.r += (q.r - y.r) * m; y.w += (q.w - y.w) * m; } else { y.k -= (y.k - Math.min(y.k, 0.05)) * (1 - Math.exp(-go / 26)); y.w *= Math.exp(-go / 90); } }      // it takes on what it rolls through within a few metres, and loses it again over the next fifty
       if (wade) { y.k *= Math.exp(-dt * Math.min(1, 1.6 * W.wade) * (0.25 + 1.7 * smooth(0.3, 4, u))); y.w = 1; } else y.w = Math.max(0, y.w - dt * (1 - air.rain) * (0.004 + 0.008 * air.sun));
-      const fly = smooth(0.18, 0.9, y.k) * (0.06 + 0.94 * y.w) * smooth(0.8, 7, u) * dt * 0.085, f = smooth(3, 10, u); if (fly > 1e-7) { I[2 * i] += fly * (1 - f); I[2 * i + 1] += fly * f; I[WAYS] += fly * y.l; I[WAYS + 1] += fly * y.r; I[WAYS + 2] += fly * y.w; I[WAYS + 3] += fly; busy = true; }
-      // over the top: a front wheel that ploughs into a bog or a puddle at speed, any that races in deep mud, and coming down in it from a drop
-      const deep = smooth(0.035, 0.12, W.sink) * q.k; let z = i < 2 ? (deep + 0.6 * smooth(0.03, 0.25, W.wade) * smooth(1.2, 0.7, W.wade) * (w.arid && t.p[0] > 1470 ? 0 : 1)) * smooth(4.5, 11, v) : 0; if (!wade) z += 0.22 * smooth(3, 9, W.slip) * smooth(0.05, 0.14, W.sink); let n = z * dt * 260;
-      if (W.contact) { if (this.air[i] > 0.13) n += 60 * smooth(1.2, 4, this.fall || 0) * Math.max(deep, smooth(0.05, 0.3, W.wade)); this.air[i] = 0; } else { this.air[i] += dt; this.fall = Math.max(0, -t.v[1]); }
-      if (n > 0) { busy = true; const { G, spot } = this; for (n += Math.random(); n >= 1; n--) { const c = Math.random() * G.n | 0; if (Math.random() < G.W[c * WAYS + 8 + e]) spot[c] += 0.10 + 0.55 * Math.random() ** 2; } if (y.k > 0.3) { this.now[0] = y.l; this.now[1] = y.r; } }
+      const deep = smooth(0.8, 1.9, W.sink * Math.max(v, 0.4 * u)) * q.k, fly = smooth(0.18, 0.9, y.k) * (0.06 + 0.94 * y.w) * smooth(0.8, 7, u) * dt * 0.080 * (0.3 + 0.7 * q.k + 4 * deep), f = smooth(3, 10, u); if (fly > 1e-7) { I[2 * i] += fly * (1 - f); I[2 * i + 1] += fly * f; I[WAYS] += fly * y.l; I[WAYS + 1] += fly * y.r; I[WAYS + 2] += fly * y.w; I[WAYS + 3] += fly; busy = true; }
+      // over the top: a front wheel that ploughs into a bog or a puddle at speed, any that races in deep mud, and coming down in it from a drop. How high it flies goes by depth times speed: in the ruts of the trail at 28 km/h that is 0.7, in the bog at 40 it is 1.5
+      let z = i < 2 ? smooth(0.8, 1.9, W.sink * v) * q.k + 0.6 * smooth(0.03, 0.25, W.wade) * smooth(1.2, 0.7, W.wade) * smooth(4.5, 11, v) * (w.arid && t.p[0] > 1470 ? 0 : 1) : 0; if (!wade) z += 0.12 * smooth(5, 20, W.slip) * smooth(0.05, 0.14, W.sink); let n = z * dt * 3500;
+      if (W.contact) { if (this.air[i] > 0.13) n += 2500 * smooth(1.2, 4, this.fall || 0) * Math.max(deep, smooth(0.05, 0.3, W.wade)); this.air[i] = 0; } else { this.air[i] += dt; this.fall = Math.max(0, -t.v[1]); }
+      if (n > 0) { busy = true; const { G, spot } = this; for (n += Math.random(); n >= 1; n--) { const c = Math.random() * G.n | 0; if (Math.random() < G.W[c * WAYS + 8 + e]) { const m = 0.16 + 0.34 * Math.random() ** 2; spot[c] += m; for (let j = 0; j < 2; j++) { const b = G.who[G.cell[c] + NEXT[Math.random() * 6 | 0]]; if (b >= 0) spot[b] += 0.6 * m; } } } if (y.k > 0.3) { this.now[0] = y.l; this.now[1] = y.r; } }
     }
     if (t.R[4] < 0.8 && t.hull) { for (const h of t.hull) if (h.k === 2 && h.hit > 0) { this.lie(h.r, t, dt, air); busy = true; } }
     const dusty = t.stirs || 0, dry = (0.22 + 0.78 * air.sun) * (1 + 0.10 * Math.min(v, 14)) * (1 - air.rain) * (w.arid ? 1 : 1.25 - 0.95 * w.wet); I[WAYS + 4] += dt; I[WAYS + 5] += dt * air.rain; I[WAYS + 6] += dt * dry; I[WAYS + 7] += dt * dusty; I[WAYS + 8] += dt * (0.010 * v + 1.6 * Math.max(0, (t.gForce || 1) - 1.35));      // the last one: how much she is shaken
@@ -133,7 +133,7 @@ export class Coat {
   /** Water: takes a share of what is on top and leaves a third of that as a film, which goes more slowly (slow), and dust turns to mud before it goes. Returns how much went. */
   wash(o, k, slow) { const { Q } = this, e = 1 - Math.exp(-k), x = Q[o] * e, y = Q[o + 7] * (1 - Math.exp(-2.5 * k)); Q[o] -= x; Q[o + 4] *= 1 - slow * e; if (x > 1e-5) this.run(o, Q[o + 1], Q[o + 2], 0.30 * x); if (y > 1e-5) { Q[o + 7] -= y; Q[o + 4] = Math.min(1, Q[o + 4] + 0.10 * y); } return x; }
 }
-const LIE = {};
+const LIE = {}, NEXT = [1, -1, N[0], -N[0], N[0] * N[1], -N[0] * N[1]];      // the six cells next to one
 
 /** All trucks of a map. The one that is driven gets a turn in every picture, the others one in ten, and only while something happens to them. */
 export class Grime {

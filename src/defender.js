@@ -90,29 +90,29 @@ export function mudify(m, U, wheel = false, lamp = false, no = -1, all = false) 
 vMP = position; vMN = normal; vNo = uNo;${all ? '\n#ifdef USE_INSTANCING\nvNo = float(gl_InstanceID);\n#endif' : ''}`); if (!wheel) { s.vertexShader = DENT.vertex(s.vertexShader); if (m.map && !lamp) s.vertexShader = DENT.stick(s.vertexShader); }
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMP; varying vec3 vMN; uniform float uMud, uWet, uFresh, uDust, uSeed, uTip; uniform vec4 uAxles, uCab; uniform vec2 uPane; float mudK, mudW, mudH, dustK = 0.;' + MUD_GLSL + COAT_GLSL + (wheel ? '' : '\n' + DENT.look))
       .replace('#include <color_fragment>', `#include <color_fragment>
-        vec3 mp = vMP, ma = abs(vMN), at; vec2 newer, older; float px = length(fwidth(mp)), h = mp.y, coat, film, wetK, dusty, run = 0.;
+        vec3 mp = vMP, ma = abs(vMN), at; vec2 newer, older; float px = length(fwidth(mp)), h = mp.y, coat, film, wetK, dusty, crust = 0., run = 0.;
         vec4 A = mg(mR*mp*.43+uSeed*.37, px*.43), B = mg(mp*mR*5.5+A.rga*.6, px*5.5), C = vec4(.5);
         ${wheel || all ? `if (${wheel ? 'dot(mp,mp) < .2' : 'vNo > -.5'}) {                                                                  // a road wheel, in its own axes; the spares and the mud flaps are body
           vec4 T = uTyre[int(clamp(vNo, 0., 3.)+.5)]; float r = length(mp.yz), k = T.x; newer = older = T.yz; damp = T.w; dusty = uDust*(1.-.8*smoothstep(.1,.5,k));
           coat = (k-.3)*2.6 - (1.1-.6*k)*smoothstep(.20,.18,r)*smoothstep(.07,.10,r) + .4*smoothstep(.03,.0,abs(r-.2)) - (.9-.7*damp)*smoothstep(.394,.402,r)*smoothstep(.6,.9,dot(mp.yz/r,vMN.yz));      // thin on the flat of the rim, thick at its lip and on the hub, rubbed off the tread
           film = clamp(k*1.7, 0., .8); wetK = damp*2.4 - .45; at = vec3(atan(mp.y,mp.z)*.3183, r*6., mp.x*4.);      // smeared round the tyre
         } else ` : ''}{
-          vec4 top, old; coatAt(mp + (A.rga-.5)*.24, top, old); newer = top.gb; older = old.gb; damp = top.a; coat = top.r*2.364 - 1.364; film = old.r; dusty = old.a;      // the borders of the cells are blurred by as much as the noise shifts them
+          vec4 top, old; coatAt(mp + (A.rga-.5)*.26 + (B.rga-.5)*.20, top, old); newer = top.gb; older = old.gb; damp = top.a; coat = top.r*2.364 - 1.364; film = crust = old.r; dusty = old.a;      // the borders of the cells are blurred by as much as the noise shifts them
           float hf = mp.z-uAxles.x, hr = mp.z-uAxles.y, zw = mp.z > uAxles.w ? hf : hr, near = length(vec2(min(abs(hf), abs(hr)), h-.42)), wall = smoothstep(.8,.5,ma.y);      // zw: the splashes change from one wheel to the other in the gap behind the door post, where no seam shows
           if (px < .02) C = mg(mR*mp.yzx*13., px*13.);
           if (wall > 0. && film + top.r > .02) { vec4 W = mg(vec3(mp.x*3.3+A.g*.2, h*.3, mp.z*3.3), px*3.3); run = wall*(W.g-.45)*smoothstep(.3,.75,W.r); }      // it washes down in runs
           coat += run*(.5+1.5*damp)*smoothstep(.0,.3,top.r); film *= .6+.45*A.g+.3*B.r+run*(1.2+.6*damp); wetK = damp*2.3 - .95 + run*damp;
           { float black = smoothstep(.14,.03,diffuseColor.r); film = mix(film, film*smoothstep(.05,.45,film) + .8*smoothstep(.35,.75,top.r), black); }      // she starts out washed: frame, axles and flaps are black. Rubber and black plastic never come clean again, once they have been in it
-          ${sign ? 'float line = mix(.35, 1.28, uMud), some = min(1., uMud*2.2); coat = min(coat, (line-h)/.75 + .75*some - (1.-some)*1.7 + .30); film = min(film, .15+.75*uMud);      // signs and names get wiped, until the day has got too dirty for that' : ''}
+          ${sign ? 'float line = mix(.35, 1.28, uMud), some = min(1., uMud*2.2); coat = min(coat, (line-h)/.75 + .65*some - (1.-some)*1.7 + .05); film = min(film, .06+.75*uMud); crust = min(crust, .06+.75*uMud);      // signs and names get wiped, until the day has got too dirty for that' : ''}
           at = ma.x > max(ma.y,ma.z) ? vec3(atan(h-.2, abs(zw)+.05)*4., near*1.7, mp.x) : ma.z > ma.y ? vec3(mp.x*4., h*2., mp.z) : mp*3.;      // splashes are drawn out along their flight: away from the wheels, up the front and the back
-          if (max(abs(mp.x)-uCab.x, max(abs(h-uCab.y)-uCab.z, max(mp.z+uPane.x*h-uPane.y, uCab.w-mp.z))) < 0. && !(vMN.y < -.9 && h < uCab.y-.27)) { coat = -9.; film = damp = dusty = 0.; }      // none inside the cab, but on the floor from below
+          if (max(abs(mp.x)-uCab.x, max(abs(h-uCab.y)-uCab.z, max(mp.z+uPane.x*h-uPane.y, uCab.w-mp.z))) < 0. && !(vMN.y < -.9 && h < uCab.y-.27)) { coat = -9.; film = crust = damp = dusty = 0.; }      // none inside the cab, but on the floor from below
         }
         #ifdef GLOSS
           vec4 wv = mg(mp*vec3(.9,1.3,.9)+uSeed*.21, px*.9); diffuseColor.rgb *= 1. + .16*(wv.g-.5) + .10*(wv.r-.5); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(dot(diffuseColor.rgb, vec3(.3,.6,.1))), diffuseColor.rgb, .86)*1.04, .75*smoothstep(.45,.95,vMN.y));      // no two panels have aged alike, and roof and bonnet have bleached in the sun
         #endif
         ${wheel ? '' : DENT.paint(lamp)}
-        vec4 S = mg(at, px*6.); float lump = B.r*.42+B.g*.34+C.r*.24, d = clamp(.5+.55*coat+.5*(A.r-.5), 0., 1.), rise = max(S.b-1.+d*d, (B.b-1.+d*.7)*.6), thick = clamp(max(coat*.6, film*.9-.5)+(lump-.5)*.8, 0., 1.);
-        mudK = 1.-(1.-lay(S.b, d*d, px*6.))*(1.-lay(B.b, d*.7, px*5.5))*(1.-lay(C.b, d*.5, px*13.)); film = clamp(film, 0., .92);
+        vec4 S = mg(at, px*6.); float lump = B.r*.42+B.g*.34+C.r*.24, d = clamp(.5+.55*coat+.5*(A.r-.5), 0., 1.), e = clamp(crust*1.5-.45+.5*(A.a-.5), 0., 1.), rise = max(S.b-1.+d*d, (B.b-1.+max(d*.5, e*.8))*.6), thick = clamp(max(coat*.6, e*1.1-.5)+(lump-.5)*.8, 0., 1.);      // e: older mud, in splats of its own under the new ones
+        mudK = 1.-(1.-lay(S.b, d*(.25+.75*d), px*6.))*(1.-lay(C.b, d*.6, px*13.))*(1.-lay(B.b, d*d*.5, px*5.5)); film = 1.-(1.-clamp(film, 0., .85))*(1.-.96*lay(B.b, e*(.45+.5*e), px*5.5));
         mudW = smoothstep(-.35,.45, wetK + (S.b-.5)*(.5+.5*damp) + clamp(rise,0.,.5) + clamp(coat-.6,-.5,.8)*.4)*smoothstep(0.,.12,damp);      // thin mud and the edges of a splat dry first
         float air = max(.6*uWet, damp), dark = (1.-smoothstep(.012,.075,dot(diffuseColor.rgb,vec3(.3,.5,.2))))*(.74 - .30*smoothstep(.45,.95,vMN.y)); vec3 tone = mix(uSoilA/uSoilB, vec3(1.), clamp((A.g*.4+lump*.6-.5)*1.8+.5,0.,1.)) * mix(1.0, 0.62, air), wetC = mix(vec3(.36,.335,.30), vec3(.40,.28,.19), clamp(newer.y*1.5,0.,1.));
         diffuseColor.rgb *= 1.-.16*damp; diffuseColor.rgb = mix(diffuseColor.rgb, soil(older)*tone*mix(vec3(1.), wetC, mudW)*mix(1., .7+.6*lump, thick), film); diffuseColor.rgb = mix(diffuseColor.rgb, soil(newer)*tone*mix(vec3(1.), wetC, mudW)*mix(1., .6+.8*lump, thick), mudK*.97); mudK = 1.-(1.-film)*(1.-mudK);
