@@ -803,7 +803,7 @@ Measured on 25 December 2026 (`test_right.mjs`, the best place for the tree, tre
 
 On the real plain, at places chosen by dice, tree 8 to 21 m off and up to 40 degrees from square: 60 of 60, and 88 of 90 in a run with other dice and more roofs (both failures from her roof). She lands at 1.7 rad/s if one just pulls, at 0.4 to 0.5 with [G] in time; 18 degrees down to the tree she rolls on without it and stands with it, all three trucks. What a bad choice does in 25 s, on both sides: a hook on her low side drags her 2.5 m, the block on the side of her roof 4 to 5 m or on to her roof, a tree 75 degrees from square turns her round; the cable then carries 14 to 21 kN. From her roof she has to be pulled on the level or down the hill: at 2 degrees up to the tree none of 12 tries failed, at 4 degrees 3, at 6 degrees 8, at 8 degrees 10, so more than three degrees up are never offered as the right thing (`uphill`), and the spare wheel goes in below her. The table leaves out the slope up to the tree for her roof, for that reason.
 
-The whole thing takes somebody who reads for three seconds at every step 37 to 47 s, in real time on the untouched page 46 s; with the spare wheel dug in 35 s and 75 more on the clock. The hidden two can do it as well (Bowler 8 to 16 s, tank 23 s with up to 36 of her 58 kN).
+The whole thing takes somebody who reads for three seconds at every step 37 to 47 s, in real time on the untouched page 46 s; with the spare wheel dug in 35 s and 75 more on the clock. The hidden two can do it as well (Bowler 8 to 16 s, tank 23 s with up to 38 of her 58 kN).
 
 It costs 0.0007 ms of script a picture while nobody needs it, 0.06 ms and up to six drawing calls (some 3,000 triangles) while she hangs on her cable.
 
