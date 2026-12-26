@@ -1,7 +1,7 @@
 /* The co-driver: his body, how he moves, and the work he does outside the truck.
  * Axes of a body: x to its left, y up, z the way it faces; metres. */
 import * as THREE from 'three';
-import { clamp, lerp, smooth, noise, rng, ROUTE, GULLY, TRIAL } from './world.js'; import { SPEC } from './vehicle.js'; import { lin, OWNER } from './kit.js';
+import { clamp, lerp, smooth, noise, rng, ROUTE, GULLY, TRIAL } from './world.js'; import { SPEC } from './vehicle.js'; import { lin, OWNER } from './kit.js'; import { arm } from './nerves.js';
 import { Figure, strap, trunk, FOOT, ARM, N_BODY, JOINT, J, LEN, BONE, PI, V, TAU, add, sub, mul, dot, cross, len, unit, mix, off, go, by, turn, half, euler, prof } from './figure.js';
 
 // ---------- how he gets about ----------
@@ -585,12 +585,19 @@ export class Crew {
     // he stays upright while she tips, and nods with the gun
     const roll = Math.asin(clamp(T.R[3], -1, 1)), pitch = Math.asin(clamp(T.R[5], -1, 1)), u = c * pitch + s * roll, kick = g ? g.back : 0; P[8] += in1 * (0.35 * u); P[11] += in1 * (0.15 * u + 1.1 * kick); P[14] += in1 * (0.8 * kick - 0.1 * u); P[13] += in1 * 0.55 * Math.sin(t * 0.37) * Math.sin(t * 0.23 + 1) * (g && Math.abs(g.yaw) > 0.05 ? 0.3 : 1);
   }
+  /** Where the fist comes down: on the roof over his window, on the bonnet if he hangs on the wing, on the turret before the hatch. */
+  fist(h = 0) { const T = this.truck, { S } = T; if (T.track) return this.on(0.40, 2.03 + h, -0.18); if (this.perch === 1) return this.on(this.flank * 0.50, S.perch[1] + 0.07 + h, 1.15 + (S.fore || 0)); return this.on(-S.door[0] + 0.12 - 1.35 * h, S.door[2] + (S.kind === 'disco' ? 0.10 : 0.13) + 0.8 * h, 0.06 - 0.3 * h + (S.fore || 0)); }      // he swings well out to the side, or the load on the roof would hide it from behind
+  /** He has had enough of your driving (nerves.js): leans out and beats on her with his fist, his eyes on you. */
+  thump(P, tank) {
+    const [w, h] = arm(this.fury), out = this.perch === 1, s = tank ? 0 : out ? (this.flank > 0 ? 1 : 0) : 1, a = ARM + s * 9, p = this.fist(h), b = this.truck.toWorld(unit([tank ? 0.1 : out ? -this.flank * 0.5 : -0.2, 0.15, 1])); for (let i = 0; i < 3; i++) P[a + i] = lerp(P[a + i], p[i], w); [...b, 1, 0, 0].forEach((v, i) => { P[a + 3 + i] = lerp(P[a + 3 + i], v, w); });
+    if (!tank && !out) { P[4] -= 0.14 * w; P[5] += 0.05 * w; P[12] += 0.30 * w; P[13] += 0.9 * w; P[14] -= 0.10 * w; } else P[13] += (tank ? 0.5 : -this.flank * 0.8) * w;      // side: out of the window, and the head round to the driver
+  }
   /** Puts him, his door and what he carries where the numbers say. */
   draw() {
-    const P = this.show, { fig, truck, fx, S } = this, tank = !!truck.track, sits = this.out[SEAT] >= 1, on = !sits || (tank && !this.guest && truck.up > 0.5 && !(S.cam === 2 && (S.mode === 'drive' || (S.mode === 'pause' && !S.orbit)))), e = V(); P.set(this.out); if (tank && sits && on) this.ride(P, 1); fig.mesh.visible = on; if (!this.guest) { const out = !!truck.raft?.sunk; this.model.seat(sits && !out, !out && S.mode !== 'foot' && S.back !== 'foot' && !(this.pair && S.mode === 'menu')); this.gate.rotation.y = 1.19 * ajar(P[SEAT]); } this.sash.visible = on && P[STROP] < 0; this.iron.visible = on && P[HOOK + 3] > 0;
+    const P = this.show, { fig, truck, fx, S } = this, tank = !!truck.track, sits = this.out[SEAT] >= 1, gone = !this.guest && !!truck.raft?.sunk, mad = sits && !gone && !this.guest && this.fury && truck.up > 0.5 ? this.fury : null, on = !sits || !!mad || (tank && !this.guest && truck.up > 0.5 && !(S.cam === 2 && (S.mode === 'drive' || (S.mode === 'pause' && !S.orbit)))), e = V(); P.set(this.out); if (sits && on) this.ride(P, 1); fig.mesh.visible = on; if (!this.guest) { this.model.seat(sits && !mad && !gone, !gone && S.mode !== 'foot' && S.back !== 'foot' && !(this.pair && S.mode === 'menu')); this.gate.rotation.y = 1.19 * ajar(P[SEAT]); } this.sash.visible = on && P[STROP] < 0; this.iron.visible = on && P[HOOK + 3] > 0;
     if (truck.lineSet?.target.truck) this.rope(truck.anchor(), Math.max(0, truck.winch.out - truck.lineLen()), truck.winch.tension);
     this.strand.visible = false; this.planks.forEach((m, i) => { m.visible = on && P[PLANK + i * 10 + 9] > 0.5; }); if (!on) return;
-    if (this.rows && !sits) this.drift(P); if (tank && P[SEAT] > 0.5) this.turned(P); if (P[PERCH] > 0) this.cling(P, P[PERCH], P[FLANK]);
+    if (this.rows && !sits) this.drift(P); if (tank && P[SEAT] > 0.5) this.turned(P); if (P[PERCH] > 0) this.cling(P, P[PERCH], P[FLANK]); if (this.fury && !this.guest && (mad || P[PERCH] === 1)) this.thump(P, tank);
     fig.pose(P); const p = fig.mesh.position, U = fig.U; U.uFresh.value = this.dip; U.uWet.value = this.world.wet;
     this.planks.forEach((m, i) => { if (!m.visible) return; const a = PLANK + i * 10, E = [P[a], P[a + 1], P[a + 2]], f = unit([P[a + 3], P[a + 4], P[a + 5]]), w = unit(off([P[a + 6], P[a + 7], P[a + 8]], f)), X = mul(w, -1), Y = cross(f, X), c = add(E, w, 0.2); m.matrix.set(X[0], Y[0], f[0], c[0], X[1], Y[1], f[1], c[1], X[2], Y[2], f[2], c[2], 0, 0, 0, 1); });
     if (this.sash.visible) { this.sash.matrix.fromArray(fig.skel.boneMatrices, BONE.chest * 16); const k = this.sash.matrix.elements; k[12] += p.x; k[13] += p.y; k[14] += p.z; }
