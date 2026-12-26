@@ -9,8 +9,8 @@
 const SQ = 8, REACH = 11, STEP = 1.1, FAN = 0.27, STEEP = 0.42, NONE = [], cos = Math.cos, sin = Math.sin, abs = Math.abs, turn = (a) => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));      // SQ: metres to a square of the list of posts, REACH: how far round it that list goes. FAN: radians from one direction that is tried to the next. STEEP: from one corner of a square metre to the next, so no step can hide in it
 /** How thick the wood of a tree is as high up as a zebra's back (1.6 m), and as a giraffe's (3 m), how low its leaves hang and how far out, and its wood as high as her head, all for one as large as acacia.js draws it. Measured on its shapes there: umbrella thorns with one stem, with four from the ground up, tall ones, shrubs, palms, candelabra trees. */
 const WOOD = [[0.55, 1.4, 5.1, 7.0, 2.7], [1.15, 2.4, 3.6, 5.7, 5.4], [0.45, 0.65, 6.1, 5.6, 1.3], [2.2, 2.2, 2.1, 3.7, 3.7], [0.32, 0.30, 9.7, 2.4, 0.35], [1.3, 3.1, 1.0, 3.2, 3.2]], NECK = 4.9;      // NECK: how high a giraffe carries her horns, m
-/** A tree or shrub of acacia.js as a post. Over a low shrub a giraffe simply walks. */
-export const tree = (t) => { const [low, high, leaves, wide, top] = WOOD[t.kind], s = t.s, low3 = t.kind === 3 && t.h < 1.3; return { x: t.x, z: t.z, r: low * s, g: low3 ? 0 : high * s, w: low3 ? 0 : t.kind !== 3 && leaves * s > NECK ? top * s : 0.92 * wide * s, tree: t.kind < 3 ? 1 : 0, h: t.h }; };
+/** A tree or shrub of acacia.js as a post. Over a low shrub a giraffe walks if it has to, but it does not stop in it. */
+export const tree = (t) => { const [low, high, leaves, wide, top] = WOOD[t.kind], s = t.s, low3 = t.kind === 3 && t.h < 1.3; return { x: t.x, z: t.z, r: low * s, g: low3 ? 0 : high * s, w: low3 ? 0.55 * wide * s : t.kind !== 3 && leaves * s > NECK ? top * s : 0.92 * wide * s, tree: t.kind < 3 ? 1 : 0, h: t.h }; };
 
 export class Roam {
   constructor({ posts = [], ground = () => false, height = () => 0, box }) {
