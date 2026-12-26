@@ -6,7 +6,7 @@
  *   W.way(o, to, need, m, L, g, cars)      // somebody at o.x, o.z wants to go in the direction `to` (radians, as yaw in herd.js: 0 is +x, turning left): which way he really goes, so that he gets `need` metres far. m: how much room he takes to either side. W.far: how far he gets that way
  *   W.out(o, m, L, g)      // whoever has got into a post is put beside it
  *   W.stands(x, z, m, L, g, e)      // whether there is room to stand and turn: no post nearer than m, and firm ground out to e */
-const SQ = 8, REACH = 11, STEP = 1.1, FAN = 0.27, STEEP = 0.42, NONE = [], cos = Math.cos, sin = Math.sin, abs = Math.abs, turn = (a) => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));      // SQ: metres to a square of the list of posts, REACH: how far round it that list goes. FAN: radians from one direction that is tried to the next. STEEP: from one corner of a square metre to the next, so no step can hide in it
+const SQ = 8, REACH = 11, STEP = 0.9, FAN = 0.27, STEEP = 0.42, NONE = [], cos = Math.cos, sin = Math.sin, abs = Math.abs, turn = (a) => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));      // SQ: metres to a square of the list of posts, REACH: how far round it that list goes. FAN: radians from one direction that is tried to the next. STEEP: from one corner of a square metre to the next, so no step can hide in it
 /** How thick the wood of a tree is as high up as a zebra's back (1.6 m), and as a giraffe's (3 m), how low its leaves hang and how far out, and its wood as high as her head, all for one as large as acacia.js draws it. Measured on its shapes there: umbrella thorns with one stem, with four from the ground up, tall ones, shrubs, palms, candelabra trees. */
 const WOOD = [[0.55, 1.4, 5.1, 7.0, 2.7], [1.15, 2.4, 3.6, 5.7, 5.4], [0.45, 0.65, 6.1, 5.6, 1.3], [2.2, 2.2, 2.1, 3.7, 3.7], [0.32, 0.30, 9.7, 2.4, 0.35], [1.3, 3.1, 1.0, 3.2, 3.2]], NECK = 4.9;      // NECK: how high a giraffe carries her horns, m
 /** A tree or shrub of acacia.js as a post. Over a low shrub a giraffe walks if it has to, but it does not stop in it. */
@@ -30,7 +30,7 @@ export class Roam {
   run(x, z, c, s, far, m, L, g, cars) {
     let best = far; for (let i = 0; i < L.length; i++) { const p = L[i], r = g ? (g > 1 ? p.w : p.g) : p.r; if (!r) continue; const dx = p.x - x, dz = p.z - z, f = dx * c + dz * s, R = r + m; if (f <= 0 || f > best + R) continue; const o = dx * s - dz * c, q = R * R - o * o; if (q > 0) { const e = f - Math.sqrt(q); if (e < best) best = e; } }
     if (cars) for (let i = 0; i < cars.length; i++) { const p = cars[i], dx = p.x - x, dz = p.z - z, f = dx * c + dz * s, R = p.room; if (f <= 0 || f > best + R) continue; const o = dx * s - dz * c, q = R * R - o * o; if (q > 0) { const e = f - Math.sqrt(q); if (e < best) best = e; } }
-    if (best <= 0) return 0; for (let t = STEP; t < best + 0.7; t += STEP) if (!this.firm(x + c * t, z + s * t)) return Math.max(0, Math.min(best, t - 0.7)); return best;
+    if (best <= 0) return 0; for (let t = STEP / 2; t < best + 0.6; t += STEP) if (!this.firm(x + c * t, z + s * t)) return Math.max(0, Math.min(best, t - 0.6)); return best;      // no square metre is stepped over
   }
   /** The way that is free and leads least away from where he wants to go. o.side: on which side he goes round things; he keeps to it until he is past (o.round), or he would stand before every tree and turn to and fro. */
   way(o, to, need, m, L, g = 0, cars = null) {
