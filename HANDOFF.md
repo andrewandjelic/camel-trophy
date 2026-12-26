@@ -802,7 +802,7 @@ The owner, after some hours in Tanzania '91: "the rear tires kinda bounce on the
 
 **What it costs**: 5 microseconds more for a step of the physics while a wheel is at a ledge (60 before), nothing that can be measured among boulders or anywhere else. Nothing is drawn.
 
-Known: between 60 and 64 cm it is a matter of luck whether she gets over. At 65 km/h a stone of 57 cm under one wheel can put the 90 on her side. On the slopes of the granite hill and among the rocks behind the beach fast trucks go over, with or without a boulder.
+Known: between 60 and 64 cm it is a matter of luck whether she gets over. At 65 km/h a stone of 57 cm under one wheel can put the 90 on her side. On sloping ground a boulder can put her on her side, which the old posts never did, as they stopped her dead: run at every boulder of the granite hill and the beach where it lies, the One Ten went over 36 times in 415 runs at 10 to 50 km/h (before: 2). 19 of these go over on the same slope without any boulder, 17 only with it, 5 of them at 30 km/h or less.
 
 ## 4. What the owner wants
 
