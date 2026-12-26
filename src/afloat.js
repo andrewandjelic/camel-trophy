@@ -21,15 +21,16 @@ export class Raft {
     const g = q.gaps * 1e-4; this.holes = [[floor, b - 0.25, 34 * g], [floor + 0.12, b - 0.5, 26 * g], [floor + 0.34, b - 0.6, 26 * g], [floor + 0.02, a + 0.03, 24 * g], [q.cab[1] - 0.04, b + 0.02, 120 * g], [q.cab[1] + 0.06, b - 0.7, 420 * g], [q.cab[1] + 0.3, b - 1.2, 700 * g]].map(([y, z, m]) => [y - S.cg, z, m]);      // pedals, doors low and high, rear door, the flaps under the windscreen, and what the windows let in: m2
     this.keel = [[a + l * 0.5, l], [a + l * 1.5, l], [a + l * 2.5, l], [a + l * 3.5, l], [(b + nose) / 2, nose - b]].map(([z, d], i) => ({ z, l: d, y0: 0.42 - S.cg, y1: (i < 4 ? roof : this.bonnet) - S.cg })); this.nose = nose; this.wide = wide + 0.2; this.room = [0, 0, 0]; for (const c of C) this.room[c.c] += c.v;
   }
-  clear() { this.on = this.afloat = this.power = this.t = 0; this.in = [0, 0, 0]; this.level = [0, -1e9, -1e9]; this.sunk = this.dark = false; this.deepest = 0; }
+  clear() { this.on = this.afloat = this.power = this.t = 0; this.way = null; this.in = [0, 0, 0]; this.level = [0, -1e9, -1e9]; this.sunk = this.dark = false; this.deepest = 0; }
   /** How full the cab is. */
   get cab() { return this.room[2] ? this.in[2] / this.room[2] : 0; }
-  /** Which way the water gets shallow soonest: [x, z], one long. */
-  get shore() { const { w, p } = this.T; let e = 1e9, o = [0, 1]; for (let i = 0; i < 16; i++) { const a = i / 16 * 2 * Math.PI, x = Math.sin(a), z = Math.cos(a); let m = 0; for (const r of [4, 8, 13]) m += w.waterY(p[0] + x * r, p[2] + z * r) - w.height(p[0] + x * r, p[2] + z * r); if (m < e) { e = m; o = [x, z]; } } return o; }
+  /** Which way the water gets shallow soonest: [x, z], one long. Looked for once a second. */
+  get shore() { if (this.way && this.t - this.looked < 1) return this.way; this.looked = this.t; const { w, p } = this.T; let e = 1e9, o = [0, 1]; for (let i = 0; i < 16; i++) { const a = i / 16 * 2 * Math.PI, x = Math.sin(a), z = Math.cos(a); let m = 0; for (const r of [4, 8, 13]) m += w.waterY(p[0] + x * r, p[2] + z * r) - w.height(p[0] + x * r, p[2] + z * r); if (m < e) { e = m; o = [x, z]; } } return this.way = o; }
   /** How deep the water is under her, at its deepest from nose to tail, m. */
   static depth(T, yW) { const w = T.w, R = T.R, p = T.p; let m = 0; for (const z of [1.9, 0, -1.9]) m = Math.max(m, yW - w.height(p[0] + R[2] * z, p[2] + R[8] * z)); return m; }
   /** One step. k: how much of all this holds here, yW: how high the water stands, cur: the current [x, 0, z] at her nose and at her tail. add(force, place in body axes). */
   step(dt, k, yW, cur, add) {
+    if (!k && !this.in[1] && !this.in[2]) { this.on = this.afloat = this.power = 0; this.sunk = this.dark = false; this.way = null; return; }      // on dry land, and dry again
     const T = this.T, { S, R, p } = T, up = [R[3], R[4], R[5]], sw = T.w.water?.swell, rise = [0, 0]; this.on = k; if (this.kind !== S) { this.shape(); this.clear(); this.on = k; } this.t += dt; let took = 0, wet = 0;
     if (sw && k > 0) for (let i = 0; i < 2; i++) { const z = i ? -1.6 : 1.6; rise[i] = sw(p[0] + R[2] * z, p[2] + R[8] * z); }      // she rides over the waves that one sees
     const top = (z) => yW + lerp(rise[1], rise[0], clamp(z / 3.2 + 0.5, 0, 1));

@@ -7,5 +7,5 @@ export default {
   brief: 'Once round the bay to the banner, against the clock. 0:45 is a star, every second more costs two points. As often as you like: the best time counts. Watch for trunks, water and soft sand.',
   hint: 'If the sand holds her: [U] lets the tyres down. Or [B] for the ladders.',
   reset() { this.next = 0; this.mud = false; },
-  step(dt, u, v, { S, say, truck: { p } }) { if (!this.mud && p[0] < 1545 && pond(p[0], -p[2]) > 1) { this.mud = true; say('Mud and reeds, and deep water behind them. Back out, and go round.', 4); } if (S.task?.stage !== this) return; for (; this.next < CALLS.length && u > CALLS[this.next][0]; this.next++) { const [at, text, secs = 2.8] = CALLS[this.next]; if (u < at + 9) say(text, secs); } },
+  step(dt, u, v, { S, say, truck }) { const { p } = truck; if (!this.mud && p[0] < 1545 && pond(p[0], -p[2]) > 1) { this.mud = true; say('Mud and reeds, and deep water behind them. Back out, and go round.', 4); } if (S.task?.stage !== this) return; for (; this.next < CALLS.length && u > CALLS[this.next][0]; this.next++) { const [at, text, secs = 2.8] = CALLS[this.next], soft = truck.let > 0.5 && /Soft sand/.test(text); if (u < at + 9) say(soft ? 'Soft sand up to the top. On soft tyres just keep her rolling.' : text, secs); } },
 };
