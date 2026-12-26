@@ -780,7 +780,7 @@ The owner: "you can drive through some structures in the village". Until then on
 | **Holds her**: 28 houses of mud and brick, 9 granaries (on feet of stone now), 4 baobabs with the bark that is drawn, the train; the mango is a trunk as before | Real outlines instead of posts (`far()`), one push for her whole side (`hold()`), so along a wall she scrapes on. Damage at 15 and 40 km/h: brick or mud 9 and 30, a granary 8 and 24, a baobab 22 and 82; the tank a tenth to a third of that |
 | 13 pirogues, on the sand and at anchor | Heavy: on the sand they slide 0.8 m at 15 km/h and at most 5 m at 40, the anchored ones up to 9 m. Two convex shapes against each other (`touch()`): with feelers alone she slipped through a hull lengthwise |
 | **Goes over**: racks, nets, washing lines, benches, bicycles, the 84 posts under the eaves. **Swings**: 15 doors of planks | `FALLS`, `tip()`, `fall()`, `swing()`. No damage, at most a scratch |
-| **Rolls, topples, bursts**: pots and the one on each fire, cans, stools, mortars, balls, radios, every log of a wood pile | `PARTS`, `strike()`, `tumble()`, `burst()`. A body touches the ground with its lowest point only; after six seconds at most it is laid on a side (`lay()`), or a stool rolled 50 m down the hill |
+| **Rolls, topples, bursts**: pots and the one on each fire, cans, stools, mortars, balls, radios, every log of a wood pile | `PARTS`, `strike()`, `tumble()`, `burst()`. A body touches the ground with its lowest point only; after 2.5 to 5 seconds it is laid on a side (`lay()`), or a stool would roll 50 m down the hill |
 | **Is pressed down**: beans, cassava, hedges, the thorns round the cattle, bananas (these in `people.js`). **Is pushed aside**: the grass of the eaves, by her cab and rack | `pressed()`, `comb()` |
 
 - **It stays as it lies** until she has been 60 m away for 20 s and nobody looks, or until a new start (`renew()`, `stand()`, `reset()`).
@@ -791,7 +791,7 @@ The owner: "you can drive through some structures in the village". Until then on
 - **The railway and the river**: the bank ends 16 m before the water on either side, in a wall of stone; the rails go over on a flat deck and three piers. The line runs 7 m further out at the thorns, so that nobody can get to its bank.
 - **The heap of logs on the middle climb** (`#trial`): from 6 m before it on, if she would get there the way she points, your co-driver says to back up and go past it on the left, and [Q], [B], [U] are neither offered nor carried out (`atHeap()` in `steps.js`); with the cable on already, he has it taken off.
 
-Measured on 25 December 2026: 0.006 ms a step while nothing moves; 0.8 ms a picture while a pile of 25 logs flies apart (at most 3.8, on a busy computer). No drawing call more. The jungle trail and the yard drive as before to the last bit, all five vehicles. All masses and how hard things are: ASSUMED.
+Measured on 25 December 2026: 0.007 ms a step while nothing moves; 0.2 ms a picture while she rubs along under the eaves; 1 ms while a pile of 21 logs flies apart, for three seconds or so (once 7, on a busy computer). No drawing call more. The jungle trail and the yard drive as before to the last bit, all five vehicles. All masses and how hard things are: ASSUMED.
 
 Known: fallen things do not touch each other, nor does a sliding boat stop at the next one; who is driven at 40 km/h down a bank into a wall may go over her nose; houses never lose a stone; in the coarse shape, 25 m off, a wood pile has five logs, so the others are missing until one is near.
 
