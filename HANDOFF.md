@@ -896,6 +896,32 @@ The owner, after some hours in Tanzania '91: "the rear tires kinda bounce on the
 
 Known: between 60 and 64 cm it is a matter of luck whether she gets over. At 65 km/h a stone of 57 cm under one wheel can put the 90 on her side. On sloping ground a boulder can put her on her side, which the old posts never did, as they stopped her dead: run at every boulder of the granite hill and the beach where it lies, the One Ten went over 36 times in 415 runs at 10 to 50 km/h (before: 2). 19 of these go over on the same slope without any boulder, 17 only with it, 5 of them at 30 km/h or less.
 
+### 3.21 Mud that lives (`mud`)
+
+The owner, after some hours of driving: "I feel like sometimes there is no mud that gets on the roof", "mud on the truck needs to slowly dry, you pick up new colors and layers depending on terrain", "Water in a river should wash away the mud it touches with some splashing up higher too", "rain should slowly wash away mud". Before, the shader worked all mud out from four numbers and the height above the ground: one colour, everywhere at once, and nothing remembered where it came from.
+
+| File | What it does |
+|---|---|
+| `mud.js` | `Coat`: what sticks to one truck. A map of 12 x 13 x 28 cells of some 20 cm, eight numbers each: the mud on top (how thick, how bright, how red, how wet), what lies under it (thick, bright, red) and dust. `Grime`: all trucks of a map, called from `sim()`. `COAT_GLSL`: how a shader looks it up |
+| `defender.js` | `mudify()` takes thickness, colour and wetness from the map and lays its splats, runs and crusts over them, as before. Trucks, the simplified ones and the hull of the tank all go through it |
+| `scimitar.js` | Belts and road wheels of the tank take the colour of her "tyres" |
+| `dust.js` | Says how much dust she stirs up (`truck.stirs`), so that it settles in the map as well |
+
+How it works:
+
+- **Where a truck has an outside** is worked out once for each kind from her own triangles (`shape()`, some 90 ms while loading): 1,400 of the 4,368 cells hold some of her. Each knows whether rain, spray and water get at it, and how much of ten ways of throwing mud lands there: four wheels slowly, four fast, and from above on her left and right (`G.W`). Whoever changes her body has nothing to do here.
+- **A wheel takes on what it rolls through** within two metres, and loses it on hard ground over the next fifty (`tyre`: how much, colour, wet). What it carries it throws: slowly it only rubs off in the arches, fast it goes up the flanks behind it, under the floor and round to the tail. Colours come from `under()` in `dust.js`; the banks of a river are grey (`SILT`, ASSUMED).
+- **Over the top.** How high a front wheel throws goes by depth times speed (`W.sink * v`). In the ruts of the trail at 28 km/h that is 0.7 and nothing flies; from 0.95 on lumps land on the bonnet and on the roof load, at 2.0 as many as there are. Wheels that race in deep mud and a drop into a bog do it too. Rivers and the lake are clean: they only wash.
+- **Layers.** Two colours are kept as two numbers, brightness and redness (`code()`, `plain()`): every soil of the game lies close to that surface. When another earth lands, what lay there goes into the coat below, and the shader shows both.
+- **Water**: below the water line all of it goes within seconds while she drives, slowly while she stands; above it streaks, the higher the faster she goes; the wave over the bonnet washes the bonnet. **Rain** begins at the top and carries what it takes one cell further down; what is sheltered stays. A third of what is washed off stays as a brown film.
+- **Drying**: thin mud in 45 s of sun, thick mud in some three minutes, sooner while she drives, hardly at night. Bumps make thick dry crusts crumble, and now and then one sees some crumbs fall.
+- **She lies on her side**: whatever of her outline (`truck.skin`) touches the ground gets coated.
+- **`truck.mud`, `fresh`, `caked` and `dust` live on** exactly as they were (physics is untouched, to the last bit): the windscreen, the crew's boots and the sounds go by them, and signs and names are wiped by them (`sign` in `mudify()`). Whoever sets them by hand, or starts anew, gets a map filled from them (`fill()`, `look()`), which looks as it did before.
+
+What it costs: 0.1 ms of script a picture on the PC, with three more trucks about; nothing while she stands clean and dry; no drawing call. The map is one texture of 35 KB, sent every tenth picture. The shader looks it up twice, and leaves out its finest spots from some five metres on, where they are smaller than a pixel: on the small Intel chip (`WEAK=1`, 1600 x 1000) the normal camera costs the same as before (5.2 ms for her, 5.4 before), a camera 2.6 to 4 m from her 1 to 1.3 ms more.
+
+Known: a cell is 20 cm, so a sheltered edge is as soft as that; the crew inside and the glass get nothing from here; all rates and shares are ASSUMED, by eye. `node B/mud.mjs 8093` looks after it.
+
 ## 4. What the owner wants
 
 - As real as possible: the event, the truck, the mud. Fun counts as much. The last climb should stay hard.
@@ -966,6 +992,7 @@ Each stops after 110 s (300 s on Windows) unless `LIMIT` says otherwise. Run one
 | `node B/yard.mjs 8093` | The free roam from the menu and back, with keys: climbs, bridges, ford, bog, ladders, winch, rescue, jump, whoops, on foot over the bare logs | "all good" |
 | `node B/cab.mjs 8093` | What one hears in the cab, rendered in the page with the real recording: against the numbers of the owner's pump bench, thumps at idle, gears, ground, wind, an open door, fades, no clipping | "all good". The version before this one: 8 BAD |
 | `node B/hours.mjs 8093` | The day and the night of the free roam: clock, sliders, Hold, lamps in the dark, nothing of it on the trail | "all good" |
+| `node B/mud.mjs 8093`, or one part of it: `soils`, `dry`, `water`, `start`, `cost`, `roof` | What sticks to her (3.21): the colours of black soil and red road and which lies on top, drying in the sun and at night, the ford, three minutes of rain, a new start, no work while nothing happens, the roof after a fast run into the bog | "all good" |
 | `node B/pane.mjs 8093` | The windscreen: rain, dew, mud, wave, wipers, washing, no rain in the cab, blades that stay on the glass, the rain button | "all good" |
 | `node tools/test_road.mjs`, or its parts `same seam line`, `verge`, `edge`, `black ford wall`, `lap`, and vehicles | The road to Burundi without a browser: the plain unchanged to the last bit (but for the waterhole and the step),  no step in the land beside the road, three trucks from the gate to the banner in one go, nobody on the roof for leaving the road, nobody out through the thicket. `lap` also lets somebody drive it who steers late. `black`, `ford` and `wall` print times and speeds only. All of it takes ten minutes, so take it in parts | "all good" |
 | `node B/road.mjs 8093`, or one part of it: `drive`, `rules`, `cards`, `cable`, `rough`, `lap`, `keep`, `free` | The long stage with the keys: from the camp to the sheet (`KIND=110` for another truck), failing and trying again, the cards and what is said, the cable on the wall, somebody who steers badly, the last lap in real time on the untouched page and by five late drivers, its short cuts, the waves that smooth tracks, the day that is carried on and how it ends, the free roam | "all good" |
