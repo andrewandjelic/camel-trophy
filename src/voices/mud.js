@@ -25,7 +25,7 @@ class Event {
 export default class Mud {
   constructor(sr, rnd) {
     this.sr = sr; this.rnd = rnd; this.dt = 0; this.cab = 0; this.metal = 0; this.at = { g: 1, pan: 0 }; this.pool = Array.from({ length: 160 }, () => new Event()); this.spare = new Event();
-    this.W = [0, 1, 2, 3].map((i) => ({ lugs: new Event(), grit: new Event(), tread: new Float32Array(5).fill(1), g: 0, pan: 0, slip: 0, turn: 0, v: 0, sink: -1, soft: 0, was: 0, ph: 0, x: 0, step: 0.2, patch: 0, rev: 0, load: 1, choke: 0, stuck: 0, calm: 0, bed: 0.1, stony: 0.1, sand: 0, rock: 0, glue: 0, crest: i > 1 ? 0.39 : 0 }));      // crest: the rear wheels run 2.54 m behind the front ones, 3.39 corrugations of 0.75 m
+    this.W = [0, 1, 2, 3].map((i) => ({ lugs: new Event(), grit: new Event(), tread: new Float32Array(5).fill(1), g: 0, pan: 0, slip: 0, turn: 0, v: 0, sink: -1, soft: 0, was: 0, ph: 0, x: 0, step: 0.2, patch: 0, rev: 0, load: 1, choke: 0, stuck: 0, calm: 0, bed: 0.1, stony: 0.1, sand: 0, rock: 0, glue: 0, snow: 0, ice: 0, salt: 0, swell: 1, to: 1, flow: 1, reed: new Event(), wave: 1, sway: 0, crest: i > 1 ? 0.39 : 0 }));      // crest: the rear wheels run 2.54 m behind the front ones, 3.39 corrugations of 0.75 m
   }
   /** A free event t seconds from now, a loud, heard from place w; cab: how much of it comes through the bodywork. When all are busy it goes unheard. */
   ev(t, a, w, cab = 0, wide = 0.1) {
@@ -65,6 +65,16 @@ export default class Mud {
   grains(v, m) { v.gapR = 1; v.R = 0.4; v.len = 0.0001; v.f = v.fe = 150; v.m1 = 0.5 * (1 - m); v.q = 1.5; v.r2 = 2.2 + 3 * m; v.spread = 14 - 9 * m; v.m2 = 1; v.r3 = 1.9; v.m3 = 0.8 - 0.3 * m; v.qh = 2.6 + 4 * m; v.nz = 1 - 0.7 * m; v.nl = 0.0012; v.rise = 1 + 0.05 * m; }
   /** Dry sand shears grain by grain, all of a size: too many to tell apart, so it hisses, and the more softly the slower. go: m/s */
   hiss(v, go) { v.gapR = 0.8; v.R = 0.1; v.alt = 1; v.len = 0.00012; v.gap = 1 / clamp(500 + 260 * go, 500, 2400); v.f = v.fe = 210; v.m1 = 0.5; v.q = 0.8; v.r2 = 3.6 + 0.25 * Math.min(go, 8); v.spread = 5; v.m2 = 0.9; v.r3 = 1.8; v.m3 = 0.55; v.qh = 1.1; v.nz = 1.3; v.nl = 0.001; v.rise = 1; }
+  /** Snow gives way flake by flake: a soft rush without an edge, no grain of it to be told apart; lower and fuller the deeper she sinks in, 0 to 1. */
+  crumple(v, go, deep) { v.gapR = 0.9; v.R = 0.3; v.alt = 1; v.len = 0.0009; v.gap = 1 / clamp(240 + 110 * go, 240, 1500); v.f = v.fe = 190 - 60 * deep; v.m1 = 0.55 + 0.5 * deep; v.q = 0.9; v.r2 = 2.3; v.spread = 2.5; v.m2 = 1; v.r3 = 1.5; v.m3 = 0.16; v.qh = 1.1; v.nz = 0.22; v.nl = 0.0030; v.rise = 1; }
+  /** Salt: a hard crust strewn with crystals, all small and all alike. They break by the thousand, high and dry. */
+  crackle(v, go) { v.gapR = 1; v.R = 0.42; v.alt = 1; v.len = 0.00005; v.gap = 1 / clamp(60 + 60 * go, 60, 1100); v.f = v.fe = 420; v.m1 = 0.25; v.q = 1; v.r2 = 5.5; v.spread = 3.6; v.m2 = 0.9; v.r3 = 1.55; v.m3 = 0.7; v.qh = 5; v.nz = 0.8; v.nl = 0.0006; v.rise = 1; }
+  /** Dry stalks as high as a man that drag along her sides and spring back behind her: many soft hits, none of them hard. */
+  stalks(v, go) { v.gapR = 1; v.R = 0.35; v.alt = 1; v.len = 0.00022; v.gap = 1 / clamp(140 + 45 * go, 140, 800); v.f = v.fe = 430; v.m1 = 0.35; v.q = 1.2; v.r2 = 2.5; v.spread = 2.6; v.m2 = 1; v.r3 = 1.6; v.m3 = 0.6; v.qh = 1.6; v.nz = 1.4; v.nl = 0.004; v.rise = 1; }
+  /** Snow under a slow tyre, cold and dry: it creaks. */
+  creak(a, w) { const { rnd } = this, v = this.ev(0, a, w, 0.4); v.left = 9 + 16 * rnd() | 0; v.gap = 0.0045 + 0.004 * rnd(); v.gapR = 0.4; v.gapK = 1.02; v.R = 0.25; v.ampK = 0.95; v.f = 300 + 150 * rnd(); v.fe = v.f * (1.1 + 0.25 * rnd()); v.tg = 0.05; v.q = 5; v.len = 0.0003; v.nz = 0.9; v.nl = 0.002; v.r2 = 2.4; v.spread = 1.5; v.m2 = 0.7; v.r3 = 1.9; v.m3 = 0.25; v.qh = 4; }
+  /** Ice takes her weight: a tick that falls from high to low within a hundredth of a second, as in every large sheet. */
+  tick(a, w) { const { rnd } = this, v = this.ev(0, a, w, 0.2); v.f = 2600 + 1400 * rnd(); v.fe = v.f * 0.22; v.tg = 0.006; v.q = 5; v.len = 0.00006; v.nz = 0.15; v.nl = 0.001; v.r2 = 1.5; v.m2 = 0.35; v.r3 = 1.6; v.m3 = 0.15; v.qh = 6; if (rnd() < 0.3) { v.left = 2; v.gap = 0.03 + 0.05 * rnd(); v.ampK = 0.5; } }
   crunch(t, a, n, gap, w) { const v = this.ev(t, a, w); this.grains(v, 0); v.left = n; v.gap = gap; v.ampK = 0.12 ** (1 / n); }
   /** A wheel comes unstuck: one long suck, the clay slapping shut behind it, crumbs. */
   schlop(a, big, w) { const v = this.squelch(0, a, 0.6 + 0.4 * big, 1, w, 1.4); v.last = 2; this.slap(v.left * v.gap * 0.6, a * 0.6, 0.08, 3, 85, w); this.patter(0.45, a * 0.15, 5 + 4 * this.rnd() | 0, w); }
@@ -100,11 +110,12 @@ export default class Mud {
     const soft = Math.max(p.w[0].soft, p.w[1].soft, p.w[2].soft, p.w[3].soft); this.metal += (ramp(0.08, 0.14, soft) - this.metal) * (1 - Math.exp(-dt / 2));       // kind 2 does not say which: ladders lie in bogs, poles on firmer ground
     for (let i = 0; i < 4; i++) {
       const w = p.w[i], W = this.W[i]; if (W.sink < 0) W.was = W.sink = w.sink;
-      W.g += (w.g - W.g) * k; W.pan += (w.pan - W.pan) * k; W.slip += (Math.abs(w.slip) - W.slip) * k; W.turn += (Math.abs(w.om) * 0.405 - W.turn) * k; W.v += (Math.abs(w.vf) - W.v) * k; W.sink += (w.sink - W.sink) * k; W.soft += (w.soft - W.soft) * k;
-      W.sand += ((w.sand || 0) - W.sand) * k; W.rock += ((w.rock || 0) - W.rock) * k; W.glue += ((w.glue || 0) - W.glue) * k; const { sand, rock, glue } = W;      // dry ground, 0 to 1 each; the jungle has none of it, and there these change nothing
+      W.g += (w.g - W.g) * k; { const e = w.pan - p.mid.pan, a = Math.abs(e); W.pan += (clamp(p.mid.pan + Math.sign(e) * (p.cab ? a : Math.max(a, Math.min(0.36, 4.5 * a))), -1, 1) - W.pan) * k; }      // from behind her all four lie within a tenth of the middle: they are set as wide apart as her track fills the picture
+       W.slip += (Math.abs(w.slip) - W.slip) * k; W.turn += (Math.abs(w.om) * 0.405 - W.turn) * k; W.v += (Math.abs(w.vf) - W.v) * k; W.sink += (w.sink - W.sink) * k; W.soft += (w.soft - W.soft) * k;
+      W.sand += ((w.sand || 0) - W.sand) * k; W.rock += ((w.rock || 0) - W.rock) * k; W.glue += ((w.glue || 0) - W.glue) * k; W.snow += ((w.snow || 0) - W.snow) * k; W.ice += ((w.ice || 0) - W.ice) * k; W.salt += ((w.salt || 0) - W.salt) * k; const { sand, rock, glue, snow, ice, salt } = W, bare = (1 - snow) * (1 - ice) * (1 - salt);      // dry ground, 0 to 1 each; the jungle has none of it, and there these change nothing. bare: no snow, ice or salt over the ground
       const { slip, turn, v } = W, go = Math.max(turn, slip), lug = clamp(2 * go / PITCH, 1, 600), crawl = 1 - ramp(0.4, 1.6, v);                                       // lug: lugs a second, both sides of the tread
       const dry = 1 - ramp(0.15, 0.8, w.wade), press = w.air ? 0 : clamp(w.N / 6500, 0, 1.3) ** 0.5 * dry, spin = 1.45 * slip / (slip + 1.6);                            // spin: 1 at 4 m/s
-      const deep = clamp((W.sink - 0.012) / 0.1, 0, 1.1) * (1 - sand), big = clamp(0.3 * deep + 1.2 * W.soft, 0, 1), firm = (w.kind ? 0.4 : 1) * (1 - ramp(0.006, 0.045, W.sink)), throws = dry * deep * Math.min(1.3, spin);
+      const deep = clamp((W.sink - 0.012) / 0.1, 0, 1.1) * (1 - sand) * (1 - snow), big = clamp(0.3 * deep + 1.2 * W.soft, 0, 1), firm = (w.kind ? 0.4 : 1) * (1 - ramp(0.006, 0.045, W.sink)), throws = dry * deep * Math.min(1.3, spin);
 
       // Clay rides round on the tread in patches about half a metre long and loads the lugs unevenly: the beat of a churning wheel. Now and then a patch is flung off,
       // or the side of the trench slumps in and chokes the wheel until it has dug itself clear.
@@ -113,6 +124,8 @@ export default class Mud {
         if (glue > 0.05 && was > 0.4 && go > 0.4 && !w.air) this.slap(0, 0.13 * glue * was * Math.min(1, 0.25 + go / 7) * (0.8 + 0.4 * rnd()), 0.05, 1.5 + 0.4 * go, 88 + 45 * rnd(), W, 1.4, 0.05).nz = 1.3;
         if (rnd() < 0.5 - 0.4 * glue) { const q = W.tread[W.patch] = 0.15 + 0.75 * ramp(0.2, 0.6, rnd()); if (throws > 0.05 && was - q > 0.2) this.clod(0.1 * rnd(), 0.3 * throws * (was - q), 2 + 0.7 * slip, W); }
       }
+      // Nothing under a tyre is even for long: what flows there, sand and snow, comes in surges, and a wheel that spins in sand chokes on it now and then until it is clear again
+      if (sand + snow > 0.05) { if (rnd() < dt / 0.20) W.to = 0.30 + 1.15 * rnd(); if (sand > 0.4 && slip > 1.2 && W.choke < 0 && this.chance(1.3 + 0.07 * slip)) W.choke = 0.10 + 0.28 * rnd(); W.swell += ((W.choke > 0 ? 0.10 : W.to) * (1 + 0.4 * Math.min(1, slip) * Math.cos(TAU * 5 * W.rev)) - W.swell) * (1 - Math.exp(-dt / 0.045)); }
       W.choke -= dt; if (throws > 0.05 && W.choke < 0 && this.chance(1.8 + 0.1 * slip)) {
         const T = W.choke = 0.1 + 0.3 * rnd(), a = press * throws; this.squelch(0, a * (0.34 + 0.14 * rnd()), 0.3 + 0.7 * big * rnd(), rnd() < 0.5 ? 1 : 0, W, 0.6 + 2 * T); if (rnd() < 0.3 + 0.7 * w.clog) this.clod(T, 0.25 * a, 2 + 0.7 * slip, W);
       }
@@ -123,15 +136,16 @@ export default class Mud {
       if (this.chance(0.5 * go)) W.bed = w.grit === undefined ? rnd() ** 3 : clamp(w.grit * (0.55 + 0.9 * rnd()), 0, 1); W.stony += (W.bed - W.stony) * (1 - Math.exp(-dt / 0.03)); const loose = Math.max(0.3 + 2.2 * W.stony, 0.9 * rock);
 
       // The tread itself, lug by lug. Spinning: slaps, with the trench behind them ringing lower the more clay is in it. Rolling in mud: small pockets pressed shut and pulled open. On the road: a dull crunch.
-      const L = W.lugs, spinA = 0.52 * press * spin * deep * W.load * (1 - 0.4 * w.clog), rollA = 0.058 * press * deep * W.load * Math.min(turn, 4) ** 0.5 / (1 + 2 * slip), roadA = 0.0046 * press * firm * loose * Math.min(go, 12) ** 0.6 * (1 + 0.1 * slip) * (1 - 0.15 * rock), sum = spinA + rollA + roadA;
+      const L = W.lugs, spinA = 0.52 * press * spin * deep * W.load * (1 - 0.4 * w.clog), rollA = 0.058 * press * deep * W.load * Math.min(turn, 4) ** 0.5 / (1 + 2 * slip), roadA = 0.0046 * press * firm * loose * Math.min(go, 12) ** 0.6 * (1 + 0.1 * slip) * (1 - 0.15 * rock) * (1 - snow) * (1 + 0.5 * ice) * (1 + 1.5 * salt), snowA = snow * 0.0056 * press * Math.min(go, 13) ** 0.6 * (0.55 + 5 * Math.min(0.12, W.sink)) * (1 + 0.05 * slip) * (0.6 + 0.4 * W.swell), sum = spinA + rollA + roadA + snowA;
       if (this.keep(L, sum, W, 0.12 + 0.4 * deep)) {
         const m = spinA / sum, q = roadA / sum; L.gap = 1 / lug; L.gapR = 0.14 + 0.35 * q * (1 - 0.9 * rock) + 0.2 * w.clog + (turn < 0.5 * slip ? 0.6 : 0); L.R = 0.5 - 0.38 * m; L.alt = 0.6; L.len = clamp(0.006 / (go + 0.5), 0.0005, 0.004);
-        L.fe = (m * (230 - 100 * big) + (1 - m - q) * 330) * (1.5 - 0.7 * W.load) + q * (85 + 60 * rock); L.wob = 0.35; L.q = 1.7; L.m1 = 1 - 0.5 * m; L.r2 = 2.2; L.spread = 1.5 + 2.5 / (1 + lug / 80); L.m2 = 1; L.r3 = 2.2; L.m3 = 0.5; L.qh = 2.4; L.nz = 1.2; L.nl = clamp(0.22 / lug, 0.0008, 0.0018 + 0.002 * m); L.rise = 1 + 0.02 * (1 - q);
+        L.fe = (m * (230 - 100 * big) + (1 - m - q) * 330) * (1.5 - 0.7 * W.load) + q * (85 + 60 * rock); L.wob = 0.35; L.q = 1.7; L.m1 = 1 - 0.5 * m; L.r2 = 2.2; L.spread = 1.5 + 2.5 / (1 + lug / 80); L.m2 = 1; L.r3 = 2.2; L.m3 = 0.5; L.qh = 2.4; L.nz = 1.2; L.nl = clamp(0.22 / lug, 0.0008, 0.0018 + 0.002 * m); L.rise = 1 + 0.02 * (1 - q); if (snow > 0.01) { const s = snowA / sum; L.fe += s * (165 - L.fe); L.gapR += 0.25 * s; L.q -= 0.6 * s; L.m2 -= 0.45 * s; L.m3 -= 0.4 * s; L.qh -= 1.3 * s; L.len += 0.0012 * s; L.nl += 0.004 * s; L.rise += s * (1 - L.rise); }
       }
       // Loose grit under the tread and stones thrown at the arches; in mud, clay peeling off the rubber.
-      const G = W.grit, sandA = 0.0024 * sand * Math.min(1, 0.4 + 8 * W.sink) * Math.min(go, 12) ** 0.7 * (1 + 0.12 * slip), gritA = 0.0056 * firm * loose * Math.min(go, 12) ** 0.7 * (1 + 0.1 * slip) * (1 - 0.85 * rock), peelA = deep * (0.021 * spin + 0.008 * Math.min(1, v));
-      if (sandA > gritA + peelA) { if (this.keep(G, press * sandA, W, 1.2)) this.hiss(G, go); } else if (this.keep(G, press * (gritA + peelA), W, 0.06 + 0.55 * W.stony + 0.4 * deep)) { this.grains(G, peelA / (gritA + peelA)); G.gap = (0.7 + W.stony) / clamp(20 + 45 * go, 20, 600); G.f = G.fe = 190 - 90 * W.stony; }
-      if (firm * dry * v > 2 && this.chance(0.008 * v * v * firm * loose * (1 - rock))) this.ping(0.1 * (0.3 + rnd()) * Math.min(1, v / 8), W);
+      const G = W.grit, sandA = 0.0024 * sand * Math.min(1, 0.4 + 8 * W.sink) * Math.min(go, 12) ** 0.7 * (1 + 0.12 * slip) * W.swell, gritA = 0.0056 * firm * loose * Math.min(go, 12) ** 0.7 * (1 + 0.1 * slip) * (1 - 0.85 * rock) * bare, rushA = 0.0032 * snow * (0.30 + 9 * Math.min(0.12, W.sink)) * Math.min(go, 14) ** 0.8 * (1 + 0.10 * slip) * W.swell, crustA = 0.0026 * salt * firm * Math.min(go, 16) ** 0.75 * (1 + 0.1 * slip), shaveA = 0.0011 * ice * Math.min(9, slip) ** 0.8, peelA = deep * (0.021 * spin + 0.008 * Math.min(1, v));
+      if (rushA > gritA + peelA) { if (this.keep(G, press * rushA, W, 0.45)) this.crumple(G, go, clamp(W.sink / 0.1, 0, 1)); } else if (crustA > gritA + peelA) { if (this.keep(G, press * crustA, W, 0.35)) this.crackle(G, go); } else if (shaveA > gritA + peelA) { if (this.keep(G, press * shaveA, W, 0.1)) this.hiss(G, 8); }
+      else if (sandA > gritA + peelA) { if (this.keep(G, press * sandA, W, 1.2)) this.hiss(G, go); } else if (this.keep(G, press * (gritA + peelA), W, 0.06 + 0.55 * W.stony + 0.4 * deep)) { this.grains(G, peelA / (gritA + peelA)); G.gap = (0.7 + W.stony) / clamp(20 + 45 * go, 20, 600); G.f = G.fe = 190 - 90 * W.stony; }
+      if (firm * dry * v > 2 && this.chance(0.008 * v * v * firm * loose * (1 - rock) * bare)) this.ping(0.1 * (0.3 + rnd()) * Math.min(1, v / 8), W);
 
       // Rolling, most lugs make next to no noise; one in ten lands with a smack, one in fifty has caught a pocket of air and sucks as it pulls out.
       W.ph += 2 * turn / PITCH * dt; if (W.ph > 1) {
@@ -151,11 +165,15 @@ export default class Mud {
       // Corrugations: w.rib metres up and down, w.wave from crest to crest. The game speaks to this thread 60 times a second and at 40 km/h they come 14 times, so they are counted here. From 50 km/h on the wheels begin to skip from crest to crest, and it gets quieter.
       if (w.rib > 0.002 && press) { W.crest += v * dt / (w.wave || 0.75); if (W.crest > 1) { W.crest -= Math.floor(W.crest); const a = 0.15 * press * Math.min(1.3, w.rib / 0.02) * Math.min(1, v / 9) * (1 - 0.6 * ramp(13, 20, v)); this.slap(0, a * (0.75 + 0.5 * rnd()), 0.04, 2.5, 64 + 20 * rnd(), W, 0.7, 0.05).nz = 0.5; } }
       if (rock > 0.2 && press && slip > 0.35 && this.chance(7 * rock * Math.min(1, slip))) this.rub(0.05 * press * rock * (0.3 + Math.min(1.2, slip)) * (0.4 + rnd()), W, 480);
+      if (snow > 0.5 && press && v > 0.12 && v < 2.8 && this.chance(1 + 2.4 * v)) this.creak(0.055 * press * snow * (0.35 + 0.65 * rnd()) * (1 - ramp(1.4, 2.8, v)) * (0.6 + 4 * Math.min(0.1, W.sink)), W);
+      if (ice > 0.4 && press) { if (slip > 0.5 && this.chance(3.2 * ice * Math.min(1, 0.4 * slip))) this.rub(0.040 * press * ice * (0.4 + Math.min(1, 0.2 * slip)) * (0.4 + rnd()), W, 780); if (this.chance(0.25 + 0.35 * Math.min(v, 4))) this.tick(0.10 * press * ice * rnd() ** 2 + 0.01, W); }
       // Logs lie a tyre's width or more apart, lashed poles 0.226 m, rungs 0.155 m.
       if (w.kind && press) {
         W.x += v * dt; if (W.x > W.step) { W.x = 0; const al = w.kind === 2 ? this.metal : 0; W.step = w.kind === 1 ? 0.35 + 0.8 * rnd() : (al > 0.5 ? 0.155 : 0.226) * (0.85 + 0.3 * rnd()); this.knock(0.065 * press * (0.4 + 0.35 * Math.min(v, 3)) * (0.6 + 0.7 * rnd()), al, w.kind, W); }
         if (this.chance(0.4 * v + 5 * Math.min(1, slip))) this.rub(0.04 * press * (0.4 + Math.min(1, slip)) * (0.4 + rnd()), W);
       }
+      // Grass as high as she is brushes along both her sides, louder the faster she goes, and swells two or three times a second as one tuft follows the other
+      if (i < 2) { const S = W.reed, tall = p.brush || 0; if (rnd() < dt / 0.36) W.wave = 0.25 + 1.15 * rnd(); W.sway += (W.wave - W.sway) * (1 - Math.exp(-dt / 0.09)); if (this.keep(S, tall > 0.02 ? 0.0128 * tall * Math.min(v, 5) ** 0.35 * W.sway : 0, W, 1.1)) this.stalks(S, v); this.ring(S, o, c, n); }
       this.ring(L, o, c, n); this.ring(G, o, c, n);
     }
     for (let i = 0; i < this.pool.length; i++) this.ring(this.pool[i], o, c, n);
