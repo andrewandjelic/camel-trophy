@@ -3,5 +3,5 @@ const { sin, cos, hypot, max, min, PI } = Math;
 /** Which of the sixteen winds, how many metres. The last one ends before the flags of the roadhouse. */
 export const LEGS = [[11, 110], [14, 80], [8, 70], [13, 60]], START = { s: 915, d: -8 }, POSTS = []; { let { s, d } = START; for (const [w, m] of LEGS) { const a = w * PI / 8; s -= sin(a) * m; d -= cos(a) * m; POSTS.push({ s, d }); } }      // bearing a: sin towards the east, that is minus s; cos towards the north, minus d
 const LINE = [START, ...POSTS];
-/** How far a place is from the lines between the posts, m. */
-export function offLine(s, d) { if (s < 890 || s > 1150) return 99; let e = 99; for (let i = 1; i < LINE.length; i++) { const a = LINE[i - 1], b = LINE[i], x = b.s - a.s, y = b.d - a.d, k = max(0, min(1, ((s - a.s) * x + (d - a.d) * y) / (x * x + y * y))); e = min(e, hypot(s - a.s - k * x, d - a.d - k * y)); } return e; }
+/** How far a place is from the lines between the posts, m. The posts stand in small clearings, wide enough to turn in: 8.5 m round each of them count as on the line. */
+export function offLine(s, d) { if (s < 890 || s > 1150) return 99; let e = 99; for (const p of LINE) e = min(e, max(0, hypot(s - p.s, d - p.d) - 8.5)); for (let i = 1; i < LINE.length; i++) { const a = LINE[i - 1], b = LINE[i], x = b.s - a.s, y = b.d - a.d, k = max(0, min(1, ((s - a.s) * x + (d - a.d) * y) / (x * x + y * y))); e = min(e, hypot(s - a.s - k * x, d - a.d - k * y)); } return e; }

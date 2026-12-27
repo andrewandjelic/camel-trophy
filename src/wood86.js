@@ -35,5 +35,5 @@ export function wood(W) {
     const off = hypot(max(0, -a, a - SIZE.len), max(0, abs(b) - HALF)), thin = off <= 0 ? 1 : 0.80 * Math.exp(-off / 90) + 0.16 * Math.exp(-off / 260); if (off > 430 && !(abs(wet(a, b)) < 70)) { if (R() > 0.25) continue; } const q0 = stand(a + S / 2, b + S / 2); if (!q0) { R(); continue; } let many = q0[0] * max(thin, wet(a, b) > -40 && a < 520 ? 0.5 : 0) * S * S / 1e4;
     for (let n = floor(many + R()); n > 0; n--) { const s = a + S * R(), d = b + S * R(), q = stand(s, d); if (!q) continue; let t = R(), kind = q.at(-1)[0]; for (let i = 1; i < q.length; i++) { if (t < q[i][1]) { kind = q[i][0]; break; } t -= q[i][1]; } if (near(s, d, ROOM[kind]) || !ok(s, d, PATH[kind]) || !clear(s, d)) continue; put(kind, s, d, lerp(...SIZES[kind], R())); }
   }
-  return out.filter((q) => offLine(q.s, q.d) > 1.6 + PATH[q.kind]);
+  return out.filter((q) => offLine(q.s, q.d) > 2.4 + PATH[q.kind]);
 }
