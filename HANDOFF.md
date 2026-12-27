@@ -1302,6 +1302,43 @@ Not done yet: the train has no people in its windows; nobody comes out of the ho
 - Before believing that something got faster, measure both ways in turns. Thinner leaf shadows looked like a gain of a quarter in Tanzania; it was another program that had stopped. Nothing of it is in the game.
 - The archive of the club, to which docs/1991.md and docs/1994.md link so often, went offline. Keep names and numbers of pictures, not only addresses.
 
+### 3.40 The eye behind her (`src/eye.js`, polish round, 27 December)
+
+One looks through it all the time and should never think of it. The chase camera used to stand 7.4 m behind her and 0.24 radians above her, always, and looked at her middle; so her own load hid 9 to 16 m of the road, and downhill all of it; in a bend it looked out of the bend; on the winch slope it looked at the roof; backwards it saw a metre and a half of ground; and every change of view was a jump. Now `src/eye.js` works it out, only arithmetic, and `camera()` in `main.js` sets the real camera from it.
+
+| What | How |
+|---|---|
+| `Eye`, the view behind her | A few moods, each a number that goes softly to where it should be (`Soft`): **walk**, **fast**, **back**, **slope**, **bend**, **sky**. Distance, height, look and lens are worked out from the same numbers, so they move together. Low range has all of *walk*, high range three fifths of it |
+| The ground ahead | `ahead()` takes the mean slope of the next 9 to 22 m of the way her front wheels point. The eye turns with it by four fifths: down it looks over her, up it comes down and sees the top. A wall is no hill, an edge counts like thirty degrees |
+| Bends | It looks into them by the way her front wheels point: in a hairpin so far that the road stays in the picture, in an ordinary bend so little that one still sees her flank. In a cleft only as far as there is room (`clear()`) |
+| From view to view | `Glide`: on foot, chase, bonnet, cab and tiller go over into each other in 0.5 to 0.8 s, round her or over her load, never through her. Beside the road, black screens, the finish and the pause stay cuts (`SOFTLY` in `main.js`) |
+| From the first page into the day | `opens()`, `opening()`, `opened()`: where she stands on the same spot in both, the eye goes round her in 2.1 s while two doors slam and the engine starts, and the light goes from the hour of that picture to the hour of the day, backwards over noon. Any key that drives ends it at once. Only for the two buttons on the first page (`{ glide: true }`), not for `G.begin()`. In the forest there is no room for it: there it is the cut it was |
+| Blows and speed | `Shake`: more than 8 km/h lost within a twentieth of a second, or down from more than half a metre, and the picture jumps with the bang and is still again after a third of a second. At most six tenths of the rhino's blow, and nothing while hers lasts. From 40 to 85 km/h the lens opens from 46 to 54 degrees, and she stays 8 to 9 m off instead of falling back to 10.5. On rough ground at speed it trembles by eight hundredths of a degree at the most, by what she really feels (`accUp`): on the salt not at all |
+| The hand on the mouse | It always wins: the height one has chosen stays, also over getting out and in, until one presses [C] or she is put somewhere else; while one looks round, nothing begins to move by itself |
+| Beside the road | Faster than 25 km/h that camera waits some fifty metres ahead, lets go of her 8 m after she has passed, and stays on one side three times running (`beside()`) |
+| On foot | He has weight: nearly at his pace after a quarter of a second, a hand's breadth further when he stops, and his head goes up and down with his pace |
+
+**A wish: `S.wish`.** A trial often knows better what matters. It sets `S.wish = { yaw, up, far, tilt, at, share, secs }` in every picture for as long as it wants something, and all of it may be left out: how much further round to the left, higher (both radians), further back (m) and looking up more (radians); `at: [x, y, z]` a point that is to be in the picture too, and `share`, how much of the way from her to it the look goes; `secs`, how softly. Whoever no longer sets it lets go, and the view goes back just as softly. The mouse is stronger. `both(W, truck, camYaw.v, [x, y, z])` makes one that has her and a place in the picture: the eye swings round until it looks past her at it. Three use it: the pull on the Dutch truck, in Tanzania and in Sabah (`coming()` in `main.js`), and "By the needle" (`SKY` in `needle.js`: lower and looking up, so that one sees the stars one steers by).
+
+**As it always was** (mood `calm`): while your co-driver works or hangs out on her side, backing on to the raft, the train on the viaduct, the finish. Whoever builds a view like that hands it in as `crew`, `wide` or `lift`, and everything above steps back.
+
+**Measured**, the same steady driver on the same roads with the old and the new view, picture by picture (Discovery, 145 to 257 s in each chapter; `hidden` is the ground before her nose that she hides herself, in the middle and in nine tenths of the pictures):
+
+| | hidden before | hidden now | road 20 m on is out of the picture |
+|---|---|---|---|
+| Sabah, the convoy road, 26 km/h | 36.5 / 40 m | 19.5 / 21.5 m | |
+| Sabah, the ruts, 13 km/h | 36 / 40 m | 10.5 / 11.5 m; in low range 7 to 8 m | |
+| Sabah, down to the river, 13 km/h | 12 / 23 m | 9 / 20 m | |
+| Andes, the zigzag, 26 km/h | 29 / 40 m | 15.5 / 40 m | 7.0 %, now 5.1 % |
+| Andes, down to the brook, 20 km/h | 18.5 / 40 m | 11 / 18 m | 12.1 %, now 5.6 % |
+| Tanzania, the first road, 26 km/h | 15 / 18.5 m | 11 / 12 m | |
+
+No leap in any of it, before or now: she and the eye move against each other by at most 13 cm from one picture to the next (12 before), it turns by at most 53 degrees a second (53 before), never closer to the ground than 1.9 m (0.6 before), and for one picture out of 40,000 in a tree. One step takes 5 to 8 millionths of a second; at nine places a picture costs the same as with the old view, within what a busy PC makes of it (triangles from -3 to +3 %, the same drawing calls).
+
+**Checks:** `node tools/test_eye.mjs` (without a browser: laws on made-up ground, and the hairpin, the zigzag and the way out of the cleft with a real truck) and `node tools/browser/eye.mjs <port>` with `first`, `views`, `blow`, `wish`, `side`; in the suite `node-eye` and `eye-*`. For looking: `G.view.eye` has every mood by its name.
+
+**Known:** in the first quarter of a second the way over the roof passes the tarp by a hand's breadth on the 110 with all her load; branches and leaves are not trunks, so in the forest one may hang before the lens for a moment, as before; on a very narrow ledge of rock the eye may pass half a metre over the stone.
+
 ## 4. What the owner wants
 
 - As real as possible: the event, the truck, the mud. Fun counts as much. The last climb should stay hard.

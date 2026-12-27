@@ -114,7 +114,7 @@ export class Shake {
   }
   /** Works out how far the picture is off just now: x to the right, y up, z towards the back, m; pitch, yaw, roll. k: how much of the blow, half in the cab and on the bonnet; road: how much of the trembling. There it is none: those views shake with her as it is. */
   step(dt, k = 1, road = 1) {
-    this.t += dt; const t = this.t, e = t < 0.7 ? this.a * k * exp(-7.5 * t) : 0, T = this.time, r = road * min(0.0019, 0.0022 * this.rough);      // a tenth of a degree at the most
+    this.t += dt; const t = this.t, e = t < 0.7 ? this.a * k * exp(-7.5 * t) : 0, T = this.time, r = road * min(0.0014, 0.0017 * this.rough);      // less than a tenth of a degree at the most: one feels it, and does not see it
     this.x = e * 0.055 * (this.s + 0.35 * sin(t * 64 + 2)) * cos(t * 47); this.y = -e * 0.075 * sin(t * 71 + 1.1); this.z = e * 0.07 * this.f * cos(t * 39); this.pitch = e * (0.024 * this.f * cos(t * 43) + 0.010 * sin(t * 77)) + r * sin(T * 71 + 1.3 * sin(T * 13)); this.yaw = r * 0.5 * sin(T * 57 + 2 + 1.1 * sin(T * 17)); this.roll = e * (-0.026 * this.s * cos(t * 41) + 0.014 * sin(t * 53)) + r * 0.6 * sin(T * 63 + 4); return e > 1e-4 || r > 1e-5;
   }
 }
