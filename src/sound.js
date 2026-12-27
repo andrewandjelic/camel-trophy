@@ -18,6 +18,11 @@ export class Sound {
     const v = c.createConvolver(), g = c.createGain(); v.buffer = ir; g.gain.value = PLAIN ? 0.03 : ANDES ? 0.05 : GULF ? 0.06 : 0.22;      // nothing stands on a plain that could throw her sounds back, and not much in an open wood
      n.connect(v, 1); v.connect(g); g.connect(this.out); this.n = n;
   }
+  /** What the crews say on the radio: assets/radio/table.json { sr, files: { team: name }, cuts: { line: [from, to] } } and one file for each of these teams, asked for while the game already runs and handed to the thread as they come. The folder need not be there: then this gives null, and nobody says anything. Returns { sr, cuts, have }, have: the teams that have arrived so far. */
+  async radio(teams) {
+    const at = (f) => fetch(new URL(`../assets/radio/${f}`, import.meta.url)).then((r) => (r.ok ? r : null), () => null), T = await at('table.json').then((r) => r?.json()).catch(() => null); if (!T?.cuts) return null; const have = new Set(), get = async (t) => { try { const b = await (await at(T.files[t])).arrayBuffer(), x = (await new OfflineAudioContext(1, 1, T.sr).decodeAudioData(b)).getChannelData(0), y = new Int16Array(x.length); for (let i = 0; i < x.length; i++) y[i] = Math.max(-32768, Math.min(32767, x[i] * 32768)); this.n.port.postMessage({ radio: { team: t, x: y, sr: T.sr } }, [y.buffer]); have.add(t); } catch (e) { console.warn(`the voices of ${t} are missing`, e.message); } };
+    (async () => { for (const t of teams) if (T.files[t]) await get(t); })(); return { sr: T.sr, cuts: T.cuts, have };      // one after the other: nobody waits for them
+  }
   update(p) { this.n?.port.postMessage(p); }
   hit(name, a = 1, o = {}) { this.n?.port.postMessage({ hit: name, a, o }); }
   /** slow: seconds it takes to come up, on the first page */
