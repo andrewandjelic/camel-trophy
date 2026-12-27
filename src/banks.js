@@ -1,5 +1,5 @@
 /* Two trials of 1986 that are made of nothing but ground (gulf.js): the red hill that the rains have torn open, near the beginning, and the last creek before Darwin with its high banks, near the end. The first teaches where her wheels are; the second asks for everything one has learned since (docs/1986.md). */
-import { clamp } from './world.js'; import { metre, place, RUTS, rutAt, GULCH } from './gulf.js'; const { abs, max, round } = Math;
+import { clamp } from './world.js'; import { metre, place, RUTS, rutAt, GULCH, CRACKS } from './gulf.js'; const { abs, max, round } = Math;
 export const HILL = {
   id: 'hill', n: 1, name: 'The torn hill', par: 48, gate: 119, wide: 6, lift: 100, to: 246, board: -4.6,
   brief: 'The rains have eaten the road. A gully as deep as your knee runs up the middle of it, wanders, and goes on down the other side, wider. Keep it between your wheels. Whoever drops one in hangs there, and climbs out crooked.',
@@ -13,6 +13,20 @@ export const HILL = {
   rim(W, s, d) { const q = RUTS[s < 190 ? 0 : 1]; if (s < q[0] || s > q[1]) return -1e9; const u = metre(s, d), p = place(u, rutAt(s) + 1.15), k = place(u, rutAt(s) - 1.15); return (W.gridH(p.s, p.d) + W.gridH(k.s, k.d)) / 2; },
   line(tour) { return `${max(0, round((this.to - tour.truck.p[0]) / 5) * 5)} m`; },
   tells: (t) => (t.drops ? `a wheel in the gully ${t.drops === 1 ? 'once' : `${t.drops} times`}` : 'not a wheel in it'),
+};
+export const SPLIT = {
+  id: 'split', n: 8, name: 'Split rock', par: 150, gate: 1283, wide: 7, lift: 1266, to: 1397,
+  brief: 'Six cracks run across bare rock, and none of them has a bottom. Stop with her front wheels just before one, and [B] lays the ladders across it. Or get out and walk along it: most of them pinch together somewhere, until a wheel rolls over. In 1986 the simplest way was the quickest.',
+  tank: 'Six cracks in bare rock. Belts do not care much about that.',
+  points: (t) => clamp(55 + 45 * clamp((420 - t.t) / (420 - SPLIT.par), 0, 1) - 8 * t.drops, 10, 100),
+  begin(tour, r) { r.rest = 0; r.over = 0; tour.S.task.drops = 0; },
+  step(tour, r, dt) {
+    const { S, truck: T, world: W } = tour, s = T.p[0], d = -T.p[2]; if (s > this.to && T.up > 0.5) { if (W.items.length) { if (!r.told) { r.told = 1; tour.say('The ladders! [B], and your co-driver collects them. They are needed again.', 5); } return; } return 'over'; } if (s < this.gate - 14 || abs(d) > 60) return 'off';
+    r.rest -= dt; const in_ = T.wheel.some((w) => w.contact && W.split[W.cell(w.c[0], -w.c[2])] > 90 && w.c[1] - T.S.R < W.gridH(s, d) - 0.24); if (in_ && r.rest < 0) { S.task.drops++; tour.say(S.task.drops === 1 ? 'A wheel is in the crack. Back out of it, or [B] and a ladder under it.' : 'Down again.', 4); } if (in_) r.rest = 5;
+    const n = CRACKS.filter(([a]) => s > a + 3).length; if (n > r.over) { r.over = n; if (n < CRACKS.length) tour.say(`${n} of ${CRACKS.length}.`, 1.6); }
+  },
+  line(tour) { return `${tour.run.over} of ${CRACKS.length} cracks`; },
+  tells: (t) => (t.drops ? `a wheel down ${t.drops === 1 ? 'once' : `${t.drops} times`}` : 'not a wheel in one of them'),
 };
 export const LAST = {
   id: 'last', n: 9, name: 'The last creek', par: 95, gate: 1518, wide: 7, lift: 1496, to: 1566,
