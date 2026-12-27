@@ -104,7 +104,7 @@ export class Trials {
   }
   /** Through the gate: two seconds of black with the points so far, and the road begins. */
   through() {
-    const { S, go } = this, sum = FIELD.reduce((a, q) => a + (S.score[q.id] || 0), 0); S.road = true; this.warned = false; go.cut(() => { this.far = day.ROAD; S.hour = day.MORNING; S.weather.clear(); this.squall.reset(); this.day.reset(); S.pour = this.day.rain(0, S.weather); S.cloud = S.damp = 1; go.soak(third.first); this.wait(0); go.set(this.spot(3)); this.near = 1e9; this.where(...this.at()); this.keep(FIELD.length); go.say('The two trucks have gone ahead. Follow the arrow: it goes by the road now.', 6, true); }, `The next morning, the road to Burundi. ${sum} of ${100 * FIELD.length} points so far.`);
+    const { S, go } = this, sum = FIELD.reduce((a, q) => a + (S.score[q.id] || 0), 0); S.road = true; this.warned = false; go.cut(() => { this.far = day.ROAD; S.hour = day.MORNING; S.weather.clear(); this.squall.reset(); this.day.reset(); S.pour = this.day.rain(0, S.weather); S.cloud = S.damp = 1; go.soak(third.first); this.wait(0); go.set(this.spot(3)); this.near = 1e9; this.where(...this.at()); this.keep(FIELD.length); go.say('The whole convoy is on the road, and they let you go first. Follow the arrow: it goes by the road now.', 6, true); }, `The next morning, the road to Burundi. ${sum} of ${100 * FIELD.length} points so far.`);
   }
 
   /** Whether its card is still to come. */

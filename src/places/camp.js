@@ -93,13 +93,13 @@ const KEEP = new Float32Array(11);
 export class Camp {
   /** o: { S, world, scene, cam, renderer, convoy, dress: puts a truck of the convoy where its s, d and yaw say, truck: () => the one that is driven, walker: () => whoever is on foot, stand: () => standing.js, for the poles of the banner }. */
   constructor(o) { Object.assign(this, o); this.w = this.world; this.group = new THREE.Group(); this.group.visible = false; this.much = 1; this.step = 0; this.cold = 3; this.posts = []; this.cars = []; this.on = 0; this.flick = 1; }
-  reset() { this.work = null; if (this.step) { for (const q of this.cars) { Object.assign(q.c, q.was); q.c.t.mud = q.mud; q.c.t.dust = q.dust; q.c.dusk = 1; this.dress(q.c); this.casts(q.c, true); } this.cars.length = 0; if (this.posts.length) this.w.trunks = this.w.trunks.filter((t) => !t.camp); this.folk?.reset(); } this.group.visible = false; this.step = 0; this.stir = true; }
+  reset() { this.work = null; if (this.step) { for (const q of this.cars) { Object.assign(q.c, q.was); q.c.t.mud = q.mud; q.c.t.dust = q.dust; q.c.dusk = 1; this.dress(q.c); this.casts(q.c, true); } this.cars.length = 0; this.lend?.(false); if (this.posts.length) this.w.trunks = this.w.trunks.filter((t) => !t.camp); this.folk?.reset(); } this.group.visible = false; this.step = 0; this.stir = true; }
   /** Under the trees at dusk the sun throws no shadow of them that anybody could see; what lies under them is painted (breath()). */
   casts(c, on) { for (const o of c.lean?.cast || []) o.castShadow = on; }
   /** The place of something on its ground: s, d, and what stands there looks turn degrees to the left of the way of the trail. */
   spot(s, d, turn = 0) { const a = this.w.at(s, d); return { x: a.x, z: a.z, y: this.w.height(a.x, a.z), yaw: atan2(-a.tz, a.tx) + turn * RAD }; }
   /** All of the work, a few milliseconds of it with each picture: the two trucks come to rest on their springs, then the triangles, then the light, then the shaders, which the driver translates beside the script. */
-  *raise() {
+  *raise() { this.lend?.(true);
     for (const [k, [s, d, turn]] of CARS.entries()) {
       const c = this.convoy[k], t = c.t; this.cars.push({ c, was: { s: c.s, d: c.d, yaw: c.yaw }, mud: t.mud, dust: t.dust }); Object.assign(c, { s, d, yaw: turn * RAD }); t.mud = 0.8; t.mended = true; t.place(s, d, c.yaw); t.input.hand = 1; t.input.throttle = t.input.steer = 0; t.still = false; this.casts(c, false);
       for (let i = 0; i < 20; i++) { for (let j = 0; j < 10; j++) t.step(1 / 240); yield; } t.v.fill(0); t.om.fill(0); t.still = true; t.awake = 0; t.moved = false; c.update(t, 0.4); yield;

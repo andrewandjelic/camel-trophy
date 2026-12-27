@@ -435,7 +435,7 @@ export class Truck {
     if (onLogs && this.barred(onLogs.bars, up, grasp, dt, addW)) hung = true;
     this.hung = hung ? this.hung + dt : Math.max(0, this.hung - dt); if (hung && this.hung > 0.8) {      // and she tips off it, away from the bridge
       const b = onLogs, q = w.locate(this.p[0], this.p[2], LQ), t = w.at(q.s, 0), ax = b.turn ? t.tz : t.tx, az = b.turn ? -t.tx : t.tz, x = this.p[0] - b.x, z = this.p[2] - b.z, e = Math.sign(x * az - z * ax) || 1, f = e * S.mass * 1.6 * smooth(0.8, 2, this.hung); F[0] += az * f; F[2] -= ax * f; }
-    if (this.others) for (const o of this.others) if (Math.hypot(o.p[0] - this.p[0], o.p[2] - this.p[2]) < 5.6) this.meet(o, addW, dt);
+    if (this.others) for (const o of this.others) if (Math.hypot(o.p[0] - this.p[0], o.p[2] - this.p[2]) < 5.6 && !this.passes(o, dt)) this.meet(o, addW, dt);
     this.winchStep(dt, addW); if (this.man) this.balance(dt, addW);
     if (this.extra) for (const e of this.extra) { addW(e.f, e.r); } this.extra = null;       // what another truck does to it, by cable or by contact
 
@@ -472,6 +472,11 @@ export class Truck {
     }
     this.wheelSlip = crawl; const inMud = this.wheel.reduce((s, W) => { const k = W.g.earth ? W.g.earth.dirt : 1; return s + W.sink * k + (W.slip > 1 ? 0.03 : 0) * k; }, 0) * (this.track ? 3 : 1); this.cake = ((this.wheel[0].cake || 0) + (this.wheel[1].cake || 0)) / 2; this.mud = clamp(this.mud + dt * 0.03 * inMud * Math.min(1, sp + crawl * 0.3), 0, 1); if (w.items.length) this.caked = Math.min(1, this.caked + dt * (this.wheel.some((W) => W.g.on) ? 0.4 : 0.03));      // tracks carry it up. caked: the mud on her sand ladders, which lie in it and get driven over
     this.fresh = clamp(this.fresh + dt * (0.35 * Math.min(1, sp + crawl * 0.3) * Math.max(0, Math.min(1, inMud * 2.2 - 0.1) - this.fresh) - this.fresh / lerp(75, 400, smooth(0.45, 0.8, wet))), 0, 1);      // new mud is dark and wet; it dries, slowly in the rain
+  }
+  /** Whether that one stands so far off, seen from above, that no corner of one can be in the other: 0.4 m and more between their outlines, more still if one leans another way than the other. Then nobody has to look at fifty corners 240 times a second. It leaves behind what meet() would have. */
+  passes(o, dt) {
+    const reach = (S) => (S.flat ||= S.hull.reduce(([w, b, f], h) => [Math.max(w, Math.abs(h[0])), Math.min(b, h[2]), Math.max(f, h[2])], [0, 0, 0])), out = (a, b) => { const A = reach(a.S), B = reach(b.S), P = a.R, Q = b.R, dx = b.p[0] - a.p[0], dz = b.p[2] - a.p[2], z = dx * P[2] + dz * P[8], x = dx * P[0] + dz * P[6], c = Math.abs(Q[2] * P[2] + Q[8] * P[8]), s = Math.abs(Q[2] * P[0] + Q[8] * P[6]), L = Math.max(-B[1], B[2]), rx = B[0] * c + L * s + gap, rz = L * c + B[0] * s + gap; return Math.abs(x) > A[0] + rx || z > A[2] + rz || z < A[1] - rz; }, U = this.R, V = o.R, gap = 0.4 + 2.4 * Math.hypot(U[1] - V[1], U[7] - V[7]) + 0.5 * Math.abs(o.p[1] - this.p[1]);
+    if (U[4] < 0.85 || V[4] < 0.85 || !(out(this, o) || out(o, this))) return false; const was = this.touch?.get(o); if (was) { was[0].fill(-1); was[1].fill(-1); } this.metT -= dt; return true;
   }
   /** This truck and another one touching: the corners of each in the body of the other. Both are pushed apart. One that is parked (still) wakes up when it is pushed hard enough, so that nobody gets wedged between trucks that cannot move. */
   meet(o, addW, dt) {
