@@ -17,4 +17,5 @@ for (const f of files(path.join(__dirname, '../src'))) {
     for (const k in n) if (k !== 'type' && k !== 'loc') walk(n[k], n, k);
   }; walk(ast, {}, ''); for (const [k, l] of used) if (!decl.has(k) && !KNOWN.has(k)) say(l, `${k} is defined nowhere`);
 }
+{ const w = require('./preload.cjs').old(); if (w) { bad++; console.log(w); } }
 console.log(bad ? `${bad} BAD` : 'all good'); process.exitCode = bad ? 1 : 0;
