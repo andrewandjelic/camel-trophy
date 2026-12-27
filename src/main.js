@@ -24,7 +24,7 @@ const $ = (id) => document.getElementById(id), V = (x, y, z) => new THREE.Vector
 // ---------- the day: the hour and the weather belong to places along the route ----------
 // el, az: height and compass bearing of the sun. A: strength of the light from the sky. d: thickness of the haze.
 // el, az: the sun stands still for as long as it throws shadows, because the day follows the truck and any turn of the sun would drag every shadow over the ground as you drive.
-// So it moves only where there are none: from the low sun of the early morning to the height of the day in the bank of mist before the ruts (VEIL in weather.js), and round to the evening side behind the rain clouds, when CLOUD has taken the shadows away.
+// So it moves only where there are none: from the low sun of the early morning to the height of the day in the bank of mist before the ruts, and round to the evening side behind the rain clouds, when CLOUD has taken the shadows away. If somebody is too fast for that, the light waits for the sun (FAR in weather.js).
 // The sun is about three times as strong as the shade, as on the slides of the real event: with less of it slopes, trunks and trucks look flat. ev: how the picture is exposed. dark: the lamps are on.
 const DAY = [
   { s: 0, h: 6.6, el: 17, az: 126, I: 8.4, sun: [1, 0.62, 0.32], A: 0.62, sky: [0.90, 0.82, 0.74], fog: [0.36, 0.275, 0.175], d: 0.0100, rain: 0, wet: 0.32, gust: 0.15, haze: 0.85, ev: 1.32, dark: 0 },
