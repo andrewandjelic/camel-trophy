@@ -18,6 +18,6 @@ export class Way86 extends Way94 {
   next() {
     const { climb: C, S, mini } = this, done = C.list.map((q) => (q.id in S.score ? 1 : 0)).join(''); if (done !== this.done) { this.done = done; mini.pins(C.list.map((q) => { const p = place(q.u); return { n: q.n, s: p.s, d: p.d, done: q.id in S.score }; })); }
     const u = C.u ?? 0, run = C.run?.q, q = run || C.list.find((k) => !(k.id in S.score) && k.u > u - 1) || null, p = run?.aim?.(C) || (q && q.u > u + 1 ? place(q.u) : run ? null : place(END)); mini.aim(run || !q ? 0 : q.n, p ? [p.s, p.d] : null);
-    const sign = `${q?.id} ${run ? 1 : 0} ${Math.round(u / 8)}`; if (sign === this.sign) return; this.sign = sign; const P = []; if (p) { const to = metre(p.s, p.d); if (to > u) for (let x = u; x < Math.min(to, u + 420); x += 4) { const k = place(x); if (Math.abs(k.s - RIVER.at(0)) > RIVER.half - 2 || !P.length) P.push([k.s, k.d]); } } mini.lead(P);
+    const sign = `${q?.id} ${run ? 1 : 0} ${Math.round(u / 8)}`; if (sign === this.sign) return; this.sign = sign; const P = run?.path ? run.path(C) : []; if (p && !run?.path) { const to = metre(p.s, p.d); if (to > u) for (let x = u; x < Math.min(to, u + 420); x += 4) { const k = place(x); if (Math.abs(k.s - RIVER.at(0)) > RIVER.half - 2 || !P.length) P.push([k.s, k.d]); } } mini.lead(P);
   }
 }
