@@ -10,8 +10,8 @@ export const clock = (t, fine_ = false) => { const s = fine_ ? Math.floor(t * 10
 export const usual = (t) => clamp(100 - Math.max(0, t.t - t.stage.par) / t.stage.par * 50 - t.pen, 10, 100);
 /** The time that brings full points, s, or 0 where no clock counts: par, or where that would not be enough the time of the star. */
 export function goal(task, points) { const q = task.stage; if (q.clock === false || !(q.par > 1)) return 0; const L = [q.par, q.star].filter((s) => s > 0).map((s) => [points({ ...task, t: s, sum: undefined }), s]).sort((a, b) => b[0] - a[0] || b[1] - a[1]); return L[0][1]; }
-/** What the clock alone has cost. */
-export function late(task, points) { const s = goal(task, points); return s && task.sum === undefined ? Math.max(0, Math.round(points({ ...task, t: s })) - Math.round(points(task))) : 0; }
+/** What the clock alone has cost. A trial that adds up its points in a way of its own says so itself (task.late). */
+export function late(task, points) { if (task.late !== undefined) return task.late; const s = goal(task, points); return s && task.sum === undefined ? Math.max(0, Math.round(points({ ...task, t: s })) - Math.round(points(task))) : 0; }
 /** One short line about what was dearest: at most two things, and if the clock is one of them it comes last, with the time that would have been good. told: the trial has said the rest itself, so only the clock is left to speak of. */
 export function why(task, points, told = false) {
   const c = late(task, points), good = `${clock(goal(task, points))} is good`; if (told) return c > (task.stage.star ? 0 : 4) ? `The clock took ${c}: ${good}.` : ''; if (Math.round(points(task)) >= 100) return 'Clean.';
