@@ -22,7 +22,7 @@ const paint = (U) => { const m = new THREE.MeshLambertMaterial({ vertexColors: t
       else if (dpK == ${GEAR}) c = mix(c*(.80 + .30*grit), dust*.74, .16 + .34*fine*big + .16*smoothstep(.9, .3, vP.y));
       else { c = mix(c*(1.08 - .35*big), dust, .20 + .20*fine); c *= mix(1., .55, smoothstep(.50, .10, abs(vP.z))*smoothstep(.35, .7, big)); }
       diffuseColor.rgb = c; }`).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-    if (dpK == ${GLAZE}) { vec3 r = reflect(-geometryViewDir, normal); float up = dot(r, viewMatrix[1].xyz), nv = saturate(dot(normal, geometryViewDir)); reflectedLight.directDiffuse += mix(hemisphereLights[0].groundColor*.45, hemisphereLights[0].skyColor, smoothstep(-.10, .30, up))*RECIPROCAL_PI*(.045 + .75*pow(1.-nv, 5.)); }
+    if (dpK == ${GLAZE}) { vec3 r = reflect(-geometryViewDir, normal); float up = dot(r, viewMatrix[1].xyz), nv = saturate(dot(normal, geometryViewDir)); reflectedLight.directDiffuse += mix(hemisphereLights[0].groundColor*.45, hemisphereLights[0].skyColor, smoothstep(-.10, .30, up))*RECIPROCAL_PI*(.045 + .75*pow(1.-nv, 5.)) + vec3(.90,.53,.21)*uLit*(.16 + 3.2*diffuseColor.rgb)*(.55 + .6*dpN(vec2(floor(vP.x/1.04)*3.1 + vKind.y, .5))); }      // after dusk there is light in the train, and whoever sits there is lit by it
     if (dpK == ${CLOTH}) reflectedLight.directDiffuse *= .80 + .32*dpN(vP.xz*31. + vP.y*vec2(9., 47.)) + .10*dpN(vec2(vP.x + vP.z, vP.y)*90.);      // woven by hand, and it hangs in folds
     if (dpK == ${LAMP}) reflectedLight.directDiffuse += vec3(1.25,.62,.20)*uLit*(.75 + .25*dpN(vP.xy*7.));`); }; m.customProgramCacheKey = () => 'depot'; return m; };
 
