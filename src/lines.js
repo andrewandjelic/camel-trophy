@@ -2,7 +2,7 @@
  * One line: [id, team, who, when, where, mood, what is said, the same in English (left out where it is English), the line that answers it].
  *   team    as in TEAMS (caravan.js). USA: the support trucks and her own team mates. URS speaks with the voice of RUS, BEL with two voices that cannot agree on a language
  *   who     whose voice it is: one person for each name, who always speaks the same way (tools/make_radio.mjs describes them all)
- *   when    hi: she comes to a place where they wait. first: they let her go first. wait, mud, cold, dust, food: small talk while they stand about. tease: at another team, which answers. stuck, strain, free, thru: a truck of theirs on a course: it does not move, they push, it moves, it is through. comfort: she herself is stuck or on her side. well: she has done it. side: the Dutch, before she reaches them. home: the end of the day. re: only as an answer
+ *   when    hi: she comes to a place where they wait. first: they let her go first. wait, mud, cold, dust, food: small talk while they stand about. tease: at another team, which answers. stuck, strain, free, thru: a truck of theirs on a course: it does not move, they push, it moves, it is through. comfort: she herself is stuck or on her side. well: she has done it. side: the Dutch, before she reaches them. home: the end of the day. re: only as an answer. cue: only when the story calls for it (C.radio(id) in climb.js, calls.js); shouts.js never picks one of those by itself
  *   where   the chapters it fits, by letters: s Sabah, p the plain, r the road to Burundi, a the Andes, g Australia. '': all of them
  * A sentence stands here once, in the spelling of its own language. Whoever speaks one of them well may put it right. */
 export const LINES = [
@@ -161,6 +161,13 @@ export const LINES = [
   ['por-hi', 'POR', 'por', 'hi', 'a', 'warm', 'Bom dia, malta! Frio? Qual frio? Temos café!', 'Good morning, folks! Cold? What cold? We have coffee!'],
   ['rsa-hi', 'RSA', 'rsa', 'hi', '', 'warm', 'Howzit, guys! Lekker day for it, hey?'],
   ['rsa-thru', 'RSA', 'rsa', 'thru', '', 'overjoyed', 'Ja, no, that was lekker! Did you see that, hey?'],
+  // ---------- what the story of 1994 needs ('cue'): the shove, the lamps and the push (ned94.js)
+
+  // ---------- on the long one (chain94.js)
+
+  // ---------- the last dune and the sea (leap94.js)
+
+  // ---------- (end of the story of 1994)
 ];
 /** The names that stand over the captions. */
 export const NAMES = { USA: 'USA', NED: 'Netherlands', FRA: 'France', ITA: 'Italy', CAN: 'Canary Islands', SUI: 'Switzerland', JPN: 'Japan', AUS: 'Australia', GBR: 'Great Britain', ESP: 'Spain', GER: 'Germany', BRA: 'Brazil', MAS: 'Malaysia', BEL: 'Belgium', TUR: 'Turkey', GRE: 'Greece', AUT: 'Austria', YUG: 'Yugoslavia', POL: 'Poland', URS: 'Soviet Union', RUS: 'Russia', RSA: 'South Africa', ARG: 'Argentina', POR: 'Portugal' };
