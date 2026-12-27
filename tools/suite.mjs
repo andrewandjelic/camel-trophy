@@ -18,7 +18,36 @@ X('guide', ['real']); X('standing', ['real']); X('sky', ['real']); X('village', 
 X('chapters', ['first', 'learn', 'sabah', 'old']); X('rhino', ['there', 'blow', 'foot', 'cost']); add('sand-key', B('sand', 'key'), {}, 420); add('sand-person', B('sand', 'person'), {}, 420); add('dash', B('dash', 'dash', '1470,745', '1024,640', '1280,800')); add('panels', B('panels', '1024', '640', 'panels'));
 X('pages', ['load', 'first', 'keep', 'pause', 'end'], 420); for (const k of ['110', '90', 'disco', 'wildcat', 'scimitar']) add('windows-' + k, B('windows'), { KIND: k, SECRET: '1' }, 420); X('mud', ['soils', 'dry', 'water', 'start', 'cost', 'roof']); X('solid', ['drawn', 'fall', 'foot', 'heap', 'cost']); X('right', ['first', 'roof', 'bad', 'wheel', 'hold', 'pads', 'cost', 'learn', 'trail', 'yard', 'real']); add('cab', B('cab')); X('newcomer', ['slalom', 'flat', 'keep', 'gate', 'back']); X('rhino', ['elder', 'fist'], 420, { SECRET: '1' }); X('afar', ['plain', 'sabah', 'andes', 'australia']); for (const p of ['plain', 'sabah', 'andes', 'australia']) add('node-afar-' + p, ['tools/test_afar.mjs', p], {}, 900); add('node-solid', ['tools/test_solid.mjs'], {}, 900); add('node-crag', ['tools/test_crag.mjs'], {}, 900); add('node-right', ['tools/test_right.mjs', 'table', 'soft'], {}, 900); X('right', ['first', 'rings', 'roof', 'bad', 'wheel', 'hold', 'pads', 'cost', 'learn', 'trail', 'yard', 'real']); add('stand', B('stand'), { KIND: '90' });
 X('water', ['sink', 'back', 'beach', 'river', 'cost'], 420, { SECRET: '1' }); for (const k of ['110', '90', 'wildcat', 'scimitar']) add('water-sink-' + k, B('water', 'sink'), { KIND: k, SECRET: '1' }, 420); add('flat-hot', B('flat', 'hot', '110,90,disco'), {}, 600); X('flat', ['offer', 'cost'], 600);
-X('andes', ['road', 'short', 'foot', 'heat', 'rules', 'start', 'more']); X('down', ['way', 'bowl', 'zigzag', 'brook', 'train', 'salt', 'stop', 'look', 'map']); for (const k of ['110', '90', 'wildcat', 'scimitar']) add('down-way-' + k, B('down', 'way'), { KIND: k, SECRET: '1' }, 420); add('node-descent', ['tools/test_descent.mjs'], {}, 120); for (const p of ['plan', 'road', 'hill', 'creek', 'planks', 'towers']) add('gulf-node-' + p, ['tools/test_gulf.mjs', p], {}, 300); add('gulf-ferry', ['tools/test_ferry.mjs'], {}, 300); X('gulf', ['hill', 'hat', 'blind', 'raft', 'sand', 'city', 'needle', 'split', 'last', 'road', 'rules', 'leaves', 'darwin', 'jump', 'fetch'], 420); for (const k of ['110', 'disco', 'wildcat', 'scimitar']) for (const p of ['hill', 'raft', 'city', 'last']) add(`gulf-${p}-${k}`, B('gulf', p), { KIND: k, SECRET: '1' }, 420); X('places', ['pump', 'grass', 'hose', 'solid', 'darwin', 'coast', 'cost'], 300); for (const k of ['110', 'disco']) add('places-pump-' + k, B('places', 'pump'), { KIND: k, SECRET: '1' }, 300); for (const p of ['calls', 'hours', 'order', 'creek', 'boat', 'small', 'menu', 'clicks', 'same']) add('north-' + p, ['tools/test_north.mjs', p], {}, 300); X('snow', ['tracks', 'coat', 'fall', 'bank']); X('menus', ['plain', 'sabah', 'andes', 'australia', 'say', 'day']); X('dark', ['come', 'drive', 'trees'], 300); add('node-stars', ['tools/test_stars.mjs'], {}, 120); add('node-roos', ['tools/test_roos.mjs'], {}, 300); add('node-water', ['tools/test_water.mjs'], {}, 900); add('node-flat', ['tools/test_flat.mjs'], {}, 900); add('node-talk', ['tools/test_talk.mjs'], {}, 60); X('screen', ['slip', 'card', 'keys', 'first', 'pale', 'prompts', 'learn'], 300); add('node-eye', ['tools/test_eye.mjs']); X('eye', ['first', 'views', 'blow', 'wish', 'side']); X('holes', ['andes', 'australia', 'plain'], 300); X('arrive', ['camp', 'darwin', 'steps', 'pass']); add('node-storm', ['tools/test_storm.mjs'], {}, 120); X('snow', ['tracks', 'coat', 'fall', 'bank', 'cap', 'shed']); for (const c of ['sabah', 'plain', 'andes', 'gulf']) add('node-caravan-' + c, ['tools/test_caravan.mjs', c], {}, 600); X('caravan', ['start', 'jam', 'reset', 'gate', 'raft', 'takes', 'cost']);
+X('andes', ['road', 'short', 'foot', 'heat', 'rules', 'start', 'more']);
+X('down', ['way', 'bowl', 'zigzag', 'brook', 'train', 'salt', 'stop', 'look', 'map']);
+for (const k of ['110', '90', 'wildcat', 'scimitar']) add('down-way-' + k, B('down', 'way'), { KIND: k, SECRET: '1' }, 420);
+add('node-descent', ['tools/test_descent.mjs'], {}, 120);
+for (const p of ['plan', 'road', 'hill', 'creek', 'planks', 'towers']) add('gulf-node-' + p, ['tools/test_gulf.mjs', p], {}, 300);
+add('gulf-ferry', ['tools/test_ferry.mjs'], {}, 300);
+X('gulf', ['hill', 'hat', 'blind', 'raft', 'sand', 'city', 'needle', 'split', 'last', 'road', 'rules', 'leaves', 'darwin', 'jump', 'fetch'], 420);
+for (const k of ['110', 'disco', 'wildcat', 'scimitar']) for (const p of ['hill', 'raft', 'city', 'last']) add(`gulf-${p}-${k}`, B('gulf', p), { KIND: k, SECRET: '1' }, 420);
+X('places', ['pump', 'grass', 'hose', 'solid', 'darwin', 'coast', 'cost'], 300);
+for (const k of ['110', 'disco']) add('places-pump-' + k, B('places', 'pump'), { KIND: k, SECRET: '1' }, 300);
+for (const p of ['calls', 'hours', 'order', 'creek', 'boat', 'small', 'menu', 'clicks', 'same']) add('north-' + p, ['tools/test_north.mjs', p], {}, 300);
+X('snow', ['tracks', 'coat', 'fall', 'bank']);
+X('menus', ['plain', 'sabah', 'andes', 'australia', 'say', 'day']);
+X('dark', ['come', 'drive', 'trees'], 300);
+add('node-stars', ['tools/test_stars.mjs'], {}, 120);
+add('node-roos', ['tools/test_roos.mjs'], {}, 300);
+add('node-water', ['tools/test_water.mjs'], {}, 900);
+add('node-flat', ['tools/test_flat.mjs'], {}, 900);
+add('node-talk', ['tools/test_talk.mjs'], {}, 60);
+X('screen', ['slip', 'card', 'keys', 'first', 'pale', 'prompts', 'learn'], 300);
+add('node-eye', ['tools/test_eye.mjs']);
+X('eye', ['first', 'views', 'blow', 'wish', 'side']);
+X('holes', ['andes', 'australia', 'plain'], 300);
+X('arrive', ['camp', 'darwin', 'steps', 'pass']);
+add('node-storm', ['tools/test_storm.mjs'], {}, 120);
+X('snow', ['tracks', 'coat', 'fall', 'bank', 'cap', 'shed']);
+for (const c of ['sabah', 'plain', 'andes', 'gulf']) add('node-caravan-' + c, ['tools/test_caravan.mjs', c], {}, 600);
+X('caravan', ['start', 'jam', 'reset', 'gate', 'raft', 'takes', 'cost']);
+X('sabah', ['flags', 'bridge', 'dutch', 'climb', 'edge', 'seen', 'light'], 420);
+add('node-mud', ['tools/test_mud.mjs'], {}, 600);
 for (const [n, ...parts] of [['a', 'hyena', 'near'], ['b', 'still', 'night', '2'], ['c', 'chase', 'leap', '2'], ['d', 'convoy', 'creep', 'rain', '2'], ['e', 'folk', 'photo', 'rhino']]) add('herd-' + n, ['tools/test_herd.mjs', ...parts], {}, 900);
 add('node-cable', ['tools/test_cable.mjs', 'bring', 'help', 'run'], {}, 900); for (const l of ['plain', 'andes', 'gulf']) add('node-slide-' + l, ['tools/test_slide.mjs', l], {}, 900); for (const k of ['110', '90', 'disco']) add('cable-up-' + k, B('cable', 'up', k), {}, 420); X('cable', ['bog', 'cry', 'soon', 'far'], 600);      // the winch, a slide, a held key, orders given too early
 for (const l of ['plain', 'sabah']) add('dutchmen-' + l, B('dutchmen', l), {}, 420); for (const p of ['cab', 'pass', 'house', 'mud', 'cold']) add('people-' + p, B('people', p), {}, 300); add('node-jam', ['tools/test_jam.mjs'], {}, 120); add('node-jam-drive', ['tools/test_jam.mjs', 'drive'], {}, 300); add('node-trod', ['tools/test_trod.mjs'], {}, 200); add('node-trod-gulf', ['tools/test_trod.mjs', 'gulf'], {}, 200);      // the wide places of Sabah, and those beside the other two roads
