@@ -132,7 +132,7 @@
 <!-- threads -->
 <script>      /* Two threads that work beside the page from this first moment on. land: the ground, from src/afar.js, or null where no thread can start; here: it has begun. got: pictures from src/painter.js, each as it is done */
 window.afar = { here: false, got: {}, stop() {} }; afar.land = new Promise((ok) => {
-  const start = (file, on, lost) => { const w = new Worker(`src/${file}.js${location.hash}`, { type: 'module' }); w.onmessage = (e) => on(e.data, w); w.onerror = w.onmessageerror = (e) => { e.preventDefault(); lost?.(null); }; return w; }, end = (v) => { afar.stop(); ok(v); };
+  const start = (file, on, lost) => { const w = new Worker(`src/${file}.js?for=${location.hash.slice(1)}${location.hash}`, { type: 'module' }); w.onmessage = (e) => on(e.data, w); w.onerror = w.onmessageerror = (e) => { e.preventDefault(); lost?.(null); }; return w; }, end = (v) => { afar.stop(); ok(v); };
   try { const w = start('afar', (d) => { if (d === 'here') afar.here = true; else end(d); }, end); afar.stop = () => w.terminate(); if (navigator.hardwareConcurrency >= 4) start('painter', ([name, v]) => { afar.got[name] = v; }); } catch { end(null); }
 });
 </script>
