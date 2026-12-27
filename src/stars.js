@@ -75,6 +75,8 @@ export class Stars {
       }` }); this.points = new THREE.Points(g, m); this.points.frustumCulled = false; this.points.matrixAutoUpdate = false; this.points.renderOrder = -20; this.points.visible = false; this.points.name = 'stars'; if (NIGHT.comet) this.points.add(this.comet = comet(NIGHT.comet, NIGHT.day, u, !!look.tC));
     this.look = look; this.crescent = NIGHT.crescent && look.uCres ? new THREE.Vector3(...point(...moon(NIGHT.day, NIGHT.crescent))) : null; this.points.onBeforeRender = (r) => { u.uPx.value = (r.getRenderTarget()?.height || r.domElement.height) / 1080; }; this.again();
   }
+  /** Which way the comet stands now, [x, y, z] of length one, or null in a year without one. */
+  halley() { if (!NIGHT.comet) return null; V.set(...point(...NIGHT.comet)).applyMatrix3(this.u.uSky.value); return [V.x, V.y, V.z]; }
   /** Begins the picture of the Milky Way, and again when the graphics card has forgotten it. */
   again() { this.map?.dispose(); this.brush?.material.dispose(); this.brush?.dispose(); const w = this.wide, t = this.map = new THREE.WebGLRenderTarget(w, w / 2, { depthBuffer: false, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter }); t.texture.wrapS = THREE.RepeatWrapping; t.scissorTest = true; this.brush = painter(PAINT, { nine: { value: 9 } }); this.done = 0; WAY.tWay.value = t.texture; }
   /** Goes on painting: a few of its TILES at a time, the middle first. All at once would keep a weak graphics card busy for seconds, and then the system takes it away from the game. */
