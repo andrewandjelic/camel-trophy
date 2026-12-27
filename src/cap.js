@@ -1,14 +1,14 @@
 /* Snow that lies on a truck, thick and soft: a blanket of its own for each kind of truck (drape.js works out its shape), drawn with one call. How much of it there is says the coat (mud.js), cell by cell: every corner of the blanket lies somewhere between the sheet metal and the place it has when there is as much as there can be.
  * It lives. It grows while it snows, thins in the wind and over the warm engine, thaws in the sun and drips. When she brakes hard a slab slides off the load, down the windscreen and on to the bonnet; bumps shake pieces off roof and arches; when she rolls all of it goes; whoever opens a door gets some of it on the hat. What comes off are lumps that slide, fall, burst and leave a mark in the snow (Caps): one more drawing call, and only while there are any.
  * Only in the Andes: main.js asks for this file there and nowhere else. Rates are ASSUMED, by eye, after photographs. */
-import * as THREE from 'three'; import { clamp, lerp, smooth } from './world.js'; import { OWNER } from './kit.js'; import { LIE } from './jungle.js'; import { CLOD } from './bits.js'; import { MAP } from './mud.js'; import { drape } from './drape.js';
+import * as THREE from 'three'; import { clamp, lerp, smooth } from './world.js'; import { OWNER } from './kit.js'; import { LIE } from './jungle.js'; import { CLOD } from './bits.js'; import { MAP } from './mud.js'; import { planeOf } from './pane.js'; import { drape } from './drape.js';
 const INSIDE = new Set(['trim', 'inner', 'lining', 'seat', 'dash', 'belt', 'gauges', 'crew', 'dirt', 'mirror', 'mesh', 'wiper', 'rope']), LADDER = 250, FULL = 260, THIN = 0.62;      // INSIDE: what never sees the sky, or is too thin to carry any. LADDER: whose part the first sand ladder is, as in lean.js. FULL: so many seconds of heavy snow until there is as much as there can be. THIN: it is seen to grow fast at first and slowly later
 
 // ---------- its shape ----------
-/** Her outside as drape.js wants it. C: how fine. */
+/** Her outside as drape.js wants it, without the mirrors: one is on his door, and the driver looks into the other. C: how fine. */
 function job(m, C) {
-  const L = [], { S } = m; m.root.updateMatrixWorld(true); const inv = m.shell.matrixWorld.clone().invert(), take = (q, whole) => { if (!q.isMesh || q.isInstancedMesh || INSIDE.has(q.name)) return; const a = q.geometry.attributes, I = q.geometry.index?.array; if (a.position && a.normal && I) L.push({ p: a.position.array, u: a.normal.array, I, own: OWNER.get(a.position), whole, M: whole ? inv.clone().multiply(q.matrixWorld).elements.slice() : null }); };
-  m.shell.traverse((q) => take(q, 0)); m.ladders?.forEach((o, i) => o.traverse((q) => take(q, LADDER + i))); return { C, L, zF: S.zF, zR: S.zR, tail: S.boxes[0][3], foot: m.U.pane.value.y - m.U.pane.value.x * 1.15, brow: S.lid[1] - 0.12 };
+  const L = [], { S } = m, mirrors = new Set(m.pieces.flatMap((p, i) => (/^mirror/.test(p.id) ? [i + 1] : []))); m.root.updateMatrixWorld(true); const inv = m.shell.matrixWorld.clone().invert(), take = (q, whole) => { if (!q.isMesh || q.isInstancedMesh || INSIDE.has(q.name)) return; const a = q.geometry.attributes, I = q.geometry.index?.array, own = OWNER.get(a.position); if (a.position && a.normal && I) L.push({ p: a.position.array, u: a.normal.array, I: own && own.some((n) => mirrors.has(n)) ? I.filter((v, i) => !mirrors.has(own[I[i - i % 3]])) : I, own, whole, M: whole ? inv.clone().multiply(q.matrixWorld).elements.slice() : null }); };
+  m.shell.traverse((q) => take(q, 0)); m.ladders?.forEach((o, i) => o.traverse((q) => take(q, LADDER + i))); const pane = m.shell.children.find((q) => q.name === 'screen'), P = pane && planeOf(pane.geometry, S.kind); return { C, L, glass: P?.w ? { ...P, O: P.O.toArray(), Y: P.Y.toArray() } : null, zF: S.zF, zR: S.zR, tail: S.boxes[0][3], foot: m.U.pane.value.y - m.U.pane.value.x * 1.15, brow: S.lid[1] - 0.12 };
 }
 let thread = null, last = 0, rest = 0; const waiting = new Map(), made = new Map();
 /** A thread works it out beside the page and goes home when nobody has asked for four seconds; without one the page does it itself, a tenth of a second for each kind of truck. */
@@ -27,24 +27,25 @@ export const hood = (m, much = 0.7, fine = 0.12) => shape(m, fine).then((r) => {
 // ---------- how it looks ----------
 /** Matt, blue in the shade, a crust of small lumps, light through its thin edges, and close by a grain that sparkles. U: what the materials of that truck share. lump: what has come off, copies of one lump, each with a place of its own. vLay: how little light gets there, how dirty it is, how thick at most. vG: how much of it there is, and how far it stands above the metal, m. */
 function fleece(U, lump = false) {
-  const m = new THREE.MeshLambertMaterial({ color: '#ffffff' }); m.defines = { OWNSNOW: '', ...(lump && { LUMP: '' }) }; m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uGrain: U.grain, uSoilB: U.soilB, ...(lump ? {} : { uSnow: U.snow }) });
+  const m = new THREE.MeshLambertMaterial({ color: '#ffffff', side: lump ? THREE.FrontSide : THREE.DoubleSide }); m.defines = { OWNSNOW: '', ...(lump && { LUMP: '' }) }; m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, { uGrain: U.grain, uSoilB: U.soilB, ...(lump ? {} : { uSnow: U.snow, uCab: U.cab, uPane: U.pane }) });
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
       uniform highp sampler3D uGrain; varying vec3 vMP, vLay; varying vec2 vG;
       #ifndef LUMP
-        attribute vec3 base; attribute vec4 lay; uniform highp sampler3D uSnow;
+        attribute vec3 base; attribute vec4 lay; uniform highp sampler3D uSnow; uniform vec4 uCab; uniform vec2 uPane;
       #endif`).replace('#include <begin_vertex>', `
       #ifdef LUMP
         vec3 transformed = position; vG = vec2(1., .06); vLay = vec3(.12*smoothstep(.4, -.8, position.y), .10, .5); vMP = position*vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)) + float(gl_InstanceID)*.37;
       #else
         vec4 c_ = textureLod(uSnow, clamp((base-${MAP.lo})/${MAP.size}, 0., 1.), 0.); float n_ = textureLod(uGrain, position*1.9, 0.).r, g_ = min(1., c_.g*(.82+.36*n_))*(1.-smoothstep(.38, .62, c_.b+(n_-.5)*.7*step(.02, c_.b)));      // c_.b: here a piece has broken off, with a crooked edge
-        vec3 transformed = mix(base, position, g_); vLay = lay.xyz; vG = vec2(g_, g_*lay.z*.2-lay.w*.05); vMP = position;
+        vec3 transformed = mix(base, position, g_); vLay = lay.xyz; vG = vec2(g_, g_*lay.z*.2-lay.w*.05); vMP = position; vec3 t_ = transformed; if (max(abs(t_.x)-uCab.x, max(abs(t_.y-uCab.y)-uCab.z, max(t_.z+uPane.x*t_.y-uPane.y, uCab.w-t_.z))) < -.004) vG.y = -.05;      // not inside the cab, as in mudify()
+       
       #endif`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       uniform highp sampler3D uGrain; uniform mat3 normalMatrix; uniform vec3 uSoilB; varying vec3 vMP, vLay; varying vec2 vG; const mat3 mR = mat3(.623,-.439,-.647, .391,.891,-.228, .677,-.111,.727); vec4 mg(vec3 p, float px){ return textureLod(uGrain, p, log2(max(px*45., .01))); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
       float px = length(fwidth(vMP)); vec4 A = mg(mR*vMP*.9, px*.9), B = mg(vMP*mR*4.1+A.rga*.3, px*4.1), G = mg(mR*vMP*17., px*17.); if (vG.y < .005+.014*(B.r-.40)+.012*(G.r-.40)) discard;      // where it ends it crumbles
-      float cake = smoothstep(.02, .5, vLay.y), lump_ = B.r*.6+A.a*.4; diffuseColor.rgb = vec3(.520,.548,.596)*(.86+.18*B.g+.12*(A.g-.5)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*mix(vec3(.80,.76,.72), uSoilB*2.2, .25), cake*smoothstep(.30, .75, lump_)); diffuseColor.rgb *= 1.-.55*vLay.x;`)
+      float cake = smoothstep(.02, .5, vLay.y), lump_ = B.r*.6+A.a*.4; diffuseColor.rgb = vec3(.520,.548,.596)*(.86+.18*B.g+.12*(A.g-.5)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*mix(vec3(.80,.76,.72), uSoilB*2.2, .25), cake*smoothstep(.30, .75, lump_)); diffuseColor.rgb *= 1.-.55*vLay.x; if (!gl_FrontFacing) diffuseColor.rgb *= .62;      // from inside the cab one sees it from behind, on the windscreen`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       { vec3 face = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))); normal = normalize(mix(normal, face, .85*smoothstep(.75, .30, dot(normal, face)))); }      // the steep face of a bite: there the direction it had as a whole says nothing
       normal = normalize(normal + normalMatrix*((A.rga-.5)*.24 + (B.rga-.5)*mix(.34, .85, cake) + (G.rga-.5)*mix(.30, .45, cake)));`)
