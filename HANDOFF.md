@@ -1615,7 +1615,7 @@ What nobody sees is not driven: whoever is out of sight hurries at 47 km/h, and 
 
 **Solid** are the nearest six within 12 m of her and four round whoever is on foot: light `Truck` objects without an engine at the end of `truck.others` (they are refilled in place, `caravan.base` is where they begin) with `awake` -1, so nobody ever steps them, and three posts each in `world.trunks` marked `lorry`. `Truck.passes()` in vehicle.js asks for the outlines before `meet()` looks at fifty corners: the drives are the same to the last bit.
 
-**The two real models** (French team, support crew) stand in for number 0 and 1 where a chapter begins, and once she has lost sight of them many.js draws those two as well: a real one costs some 30 draw calls. Sabah had two more of them at the camp; they are gone, for the convoy stands there itself.
+**The two real models** (French team, support crew) are kept in a pool: many.js draws number 0 and 1 like all the others, for a real one costs some 30 draw calls. Sabah had two more of them at the camp; they are gone, for the convoy stands there itself.
 
 **On the plain of 1991** some camp left of the start, three each stand at the slalom, the palm flat, the rock and the step, two beside the Dutch, and three take turns over the waterhole. The other trials begin beside the road, and there is no way back to their flags that is not hers too: they wait for recorded drives. Free roam has the same plain, and nobody on the road. The herds are not told about these trucks (`wild.trucks` in main.js), only that nobody can walk where they stand (`Herds.bar`): with a dozen trucks more to shy at, two of the four herds never stood still for the photographer.
 
@@ -1631,7 +1631,7 @@ From 36 m on they were brown lumps, close by melted toys, one like the other. No
 | What | Where | How it works |
 |---|---|---|
 | **Bodies** | `tools/make_many.mjs`, `assets/many/<year>.bin` | Baked without a browser from the real models (`Defender`), two for each chapter. Every triangle learns which part it is (`PART`: wheels, axles, doors, tail, who sits there, snow), what it is made of (`CLS`) and which piece of the load (`GROUPS`). Looked at from 250 directions, shut, with open doors and with parts of the load gone: what nobody can ever see goes (a third), and every corner learns how much light of the sky gets there. Then corners are pulled into their neighbours where that changes the shape least, until 25,000, 10,000, 4,200, 2,000 and 700 triangles are left (off by 5, 9, 17, 26 and 48 mm at most). No corner is moved, so all five steps share one list of corners. 2.6 MB a year, 1 MB packed |
-| **Which step** | `STEPS`, `CLOSE` in `src/many.js` | From 8, 17, 34 and 66 m on (Medium), for a lens as wide as the one behind her; three at most as the finest. A pixel on Medium is 9 mm wide at 10 m: the change is smaller than one |
+| **Which step** | `STEPS`, `CLOSE` in `src/many.js` | From 10, 22, 44 and 82 m on (Medium), for a lens as wide as the one behind her; three at most as the finest. A pixel on Medium is 9 mm wide at 10 m: the change is smaller than one |
 | **Movement** | `STANCE` | One small picture, a row of 15 texels for each truck: the 32 numbers of `caravan.rows` and what `dress()` adds. The vertex shader turns wheels, axles, doors, hides what is not carried, shakes her while the engine runs. So wheels and doors cost no draw call and no script |
 | **Teams** | `pictures()`, `FLAGS`, `LAND` | One picture of 1024 x 1024 for the year: flag, plate, country, a cell for each team; below it what all of them carry, copied from the real ones. The flag at the front edge of the bonnet is new (slides of 1993). Countries instead of names |
 | **Loads** | `kit()`, `MAY`, `DYES` | From the eight bits the convoy throws for each: no tarp, no boxes, planks on one side, two or none, seven things of other colours. In the Andes everybody carries the big things, for the snow lies on them |
@@ -1644,7 +1644,7 @@ From 36 m on they were brown lumps, close by melted toys, one like the other. No
 **The two real models** no longer stand at the start of a chapter: they cost up to 107 calls. They are kept in a pool (`caravan.real`, `guests.add(i)` brings one out, `part(i)` puts it back).
 
 **Traps.** Whoever changes a body has to bake again (`check` says so). A `pow()` of something below nought in the additive lamps is a pixel that is no number, and the glow of the picture makes white squares of it. The fourth number of a place is a whole number below 32,768: part, class, group, kind; a class more than 32 or a group more than 31 does not fit. Corners are 16 bit: at most 65,535 for a kind. Row 31 of the picture belongs to nobody: the first five pictures draw every mesh once with it, so that its corners are on the graphics card before anybody drives.
-**Open.** They carry no dents. A pane is dark from 17 m on. Their mirror image is not in the brown water. Who sits in them is one and the same figure in two shirts (`CLS.crew`).
+**Open.** They carry no dents. A pane is dark from 22 m on. Their mirror image is not in the brown water. Who sits in them is one and the same figure in two shirts (`CLS.crew`).
 
 ### The Andes: a storm to start in, a banner to end under (`polish-and`, polish round of 27 December 2026)
 
