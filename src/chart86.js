@@ -11,9 +11,10 @@ export class Way86 extends Way94 {
     const svg = el('svg', { viewBox: `0 -76 ${SIZE.len} 152` }), draw = (P, a) => el('path', { d: line(P), fill: 'none', 'stroke-linejoin': 'round', ...a }, svg), pick = (T) => { const P = []; for (let i = 0; i <= T.n; i += 6) P.push([T.S[i], T.D[i]]); return P; }; el('image', { href: picture, x: 0, y: -76, width: SIZE.len, height: 152, preserveAspectRatio: 'none' }, svg);
     draw(LANDS.map((q) => [q.s, q.d]), { stroke: INK, 'stroke-width': 1.6, 'stroke-dasharray': '5 4' }); for (const [c, k] of [[INK, 6.2], ['#fffaf0', 4]]) for (const T of [ROADS.A, ROADS.B]) draw(pick(T), { stroke: c, 'stroke-width': k }); return { svg, s0: 0, s1: SIZE.len };
   }
-  get rows() { return [[0, 590, [['Cooktown', 46, 34], ['The red hill', 186, -42], ['Mitchell River', 536, 46]]], [585, 1175, [['The beach', 618, 40], ['Termite plain', 806, -40], ['Scrub', 1030, 44]]], [1170, 1760, [['Hells Gate', 1236, 40], ['Bare rock', 1342, -36], ['Darwin', 1690, 34]]]]; }
+  get rows() { return [[0, 590, [['Cooktown', 46, 34], ['The red hill', 186, -42], ['Mitchell River', 527, 46]]], [585, 1175, [['The beach', 632, 40], ['Termite plain', 806, -40], ['Scrub', 1030, 44]]], [1170, 1760, [['Hells Gate', 1236, 40], ['Bare rock', 1342, -36], ['Darwin', 1690, 34]]]]; }
   get about() { return 'Map of the way from Cooktown over the Mitchell to Darwin'; }
   train() {}
+  spot(q) { const p = place(q.u); return [p.s, p.d]; }
   /** Four times a second: the next trial that is still to be driven, and the road to it. */
   next() {
     const { climb: C, S, mini } = this, done = C.list.map((q) => (q.id in S.score ? 1 : 0)).join(''); if (done !== this.done) { this.done = done; mini.pins(C.list.map((q) => { const p = place(q.u); return { n: q.n, s: p.s, d: p.d, done: q.id in S.score }; })); }
