@@ -58,7 +58,7 @@ export function loaded(what) {
   go(1, 0.12); const end = now(); try { if (!document.hidden) localStorage.setItem(KEY, JSON.stringify({ all: +end.toFixed(1), at: STEPS.map((_, k) => +((L[k] ?? end) / end).toFixed(3)) })); } catch { /* private window */ }
 }
 /** The loading page goes: the living picture lies behind it and looks the same, so only the still seems to come into focus. Whoever does not want things to move sees it go at once. */
-export function uncover() { const box = $('load'); if (box.hidden || box.classList.contains('off')) return; box.classList.add('off'); setTimeout(() => { box.hidden = true; $('still').removeAttribute('src'); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 640); }
+export function uncover() { const box = $('load'); if (box.hidden || box.classList.contains('off')) return; box.classList.add('off'); setTimeout(() => { box.hidden = true; $('still').removeAttribute('src'); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 700); }
 
 go(at[0], all * at[0]);
 { const s = $('still'); if (!s.naturalWidth) s.src = s.getAttribute('src'); }      // the one-file version hands out its pictures only now (tools/pack.py)

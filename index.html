@@ -39,7 +39,7 @@
   .panel .star { font-style: normal; color: var(--sand); margin-right: .45em; }
 
   /* the loading page: a still of the picture that comes next, not yet in focus. When the game is ready it fades over the living one, which looks the same */
-  #load { z-index: 3; width: 100%; background: #14120d; overflow: hidden; transition: opacity .6s ease-in-out; } #load.off { opacity: 0; pointer-events: none; }
+  #load { z-index: 3; width: 100%; background: #14120d; overflow: hidden; transition: opacity .6s ease-in-out; } #load.off { opacity: 0; pointer-events: none; transition: opacity .5s ease-in-out .16s; } #load > :not(#still):not(h1) { transition: opacity .15s; } #load.off > :not(#still):not(h1) { opacity: 0; }      /* its words go first: they stand where those of the first page stand, and nobody can read both at once */
   #still { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .5s; } #still.on { opacity: 1; } #load::before { content: ""; position: absolute; inset: 0 auto 0 0; z-index: -1; width: min(38rem, 100%); background: var(--shade); }
   #teach { display: flex; flex-wrap: wrap; gap: .55rem 1.25rem; max-width: 26.5rem; font-weight: 600; font-size: .95rem; } #teach kbd { margin-right: .22em; } #teach kbd:last-of-type { margin-right: .5em; }
   #load.map .track { display: none; } #load .chart { animation: lay .5s ease-out; } @keyframes lay { from { opacity: 0; transform: translateY(1.2rem); } } @media (prefers-reduced-motion: reduce) { #load .chart { animation: none; } }
