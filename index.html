@@ -6,7 +6,7 @@
 <title>Trophy Years</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M2 28V14q6-3 7-6 7-6 14 0 1 3 7 6v14z' fill='%23e9ab18' stroke='%2317224a' stroke-width='2'/%3E%3C/svg%3E">
 <style>
-  :root { --sand: #e2aa52; --ink: #17224a; --paper: #f4e9d2; --dim: rgb(244 233 210 / .72); --red: #d4482c; --slab: "Rockwell", "Superclarendon", "Roboto Slab", Cambria, Georgia, serif; --text: "Avenir Next", "Segoe UI", system-ui, sans-serif; }
+  :root { --sand: #e2aa52; --ink: #17224a; --paper: #f4e9d2; --dim: rgb(244 233 210 / .72); --red: #d4482c; --tone: 16 14 9; --slab: "Rockwell", "Superclarendon", "Roboto Slab", Cambria, Georgia, serif; --text: "Avenir Next", "Segoe UI", system-ui, sans-serif; }
   * { box-sizing: border-box; margin: 0; }
   html, body { height: 100%; overflow: hidden; background: #14120d; color: var(--paper); font: 500 1rem/1.45 var(--text); } html { font-size: clamp(16px, min(1.7vh, 1.15vw), 30px); }      /* up to 940 px of height as it always was; on a large screen the letters grow with it: everything else is measured in rem */
   #view { position: fixed; inset: 0; width: 100%; height: 100%; outline: none; touch-action: none; }
@@ -61,23 +61,27 @@
   .track i { display: block; height: 100%; background: var(--sand); transform: scaleX(0); transform-origin: left; transition: transform .3s; }
 
   /* ----- while driving ----- */
-  #dayhud { display: flex; align-items: center; gap: .5rem; width: min(18rem, 44vw); margin-top: .25rem; pointer-events: auto; opacity: .55; transition: opacity .2s; } #dayhud:hover, #dayhud:focus-within { opacity: 1; } .day[hidden], .bare #dayhud { display: none !important; }
-  #hud:has(#brief.on) #dayhud { opacity: 0; pointer-events: none; }
+  #dayhud { display: flex; align-items: center; gap: .5rem; width: min(21rem, 48vw); margin-top: .45rem; padding: .3rem .6rem; border-radius: 8px; background: rgb(16 14 9 / .62); opacity: 0; pointer-events: none; transition: opacity .4s; } .mouse #dayhud, #dayhud:focus-within { opacity: 1; pointer-events: auto; transition: opacity .15s; }      /* it comes when the mouse moves, and goes again after three seconds. In the pause it is always there */ .day[hidden], .bare #dayhud { display: none !important; }
+  #hud:has(#brief.on, #result.on) #dayhud { opacity: 0; pointer-events: none; }
   #dayhud input { flex: 1; min-width: 0; accent-color: var(--sand); height: 1.4rem; margin: 0; } #dayhud button { font: 600 .8rem/1 var(--text); color: var(--paper); background: rgb(12 11 8 / .55); border: 1px solid rgb(244 233 210 / .35); border-radius: .3rem; padding: .3rem .5rem; min-width: 3.1rem; cursor: pointer; } #daybar output { min-width: 3.2rem; font-variant-numeric: tabular-nums; } #daybar .btn { min-width: 4.2rem; } #daybar span { white-space: nowrap; }
-  #hud { position: fixed; inset: 0; pointer-events: none; padding: clamp(.8rem, 2.4vw, 1.7rem); text-shadow: 0 1px 3px rgb(0 0 0 / .7); }
-  .top { display: flex; justify-content: space-between; align-items: baseline; font-variant-numeric: tabular-nums; }
+  #hud { position: fixed; inset: 0; pointer-events: none; padding: clamp(.8rem, 2.4vw, 1.7rem); text-shadow: 0 1px 3px rgb(0 0 0 / .8); }
+  /* one look for all chapters: a plate for the clock, for the trial and for the arrow, and no boxes behind the instruments and the keys, but a soft shade in each of the two corners. Every shade is a shadow of something far outside the page: that has no edge, costs nothing while nothing changes, and needs no blur over the picture. --tone: what they are made of; over snow it is as blue as the shadows there, or it would look like dirt */
+  .top { display: flex; justify-content: space-between; align-items: flex-start; font-variant-numeric: tabular-nums; }
+  #time, .top > #task, .top .right { padding: .55rem .9rem; border-radius: 8px; background: rgb(var(--tone) / .62); } #task:empty { display: none; }
   #time { font: 700 1.5rem/1 var(--slab); }
-  #task { font-weight: 600; }
-  .card { position: absolute; left: clamp(.8rem, 2.4vw, 1.7rem); top: 4.6rem; width: min(25rem, 78vw); padding: 1rem 1.2rem 1.1rem; border-radius: 8px; background: rgb(16 14 9 / .72); opacity: 0; transform: translateX(-12px); transition: opacity .35s, transform .35s; }
+  #task { font-weight: 600; } #task b { margin-left: .9rem; font: 700 1.08em/1 var(--slab); color: var(--sand); } #task b:first-child { margin-left: 0; } #task i, #time i { display: inline-block; width: .6em; text-align: center; font-style: normal; }      /* every figure in a place of its own width: they do not dance, whatever the font */
+  #dash::before, .help::before { content: ""; position: absolute; z-index: -1; pointer-events: none; opacity: var(--shade, .8); transition: opacity .6s; border-radius: 3rem; }
+  #dash::before { left: -62rem; top: -1rem; bottom: -4rem; width: calc(100% + 5.4rem); border-top-right-radius: 7rem; box-shadow: 60rem 0 7rem 2.4rem rgb(var(--tone) / .66); } .help::before { right: -62rem; top: -1rem; bottom: -4rem; width: calc(100% + 5.4rem); box-shadow: -60rem 0 7rem 2.4rem rgb(var(--tone) / .66); }
+  .card { position: absolute; left: clamp(.8rem, 2.4vw, 1.7rem); top: 5rem; width: min(25rem, 78vw); padding: 1rem 1.2rem 1.1rem; border-radius: 8px; background: rgb(16 14 9 / .72); opacity: 0; transform: translateX(-12px); transition: opacity .35s, transform .35s; }
   .card.on { opacity: 1; transform: none; }
   .card small { color: var(--sand); font-weight: 600; font-size: .92rem; }
   .card h4 { font: 700 1.5rem/1.15 var(--slab); margin: .1rem 0 .4rem; }
-  .card p { font-size: .97rem; color: var(--dim); }
+  .card p { font-size: .97rem; color: var(--dim); } #bText { overflow: hidden; transition: max-height .4s ease-in-out, opacity .25s; } #brief.short #bText { opacity: 0; } #brief { transition: opacity .35s, transform .35s, padding .4s; } #brief h4 { transition: margin .4s; } #brief.short { padding-block: .7rem .75rem; } #brief.short h4 { margin-bottom: 0; }      /* once she has crossed the flags only the title is left of the card, and soon nothing (slip.js) */
   #lesson { background: rgb(16 14 9 / .84); } #lesson p { font-size: 1.12rem; line-height: 1.6; color: var(--paper); } #lesson kbd { margin: 0 .12em; }
   #lesson kbd.hit { background: var(--sand); } #lesson footer { margin-top: .7rem; font-size: .88rem; color: var(--dim); }
   #lesson.ok h4::after { content: " \2713"; color: var(--sand); }
   .mid { position: absolute; left: 50%; bottom: clamp(1.2rem, 5vh, 3rem); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: .8rem; width: min(46rem, calc(100vw - 60rem)); text-align: center; }
-  #say { font-size: 1.2rem; font-weight: 600; opacity: 0; transition: opacity .3s; text-wrap: balance; } #say, #prompt > * { padding: .2rem .7rem; border-radius: 6px; background: rgb(16 14 9 / .58); }
+  #say { font-size: 1.2rem; font-weight: 600; opacity: 0; transition: opacity .3s; text-wrap: balance; } #say kbd, #bText kbd { margin: 0 .12em; text-shadow: none; } #say, #prompt > * { padding: .2rem .7rem; border-radius: 6px; background: rgb(16 14 9 / .58); }
   #say.on { opacity: 1; } #prompt:empty { display: none; }
   #prompt { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem 1.3rem; min-height: 1.8rem; font-weight: 600; }
   .track.hold { width: 9rem; background: none; } .track.busy { background: rgb(244 233 210 / .16); }
@@ -89,18 +93,21 @@
   #horizon, #needleP { transform-origin: 50% 50%; }
   #tilt { position: absolute; left: 0; right: 0; bottom: .5rem; text-align: center; font-weight: 700; font-size: .92rem; }
   #speed { font: 700 2.7rem/.9 var(--slab); }
-  .unit { color: var(--dim); font-size: .86rem; margin-left: .25rem; }
+  .unit { color: rgb(244 233 210 / .86); font-size: .86rem; margin-left: .25rem; }
   #gear { margin-left: .9rem; font: 700 1.7rem/.9 var(--slab); color: var(--sand); }
   .ctl { display: grid; grid-template-columns: max-content max-content; gap: .28rem 1.1rem; font-weight: 600; font-size: .95rem; }
   #dash .ctl { margin-top: .6rem; }
   .ctl kbd { margin-right: .3em; background: rgb(16 14 9 / .66); color: var(--paper); box-shadow: inset 0 0 0 1px rgb(244 233 210 / .45); text-shadow: none; }
-  .lamp span { opacity: .66; }
-  .lamp.lit span { opacity: 1; color: var(--sand); }
+  .lamp span { opacity: .92; }
+  .lamp.lit span { opacity: 1; color: #f0bd6a; }
   .lamp.lit kbd { background: var(--sand); color: #221d14; box-shadow: none; }
   .lamp.wait span { animation: wait .5s steps(2, jump-none) infinite alternate; } @keyframes wait { from { opacity: .3; } to { opacity: 1; color: var(--sand); } }
   .lamp.now { outline: 2px solid var(--sand); outline-offset: 3px; border-radius: 4px; }
   .help { position: absolute; right: clamp(.8rem, 2.4vw, 1.7rem); bottom: clamp(.8rem, 2.4vw, 1.7rem); }
-  .bare .ctl kbd, .bare .help { display: none; }
+  .bare .ctl kbd, .bare .help, .bare .lamp:not(.lit) { display: none; }      /* without the keys the names of what is switched off are of no use */
+  body:not(.pad, .deck, .touch) #helpD > .k1 { order: 1; } body:not(.pad, .deck, .touch) #helpD > .k2 { order: 2; } body:not(.pad, .deck, .touch) #helpD > .k3 { order: 3; } body:not(.pad, .deck, .touch) #helpD > .k4 { order: 4; } body:not(.pad, .deck, .touch) #helpD > div { order: 5; }      /* in pairs that belong together. On a pad and on a Steam Deck some have no key and are gone, and there the old order fits better */
+  .help, #dash .lamp { transition: opacity .5s; } .rolling .help { opacity: .45; } .rolling #dash .lamp:not(.lit) { opacity: .45; } .rolling #dash::before { opacity: calc(var(--shade, .8) * .8); }      /* she rolls along: what one can press steps back, what is switched on stays (quiet() in main.js) */
+  .helm #helpD > :not(.sea), .helm #dash .ctl { display: none; } .ctl > .later { display: none !important; } .ctl > .fresh, .ctl > .fresh kbd { animation: found 1.6s ease-out; }      /* at the tiller of the raft only what does something there; in the practice drive one key after the other */
   .revs { position: relative; width: 100%; margin-top: .45rem; overflow: visible; }
   #set { position: absolute; top: -4px; width: 3px; height: 12px; margin-left: -1px; border-radius: 1px; background: var(--paper); }
   .revs i { transition: none; }
@@ -164,12 +171,13 @@ window.afar = { here: false, stop() {} }; afar.land = new Promise((ok) => { let 
   </div>
   <div class="mid"><div id="say" aria-live="polite"></div><div id="prompt"></div><div class="track hold"><i id="recover"></i></div></div>
   <div class="ctl help" id="helpD">
-    <div class="info"><kbd>W</kbd><kbd>S</kbd>Drive, brake</div><div class="info"><kbd>A</kbd><kbd>D</kbd>Steer</div>
-    <div><kbd>Q</kbd>Winch cable</div><div><kbd>B</kbd>Sand ladders</div>
-    <div><kbd>E</kbd>Get out</div><div><kbd>R</kbd>Hold for rescue</div>
-    <div><kbd>C</kbd>Camera</div><div><kbd>H</kbd>Lights</div>
-    <div><kbd>P</kbd>Pause</div><div><kbd>Tab</kbd>Hide keys</div>
-    <div id="helpJ"><kbd>J</kbd>Co-driver out</div><div id="helpG" hidden><kbd>F</kbd>Fire</div><div id="helpU" hidden><kbd>U</kbd>Tyres down, up</div><div id="helpV"><kbd>V</kbd>Wash the glass</div>
+    <div class="info k1 sea"><kbd>W</kbd><kbd>S</kbd>Drive, brake</div><div class="info k1 sea"><kbd>A</kbd><kbd>D</kbd>Steer</div>
+    <div class="k3"><kbd>Q</kbd>Winch cable</div><div class="k3"><kbd>B</kbd>Sand ladders</div>
+    <div class="k3"><kbd>E</kbd>Get out</div><div class="k3"><kbd>R</kbd>Hold for rescue</div>
+    <div class="k2"><kbd>C</kbd>Camera</div><div class="k5 sea"><kbd>H</kbd>Lights</div>
+    <div class="k5 sea"><kbd>P</kbd>Pause</div><div class="k5 sea"><kbd>Tab</kbd>Hide keys</div>
+    <div class="k4" id="helpJ"><kbd>J</kbd>Co-driver out</div><div class="k4" id="helpG" hidden><kbd>F</kbd>Fire</div><div class="k4" id="helpU" hidden><kbd>U</kbd>Tyres down, up</div><div class="k4" id="helpV"><kbd>V</kbd>Wash the glass</div>
+    <div class="info kb k1"><kbd>Shift</kbd>Half throttle</div>
   </div>
   <div class="ctl help" id="helpF" hidden>
     <div class="info"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>Walk</div><div class="info"><kbd>Shift</kbd>Run</div><div class="info kb">Click, then look round with the mouse</div>
