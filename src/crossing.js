@@ -20,7 +20,7 @@ export class Crossing {
   /** Can the ramps be let down here? They have to reach ground that is no more than a hand under water, and not lie too steep. */
   get shore() { const F = this.ferry; let n = 0; for (const e of [-1, 1]) { const p = F.point(e * DECK.at, DECK.half + RAMP - 0.05), g = this.world.gridH(p[0], -p[2]), y = F.level + F.y; if (abs(p[2]) < HALF - 4 && g > F.level - 0.22 && g - y < 0.95) n++; } return n === 2; }
   update(dt) {
-    const { S, truck: T, ferry: F } = this, q = this.lies(), aboard = this.aboard, v = hypot(T.v[0] - F.vx, T.v[2] - F.vz); this.model.update(dt); this.water?.boat(F, dt); const near = abs(q.x) < 5 && q.z > -2 && q.z < 15, backing = F.rope && near && T.gear < 0; this.wide += ((backing || (F.rope && aboard) ? 1 : 0) - this.wide) * (1 - Math.exp(-dt * 2)); S.wide = this.wide;
+    const { S, truck: T, ferry: F } = this, q = this.lies(), aboard = this.aboard, v = hypot(T.v[0] - F.vx, T.v[2] - F.vz); this.model.update(dt); this.water?.boat(F, dt); const near = abs(q.x) < 9 && q.z > -2 && q.z < 22, backing = F.rope && near && T.gear < 0; this.wide += ((backing || (F.rope && aboard) ? 1 : 0) - this.wide) * (1 - Math.exp(-dt * 2)); S.wide = this.wide;
     if (F.rope && S.mode === 'drive' && !S.helm) this.wave(dt, q, v, aboard);
     this.fit = F.rope && aboard && v < 0.12 && abs(q.z) < 0.75 && abs(q.x) < 0.42 ? this.fit + dt : 0; if (this.fit > 0.5 && !this.told) { this.told = 1; this.best = clamp(1 - max(abs(q.z) / 0.75, abs(q.x) / 0.42), 0, 1); this.say(`${this.best > 0.6 ? 'That is it, right in the middle.' : 'That will do.'} Handbrake on. Now take the tiller: [E].`, 6); } if (!aboard && F.rope) this.told = 0;
     for (const [t, h] of F.hits.splice(0)) { this.trees++; this.noise('snag', clamp(h / 2, 0.3, 1), [t.s, F.level + 0.5, -t.d]); if (!(this.quiet > 0)) this.say(h > 1 ? 'A drowned tree! Back off, and round it.' : 'Touched a tree. Back off a little.', 3.5); this.quiet = 3; } this.quiet = (this.quiet || 0) - dt;
@@ -29,8 +29,8 @@ export class Crossing {
   }
   /** The co-driver stands on the deck and calls while she comes up backwards. */
   wave(dt, q, v, aboard) {
-    const T = this.truck; if (T.gear >= 0 || abs(q.x) > 4.5 || q.z > 13 || q.z < -3 || abs(q.a) > 1.1) { this.calls = ''; return; } if ((this.gave -= dt) > 0) return;
-    const st = 2.4 * q.a - 1.4 * q.x, t = q.z < -0.55 ? 'Too far! A little forward.' : q.z < 0.35 ? 'STOP! Handbrake!' : q.z < 1.3 ? 'A little more. Slowly.' : abs(q.x) > 0.55 && q.z < 6 ? 'Hold it. Forward again, she misses the planks.' : v > 1.9 && q.z < 9 ? 'Slower! The planks move under you.' : st > 0.30 ? 'Left hand down.' : st < -0.30 ? 'Right hand down.' : q.z < 5 ? 'Straight. Keep her coming.' : 'Straight back.';
+    const T = this.truck; if (T.gear >= 0 || abs(q.x) > 4.5 || q.z > 13 || q.z < -3 || abs(q.a) > 1.1) { this.calls = ''; return; } if ((this.gave -= dt) > 0) return; if (v < 0.2 && q.z > -0.55 && q.z < 0.35) { this.calls = ''; return; }      // she stands where she should
+    const st = 2.4 * q.a - 1.4 * q.x, t = q.z < -0.55 ? 'Too far! A little forward.' : q.z < 0.35 ? 'STOP! Handbrake!' : q.z < 1.3 ? 'A little more. Slowly.' : abs(q.x) > 0.55 && q.z < 6 ? 'Hold it. Forward again, she misses the planks.' : v > 1.9 && q.z < 9 ? 'Slower! The planks move under you.' : st > 0.30 ? 'Steer left.' : st < -0.30 ? 'Steer right.' : q.z < 5 ? 'Straight. Keep her coming.' : 'Straight back.';
     if (t !== this.calls || this.gave < -2.2) { this.say(t, 1.7); this.gave = 0.55; this.calls = t; } void aboard;
   }
   /** [E]: at the tiller, or away from it. Returns whether that key was meant for the raft. */

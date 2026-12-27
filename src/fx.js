@@ -104,7 +104,7 @@ export class Fx {
   metal(ladder, others) { this.ladder = ladder; for (const m of [...this.flat, ...others]) m.children.forEach((c, i) => { c.material = ladder.children[i].material; }); }
   /** Sand ladders on the ground follow world.items, tilted with the mud they lie on, and pressed into it. */
   ladders() {
-    const L = this.w.items; while (this.flat.length < L.length) { const m = this.ladder.clone(); m.visible = true; this.scene.add(m); this.flat.push(m); }
+    const L = this.w.items; while (this.flat.length < L.length) { const m = this.ladder.clone(); m.visible = true; for (const c of m.children) c.visible = true; this.scene.add(m); this.flat.push(m); }      // the ones on the rack may be hidden just now, because one stands far enough away for her doubles (lean.js)
     this.flat.forEach((m, i) => { const q = L[i]; m.visible = !!q; if (!q) return; if (!q.y) this.w.lay(q); const [b, a] = q.y, f = V(q.fx * 1.4, a - b, q.fz * 1.4).normalize(), s = V(q.fz, 0, -q.fx), u = f.clone().cross(s); m.matrixAutoUpdate = false; m.matrix.makeBasis(s, u, f).setPosition(q.x, (a + b) / 2 - 0.01, q.z); });
   }
 

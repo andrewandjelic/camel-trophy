@@ -80,3 +80,5 @@ export function solid(W) {
 }
 /** The street at s: how far to the left of the map its middle runs, which way it goes [ts, td], and how high it lies. */
 export function street(W, s) { const T = W.lines.road2; let k = clamp(round((s - T.S[0]) / T.step), 0, T.n); while (k < T.n && T.S[k] < s) k++; while (k > 0 && T.S[k] > s) k--; const f = k < T.n ? clamp((s - T.S[k]) / (T.S[k + 1] - T.S[k]), 0, 1) : 0, i = min(T.n, k + 1); return [lerp(T.D[k], T.D[i], f), [T.TS[k], T.TD[k]], lerp(T.Y[k], T.Y[i], f)]; }
+/** How far a place is from the tar of Darwin, m: less than nothing on it. */
+export function tarred(W, s, d) { if (s < STREET.s0 - 3) return 99; const [c, [t]] = street(W, min(s, STREET.s)); return min(s < STREET.s + 3 ? abs((d - c) * t) - STREET.w : 99, hypot(s - STREET.s, d - STREET.d) - STREET.r); }

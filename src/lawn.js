@@ -13,7 +13,8 @@ export const LAWN = {
   points: (t) => clamp(60 + 40 * clamp((150 - t.t) / (150 - LAWN.par), 0, 1) - t.pen, 10, 100),
   build(tour) { tour.world.places?.furnish(tour.stand); },
   reset(tour) { this.rest = this.hint = 0; this.said = 0; this.on = false; const P = tour.world.places; if (P) P.fill = null; },
-  begin(tour, r) { r.at = r.still = r.wait = 0; r.told = ''; Object.assign(tour.S.task, { trod: 0, fuel: 0 }); },
+  /** Whoever comes straight from the night camp finds nobody at the pump: there it gets light first. */
+  begin(tour, r) { const { S, truck: T } = tour; r.at = r.still = r.wait = 0; r.told = ''; r.ready = !(S.hour < 6.4 || S.hour > 19.4); Object.assign(S.task, { trod: 0, fuel: 0 }); if (r.ready) return; const p = place(metre(this.gate + 0.6, place(this.gate).d)); tour.set({ s: p.s, d: p.d, yaw: p.yaw }, () => { S.hour = 8.3; S.lights = 0; r.ready = true; S.task.t = 0; }, 'Morning. A windmill, a verandah, and somebody has a garden.'); void T; },
   tick(tour) { tour.world.give?.bear(tour.truck); },
   /** The owner minds the lawn at any time. */
   live(tour, dt) {
@@ -25,7 +26,8 @@ export const LAWN = {
   /** Something the owner calls over to her. */
   shout(tour, text, secs) { const f = tour.world.places.folk.owner; tour.noise('call', 0.9, [f.x, f.y + 1.6, f.z], { f: 0.62 }); tour.say(text, secs); },
   step(tour, r, dt) {
-    const { S, truck: T, world: W } = tour, P = W.places, [a, b] = YARD.own(T.p[0], -T.p[2]), [x, y, z] = CAP[T.S.kind] || OTHER, cap = T.point([x, y - T.S.cg, z]), [ca, cb] = YARD.own(cap[0], -cap[2]), far = hypot(ca - SPOUT[0], cb - SPOUT[1]), v = abs(T.speed), turned = T.R[2] * YARD.c - T.R[8] * YARD.n, fits = far < PUMP.reach; if (a < -66 || a > 58 || abs(b) > 46) { this.reset(tour); return 'off'; }
+    if (!r.ready) { tour.S.task.t = 0; return undefined; } const { S, truck: T, world: W } = tour, P = W.places, [a, b] = YARD.own(T.p[0], -T.p[2]), [x, y, z] = CAP[T.S.kind] || OTHER, cap = T.point([x, y - T.S.cg, z]), [ca, cb] = YARD.own(cap[0], -cap[2]), far = hypot(ca - SPOUT[0], cb - SPOUT[1]), v = abs(T.speed), turned = T.R[2] * YARD.c - T.R[8] * YARD.n, fits = far < PUMP.reach; if (a < -66 || a > 58 || abs(b) > 46) { this.reset(tour); if (a > 58) { tour.later = [S.task.trod ? 'That was the pump. No fuel, no points, and the owner is still shouting.' : 'That was the pump. No fuel, no points. Back to the yellow flags, if you want them.', 5]; return 'gone'; } return 'off'; }
+    if (r.at === 0 && a > 24 && !r.past) { r.past = 1; tour.say('The pump! It is behind us, on the verandah side.', 3.5); }
     const tell = (id, text, secs = 2.2) => { if (r.told === id || (r.wait > 0 && id !== 'in')) return; r.told = id; r.wait = 0.8; tour.say(text, secs); }; r.wait -= dt;
     if (r.at === 0) {
       const pump = T.toBody([YARD.at(...SPOUT)[0] - T.p[0], 0, -YARD.at(...SPOUT)[1] - T.p[2]]), more = pump[2] - z, by = abs(pump[0]) < 3.2; r.still = fits && v < 0.3 ? r.still + dt : 0;      // more: how far she still has to go, m

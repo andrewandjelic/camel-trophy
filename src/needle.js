@@ -1,12 +1,9 @@
 /* By the needle, 1986: on one of the nights the teams got a slip of paper with nothing on it but directions in words and distances, and had to find their way through the bush. The best of them turned the words into degrees and measured the metres with the truck. Half arrived; Spain was first, ahead of the Australians in their own country (docs/1986.md).
  * Here: four posts in the scrub, each at one of the sixteen winds from the last. The small map is off. A compass is no use beside three tons of steel, so one has to get out and walk a few steps to read it. The stars are the true ones of that night, and before dawn Halley's comet stands in the east-south-east (stars.js): whoever has seen it once knows his way.
  * The compass and the slip are pieces of the page. x points west and z north, so a bearing is minus the angle one looks along. */
-import * as THREE from 'three'; import { clamp, smooth } from './world.js'; import { place, metre } from './gulf.js';
+import * as THREE from 'three'; import { clamp, smooth } from './world.js'; import { LEGS, POSTS, START } from './legs.js';
 const { sin, cos, atan2, hypot, max, min, round, abs, PI } = Math, WINDS = ['north', 'north-north-east', 'north-east', 'east-north-east', 'east', 'east-south-east', 'south-east', 'south-south-east', 'south', 'south-south-west', 'south-west', 'west-south-west', 'west', 'west-north-west', 'north-west', 'north-north-west'], SHORT = ['N', '', 'NE', '', 'E', '', 'SE', '', 'S', '', 'SW', '', 'W', '', 'NW', ''];
-/** The slip: which wind, how many metres. From where the flags stand. */
-const LEGS = [[11, 110], [14, 80], [8, 70], [13, 75]], FROM_ = { s: 915, d: -8 }, POSTS = []; { let { s, d } = FROM_; for (const [w, m] of LEGS) { const a = w * PI / 8; s -= sin(a) * m; d -= cos(a) * m; POSTS.push({ s, d }); } }      // bearing a: sin towards the east, that is minus s; cos towards the north, minus d
-export { POSTS };
-const NEAR = 5, STEEL = 5.5;      // m: so close one has to stop at a post; so far the truck bends the needle
+const NEAR = 6, STEEL = 5.5;      // m: so close one has to stop at a post; so far the truck bends the needle
 const css = `#needle { position: absolute; left: clamp(1rem, 3vw, 2.4rem); bottom: clamp(1rem, 3vh, 2rem); width: 11rem; height: 11rem; filter: drop-shadow(0 4px 9px rgb(0 0 0 / .6)); } #needle[hidden], #slip[hidden] { display: none; } #hud.blind #mini { visibility: hidden; }
   #slip { position: absolute; left: clamp(.8rem, 2.4vw, 1.7rem); top: 6.6rem; width: 15rem; padding: .8rem 1rem .9rem 1.1rem; background: #efe5c8; color: #2c2a24; font: 500 1rem/1.5 var(--slab); transform: rotate(-1.4deg); box-shadow: 0 3px 12px rgb(0 0 0 / .5); text-shadow: none; } #slip b { display: block; font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; opacity: .65; } #slip span { display: block; } #slip .done { text-decoration: line-through; opacity: .45; } #slip .now { font-weight: 700; } #brief.on ~ #slip, #hud:has(#brief.on) #slip { top: auto; bottom: 15rem; } @media (max-width: 760px) { #slip { font-size: .85rem; width: 12rem; } #needle { width: 8rem; height: 8rem; } }`;
 export const NEEDLE = {
@@ -20,7 +17,7 @@ export const NEEDLE = {
   },
   reset(tour) { if (!this.box) return; this.box.hidden = this.slip.hidden = true; document.getElementById('hud').classList.remove('blind'); tour.holds = false; this.swing = 0; },
   begin(tour, r) {
-    const { S, truck: T } = tour; r.ready = false; r.at = 0; r.trip = 0; r.wrong = 0; tour.set({ s: FROM_.s, d: FROM_.d, yaw: 0 }, () => { S.hour = 3.75; S.lights = 0; tour.holds = true; r.ready = true; r.from = { ...FROM_ }; S.task.t = 0; S.task.found = 0; this.write(r); this.slip.hidden = false; document.getElementById('hud').classList.add('blind'); void T; }, 'Half past three at night.');
+    const { S, truck: T } = tour; r.ready = false; r.at = 0; r.trip = 0; r.wrong = 0; tour.set({ ...START, yaw: 0 }, () => { S.hour = 3.75; S.lights = 0; tour.holds = true; r.ready = true; r.from = { ...START }; S.task.t = 0; S.task.found = 0; this.write(r); this.slip.hidden = false; document.getElementById('hud').classList.add('blind'); void T; }, 'Half past three at night.');
   },
   write(r) { this.slip.replaceChildren(Object.assign(document.createElement('b'), { textContent: 'Orientation. No map' }), ...LEGS.map(([w, m], i) => { const e = document.createElement('span'); e.textContent = `${i + 1}. ${WINDS[w]}, ${m} m`; e.className = i < r.at ? 'done' : i === r.at ? 'now' : ''; return e; })); },
   live(tour, dt) {
@@ -30,9 +27,11 @@ export const NEEDLE = {
     const lit = S.lights !== 1 || S.day.dark ? 1 : 0, F = [T.R[2], T.R[8]]; for (const { m } of this.glint) { const x = m.position.x - T.p[0], z = m.position.z - T.p[2], l = hypot(x, z) || 1, k = lit * smooth(0.80, 0.97, (x * F[0] + z * F[1]) / l) * smooth(75, 12, l); m.material.color.setRGB(0.03 + 7 * k, 0.03 + 5.4 * k, 0.03 + 2.6 * k); } void cam;
   },
   step(tour, r, dt) {
-    const { S, truck: T } = tour; if (!r.ready) { S.task.t = 0; return; } const s = T.p[0], d = -T.p[2], p = POSTS[r.at], [w, m] = LEGS[r.at], far = hypot(p.s - s, p.d - d), away = hypot(s - r.from.s, d - r.from.d); r.trip += abs(T.speed) * dt;
+    const { S, truck: T } = tour; if (!r.ready) { S.task.t = 0; return; } const s = T.p[0], d = -T.p[2], p = POSTS[r.at], [w, m] = LEGS[r.at], far = hypot(p.s - s, p.d - d), away = hypot(s - r.from.s, d - r.from.d); r.trip = max(0, r.trip + T.speed * dt); r.hush = (r.hush || 0) - dt;
     if (far < NEAR && abs(T.speed) < 1.2) { r.at++; S.task.found = r.at; r.from = { ...p }; r.trip = 0; r.wrong = 0; tour.noise('bell', 0.5); if (r.at === LEGS.length) { this.reset(tour); tour.later = ['Look up, to the south-east. That soft star with the tail is Halley\'s comet. It comes back in 2061.', 9]; return 'over'; } this.write(r); tour.say(`Post ${r.at}. Next: ${WINDS[LEGS[r.at][0]]}, ${LEGS[r.at][1]} metres.`, 5); return; }
-    if (far < NEAR && !r.slow) { r.slow = 1; tour.say('There it is. Stop beside it.', 2.5); } else if (far > 9) r.slow = 0;
+    if (far < NEAR && !r.slow) { r.slow = 1; tour.say('There it is. Stop beside it.', 2.5); } else if (far > 9) r.slow = 0; if (far >= NEAR && far < 13 && abs(T.speed) < 0.4 && S.mode === 'drive' && r.hush < 0) { r.hush = 7; tour.say(`${round(far - NEAR + 1)} metres closer to the post.`, 3); }
+    // from behind one does not see what is right before her bumper, and at night not much else either
+    if (T.knock > 0.35 && r.hush < 0) { r.hush = 6; r.knocks = (r.knocks || 0) + 1; tour.say(['Something is right before the bumper. Back a little, and round it.', 'Another one. Back, and round it. On the line itself nothing stands in the way.', 'Off the line again. Back, and round it.'][min(2, r.knocks - 1)], 4); }
     // he says when the direction is far out, and when they have gone much too far: whoever is lost must know it
     if (away > 26 && S.mode === 'drive') { const a = w * PI / 8, along = (-(s - r.from.s) * sin(a) - (d - r.from.d) * cos(a)) / away; r.wrong = along < 0.72 ? r.wrong + dt : 0; if (r.wrong > 3.5) { r.wrong = -14; tour.say(along < -0.2 ? 'We are going the wrong way round. I am sure of it.' : `That is not ${WINDS[w]}. Stop, and read it again.`, 4.5); } }
     if (r.trip > m * 1.5 + 25 && away > m * 1.25 && !(r.over > 0)) { r.over = 25; tour.say(`${round(r.trip)} metres. The paper says ${m}. We have missed it.`, 5); } r.over = (r.over || 0) - dt; if (s < 878 || s > 1185 || abs(d) > 74) { this.reset(tour); return 'off'; }
@@ -42,4 +41,3 @@ export const NEEDLE = {
   aim() { return null; },
   tells: (t) => `${t.found} of ${LEGS.length} posts found`,
 };
-void metre; void place; void max; void min;
