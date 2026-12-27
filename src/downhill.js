@@ -43,7 +43,7 @@ export const LOWER = [
     begin(C) { C.S.task.holes = 0; },
     step(C, r) { const s = C.truck.p[0]; C.S.task.holes = Math.max(C.S.task.holes, C.ice.holes); if (s > 872) return 'off'; return s < 690 ? 'over' : 0; },
     tells: (t) => (t.holes ? `${t.holes} ${said(t.holes, 'hole', 'holes')} in the ice` : 'and dry feet'), word: (t) => (t.holes > 3 ? 'Now my feet are wet.' : '') }),
-  G({ id: 'train', n: 10, name: 'Beside the train', from: metre(541, 67), par: 40, brief: 'The train is behind you, and its rails cross our road once more, 420 metres on. Be there first, or wait until all of it has gone by. It does not stop for anybody.',
+  G({ id: 'train', n: 10, name: 'Beside the train', from: metre(541, 67), par: 40, races: true, brief: 'The train is behind you, and its rails cross our road once more, 420 metres on. Be there first, or wait until all of it has gone by. It does not stop for anybody.',
     points: (t) => (t.won ? 70 + 30 * clamp(t.lead / 1.2, 0, 1) : t.lost ? 40 : 20), word: (t) => (t.won ? 'He is still blowing that horn.' : t.lost ? 'He has waved to us. He wins every day.' : ''),
     begin(C, r) { C.train.start(); Object.assign(C.S.task, { won: false, lost: false, lead: 0 }); r.told = 0; },
     step(C, r, dt) {
@@ -54,7 +54,7 @@ export const LOWER = [
     /** While the engine runs beside her the eye swings round a little, so that one sees it: until then it was only a number in the corner. */
     beside(C, N, s, d) { const g = N.gap(), W = this.look ||= { yaw: 0, up: 0.02, far: 1.6, secs: 1.8 }; if (!N.on || d < 63 || s < 190 || g < -34 || g > 26) return null; W.yaw = 0.34 * smooth(26, 14, g) * smooth(-34, -20, g); return W; },
     tells: (t) => (t.won ? `first by ${t.lead.toFixed(1)} s` : 'the train was first') }),
-  G({ id: 'salt', n: 11, name: 'The salt', from: END - 9, par: 62, brief: 'Eleven miles of salt, as flat as a table and as hard as a road. Once round the flags, as fast as she goes. She slides here, but slowly, and there is nothing to run into. Only the dark patches are wet, and hold her back.', tank: 'Eleven miles of salt, as flat as a table. Once round the flags, as fast as she goes.',
+  G({ id: 'salt', n: 11, name: 'The salt', from: END - 9, par: 62, races: true, brief: 'Eleven miles of salt, as flat as a table and as hard as a road. Once round the flags, as fast as she goes. She slides here, but slowly, and there is nothing to run into. Only the dark patches are wet, and hold her back.', tank: 'Eleven miles of salt, as flat as a table. Once round the flags, as fast as she goes.',
     points: (t) => 100 - 1.4 * Math.max(0, t.t - t.stage.par),
     begin(C, r) { r.next = 0; r.x = null; C.S.task.top = 0; },
     step(C, r) {
