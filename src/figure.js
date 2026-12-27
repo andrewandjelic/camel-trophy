@@ -128,7 +128,7 @@ function skin(H) {
   return done();
 }
 const armR = (s) => { const T = [[0.09, 0.0440, 0.0480], [0.17, 0.0450, 0.0490], [0.25, 0.0405, 0.0425], [0.295, 0.0385, 0.0410], [0.345, 0.0420, 0.0430], [0.42, 0.0365, 0.0365], [0.50, 0.0265, 0.0300], [0.56, 0.0240, 0.0290]]; armR.f ||= prof(T); return armR.f(s); };
-const him = () => { const H = creases(), [map, normalMap] = pictures(H); return { ...HIM, k: 1, hat: 1, trunk, map, normalMap, skin: skin(H) }; };
+const him = () => { const H = creases(), [map, normalMap] = pictures(H); return { ...HIM, k: 1, hat: 1, trunk, map, normalMap, skin: skin(H), REG, PIC, tone: { shirt: '#b39a68', sleeve: '#b39a68', hat: '#8a7850', seat: '#8d7a50', leg0: '#8d7a50', leg1: '#8d7a50' } }; };
 
 const sew = (who) => () => (who === 'her' ? her() : who === 'blond' ? blond() : him());
 /** The job that makes one of them ahead of time. */
@@ -143,14 +143,16 @@ export function strap(trunk) {
 export const FOOT = 16, ARM = 32, N_BODY = 50;       // x y z yaw | hips: side up fwd yaw pitch roll | chest: yaw pitch roll | head: yaw pitch roll | feet: x y z yaw pitch roll, roll over heel (+) or ball (-), bend of the toes | hands: what they hold x y z, its line to the thumb x y z, fist (0 open, 1 closed, 2 closed with the thumb up), wrist, elbow out
 
 const ease = (t) => t * t * (3 - 2 * t);
-/** who: 'him', 'her' or 'blond'. k: how big, against him. sway: how far her hair swings, forward and to her left, in radians. at: where the joints are, from the place of the figure, in world metres. */
+const four = (n) => Array.from({ length: n }, () => new THREE.Vector4());
+/** who: 'him', 'her' or 'blond'. like: another figure whose body and clothes it shares. k: how big, against him. sway: how far her hair swings, forward and to her left, in radians. at: where the joints are, from the place of the figure, in world metres. */
 export class Figure {
-  constructor(who = 'him') {
-    const B = this.body = ready(who, sew(who)), { map, normalMap } = B, M = this.mat = new THREE.MeshStandardMaterial({ map, normalMap, side: THREE.DoubleSide, roughness: 1, metalness: 1, normalScale: new THREE.Vector2(0.9, 0.9) }), U = this.U = { uFresh: { value: 0.12 }, uDry: { value: 0.5 }, uWet: { value: 0.3 }, uK: { value: B.k }, uHat: { value: B.hat }, uTee: { value: B.tee || 0 }, uCap: { value: Array.from({ length: 22 }, () => new THREE.Vector4()) } };
+  constructor(who = 'him', like = null) {
+    const B = this.body = like?.body || ready(who, sew(who)), { map, normalMap } = B, M = this.mat = new THREE.MeshStandardMaterial({ map, normalMap, side: THREE.DoubleSide, roughness: 1, metalness: 1, normalScale: new THREE.Vector2(0.9, 0.9) }), U = this.U = { uFresh: { value: 0.12 }, uDry: { value: 0.5 }, uWet: { value: 0.3 }, uK: { value: B.k }, uHat: { value: B.hat }, uTee: { value: B.tee || 0 }, uCap: { value: Array.from({ length: 22 }, () => new THREE.Vector4()) }, uDyeAt: { value: four(6) }, uDye: { value: four(6) } };
     this.who = who; this.k = B.k; this.trunk = B.trunk; this.sway = [0, 0]; M.onBeforeCompile = (s) => { Object.assign(s.uniforms, U);
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 kind; varying vec3 vKind, vBP, vPP, vPN;').replace('#include <skinning_vertex>', '#include <skinning_vertex>\nvKind = kind; vBP = position; vPP = transformed; vPN = objectNormal;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vKind, vBP, vPP, vPN; uniform float uFresh, uDry, uWet, uK, uHat, uTee; uniform vec4 uCap[22]; float mud, damp;' + NOISE)
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 kind; varying vec3 vKind, vBP, vPP, vPN; varying vec4 vDye; uniform vec4 uDyeAt[6], uDye[6];').replace('#include <skinning_vertex>', '#include <skinning_vertex>\nvKind = kind; vBP = position; vPP = transformed; vPN = objectNormal; vDye = vec4(0.); for (int i = 0; i < 6; i++) { vec4 r = uDyeAt[i]; if (uv.x > r.x && uv.x < r.z && uv.y > r.y && uv.y < r.w) vDye = uDye[i]; }');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vKind, vBP, vPP, vPN; varying vec4 vDye; uniform float uFresh, uDry, uWet, uK, uHat, uTee; uniform vec4 uCap[22]; float mud, damp;' + NOISE)
         .replace('#include <color_fragment>', `#include <color_fragment>
+          diffuseColor.rgb = mix(diffuseColor.rgb, vDye.rgb*dot(diffuseColor.rgb, vec3(.2126,.7152,.0722)), vDye.a);
           float a1 = mn(vBP*11.0), a2 = mn(vBP*37.0+3.0), a3 = mn(vBP*vec3(90.,22.,90.)), y = vBP.y*uK + (a1-.5)*.17 + (a2-.5)*.08, cloth = step(.9, vKind.x)*step(vKind.z, .1);
           float fresh = smoothstep(uFresh+.035, uFresh-.055, y), dry = uDry*(smoothstep(uFresh+.40, uFresh, y)*(.45+.55*smoothstep(.25,.6,a2*.6+a3*.4)) + .8*smoothstep(.60,.70,a2*.55+a1*.45)*smoothstep(1.15,.25,vBP.y));
           vec2 kn = vec2(length(vec2(abs(vBP.x)-.096, (vBP.y-.515)*.8)), vBP.z); dry = max(dry, uDry*.75*smoothstep(.10,.03,kn.x+(a1-.5)*.07)*smoothstep(.02,.05,kn.y));       // he has been on his knees
@@ -167,6 +169,9 @@ export class Figure {
     this.skel = new THREE.Skeleton(B.BONES.map(() => new THREE.Bone()), B.BONES.map(() => new THREE.Matrix4())); this.skel.update = () => {};      // the bones are written straight into its numbers
     this.mesh = new THREE.SkinnedMesh(B.skin, M); this.mesh.bindMode = THREE.DetachedBindMode; this.mesh.bind(this.skel, new THREE.Matrix4()); this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; this.at = {};
   }
+
+  /** Other colours for whoever shares these clothes: { shirt: '#b8683a', hat: ... }, by the pieces of the picture, six of them at most. How light or dark each spot is stays as it was painted. */
+  dye(colours) { const { REG, PIC, tone } = this.body; Object.entries(colours).forEach(([n, c], i) => { const [x, y, w, h] = REG[n], q = new THREE.Color(c), p = new THREE.Color(tone[n]), l = 1 / (0.2126 * p.r + 0.7152 * p.g + 0.0722 * p.b); this.U.uDyeAt.value[i].set(x / PIC, y / PIC, (x + w) / PIC, (y + h) / PIC); this.U.uDye.value[i].set(q.r * l, q.g * l, q.b * l, 1); }); return this; }
 
   /** Bones from the numbers: feet and hands stay where they are told, the rest gives way. */
   pose(P) {

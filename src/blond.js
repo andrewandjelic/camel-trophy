@@ -166,4 +166,4 @@ function skin(H) {
   return done();
 }
 
-export const blond = () => { const H = creases(); return { ...BLOND, k: K, hat: 1, tee: 1, trunk, map: pictures(), normalMap: slopes(H, PIC, REG), skin: skin(H) }; };
+export const blond = () => { const H = creases(); return { ...BLOND, k: K, hat: 1, tee: 1, trunk, map: pictures(), normalMap: slopes(H, PIC, REG), skin: skin(H), REG: { ...REG, hat: [0, 740, 430, 284], hair: [560, 130, 230, 190] }, PIC, tone: { shirt: '#6a6348', sleeve: '#6a6348', hat: '#67625a', hair: '#d2a35a', deep: '#9c7444', scarf: '#dba21e', leg0: '#958158', leg1: '#958158' } }; };
