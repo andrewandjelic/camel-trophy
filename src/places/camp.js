@@ -16,7 +16,7 @@ const TEAM = [['man', by(-1.55, 0.55), 'sit', 'bench', 41], ['woman', by(-1.35, 
 const THUMB = [0.62, 0.10, 1.42, 0, -0.10, 0.16, 0.42, 0, -0.02, 0, 0];      // his right arm: forward, outward, elbow
 
 /** Pictures for the cloth, with the names of skins.js but worked out in a millisecond: painted ones take a tenth of a second, and nobody comes nearer than one walks. */
-function patterns() {
+export function patterns() {
   const N = 64, L = Object.keys(SKIN), D = new Uint8Array(N * N * 4 * L.length); for (const [z, name] of L.entries()) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const o = 4 * ((z * N + y) * N + x), n = noise(x / 9, y / 9 + 31 * z) * 0.5 + noise(x / 3, y / 3 + 57 * z) * 0.25; let t = 0.5 + 0.10 * n, k = clamp(0.25 + 0.5 * n, 0, 1);
     if (name === 'stripe') k = y % 8 < 3 ? 1 : 0; else if (name === 'check') k = (x % 4 < 2 ? 0.5 : 0) + (y % 4 < 2 ? 0.5 : 0); else if (name === 'boards') { t = 0.45 + 0.14 * noise(Math.floor(x / 8) * 3.7, 5) + 0.06 * noise(x * 0.9, y / 14); if (x % 8 === 7) t = 0.16; } D.set([255 * t, 255 * k, 128, 255], o); }
