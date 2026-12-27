@@ -618,6 +618,8 @@ export class Crew {
     if (this.iron.visible) { const s = P[HELD], h = s ? add([p.x, p.y, p.z], fig.at['bar' + (s - 1)]) : [P[HOOK], P[HOOK + 1], P[HOOK + 2]], a = truck.fairlead(), two = P[HOOK + 3] > 1.5; this.rope(h, 0.25, 60); if (two) fx.cable(fx.lines[1], truck.on(...truck.S.clip), h, 0.25, 60); this.iron.position.set(...h); this.iron.quaternion.setFromUnitVectors(V(0, 1, 0), e.set(a[0] - h[0], a[1] - h[1], a[2] - h[2]).normalize()); }
     const w = P[STROP], k = this.tie; if (w > 0 && !truck.lineSet && fx.gear.children.length) { const f = w % 10, all = f >= 7, a = all ? 0 : Math.floor(64 * k.first), b = all ? 64 : Math.floor(64 * k.part(f)); fx.gear.children.forEach((c, i) => { if (i) c.visible = all; else c.geometry.setDrawRange(a * 30, Math.max(0, b - a) * 30); }); if ((this.strand.visible = w < 7)) fx.cable(this.strand, k.at(Math.max(0.62, w - 0.1)), [P[ARM + 9], P[ARM + 10], P[ARM + 11]], 0, 1e5); }
   }
+  /** Where he is while that view shows him, chest high, or null: leaves in between give way (jungle.js, see()). */
+  get shown() { const P = this.out; return this.view.up > 0.012 && P[SEAT] < 0.5 && !(P[PERCH] > 0.1) ? [P[0], P[1] + 0.95, P[2]] : null; }
   /** How the chase view should turn so that the work can be seen: beside him while he is at the truck, else so far that the truck does not hide him. */
   watch(dt, t) {
     const { S, truck, view: v } = this, busy = t !== undefined && S.cam === 0 && S.mode === 'drive' && this.look.t > 1.5, k = 1 - Math.exp(-dt * (this.fury ? 4 : 2)); let a = 0, up = 0, x = 0, z = 0;

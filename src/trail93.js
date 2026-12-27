@@ -33,12 +33,13 @@ const WORDS = [
 ];
 
 export class Sabah {
-  constructor(o) { Object.assign(this, o); this.reset(); }
-  reset() { this.v = 0; this.up = this.slid = this.flash = 0; this.pull = null; this.lamps = -1; this.hailed = false; this.hands = 0; this.crew = false; }
+  constructor(o) { Object.assign(this, o); this.wish = { up: 0, secs: 1.2 }; this.reset(); }
+  reset() { this.v = 0; this.up = this.slid = this.flash = 0; this.pull = null; this.lamps = -1; this.hailed = false; this.hands = this.owes = 0; this.crew = false; }
   /** Where she is, km/h. */
   step(dt) {
     const { S, truck: T, pos } = this, s = pos.s, t = S.task, id = t?.stage.id; this.v = Math.abs(T.speed) * KMH; if (S.mode !== 'drive') return this.friends(dt);
     for (const q of WORDS) { if (q.again && s < q.again) S.said.delete(q.at); if (s > q.at && s < q.to && !S.said.has(q.at) && !(q.when && !q.when(this))) { S.said.add(q.at); this[q.how](q.text, q.secs); q.does?.(this); } }
+    { const k = Math.abs(pos.d) - 5; if (k > 0 && !S.wish) { this.wish.up = 0.12 * Math.min(1, k / 4); S.wish = this.wish; } }      // in the leaves the eye stands a little higher
     if (id === 'side') this.bank(t, s, pos.d); else if (id === 'bridge') this.trunks(t, s); else if (id === 'river' && (T.swamp > 0.3 || T.stalled)) t.wave = true; this.friends(dt);
   }
   /** The side slope: each gate counts as she goes through between its poles; and when she leans too far, the one thing that helps. */
@@ -48,11 +49,13 @@ export class Sabah {
   }
   /** Over the bare trunks: anybody may, and it is quite a sight. But what one has not built does not pay: ten points for each pair of poles that is missing, counted when she is over, and two for each thing that has come off her roof meanwhile. */
   trunks(t, s) {
-    t.hands = this.hands; t.crew = this.crew; const b = this.world.bridge, on = s + 1.4 > b.s0 && s < b.s1 + 1.6; if (on && b.laid < 6 && !t.over) t.over = { lost: this.lost() }; if (!t.over || on) return; if (s > b.s1) { t.bare = 6 - b.laid; if (t.bare > 0) { fine(t, 10 * t.bare, t.bare > 5 ? 'bare trunks' : 'half a bridge'); for (let i = Math.min(10, this.lost() - t.over.lost); i > 0; i--) fine(t, 2, 'one thing lost', 'things lost'); } } t.over = null;
+    t.hands = this.hands; t.crew = this.crew; t.t += this.owes; this.owes = 0; const b = this.world.bridge, on = s + 1.4 > b.s0 && s < b.s1 + 1.6; if (on && b.laid < 6 && !t.over) t.over = { lost: this.lost() }; if (!t.over || on) return; if (s > b.s1) { t.bare = 6 - b.laid; if (t.bare > 0) { fine(t, 10 * t.bare, t.bare > 5 ? 'bare trunks' : 'half a bridge'); for (let i = Math.min(10, this.lost() - t.over.lost); i > 0; i--) fine(t, 2, 'one thing lost', 'things lost'); } } t.over = null;
   }
 
   /** Three armfuls of poles, lashed across by whoever plays. The clock of the bridge runs from the flags on, or from the first load if the truck still stands before them. */
   lashed() { this.hands++; }
+  /** The convoy crew has done it, and took so many seconds. If the clock has not begun yet, it begins with those. */
+  crewed(secs) { this.crew = true; this.owes = this.S.task ? 0 : secs; }
   /** He stands on the logs or right before them: then the poles go out to the end of those that lie there. */
   onBridge(foot) { const q = this.world.locate(foot.x, foot.z, this.at ||= {}), b = this.world.bridge; return q.s > b.s0 - 3 && q.s < b.s1 + 1 && Math.abs(q.d) < 2.6; }
   /** The armful one carries: three poles over the right shoulder, their ends in the picture, swaying with each step. They are made of the wood of the pile, and drawn only while somebody has them. */
