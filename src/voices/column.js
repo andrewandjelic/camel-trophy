@@ -51,7 +51,7 @@ export default class Column {
   }
   render(o, c, n, p) {
     const T = p.convoy, { loops, rnd } = this, L = o[0], R = o[1], dt = n / this.sr, kb = 1 - Math.exp(-dt / 0.12), kr = 1 - Math.exp(-dt / 0.10), kt = 1 - Math.exp(-dt / 0.15), many = T ? T.length / EACH | 0 : 0, count = Math.max(this.q.length, many);
-    if (this.tapes?.length) { this.tapes[0].spin(6); if (this.tapes[0].done) this.tapes.shift(); }
+    if (this.tapes?.length) { this.tapes[0].spin(3); if (this.tapes[0].done) this.tapes.shift(); }
     if (loops) for (let j = 0; j < count; j++) {
       const s = j < many ? j * EACH : -1, g = s < 0 ? 0 : T[s], q = this.truck(j); if (!(g > 0) && q.l + q.r < 1e-5) { q.rpm = 0; continue; }
       const pan = s < 0 ? 0 : T[s + 1], far = s < 0 ? 50 : T[s + 2], rpm = s < 0 || !T[s + 3] ? q.rpm * 0.93 : T[s + 3], load = s < 0 ? 0 : clip(T[s + 4]), v = s < 0 ? 0 : T[s + 5], spin = s < 0 ? 0 : clip(T[s + 6]), soft = s < 0 ? 0 : clip(T[s + 7]), wade = s < 0 ? 0 : clip(T[s + 8]); q.rpm = q.rpm ? q.rpm + (rpm - q.rpm) * kr : rpm; q.load += (load - q.load) * kr; q.hunt += (rnd() - 0.5 - q.hunt) * 0.02; const rolls = v + spin > 0.01 || q.dry + q.wet + q.mill + q.wade > 0.01;      // an engine that is switched off runs down

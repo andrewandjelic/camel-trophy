@@ -1,6 +1,6 @@
 /* What people do round the trucks that wait: they let a tail door or a bonnet fall shut, clap, whistle through two fingers, and talk. Their laughs, cheers and shouts without a word in them are in folk.js, engines, doors and horns in column.js.
  * hit('tailgate' | 'bonnet', loudness, { g, pan, far }): a heavy door with a wheel on it (its slam itself is the recorded one, column.js), a lid of thin sheet. hit('clap', loudness, { g, pan, far, n, secs }): n people clap for so long, each in a time of his own. hit('whistle', loudness, { g, pan, far, k }), k 0: come here!, 1: well done, 2: two short ones.
- * p.crowd: Float32Array, GROUP numbers for each group of men who stand about: g (0: nobody), pan, far m, how many of them talk 0..1. They are the men of folk.js, talking behind each other's backs: three stretches of some seven seconds, worked out once in the first moments and then only read, each group from a place of its own.
+ * p.crowd: Float32Array, GROUP numbers for each group of men who stand about: g (0: nobody), pan, far m, how many of them talk 0..1. They are the men of folk.js, talking behind each other's backs: three stretches of some seven seconds, worked out once, in the first twelve seconds of the first drive, and then only read, each group from a place of its own.
  * All of it ASSUMED, by what sheet, hands and lips of that size have to sound like, and only measured. */
 import { Bodies, Body, panel } from './metal.js'; import { Tape } from './column.js'; import Folk from './folk.js';
 const TAU = 2 * Math.PI, clip = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v), HANDS = 9, GRAINS = 20;
@@ -23,7 +23,7 @@ export default class Crowd extends Bodies {
     else { P(b.lid, 5.0, 8); P(b.lid, 2.2, 2.5, 0.003); P(b.hook, 0.9, 0.35, 0.010); P(b.lid, 1.3, 6, 0.085 + 0.02 * r()); }
   }
   render(o, c, n, p) {
-    const L = o[0], R = o[1], { rnd } = this, dt = n / this.sr; if (this.tapes.length) { this.tapes[0].spin(5); if (this.tapes[0].done) this.tapes.shift(); }
+    const L = o[0], R = o[1], { rnd } = this, dt = n / this.sr; if (this.tapes.length) { this.tapes[0].spin(2); if (this.tapes[0].done) this.tapes.shift(); }
     this.chat(p.crowd, L, R, n, dt); let busy = this.np > 0; for (const B of this.list) busy = busy || B.live; if (busy) { this.noise(n); this.pour(n); this.ring(o, c, n, 0, this.at, 0); }
     for (const q of this.H) if (q.left > 0) { q.left -= dt; if ((q.t -= dt) < 0) { q.t = q.every * (0.9 + 0.2 * rnd()); const g = this.G.find((x) => !x.y); if (g) { const a = q.a * (0.7 + 0.5 * rnd()) * Math.min(1, q.left / 0.8 + 0.3); g.y = q.y; g.p = 0; g.k = q.f * (0.97 + 0.06 * rnd()); g.l = q.l * a; g.r = q.r * a; g.low = q.low; g.z = 0; g.wait = rnd() * n | 0; } } }
     for (const g of this.G) if (g.y) { const { y, k, low } = g, N = y.length - 1; for (let i = g.wait; i < n; i++) { const h = g.p | 0; if (h >= N) { g.y = null; break; } g.z += (y[h] + (y[h + 1] - y[h]) * (g.p - h) - g.z) * low; L[i] += g.z * g.l; R[i] += g.z * g.r; g.p += k; } g.wait = 0; }
