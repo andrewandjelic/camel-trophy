@@ -93,7 +93,7 @@
   /* one look for all chapters: a plate for the clock, for the trial and for the arrow, and no boxes behind the instruments and the keys, but a soft shade in each of the two corners. It is a small painted picture (--soft, main.js) and not a shadow or a blur: the needles beside it move all the time, and a blur would have to be worked out anew each time. --tone: what plates and shades are made of; over snow it is as blue as the shadows there, or it would look like dirt */
   .top { display: flex; justify-content: space-between; align-items: flex-start; font-variant-numeric: tabular-nums; }
   #time, .top > #task, .top .right { padding: .55rem .9rem; border-radius: 8px; background: rgb(var(--tone) / .62); } #task.none { display: none; }
-  #time { font: 700 1.5rem/1 var(--slab); }
+  #time { font: 700 1.5rem/1 var(--slab); } #cold { margin: 0 auto 0 .4rem; padding: .74rem .75rem .72rem; border-radius: 8px; background: rgb(var(--tone) / .62); font: 600 1rem/1 var(--slab); white-space: nowrap; } #cold:empty { display: none; }      /* how cold it is, in the Andes only */
   #task { font-weight: 600; } #task b { margin-left: .9rem; font: 700 1.08em/1 var(--slab); color: var(--sand); } #task.bare b { margin-left: 0; } #task i, #time i { display: inline-block; width: .6em; text-align: center; font-style: normal; }      /* every figure in a place of its own width: they do not dance, whatever the font */
   #dash::before, .help::before { content: ""; position: absolute; z-index: -1; top: -9rem; bottom: -1.8rem; pointer-events: none; opacity: var(--shade, .8); transition: opacity .6s; background: var(--soft) 0 0 / 100% 100% no-repeat; }
   #dash::before { left: -1.8rem; right: -12rem; } .help::before { right: -1.8rem; left: -12rem; transform: scaleX(-1); }
@@ -409,7 +409,7 @@ requestAnimationFrame(() => setTimeout(() => { try { document.getElementById('vi
 
 <div id="hud" hidden>
   <i id="aim" hidden></i>
-  <div class="top"><span id="time"></span><span id="task"></span></div>
+  <div class="top"><span id="time"></span><span id="cold"></span><span id="task"></span></div>
   <div class="day" id="dayhud" hidden><input type="range" id="hour" min="0" max="24" step="0.1" aria-label="Time of day"><button type="button" id="flow"></button><button type="button" id="pour"></button></div>
   <div id="brief" class="card" role="status"><small id="bTask"></small><h4 id="bName"></h4><p id="bText"></p></div>
   <div id="lesson" class="card" role="status"><small id="lNo"></small><h4 id="lName"></h4><p id="lText"></p><footer><kbd>N</kbd> <span class="kb">Skip this lesson &nbsp; </span><kbd>P</kbd> <span class="kb">Pause or leave</span><span class="gp">Pause, skip or leave</span></footer></div>
