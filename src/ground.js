@@ -1,6 +1,6 @@
 /* Everything underfoot: the deformable track, the land around it, the far escarpment, the river, the log bridge, the sky. */
 import * as THREE from 'three';
-import { clamp, lerp, smooth, noise, rng, DS, DD, ND, HALF, CHUNK, ROUTE, mire, RIVER, TRIAL, ROAM, DRY, across } from './world.js'; import { sendRows } from './send.js'; import { ready } from './ahead.js'; import { clay } from './dots.js'; import { bogAt, creek } from './yard.js'; import { lumber } from './logs.js'; import { WALL } from './weather.js'; import { WAY, BAND } from './stars.js'; import { TWI, TWILIGHT } from './dusk.js'; import { BREATH } from './hours.js'; import { STAND, STAND_GLSL, stand } from './stand.js'; import { BEAMS } from './halo.js'; import { clay as bared, still } from './jam.js';
+import { clamp, lerp, smooth, noise, rng, DS, DD, ND, HALF, CHUNK, ROUTE, mire, RIVER, TRIAL, ROAM, DRY, across } from './world.js'; import { sendRows } from './send.js'; import { ready } from './ahead.js'; import { clay } from './dots.js'; import { bogAt, creek } from './yard.js'; import { lumber } from './logs.js'; import { WALL } from './weather.js'; import { WAY, BAND } from './stars.js'; import { TWI, TWILIGHT } from './dusk.js'; import { BREATH } from './hours.js'; import { STAND, STAND_GLSL, stand } from './stand.js'; import { BEAMS } from './halo.js'; import { clay as bared, still, WIDER } from './jam.js'; import { clods } from './shoulder.js';
 
 /** Sun this weak is behind cloud: an even light, no shadows, no flecks. Above the second figure it casts both in full. */
 export const CLOUD = [0.45, 1.2], SUNLIT = 0.36;      // SUNLIT: how much of the sun's figure in DAY (main.js) falls on things
@@ -66,7 +66,7 @@ const wander = (s) => 0.34 * noise(s / 13, 0.5) + 0.12 * noise(s / 4, 9.5), olde
 // What both halves of the ground shader need. vS: metres along the route and to the left of it. vT: the way the route runs. vD: churn, soft mud, hollow (+) or ridge (-) in fifths of a metre, road (1) or forest floor (0).
 // vA: how near a truck is (above 0: stand.js; elsewhere how light it is), water level above the mud, sun that gets over the edge of a rut, a tyre standing here. vR: metres from the middle of the last two wheel tracks, and how fresh they are.
 const SHARED = `
-  varying vec2 vS, vT; varying vec3 vW, vWN; varying vec4 vD, vA, vR;
+  varying vec2 vS, vT; varying vec3 vW, vWN; varying vec4 vD, vA, vR; varying float vJam;      // vJam: by how much the trail is wider here on each side, m (jam.js)
   float gh(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
   float gn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(gh(i),gh(i+vec2(1,0)),f.x),mix(gh(i+vec2(0,1)),gh(i+vec2(1,1)),f.x),f.y); }
   float torn(vec4 D, vec2 sd, float ax){ return smoothstep(.10, .46, D.x*.8 + .17 - max(D.z,0.)*.5 + max(-D.z,0.)*.7 + (gn(sd*vec2(.7,1.2)+5.)-.5)*(.38+D.x*.9) - .22*(1.-smoothstep(.13,.34,ax))); }      // 0 smeared, 1 torn up; the lines the wheels take are smooth
@@ -77,14 +77,14 @@ const SHARED = `
 const MIRROR = `
   uniform vec4 uTruck[5];
   vec3 mirror(vec3 p, vec3 r, vec2 t, float a, float b, float bank, float soft){
-    float c = dot(r.xz, vec2(t.y,-t.x)), D = min(max(c > 0. ? a : b, .5)/max(abs(c), .012), 38.), u = dot(p.xz, t) + D*dot(r.xz, t), y = D*r.y, g = sign(c)*7.;
-    float top = 17. + 12.*dN(vec2(u*.12, g)) + 6.*dN(vec2(u*.55, g+3.));
+    float c = dot(r.xz, vec2(t.y,-t.x)), D = min(max(c > 0. ? a : b, .5)/max(abs(c), .012), AFAR), u = dot(p.xz, t) + D*dot(r.xz, t), y = D*r.y, g = sign(c)*7.;
+    float top = (17. + 12.*mix(dN(vec2(u*.12, g)), .5, smoothstep(38., 64., D)) + 6.*mix(dN(vec2(u*.55, g+3.)), .5, smoothstep(24., 50., D)))*TOPS;
     #ifdef TRAIL
     top *= mix(1., smoothstep(1.5, 5., abs(u-TRAIL)), .97);                 // but where the trail leaves the river there are no trees
     #endif
-    float v = mix(dN(vec2(u*.8, y*.20+g))*.6 + dN(vec2(u*2.9, y*.7+g))*.4, .5, soft), lit = fogColor.g*1.5;
+    float v = mix(dN(vec2(u*.8, y*.20+g))*.6 + dN(vec2(u*2.9, y*.7+g))*.4, .5, max(soft, smoothstep(30., 60., D))), lit = fogColor.g*1.5;
     vec3 k = mix(vec3(.012,.017,.010), vec3(.110,.135,.065), v*v*1.5); k = mix(vec3(.085,.036,.020)*(.5+v), k, smoothstep(bank*.6, bank*(1.01+soft), y))*lit;
-    k = mix(k, fogColor, 1.-exp(-fogDensity*fogDensity*D*D)); k = mix(k, fogColor*1.1+.02, smoothstep(top-5.-3.*soft, top+5.+3.*soft, y + (v-.5)*18.));
+    k = mix(k, fogColor, 1.-exp(-fogDensity*fogDensity*D*D)); k = mix(k, OVERHEAD, smoothstep(top-5.-3.*soft, top+5.+3.*soft, y + (v-.5)*18.));
     vec4 q = uTruck[0]; vec2 o = p.xz-q.xy, F = q.zw, S = vec2(F.y,-F.x); vec3 O = vec3(dot(o,S), 0., dot(o,F)), iR = 1./(vec3(dot(r.xz,S), r.y, dot(r.xz,F))+1e-5), A = (vec3(-.9,.35,-2.3)-O)*iR, B = (vec3(.9,2.1,2.2)-O)*iR, lo = min(A,B), hi = max(A,B);      // and our own truck
     float n = max(max(lo.x,lo.y),lo.z), f = min(min(hi.x,hi.y),hi.z); if (f > max(n,0.)) k = mix(vec3(.30,.19,.05), vec3(.03), step(1.2, n*r.y)*step(n*r.y, 1.75))*lit*.7;
     return k; }
@@ -105,6 +105,7 @@ export class Ground {
         ${SHARED}
         uniform vec3 uSun;
         #ifdef TRACK
+        ${TRIAL ? '' : WIDER}
         attribute vec4 at; uniform highp sampler2D tH, tP, tS; uniform highp sampler2DArray tN; uniform vec3 uEye; uniform vec4 uWheel[4]; uniform float uWet; ${STAND_GLSL}
         #define HT(a, b) texelFetch(tH, ivec2(clamp(i.y+(b), 0, ${ND - 1}), clamp(i.x+(a), 0, int(${n})-1)), 0)
         float hAt(vec2 g){ g = clamp(g, vec2(0.), vec2(${n}-1.01, ${ND - 1.01})); ivec2 i = ivec2(g); vec2 f = g-vec2(i); return mix(mix(HT(0,0).r, HT(0,1).r, f.y), mix(HT(1,0).r, HT(1,1).r, f.y), f.x); }
@@ -116,7 +117,7 @@ export class Ground {
         vec2 sl = vec2(mix(mix(h2.r-HT(-1,0).r, HT(2,0).r-h0.r, f.x), mix(h3.r-HT(-1,1).r, HT(2,1).r-h1.r, f.x), f.y)/${2 * DS}, mix(mix(h1.r-HT(0,-1).r, HT(0,2).r-h0.r, f.y), mix(h3.r-HT(1,-1).r, HT(1,2).r-h2.r, f.y), f.x)/${2 * DD});
         vec4 p = mix(texelFetch(tP, ivec2(0,i.x), 0), texelFetch(tP, ivec2(0,i.x+1), 0), f.x), k0 = texelFetch(tP, ivec2(1,i.x), 0), k1 = texelFetch(tP, ivec2(1,i.x+1), 0);
         vS = vec2((g.x-${EXT}.)*${DS}, (g.y-${MID}.)*${DD}); vT = p.zw; vD = textureLod(tS, vec2((g.y+.5)/${ND}., (g.x+.5)/${n}), 0.); vD.z = vD.z*2.-1.;
-        vR = mix(k0, k1, f.x); vR.zw *= step(abs(k1.xy-k0.xy), vec2(.3)); vR.xy = vS.y - vR.xy;
+        vR = mix(k0, k1, f.x); vR.zw *= step(abs(k1.xy-k0.xy), vec2(.3)); vR.xy = vS.y - vR.xy; vJam = ${TRIAL ? '0.' : 'wider(vS.x)'};
         float ax = min(abs(vR.x), abs(vR.y)), kr = abs(vR.x) < abs(vR.y) ? vR.z : vR.w, near = (1.-smoothstep(6.5, 11., e))*vD.w, y = h.r, foot = 0.;
         for (int q = 0; q < 4; q++) { vec2 a = abs(vS-uWheel[q].xy); float r = length(max(a-vec2(.12,.07), 0.)); foot = max(foot, uWheel[q].z*(1.-smoothstep(.02,.24,r))); y += uWheel[q].w*smoothstep(.02,.10,r)*(1.-smoothstep(.12,.30,r)); }      // mud a sunk wheel has squeezed up round itself
         if (near > 0.) { float l = log2(at.z*85.)-.5, k = torn(vD, vS, ax)*(1.-kr*(1.-smoothstep(.10,.16,ax))); vec2 u = vS/2.4; y += relief(textureLod(tN, vec3(u,2.), l).b, textureLod(tN, vec3(u,3.), l).b, k, tall(vD)).x*near*(1.-foot); }
@@ -125,7 +126,7 @@ export class Ground {
         vec2 su = vec2(dot(uSun.xz, p.zw), dot(uSun.xz, vec2(p.w,-p.z))); float sn = max(length(su), .01), up = uSun.y/sn, sh = 0.; su /= sn*vec2(${DS},${DD}); if (e < 40.) for (float t = .22; t < 1.8; t *= 1.9) sh = max(sh, smoothstep(-.03, .12, (hAt(g+su*t)-h.r)/t - up)); vA.z = 1.-sh*(1.-smoothstep(28.,40.,e));      // the edge of a rut keeps the low sun out of it
         vec3 objectNormal = normalize(vec3(-(sl.x*p.z+sl.y*p.w), 1., -(sl.x*p.w-sl.y*p.z)));
         #else
-        vec3 objectNormal = normal; vS = position.xz; vT = vec2(1.,0.); vD = vec4(0.); vA = vec4(1.,-1.,1.,0.); vR = vec4(9.,9.,0.,0.);
+        vec3 objectNormal = normal; vS = position.xz; vT = vec2(1.,0.); vD = vec4(0.); vA = vec4(1.,-1.,1.,0.); vR = vec4(9.,9.,0.,0.); vJam = 0.;
         #endif`)
         .replace('#include <begin_vertex>', `
         #ifdef TRACK
@@ -145,6 +146,9 @@ export class Ground {
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
         #define GROUND
         #define LAMPLIT .17
+        #define AFAR (38. + 14.*vJam)
+        #define OVERHEAD mix(fogColor*1.1+.02, hemisphereLights[0].skyColor*.44, min(1., vJam*.4))
+        #define TOPS (1. - .08*vJam)
         precision highp sampler2DArray; uniform sampler2DArray tD, tN; uniform float uWet, uT, uRain, uBelt; uniform vec3 uSun; ${SHARED}
         #ifdef TRACK
         ${STAND_GLSL}
@@ -166,8 +170,9 @@ export class Ground {
           float x = vR.x, k = vR.z; if (abs(vR.y) < abs(x)) { x = vR.y; k = vR.w; } float ax = abs(x), tr = k*(1.-smoothstep(.11+.10*uBelt,.15+.10*uBelt,ax)), px = fwidth(vS.x);
           vec2 u = vS/2.4; vec4 a = texture(tN, vec3(u,2.)), b = texture(tN, vec3(u,3.)); float A = tall(vD), band = 1.-smoothstep(.16,.36,ax); vec2 h = relief(a.b, b.b, torn(vD,vS,ax)*(1.-tr), A);
           { vec2 q = vec2(dot(uSun.xz, vT), dot(uSun.xz, vec2(vT.y,-vT.x))); float n = max(length(q), .01); gSun *= 1. - h.y*smoothstep(-.15, .35, (texture(tN, vec3(u + q*(.035/2.4/n), 2.)).b - a.b)*A*(.12/.035) - uSun.y/n); }      // a lump keeps the sun off what lies behind it
-          float t = mix(b.a + (a.a-.5)*.3 + .08, .5+(a.a-.5)*(.6+.4*A), h.y) + (m1-.5)*.30 + band*.10 - max(vD.z,0.)*.22 + max(-vD.z,0.)*.25; wet = clamp(uWet*.7 + vD.y*.3 + max(vD.z,0.)*.5 + tr*.35 + .28*smoothstep(.50,.62, m2*.5+m1*.5 + (b.b-.58)*.6), 0., 1.);
-          c = clayC(t); sl = mix((b.xy-.502)*2. + (a.xy-.502)*.6, (a.xy-.502)*5.*A, h.y); ro = mix(mix(.75,.44,wet), mix(.95,.62,wet), h.y);
+          float t = mix(b.a + (a.a-.5)*.3 + .08, .5+(a.a-.5)*(.6+.4*A), h.y) + (m1-.5)*.30 + band*.10 - max(vD.z,0.)*.22 + max(-vD.z,0.)*.25; wet = clamp(uWet*.7 + vD.y*.3 + max(vD.z,0.)*.5 + tr*.35 + .28*smoothstep(.50,.62, m2*.5+m1*.5 + (b.b-.58)*.6) + .16*min(1., vJam*.5), 0., 1.);
+          c = clayC(t); sl = mix((b.xy-.502)*2. + (a.xy-.502)*.6, (a.xy-.502)*5.*A, h.y); ro = mix(mix(.75,.44,wet), mix(.95,.62,wet), h.y) - .20*min(1., vJam*.5)*(1.-h.y)*smoothstep(.35,.8,wet);      // where thirty trucks have smeared it the wet clay shines
+         
           if (uBelt > .5 && k > .02 && ax < .34) {                            // a belt of steel links: two rows of rubber pads side by side, the bar between one link and the next, a clean edge
             float f = 1.-smoothstep(.02,.06,px), q = fract(vS.x/.1159), in0 = 1.-smoothstep(.205,.217,ax), pad = smoothstep(.10,.20,q)*(1.-smoothstep(.74,.84,q))*smoothstep(.030,.045,ax)*(1.-smoothstep(.165,.180,ax)), dq = (smoothstep(.10,.16,q)-smoothstep(.16,.22,q)) - (smoothstep(.72,.78,q)-smoothstep(.78,.84,q)), lip = smoothstep(.205,.22,ax)*(1.-smoothstep(.23,.29,ax));
             sl.x -= dq*f*in0*k*1.2*smoothstep(.030,.045,ax); sl.y = mix(sl.y, sl.y*.4, in0*k); c *= 1. - k*in0*mix(.28, .16+.34*pad, f) + lip*k*.35; ro = mix(ro, .34, k*in0*(.35+.4*pad)); }
@@ -210,7 +215,7 @@ export class Ground {
         .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularColor = material.specularColorBlended = vec3(mix(.028, .02, gP));')
         .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
         #ifdef TRACK
-        if (gP > .01) { vec3 r = inverseTransformDirection(reflect(-geometryViewDir, normal), viewMatrix); r.y = abs(r.y)+.01; radiance = mix(radiance, mirror(vW, r, vT, 7.-vS.y, 7.+vS.y, .8, 0.), gP); }
+        if (gP > .01) { vec3 r = inverseTransformDirection(reflect(-geometryViewDir, normal), viewMatrix); r.y = abs(r.y)+.01; radiance = mix(radiance, mirror(vW, r, vT, 7.+1.6*vJam-vS.y, 7.+1.6*vJam+vS.y, .8, 0.), gP); }
         #endif`)
         .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= gA; reflectedLight.indirectSpecular *= gA*mix(gA*.6, 1., gP); reflectedLight.directSpecular *= mix(.5, 1., gP); reflectedLight.directDiffuse *= mix(1.,gA,.5);');
     };
@@ -297,7 +302,7 @@ export class Ground {
     const was = w.was || w; this.clodRows = []; for (let r = 0; r * 10 < w.len; r++) {
       const row = []; this.clodRows.push(row); for (let k = 0; k < (TRIAL ? 4200 : 420); k++) {
         const s = (r + R()) * 10, lip = !TRIAL && R() < 0.55, d = TRIAL ? (R() - 0.5) * (2 * HALF - 14) : lip ? wander(s) + (R() < 0.5 ? 1 : -1) * (AXLE + (R() < 0.5 ? 1 : -1) * (0.30 + 0.34 * R())) : (R() + R() - 1) * 3.9, i = Math.round(s / DS), j = Math.round(d / DD + (ND - 1) / 2), q = i * ND + j, sz = R() ** 3; if (i >= w.ns || was.churn[q] * (lip ? 1.1 : 0.75) < R() || was.h[q - 4] + was.h[q + 4] > 2 * was.h[q] + 0.05) continue;
-        const a = w.at(s, d); row.push({ x: a.x, z: a.z, y: w.h[q], r: 0.016 + 0.085 * sz, ry: R() * 6.28, rx: (R() - 0.5) * 1.4, flat: 0 }); } }
+        const a = w.at(s, d); row.push({ x: a.x, z: a.z, y: w.h[q], r: 0.016 + 0.085 * sz, ry: R() * 6.28, rx: (R() - 0.5) * 1.4, flat: 0 }); } } if (!TRIAL) clods(w, this.clodRows);
     this.clod = new THREE.InstancedMesh(g, this.material('CLOD'), 900); this.clod.frustumCulled = false; this.clod.castShadow = this.clod.receiveShadow = true; this.clod.count = 0; this.group.add(this.clod); this.o = new THREE.Object3D();
   }
   /** Clods near the camera, set down on the mud as it is now; a wheel over one flattens it. And where the wheels stand. */
@@ -349,6 +354,9 @@ export class Ground {
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
         #define GROUND
         #define LAMPLIT .018
+        #define AFAR 38.
+        #define OVERHEAD (fogColor*1.1+.02)
+        #define TOPS 1.
         #define TRAIL ${(t.x * fl.x + t.z * fl.y).toFixed(2)}
         varying vec2 vDp; varying vec3 vW; uniform float uT, uWet, uRain; uniform vec2 uFl; float gSun = 1.;      // vDp: how deep, and how far past the middle of the river`)
         .replace('#include <lights_pars_begin>', `#include <lights_pars_begin>\n${MIRROR}

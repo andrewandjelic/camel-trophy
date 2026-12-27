@@ -3,11 +3,13 @@
  * Pure arithmetic, no three.js: the thread that lays the land needs it. s: metres along the trail, d: to the left of it. tools/test_jam.mjs looks after all of it. How deep, how soft and how many is by eye (ASSUMED). */
 import { noise } from './noise.js'; import { WAITS, RAMP, jam } from './waits.js';
 const { abs, min, max, round, floor, ceil } = Math, clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, dice = (a) => () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-const FREE = 2.3, AXLE = 0.76, LONG = 2.79;      // FREE: so far from the middle everything stays as it was. AXLE: from the middle of a truck to its wheels, LONG: from its front to its rear axle, m
+export const AXLE = 0.76; const FREE = 2.3, LONG = 2.79;      // FREE: so far from the middle everything stays as it was. AXLE: from the middle of a truck to its wheels, LONG: from its front to its rear axle, m
 const PLACES = WAITS.sabah.filter((q) => q.add).map((q, n) => ({ q, n, a: q.wide[0], b: q.wide[1], f: q.wide[0] + RAMP, t: q.wide[1] - RAMP, near: min(...q.lanes.map(abs)), far: max(...q.lanes.map(abs)) }));      // between f and t it is as wide as it gets
 export { jam };
 /** The wide place at metre s, or undefined. */
 export const place = (s) => PLACES.find((p) => s > p.a && s < p.b && p.q.add);
+/** jam() once more, for the shader of the ground: so much further off stand the trees there that the water mirrors. */
+export const WIDER = `float wider(float s){ float w = 0.; ${PLACES.map((p) => `w = max(w, ${p.q.add.toFixed(2)}*smoothstep(0., ${RAMP}., min(s-${p.a}., ${p.b}.-s)));`).join(' ')} return w; }`;
 /** How far from the middle the bank begins, to the left (e = 1) or to the right (-1): nobody has drawn it with a ruler. */
 export const foot = (s, e) => { const j = jam(s); return 2.7 + 0.35 * noise(s / 9, 3.1) + j + min(1, j / 1.6) * (0.52 * noise(s / 6.3, 11 * e + 2) + 0.30 * noise(s / 2.1, 23 * e)); };
 /** How far bare clay reaches there: over the earth that has been pushed aside. [left, right], or null where the trail is as it was (Ground.row). */
@@ -33,13 +35,17 @@ function tracks(p) {
 }
 /** Where such a line is at metre s. */
 const runs = (l, s) => { let i = 0; const { K } = l; while (i < K.length - 2 && s > K[i + 1][0]) i++; return lerp(K[i][1], K[i + 1][1], smooth(K[i][0], K[i + 1][0], s)) + 0.20 * noise(s / 4.1, l.k) + 0.05 * noise(s / 1.3, l.k + 3); };
+/** The middle of every line there is at metre s, m to the left: whatever is laid into a rut lies AXLE beside one of them. */
+export const lines = (s) => { const p = place(s); return p ? tracks(p).L.filter((l) => s > l.a + 1.5 && s < l.b - 1.5).map((l) => runs(l, s)) : []; };
 /** Presses the two ruts of a line into a row: M: how much lower or higher than level it is there, P: how much a wheel has smeared it. Whoever comes later goes no less deep than those before him, and pushes his own ridges over theirs. */
 function wear(l, s, M, P, DD) {
   if (s <= l.a || s >= l.b) return; const c = runs(l, s), fade = smooth(0, 0.9, s - l.a) * smooth(0, l.stop ? 0.35 : 0.9, l.b - s), deep = l.deep * (0.5 + 0.8 * (0.5 + 0.5 * noise(s / 3.4, l.k + 5)) + 0.45 * max(0, noise(s / 1.1, l.k + 9))) * fade, MID = (M.length - 1) / 2;
   for (const v of [AXLE, -AXLE]) { const x0 = c + v + 0.05 * noise(s / 1.7, l.k + 3 * v), j0 = round(x0 / DD); for (let j = max(-MID, j0 - 6); j <= min(MID, j0 + 6); j++) {
-    const J = MID + j, x = abs(j * DD - x0); if (x < l.w) { const k = 1 - smooth(0.42 * l.w, l.w, x); M[J] += k * (min(M[J], -deep) - M[J]); P[J] = max(P[J] * (1 - 0.3 * k), k * min(1, deep / 0.07)); }
+    const J = MID + j, x = abs(j * DD - x0); if (x < l.w) { const k = 1 - smooth(0.30 * l.w, l.w, x); M[J] += k * (min(M[J], -deep) - M[J]); P[J] = max(P[J] * (1 - 0.3 * k), k * min(1, deep / 0.07)); }
     else { const r = 1 - abs(x - l.w - 0.15) / 0.24; if (r > 0) { M[J] += 0.42 * deep * r * (0.75 + 0.65 * noise(s / 0.55, l.k + 21 + (j * DD > x0 ? 5 : 0))) * (M[J] > -0.05 ? 1 : 0.35); P[J] *= 1 - 0.6 * r; } } } }
 }
+/** How much of a ditch there is along the edge, 0 to 1: a long one on the right, one with dry places in it on the left, none where the place only begins to widen. */
+const ditch = (p, s, e) => (p.q.water ? 1 : 0.4) * smooth(0.45, 0.9, jam(s) / p.q.add) * (0.42 + 0.58 * smooth(-0.45, 0.35, noise(s / 4.7, 60 + e) + (e > 0 ? -0.25 : 0.2)));
 /** The ground of such a place before anybody drove on it: as high as the trail beside it, and falling away from it a little, so that the water gathers along the edges. */
 const level = (W, i, d) => W.py[i] - 0.013 * (d - FREE);
 
@@ -50,14 +56,15 @@ export function mess(W, { DS, DD, ND }) {
   for (const p of PLACES) if (p.q.add) {
     const { L, holes } = tracks(p); for (let i = ceil(p.a / DS); i * DS < p.b; i++) {
       const s = i * DS, wide = jam(s), k0 = smooth(0, 1.3, wide); if (k0 <= 0) continue; M.fill(0); P.fill(0); for (const l of L) wear(l, s, M, P, DD);
-      for (const [a, d, deep] of holes) { const u = abs(s - a) / 0.62; if (u > 1.7) continue; const j0 = round(d / DD); for (let j = max(-MID, j0 - 4); j <= min(MID, j0 + 4); j++) { const v = abs(j * DD - d) / 0.34, r = Math.hypot(u, v); if (r < 1) { const k = 1 - smooth(0.35, 1, r); M[MID + j] += k * (min(M[MID + j], -deep) - M[MID + j]); P[MID + j] *= 1 - 0.7 * k; } else if (v < 1.2) M[MID + j] += 0.45 * deep * max(0, 1 - abs(u - 1.25) / 0.45) * (1 - 0.6 * v); } }      // what was in the hole lies behind it and before it
+      for (const [a, d, deep] of holes) { const u = abs(s - a) / 0.72; if (u > 1.7) continue; const j0 = round(d / DD); for (let j = max(-MID, j0 - 4); j <= min(MID, j0 + 4); j++) { const v = abs(j * DD - d) / 0.42, r = Math.hypot(u, v); if (r < 1) { const k = 1 - smooth(0.2, 1, r); M[MID + j] += k * (min(M[MID + j], -deep) - M[MID + j]); P[MID + j] *= 1 - 0.7 * k; } else if (v < 1.2) M[MID + j] += 0.45 * deep * max(0, 1 - abs(u - 1.25) / 0.45) * (1 - 0.6 * v); } }      // what was in the hole lies behind it and before it
+      { const c = 0.34 * noise(s / 13, 0.5) + 0.12 * noise(s / 4, 9.5); for (let j = 1 - c0; j < c0; j++) { const d = j * DD, x = min(abs(d - c - AXLE), abs(d - c + AXLE)), J = i * ND + MID + j; churn[J] = max(was.churn[J], k0 * lerp(0.24, 0.42 + 0.40 * (0.5 + 0.5 * noise(s / 2.7, d / 1.6 + 50)), smooth(0.14, 0.42, x))); } }      // the middle only looks as torn as the rest: churn is for the eye alone. c: where the two old ruts run (World.buildGrid)
       for (const e of [1, -1]) {
-        const E = foot(s, e), wet = p.q.water ? 1 : 0.35, dip = wet * (0.10 + 0.13 * smooth(-0.45, 0.45, noise(s / 4.7, 60 + e))), n1 = noise(s / 3.9, 40 + 7 * e) + 0.4 * noise(s / 1.4, 44 + 7 * e), heap = k0 * (0.13 + 0.40 * smooth(-0.35, 0.75, n1)), broad = 1.5 + 0.5 * noise(s / 5.1, 48 + e);
+        const E = foot(s, e), dip = 0.22 * ditch(p, s, e), n1 = noise(s / 3.9, 40 + 7 * e) + 0.4 * noise(s / 1.4, 44 + 7 * e), heap = k0 * (0.13 + 0.40 * smooth(-0.35, 0.75, n1)), broad = 1.5 + 0.5 * noise(s / 5.1, 48 + e);
         for (let c = c0; c <= MID - 2; c++) {
           const d = c * DD, t = d - E; if (t > 2.75) break; const J = MID + e * c, k = i * ND + J, x = W.px[i] + W.tz[i] * e * d, z = W.pz[i] - W.tx[i] * e * d, a = noise(x / 2.1, z / 2.1), b = noise(x * 1.25, z * 1.25), f = noise(x * 2.7, z * 2.7), in_ = smooth(FREE, 3.1, d) * k0, up = smooth(-0.15, 2.6, t), far = smooth(2.6, max(3.2, E - 0.2), d);
-          const ridge = t < 0.5 ? smooth(-0.22, 0.5, t) : 1 - smooth(0.5, broad + 0.7, t), on = 1 - smooth(-0.3, 0.6, t), lumps = on * (1 - 0.6 * P[J]) * (0.030 + 0.022 * far) * (a + b + 0.5 * f) + ridge * k0 * (0.10 * b + 0.06 * f), ditch = dip * max(0, 1 - ((t + 0.62) / 0.98) ** 2);
-          const y = lerp(level(W, i, d) + M[J] * on - ditch + lumps, was.h[k], up) + heap * ridge; h[k] = lerp(was.h[k], y, in_);
-          const patch = 0.5 + 0.5 * noise(s / 3.1, d / 2.2 + 50), D = lerp((0.055 + 0.07 * patch + 0.07 * far + 0.13 * far * far + 0.25 * ditch) * (1 - 0.22 * P[J]), 0.09 + 0.10 * patch, smooth(-0.1, 0.8, t)); soft[k] = lerp(was.soft[k], lerp(D, was.soft[k], smooth(1.3, 2.7, t)), in_);
+          const ridge = t < 0.5 ? smooth(-0.22, 0.5, t) : 1 - smooth(0.5, broad + 0.7, t), on = 1 - smooth(-0.3, 0.6, t), lumps = on * (1 - 0.6 * P[J]) * (0.030 + 0.022 * far) * (a + b + 0.5 * f) + ridge * k0 * (0.10 * b + 0.06 * f), low = dip * max(0, 1 - ((t + 0.42) / 0.80) ** 2);
+          const y = lerp(level(W, i, d) + M[J] * on - low + lumps, was.h[k], up) + heap * ridge; h[k] = lerp(was.h[k], y, in_);
+          const patch = 0.5 + 0.5 * noise(s / 3.1, d / 2.2 + 50), D = lerp((0.055 + 0.07 * patch + 0.07 * far + 0.13 * far * far + 0.25 * low) * (1 - 0.22 * P[J]), 0.09 + 0.10 * patch, smooth(-0.1, 0.8, t)); soft[k] = lerp(was.soft[k], lerp(D, was.soft[k], smooth(1.3, 2.7, t)), in_);
           slick[k] = lerp(slick[k], lerp(0.90 + 0.08 * far, slick[k], smooth(0.4, 2.6, t)), in_); const torn = clamp(lerp(0.52 + 0.42 * patch + 0.22 * max(0, M[J]) / 0.05, 0.20, 0.9 * P[J]), 0, 1); churn[k] = lerp(was.churn[k], lerp(lerp(torn, 0.72 + 0.25 * patch, smooth(-0.2, 0.5, t)), was.churn[k], smooth(0.9 + 0.3 * a, 2.4, t)), in_);
         }
       }
@@ -75,8 +82,8 @@ export function still(W, L, { DS, DD, ND }) {
     const mean = (i, j) => { const a = i - 6 - i0, b = i + 7 - i0, c = max(0, j - 6), d = min(ND, j + 7); return (S[b * m + d] - S[a * m + d] - S[b * m + c] + S[a * m + c]) / (b - a) / (d - c); };
     for (let i = ceil(p.a / DS); i * DS < p.b; i++) {
       const s = i * DS, k0 = smooth(0, 1.3, jam(s)); if (k0 <= 0) continue; const g = max(0, abs(py[i + 9] - py[i - 9]) / (18 * DS) - 0.03); for (const e of [1, -1]) {
-        const E = foot(s, e), edge = p.q.water ? level(W, i, E - 1.4) - 0.050 - 0.13 * smooth(-0.12, -0.6, noise(s / 4.7, 60 + e)) - 0.9 * g : -1e9; for (let c = c0; c <= MID - 2; c++) {
-          const d = c * DD, t = d - E, J = MID + e * c, k = i * ND + J, y = h[k]; if (t > 2.75) break; let v = y - 0.2; if (t < 0.4) v = max(v, mean(i, J) - 0.040 - 0.05 * smooth(0.3, -0.4, noise(s / 6.5, d / 4.5 + 70)) - 1.05 * g - 0.12 * smooth(-0.5, 0.4, t)); if (t > -2.1 && t < 0.9) v = max(v, edge); L[k] = d < 3.1 ? lerp(max(v, L[k] > W.was.h[k] - 0.1 ? L[k] : v), v, smooth(FREE, 3.1, d)) : v;
+        const E = foot(s, e), n = p.q.water ? ditch(p, s, e) : 0, edge = n > 0.3 ? level(W, i, E - 1.4) - 0.055 - 0.16 * smooth(0.75, 0.42, n) - 0.9 * g : -1e9; for (let c = c0; c <= MID - 2; c++) {
+          const d = c * DD, t = d - E, J = MID + e * c, k = i * ND + J, y = h[k]; if (t > 2.75) break; let v = y - 0.2; if (t < 0.4) v = max(v, mean(i, J) - 0.040 - 0.05 * smooth(0.3, -0.4, noise(s / 6.5, d / 4.5 + 70)) - 1.05 * g - 0.12 * smooth(-0.5, 0.4, t)); if (t > -1.35 && t < 0.8) v = max(v, edge); L[k] = d < 3.1 ? lerp(max(v, L[k] > W.was.h[k] - 0.1 ? L[k] : v), v, smooth(FREE, 3.1, d)) : v;
         }
       }
     }
