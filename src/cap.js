@@ -1,7 +1,7 @@
 /* Snow that lies on a truck, thick and soft: a blanket of its own for each kind of truck (drape.js works out its shape), drawn with one call. How much of it there is says the coat (mud.js), cell by cell: every corner of the blanket lies somewhere between the sheet metal and the place it has when there is as much as there can be.
  * It lives. It grows while it snows, thins in the wind and over the warm engine, thaws in the sun and drips. When she brakes hard a slab slides off the load, down the windscreen and on to the bonnet; bumps shake pieces off roof and arches; when she rolls all of it goes; whoever opens a door gets some of it on the hat. What comes off are lumps that slide, fall, burst and leave a mark in the snow (Caps): one more drawing call, and only while there are any.
  * Only in the Andes: main.js asks for this file there and nowhere else. Rates are ASSUMED, by eye, after photographs. */
-import * as THREE from 'three'; import { clamp, lerp, smooth } from './world.js'; import { OWNER } from './kit.js'; import { LIE } from './jungle.js'; import { CLOD } from './bits.js'; import { MAP } from './mud.js'; import { planeOf } from './pane.js'; import { drape } from './drape.js';
+import * as THREE from 'three'; import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'; import { clamp, lerp, smooth } from './world.js'; import { OWNER } from './kit.js'; import { LIE } from './jungle.js'; import { CLOD } from './bits.js'; import { MAP } from './mud.js'; import { planeOf } from './pane.js'; import { drape } from './drape.js';
 const INSIDE = new Set(['trim', 'inner', 'lining', 'seat', 'dash', 'belt', 'gauges', 'crew', 'dirt', 'mirror', 'mesh', 'wiper', 'rope']), LADDER = 250, FULL = 260, THIN = 0.62;      // INSIDE: what never sees the sky, or is too thin to carry any. LADDER: whose part the first sand ladder is, as in lean.js. FULL: so many seconds of heavy snow until there is as much as there can be. THIN: it is seen to grow fast at first and slowly later
 
 // ---------- its shape ----------
@@ -63,12 +63,12 @@ const STUB = { P: new Float32Array(9), Q: new Float32Array(9), D: new Int8Array(
 export class Cap {
   /** m: a Defender of any kind. fine: for the one that is driven; the others get a coarser one. */
   constructor(m, fine = true) {
-    this.m = m; this.any = 0; this.clock = 0; this.mark = new Float64Array(10); const o = this.mesh = new THREE.Mesh(sheet(STUB), fleece(m.U)); o.name = 'snow'; o.position.y = -m.S.cg; o.receiveShadow = true; m.root.add(o);      // the stub is there so that its shader is made with all the others
-    shape(m, fine ? 0.0425 : 0.064).then((r) => { this.r = r; o.geometry.dispose(); o.geometry = sheet(r); this.kept = ''; this.sift(); }, (e) => console.warn('no snow for her:', e.message));
+    this.m = m; this.any = 0; this.clock = 0; this.mark = new Float64Array(10); const o = this.mesh = new THREE.Mesh(sheet(STUB), fleece(m.U)); o.name = 'snow'; o.position.y = -m.S.cg; o.receiveShadow = true; o.renderOrder = -1; m.root.add(o);      // the stub is there so that its shader is made with all the others. -1: drawn before her, for her paint is dear, and what lies under the snow need not be worked out
+    shape(m, fine ? 0.0425 : 0.064).then((r) => { this.r = r; o.geometry.dispose(); o.geometry = sheet(r); this.kept = -1; this.sift(); }, (e) => console.warn('no snow for her:', e.message));
   }
   /** What lay on a part that has come off, or on a sand ladder that is in use, is gone with it. */
   sift() {
-    const { r, m } = this, gone = m.lean?.gone, rack = m.ladders ? m.ladders.reduce((n, l) => n + l.visible, 0) : 4, now = `${gone ? [...gone].join() : ''} ${rack}`; if (!r || now === this.kept) return; this.kept = now; const A = this.mesh.geometry.index.array, { I, W } = r, off = new Uint8Array(256); if (gone) for (const i of gone) off[i] = 1; for (let i = rack; i < 4; i++) off[LADDER + i] = 1; let k = 0;
+    const { r, m } = this, gone = m.lean?.gone, rack = m.lean?.rack ?? 4; let now = rack; if (gone) for (const i of gone) now = (now * 31 + i) % 1e9; if (!r || now === this.kept) return; this.kept = now; const A = this.mesh.geometry.index.array, { I, W } = r, off = new Uint8Array(256); if (gone) for (const i of gone) off[i] = 1; for (let i = rack; i < 4; i++) off[LADDER + i] = 1; let k = 0;
     for (let i = 0; i < I.length; i += 3) if (!(off[W[I[i]]] || off[W[I[i + 1]]] || off[W[I[i + 2]]])) { A[k++] = I[i]; A[k++] = I[i + 1]; A[k++] = I[i + 2]; } this.mesh.geometry.setDrawRange(0, k); this.mesh.geometry.index.needsUpdate = true;
   }
   /** What each cell of the coat is to the snow, once its shape is known (G, see shape() in mud.js). up: how much of it the sky sees. warm: over the engine. bow: where the wind strikes first. */
@@ -99,7 +99,7 @@ export class Cap {
 // ---------- what comes off ----------
 const MOST = 64, G = 9.81, q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), v0 = new THREE.Vector3(), v1 = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), M0 = new THREE.Matrix4(), R = () => Math.random() - 0.5;
 /** One lump of snow, eighty triangles, flat rather than round; no two copies stand alike. */
-function lump() { const g = new THREE.IcosahedronGeometry(1, 2), p = g.attributes.position; const h = (x, y, z) => 0.16 * Math.sin(3.1 * x + 1.7 * y) * Math.sin(2.3 * z + 0.9) + 0.10 * Math.sin(5.3 * y + 2.9 * z + 1.3) + 0.09 * Math.sin(6.1 * x - 3.7 * z); for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), f = 0.92 + h(x, y, z), e = 0.86 + 0.14 * Math.abs(y); p.setXYZ(i, x * f * e, y * f * (y < 0 ? 0.8 : 1), z * f * e); } g.deleteAttribute('uv'); g.computeVertexNormals(); return g; }
+function lump() { let g = new THREE.IcosahedronGeometry(1, 1); g.deleteAttribute('uv'); g.deleteAttribute('normal'); g = mergeVertices(g); const p = g.attributes.position, h = (x, y, z) => 0.16 * Math.sin(3.1 * x + 1.7 * y) * Math.sin(2.3 * z + 0.9) + 0.10 * Math.sin(5.3 * y + 2.9 * z + 1.3) + 0.09 * Math.sin(6.1 * x - 3.7 * z); for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), f = 0.92 + h(x, y, z), e = 0.86 + 0.14 * Math.abs(y); p.setXYZ(i, x * f * e, y * f * (y < 0 ? 0.8 : 1), z * f * e); } g.computeVertexNormals(); return g; }
 /** All of it: the blankets of every truck here, and what comes off the one that is driven.
  *   const caps = new Caps({ scene, world, dust, noise, prints, cars }); caps.step(dt, S.day); caps.draw(cam) */
 export class Caps {
@@ -127,8 +127,8 @@ export class Caps {
   sound(t, m, x, y, z, loud) { if (this.quiet > 0) return; this.quiet = 0.10; this.noise('land', Math.min(0.5, loud), t.point([x, y - t.S.cg, z])); }
   /** What loosens it, and what falls. D: the day as main.js has it. */
   step(dt, D) {
-    if (!(dt > 0)) return; const [t, m] = this.cars()[0]; this.calm -= dt; this.quiet -= dt;
-    const { cap, coat: c } = m, vb = t.toBody(t.v), v = Math.hypot(t.v[0], t.v[2]); if (this.v && this.on === t.puts) { const k = Math.min(1, 14 * dt); for (let i = 0; i < 3; i++) this.a[i] += (clamp((vb[i] - this.v[i]) / dt, -60, 60) - this.a[i]) * k; } else this.a.fill(0); const leap = this.v && this.on === t.puts ? Math.hypot(vb[0] - this.v[0], vb[1] - this.v[1], vb[2] - this.v[2]) : 0; this.v = vb; this.on = t.puts;
+    if (!(dt > 0)) return; const [t, m] = this.cars()[0], { cap, coat: c } = m; if (!(cap?.any > 0.2) && !this.list.length) { this.v = null; return; } this.calm -= dt; this.quiet -= dt;
+    const vb = t.toBody(t.v, this.v === V1 ? V2 : V1), v = Math.hypot(t.v[0], t.v[2]); if (this.v && this.on === t.puts) { const k = Math.min(1, 14 * dt); for (let i = 0; i < 3; i++) this.a[i] += (clamp((vb[i] - this.v[i]) / dt, -60, 60) - this.a[i]) * k; } else this.a.fill(0); const leap = this.v && this.on === t.puts ? Math.hypot(vb[0] - this.v[0], vb[1] - this.v[1], vb[2] - this.v[2]) : 0; this.v = vb; this.on = t.puts;
     if (cap?.any > 0.2 && c?.S) {
       if (t.R[4] < 0.35) { if (this.lain <= 0) { this.lain = 6; if (this.all(t, m)) this.sound(t, m, 0, 1, 0, 0.4); } else this.lain -= dt; } else { this.lain -= dt;
         if (leap > 1.5) { if (this.all(t, m, 0.5)) this.sound(t, m, 0, 1.5, 0, 0.45); }      // a tree, a rock
@@ -144,7 +144,7 @@ export class Caps {
   slide(b, dt, t, m) {
     const { p, v, size } = b, { cap } = m, g = t.toBody([0, -G, 0]), h = 0.7 * size[1]; for (let i = 0; i < 3; i++) v[i] += (g[i] - this.a[i]) * dt; let y = cap.high(p[0], p[2]); if (y > 0 && p[1] < y + h + 0.02) {
       const ex = clamp((cap.high(p[0] + 0.12, p[2]) - cap.high(p[0] - 0.12, p[2])) / 0.24, -2.5, 2.5), ez = clamp((cap.high(p[0], p[2] + 0.12) - cap.high(p[0], p[2] - 0.12)) / 0.24, -2.5, 2.5), l = Math.hypot(ex, 1, ez), n = [-ex / l, 1 / l, -ez / l], vn = v[0] * n[0] + v[1] * n[1] + v[2] * n[2]; if (vn < 0) for (let i = 0; i < 3; i++) v[i] -= vn * n[i]; const s = Math.hypot(...v), f = s > 1e-4 ? Math.max(0, 1 - dt * 0.20 * G * n[1] / s) : 0; for (let i = 0; i < 3; i++) v[i] *= f; b.n = n; b.rest = s < 0.12 ? b.rest + dt : 0; if (vn < -1.2) this.sound(t, m, ...p, 0.05 - 0.03 * vn); }
-    else if (y < 0 || p[1] < y - 0.25) { const o = [p[0], p[1] - t.S.cg, p[2]], q = t.velAt(o), e = t.toWorld(v); b.p = t.point(o); b.v = [q[0] + e[0], q[1] + e[1], q[2] + e[2]]; b.on = false; b.age = 0; q0.set(...t.q); q1.setFromAxisAngle(UP, b.yaw); b.q = q0.multiply(q1).toArray(); return; }      // over the edge
+    else if (y < 0 || p[1] < y - 0.25) { const o = [p[0], p[1] - t.S.cg, p[2]], q = t.velAt(o), e = t.toWorld(v); b.p = t.point(o); b.v = [q[0] + e[0], q[1] + e[1], q[2] + e[2]]; b.on = false; b.age = 0; b.life = 10 + 14 * Math.random(); q0.set(...t.q); q1.setFromAxisAngle(UP, b.yaw); b.q = q0.multiply(q1).toArray(); return; }      // over the edge
     for (let i = 0; i < 3; i++) p[i] += v[i] * dt; y = cap.high(p[0], p[2]); if (y > 0 && p[1] < y + h && p[1] > y - 0.25) p[1] += (y + h - p[1]) * Math.min(1, 18 * dt); b.life = 1e9;
     if (b.rest > 1.6) { const { G: H, Z } = cap; b.gone = true; for (let q = 0; q < H.n; q++) if (cap.up[q] > 0.3 && (H.X[q] - p[0]) ** 2 + (H.Z[q] - p[2]) ** 2 < 0.03 && Math.abs(H.Y[q] - p[1]) < 0.25) { Z[q] = Math.min(1, Z[q] + 0.22); cap.B[q] *= 0.3; } }      // it lies there now: part of the blanket
   }
@@ -166,4 +166,4 @@ export class Caps {
     mesh.visible = n > 0; if (n) { mesh.count = n; mesh.instanceMatrix.needsUpdate = true; }
   }
 }
-const v2 = new THREE.Vector3(), SPOT = {};
+const v2 = new THREE.Vector3(), SPOT = {}, V1 = [0, 0, 0], V2 = [0, 0, 0];      // V1, V2: how fast she is now and was before, in turn
