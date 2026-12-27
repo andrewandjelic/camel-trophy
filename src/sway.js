@@ -1,0 +1,26 @@
+/* What hangs on her moves a moment later than she does, and that is what makes a heavy movement look heavy. The mud flaps are rubber: they hang down whatever way she leans, swing back when she pulls away, stream out behind the wheels the faster she goes, flutter, and lose their weight for a moment when she drops. The aerial is a thin whip: it nods when she brakes and when a wheel hits something, three times a second, and is still again after one.
+ * Worked out here for each truck, a few springs once a picture; the shader of her paint (mudify in defender.js) bends whatever of a loose material hangs or stands where these things are (SWAY). So it costs no drawing call, and her doubles (lean.js) do the same. In 1986 she had neither.
+ *   const s = new Sway(kind, S, U); s.step(truck) */
+import * as THREE from 'three'; import { FLAPS, hinge } from './body.js'; import { clamp, smooth, YEAR } from './world.js';
+const V4 = (...v) => new THREE.Vector4(...v), G = 9.81, LIFT = 0.435, FLAP = { w: 7, damp: 0.32 }, WHIP = { w: 19, damp: 0.15, gain: 5, most: 0.15 };      // w: rad/s. LIFT: how high the hubs are, as in body.js. All of it ASSUMED, by eye from films
+/** swing: how far each flap has swung back, rad. whip: how far the tip of the aerial has gone to the left and forward, m; where its foot is along her; how it leans. foot: how high its foot is and how long it is. hang: for the front and the rear flaps where they are along her, how high their hinge is, and between which two places across. */
+export const swayed = () => ({ swing: { value: V4(0, 0, 0, 0) }, whip: { value: V4(0, 0, 0, 0) }, foot: { value: new THREE.Vector2(99, 1) }, hang: { value: [V4(99, 0, 0, 0), V4(99, 0, 0, 0)] } });
+const NONE = swayed();
+export const bindSway = (U, loose) => { const q = U.swing ? U : NONE; return { uSwing: q.swing, uWhip: q.whip, uFoot: q.foot, uHang: q.hang, uLoose: { value: loose ? 1 : 0 } }; };
+export const SWAY = (s) => s.replace('#include <common>', '#include <common>\nuniform vec4 uSwing, uWhip, uHang[2]; uniform vec2 uFoot; uniform float uLoose;').replace('#include <project_vertex>', `if (uLoose > .5) { float up_ = position.y-uFoot.x;
+  if (up_ > 0.) { float k_ = min(up_/uFoot.y, 1.); vec2 b_ = uWhip.xy*k_*k_; if (abs(position.x-.02) < .016 && abs(position.z-uWhip.z-uWhip.w*up_) < .020) transformed += vec3(b_.x, -.7*dot(b_, b_)/max(up_, .1), b_.y); }
+  else for (int i = 0; i < 2; i++) { vec4 H = uHang[i]; float d_ = H.y-position.y, x_ = abs(position.x), a_ = i == 0 ? (position.x > 0. ? uSwing.x : uSwing.y) : (position.x > 0. ? uSwing.z : uSwing.w); if (d_ > 0. && abs(position.z-H.x) < .034 && x_ > H.z && x_ < H.w) { a_ *= .70+.45*min(d_*3., 1.); transformed.y += d_*(1.-cos(a_)); transformed.z -= d_*sin(a_); } } }
+#include <project_vertex>`);
+export class Sway {
+  constructor(kind, S, U) {
+    this.U = U; this.t = 0; this.v = new Float64Array(8); this.a = new Float64Array(4); this.w = new Float64Array(4); this.x = this.z = this.u = this.o = 0; this.on = YEAR !== 1986 && ['110', '90', 'disco'].includes(kind); if (!this.on) return;
+    FLAPS[kind].forEach((f, i) => { if (f.t) U.hang.value[i].set(S.zF - f.a - i * S.wheelbase - 0.003, LIFT + hinge(kind, f), f.y - f.w / 2 - 0.006, f.y + f.w / 2 + 0.006); }); this.S = S; const [h, l, a, b] = kind === 'disco' ? [1.476, 1.044, 1.30, 1.42] : [1.526, 1.024, 1.20, 1.20]; U.foot.value.set(LIFT + h, l); U.whip.value.set(0, 0, S.zF - a, (a - b) / l);
+  }
+  step(t) {
+    if (!this.on) return; const dt = Math.min(0.05, t.t - this.t), { v: was, a, w, U, S } = this; this.t = t.t; if (!(dt > 0)) return; const { R, v, om } = t, x = R[0] * v[0] + R[3] * v[1] + R[6] * v[2], y = R[1] * v[0] + R[4] * v[1] + R[7] * v[2], z = R[2] * v[0] + R[5] * v[1] + R[8] * v[2], acc = (i, now, most) => { const d = now - was[i]; was[i] = now; return Math.abs(d) > 2.5 ? 0 : clamp(d / dt, -most, most); };      // her speed in her own axes: left, up, forward. A leap of 2.5 m/s within a picture is no blow: somebody has put her elsewhere
+    const az = acc(0, z, 30), wind = Math.sign(z) * Math.min(0.30, 0.0013 * z * z), beat = 0.045 * smooth(3, 13, Math.abs(z)), T = t.t; for (let i = 0; i < 4; i++) {
+      const at = i > 1 ? S.zR : S.zF, ay = acc(1 + i, y + om[2] * (i & 1 ? -0.7 : 0.7) - om[0] * at, 25), to = clamp(Math.atan2(G * R[5] + az, Math.max(1.5, G * R[4] + ay)) + wind, -0.16, 0.46); w[i] += dt * (FLAP.w * FLAP.w * (to - a[i]) - 2 * FLAP.damp * FLAP.w * w[i]); a[i] = clamp(a[i] + dt * w[i], -0.20, 0.50); }
+    U.swing.value.set(a[0] + beat * Math.sin(33 * T), a[1] + beat * Math.sin(37 * T + 1.7), a[2] + beat * Math.sin(35 * T + 3.1) + 0.4 * beat * Math.sin(53 * T), a[3] + beat * Math.sin(31 * T + 4.4) + 0.4 * beat * Math.sin(57 * T + 1));
+    const h = U.foot.value.x - S.cg, e = U.whip.value.z, k = WHIP.gain / (WHIP.w * WHIP.w), X = -k * acc(5, x + om[1] * e - om[2] * h, 40), Z = -k * acc(6, z + om[0] * h, 40) - Math.sign(z) * Math.min(0.07, 0.00016 * z * z), c = 2 * WHIP.damp * WHIP.w, W = WHIP.w * WHIP.w; this.u += dt * (W * (X - this.x) - c * this.u); this.o += dt * (W * (Z - this.z) - c * this.o); this.x = clamp(this.x + dt * this.u, -WHIP.most, WHIP.most); this.z = clamp(this.z + dt * this.o, -WHIP.most, WHIP.most); U.whip.value.x = this.x; U.whip.value.y = this.z;
+  }
+}
