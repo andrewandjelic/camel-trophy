@@ -79,7 +79,7 @@ export class Air {
   }
   /** It stays at what it is. */
   stop() { this.quiet(); this.job0 = null; const W = this.gone; if (W) { W.up = W.off = 0; return this.say('Your co-driver comes back in. That wheel still has to be changed: [U].', 4); } this.say(`Your co-driver comes back in. The tyres are at ${bar(this.truck.let)} now.`, 4); }
-  done(w) { this.quiet(); this.job0 = null; if (w !== 'dig') this.truck.let = this.to; if (w === 'in') this.truck.told = this.said.rim = 0; this.said.sink = this.said.stuck = 0; this.still = 0; this.say(w === 'in' ? `Tyres hard again, ${bar(0)}.` : this.sand() > 1 ? 'Now gently on, and keep her rolling.' : w === 'dig' ? 'The wheels are free.' : `Tyres at ${bar(1)}. ${this.land.out}`, 6); }
+  done(w) { this.quiet(); this.job0 = null; if (w !== 'dig') this.truck.let = this.to; if (w === 'in') this.truck.told = this.said.rim = 0; this.said.sink = this.said.stuck = 0; this.still = 0; this.say(w === 'in' ? `Tyres hard again, ${bar(0)}.` : this.sand() > 1 ? 'Now gently, [Shift] [W], and keep her rolling.' : w === 'dig' ? 'The wheels are free.' : `Tyres at ${bar(1)}. ${this.land.out}`, 6); }
 
   /** The convoy does the same at the top of the bank: one hears it, and somebody who still drives on hard tyres gets a hint. */
   watch(column) { if (column) column.hiss = (t, s) => { const far = Math.hypot(t.p[0] - this.truck.p[0], t.p[2] - this.truck.p[2]); if (far < 70 && !this.busy) this.noise('air', 0.9, [...t.p], { up: 0, s }); if (far < 120 && !(this.truck.let > 0.5) && !this.truck.track && !this.said.seen) { this.said.seen = 1; this.chat('See that? They let air out of their tyres before the sand.', 5); } }; }

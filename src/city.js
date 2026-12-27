@@ -20,9 +20,10 @@ export const CITY = {
   reset(tour) { for (const m of this.broken) m.gone = false; this.broken.length = 0; tour.mounds?.clear(); },
   step(tour, r, dt) {
     const { S, truck: T } = tour, s = T.p[0], d = -T.p[2]; if (metre(s, d) > (this.end ??= metre(this.to, place(this.to).d))) return 'over'; if (s < AREA.from - 26 || abs(d) > 72) return 'off';
-    const n = T.toWorld([0, 0, T.S.zF]), x = T.p[0] + n[0], e = -(T.p[2] + n[2]); for (const [w, , g] of WALLS) if (r.x < w && x >= w && abs(e - g) < CLEAR / 2) { S.task.doors++; tour.noise('bell', 0.6); tour.say(['Through!', 'And again!', 'Threaded!', 'All four!'][min(3, S.task.doors - 1)], 1.4); } r.x = x;
+    const n = T.toWorld([0, 0, T.S.zF]), x = T.p[0] + n[0], e = -(T.p[2] + n[2]); for (const [w, , g] of WALLS) if (r.x < w && x >= w && abs(e - g) < CLEAR / 2) { S.task.doors++; tour.noise('bell', 0.6); tour.call(['Through!', 'And again!', 'Threaded!', 'All four!'][min(3, S.task.doors - 1)], 1.4); } r.x = x;
     r.hush = (r.hush || 0) - dt; if (T.knock > 0.5 && r.hush < 0) { r.hush = 2.5; S.task.hits++; tour.say('That one stays where it is. Back off, and round it.', 2.6); }
   },
   line: (tour) => { const t = tour.S.task; return `${t.doors} of 4 gaps`; },
-  tells: (t) => `${t.doors} of 4 gaps${t.burst ? `, ${t.burst} small ${t.burst === 1 ? 'one' : 'ones'} flattened. They will have rebuilt by Thursday` : ''}`,
+  tells: (t) => `${t.doors} of 4 gaps${t.burst ? `, ${t.burst} small ${t.burst === 1 ? 'one' : 'ones'} flattened` : ''}`,
+  word: (t) => (t.burst ? 'They will have rebuilt by Thursday.' : ''),
 };

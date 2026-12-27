@@ -23,7 +23,7 @@ export const LOWER = [
     begin(C, r) { r.done = new Set(); r.fly = null; C.S.task.gates = C.S.task.leap = 0; r.x = [C.truck.p[0] + 1, -C.truck.p[2]]; this.step(C, r, 0); },
     step(C, r, dt) {
       const T = C.truck, t = C.S.task, s = T.p[0], d = -T.p[2], [a, b] = r.x; r.x = [s, d];
-      GATES.forEach(([p, q], i) => { if (r.done.has(i) || !((a > p && s <= p) || (a < p && s >= p))) return; const f = (p - a) / (s - a || 1), e = b + (d - b) * f - q; if (Math.abs(e) > 2.9) return; r.done.add(i); t.gates = r.done.size; C.noise('gate', 0.8, null, { n: i }); C.say(t.gates === 5 ? 'All five gates. Now the lip!' : `${t.gates} of 5.`, 1.6); });
+      GATES.forEach(([p, q], i) => { if (r.done.has(i) || !((a > p && s <= p) || (a < p && s >= p))) return; const f = (p - a) / (s - a || 1), e = b + (d - b) * f - q; if (Math.abs(e) > 2.9) return; r.done.add(i); t.gates = r.done.size; C.noise('gate', 0.8, null, { n: i }); C.call(t.gates === 5 ? 'All five gates. Now the lip!' : `${t.gates} of 5.`, 1.6); });
       const up = !T.wheel.some((W) => W.contact) && !T.track?.side?.some((q) => q.wheels.some((w) => w.contact)); if (up && !r.fly && s < LIP + 2 && s > LIP - 12) r.fly = [s, d, 0]; if (r.fly) { r.fly[2] += dt; if (!up) { const far = Math.hypot(s - r.fly[0], d - r.fly[1]); if (r.fly[2] > 0.25 && far > t.leap) { t.leap = far; C.S.leap = Math.max(C.S.leap || 0, far); C.noise('land', clamp(far / 14, 0.3, 1), null); } r.fly = null; } }
       if (s > 1292) return 'off'; return s < LIP - 27 && !r.fly && Math.abs(d) < 80 ? 'over' : 0;
     },
@@ -45,7 +45,7 @@ export const LOWER = [
     points: (t) => (t.won ? 60 + 40 * clamp(t.lead / 5, 0, 1) : t.lost ? 40 : 20),
     begin(C, r) { C.train.start(); Object.assign(C.S.task, { won: false, lost: false, lead: 0 }); r.told = 0; },
     step(C, r, dt) {
-      const T = C.truck, t = C.S.task, s = T.p[0], d = -T.p[2], N = C.train; if (!t.won && !t.lost) { if (N.u > CROSS[1] - 1) { t.lost = true; C.say('The train was first. Now it takes its time.', 3.5); } else if (s < 128 && d < 60.5) { t.won = true; t.lead = (CROSS[1] - N.u) / SPEED; C.say(`There first, by ${t.lead.toFixed(1)} seconds!`, 3); } else if (!r.told && t.t > 6 && N.u + 9 > at(s, 59)) { r.told = 1; C.chat('It is beside us. Come on, come on!', 3); } }
+      const T = C.truck, t = C.S.task, s = T.p[0], d = -T.p[2], N = C.train; if (!t.won && !t.lost) { if (N.u > CROSS[1] - 1) { t.lost = true; C.say('The train was first. Now it takes its time.', 3.5); } else if (s < 128 && d < 60.5) { t.won = true; t.lead = (CROSS[1] - N.u) / SPEED; C.call(`There first, by ${t.lead.toFixed(1)} seconds!`, 3); } else if (!r.told && t.t > 6 && N.u + 9 > at(s, 59)) { r.told = 1; C.call('It is beside us. Come on, come on!', 3); } }
       if (N.on && r.told !== 2 && s < 200 && s > 124 && d > 60 && T.speed > 3) { const e = (s - 118) / T.speed, a = (CROSS[1] - N.u) / SPEED; if (e > a - 1.2 && e < a + LONG / SPEED + 0.8) { r.told = 2; C.say('Stop! Wait for it, let it go by!', 3); } }      // both would be there at once
       void dt; if (s > 585) return 'off'; return (t.won || t.lost) && d < 48 ? 'over' : d < 47 && s < 520 ? 'off' : 0;
     },

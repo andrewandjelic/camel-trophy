@@ -5,7 +5,7 @@ const { sin, cos, abs, atan2, hypot, max, min, PI } = Math, turn = (a) => atan2(
 /** Where the raft lies at either bank, its bow on the sand. */
 const BERTHS = LANDS.map((q) => ({ x: q.s - 4.0 * q.e, z: -q.d, yaw: q.e < 0 ? -PI / 2 : PI / 2 }));
 export class Crossing {
-  /** o: S, scene, world, truck, cam, say, chat, noise, shiny, look, water, set, sound */
+  /** o: S, scene, world, truck, cam, say, call, chat, noise, shiny, look, water, set, sound */
   constructor(o) { Object.assign(this, o); this.ferry = this.world.ferry = new Ferry(this.world, BERTHS[0]); this.model = new FerryModel(this.scene, this.ferry, this.shiny); this.reset(); }
   /** As it was in the morning: at the near bank, or at the one where the truck is. */
   reset(side = 0) { this.ferry.reset(BERTHS[side]); for (let i = 0; i < 240; i++) this.ferry.step(1 / 240); this.ferry.moor(); this.S.helm = false; Object.assign(this, { fit: 0, told: 0, calls: '', wide: 0, slow: 0, sank: 0, trees: 0, best: 1, dry: true, gave: 0 }); this.model.update(0); }
@@ -23,15 +23,15 @@ export class Crossing {
     const { S, truck: T, ferry: F } = this, q = this.lies(), aboard = this.aboard, v = hypot(T.v[0] - F.vx, T.v[2] - F.vz); this.model.update(dt); this.water?.boat(F, dt); const near = abs(q.x) < 9 && q.z > -2 && q.z < 22, backing = F.rope && near && T.gear < 0; this.shunt = backing ? 2.6 : F.rope && near ? max(0, (this.shunt || 0) - dt) : 0; this.wide += (((this.shunt > 0 || (F.rope && aboard)) && !(this.look?.t < 1.2) ? 1 : 0) - this.wide) * (1 - Math.exp(-dt * 2)); S.wide = this.wide;      // shunt: whoever goes forward a little to straighten her up keeps the same view, and whoever looks round has his own
     if (F.rope && S.mode === 'drive' && !S.helm) this.wave(dt, q, v, aboard);
     this.fit = F.rope && aboard && v < 0.12 && abs(q.z) < 0.75 && abs(q.x) < 0.42 ? this.fit + dt : 0; if (this.fit > 0.5 && !this.told) { this.told = 1; this.best = clamp(1 - max(abs(q.z) / 0.75, abs(q.x) / 0.42), 0, 1); this.say(`${this.best > 0.6 ? 'That is it, right in the middle.' : 'That will do.'} Handbrake on. Now take the tiller: [E].`, 6); } if (!aboard && F.rope) this.told = 0;
-    for (const [t, h] of F.hits.splice(0)) { this.trees++; this.noise('snag', clamp(h / 2, 0.3, 1), [t.s, F.level + 0.5, -t.d]); if (!(this.quiet > 0)) this.say(h > 1 ? 'A drowned tree! Back off, and round it.' : 'Touched a tree. Back off a little.', 3.5); this.quiet = 3; } this.quiet = (this.quiet || 0) - dt;
-    if (F.swamped > 0.6 && !(this.warn > 0)) { this.warn = 6; this.say('The river runs in over the rubber! She stands too far to one side.', 4); } this.warn = (this.warn || 0) - dt; if (F.swamped > 6 && !this.sank) { this.sank = 1; this.dry = false; this.lost(); }
+    for (const [t, h] of F.hits.splice(0)) { this.trees++; this.noise('snag', clamp(h / 2, 0.3, 1), [t.s, F.level + 0.5, -t.d]); if (!(this.quiet > 0)) this.call(h > 1 ? 'A drowned tree! Back off, and round it.' : 'Touched a tree. Back off a little.', 3.5); this.quiet = 3; } this.quiet = (this.quiet || 0) - dt;
+    if (F.swamped > 0.6 && !(this.warn > 0)) { this.warn = 6; this.call('The river runs in over the rubber! She stands too far to one side.', 4); } this.warn = (this.warn || 0) - dt; if (F.swamped > 6 && !this.sank) { this.sank = 1; this.dry = false; this.lost(); }
     if (S.helm) { this.off = aboard ? 0 : (this.off || 0) + dt; if ((!aboard && T.up < 0.6) || this.off > 1.5) { S.helm = false; this.lost(); return; } const slow = hypot(F.vx, F.vz) < 0.25 && abs(F.throttle) > 0.5 && F.aground > 900; this.slow = slow ? this.slow + dt : 0; if (this.slow > 2.5) { this.slow = -8; this.say(this.shore ? 'The bow is on the sand. [E] lets the ramps down.' : 'Aground. Back her off with [S], and go round.', 4.5); } }
   }
   /** The co-driver stands on the deck and calls while she comes up backwards. */
   wave(dt, q, v, aboard) {
     const T = this.truck; if (T.gear >= 0 || abs(q.x) > 4.5 || q.z > 13 || q.z < -3 || abs(q.a) > 1.1) { this.calls = ''; return; } if ((this.gave -= dt) > 0) return; if (v < 0.2 && q.z > -0.55 && q.z < 0.35) { this.calls = ''; return; }      // she stands where she should
     const st = 2.4 * q.a - 1.4 * q.x, t = q.z < -0.55 ? 'Too far! A little forward.' : q.z < 0.35 ? 'STOP! Handbrake!' : q.z < 1.3 ? 'A little more. Slowly.' : abs(q.x) > 0.55 && q.z < 6 ? 'Hold it. Forward again, she misses the planks.' : v > 1.9 && q.z < 9 ? 'Slower! The planks move under you.' : st > 0.30 ? 'Steer left.' : st < -0.30 ? 'Steer right.' : q.z < 5 ? 'Straight. Keep her coming.' : 'Straight back.';
-    if (t !== this.calls || this.gave < -2.2) { this.say(t, 1.7); this.gave = 0.55; this.calls = t; } void aboard;
+    if (t !== this.calls || this.gave < -2.2) { this.call(t, 1.7); this.gave = 0.55; this.calls = t; } void aboard;
   }
   /** [E]: at the tiller, or away from it. Returns whether that key was meant for the raft. */
   key(code) {
@@ -43,7 +43,7 @@ export class Crossing {
       this.noise('ramp', 0.6, F.point(0, DECK.half)); this.say(`[S] backs her off the sand. Then turn her round and let her run: [W] and [A] [D]. The current goes to the ${this.from ? 'left' : 'right'}, and so do you.`, 7); return true; }
     if (this.aboard && F.rope) { this.say('Not like that: she has to stand in the middle, with the brake on.', 3); return true; } return false;
   }
-  offer() { const { S, ferry: F } = this; if (S.helm) return [['W', 'Motor ahead'], ['S', 'Astern'], ['A', 'Tiller'], ['D', ''], ...(this.shore ? [['E', 'Ramps down']] : [])].filter((q) => q[1]); if (this.fit > 0.3 && F.rope) return [['E', 'Take the tiller']]; return null; }
+  offer() { const { S, ferry: F } = this; if (S.helm) return [['W', 'Motor ahead'], ['S', 'Astern'], ['A D', 'Tiller'], ...(this.shore ? [['E', 'Ramps down']] : [])]; if (this.fit > 0.3 && F.rope) return [['E', 'Take the tiller']]; return null; }
   /** The eye at the tiller: behind and above the raft, looking over the roof of the truck to the other bank. */
   eye(cam, look, dt) { const F = this.ferry, a = this.way = this.way === undefined || this.S.snap ? F.yaw : this.way + turn(F.yaw - this.way) * (1 - Math.exp(-dt * 1.7)), h = a + look.x, up = clamp(0.36 + look.y, 0.05, 1.2), D = 10.5, p = F.point(0, 0.6), y = F.level + 1.3; cam.position.set(p[0] - sin(h) * cos(up) * D, y + sin(up) * D, p[2] - cos(h) * cos(up) * D); cam.lookAt(p[0] + sin(h) * 2.5, y + 0.3, p[2] + cos(h) * 2.5); return 50; }
   /** The eye while she backs up to the raft: behind its stern and over it, as whoever gives the signs sees it, the planks in front and her coming towards them. Left is left there, too. q: where the eye would be behind her, to: what it looks at, k: how far it has come over. */
@@ -59,9 +59,9 @@ export const RAFT = {
   brief: 'No bridge, and crocodiles. Two rubber boats and a few planks have to do. Turn her round at the water and back her on to the planks, gently: the raft sinks and tips under every wheel. Stop in the middle.',
   tank: 'No bridge, and crocodiles. Two rubber boats and a few planks are waiting here, but not for eight tonnes. She can swim. Straight in, and steer against the current until the tracks feel sand.',
   begin(tour, r) { r.c = tour.crossing; r.c.trees = 0; r.c.best = 0; r.c.dry = true; if (r.c.side() !== 0) r.c.reset(0); },
-  step(tour, r) { const c = r.c, T = tour.truck, F = c.ferry; if (T.track) { if (T.p[0] < 462) return 'off'; if (T.p[0] < LANDS[1].s + 4 || T.up < 0.7) return; const t = tour.S.task; t.swam = 1; t.sum = Math.round(100 - 45 * clamp(t.t / 60 - 1, 0, 1)); return 'over'; } if (T.p[0] < 470 && !tour.S.helm && !c.aboard) return 'off'; const over = F.rope && c.side() === 1 && !c.aboard && F.wheels === 0 && F.local(T.p[0], T.p[2])[1] > DECK.half + RAMP + 1.2 && T.up > 0.7; if (!over) return; const t = tour.S.task; t.trees = c.trees; t.sum = Math.round(clamp(40 * clamp(this.par / max(t.t, 1), 0.3, 1) + 30 * lerp(0.4, 1, c.best) * (c.dry ? 1 : 0.3) + max(0, 30 - 10 * c.trees), 10, 100)); return 'over'; },
+  step(tour, r) { const c = r.c, T = tour.truck, F = c.ferry; if (T.track) { if (T.p[0] < 462) return 'off'; if (T.p[0] < LANDS[1].s + 4 || T.up < 0.7) return; const t = tour.S.task; t.swam = 1; t.sum = Math.round(100 - 45 * clamp(t.t / 60 - 1, 0, 1)); return 'over'; } if (T.p[0] < 470 && !tour.S.helm && !c.aboard) return 'off'; const over = F.rope && c.side() === 1 && !c.aboard && F.wheels === 0 && F.local(T.p[0], T.p[2])[1] > DECK.half + RAMP + 1.2 && T.up > 0.7; if (!over) return; const t = tour.S.task; t.trees = c.trees; t.askew = c.best < 0.5; t.late = Math.round(40 - 40 * clamp(this.par / max(t.t, 1), 0.3, 1)); t.sum = Math.round(clamp(40 * clamp(this.par / max(t.t, 1), 0.3, 1) + 30 * lerp(0.4, 1, c.best) * (c.dry ? 1 : 0.3) + max(0, 30 - 10 * c.trees), 10, 100)); return 'over'; },
   aim: (tour) => LANDS[tour.crossing.side(tour.truck.p[0])],
-  tells: (t) => (t.swam ? 'who needs a raft' : t.trees ? `the raft has touched ${t.trees === 1 ? 'a tree' : `${t.trees} trees`}` : 'dry feet, and not a tree touched'),
+  tells: (t) => (t.swam ? 'who needs a raft' : t.trees ? `the raft has touched ${t.trees === 1 ? 'a tree' : `${t.trees} trees`}` : t.askew ? 'not a tree touched, but she stood askew on the raft' : 'dry feet, and not a tree touched'),
   line(tour) { const c = tour.crossing, S = tour.S, F = c.ferry; if (S.helm) return `${Math.round(Math.max(0, wetTo(F, c.from)))} m to the ${c.from ? 'other' : 'far'} bank`; return null; },
 };
 /** How far it still is from the raft's bow to the bank it goes to, m. from: 1 on the way back. */
