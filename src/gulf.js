@@ -121,8 +121,8 @@ export class Gulf extends Savannah {
   /** Where a place lies along the road: { u: metres of the way, v: m to its left }. The second half counts on from where the first one ends. */
   on(s, d, near = 90) { const first = s < 540, T = first ? this.lines.road : this.lines.road2; let e = near, k = -1; const look = (a, b, st) => { for (let i = max(0, a); i <= min(T.n, b); i += st) { const r = hypot(T.S[i] - s, T.D[i] - d); if (r < e) { e = r; k = i; } } }; look(0, T.n, 8); if (k < 0) return null; look(k - 8, k + 8, 1); return { u: k * T.step + (first ? 0 : this.lines.road.len + 62), v: (d - T.D[k]) * T.TS[k] - (s - T.S[k]) * T.TD[k] }; }
   thorns() { return 0; }
-  /** Nobody lays a ladder half into a crack. If there is one within reach it goes across it, as far on either side. */
-  lay(m, wheels, R) { if (m.y === undefined && m.x > 1280 && m.x < 1400) { const k = m.k || 1; let b = null; for (let t = -0.75; t <= 1.3; t += 0.05) { const q = crack(m.x + m.fx * k * t, -(m.z + m.fz * k * t)); if (q && q[1] > 0.17 && (!b || q[0] < b[0])) b = [q[0], t]; } if (b && b[0] < 0.12) { m.x += m.fx * k * b[1]; m.z += m.fz * k * b[1]; } } return super.lay(m, wheels, R); }
+  /** Nobody lays a ladder half into a crack. If there is one within reach it goes across it, as far on either side; if a wheel is down in it already, from under the wheel up to the far rim. */
+  lay(m, wheels, R) { if (m.y === undefined && m.x > 1280 && m.x < 1400) { const k = m.k || 1; let b = null; for (let t = -0.75; t <= 1.3; t += 0.05) { const q = crack(m.x + m.fx * k * t, -(m.z + m.fz * k * t)); if (q && q[1] > 0.17 && (!b || q[0] < b[0])) b = [q[0], t]; } const sunk = wheels?.some((W) => hypot(W.c[0] - m.x, W.c[2] - m.z) < 1.35 && W.c[1] - (R || 0.405) < this.gridH(m.x - m.fx * k * 1.9, -(m.z - m.fz * k * 1.9)) - 0.16); if (b && b[0] < 0.12 && !sunk) { m.x += m.fx * k * b[1]; m.z += m.fz * k * b[1]; } } return super.lay(m, wheels, R); }
   /** Which square of the grid a place lies in. */
   cell(s, d) { return clamp(round(s / DS), 0, this.ns - 1) * ND + clamp(round(d / DD + (ND - 1) / 2), 0, ND - 1); }
 }
