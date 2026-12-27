@@ -13,7 +13,7 @@ const start = async () => { const c = await open(`http://localhost:${port}/#aust
 
 if (part('pump')) {
   const c = await start(), a = await J(c, async () => {
-    const T = G.truck, cap = () => { const z = { 90: -0.575, 110: -2.05, disco: -1.85 }[T.S.kind] ?? -0.9, p = T.point([-0.8, 0, z]); return PL.YARD.own(p[0], -p[2]); }; await fresh(); await lift(); const began = G.climb.run?.q.id; await way(PL.lane.filter(([x]) => x < 12), 7, () => cap()[0] > PL.PUMP.a - 0.55); await stop(1.5); const reached = G.climb.run?.at, hose = !!P.fill?.on; await run(14, () => G.climb.run?.at === 2); const full = S.task?.fuel, trod = S.task?.trod, [x, y] = own(); await way([[x + 2, y], [x + 4.4, y - 0.3], [x + 7, y - 2.4], [x + 8, -1], [x + 8.6, -5], [x + 12, -9.6], [x + 18, -13], [x + 26, -15.5]], 8, () => !G.climb.run, 40); await run(1);
+    const T = G.truck, cap = () => { const z = { 90: -0.575, 110: -2.05, disco: -1.85 }[T.S.kind] ?? -0.9, p = T.point([-0.8, 0, z]); return PL.YARD.own(p[0], -p[2]); }; await fresh(); await lift(); const began = G.climb.run?.q.id; await way([...PL.lane.filter(([x]) => x < 9), [11, 6.2], [13, 6.2], [17, 6.2]], 7, () => cap()[0] > PL.PUMP.a - 0.55); await stop(1.5); const reached = G.climb.run?.at, hose = !!P.fill?.on; await run(14, () => G.climb.run?.at === 2); const full = S.task?.fuel, trod = S.task?.trod, [x, y] = own(); await way([[x + 2, y], [x + 4.4, y - 0.3], [x + 7, y - 2.4], [x + 8, -1], [x + 8.6, -5], [x + 12, -9.6], [x + 18, -13], [x + 26, -15.5]], 8, () => !G.climb.run, 40); await run(1);
     return { began, reached, hose, full, trod, points: S.score.lawn, says: said.slice(-3) };
   });
   ok('her flags start the trial', a.began === 'lawn', show(a)); ok('beside the pump the hose reaches, and somebody pumps', a.reached === 1 && a.hose); ok('full, without a wheel on the grass, and out at the far end', a.full === 1 && a.trod === 0 && a.points >= 85, `${a.points}`); await end(c);
@@ -27,9 +27,9 @@ if (part('grass')) {
 }
 if (part('hose')) {
   const c = await start(), a = await J(c, async () => {
-    const T = G.truck; await fresh(); const i = Math.floor(PL.hose.length * 0.40), [x, y] = PL.hose[i], [s, d] = PL.YARD.at(x, y); T.place(s, d, PL.YARD.yaw); T.v.fill(0); const w = T.wheel[0]; await run(0.2); const o = PL.YARD.own(w.c[0], -w.c[2]), m = own(), [s1, d1] = PL.YARD.at(x - (o[0] - m[0]), y - (o[1] - m[1])); T.place(s1, d1, PL.YARD.yaw); T.v.fill(0); await run(1.6); const shut = P.blocked, dry = P.air.U.uGo.value.w === 0; const [s2, d2] = PL.YARD.at(-20, -14); T.place(s2, d2, PL.YARD.yaw); T.v.fill(0); await run(0.3); return { shut, dry, burst: P.burst > 0, flows: P.air.U.uGo.value.w > 0 };
+    const T = G.truck; await fresh(); const i = Math.floor(PL.hose.length * 0.40), [x, y] = PL.hose[i], [s, d] = PL.YARD.at(x, y); T.place(s, d, PL.YARD.yaw); T.v.fill(0); const w = T.wheel[0]; await run(0.2); const o = PL.YARD.own(w.c[0], -w.c[2]), m = own(), [s1, d1] = PL.YARD.at(x - (o[0] - m[0]), y - (o[1] - m[1])); T.place(s1, d1, PL.YARD.yaw); T.v.fill(0); await run(4); const shut = P.blocked, dry = P.air.U.uGo.value.w === 0; const [s2, d2] = PL.YARD.at(-20, -14); T.place(s2, d2, PL.YARD.yaw); T.v.fill(0); await run(0.3); const all = { shut, dry, burst: P.burst > 0, flows: P.air.U.uGo.value.w > 0 }; await run(1); all.says = said.slice(-3); return all;
   });
-  ok('a wheel on the garden hose, and nothing comes out of it', a.shut && a.dry, show(a)); ok('and off it again it bursts out', a.burst && a.flows); await end(c);
+  ok('a wheel on the garden hose, and nothing comes out of it', a.shut && a.dry, show(a)); ok('and off it again it bursts out', a.burst && a.flows && a.says.at(-1) === '“Very funny.”'); await end(c);
 }
 if (part('solid')) {
   const c = await start(), a = await J(c, async () => {

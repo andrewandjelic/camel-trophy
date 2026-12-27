@@ -14,13 +14,16 @@ export const LAWN = {
   build(tour) { tour.world.places?.furnish(tour.stand); },
   reset(tour) { this.rest = this.hint = 0; this.said = 0; this.on = false; const P = tour.world.places; if (P) P.fill = null; },
   begin(tour, r) { r.at = r.still = r.wait = 0; r.told = ''; Object.assign(tour.S.task, { trod: 0, fuel: 0 }); },
-  tick(tour, dt) { tour.world.give?.bear(tour.truck); void dt; },
+  tick(tour) { tour.world.give?.bear(tour.truck); },
   /** The owner minds the lawn at any time. */
   live(tour, dt) {
-    const { S, truck: T, world: W } = tour, P = W.places; if (!P || abs(T.p[0] - YARD.s) > 40) return; this.rest -= dt; const bad = T.wheel.findIndex((w) => w.contact && onGrass(w.c[0], -w.c[2]) > 0.05), on = bad >= 0;
-    if (on) { P.spray(this.rest > FREE - 0.1 ? 3.4 : 1.3); if (this.rest <= 0) { const n = this.said++; P.trod++; if (tour.run?.q === this) { S.task.trod++; S.task.pen += 10; } this.rest = FREE; this.hint = 3.0; this.which = bad; tour.noise('call', 0.9, [P.folk.owner.x, W.height(P.folk.owner.x, P.folk.owner.z) + 1.6, P.folk.owner.z], { f: 0.62 }); tour.say(SAYS[n % SAYS.length], 2.8); } else this.rest = max(this.rest, 1.4); }
+    const { S, truck: T } = tour, P = tour.world.places; if (!P || abs(T.p[0] - YARD.s) > 40) return; this.rest -= dt; const bad = T.wheel.findIndex((w) => w.contact && onGrass(w.c[0], -w.c[2]) > 0.05), on = bad >= 0;
+    if (on) { P.spray(this.rest > FREE - 0.1 ? 3.4 : 1.3); if (this.rest <= 0) { const n = this.said++; P.trod++; if (tour.run?.q === this) { S.task.trod++; S.task.pen += 10; } this.rest = FREE; this.hint = 3.0; this.which = bad; this.shout(tour, SAYS[n % SAYS.length], 2.8); } else this.rest = max(this.rest, 1.4); }
     if (this.hint > 0 && (this.hint -= dt) <= 0) { const back = this.which > 1 !== T.speed < 0, n = this.said; tour.chat(n === 1 ? (back ? 'That was a rear wheel. They cut the corner: go further out before you turn.' : 'That was a front wheel. A bit further from the string.') : n === 2 ? 'Well, the windscreen is clean.' : n === 4 ? 'We could plant them a tree instead.' : back ? 'A rear wheel again. Further out, then turn.' : 'Off the grass, straight back the way you came.', 4.5); }
+    const once = (id, f) => { if (!S.said.has(id)) { S.said.add(id); f(); } }; if (P.blocked && P.cut > 2) once('hose', () => tour.chat('Nothing comes out of that hose any more. I think we are standing on it.', 5)); if (P.burst > 0) once('burst', () => this.shout(tour, '“Very funny.”', 2.6)); if (S.mode === 'foot' && onGrass(tour.foot.x, -tour.foot.z) > 0.3) once('shoes', () => this.shout(tour, '“Shoes off, then.”', 2.6));
   },
+  /** Something the owner calls over to her. */
+  shout(tour, text, secs) { const f = tour.world.places.folk.owner; tour.noise('call', 0.9, [f.x, f.y + 1.6, f.z], { f: 0.62 }); tour.say(text, secs); },
   step(tour, r, dt) {
     const { S, truck: T, world: W } = tour, P = W.places, [a, b] = YARD.own(T.p[0], -T.p[2]), [x, y, z] = CAP[T.S.kind] || OTHER, cap = T.point([x, y - T.S.cg, z]), [ca, cb] = YARD.own(cap[0], -cap[2]), far = hypot(ca - SPOUT[0], cb - SPOUT[1]), v = abs(T.speed), turned = T.R[2] * YARD.c - T.R[8] * YARD.n, fits = far < PUMP.reach; if (a < -66 || a > 58 || abs(b) > 46) { this.reset(tour); return 'off'; }
     const tell = (id, text, secs = 2.2) => { if (r.told === id || (r.wait > 0 && id !== 'in')) return; r.told = id; r.wait = 0.8; tour.say(text, secs); }; r.wait -= dt;

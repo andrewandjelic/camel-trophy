@@ -1,5 +1,5 @@
 /* What at the three places of 1986 is only shade, light and water: the soft dark spots under people and things, the glow round a lamp and the pool of light under it, the water of the garden hose, and what goes over the heads in Darwin. All of it is one mesh of small squares and one drawing call: shade takes light away, a lamp adds some, water covers what is behind it a little.
- * No drop is moved by the script. Each has a number, and the shader works out where on its way it is just now: jet: from the nozzle to where the water lands, splash: there and round about, fountain: out of the canisters. */
+ * No drop is moved by the script. Each has a number, and the shader works out where on its way it is just now: jet: from the nozzle to where the water lands, splash: there and round about, fountain: out of the canisters. Speeds, sizes and brightness by eye: ASSUMED. */
 import * as THREE from 'three';
 import { clamp, rng } from '../world.js';
 const JET = 220, SPLASH = 100, PARTY = 300, SHADES = 64, W = 8, SHADE = 0, GLOW = 1, POOL = 2, WATER = 3, BURST = 4, SPOUT = 5; export const CANS = 3;
