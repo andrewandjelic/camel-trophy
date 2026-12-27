@@ -1,0 +1,41 @@
+/* The small map of the trail of Sabah, 1993, and the arrow that leads back to it. The map is drawn as the trail lies in the forest, x to the right and z down, in the hand of the strip on the pause page (chart93.js): five sheets of some 230 m, of which the browser keeps only the near ones (mini.js). On it the river, the gully, a number where each task begins and a tick once it is done, and in yellow the way to the next one. Whoever has left the track by more than STRAY metres gets an arrow with it, as in the log yard: in there everything looks alike.
+ *   const way = new Way93({ S, world, truck, foot, pos, store, stages }); way.draw(dt); way.toggle(); way.reset()      // answers to what main.js calls pilot in the other chapters */
+import { ROUTE, clamp, smooth } from './world.js'; import { Mini } from './mini.js'; import { padCalls } from './pad.js'; import { deckCalls } from './deck.js';
+const NS = 'http://www.w3.org/2000/svg', INK = '#17224a', GREEN = '#c6c996', $ = (id) => document.getElementById(id), el = (n, a = {}, to = null) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); to?.append(e); return e; }, q1 = (v) => v.toFixed(1), line = (P) => 'M' + P.map(([x, z]) => `${q1(x)} ${q1(z)}`).join('L');
+const STRAY = 7.5, WIDTH = 230, ROOM = 84;      // STRAY: m from the middle of the track, some two metres into the leaves. WIDTH: of a sheet, m, ROOM: how much forest round the trail is on it
+const STYLE = `#side { position: absolute; right: clamp(.8rem, 2.4vw, 1.7rem); top: calc(clamp(.8rem, 2.4vw, 1.7rem) + 3.1rem); z-index: -1; display: grid; justify-items: end; gap: .5rem; } @media (min-width: 1361px) { body:not(.touch) #winch { bottom: 13.5rem; } } @media (max-height: 610px) { #hud:has(#winch.on) #mini { visibility: hidden; } }
+  #toplace { display: flex; align-items: center; gap: .7rem; padding: .55rem .9rem; border-radius: 8px; background: rgb(var(--tone) / .62); font: 600 1.12rem/1.2 var(--text); } #toplace[hidden] { display: none; } #toplace i { flex: none; width: 1.7rem; height: 1.7rem; background: var(--sand); clip-path: polygon(50% 0, 92% 100%, 50% 74%, 8% 100%); transition: transform .12s linear; }`;
+
+/** The sheets: where the trail runs, x and z in metres of the world. */
+function sheets(w) {
+  const N = Math.floor(Math.min(w.len, ROUTE.finish + 60) / 4), P = Array.from({ length: N + 1 }, (_, i) => { const p = w.at(4 * i); return [p.x, p.z]; }), x0 = Math.min(...P.map((p) => p[0])) - ROOM, x1 = Math.max(...P.map((p) => p[0])) + ROOM, n = Math.ceil((x1 - x0) / WIDTH), side = (s, far) => [far, 0.5 * far, 0, -0.5 * far, -far].map((d) => { const p = w.at(s + (s === ROUTE.river ? 8 : 4) * Math.sin(d / 20), d); return [p.x, p.z]; });
+  return Array.from({ length: n }, (_, k) => {
+    const a = x0 + k * WIDTH, b = Math.min(x1, a + WIDTH), near = P.filter(([x]) => x > a - 60 && x < b + 60), z0 = Math.min(...near.map((p) => p[1])) - ROOM, h = Math.max(...near.map((p) => p[1])) + ROOM - z0, svg = el('svg', { viewBox: `${q1(a)} ${q1(z0)} ${q1(b - a)} ${q1(h)}` }); el('rect', { x: q1(a), y: q1(z0), width: q1(b - a), height: q1(h), fill: GREEN }, svg);
+    { let t = ''; const m = Math.round((b - a) * h / 420); for (let i = 0; i < m; i++) { const x = a + (b - a) * ((i * 0.6180340) % 1), z = z0 + h * ((i * 0.7548777) % 1), r = 2.6 + 1.6 * ((i * 0.37) % 1); if (x - r < a || x + r > b || near.some((p) => Math.hypot(p[0] - x, p[1] - z) < r + 5.5)) continue; t += `M${q1(x - r)} ${q1(z)}a${q1(r)} ${q1(r)} 0 1 0 ${q1(2 * r)} 0a${q1(r)} ${q1(r)} 0 1 0 ${q1(-2 * r)} 0`; } el('path', { d: t, fill: '#8f9c63', 'fill-opacity': 0.6 }, svg); }      // the forest
+    for (const [s, c, q, o] of [[ROUTE.river, '#7fa6ac', 26, 1], [ROUTE.bridge, '#8a5a34', 7, 0.75]]) el('path', { d: line(side(s, 88)), fill: 'none', stroke: c, 'stroke-width': q, 'stroke-opacity': o, 'stroke-linejoin': 'round' }, svg);
+    for (const [c, q] of [[INK, 6.4], ['#fffaf0', 4.2]]) el('path', { d: line(P), fill: 'none', stroke: c, 'stroke-width': q, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, svg); return { svg, s0: a, s1: b, top: z0, high: h };
+  });
+}
+
+export class Way93 {
+  constructor(o) { Object.assign(this, o); this.t = this.tick = 0; const css = document.createElement('style'), side = document.createElement('div'); css.textContent = STYLE; document.head.append(css); side.id = 'side'; $('hud').append(side); this.back = document.createElement('div'); this.back.id = 'toplace'; this.back.innerHTML = '<i></i><span></span>'; this.back.hidden = true; side.append(this.back); this.mini = new Mini({ sheets: sheets(this.world) }, side, this.world); this.mini.box.style.background = GREEN; this.mini.box.hidden = this.store('ct-mini') === '0'; this.keys(); this.reset(); }
+  reset() { this.done = this.sign = ''; this.back.hidden = true; this.mini.aim(0, null); this.mini.lead([]); }
+  toggle() { const b = this.mini.box; b.hidden = !b.hidden; this.store('ct-mini', b.hidden ? '0' : '1'); this.t = this.tick = 0; }
+  /** Where she is, or whoever is out on foot, on the sheets of the small map (x, and z upwards), and which way that looks. */
+  here() { const f = this.foot, T = this.truck; return this.S.mode === 'foot' ? [f.x, -f.z, Math.atan2(-Math.cos(f.yaw), Math.sin(f.yaw))] : [T.p[0], -T.p[2], Math.atan2(-T.R[8], T.R[2])]; }
+  /** Before every picture. */
+  draw(dt) {
+    const { S } = this; if (S.mode !== 'drive' && S.mode !== 'foot') return; if ((this.tick -= dt) < 0) { this.tick = 0.25; this.next(); } if ((this.t -= dt) > 0) return; this.t = 0.1; const [x, z, a] = this.here(); if (!this.mini.box.hidden) { this.mini.put(x, z, a); this.mini.light(smooth(0.04, 0.30, S.day.A)); } this.stray(x, z, a);
+  }
+  /** The way back to the track, for whoever sits in the leaves: an arrow, and how far. Straight to it, and a little on. */
+  stray(x, z, a) {
+    const q = this.world.locate(x, -z, this.at ||= {}), off = q.far ? 0 : Math.abs(q.d), on = !this.S.lesson && off > (this.back.hidden ? STRAY : STRAY - 2.5) && !(q.s > 1310) && this.S.mode === 'drive'; if (this.back.hidden === on) this.back.hidden = !on; if (!on) return; const p = this.world.at(Math.min(q.s + 0.6 * off, this.world.len), 0), t = Math.atan2(-p.z - z, p.x - x) - a; this.back.firstChild.style.transform = `rotate(${(-Math.atan2(Math.sin(t), Math.cos(t)) * 57.3).toFixed(0)}deg)`; const text = `The track, ${Math.round(off)} m`; if (text !== this.text) { this.text = text; this.back.lastChild.textContent = text; }
+  }
+  /** Four times a second: what is done, the next task, and the way to it. */
+  next() {
+    const { S, mini, world: w, stages } = this, L = stages.filter((q) => q.par), done = L.map((q) => (q.id in S.score ? 1 : 0)).join('') + S.said.has('rescue'); if (done !== this.done) { this.done = done; mini.pins(L.filter((q) => q.n || q.id in S.score || S.said.has('rescue')).map((q) => { const p = w.at(q.n ? q.from : ROUTE.rescue); return { n: q.n || '+', s: p.x, d: -p.z, done: q.id in S.score }; })); }      // the Dutch are on it only once they have been seen
+    const s = this.pos.s, t = S.task?.stage, q = t || L.find((k) => k.n && k.from > s && !(k.id in S.score)), to = t ? (t.id === 'rescue' ? ROUTE.rescue : t.to) : q ? q.from : ROUTE.finish, p = w.at(to); mini.aim(t || !q ? 0 : q.n, [p.x, -p.z]); const sign = `${to} ${Math.round(s / 8)}`; if (sign === this.sign) return; this.sign = sign; const P = []; for (let a = s; a < Math.min(to, s + 260); a += 4) { const k = w.at(a); P.push([k.x, -k.z]); } mini.lead(P);
+  }
+  keys() { padCalls('N', 'View'); deckCalls('N', 'Small map'); for (const id of ['helpD', 'helpF']) { const e = document.createElement('div'); e.innerHTML = '<kbd data-k="N">N</kbd>Small map'; e.className = 'small'; $(id).append(e); } for (const box of document.querySelectorAll('.keys')) for (const [cls, key, text] of [['kb', 'N', 'Small map on or off'], ['gp', 'View, short', 'Small map on or off'], ['dk', 'View, short', 'Small map on or off']]) for (const [tag, t] of [['b', key], ['span', text]]) { const e = document.createElement(tag); e.className = cls; e.textContent = t; const last = [...box.children].findLast((q) => q.classList.contains(cls) && !q.classList.contains('once')); last.after(e); } }
+}
+void clamp;

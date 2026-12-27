@@ -68,9 +68,13 @@ export class Weather {
 }
 
 /** The record of a place on the trail (dayAt() in main.js), but no part of it faster than an eye would believe. D: as the table has it, now: at once, and so it is when she has been set down somewhere else behind a black screen. */
+/** The sun of the trail moves only while it throws no shadows: early in the morning behind a bank of mist, in the afternoon behind the rain. FAR: from so many degrees on it has to move, and then its light goes first and comes back once it stands where it should. So whoever drives fast gets the same sun as everybody else, a few metres further on. */
+const FAR = 4, turn = (a) => ((a + 540) % 360) - 180;
+/** How much stronger or weaker its light may get in a second. As long as the shadows are weak that is little, or they would go out like a lamp: from full to none in three seconds. */
+const fade = (I) => (I > 2.8 ? 9 : 0.5 + 0.45 * Math.max(0, I - 1));
 export class Eased {
   step(D, dt, now) {
-    if (Math.abs(D.s - this.s) > 25) now = true; this.s = D.s; const o = this.o ||= {}, e = now ? 1 : 1 - Math.exp(-dt / 2.4), still = !now && o.I > 0.45; for (const k in D) { const v = D[k]; o[k] = now || o[k] === undefined ? (Array.isArray(v) ? [...v] : v) : Array.isArray(v) ? v.map((x, i) => lerp(o[k][i], x, e)) : k === 'az' || k === 'el' ? (still ? o[k] : o[k] + (((v - o[k] + 540) % 360) - 180) * e) : lerp(o[k], v, e); }      // still: as long as the sun throws shadows it does not move
+    if (Math.abs(D.s - this.s) > 25) now = true; this.s = D.s; const o = this.o ||= {}, still = !now && o.I > 0.45, far = !now && o.I !== undefined && Math.abs(turn(D.az - o.az)) + Math.abs(D.el - o.el) > FAR, step = dt * fade(o.I); for (const k in D) { const v = far && k === 'I' ? Math.min(D.I, 0.25) : D[k], e = now ? 1 : 1 - Math.exp(-dt / (far && (k === 'I' || k === 'el' || k === 'az') ? 1 : 2.4)); o[k] = now || o[k] === undefined ? (Array.isArray(v) ? [...v] : v) : Array.isArray(v) ? v.map((x, i) => lerp(o[k][i], x, e)) : k === 'az' || k === 'el' ? (still ? o[k] : o[k] + turn(v - o[k]) * e) : k === 'I' ? o[k] + clamp((v - o[k]) * e, -step, step) : lerp(o[k], v, e); }      // still: as long as the sun throws shadows it does not move
     const r = o.rain / 0.95, first = smooth(0.005, 0.03, r) * (1 - smooth(0.10, 0.4, r)), most = FASTEST * dt; this.first = now ? first : clamp(first, (this.first || 0) - most, (this.first || 0) + most); return { ...o, rain: o.rain * lerp(0.25, 1, smooth(0.02, 0.35, r)), first: this.first };      // single drops first
   }
 }
