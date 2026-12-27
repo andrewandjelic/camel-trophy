@@ -49,19 +49,19 @@ export const WAITS = {
     { id: 'climb', from: -27, to: 0, lanes: [0], gap: 6.75, before: 'thin', full: 0, file: 1 },      // behind metre -30 the land of the game ends. She starts at 14, and all the others are at the pass already
     { id: 'pass', from: 660, to: 756, lanes: [5.2, -5.2, 8.2], gaps: [[682, 732]], before: 'bowl', full: 14, people: [] },      // between 682 and 732 stands the photographer, and there she waits on the first page
     { id: 'rails', from: 1900, to: 1990, lanes: [4.2, -4.2], before: 'train', people: [...row([[2012, 7], [2016, 9]], 'stand', [2028, 0]), [2014, -8, 'photo', 2028, 0]] },
-    { id: 'salt', from: 2552, to: 2592, lanes: [6, 9.5], before: '', home: 1 } ],      // ASSUMED: inside the lap, before the last banner (GOAL in andes.js, metre 2,622). Beyond that the three of the pass and eight people stand on the right (places/goal94.js), 40 to 50 m on; the first 30 m behind it and 5.6 m to either side of its middle stay free
+    { id: 'salt', from: 2548, to: 2590, lanes: [6, 9.5, 13, 16.5], before: '', home: 1 } ],      // ASSUMED: inside the lap, before the last banner (GOAL in andes.js, metre 2,622). Beyond that the three of the pass and eight people stand on the right (places/goal94.js), 40 to 50 m on; the first 30 m behind it and 5.6 m to either side of its middle stay free
 
   // ---------- 1986: s and d. Room for a second row beside every trial; single trees 5 to 7 m off
   gulf: [
     { id: 'lawn', from: 14, to: 86, lanes: [3.6, -3.6], gaps: [[15, 28, 1], [54, 60]], before: 'hill' },      // the banner of Cooktown hangs at 56; on the left of her the camera of the first page goes round
-    { id: 'creek', from: 249, to: 254, spots: [[254, 5.4], [254, -4.6], [249.5, 8.4], [249.5, -7], [248.8, 3.6], [248.8, -3.6]], before: 'hat', full: 6, people: [...row([[273, 4.6], [276, -4.8], [313, 4.8]], 'stand', [288, 0]), [316, -5.0, 'photo', 292, 0]] },
+    { id: 'creek', from: 249, to: 254, spots: [[256.3, 3.5], [256.3, -3.5], [249.2, -11], [250.2, 9.5], [250.2, 6.4], [250.2, -6.4], [250.2, 3.4], [250.2, -3.4]], before: 'hat', full: 4, people: [...row([[273, 4.6], [276, -4.8], [313, 4.8]], 'stand', [288, 0]), [316, -5.0, 'photo', 292, 0]] },
     { id: 'grass', from: 316, to: 332, lanes: [3.6, -3.6], before: 'blind' },
-    { id: 'mitchell', from: 449, to: 467.5, spots: [[467.5, 3.6], [467.5, -3.6], [464, 6.6], [464, -6.6], [460.7, 3.6], [460.7, -3.6], [462.5, 9.6], [456, -9.8], [453.9, 3.6], [453.9, -3.6], [448.9, 5.4], [448.9, -5.4]], before: 'raft', people: [...row([[501, 11], [504, 13], [502, -5.4], [506, 12]], 'stand', [512, 4]), [507, -5.8, 'photo', 512, 4]] },      // nobody drives over the Mitchell: some are over already, the others wait here
+    { id: 'mitchell', from: 449, to: 467.5, spots: [[467.5, 10.2], [467.5, -9.6], [467.5, 6.9], [467.5, -6.6], [467.5, 3.6], [467.5, -3.6], [460.7, 10.4], [460.7, -11], [460.7, 6.9], [460.7, 3.6], [460.7, -3.6], [453.9, 12], [453.9, -12], [453.9, 9], [453.9, -9], [453.9, 3.6], [453.9, -3.6]], full: 6, before: 'raft', people: [...row([[501, 11], [504, 13], [502, -5.4], [506, 12]], 'stand', [512, 4]), [507, -5.8, 'photo', 512, 4]] },      // nobody drives over the Mitchell: some are over already, the others wait here
     { id: 'swim', from: 575, to: 575, spots: [18.5, 24, 29.5, 35, 40.5, 46, -9.5, -15].map((v) => [575, v]), before: '', full: 0, wade: 1 },      // in the morning the trucks stand in the river again, side by side, in 40 cm of water: only then, on either side of her (spare.js)
     { id: 'beach', from: 590, to: 618, lanes: [-8.5, -12, 19, 22.5], before: 'sand', people: [] },      // on the left the strip in which she is pulled up from the river stays free (d 8)
     { id: 'city', from: 650, to: 690, lanes: [3.6, -3.6], before: 'city', people: [] },
     { id: 'dusk', from: 879, to: 886, lanes: [3.6, -3.6, 6.6, -6.6], before: 'needle' },
-    { id: 'garden', from: 1115.6, to: 1122.4, lanes: [3.6, -3.6, 6.6, -6.6], before: 'lawn' },
+    { id: 'garden', from: 1115.6, to: 1122.4, lanes: [3.6, -3.6, 6.6, -6.6, 9.8, -9.8], before: 'lawn' },
     { id: 'split', from: 1210, to: 1262, lanes: [3.8, -3.8], before: 'split', people: [...row([[1296, 5], [1302, -6], [1340, 6]], 'stand', [1312, 0]), [1318, 7, 'photo', 1312, 0]] },
     { id: 'dust', from: 1411, to: 1428, lanes: [-3.6], gap: 8, before: '', full: 3, tail: 1 },
     { id: 'last', from: 1471, to: 1510, lanes: [3.8, -3.8], before: 'last', people: [...row([[1526, 6], [1528, -6], [1555, 6]], 'stand', [1540, 0]), [1529, 7.4, 'photo', 1540, 0], [1557, -5.6, 'guide', 1544, 0]] },
