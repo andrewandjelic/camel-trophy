@@ -5,7 +5,7 @@
  *   brook: white ice holds, black ice is thin. Whoever is quick is over it before it breaks (Ice).
  *   train: be at the second crossing before it is. It keeps its speed, whatever happens (Train).
  *   salt: once round, flat out. */
-import { clamp, smooth, noise, DS, DD, ND, HALF } from './world.js'; import { BENDS, END, metre, RAILWAY } from './andes.js'; import { trace } from './yard.js'; import { axis, LAP, LIP, SALT, THIN, mid } from './descent.js'; export { RAILWAY };
+import { clamp, smooth, noise, DS, DD, ND, HALF } from './world.js'; import { BENDS, END, metre, RAILWAY } from './andes.js'; import { trace } from './yard.js'; import { axis, LAP, LIP, SALT, THIN, mid } from './descent.js'; import { steady } from './steady.js'; export { RAILWAY };
 const G = (o) => Object.assign(o, { pays: true });
 /** The gates in the bowl: metre of the strip, how far beside its middle, and where that is. */
 export const GATES = [[1264, 1], [1240, 8], [1215, -9], [1190, 9], [1166, -7]].map(([s, e]) => [s, mid(s) + e]);
@@ -96,7 +96,5 @@ export class Train {
     if (this.hit < 0) { T.bump?.('body', 1, spot); T.mark?.(spot, 0.7, 0.8, 1, [n[0] * side, 0.1, -n[1] * side]); T.hurt(6); T.knock = 1; this.noise('ram', 1, T.point(spot), {}); this.hit = 0.6; this.struck = true; } T.still = false;
   }
 }
-/** Where there is snow and ice to play in, from the bowl down to the mouth of the cleft, a hand steadies him when he leans too far, or every third slide into a drift would end on his side. Nothing real does that (ASSUMED, for the fun of it, as after the blow of the rhino, warden.js); whoever is over already is not lifted up. */
-export function hand(T) {
-  const s = T.p[0]; if (T.track || s < 690 || s > 1290 || T.R[4] < 0.45) return; const roll = Math.atan2(T.R[3], T.R[4]), a = Math.abs(roll); if (a < 0.14) return; const M = T.S.mass, up = [T.R[1], T.R[4], T.R[7]], f = -clamp((24 * Math.sign(roll) * smooth(0.14, 0.45, a) + 9 * T.om[2]) * M / 3.9, -15 * M, 15 * M); (T.extra ||= []).push({ f: up.map((e) => e * f), r: [0.7, 0, 0] }, { f: up.map((e) => -e * f), r: [-0.7, 0, 0] });
-}
+/** Where there is snow and ice to play in, from the bowl down to the mouth of the cleft, a hand steadies her when she leans too far, or every third slide into a drift would end on her side. */
+export const hand = (T) => { if (T.p[0] > 690 && T.p[0] < 1290) steady(T); };

@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { clamp, HALF, ROUTE } from './world.js'; import { PART, HEAP, BANK, posts, MOUNDS } from './savannah.js'; import { sign as painted } from './standing.js'; import { PAN, SILL } from './slow91.js'; import { GOAL, hold } from './road/plan.js'; import * as day from './road/day.js'; import * as end from './road/end.js'; import { netFor, sight, turned } from './guide.js'; import { signposts, pictures } from './signs.js';
 import third from './road/third.js'; import ford from './road/river.js'; import roof from './road/roof.js'; import wall from './road/wall.js'; import red from './road/red.js'; import lap from './road/lap.js';
-import { Squall } from './squall.js'; import { PACE } from './hours.js';
+import { Squall } from './squall.js'; import { steady } from './steady.js'; import { PACE } from './hours.js';
 /** id, number, name; legs: pieces of ways, from and to in metres of them, or gates: [s, d] of the middle of each; past: what has to be driven over on the way, [metres of it, half its width, what it is]; par: seconds for full points. */
 export const TRIALS = [
   { id: 'rain', n: 1, name: 'Race the rain', legs: [['flat', 15, 116]], par: 24, brief: 'A hundred metres of black cotton soil, and here comes the rain. At first the soil is soap, a little later it is glue. Go at once, keep her rolling, and do not stop.' },
@@ -161,7 +161,7 @@ export class Trials {
   order(code) { return !!this.here()?.order?.(code, this.G); }
   offer() { return [...(this.here()?.offer?.(this.G) || []), ...(this.across() ? [['R', 'Hold to be taken across, for 10 points']] : this.twice() ? [['R', 'Hold to drive the last lap once more']] : [])]; }
   /** Every step of the physics, before the truck takes it. */
-  tick(h) { this.deep = hold(this.truck); this.run?.q.tick?.(h, this.G); }
+  tick(h) { this.deep = hold(this.truck); this.run?.q.tick?.(h, this.G); if (this.run?.q.id === 'pan' && Math.hypot(this.truck.v[0], this.truck.v[2]) < 3.3) steady(this.truck, 0.24); }      // the waterhole at a walk: whoever does what the card says, or only forgets the lock, went over in one run of two; whoever races through still does
   /** Before the picture. */
   draw(dt, cam) { if (this.near < 90) for (const q of ROAD) q.draw?.(dt, cam, this.G); }
   /** What the sheet at the end says. condition: 0 to 100. over: the day as it was before the banner, for whoever wants to drive the last lap once more. */
