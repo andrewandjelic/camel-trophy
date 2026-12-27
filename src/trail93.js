@@ -5,7 +5,7 @@
 import * as THREE from 'three'; import { ROUTE } from './world.js'; import { sign } from './standing.js'; import { fine } from './points.js';
 const LEAD = 30, KMH = 3.6;      // LEAD: at 27 km/h that is four seconds, and whoever stops before the flags reads for as long as he likes
 export const STAGES = [
-  { id: 'road', from: 0, to: 134, at: ROUTE.start, name: 'The convoy road', brief: 'Six special tasks lie between here and the camp, a hundred points for each. This is the easy part: an old logging road, and it has rained on it ever since. Get the truck warm.' },
+  { id: 'road', from: 0, to: 134, at: ROUTE.start, name: 'The convoy road', brief: 'Six special tasks lie between here and the camp, a hundred points for each. This is the easy part: an old logging road, graded last year and rained on ever since. Get the truck warm.' },
   { id: 'ruts', n: 1, from: 146, to: 300, at: 122, par: 80, name: 'The ruts', spot: 'the ruts', brief: 'The trucks ahead have cut the clay knee deep. Stop first: [L] is low range, [K] locks the diff. Then keep a wheel up on the ridges, or she hangs on the middle.', tank: 'The trucks ahead have cut the clay knee deep. Your belts bridge most of it, but the edges throw her about. Keep her straight and take your time.' },
   { id: 'bog', n: 2, from: 334, to: 428, at: 308, par: 200, star: 90, name: 'The bog', spot: 'the bog', brief: 'Forty metres of mud, and deeper with every metre. Speed takes you further in, but not through. When she stops digging and starts sinking, stop: [Q] puts a cable on a tree.', shines: (t) => t.t <= 90 && !t.pen },
   { id: 'bridge', n: 3, from: 576, to: 612, at: 550, par: 300, name: 'The log bridge', spot: 'the log bridge', brief: 'Four bare trunks over a five-metre gully, and gaps a wheel drops straight through. Stop at the flags, get out ([E]), and carry three loads of poles across from the pile on the left.',
@@ -23,12 +23,14 @@ export const GATES = [[702, 0], [716, -0.25], [731, -0.1], [746, -0.3], [760, -0
 const E = new THREE.Euler(0, 0, 0, 'YXZ'), Q = new THREE.Quaternion(), REACH = 24;      // REACH: from further off than that [Q] does not send the cable to the Dutch, m
 /** What is said on the way, once each: from and to which metre, and if there is a condition, as soon as it is true there. how: call at once, say when the line before has been read, chat once it is quiet. again: once more for whoever comes back to try it again. */
 const WORDS = [
+  { at: 216, to: 262, how: 'chat', text: 'There is the sun. Keep that wheel up on the ridge.', secs: 4, when: (q) => !q.S.job },      // it comes out of the mist there (DAY in main.js)
   { at: 470, to: 530, how: 'chat', text: 'Cicadas. When they go quiet, it rains.', secs: 4.5 },
   { at: 564, to: 588, how: 'call', text: 'TRIPLE CAUTION! Bare trunks!', secs: 2.6, again: 556, when: (q) => q.world.bridge.laid < 6 && q.v > 20 },
   { at: 814, to: 840, how: 'say', text: 'They have gone quiet. Rain coming. Smell it?', secs: 4.5, does: (q) => q.S.weather.bolts.strike(2100, 0.6) },      // the cicadas fall silent from 771 to 794 (hear.js)
-  { at: 846, to: 878, how: 'call', text: 'Walking pace! She breathes through that bonnet.', secs: 3.2, again: 840, when: (q) => q.v > 15 && !q.truck.S.dry },
+  { at: 846, to: 878, how: 'call', text: 'Walking pace! She breathes through that bonnet.', secs: 3.2, again: 840, when: (q) => q.v > 17 && !q.truck.S.dry },
   { at: 940, to: 966, how: 'say', text: 'Slowly. Something is lying across the track.', secs: 4, when: (q) => !q.S.saved },
   { at: 1146, to: 1166, how: 'say', text: 'That is the steep part. [Q] for the cable, then [T].', secs: 5, when: (q) => !q.truck.lineSet && q.v < 9 && !q.S.job && !q.S.task?.cables },
+  { at: 1160, to: 1186, how: 'chat', text: 'Smell that? Somebody has a fire going up there.', secs: 4.5, when: (q) => !!q.truck.lineSet && !q.S.job },      // the camp, long before one sees its lamps
   { at: 1248, to: 1290, how: 'say', text: 'I can see lamps.', secs: 4 },      // and so can everybody else: the first one shows from 1,245 on (places/camp.js)
 ];
 
@@ -46,7 +48,7 @@ export class Sabah {
   /** The side slope: each gate counts as she goes through between its poles; and when she leans too far, the one thing that helps. */
   bank(t, s, d) {
     const T = this.truck, n = t.gates || 0, g = GATES[n], lean = Math.abs(T.rollDeg); if (g && s > g[0]) { t.gates = n + 1; if (s > g[0] + 6) return; if (Math.abs(d - g[1]) < GW) { t.through = (t.through || 0) + 1; this.noise('tick', n); } else { fine(t, 10, 'one gate missed', 'gates missed'); this.call('That gate was missed.', 2); } }
-    if (lean < 17) t.leans = false; else if (lean > 22 && !t.leans && T.up > 0.6) { t.leans = true; this.call('She is going over! Steer down the hill!', 2.6); }
+    if (lean < 22) t.leans = false; else if (lean > 27 && !t.leans && T.up > 0.6) { t.leans = true; this.call('She is going over! Steer down the hill!', 2.6); }      // a clean run leans her by 24 degrees at the most, at any pace
   }
   /** Over the bare trunks: anybody may, and it is quite a sight. But what one has not built does not pay: ten points for each pair of poles that is missing, counted when she is over, and two for each thing that has come off her roof meanwhile. */
   trunks(t, s) {
@@ -127,6 +129,6 @@ const SIGNS = STAGES.filter((q) => q.n).flatMap((q) => [[q.from, 3.2, 0.9, 14], 
 /** Whoever has put up a flag has cut the leaves away from it: takes out what jungle.js has sown before them, as places/clearing.js does for the camp. No trunk goes, and no random number is used, so all else stays where it was. */
 export function cutBack(J) {
   const q = {}, hides = (x, z, wide) => { J.w.locate(x, z, q); return !q.far && SIGNS.some(([s, d, r, far]) => { const a = s - q.s; if (a < -r || a > far) return false; return Math.abs(q.d - d * (1 - 0.75 * Math.max(0, a) / far)) < r * (a < 0.8 ? 1 : 0.7) + wide; }); }, fern = (t) => t.tf && hides(t.x, t.z, 1.7);
-  J.trees = J.trees.filter((t) => !fern(t)); J.ferns = J.ferns.map((L) => L?.filter((t) => !fern(t)));
-  for (const r of J.rows) { const gone = new Set(); r.plants = r.plants.filter((p) => { const h = p.k.h * p.sc, out = h > 0.75 && hides(p.x, p.z, Math.min(0.9, 0.5 * p.k.r * p.sc)); if (out) gone.add(`${p.x} ${p.z}`); return !out; }); r.cards = r.cards.filter((c) => (c.of ? !fern(c.of) : !gone.has(`${c[0]} ${c[2]}`))); r.fixed = r.fixed.filter((k) => k.of || (k[7] === 1 ? !(k[3] > 0.8 && hides(k[0], k[2], 0)) : !hides(k[0], k[2], 0.45 * k[3]))); }      // k[7]: 1 for a tuft of grass, k[3]: how large
+  const by = J.rows.map((_, i) => SIGNS.some(([s, , , far]) => 10 * i + 22 > s - far && 10 * i - 12 < s)); J.trees = J.trees.filter((t) => !by[t.row] || !fern(t)); J.ferns = J.ferns.map((L, i) => (by[i] ? L?.filter((t) => !fern(t)) : L));      // by: the rows, ten metres each, in which there is anything to cut
+  for (const [i, r] of J.rows.entries()) { if (!by[i]) continue; const gone = new Set(); r.plants = r.plants.filter((p) => { const h = p.k.h * p.sc, out = h > 0.75 && hides(p.x, p.z, Math.min(0.9, 0.5 * p.k.r * p.sc)); if (out) gone.add(`${p.x} ${p.z}`); return !out; }); r.cards = r.cards.filter((c) => (c.of ? !fern(c.of) : !gone.has(`${c[0]} ${c[2]}`))); r.fixed = r.fixed.filter((k) => k.of || (k[7] === 1 ? !(k[3] > 0.8 && hides(k[0], k[2], 0)) : !hides(k[0], k[2], 0.45 * k[3]))); }      // k[7]: 1 for a tuft of grass, k[3]: how large
 }

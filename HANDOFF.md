@@ -1580,6 +1580,36 @@ The check: `B/arrive.mjs`, parts `camp`, `darwin`, `steps`, `pass`. For Darwin i
 
 Known: the camp has no sound of its own yet (`Camp.sound()` gives `folk.talk`, but the mixer of Sabah has no voice for it); `toot` is silent until somebody makes it; the people of the camp are the plain ones of 1986.
 
+### The day in Sabah as one piece (`polish-sab`, polish round of 27 December 2026)
+
+The world of this chapter was its best part, and the frame round it was missing: a task had no beginning and no end one could see, the most original one was won with [W], and the emotional peak went black after a second and a half. Most of it is one new file, `src/trail93.js`: the stretches (`STAGES`), the flags, what your co-driver says and at which metre (`WORDS`), what counts in each task, the last climb and the Dutch. main.js asks it (`sabah`, null in the yard and in the other chapters) and keeps the clock and the points.
+
+| What | Where | How it works |
+|---|---|---|
+| **Flags and boards** | `build()`, `cutBack()` in trail93.js | Two yellow flags and a board at metre 146, 334, 576, 684, 866 and 1,088, two chequered ones at 300, 428, 612, 800, 934 and 1,198, 3.2 m to either side. `cutBack()` takes away the leaves that would hide them, without a random number, so every other plant stands where it stood. The log bridge begins at 576 now, where one stops, and not at 556. Before the Dutch stands nothing: nobody has planned that |
+| **What comes next** | `title()`, `task()`; `src/way93.js` | The corner says "60 m to the ruts", in a long task how far it is still, on the slope and at the bridge what counts. A small map ([N]), five sheets drawn as the trail lies in the forest; more than 7.5 m beside the track an arrow back to it. Neither the corner nor the map says anything of the wreck before somebody has seen it |
+| **The log bridge** | `trunks()`, `lashed()`, `arms()` | Over bare trunks at 27 or 40 km/h: possible, funny, and 24 to 40 points ("Bare trunks 60, eight things lost 16."), after a shout 26 m before them. Three loads by hand: 100 and the star. The convoy crew: 100, two and a half minutes on the clock, no star. One sees the poles on one's shoulder; the next load can be lashed down from 4.6 m before the end of those that lie there |
+| **Leaves before the lens** | `SEEN`, `SEE`, `see()` in jungle.js, `shown` in crew.js | What stands within 1.45 m of the line from the eye to her, or to your co-driver while the eye shows him at work, melts away leaf by leaf. Worked out for corners and not for pixels; what is gone is not drawn. Shadows stay. Trunks give way only for your co-driver (`BARE`) |
+| **The edge** | `progress()` in main.js, `fringe()` in jungle.js | Warned at 18 m from the track, fetched at 24 m after two and a half seconds, or at once at 32: there the painted rows of trees begin (they stand 36 m off now) |
+| **The Dutch** | `offer()`, `no()`, `friends()`, `drags()` | How far off to stop is said while she still rolls; [Q] never means a tree while they lie before her. On their wheels again they stay in the picture for 3.4 s: she rocks, the engine catches, the lamps come on. Then they stand aside, nose towards her, and flash their lamps when she is 15 m off. If they only slide along on their side for ten seconds, the crew turns them for nothing |
+| **The last climb** | `goesOn()`, `allIn()`, `needs()` | The card says that no brake holds her there. At the end of a cable the screen offers one or two keys: [B], if her brakes would not hold her, and [Q], which takes the cable off and straight on to the next tree. [B] with ladders lying behind her brings them up and lays them again. 14 presses instead of some 30 with six cables; the slope, the mud and the winch are what they were |
+| **Soft tyres** | `MUD` in air.js, `mire`, `HUG`, `BITE` in flat.js | [U] works in Sabah, in the yard and in the practice drive, where it has a lesson (the two about the crawl throttle are one now). On the trail and in the yard soft tyres count for less than elsewhere, or she drove through the bog with them |
+| **An early morning** | `DAY` in main.js, `VEIL` in weather.js | The sun stands 17 degrees high ahead of the convoy road. Behind a bank of mist, from metre 100 to 200, it goes to the 48 degrees of the day: never while it throws a shadow. Between metre 180 and 840 the picture is exposed by a fifth more |
+| **Lamps by day** | `beam` in main.js | In the rain of the afternoon the headlamps are there to be seen. With full strength they lit the wreck like a fire |
+
+**Measured.** Soft tyres (`node tools/test_mud.mjs`, no browser), metre reached with the foot down, hard and soft: SOFTTABLE The last climb by somebody who does what the screen says and no more: One Ten 6:30 with six cables, the Ninety 3:50 with three, the Discovery 6:10 with six; before, the robot of `climbs.mjs` needed 397 to 494 s.
+
+**Words.** Cards come 30 m before the flags (22 before the Dutch) and wait for the slip of the task before. "Cicadas. When they go quiet, it rains." at 470, "They have gone quiet. Rain coming. Smell it?" at 814: true, for they fall silent from 771 on (hear.js). The river warns on its bank, at more than 15 km/h. "Smell that? Somebody has a fire going up there." comes on the last cables of the climb, "I can see lamps." at 1,248.
+
+**Checks:** `node B/sabah.mjs 8093` with `flags`, `bridge`, `dutch`, `climb`, `edge`, `seen`, `light`; `node tools/test_mud.mjs` with `bog`, `ruts`, `climb`.
+
+**Learned here:**
+
+- `CLOUD` in ground.js is what makes a low sun possible on a trail whose day follows the truck: the sun may move as long as its strength is below 0.45. That needs some five seconds of dull light, whatever her speed, so the easing has to be quicker there than elsewhere (`VEIL`).
+- A plant that hides something is better thinned as a whole than cut by a cone in the shader of its pixels: it costs nothing, and it looks like leaves that are pushed aside.
+
+**Known:** SABAHKNOWN
+
 ## 4. What the owner wants
 
 - As real as possible: the event, the truck, the mud. Fun counts as much. The last climb should stay hard.
