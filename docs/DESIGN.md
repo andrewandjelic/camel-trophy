@@ -100,7 +100,7 @@ Checked on 26 December 2026, worst first. Whoever repairs one takes it off the l
 
 | Where | What | Rule |
 |---|---|---|
-| Tanzania, last lap | One who steers late gets stuck at metre 1,656 now and then, and nothing explains it | 4 |
+| (none known since 27 December: whoever steers late on the last lap gets round it now, 12 of 12 with the short one and the One Ten, `node tools/test_road.mjs lap`) | | |
 
 ## The Andes: over the pass and down the other side
 
