@@ -411,8 +411,8 @@ export class Defender {
     }
     this.lean?.drop(ids); return ids.map((i) => out.get(i + 1));
   }
-  /** The wheel on her bonnet, one of her pieces: r is its middle in the axes of the truck, gone says whether it is off. None on trucks without one. */
-  get spare() { return this.pieces.find((p) => p.id === 'spare1') || null; }
+  /** The spare wheel one takes first, one of her pieces: on the bonnet, or behind her if there is none. r is its middle in the axes of the truck, gone says whether it is off. */
+  get spare() { return ['spare1', 'spare2', 'spare'].map((id) => this.pieces.find((p) => p.id === id && p.round)).find(Boolean) || null; }
   /** Takes that wheel off her, or puts it back. Off: returns it by itself, a group whose origin is the middle of the wheel and whose y is its axle, outer side up, to be laid wherever it is wanted; whoever adds it to a scene takes it out again. */
   setSpare(on = true) {
     const p = this.spare, i = this.pieces.indexOf(p); if (!p || !on === !!p.gone) return null; if (on) { this.mount(i); return null; } const [w] = this.shed([i]), o = new THREE.Group(), t = new THREE.Group(); w.position.set(-p.c[0], -p.c[1], -p.c[2]); t.add(w); t.rotation.x = -0.068; o.add(t); return o;      // it lies on the bonnet leaning back by so much

@@ -33,9 +33,11 @@ export class Tour {
   eye(cam, look, dt) { return this.crossing.eye(cam, look, dt); }
   /** What there is to do on foot; what [Q] finds where no tree is; and when that comes out of the ground. */
   actions() { return this.spare.actions(); }
-  anchor() { return this.spare.target; }
+  anchor() { const q = this.spare.target; return q && this.spare.far(q.x, q.z) < this.line ? q : null; }      // the buried wheel, as long as the cable reaches it
   torn(q) { return q.wheel ? this.spare.torn() : false; }
-  fetched() { this.crossing.fetched(); this.was = undefined; }
+  fetched() { this.crossing.fetched(); this.was = undefined; this.run?.q.fetched?.(this, this.run); }
+  /** [R] in a trial that has a place of its own to begin again at: { text, go: where that is }, as in trials.js. Nothing: the crew does what it always does. */
+  rescue() { const r = this.run; return (r && r.q.rescue?.(this, r)) || null; }
   label() {}
   // ---------- flags, boards, the list in the pause page ----------
   build() { const st = this.stand; for (const q of TRIALS) { st.paint('n' + q.n, 512, 256, sign(q.n, q.name)); const u = q.u = metre(q.gate, 0), p = place(u); for (const e of [1, -1]) { const f = place(u, e * 3.3); st.flag(f.s, f.d, { h: 2.2, yaw: p.yaw + PI / 2 * e, size: 1.1, tone: 0, of: q.id }); } const b = place(u - 1.4, q.board ?? 4.4); st.board('n' + q.n, b.s, b.d, { yaw: p.yaw - PI / 2 - 0.35 * Math.sign(q.board ?? 4.4), size: 0.92, of: q.id }); q.build?.(this); } }
@@ -46,7 +48,7 @@ export class Tour {
   }
   mark() { if (!this.table) return; const { S } = this; for (const e of [...this.table.children]) if (!e.classList.contains('maps')) e.remove(); this.table.prepend(...TRIALS.flatMap((q) => { const p = S.score?.[q.id]; return [['b', q.n], ['button', q.name, 'go'], ['em', p === undefined ? 'open' : p, p === undefined ? 'no' : '']].map(([t, x, c]) => { const e = document.createElement(t); e.textContent = x; if (c) e.className = c; if (t === 'button') { e.type = 'button'; e.title = 'The support crew takes you there'; e.onclick = () => this.lift(q); } return e; }); }), Object.assign(document.createElement('span'), { className: 'hint', textContent: 'Click one, and the crew takes you there.' })); }
   /** To the place where a trial begins, at the hour at which the road would bring her there. What the last one has left behind, a slip of paper or a night, goes. */
-  lift(q) { const { S } = this, u = Math.max(FROM, metre(q.lift ?? q.gate - 20, 0)); this.run = this.due = null; S.task = null; this.later = null; S.said.delete('b' + q.id); this.again = null; this.set(place(u), () => { for (const k of TRIALS) k.reset?.(this); this.holds = false; this.crossing.fetched(); if (S.flow && HOURS[q.id]) S.hour = HOURS[q.id]; }); this.u = this.was = u; }
+  lift(q) { const { S } = this, u = Math.max(FROM, metre(q.lift ?? q.gate - 20, 0)); this.run = this.due = null; S.task = null; this.later = null; S.said.delete('b' + q.id); this.again = null; this.set(place(u), () => { const night = this.holds; for (const k of TRIALS) k.reset?.(this); this.holds = false; this.crossing.fetched(); if (HOURS[q.id] && (S.flow || night)) S.hour = HOURS[q.id]; if (q.soft && !this.truck.track) this.truck.let = 1; }); this.u = this.was = u; }
   /** What to do with the hook in one's hands, and what your co-driver says when all of the cable is out. */
   hint() { return this.spare.hint(); }
   short() { return this.spare.hint() ? 'All of the cable is out, and there is no tree on this beach. The spare wheel: bury it, and hook on to that.' : null; }

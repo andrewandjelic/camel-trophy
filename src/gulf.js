@@ -140,11 +140,13 @@ export function place(u, v = 0) { const { A, B, GAP } = ROADS; let T = A, i = u 
 /** Which metre of the road lies nearest to s, d. */
 export function metre(s, d) { const { A, B, GAP } = ROADS, T = s < 541 ? A : B; let e = 1e9, k = 0; for (let i = 0; i <= T.n; i += 2) { const r = (T.S[i] - s) ** 2 + (T.D[i] - d) ** 2; if (r < e) { e = r; k = i; } } return k * T.step + (T === B ? A.len + GAP : 0); }
 export const FROM = 24, END = ROADS.len - 8;
-/** A place where she can be set down: dry, level enough, and not in soft sand. */
-export function safe(W, s, d) { if (s < 6 || s > W.len - 8 || abs(d) > HALF - 8 || W.waterY(s, -d) > W.gridH(s, d) - 0.1 || W.bil(W.soft, s, d) > 0.09) return false; const h = (a, b) => W.gridH(s + a, d + b); return abs(h(2, 0) - h(-2, 0)) < 1.0 && abs(h(0, 1.5) - h(0, -1.5)) < 0.7 && abs(h(2, 0) + h(-2, 0) - 2 * h(0, 0)) < 0.5; }
+/** On which side of the Mitchell a place lies: 0 that of Cooktown, 1 the other one. */
+export const bank = (s, d) => (s < RIVER.at(clamp(d, -400, 400)) ? 0 : 1);
+/** A place where she can be set down: dry, level enough, and not in soft sand. Never in the river, whatever the raft says (ferry.js: under it there is no water). */
+export function safe(W, s, d) { if (s < 6 || s > W.len - 8 || abs(d) > HALF - 8 || wet(s, d) > -1.5 || W.waterY(s, -d) > W.gridH(s, d) - 0.1 || W.bil(W.soft, s, d) > 0.09) return false; const h = (a, b) => W.gridH(s + a, d + b); return abs(h(2, 0) - h(-2, 0)) < 1.0 && abs(h(0, 1.5) - h(0, -1.5)) < 0.7 && abs(h(2, 0) + h(-2, 0) - 2 * h(0, 0)) < 0.5; }
 const nearest = (W, s, d, far, ok = () => true) => { let e = far, q = null; for (const T of [W.lines.road, W.lines.road2]) for (let i = 0; i <= T.n; i += 3) { const r = hypot(T.S[i] - s, T.D[i] - d); if (r < e && ok(T, i)) { e = r; q = { L: T, k: i }; } } return q; };
-/** The nearest place on the road where she can be set down again. */
-export function home(W, s, d, free = () => true) { const q = nearest(W, s, d, 1e9, (T, i) => safe(W, T.S[i], T.D[i]) && free(T.S[i], T.D[i])); if (!q) return { s: 26, d: 0, yaw: 0 }; const { L, k } = q; return { s: L.S[k], d: L.D[k], yaw: Math.atan2(L.TD[k], L.TS[k]) }; }
+/** The nearest place on the road where she can be set down again, on her side of the Mitchell. The beach has no firm one: there it is the last bit of it before the flags, and the crew lets some air out of her tyres (soft). */
+export function home(W, s, d, free = () => true) { const over = bank(s, d); if (over && s < 641) return { ...place(metre(621, 0)), soft: 1 }; const q = nearest(W, s, d, 1e9, (T, i) => bank(T.S[i], T.D[i]) === over && safe(W, T.S[i], T.D[i]) && free(T.S[i], T.D[i])); if (!q) return { s: 26, d: 0, yaw: 0 }; const { L, k } = q; return { s: L.S[k], d: L.D[k], yaw: Math.atan2(L.TD[k], L.TS[k]) }; }
 /** So many metres on along the road from a place, the way she faces. */
 export function further(W, s, d, fs, fd, m) { const q = nearest(W, s, d, 9); if (!q) return null; const { L, k } = q, on = L.TS[k] * fs + L.TD[k] * fd >= 0 ? 1 : -1, i = clamp(k + round(on * m / L.step), 0, L.n); return { s: L.S[i], d: L.D[i] }; }
 /** A place beside the road for the camera that stands there: now on this side, now on that. */

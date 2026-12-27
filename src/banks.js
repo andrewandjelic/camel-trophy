@@ -18,7 +18,7 @@ export const SPLIT = {
   id: 'split', n: 8, name: 'Split rock', at: 'the split rock', par: 115, gate: 1269, wide: 7, lift: 1254, to: 1397,
   brief: 'Four cracks run across bare rock, and none of them has a bottom. Stop with her front wheels just before one, and [B] lays the ladders across. Whoever jumps them leaves a tyre on the far edge. Two of the four have a second gap further round, where the crack is no wider than your hand is long.',
   tank: 'Four cracks in bare rock. Belts do not care much about that.',
-  points: (t) => clamp(55 + 45 * clamp((330 - t.t) / (330 - SPLIT.par), 0, 1) - 8 * t.drops - 20 * t.burst, 10, 100),
+  points: (t) => clamp(55 + 45 * clamp((330 - t.t) / (330 - SPLIT.par), 0, 1) - 8 * t.drops - 20 * t.burst - (t.left ? 12 : 0), 10, 100),
   begin(tour, r) { r.rest = 0; r.over = 0; tour.S.task.drops = tour.S.task.burst = 0; },
   reset() { this.near = null; this.told = new Set(); },
   /** Always, trial or not. A wheel that comes to a crack at speed drops in a hand's breadth and strikes the far edge: that is the end of the tyre. On a ladder nothing happens, nor to belts, nor to the tyres of a rally car. */
@@ -30,7 +30,7 @@ export const SPLIT = {
     if (wide && v > JUMP && at < 6 + 1.6 * v && at > 2) once('fast' + i, 'Slow! That edge cuts the tyres.', 3); if (wide && at < 5 && at > -0.2 && abs(v) < 2 && !W.items.length) { this.near = 'lay'; once('lay' + i, i ? 'Here. [B], the ladders.' : 'Stop here. [B], and the ladders go across.', 4); }
   },
   step(tour, r, dt) {
-    const { S, truck: T, world: W } = tour, s = T.p[0], d = -T.p[2]; if (s > this.to && T.up > 0.5) { if (W.items.length) { if (!r.told) { r.told = 1; tour.say('The ladders! [B], and your co-driver collects them. They are needed again.', 5); } return; } return 'over'; } if (s < this.gate - 14 || abs(d) > 60) return 'off';
+    const { S, truck: T, world: W } = tour, s = T.p[0], d = -T.p[2]; if (s > this.to && T.up > 0.5) { if (W.items.length) { if (!r.told) { r.told = 1; tour.say('The ladders! [B], and your co-driver collects them. They are needed again.', 5); } if (s < this.to + 45) return; tour.restock(); S.task.left = 1; tour.later = ['The ladders stayed behind. The support crew brings them along.', 4]; } return 'over'; } if (s < this.gate - 14 || abs(d) > 60) return 'off';
     r.rest -= dt; const in_ = T.wheel.some((w) => w.contact && W.split[W.cell(w.c[0], -w.c[2])] > 90 && w.c[1] - T.S.R < Math.max(W.gridH(w.c[0] - 1.1, -w.c[2]), W.gridH(w.c[0] + 1.1, -w.c[2])) - 0.24); if (in_ && r.rest < 0) { S.task.drops++; tour.say(S.task.drops === 1 ? 'A wheel is in the crack. Back out of it, or [B] and a ladder under it.' : 'Down again.', 4); } if (in_) r.rest = 5;
     const n = CRACKS.filter(([a]) => s > a + 3).length; if (n > r.over) { r.over = n; if (n < CRACKS.length) tour.say(`${n} of ${CRACKS.length}.`, 1.6); }
   },

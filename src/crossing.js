@@ -25,7 +25,7 @@ export class Crossing {
     this.fit = F.rope && aboard && v < 0.12 && abs(q.z) < 0.75 && abs(q.x) < 0.42 ? this.fit + dt : 0; if (this.fit > 0.5 && !this.told) { this.told = 1; this.best = clamp(1 - max(abs(q.z) / 0.75, abs(q.x) / 0.42), 0, 1); this.say(`${this.best > 0.6 ? 'That is it, right in the middle.' : 'That will do.'} Handbrake on. Now take the tiller: [E].`, 6); } if (!aboard && F.rope) this.told = 0;
     for (const [t, h] of F.hits.splice(0)) { this.trees++; this.noise('snag', clamp(h / 2, 0.3, 1), [t.s, F.level + 0.5, -t.d]); if (!(this.quiet > 0)) this.say(h > 1 ? 'A drowned tree! Back off, and round it.' : 'Touched a tree. Back off a little.', 3.5); this.quiet = 3; } this.quiet = (this.quiet || 0) - dt;
     if (F.swamped > 0.6 && !(this.warn > 0)) { this.warn = 6; this.say('The river runs in over the rubber! She stands too far to one side.', 4); } this.warn = (this.warn || 0) - dt; if (F.swamped > 6 && !this.sank) { this.sank = 1; this.dry = false; this.lost(); }
-    if (S.helm) { if (!aboard && T.up < 0.6) { S.helm = false; this.lost(); return; } const slow = hypot(F.vx, F.vz) < 0.25 && abs(F.throttle) > 0.5 && F.aground > 900; this.slow = slow ? this.slow + dt : 0; if (this.slow > 2.5) { this.slow = -8; this.say(this.shore ? 'The bow is on the sand. [E] lets the ramps down.' : 'Aground. Back her off with [S], and go round.', 4.5); } }
+    if (S.helm) { this.off = aboard ? 0 : (this.off || 0) + dt; if ((!aboard && T.up < 0.6) || this.off > 1.5) { S.helm = false; this.lost(); return; } const slow = hypot(F.vx, F.vz) < 0.25 && abs(F.throttle) > 0.5 && F.aground > 900; this.slow = slow ? this.slow + dt : 0; if (this.slow > 2.5) { this.slow = -8; this.say(this.shore ? 'The bow is on the sand. [E] lets the ramps down.' : 'Aground. Back her off with [S], and go round.', 4.5); } }
   }
   /** The co-driver stands on the deck and calls while she comes up backwards. */
   wave(dt, q, v, aboard) {
@@ -35,10 +35,12 @@ export class Crossing {
   }
   /** [E]: at the tiller, or away from it. Returns whether that key was meant for the raft. */
   key(code) {
-    const { S, ferry: F } = this; if (code !== 'KeyE' || S.mode !== 'drive') return false;
+    const { S, ferry: F, truck: T } = this; if (code !== 'KeyE' || S.mode !== 'drive') return false;
     if (S.helm) { if (!this.shore) { this.say('No bank here to let the ramps down on.', 2.5); return true; } if (hypot(F.vx, F.vz) > 0.9) { this.say('Slower. Let her run on to the sand.', 2.5); return true; } F.throttle = F.tiller = 0; F.vx = F.vz = F.wy = 0; F.moor(); S.helm = false; S.snap = 0; this.told = 1; this.noise('ramp', 0.9, F.point(0, DECK.half + 1)); this.landed = this.S.play; this.say('Ramps down, the men hold her. Drive off gently, first gear, low range.', 5); return true; }
-    if (this.fit > 0.3) { F.cast(); S.helm = true; this.cord = 1.3;      // so long until the motor has caught, at the second pull of the cord (voices/outboard.js)
-      this.noise('ramp', 0.6, F.point(0, DECK.half)); this.say('[S] backs her off the sand. Then turn her round and let her run: [W] and [A] [D]. The current goes to the right, and so do you.', 7); return true; }
+    if (this.fit > 0.3) {
+      if (T.lineSet) { this.say('She is still tied up. Bring the cable in first: [Q].', 3); return true; } if (S.job || S.own || this.crew?.().abroad) { this.say('Not before everybody is on board.', 3); return true; } if (this.world.items.length) { this.say('The sand ladders are still on the bank: [B].', 3); return true; }
+      this.from = this.side(); this.off = 0; this.lever?.(); F.cast(); S.helm = true; this.cord = 1.3;      // so long until the motor has caught, at the second pull of the cord (voices/outboard.js)
+      this.noise('ramp', 0.6, F.point(0, DECK.half)); this.say(`[S] backs her off the sand. Then turn her round and let her run: [W] and [A] [D]. The current goes to the ${this.from ? 'left' : 'right'}, and so do you.`, 7); return true; }
     if (this.aboard && F.rope) { this.say('Not like that: she has to stand in the middle, with the brake on.', 3); return true; } return false;
   }
   offer() { const { S, ferry: F } = this; if (S.helm) return [['W', 'Motor ahead'], ['S', 'Astern'], ['A', 'Tiller'], ['D', ''], ...(this.shore ? [['E', 'Ramps down']] : [])].filter((q) => q[1]); if (this.fit > 0.3 && F.rope) return [['E', 'Take the tiller']]; return null; }
@@ -58,8 +60,8 @@ export const RAFT = {
   step(tour, r) { const c = r.c, T = tour.truck, F = c.ferry; if (T.track) { if (T.p[0] < 462) return 'off'; if (T.p[0] < LANDS[1].s + 4 || T.up < 0.7) return; const t = tour.S.task; t.swam = 1; t.sum = Math.round(100 - 45 * clamp(t.t / 60 - 1, 0, 1)); return 'over'; } if (T.p[0] < 470 && !tour.S.helm && !c.aboard) return 'off'; const over = F.rope && c.side() === 1 && !c.aboard && F.wheels === 0 && F.local(T.p[0], T.p[2])[1] > DECK.half + RAMP + 1.2 && T.up > 0.7; if (!over) return; const t = tour.S.task; t.trees = c.trees; t.sum = Math.round(clamp(40 * clamp(this.par / max(t.t, 1), 0.3, 1) + 30 * lerp(0.4, 1, c.best) * (c.dry ? 1 : 0.3) + max(0, 30 - 10 * c.trees), 10, 100)); return 'over'; },
   aim: (tour) => LANDS[tour.crossing.side(tour.truck.p[0])],
   tells: (t) => (t.swam ? 'who needs a raft' : t.trees ? `the raft has touched ${t.trees === 1 ? 'a tree' : `${t.trees} trees`}` : 'dry feet, and not a tree touched'),
-  line(tour) { const c = tour.crossing, S = tour.S, F = c.ferry; if (S.helm) { const e = c.side() === 1 || abs(F.x - RIVER.at(0)) < 60 ? Math.max(0, wetTo(F)) : 0; return `${Math.round(e)} m to the far bank`; } return null; },
+  line(tour) { const c = tour.crossing, S = tour.S, F = c.ferry; if (S.helm) return `${Math.round(Math.max(0, wetTo(F, c.from)))} m to the ${c.from ? 'other' : 'far'} bank`; return null; },
 };
-/** How far it still is to the far bank from the raft's bow, m. */
-const wetTo = (F) => { const p = F.point(0, DECK.half + 0.5); return RIVER.at(-p[2]) + RIVER.half - p[0]; };
+/** How far it still is from the raft's bow to the bank it goes to, m. from: 1 on the way back. */
+const wetTo = (F, from) => { const p = F.point(0, DECK.half + 0.5); return from ? p[0] - RIVER.at(-p[2]) + RIVER.half : RIVER.at(-p[2]) + RIVER.half - p[0]; };
 void smooth; void min; void wet; void place; void metre;
