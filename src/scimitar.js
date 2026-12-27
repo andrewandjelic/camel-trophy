@@ -3,7 +3,7 @@
  * Coordinates: x left, y up from the ground, z forward from the middle road wheel. The turret and the gun are drawn as they stand when they point straight ahead. */
 import { wet } from './windows.js';
 import * as THREE from 'three';
-import { clamp, lerp, smooth, rng } from './world.js'; import { KINDS } from './vehicle.js'; import { Kit, round, grow, lin, OWNER } from './kit.js'; import { lamp, disc, ring, cap, blunt } from './body.js'; import { Defender, materials, mudify, plank, canvas, word, BOLD, flags, MUD_GLSL, SOIL } from './defender.js'; import { COAT_GLSL } from './mud.js'; import { Dents, shadowOf } from './dents.js';
+import { clamp, lerp, smooth, rng } from './world.js'; import { KINDS } from './vehicle.js'; import { Kit, round, grow, lin, OWNER } from './kit.js'; import { lamp, disc, ring, cap, blunt } from './body.js'; import { Defender, materials, mudify, plank, canvas, word, BOLD, flags, MUD_GLSL, SOIL } from './defender.js'; import { COAT_GLSL, snowy } from './mud.js'; import { Dents, shadowOf } from './dents.js';
 const PI = Math.PI, V = (x, y, z) => new THREE.Vector3(x, y, z), PAINT = '#c5a571', GREEN = '#525950';
 const sub = (a, b) => a.map((v, i) => v - b[i]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l); };
 /** The turret turns about this place, and the gun rises about that one. */
@@ -237,7 +237,7 @@ function camouflage(m, dark) {
 /** Mud on what turns: it wades in it all day. worn: GLSL, how much is rubbed off again at the place mp; bright: how much is bare polished steel there. */
 function grime(m, U, worn = '0.', bright = '0.') {
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uWet: U.wet, uGrain: U.grain, uSoilA: SOIL[0], uSoilB: SOIL[1], uCoat: U.coat, uTyre: U.tyre, uDusty: U.dusty });
+    Object.assign(s.uniforms, { uWet: U.wet, uGrain: U.grain, uSoilA: SOIL[0], uSoilB: SOIL[1], uCoat: U.coat, uTyre: U.tyre, uDusty: U.dusty, ...snowy(U) });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMP; varying vec3 vMN; varying vec3 vHP; varying float vNo;').replace('#include <begin_vertex>', `#include <begin_vertex>
       vMP = position; vMN = normal; vHP = position; vNo = 0.;
       #ifdef USE_INSTANCING
