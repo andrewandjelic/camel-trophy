@@ -47,7 +47,7 @@ export class Sabah {
   }
   /** The side slope: each gate counts as she goes through between its poles; and when she leans too far, the one thing that helps. */
   bank(t, s, d) {
-    const T = this.truck, n = t.gates || 0, g = GATES[n], lean = Math.abs(T.rollDeg); if (g && s > g[0]) { t.gates = n + 1; if (s > g[0] + 6) return; if (Math.abs(d - g[1]) < GW) { t.through = (t.through || 0) + 1; this.noise('tick', n); } else { fine(t, 10, 'one gate missed', 'gates missed'); this.call('That gate was missed.', 2); } }
+    const T = this.truck, n = t.gates || 0, g = GATES[n], lean = Math.abs(T.rollDeg); if (g && s > g[0]) { const hit = t.fines?.['one pole']?.n || 0, was = t.hit || 0; t.hit = hit; t.gates = n + 1; if (s > g[0] + 6) return; if (Math.abs(d - g[1]) < GW) { t.through = (t.through || 0) + 1; this.noise('tick', n); } else if (hit === was) { fine(t, 10, 'one gate missed', 'gates missed'); this.call('That gate was missed.', 2); } }      // whoever has gone over a pole of it has paid for that already
     if (lean < 22) t.leans = false; else if (lean > 27 && !t.leans && T.up > 0.6) { t.leans = true; this.call('She is going over! Steer down the hill!', 2.6); }      // a clean run leans her by 24 degrees at the most, at any pace
   }
   /** Over the bare trunks: anybody may, and it is quite a sight. But what one has not built does not pay: ten points for each pair of poles that is missing, counted when she is over, and two for each thing that has come off her roof meanwhile. */

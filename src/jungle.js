@@ -370,7 +370,7 @@ export class Jungle {
     this.fill(cam.position, s, far, near, VIEW.setFromProjectionMatrix(MAT), sun, truck);
   }
   /** Before update(), in every picture: her: where she is, or null when the eye is not behind her; mate: where your co-driver works while the eye shows him, or null. They come and go within half a second. */
-  see(dt, her, mate) { const k = 1 - Math.exp(-dt * 5); [her, mate].forEach((p, i) => { const s = SEEN.value[i], M = this.melts ||= [0, 0]; M[i] += ((p ? 1 : 0) - M[i]) * k; if (p) s.set(p[0], p[1], p[2], 0); s.w = M[i] < 0.004 ? 0 : M[i]; }); }      // melts: how far they are on their way. The uniform itself is put to nought for the reflections, around()
+  see(dt, her, mate) { const k = 1 - Math.exp(-dt * 5), M = this.melts ||= [0, 0]; for (let i = 0; i < 2; i++) { const p = i ? mate : her, s = SEEN.value[i]; M[i] += ((p ? 1 : 0) - M[i]) * k; if (p) s.set(p[0], p[1] + (i ? 0 : 0.35), p[2], 0); s.w = M[i] < 0.004 ? 0 : M[i]; } }      // melts: how far they are on their way. The uniform itself is put to nought for the reflections, around()
   /** Pictures only, and in every direction: for the reflections, which look all round. */
   around(eye, s, far) { for (const q of SEEN.value) q.w = 0; this.fill(eye, s, far, CLOSE.value = 1.5, null, null, null); }
 
