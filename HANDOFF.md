@@ -1322,7 +1322,8 @@ A stranger waited 12 to 20 seconds for the first page, on a fast PC. Everything 
 
 NUMBERS
 
-- **Open:** the click on Drive itself still takes 0.1 to 0.2 s, because `reset()` lays everything out once more: the Dutch truck falls on her side in 700 steps, the trucks settle, the light is taken anew. In Australia and the Andes that fall is for nothing (she is parked elsewhere right after), but she keeps its dents, so it was left alone.
+- **The click on Drive** used to lay everything out once more, though the first page had just done it: the Dutch truck fell on her side in 700 steps, the trucks settled, the soil was taken anew. Now `reset()` asks whether one of the two trucks has moved since (`S.laid`, `lie()`), and leaves that out if not. A day begun in any other way is laid out in full.
+- **Left alone:** in Australia and the Andes that fall is for nothing (she is parked elsewhere right after), 0.12 s of loading. But she keeps its dents, so without it she would look different.
 - The engine recording is 4.5 MB of the 10.8 MB of a first visit. Nothing waits for it but the sound.
 
 **Learned here:**
