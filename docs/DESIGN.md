@@ -142,7 +142,7 @@ Built with the rules above on 26 and 27 December 2026 (HANDOFF 3.39, the facts i
 | 6 The city of termites | Letting go | Race; burst the small ones | Round, or through the gaps a hand wider than she is | Speed, the rest after the digging | 20 to 29 |
 | 7 By the needle | Lost, then sure of oneself | Read a compass on foot, remember a star, count metres | Trust the needle, or the track | Quiet | 109 |
 | 8 The roadhouse | A grin | Park without touching the lawn | Around it, or over it and be hosed down | Placing the wheels, as a joke | |
-| 9 Split rock | A puzzle under a hot sky | Lay ladders over cracks | Ladders here, or swing round to where the crack is narrow | Placing the wheels, to the centimetre | 155 |
+| 9 Split rock | A puzzle under a hot sky | Lay ladders over cracks | Ladders here, or swing round to where the crack is narrow | Placing the wheels, to the centimetre | 90 |
 | 10 The last creek | Everything at once | Down nose first, through, up on the cable | Which tree, how much run-up | The exam | 78 |
 
 What the building taught:
@@ -159,6 +159,14 @@ What the building taught:
 - **The end needs an end.** Under the banner there was a flash, two nice sentences, and then nothing. A page that adds up what one has done is worth more than another trial.
 - **Say what the points were taken for.** "60 of 100, never off the ridge" makes nobody better. "The clock took 32: 0:46 is good" does.
 - **Colours cannot be guessed.** The red earth looked right to us and was far too orange; the slide says 157, 96, 57.
+
+And what the polish round of 27 December taught, when somebody had played it who had never seen it:
+
+- **A sentence has to be true in the picture one has at that moment.** "The current goes to the right" was true for whoever looks at the far bank, and one looks back at the near one.
+- **What one waits for four times is a queue.** The first time it is a pleasure to see the ladders laid. So from the second crack on your co-driver comes along with them, and the time in which nothing happened has become the best picture of the trial.
+- **After a peak nothing may be left to fetch.** She comes, she is free: then nobody walks back for a wheel.
+- **Give the advice a try yourself.** "Back out of it with [S]" got her out in 11 of 24 runs only, and [W] did not get a raft off the sand at all. Words are the easy half; then the thing itself has to follow.
+- **A clock can wait.** Only for the light: who needs three tries at the creek still sees Darwin under a burning sky.
 
 ## Read on 26 December 2026
 
