@@ -67,10 +67,10 @@ export const ring = (a) => { const o = TAU * (a - 0.5); return [Math.sin(o), Mat
 export const CLOTH = [0.94, 0, 0], SKIN = [0.56, 0, 0], HIDE = [0.66, 0, 0.5];      // roughness, metal, how much dust it takes: the shader tells cloth, skin and leather apart by these
 /** Sheets laid round the bones, u round and v down, the creases pushed out of the cloth. */
 export function loom(H, PIC, REG, BONE) {
-  const G = { p: [], n: [], uv: [], k: [], si: [], sw: [], i: [], f: [] }, thin = (n) => { const L = []; for (let i = 0; i < n; i += n < 5 ? 1 : 2) L.push(i); L.push(n); return L; };      // f: the same corners in a second list of triangles, only every other row and column of them: a quarter as many, for shadows and from afar
+  const G = { p: [], n: [], uv: [], k: [], si: [], sw: [], i: [], f: [], at: {} }, thin = (n) => { const L = []; for (let i = 0; i < n; i += n < 5 ? 1 : 2) L.push(i); L.push(n); return L; };      // f: the same corners in a second list of triangles, only every other row and column of them: a quarter as many, for shadows and from afar. at: where in the first list each piece of the picture begins
   const high = (reg, u, v) => { const [X, Y, W, D] = REG[reg]; return H[(Y + clamp(Math.round(v * D - 0.5), 0, D - 1)) * PIC + X + (Math.round(u * W - 0.5) + 2 * W) % W]; };
   const sheet = (reg, nu, nv, P, bind, kind, { side = 0, fold = 1, at = (a, t) => [a, t], flip = 0, seam = 0, open = 0 } = {}) => {      // seam: a pair of trousers, whose two halves meet in the middle. open: not closed round, nothing beyond its edges
-    const b0 = G.p.length / 3, [X, Y, W, D] = REG[reg], e = 2e-3, out = flip ? -1 : 1;
+    G.at[reg] ??= G.i.length; const b0 = G.p.length / 3, [X, Y, W, D] = REG[reg], e = 2e-3, out = flip ? -1 : 1;
     for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
       const a = i / nu, t = j / nv, p = P(a, t), t1 = clamp(t, 0.006, 0.994), [u, v] = at(a, t), n = mul(unit(cross(sub(P(a, t1 + e), P(a, t1 - e)), sub(P(open ? Math.min(1, a + e) : seam && (a < 0.499 || a > 0.75) ? a : a + e, t1), P(open ? Math.max(0, a - e) : seam && a > 0.499 && a <= 0.75 ? a : a - e, t1)))), out), q = add(p, n, fold * high(reg, u, v)), m = side ? -1 : 1;
       G.p.push(q[0] * m, q[1], q[2]); G.n.push(n[0] * m, n[1], n[2]); G.uv.push((X + 0.5 + clamp(u, 0, 1) * (W - 1)) / PIC, (Y + 0.5 + clamp(v, 0, 1) * (D - 1)) / PIC); G.k.push(...kind);
@@ -85,7 +85,7 @@ export function loom(H, PIC, REG, BONE) {
     const at = (a, k) => [a[3 * k], a[3 * k + 1], a[3 * k + 2]], m = b0 + (nu + 1) * (nv >> 1), o = at(G.p, m), turned = dot(cross(sub(at(G.p, m + 1), o), sub(at(G.p, m + nu + 1), o)), add(at(G.n, m), at(G.n, m + 1))) < 0; for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = b0 + j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1; if (turned) G.i.push(a, c, b, b, c, d); else G.i.push(a, b, c, b, d, c); }
     const V = thin(nv); for (let j = 1; j < V.length; j++) for (let i = 0; i < nu; i++) { const a = b0 + V[j - 1] * (nu + 1) + i, b = a + 1, c = b0 + V[j] * (nu + 1) + i, d = c + 1; if (turned) G.f.push(a, c, b, b, c, d); else G.f.push(a, b, c, b, d, c); }
   };
-  const done = () => { const g = new THREE.BufferGeometry(), f = (n, a, k) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, k)); f('position', G.p, 3); f('normal', G.n, 3); f('uv', G.uv, 2); f('kind', G.k, 3); f('skinWeight', G.sw, 4); g.setAttribute('skinIndex', new THREE.Uint8BufferAttribute(G.si, 4)); g.setIndex([...G.i, ...G.f]); g.userData.parts = [G.i.length, G.f.length]; g.setDrawRange(0, G.i.length); return g; };
+  const done = () => { const g = new THREE.BufferGeometry(), f = (n, a, k) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, k)); f('position', G.p, 3); f('normal', G.n, 3); f('uv', G.uv, 2); f('kind', G.k, 3); f('skinWeight', G.sw, 4); g.setAttribute('skinIndex', new THREE.Uint8BufferAttribute(G.si, 4)); g.setIndex([...G.i, ...G.f]); g.userData.parts = [G.i.length, G.f.length]; g.userData.at = G.at; g.setDrawRange(0, G.i.length); return g; };
   return { sheet, strip, done };
 }
 /** The creases of one trouser leg. u 0.5 is the front, 0.75 the outside of the left one; pulled at the crotch, bagged at the knee, piled up on the boot. */
