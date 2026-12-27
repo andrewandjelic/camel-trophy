@@ -3,7 +3,7 @@
  *   const h = new Halos(scene); h.update(cam, air, red);      once a picture, from dust.js. air: the light the haze lives in (fx.js). red: two vectors for the dust: where the tail lamps of the truck nearest to the eye are, and how strong
  * How large and how bright: ASSUMED, by eye, after films of convoys at night. */
 import * as THREE from 'three';
-import { smooth } from './world.js';
+import { smooth } from './world.js'; import { RED } from './storm94.js';
 /** What the two headlamps throw on a place, for every shader that knows the one light that stands for both (beam in main.js). l: from the place to that light, dir: the way back along its beam, up: up, all in one kind of axes. Each lamp is an arm's length to either side and has a bright middle in a soft field, both wider than high, and the field reaches further up than down (trees and signs). So she lights little right before the bumper, more and more up to ten metres, and what stands there all the way up. */
 export const BEAMS = `
   float beams(vec3 l, vec3 dir, vec3 up){ float q = dot(l, dir), c = dot(dir, up), f = max(q, .05), y = (dot(l, up)-q*c)*inversesqrt(max(1.-c*c, .01)), v = -y/f, x = sqrt(max(dot(l, l)-q*q-y*y, 0.)); vec2 h = vec2(x-.60, x+.60)/f, k = v > 0. ? vec2(5., 60.) : vec2(34., 260.); v *= v; h *= h; vec2 a = exp(-h*3.2-v*k.x)*.78 + exp(-h*22.-v*k.y)*.50 + exp(-h*1.4-v*4.)*.030; return max(dot(a, vec2(.5))-.004, 0.)*step(.06, f); }`;      // x: how far to the side, either way, for the two lamps are alike. -.004: so the field has an end, fifty degrees to the side, and beyond it nobody has to work out how things shine in it
@@ -17,12 +17,12 @@ function lamps(m) {
 export class Halos {
   constructor(scene) {
     const g = this.g = new THREE.InstancedBufferGeometry(), b = this.b = new THREE.InstancedInterleavedBuffer(this.A = new Float32Array(MOST * W), W).setUsage(THREE.DynamicDrawUsage); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); ['a', 'b'].forEach((k, i) => g.setAttribute(k, new THREE.InterleavedBufferAttribute(b, 4, i * 4))); g.instanceCount = 0;
-    const m = this.m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { fogD: { value: 0 }, dark: { value: 0 } },
-      vertexShader: `attribute vec4 a, b; uniform float fogD, dark; varying vec2 vQ; varying vec3 vC;      // a: where, which kind. b: the way it shines, how strong
-        void main(){ vec3 e = cameraPosition-a.xyz; float d = length(e), k = dot(e /= d, b.xyz), s, l; vQ = position.xy; vec3 c;
+    const m = this.m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { fogD: { value: 0 }, dark: { value: 0 }, red: RED },
+      vertexShader: `attribute vec4 a, b; uniform float fogD, dark; uniform vec2 red; varying vec2 vQ; varying vec3 vC;      // a: where, which kind. b: the way it shines, how strong
+        void main(){ vec3 e = cameraPosition-a.xyz; float d = length(e), k = dot(e /= d, b.xyz), s, l, thru = 1.; vQ = position.xy; vec3 c;
           if (a.w < .5 || a.w > 1.5) { float in_ = pow(max(k, 0.), 14.); s = .20+.10*smoothstep(0., .8, k)+.62*in_; l = smoothstep(.02, .55, k)*(.22+1.25*in_); c = a.w < .5 ? vec3(1., .80, .50) : vec3(1., .88, .66); }
-          else { s = .17+.05*b.w; l = smoothstep(-.05, .60, k)*.60; c = vec3(1., .055, .025); }
-          l *= b.w*dark*exp(-fogD*fogD*d*d); if (l < .004) { gl_Position = vec4(0., 0., 2., 1.); return; } vC = c*l; vec4 q = viewMatrix*vec4(a.xyz+e*min(.20, .3*d), 1.); q.xy += position.xy*s*(1.+.016*d); gl_Position = projectionMatrix*q; }`,
+          else { float w = red.y*smoothstep(5., 17., d); s = (.17+.05*b.w)*(1.+w*(1.05+.45*b.w)); l = smoothstep(-.05, .60, k)*(.60+.62*w); c = vec3(1., .055, .025); thru = red.x; }      // red: in the storm of 1994 the tail lamps of whoever leads the way are all there is to be seen (storm94.js): the haze takes less from them, and the snow in the air makes them large and soft
+          l *= b.w*dark*exp(-fogD*fogD*d*d*thru); if (l < .004) { gl_Position = vec4(0., 0., 2., 1.); return; } vC = c*l; vec4 q = viewMatrix*vec4(a.xyz+e*min(.20, .3*d), 1.); q.xy += position.xy*s*(1.+.016*d); gl_Position = projectionMatrix*q; }`,
       fragmentShader: 'varying vec2 vQ; varying vec3 vC; void main(){ float r = dot(vQ, vQ); if (r > 1.) discard; float o = 1.-r; gl_FragColor = vec4(vC*o*(exp(-r*5.)*.34 + exp(-r*46.)*1.5), 1.); }' });
     const o = this.mesh = new THREE.Mesh(g, m); o.frustumCulled = o.matrixAutoUpdate = false; o.renderOrder = 6; o.visible = false; scene.add(o);
   }

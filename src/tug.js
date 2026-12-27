@@ -35,8 +35,8 @@ export class Tug {
 
 // ---------- hands nobody sees, every step of the physics, before the truck takes it ----------
 /** Her nose stays on the tail of the one she shoves (A, a Truck). Without it she slid off to the side and lay on her roof in several tries of fifteen; with it she got him up in fifteen of fifteen, also when nobody steered. ASSUMED, for the fun of it. */
-export function behind(T, A) {
-  steady(T, 0.08); const m = A.toBody([T.p[0] - A.p[0], 0, T.p[2] - A.p[2]]); if (m[2] < -6.8 || m[2] > 0) return; const n = T.point([0, 0, 2.2]), w = A.toBody([n[0] - A.p[0], 0, n[2] - A.p[2]]), X = [A.R[0], A.R[3], A.R[6]], F = clamp(-26000 * w[0] - 4000 * (T.v[0] * X[0] + T.v[2] * X[2]), -9000, 9000); (T.extra ||= []).push({ f: X.map((e) => e * F), r: [0, -0.3, 2.2] });
+export function behind(T, A, k = 1) {
+  steady(T, 0.08); const m = A.toBody([T.p[0] - A.p[0], 0, T.p[2] - A.p[2]]); if (m[2] < -6.8 || m[2] > 0) return; const n = T.point([0, 0, 2.2]), w = A.toBody([n[0] - A.p[0], 0, n[2] - A.p[2]]), X = [A.R[0], A.R[3], A.R[6]], F = k * clamp(-26000 * w[0] - 4000 * (T.v[0] * X[0] + T.v[2] * X[2]), -9000, 9000); (T.extra ||= []).push({ f: X.map((e) => e * F), r: [0, -0.3, 2.2] });
 }
 /** On the valley side, where the white is so thick that nobody can see the edge: when her outer wheels are a hand's breadth from it and her nose still points out, she is turned back along the road. k: how thick it is, 0 to 1. A bank of ploughed snow, 0.6 and 0.9 m high, held nobody; this held everybody who took the wheel in the wrong direction for up to 1.2 s, at 20 and at 28 km/h. */
 export function brink(T, W, k = 1) {
@@ -44,6 +44,6 @@ export function brink(T, W, k = 1) {
   const F = -k * 6 * clamp(3.2 * e + 0.5 * (out - e0 + 0.5) + 0.8 * T.om[1] * D, -0.4, 1.4) * D * T.S.I[1] / 2.6, X = [T.R[0], T.R[3], T.R[6]], f = -k * 3 * D * T.S.mass; (T.extra ||= []).push({ f: X.map((v) => v * F), r: [0, 0, 1.3] }, { f: X.map((v) => -v * F), r: [0, 0, -1.3] }, { f: [-Math.sin(p.yaw) * f, 0, -Math.cos(p.yaw) * f], r: [0, -0.3, 0] });
 }
 
-/** How fast he goes who leads the way through the white, m/s. u: his metre, gap: m from her middle to his, v: her speed. Slower before the bends and the hole, he waits for whoever falls behind and gets out of the way of whoever comes too near. Tried with four kinds of drivers and three trucks (27 December 2026): whoever tries has him between 7 and 28 m ahead for 86 to 98 % of the way, the timid one for 75 %, whoever only holds the key down for 15 to 30 %. */
-const SLOW = [[128, 12], [200, 12], [252, 9], [262, 7], [292, 13], [330, 14], [408, 14]];
-export function leads(u, gap, v) { let k = u > 280 && u < 330 ? 21 : 25; for (const [m, w] of SLOW) if (m - u > -6 && m - u < 14) k = Math.min(k, w + Math.max(0, m - u)); k /= 3.6; if (gap > 26) k *= clamp(1 - (gap - 26) / 10, 0, 1); return gap < 10 ? Math.max(k, Math.min(9, v + 1.2)) : k; }
+/** How fast he goes who leads the way through the white, m/s. u: his metre, gap: m from her middle to his, v: her speed. Slower before the bends and the hole; he looks into his mirror: from 19 m on he takes his foot off, at 35 he stands and waits; and he gets out of the way of whoever comes too near. Tried with five kinds of drivers and five vehicles: tools/test_ned94.mjs lamps. */
+const SLOW = [[128, 12], [200, 12], [252, 9], [262, 7], [292, 13], [330, 14], [408, 14], [444, 11], [456, 9]];
+export function leads(u, gap, v) { let k = u > 280 && u < 330 ? 21 : 25; for (const [m, w] of SLOW) if (m - u > -6 && m - u < 14) k = Math.min(k, w + Math.max(0, m - u)); k /= 3.6; if (gap > 19) k *= clamp(1 - (gap - 19) / 16, 0, 1); return gap < 10 ? Math.max(k, Math.min(9, v + 1.2)) : k; }
