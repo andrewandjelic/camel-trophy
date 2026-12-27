@@ -85,7 +85,7 @@ export class Savannah extends World {
   buildGrid() { for (const q of this.grid()) void q; }
   *grid() {
     const all = this.ns, len = this.len; this.ns = Math.round(PART / DS) + 1; this.len = PART; this.rows = new Set(); this.trod = new Set(); this.plates = []; const t0 = performance.now(); yield* this.plainGrid(); const t1 = performance.now(); this.churn = new Float32Array(0); this.h0 = this.soft0 = null;
-    for (const k of ['h', 'soft', 'tread', 'sand', 'black', 'rock', 'road', 'grass', 'line', 'clay', 'burnt', 'green', 'shake']) { const a = this[k], b = this[k] = new a.constructor(all * ND); b.set(a); } this.ns = all; this.len = len; yield* ROAD.raise(this, land); settled(this); churned(this, { ND, DS, DD, ns: this.ns }, (s) => ROAD.zone(s).red); this.h0 = this.h.slice(); this.soft0 = this.soft.slice(); forget(); this.took = [t1 - t0, performance.now() - t1];      // took: ms for the plain, and for the road
+    for (const k of ['h', 'soft', 'tread', 'sand', 'black', 'rock', 'road', 'grass', 'line', 'clay', 'burnt', 'green', 'shake']) { const a = this[k], b = this[k] = new a.constructor(all * ND); b.set(a); } this.ns = all; this.len = len; yield* ROAD.raise(this, land); settled(this); churned(this, { ND, DS, DD, ns: this.ns }, (s) => Math.max(ROAD.zone(s).red, 0.8 * smooth(1440, 1470, s))); this.h0 = this.h.slice(); this.soft0 = this.soft.slice(); forget(); this.took = [t1 - t0, performance.now() - t1];      // took: ms for the plain, and for the road
   }
   /** Rows a to b of the grid have changed: rows, for the picture, trod, for the next start. */
   mark(a, b) { for (let i = Math.max(0, a); i <= Math.min(this.ns - 1, b); i++) { this.rows.add(i); this.trod.add(i); } }

@@ -35,7 +35,7 @@ export class Strew {
   wideOf(name, T) { return T.w ?? (YARD[name]?.w || 2.6); }
   key(s, d) { return floor(s / CELL) * 64 + floor((d + HALF) / CELL); }
   /** How far a place is from the edge of the nearest way or course, m: less than nothing on it, 99 when none is within 8 m. hardly: for what is hard, the convoy's round counts as well. */
-  way(s, d, hardly = false) { if (WILD) return abs(d) - 1.45; let e = 99; this.near = null; const a = floor(s / 8), b = floor((d + 96) / 8); for (let i = a - 1; i <= a + 1; i++) for (let j = b - 1; j <= b + 1; j++) { const L = this.pts.get(i * 64 + j); if (L) for (const p of L) { if (!hardly && p[4] === '~') continue; const r = hypot(p[0] - s, p[1] - d) - p[2]; if (r < e) { e = r; this.near = p; } } } return GULF && s > 1600 ? min(e, tarred(this.w, s, d)) : e; }
+  way(s, d, hardly = false) { if (WILD) return abs(d) - 1.45; let e = 99; this.near = null; const a = floor(s / 8), b = floor((d + 96) / 8); for (let i = a - 1; i <= a + 1; i++) for (let j = b - 1; j <= b + 1; j++) { const L = this.pts.get(i * 64 + j); if (L) for (const p of L) { if (!hardly && p[4] === '~') continue; const r = hypot(p[0] - s, p[1] - d) - p[2]; if (r < e) { e = r; this.near = p; } } } if (e > 0 && this.w.waits?.some(([a, b]) => s > a && s < b) && this.w.road[this.k(s, d)] > 110) e = 0; return GULF && s > 1600 ? min(e, tarred(this.w, s, d)) : e; }
   /** Whether a place has been swept clean. */
   swept(s, d) { return this.bare.some(([a, b, q]) => hypot(a - s, b - d) < q + 0.5); }
   /** The lawns of 1986 (places/plan.js) are raked: nothing lies on them. r: how far round that place. */

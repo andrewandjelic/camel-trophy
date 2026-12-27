@@ -1,7 +1,7 @@
 /* The road to Burundi, 1991: the land behind the gate of the savannah, s 480 to 1600, as a plan. x stays s and z stays -d, as on the plain.
  * LINE is the way with its heights, LEDGES the steps of the wall; the bay at its end, with the last lap, is in shore.js. raise() lays the land on behind the plain; thicket() says how deep a place lies in the thorns that close it on all sides, hold() what they do to a truck; zone() how green, how red and how overgrown the country is.
  * LINE and its heights are fixed: trials, trees and tests count on them. Pure arithmetic, no three.js, so that tools/test_road.mjs can drive on it in Node. It must not import savannah.js: that one imports this. */
-import { noise } from '../noise.js'; import { clamp, lerp, smooth, rng, DS, DD, ND, HALF } from '../world.js'; import { trace, around } from '../yard.js'; import * as SHORE from './shore.js'; import { cliff, HIGH } from '../slow91.js'; import { fence, built, rails } from './plots.js';
+import { noise } from '../noise.js'; import { clamp, lerp, smooth, rng, DS, DD, ND, HALF } from '../world.js'; import { trace, around } from '../yard.js'; import * as SHORE from './shore.js'; import { cliff, HIGH } from '../slow91.js'; import { shrubs } from '../trod.js'; import { fence, built, rails } from './plots.js';
 const hump = (x, c, w) => { const t = Math.abs(x - c) / w; return t >= 1 ? 0 : (1 - t * t) * (1 - t * t); };
 const DRIFT = [-0.17, 0, 0.10], BREEZE = [-5.2, 3.1];      // whatever floats on the lake goes with the waves, out of the south-west and slowly towards the beach, m/s; and the breeze there, [x, z] (ASSUMED both)
 export const FROM = 480, LEN = 1750, LAKE = -8.9, GOAL = 13, DEPTH = 0.5;      // FROM: where the plain ends, LAKE: how high the lake stands, GOAL: so many metres before the end of the way hangs the banner, DEPTH: how much water stands over the ford (it does not rise yet)
@@ -110,7 +110,7 @@ export function grown(W) {
   sow(34, 'umbrella', 690, 772, 7.5, 5, [7, 11]); sow(16, 'palm', 740, 846, 7, 5, [10, 15], (s, d) => Math.abs(s - river(d)) < 34); sow(34, 'umbrella', 806, 884, 7.5, 5, [7, 11]); sow(70, 'bush', 690, 884, 3.4, 2.6, [1.1, 2.6]);
   sow(11, 'umbrella', 890, 1062, 16, 6, [6, 9.5]); sow(8, 'bush', 1046, 1066, 4, 2, [1, 2]);
   sow(9, 'umbrella', 1100, 1256, 12, 11, [4.8, 7.6]); sow(19, 'umbrella', 1256, 1440, 12, 5, [4.8, 7.6]); sow(9, 'candle', 1100, 1440, 14, 4.5, [4.8, 6.6]); sow(150, 'bush', 1100, 1444, 3.6, 1.6, [0.9, 2.3]);
-  out.push(...SHORE.planted(W)); return out;      // at the lake: a list of its own
+  out.push(...SHORE.planted(W)); return shrubs(W, out);      // at the lake: a list of its own
 }
 /** The edge of the land as one sees it. No hedge: groves of thorn and a tree or two, a stone's throw apart, some of them well inside where no course is near; between them bushes that stand alone, and open grass. They thin out towards the middle, and woodland() goes on with them on the far side. */
 const wet = (s, d) => s > 1440 && SHORE.inland(s, d) < 2.6;      // too near to the lake or its lagoon for thorns
