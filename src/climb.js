@@ -37,7 +37,7 @@ export class Climb {
   tick() { this.train.tick(); if (this.S.mode === 'drive') hand(this.truck); }
   /** Every step of the game while one drives or walks. */
   update(dt) {
-    const { S, truck: T } = this, s = T.p[0], d = -T.p[2], q = this.world.on(s, d, 12); this.was = this.u; if (S.task) S.task.t += dt; if (q) { this.u = q.u; this.v = q.v; this.near = Math.abs(q.v); } else this.near = 99; const u = this.u, drive = S.mode === 'drive'; if (drive || S.mode === 'foot') { this.train.step(dt); if (drive) this.ice.step(T, dt); } this.storm.step(dt, u, drive); this.rests -= dt;
+    const { S, truck: T } = this, s = T.p[0], d = -T.p[2], q = this.world.on(s, d, 12); this.was = this.u; if (S.task) S.task.t += dt; if (q) { this.u = q.u; this.v = q.v; this.near = Math.abs(q.v); } else this.near = 99; const u = this.u, drive = S.mode === 'drive'; if (drive || S.mode === 'foot') { this.train.step(dt); if (drive) this.ice.step(T, dt); } this.storm.step(dt, u, drive, T.speed); this.rests -= dt;
     if (this.show && drive) { const p = this.show; this.show = null; if (!S.said.has('b' + p.id)) { S.said.add('b' + p.id); this.brief(p); } }      // the crew has set her down before it: then its card is there at once
     if (!this.run) for (const p of TRIALS) if (this.comes(p, u, s, q)) { S.said.add('b' + p.id); this.brief(p); break; }
     if (!this.run && q && drive) for (const p of TRIALS) if (p.from && !p.sill && T.speed > 0.2 && this.was <= p.from && u > p.from && u < p.from + 3 && this.starts(p)) break;
