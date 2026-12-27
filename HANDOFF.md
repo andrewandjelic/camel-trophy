@@ -1331,7 +1331,8 @@ A critic had measured a hundred scenes: the messages a page sends to its sound t
 | On foot on the pass, by day | -52 | -38 |
 
 - Driving into the last creek the water alone reached -7.5 LUFS over 0.4 s, with peaks of 1.4 that the limiter had to take; now -11.5 and 0.6. Two things did it: where a steep bank brings the eye within three metres of her rear axle, the wheels count as near as from behind her elsewhere (`W.g`), and all water goes through a soft knee of its own at 0.4 (`water.js`). The river of Sabah is as loud as it was (-14).
-- A 110 or a Ninety is 2 to 3 LU louder in the cab than behind her, not 3 to 4.5 (`loud`, `floor`, `gears` in `CABS`; the shape of the spectrum is the same).
+- A 110 or a Ninety is some 2 LU louder in the cab than behind her, not 3 to 4.5 (`loud`, `floor`, `gears` in `CABS`; the shape of the spectrum is the same).
+- Over all hundred scenes together nothing got louder or quieter on the average (0.0 LU), and the limiter of the mixer has 0.10 s to work on instead of 0.13. More than 2 LU apart are only the ones that were meant to be: the pass by day and by night (+14, +10), the valve (-5), the first page of Tanzania (-4), the last creek (-3), the raft and the camera (-2).
 - `REST` in `main.js`, how loud the land is while a menu is open: all four first pages between -31 and -32.5 LUFS.
 - In the Andes only ice answers to 'crack' (`Mixer.hit()`), and llamas hum (`Llamas` in `beasts.js`) where a zebra would bark.
 - `ear94.js`: it always blows on the pass and over the bowl; and the brook gurgles under black ice from 12 m on, before the ice breaks. `ear86.js`: the Mitchell is heard some 55 m before it is seen. `p.rush`: the wind she makes herself, with the third power of the speed.
