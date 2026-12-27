@@ -412,7 +412,7 @@ export class Crew {
     yield* this.wait(0.12); this.pull = 0; yield* this.wait(0.20);
   }
   /** Where ladder i lives on the roof rack. */
-  slot(i, lift = 0) { if (this.truck.track) { const T = this.truck; return () => ({ E: this.on(0, 1.312 + lift, -2.205 - i * 0.045), f: [...T.toWorld([1, 0, 0])], w: [...T.toWorld([0, -1, 0])] }); } const s = i & 1 ? 1 : -1, o = i >> 1, T = this.truck, [h, a, out, lean, turn] = T.S.rack, c = Math.cos(turn), n = Math.sin(s * turn), l = Math.sin(s * lean), X = [l * c, Math.cos(lean), -l * n]; return () => ({ E: add(this.on(s * (out + o * 0.045), h + lift, 1.36 - a - o * 0.04), T.toWorld(X), 0.2), f: [...T.toWorld([n, 0, c])], w: [...T.toWorld(mul(X, -1))] }); }
+  slot(i, lift = 0) { if (this.truck.track) { const T = this.truck; return () => ({ E: this.on(0, 1.312 + lift, -2.205 - i * 0.045), f: [...T.toWorld([1, 0, 0])], w: [...T.toWorld([0, -1, 0])] }); } const s = i & 1 ? 1 : -1, o = i >> 1, T = this.truck, [h, a, out, lean, turn, step] = T.S.rack, c = Math.cos(turn), n = Math.sin(s * turn), l = Math.sin(s * lean), X = [l * c, Math.cos(lean), -l * n]; return () => ({ E: add(this.on(s * (out + o * 0.045), h + lift, 1.36 - a - o * step), T.toWorld(X), 0.2), f: [...T.toWorld([n, 0, c])], w: [...T.toWorld(mul(X, -1))] }); }
   /** Held upright beside the truck, its top edge at height y. */
   aloft(s, y, x = 0.96) { const T = this.truck; if (T.track) return () => ({ E: this.on(0, lerp(1.26, 1.47, (y - 1.36) / 0.95), -2.66), f: [...T.toWorld([1, 0, 0])], w: [...T.toWorld([0, -1, 0])] }); return () => ({ E: this.on(s * x, y + (y > 2 ? T.S.rack[0] - 2.055 : 0), 1.35 - T.S.rack[1]), f: [...T.toWorld([0, 0, 1])], w: unit(T.toWorld([-s * 0.04, -1, 0])) }); }
   *rack(slots) {
