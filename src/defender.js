@@ -7,7 +7,7 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI;
 
 // ---------- drawing surfaces: badges, plates, flags ----------
 function canvas(w, h, f, srgb = true) {
-  const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h);
+  const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d', { willReadFrequently: true }), w, h);      // painted by the script itself: the graphics card would first have to make shaders for every kind of stroke, and everything else waits in line behind that (three seconds of the loading)
   const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 // the event's sign, traced from a photograph of a roof board (1236 x 610): its edge, the line inside the edge, its letters
@@ -91,10 +91,10 @@ let trucks = 0;
 export function mudify(m, U, wheel = false, lamp = false, no = -1, all = false) {
   const sign = m.map && !lamp;
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uMud: U.mud, uWet: U.wet, uFresh: U.fresh, uDust: U.dust, uSeed: U.seed, uTip: U.tip, uAxles: U.axles, uCab: U.cab, uPane: U.pane, uGrain: U.grain, uSoilA: SOIL[0], uSoilB: SOIL[1], uCoat: U.coat, uTyre: U.tyre, uDusty: U.dusty, uNo: { value: no }, ...snowy(U) }, wheel ? {} : { uDent: U.dent, uHurt: U.hurt, uHole: U.hole || holes() });
+    Object.assign(s.uniforms, { uMud: U.mud, uWet: U.wet, uFresh: U.fresh, uDust: U.dust, uSeed: U.seed, uTip: U.tip, uAxles: U.axles, uCab: U.cab, uPane: U.pane, uGrain: U.grain, uSoilA: SOIL[0], uSoilB: SOIL[1], uCoat: U.coat, uTyre: U.tyre, uDusty: U.dusty, uNo: { value: no }, ...snowy(U) }, m.gloss && { uGloss: { value: m.gloss } }, wheel ? {} : { uDent: U.dent, uHurt: U.hurt, uHole: U.hole || holes() });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMP; varying vec3 vMN; uniform float uNo; varying float vNo;').replace('#include <begin_vertex>', `#include <begin_vertex>
 vMP = position; vMN = normal; vNo = uNo;${all ? '\n#ifdef USE_INSTANCING\nvNo = float(gl_InstanceID);\n#endif' : ''}`); if (!wheel) { s.vertexShader = DENT.vertex(s.vertexShader); if (m.map && !lamp) s.vertexShader = DENT.stick(s.vertexShader); }
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMP; varying vec3 vMN; uniform float uMud, uWet, uFresh, uDust, uSeed, uTip; uniform vec4 uAxles, uCab; uniform vec2 uPane; float mudK, mudW, mudH, dustK = 0.;' + MUD_GLSL + COAT_GLSL + (wheel ? '' : '\n' + DENT.look))
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMP; varying vec3 vMN; uniform float uMud, uWet, uFresh, uDust, uSeed, uTip; uniform vec4 uAxles, uCab; uniform vec2 uPane; float mudK, mudW, mudH, dustK = 0.;\n#ifdef GLOSS\nuniform float uGloss;\n#endif\n' + MUD_GLSL + COAT_GLSL + (wheel ? '' : '\n' + DENT.look))
       .replace('#include <color_fragment>', `#include <color_fragment>
         vec3 mp = vMP, ma = abs(vMN), at; vec2 newer, older; float px = length(fwidth(mp)), h = mp.y, coat, film, wetK, dusty, crust = 0., run = 0.;
         vec4 A = mg(mR*mp*.43+uSeed*.37, px*.43), B = mg(mp*mR*5.5+A.rga*.6, px*5.5), C = vec4(.5);
@@ -136,7 +136,7 @@ vMP = position; vMN = normal; vNo = uNo;${all ? '\n#ifdef USE_INSTANCING\nvNo = 
             lit = free;
           #endif
           vec3 sky = hemisphereLights[0].skyColor*(.75+.65*smoothstep(.1,.8,up)), soil = hemisphereLights[0].groundColor*.55 + directionalLights[0].color*vec3(.075,.034,.020), wood = hemisphereLights[0].skyColor*vec3(.10,.13,.08);
-          reflectedLight.indirectSpecular += mix(soil, mix(wood, sky*lit, smoothstep(.12,.40,up)), smoothstep(-.20,.03,up))*f*float(GLOSS)*(1.-mudK)*(1.-dustK); }
+          reflectedLight.indirectSpecular += mix(soil, mix(wood, sky*lit, smoothstep(.12,.40,up)), smoothstep(-.20,.03,up))*f*uGloss*(1.-mudK)*(1.-dustK); }
         #endif`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= mix(vec3(1.), vec3(.50,.26,.11)*(1.-.75*thick), mudK)' + (lamp ? '*whole' : '') + ';')      // a lamp shines through its mud, weaker and browner
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(' + (wheel ? 'roughnessFactor' : 'mix(roughnessFactor, .42, bareK)') + '*mix(1.0,0.75,max(uWet,damp))*(1.-.35*damp), mix(mix(0.93,0.42,air*air), .22+.22*lump, mudW), mudK); roughnessFactor = mix(roughnessFactor, .95, dustK);')
@@ -352,7 +352,7 @@ export function materials(team, kind = '110') {
       g.globalCompositeOperation = 'destination-out'; for (const y of Y) { fan(y, 0.37, 1.04, 1.76); g.ellipse((y + 0.70) / 1.40 * w, h * 1.0655, 0.10 * w / 1.40, 0.10 * h / 0.412, 0, 1.76 * PI, 1.04 * PI, true); g.closePath(); g.fillStyle = 'rgba(0,0,0,0.96)'; g.fill(); } }) }),
     gauges: S('#ffffff', 0.90, 0, { map: panel, emissive: '#ffffff', emissiveIntensity: 0 }),
   };
-  for (const [k, g] of Object.entries({ paint: 0.62, cream: 0.62, snork: 0.6, black: 0.7, beam: 0.6, panel: 0.7, blue: 0.8, can: 0.5, olive: 0.35, pelican: 0.4, flare: 0.25 })) if (m[k]) (m[k].defines ||= {}).GLOSS = g.toFixed(2);      // how much of her surroundings shows in it
+  for (const [k, g] of Object.entries({ paint: 0.62, cream: 0.62, snork: 0.6, black: 0.7, beam: 0.6, panel: 0.7, blue: 0.8, can: 0.5, olive: 0.35, pelican: 0.4, flare: 0.25 })) if (m[k]) { (m[k].defines ||= {}).GLOSS = ''; m[k].gloss = g; }      // how much of her surroundings shows in it: a number handed to the shader, or each of the eight would be a shader of its own, and they are the longest of all
   for (const k in m) if (/^(mudfalse|canvas)/.test(m[k].customProgramCacheKey?.()) && k !== 'wiper' && !(wild && k === 'steel')) wet(m[k], U);      // in the rain water runs down whatever takes mud, but for the wheels, the wipers and the cage inside the fast one
   for (const k of PICTURE) if (m[k]) Object.assign(m[k], { polygonOffset: true, polygonOffsetUnits: -4 });      // drawn four steps of the depth buffer nearer than it is, or from forty metres on it would flicker with what it is stuck on
   const shade = (m, k) => { const f = m.onBeforeCompile, c = m.customProgramCacheKey(); m.onBeforeCompile = (s) => { f(s); s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `outgoingLight *= ${k};\n#include <opaque_fragment>`); }; m.customProgramCacheKey = () => c + k; return m; };   // places little light gets to

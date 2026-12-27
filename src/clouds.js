@@ -1,7 +1,7 @@
 /* The sky over the dry savannah of 1991: clear air that is deep blue overhead and pale with dust above the horizon, heaps of fair-weather cloud with soft grey undersides, sun, moon and stars, and the shadows of the clouds that wander over the plain.
  * The clouds are worked out once, when the game loads, and laid down in a picture that says for every direction how thick they are, from which side light comes through to the place one sees, and how much of it. From that they are lit afresh by every hour of the day. */
 import * as THREE from 'three';
-import { painter } from './early.js';
+import { painter } from './early.js'; import { ready, job } from './ahead.js';
 import { clamp, lerp, smooth, ANDES } from './world.js'; import { SUNS, DRIFT } from './jungle.js'; import { COMPASS, twilight, duskHaze } from './hours.js'; import { TWI, TWILIGHT } from './dusk.js'; import { WALL } from './weather.js'; import { WAY, BAND, THIN as MELT } from './stars.js';
 const RAD = Math.PI / 180, BASE = 1500, TOP = 2900, SPAN = 6000;      // m above the plain: undersides and highest tops of the clouds. SPAN: how wide the tile with their shadows is
 
@@ -46,6 +46,12 @@ const SOFT = `uniform sampler2D t; uniform vec2 px; varying vec2 vUv; void main(
 /** The two shaders that make the picture of the clouds: how high they stand on every side, and the grain taken out of it. */
 export const heights = (coarse) => [Object.entries(SHAPE).reduce((t, [k, v]) => t.replaceAll(k, v), BAKE).replaceAll('STEPS', coarse ? 64 : 92), SOFT];
 
+/** The pattern of their shadows (Heaven.shadows). */
+function cast() {
+  const n = SUNS.image.width, A = new Uint8Array(SUNS.image.data.length), h = (x, y, p) => { x = ((x % p) + p) % p; y = ((y % p) + p) % p; const v = Math.sin(x * 127.1 + y * 311.7 + p * 7.7) * 43758.5453; return v - Math.floor(v); }, vn = (x, y, p) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, s = f * f * (3 - 2 * f), t = g * g * (3 - 2 * g); return lerp(lerp(h(i, j, p), h(i + 1, j, p), s), lerp(h(i, j + 1, p), h(i + 1, j + 1, p), s), t); };
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const u = x / n, v = y / n; let s = 0, a = 0.5; for (let p = 7; p < 120; p *= 2) { s += a * vn(u * p, v * p, p); a *= 0.5; } A[y * n + x] = 255 * (1 - (ANDES ? 0.66 * smooth(0.60, 0.70, s) : 0.80 * smooth(0.55, 0.66, s))); } return A;
+}
+export const patches = job('cloud shadows', cast);
 export class Heaven {
   /** U: the uniforms of the ground: of these uFog and uSun are shared. */
   constructor(renderer, U, coarse) {
@@ -79,10 +85,7 @@ export class Heaven {
     this.r.setRenderTarget(t); b.render(this.r); this.r.setRenderTarget(null); for (const o of [q, b]) { o.material.dispose(); o.dispose(); } raw.dispose(); this.u.tC.value = t.texture;
   }
   /** Where the clouds keep the sun off the plain: a tile six kilometres wide that drifts with the wind. */
-  shadows() {
-    const n = SUNS.image.width, A = SUNS.image.data, h = (x, y, p) => { x = ((x % p) + p) % p; y = ((y % p) + p) % p; const v = Math.sin(x * 127.1 + y * 311.7 + p * 7.7) * 43758.5453; return v - Math.floor(v); }, vn = (x, y, p) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, s = f * f * (3 - 2 * f), t = g * g * (3 - 2 * g); return lerp(lerp(h(i, j, p), h(i + 1, j, p), s), lerp(h(i, j + 1, p), h(i + 1, j + 1, p), s), t); };
-    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const u = x / n, v = y / n; let s = 0, a = 0.5; for (let p = 7; p < 120; p *= 2) { s += a * vn(u * p, v * p, p); a *= 0.5; } A[y * n + x] = 255 * (1 - (ANDES ? 0.66 * smooth(0.60, 0.70, s) : 0.80 * smooth(0.55, 0.66, s))); } SUNS.needsUpdate = true;
-  }
+  shadows() { SUNS.image.data.set(ready('cloud shadows', cast)); SUNS.needsUpdate = true; }
   /** The clear sky in one direction, as the graphics card works it out. */
   clear(d, s, dusty) {
     const mu = d[0] * s[0] + d[1] * s[1] + d[2] * s[2], up = Math.max(d[1], 0), low = clamp(s[1], 0, 1), g = 0.74, e = mass(low), f = mass(up), p = (1 - g * g) / (1 + g * g - 2 * g * mu) ** 1.5 * 0.72;

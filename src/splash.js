@@ -1,7 +1,7 @@
 /* What one sees of a truck in deep water: the wall of water she throws up when she runs into it, foam round her and behind her, the bubbles that come up while she fills and for a while after she is gone, water that runs out of her again on land; the water in her cab; and how it looks when the eye itself is below the surface. What the water does to her is in afloat.js.
  * All that flies and floats is one mesh of small sheets, written down once when they leave her, as in sand.js: the graphics card works out where each is and lets it tear. One drawing call, and only while there is any. The water in the cab is one more, two triangles, while there is some and one can look in. */
 import * as THREE from 'three';
-import { clamp, lerp, smooth, noise, rng } from './world.js'; import { canvas } from './defender.js'; import { shallows } from './shallows.js';
+import { clamp, lerp, smooth, noise, rng } from './world.js'; import { canvas } from './defender.js'; import { shallows } from './shallows.js'; import { ready, job } from './ahead.js';
 const MOST = 900, SHEET = 0, FOAM = 1;
 /** Left: a sheet of water torn by the air: folds, fingers that reach out of it, a web of holes, drops round its edge. Right: foam that lies on the water, a net of bubbles. Red: how thick, green: light and shade in it. */
 const picture = () => canvas(512, 256, (x, w, h) => {
@@ -17,12 +17,13 @@ export const HOLD = { uHoldM: { value: new THREE.Matrix4() }, uHoldB: { value: n
 /** Puts that into the water of a river, whose material was made elsewhere. */
 export function hold(m) { const was = m.onBeforeCompile, key = m.customProgramCacheKey; m.onBeforeCompile = (s, r) => { was(s, r); Object.assign(s.uniforms, HOLD); s.fragmentShader = s.fragmentShader.replace('void main() {', `${HOLD_PARS}\nvoid main() { ${HOLDS}`); }; m.customProgramCacheKey = () => (key === THREE.Material.prototype.customProgramCacheKey ? was.toString() : key.call(m)) + ' hold'; m.needsUpdate = true; }
 
+export const sheets = job('splash', picture);
 export class Splash {
   /** fx: whose light and drops it shares. */
   constructor(scene, world, fx) {
     this.w = world; this.fx = fx; const { sun, air } = fx; this.i = this.sent = 0; this.end = -1; this.acc = [0, 0, 0, 0]; this.v = 0; this.power = 0; this.was = 0; this.air = 0; this.quiet = 0; this.T = 0;
     const A = this.A = new Float32Array(MOST * 12).fill(-99), b = this.b = new THREE.InstancedInterleavedBuffer(A, 12).setUsage(THREE.DynamicDrawUsage), g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = MOST; ['a', 'b', 'c'].forEach((k, i) => g.setAttribute(k, new THREE.InterleavedBufferAttribute(b, 4, i * 4)));
-    const m = this.m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { t: { value: picture() }, T: { value: 0 }, beam: { value: new THREE.Color() }, tint: { value: new THREE.Color(0.86, 0.90, 0.92) }, L: air.L, fogC: air.fogC, fogD: air.fogD, ...HOLD },
+    const m = this.m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { t: { value: ready('splash', picture) }, T: { value: 0 }, beam: { value: new THREE.Color() }, tint: { value: new THREE.Color(0.86, 0.90, 0.92) }, L: air.L, fogC: air.fogC, fogD: air.fogD, ...HOLD },
       vertexShader: `attribute vec4 a, b, c; uniform float T; varying vec2 vU; varying vec4 vI; varying float vF; varying vec3 vW;
         void main(){                                                           // from a.xyz at the time a.w with the speed b.xyz. b.w: how large. c: chance, how long it lasts, how high the water stands there, 0 to .99 a sheet that flies and how dense it is, 1 to 1.99 foam that lies there
           float t = T-a.w, u = t/c.y; if (t < 0. || u > .94) { gl_Position = vec4(0.,0.,2.,1.); return; } float lies = step(1., c.w), D; vec4 q; vec2 o = position.xy*2.;

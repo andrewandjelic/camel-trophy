@@ -2,7 +2,7 @@
  *
  * This file is the plan and the ground. Order of the stretches: the lawn by the sea, a red hill torn open by the rains, a black creek between paperbarks, grass higher than the bonnet, the Mitchell and its beach, the plain of the termites, scrub, the roadhouse below the gap, bare rock with cracks, the last creek, the lamps of Darwin. What is known about each: docs/1986.md.
  * Pure arithmetic, no three.js: tools/test_gulf.mjs drives on it in Node. How it looks is in gulfland.js, what grows in scrub.js, the water in brown.js, the raft in ferry.js. The world is that of the savannah (savannah.js) on another plan, so ruts, sand and soils do what they do there. */
-import { noise } from './noise.js'; import { ND, DS, DD, HALF, clamp, lerp, smooth, rng } from './world.js'; import { trace, around, forget } from './yard.js'; import { Savannah } from './savannah.js'; import { curve } from './road/plan.js'; import { WEAVE, towers } from './towers.js'; import { under, strand, dry } from './soil.js'; import { lay } from './places/plan.js';
+import { noise } from './noise.js'; import { ND, DS, DD, HALF, clamp, lerp, smooth, rng } from './world.js'; import { trace, around, forget } from './yard.js'; import { Savannah } from './savannah.js'; import { curve } from './road/plan.js'; import { WEAVE, towers } from './towers.js'; import { under, strand, dry } from './soil.js'; import { lay, kept as plane } from './places/plan.js';
 const hump = (x, c, w) => { const t = Math.abs(x - c) / w; return t >= 1 ? 0 : (1 - t * t) * (1 - t * t); }, PI = Math.PI, { abs, max, min, hypot, sin, cos, round, floor, sign } = Math;
 export const SIZE = { len: 1760, half: 76, cell: 0.4 };
 
@@ -71,15 +71,18 @@ export const country = (s, d) => land(s, d);
 export const turf = (s, d, clump = 1) => { const z = zone(s), e = wet(s, d), sandy = s > RIVER.at(clamp(d, -1500, 1500)) ? smooth(-52, -66, e) : smooth(-13, -19, e) * (1 - 0.75 * z.wood); return clamp(0.60 + (clump && 0.55 * noise(s / 3.3, d / 3.3) + 0.35 * noise(s / 11, d / 11 + 40)) + 0.25 * z.green + z.tall, 0, 1) * (1 - 0.55 * z.red) * (e > -80 ? sandy : 1) * smooth(CREEK.half + 1, CREEK.half + 5, abs(s - CREEK.at(clamp(d, -400, 400)))) * smooth(GULCH.half + 2, GULCH.half + 7, abs(s - GULCH.at(clamp(d, -400, 400)))) * (1 - bare(s, d)) * smooth(-28, -10, s) * (1 - smooth(1.2, 3.2, scarp(s, d)) * (1 - smooth(1262, 1275, s))); };
 
 export class Gulf extends Savannah {
+  again(kept) { this.waters(); plane(kept.plane); }
+  aside() { return { plane: plane() }; }
   buildPath() { const n = this.ns = round(SIZE.len / DS) + 1; this.len = (n - 1) * DS; this.px = Float64Array.from({ length: n }, (_, i) => i * DS); this.pz = new Float64Array(n); this.tx = new Float64Array(n).fill(1); this.tz = new Float64Array(n); this.py = new Float64Array(n); this.base = new Float64Array(n); this.riverY = -1e9; this.flow = 0; this.riverAt = this.at(-1e6); this.soaked = 0; this.arid = true; }
   demAt(x, z) { return land(x, -z) + hills(x, z); }
   shape(s, d) { return land(s, d); }
   height(x, z) { const over = max(-x, x - this.len), s = clamp(x, 0, this.len), in_ = abs(z) < HALF - 0.2; if (over <= 0 && in_) return this.gridH(x, -z); const e = over < 3 && in_ ? (this.gridH(s, -z) - land(s, -z)) * (1 - smooth(0, 3, max(over, 0))) : 0; return land(x, -z) + hills(x, z) + e; }
   /** Laid out coarsely first, every forty centimetres, with the road let into it; then drawn out finely, and what is smaller than that added square by square. */
-  buildGrid() {
+  *grid() {
     const t0 = performance.now(), N = this.ns, n = N * ND, C = SIZE.cell, NS = round(SIZE.len / C) + 1, NC = round(2 * HALF / C) + 1, H = new Float32Array(NS * NC), G = { ns: NS, nd: NC, ds: C, dd: 2 * HALF / (NC - 1), d0: -HALF }; this.rows = new Set(); this.trod = new Set(); this.plates = []; this.churn = new Float32Array(0); this.slick = new Float32Array(n); this.h0 = this.soft0 = null;
-    for (let i = 0, k = 0; i < NS; i++) for (let j = 0; j < NC; j++, k++) H[k] = land(i * C, j * G.dd - HALF);
-    const Tu = new Float32Array(NS * NC), N3 = new Float32Array(NS * NC), Pa = new Float32Array(NS * NC); for (let i = 0, k = 0; i < NS; i++) for (let j = 0; j < NC; j++, k++) { const s = i * C, d = j * G.dd - HALF; Tu[k] = turf(s, d); N3[k] = noise(s / 2.3, d / 2.3); Pa[k] = noise(s / 5.5, d / 5.5); }      // turf, and the slow noises
+    for (let i = 0, k = 0; i < NS; i++) { if (this.skip(i)) { k += NC; continue; } for (let j = 0; j < NC; j++, k++) H[k] = land(i * C, j * G.dd - HALF); }
+    const Tu = new Float32Array(NS * NC), N3 = new Float32Array(NS * NC), Pa = new Float32Array(NS * NC); for (let i = 0, k = 0; i < NS; i++) { if (this.skip(i)) { k += NC; continue; } for (let j = 0; j < NC; j++, k++) { const s = i * C, d = j * G.dd - HALF; Tu[k] = turf(s, d); N3[k] = noise(s / 2.3, d / 2.3); Pa[k] = noise(s / 5.5, d / 5.5); } }      // turf, and the slow noises
+    yield { of: [H, Tu, N3, Pa].map((A) => [A, NC]), from: 0, to: NS };
     const at = (s, d) => { const a = clamp(s / C, 0, NS - 1.001), b = clamp((d + HALF) / G.dd, 0, NC - 1.001), i = a | 0, j = b | 0, k = i * NC + j; return lerp(lerp(H[k], H[k + 1], b - j), lerp(H[k + NC], H[k + NC + 1], b - j), a - i); };
     // the road: evened out along its line, then the land beside it cut down or filled up to it. On the red hill the rains have had their way with it: there it keeps the shape of the land
     this.lines = {}; for (const [name, P] of [['road', LINE], ['road2', LINE2]]) {
@@ -88,10 +91,10 @@ export class Gulf extends Savannah {
     }
     const h = this.h = new Float32Array(n), soft = this.soft = new Float32Array(n), slick = this.slick; this.tread = new Float32Array(n); for (const k of ['sand', 'black', 'rock', 'road', 'grass', 'line', 'clay', 'burnt', 'green', 'shake', 'red', 'split']) this[k] = new Uint8Array(n);
     // where each fine square lies on the road
-    const F = { ns: N, nd: ND, ds: DS, dd: DD, d0: -HALF }, U = new Float32Array(n), Vv = new Float32Array(n).fill(99); for (const [q, T] of Object.entries(this.lines)) around(T, 4.6, F, (k, u, v, end) => { if (!end) { Vv[k] = v; U[k] = u + (q === 'road' ? 0 : 1000); } });
+    const F = { ns: N, nd: ND, ds: DS, dd: DD, d0: -HALF, skip: (i) => this.skip(i) }, U = new Float32Array(n), Vv = new Float32Array(n).fill(99); for (const [q, T] of Object.entries(this.lines)) around(T, 4.6, F, (k, u, v, end) => { if (!end) { Vv[k] = v; U[k] = u + (q === 'road' ? 0 : 1000); } });
     const cub = (t, o) => { o[0] = ((-t + 2) * t - 1) * t / 2; o[1] = ((3 * t - 5) * t * t + 2) / 2; o[2] = ((-3 * t + 4) * t + 1) * t / 2; o[3] = (t - 1) * t * t / 2; return o; }, cols = Array.from({ length: ND }, (_, j) => { const b = clamp(j * DD / G.dd, 0, NC - 1.001), q = floor(b); return [q, cub(b - q, [0, 0, 0, 0]), b - q]; }), rowOf = (i) => clamp(i, 0, NS - 1), wide = new Float32Array(4 * ND), kept = [-1, -1, -1, -1], cr = [0, 0, 0, 0];
     for (let i = 0, k = 0; i < N; i++) {
-      const s = i * DS, a = min(floor(s / C + 1e-6), NS - 2), c = cub(s / C - a, cr), Z = zone(s); for (let r = 0; r < 4; r++) { const R = rowOf(a - 1 + r), slot = R & 3; if (kept[slot] !== R) { kept[slot] = R; const o = R * NC; for (let j = 0; j < ND; j++) { const [q, w] = cols[j], p = o + q; wide[slot * ND + j] = H[max(p - 1, o)] * w[0] + H[p] * w[1] + H[min(p + 1, o + NC - 1)] * w[2] + H[min(p + 2, o + NC - 1)] * w[3]; } } } const ta = s / C - a, oa = a * NC, w0 = (rowOf(a - 1) & 3) * ND, w1 = (rowOf(a) & 3) * ND, w2 = (rowOf(a + 1) & 3) * ND, w3 = (rowOf(a + 2) & 3) * ND;
+      if (this.skip(i)) { k += ND; continue; } const s = i * DS, a = min(floor(s / C + 1e-6), NS - 2), c = cub(s / C - a, cr), Z = zone(s); for (let r = 0; r < 4; r++) { const R = rowOf(a - 1 + r), slot = R & 3; if (kept[slot] !== R) { kept[slot] = R; const o = R * NC; for (let j = 0; j < ND; j++) { const [q, w] = cols[j], p = o + q; wide[slot * ND + j] = H[max(p - 1, o)] * w[0] + H[p] * w[1] + H[min(p + 1, o + NC - 1)] * w[2] + H[min(p + 2, o + NC - 1)] * w[3]; } } } const ta = s / C - a, oa = a * NC, w0 = (rowOf(a - 1) & 3) * ND, w1 = (rowOf(a) & 3) * ND, w2 = (rowOf(a + 1) & 3) * ND, w3 = (rowOf(a + 2) & 3) * ND;
       const wood = s > 440 && s < 720, river = s > 420 && s < 690, creek = s > 262 && s < 322, gulch = s > 1510 && s < 1575, hill = s > 116 && s < 252, slab = s > 1270 && s < 1412, front = s > 1225 && s < 1262;
       for (let j = 0; j < ND; j++, k++) {
         const k_ = k, d = j * DD - HALF, v = Vv[k], u = U[k], e = abs(v) - 2.3; let y = wide[w0 + j] * c[0] + wide[w1 + j] * c[1] + wide[w2 + j] * c[2] + wide[w3 + j] * c[3];
@@ -105,6 +108,7 @@ export class Gulf extends Savannah {
         soft[k] = sand > 0.3 ? sand * (s < 540 ? 0.05 : lerp(0.26, 0.10, shore)) : mud > 0.3 ? 0.03 + 0.16 * mud * patch : rock > 0.4 ? 0.002 : lerp(0.012 + 0.012 * patch, 0.016 + 0.024 * patch, on); slick[k] = 0.12 * (1 - rock);
       }
     }
+    yield { of: [h, soft, slick, this.sand, this.black, this.rock, this.road, this.grass, this.line, this.green, this.shake, this.red, this.split].map((A) => [A, ND]), from: 0, to: N, last: true };
     this.lines.west = this.lines.road2; this.level = RIVER.level; this.bridge = Object.assign(this.bridge, { s0: 1e6, s1: 1e6 + 1, y0: -1e3, y1: -1e3, r: 0.2, logs: [], x: 1e6, z: 1e6, bars: [] }); this.bridges = []; this.steps = []; this.waters(); this.hide(); this.bald(); lay(this);
     this.h0 = h.slice(); this.soft0 = soft.slice(); forget(); this.took = [performance.now() - t0]; dry(this);
   }

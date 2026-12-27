@@ -43,7 +43,7 @@ const PAINT = `
         `;
 
 export class Gulfland extends Plain {
-  async load() { this.U.uLevel.value = RIVER.level; this.again(); this.track(); this.country(); this.group.add(this.lumber = lumber(this.w)); this.water = new Brown(this.w, this.U, this.r); this.group.add(this.water.group); this.heaven = new Heaven(this.r, this.U, this.size < 1024); this.sky = this.heaven.mesh; this.sky.renderOrder = LAST + 3; this.group.add(this.sky); }
+  async load() { this.U.uLevel.value = RIVER.level; this.again(); this.track(); this.country(); this.group.add(this.lumber = lumber(this.w)); this.water = new Brown(this.w, this.U, this.r); this.group.add(this.water.group); this.heaven = new Heaven(this.r, this.U, this.size < 1024); this.sky = this.heaven.mesh; this.sky.renderOrder = LAST + 3; this.group.add(this.sky); this.water.ready(this.heaven); }
   again() { this.baked?.dispose(); this.baked = bake(this.r, this.size, KINDS(), [1, 1, 0.8, 1.1, 1.1, 1]); this.U.tL.value = this.baked.texture; this.worn?.dispose(); this.worn = weather(this.r); this.U.tK.value = this.worn.texture; this.heaven?.again(); this.water?.again(); if (this.S) this.kinds(); }
   grass(sward) { this.sward = sward; for (const m of [this.soil, this.mat]) m.needsUpdate = true; }
   material(track) {

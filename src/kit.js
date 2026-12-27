@@ -1,7 +1,7 @@
 /* Turns measured outlines into parts: folded sheet metal, smooth skins, bent tube, rounded boxes. Everything of one material ends up in one mesh. */
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'; import { Tally } from './tally.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
 /** Straight lines between the points of a table [[x, y], ...]. */
@@ -21,14 +21,15 @@ export const spread = (P, n) => { const d = [0]; for (let i = 1; i < P.length; i
 
 /** Halves the edges longer than L, wherever zone(x, y, z) says so, until there are none: a flat panel needs corners in its middle to take a dent. Both triangles at an edge halve it alike, so no gap opens. */
 function refine(g, L, zone) {
-  const A = Object.entries(g.attributes).map(([k, a]) => [k, a.itemSize, Array.from(a.array)]), P = A.find((a) => a[0] === 'position')[2]; let T = Array.from(g.index.array);
+  const A = Object.entries(g.attributes).map(([k, a]) => [k, a.itemSize, Array.from(a.array)]), P = A.find((a) => a[0] === 'position')[2], SURE = L * L * (1 - 1e-9), SAFE = L * L * (1 + 1e-9); let T = Array.from(g.index.array);
   for (let cut = true, turn = 0; cut && turn < 5; turn++) {      // five halvings are enough for five metres; without an end it would cut ever thinner slivers along the border of the zone
-    cut = false; const M = new Map(), N = [], mid = (a, b) => {
-      const q = a < b ? a * 1e6 + b : b * 1e6 + a; let i = M.get(q); if (i !== undefined) return i; i = -1; const x = [0, 1, 2].map((c) => (P[3 * a + c] + P[3 * b + c]) / 2);
-      if (Math.hypot(P[3 * a] - P[3 * b], P[3 * a + 1] - P[3 * b + 1], P[3 * a + 2] - P[3 * b + 2]) > L && zone(...x)) { i = P.length / 3; for (const [, n, D] of A) for (let c = 0; c < n; c++) D.push((D[n * a + c] + D[n * b + c]) / 2); cut = true; } M.set(q, i); return i; };
+    cut = false; const M = new Tally(T.length >> 2), N = [], mid = (a, b) => {
+      const x = P[3 * a], y = P[3 * a + 1], z = P[3 * a + 2], u = P[3 * b], v = P[3 * b + 1], w = P[3 * b + 2], l = (x - u) * (x - u) + (y - v) * (y - v) + (z - w) * (z - w); if (l < SURE || (l < SAFE && !(Math.hypot(x - u, y - v, z - w) > L))) return -1;      // most edges are short: a few sums say so, and only the long ones are remembered
+      const q = a < b ? a * 1e6 + b : b * 1e6 + a; let i = M.get(q); if (i !== undefined) return i; i = -1;
+      if (zone((x + u) / 2, (y + v) / 2, (z + w) / 2)) { i = P.length / 3; for (const [, n, D] of A) for (let c = 0; c < n; c++) D.push((D[n * a + c] + D[n * b + c]) / 2); cut = true; } M.set(q, i); return i; };
     for (let i = 0; i < T.length; i += 3) {
-      const v = [T[i], T[i + 1], T[i + 2]], e = [mid(v[0], v[1]), mid(v[1], v[2]), mid(v[2], v[0])], n = e.filter((x) => x >= 0).length;
-      if (!n) N.push(...v); else if (n === 3) N.push(v[0], e[0], e[2], e[0], v[1], e[1], e[2], e[1], v[2], ...e);
+      const v0 = T[i], v1 = T[i + 1], v2 = T[i + 2], e0 = mid(v0, v1), e1 = mid(v1, v2), e2 = mid(v2, v0), n = (e0 >= 0) + (e1 >= 0) + (e2 >= 0); if (!n) { N.push(v0, v1, v2); continue; } const v = [v0, v1, v2], e = [e0, e1, e2];
+      if (n === 3) N.push(v[0], e[0], e[2], e[0], v[1], e[1], e[2], e[1], v[2], ...e);
       else { const k = n === 1 ? e.findIndex((x) => x >= 0) : e.findIndex((x) => x < 0), a = v[k], b = v[(k + 1) % 3], c = v[(k + 2) % 3]; if (n === 1) N.push(a, e[k], c, e[k], b, c); else { const bc = e[(k + 1) % 3], ca = e[(k + 2) % 3]; N.push(a, b, bc, a, bc, ca, ca, bc, c); } }
     }
     T = N;

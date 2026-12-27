@@ -4,7 +4,7 @@
  * The glass itself then reads both pictures (LOOK). A drop is a small lens: in it one sees the forest upside down, taken from the last picture on the screen.
  * Places on the glass in metres: x to the left of the truck, y upwards from the lower edge. */
 import * as THREE from 'three';
-import { clamp, lerp, smooth } from './world.js'; import { Windows } from './windows.js';
+import { clamp, lerp, smooth } from './world.js'; import { Windows } from './windows.js'; import { ask } from './early.js';
 const PI = Math.PI, rnd = Math.random, WIDE = 2048, FULL = 0.10;      // WIDE: how many cells the pictures are wide. FULL: water higher than this is a drop
 
 /** The wipers. at: where the spindles are across the glass, y: how far above its lower edge. d: 1, the blade rests with its tip towards the right of the truck; -1, towards the left. rest: the angle it then makes with the lower edge; turn: how far it swings.
@@ -110,7 +110,7 @@ export class Pane {
     this.water = T({ format: THREE.RGFormat, type: THREE.HalfFloatType }); this.mud = T({ format: THREE.RGFormat, type: THREE.UnsignedByteType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); this.seen = T({ format: THREE.RGBFormat, type: THREE.UnsignedInt101111Type, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
     this.film = { value: null }; this.W = new Stamps(1400, WATER); this.M = new Stamps(500, MUD, { film: this.film }); this.copy = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: null } }, vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'uniform sampler2D t; varying vec2 v; void main(){ gl_FragColor = vec4(min(textureLod(t, v, 2.).rgb, vec3(6.)), 1.); }' })); this.copy.frustumCulled = false;
     this.U = { gWater: { value: this.water.texture }, gMud: { value: this.mud.texture }, gSeen: { value: this.seen.texture }, gBox: { value: new THREE.Vector4() }, gC0: { value: new THREE.Vector4() }, gCx: { value: new THREE.Vector4() }, gCy: { value: new THREE.Vector4() }, gWave: { value: new THREE.Vector4() }, gHide: { value: new THREE.Vector4() }, gO: { value: new THREE.Vector3() }, gY: { value: new THREE.Vector3() }, gSky: { value: new THREE.Color() } };
-    this.sides = new Windows(renderer, coarse); this.runs = []; this.news = []; this.model = null; this.wipe = { p: 0, on: false, fast: 0, wait: 0, want: 0, load: 0 }; this.rest();
+    this.sides = new Windows(renderer, coarse); this.runs = []; this.news = []; this.model = null; this.wipe = { p: 0, on: false, fast: 0, wait: 0, want: 0, load: 0 }; this.rest(); for (const q of [this.W.mesh, this.M.mesh, this.copy]) ask(renderer, q);
   }
   rest() { Object.assign(this, { blur: 0, muck: 0, wave: 0, damp: 0, jet: 0, dust: 0, acc: 0, idle: 0, splat: 0, was: null, t: 0, runs: [], news: [] }); Object.assign(this.wipe, { p: 0, on: false, wait: 0.8, want: 0, load: 0 }); const u = this.model?.U.wipe.turn.value; if (u) u.x = u.y = 0; }
   /** The truck one sits in. Its windscreen gets all this; the ones of other trucks stay as they are, with a painted film of dust. */

@@ -99,4 +99,4 @@ export class Brown {
   }
   again() { this.pic?.dispose(); this.pic = null; this.was = {}; }
 }
-Brown.prototype.paint = Water.prototype.paint;      // the sky, painted small and all the way round: that is what water mirrors
+Brown.prototype.paint = Water.prototype.paint; Brown.prototype.ready = Water.prototype.ready;      // the sky, painted small and all the way round: that is what water mirrors
