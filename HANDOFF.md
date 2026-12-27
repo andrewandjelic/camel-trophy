@@ -332,7 +332,7 @@ Order: (1) the version with day, night and the wet windscreen online; (2) `bette
 | Year | Where | Teams drove | Wanted |
 |---|---|---|---|
 | 1994, **begun** (3.32) | Argentina, Paraguay, Chile: from the Iguazú Falls through the Chaco and over the Andes to the Pacific near Antofagasta | Discovery 200 Tdi | Chaco scrub, Andes, Atacama desert; thin air, scree, snow, soft sand |
-| 1986 | Australia, from Cooktown to Darwin | Ninety | Red outback, with the 90 |
+| 1986 | Australia, from Cooktown to Darwin | Ninety | Built, see 3.39. Not a red outback, as this table used to say: green and straw-coloured grass, brown rivers, beige dust; red only where the rain has torn the ground open ([docs/1986.md](docs/1986.md)) |
 | 1990 | Siberia, around Lake Baikal | Discovery 200 Tdi with three doors (a body the game does not have yet) | Taiga, bogs, rivers |
 | 1997 | Mongolia | Discovery 300 Tdi | Steppe and Gobi |
 | 1998 | Tierra del Fuego | Freelander (a new vehicle) | Patagonia |

@@ -112,6 +112,34 @@ What the building taught:
 - **Give something back.** She has pulled badly all the way up; on the way down her breath comes back, and the last thing she does is the fastest.
 - **Look at the real thing before inventing.** The snow was cotton wool until it was laid beside photographs. What they had and we had not was not more snow in the air, but tracks that stay and a truck that carries it with her: both say "you were here", and neither costs anybody anything.
 
+## Australia: ten things, each new for the hands
+
+Built with the rules above on 26 and 27 December 2026 (HANDOFF 3.39, the facts in [1986.md](1986.md)). Nearly every trial of the other chapters is won with throttle and winch. Here each has one new thing to do, and between two hard ones lies an easy one. The seconds in the last column are measured, with a Ninety and a steady driver who makes no mistakes; a person needs about half as long again.
+
+| | Feel | Do | Decide | Idea, step | Seconds |
+|---|---|---|---|---|---|
+| Cooktown | Off we go | Drive through a banner | | Rest | 15 |
+| 1 The torn hill | Leaning over, but holding | Keep a gully between her wheels | Straddle it, or creep along its edge | Placing the wheels, taught | 57 |
+| 2 Follow the hat | Blind trust | Follow a man through black water | Close behind him, or the straight way, which is deep | Trust, taught | 32 |
+| 3 Listen to my calls | Blind trust, faster | Steer by words, in grass higher than she is | How fast can one listen? | Trust, built on: now without seeing him | 38 |
+| 4 Across the Mitchell | Two tonnes on rubber boats | Back up two ramps by hand signs, then steer with a tiller | Against the current, or with it into the drowned trees | Trust, turned round: now she floats | 65 |
+| 5 Nothing to hold on to | Alone on a beach | Run, roll a wheel, dig, winch | How deep: every spadeful costs time and holds more | Winching without a tree | 120 |
+| 6 The city of termites | Letting go | Race; burst the small ones | Round, or through the gaps a hand wider than she is | Speed, the rest after the digging | 20 to 29 |
+| 7 By the needle | Lost, then sure of oneself | Read a compass on foot, remember a star, count metres | Trust the needle, or the track | Quiet | 109 |
+| 8 The roadhouse | A grin | Park without touching the lawn | Around it, or over it and be hosed down | Placing the wheels, as a joke | |
+| 9 Split rock | A puzzle under a hot sky | Lay ladders over cracks | Ladders here, or swing round to where the crack is narrow | Placing the wheels, to the centimetre | 155 |
+| 10 The last creek | Everything at once | Down nose first, through, up on the cable | Which tree, how much run-up | The exam | 78 |
+
+What the building taught:
+
+- **Six of a thing is four too many.** The rock had six cracks 18 metres apart: nearly four minutes, and no room to swing over to the narrow places. Four with room between them take half as long, and the second way became a real one.
+- **Straddling needs a gully one can fall into without rolling.** At 45 centimetres she lay on her side; at 33 she leans, scrapes and gets out.
+- **If going round is always quicker, nobody lays a ladder.** Two of the four cracks have no narrow place.
+- **A guide has to wait for you.** The man in the water first walked at his own pace, and one drove through him. Now he wades faster when one pushes and slower when one falls back.
+- **Whoever has to listen must have nothing else to look at.** In the tall grass the map is off; with it on, nobody listened.
+- **One key, one meaning, at one place.** Beside the door [E] took the wheel off the bonnet instead of opening the door. Now whichever is nearer wins.
+- **Colours cannot be guessed.** The red earth looked right to us and was far too orange; the slide says 157, 96, 57.
+
 ## Read on 26 December 2026
 
 1. [Sid Meier on the psychology of games](https://www.gamedeveloper.com/game-platforms/gdc-sid-meier-s-lessons-on-gamer-psychology), K. Graft, 2010, and [on interesting decisions](https://gamedeveloper.com/design/gdc-2012-sid-meier-on-how-to-see-games-as-sets-of-interesting-decisions), L. Alexander, 2012
