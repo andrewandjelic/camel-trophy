@@ -43,7 +43,7 @@ export class Crossing {
       this.noise('ramp', 0.6, F.point(0, DECK.half)); this.say(`[S] backs her off the sand. Then turn her round and let her run: [W] and [A] [D]. The current goes to the ${this.from ? 'left' : 'right'}, and so do you.`, 7); return true; }
     if (this.aboard && F.rope) { this.say('Not like that: she has to stand in the middle, with the brake on.', 3); return true; } return false;
   }
-  offer() { const { S, ferry: F } = this; if (S.helm) return [['W', 'Motor ahead'], ['S', 'Astern'], ['A', 'Tiller'], ['D', ''], ...(this.shore ? [['E', 'Ramps down']] : [])].filter((q) => q[1]); if (this.fit > 0.3 && F.rope) return [['E', 'Take the tiller']]; return null; }
+  offer() { const { S, ferry: F } = this; if (S.helm) return [['W', 'Motor ahead'], ['S', 'Astern'], ['A D', 'Tiller'], ...(this.shore ? [['E', 'Ramps down']] : [])]; if (this.fit > 0.3 && F.rope) return [['E', 'Take the tiller']]; return null; }
   /** The eye at the tiller: behind and above the raft, looking over the roof of the truck to the other bank. */
   eye(cam, look, dt) { const F = this.ferry, a = this.way = this.way === undefined || this.S.snap ? F.yaw : this.way + turn(F.yaw - this.way) * (1 - Math.exp(-dt * 1.7)), h = a + look.x, up = clamp(0.36 + look.y, 0.05, 1.2), D = 10.5, p = F.point(0, 0.6), y = F.level + 1.3; cam.position.set(p[0] - sin(h) * cos(up) * D, y + sin(up) * D, p[2] - cos(h) * cos(up) * D); cam.lookAt(p[0] + sin(h) * 2.5, y + 0.3, p[2] + cos(h) * 2.5); return 50; }
   /** The eye while she backs up to the raft: behind its stern and over it, as whoever gives the signs sees it, the planks in front and her coming towards them. Left is left there, too. q: where the eye would be behind her, to: what it looks at, k: how far it has come over. */

@@ -29,7 +29,7 @@ export class Talk {
     this.now = { ...q, age: 0 }; this.left = q.len; S.big = !!q.big; this.old = [{ t: q.t, at: this.T + q.len }, ...this.old.filter((o) => o.t !== q.t)].slice(0, 6); this.show(q.t, q.kind);
   }
   call(t, len = 2) { this.put({ t, kind: 'call', len, need: Math.min(len, Math.max(1, count(t) / WORDS)) }); }
-  answer(t, len = 2.5) { len = Math.max(len, count(t) / WORDS); const q = { t, kind: 'answer', len, need: Math.min(len, reads(t)), late: 2, waits: 0 }; if (this.now?.kind === 'call' && !this.read) this.wait = q; else this.put(q); }
+  answer(t, len = 2.5) { if (!t) return this.say(t); len = Math.max(len, count(t) / WORDS); const q = { t, kind: 'answer', len, need: Math.min(len, reads(t)), late: 2, waits: 0 }; if (this.now?.kind === 'call' && !this.read) this.wait = q; else this.put(q); }
   /** late: for how many seconds it is still true, and may wait. */
   say(t, len = 5.5, big = false, late = big ? 10 : LATE) {
     if (!t) { this.S.sayT = 0; return; } if (urgent(t)) return this.call(t, len); if (this.now?.t === t) { this.left = Math.max(this.left, len); return; } if (this.wait?.t === t || this.again(t)) return;
