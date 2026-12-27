@@ -22,12 +22,12 @@ export class Powder {
     this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 5; this.mesh.visible = false; scene.add(this.mesh);
   }
   add(T, x, y, z, vx, vy, vz, size, life, ground, dense) { this.i = (this.i + MOST - 1) % MOST; this.A.set([x, y, z, T, vx, vy, vz, size, Math.random(), life, ground, dense], this.i * 12); this.end = Math.max(this.end, T + life); }
-  /** What a truck raises in dt seconds at the time T. */
+  /** What a truck raises in dt seconds at the time T. Off ice there comes only a breath of rime. */
   truck(t, dt, T, wet = 0) {
     const fwd = [t.R[2], t.R[5], t.R[8]], left = [t.R[0], t.R[3], t.R[6]], R = () => Math.random() - 0.5, key = t.uid ??= Math.random(), n = this.acc.get(key) || this.acc.set(key, [0, 0, 0, 0, 0]).get(key), v = Math.hypot(t.v[0], t.v[2]), dry = 1 - 0.7 * wet; let on = 0, floor = 0;
     t.wheel.forEach((W, i) => {
-      const g = W.g; if (!W.contact || !((g.white || 0) > 0.45 || (LIE.x > 0.45 && !(g.glass > 0.5))) || g.on || g.deck) return; const rear = i > 1, tread = Math.abs(W.om) * 0.405, spin = Math.abs(W.spin || 0), s = Math.sign(W.om) || 1, c = W.c, y = g.h ?? c[1] - 0.4, deep = smooth(0.01, 0.10, W.sink || 0); if (rear) { on += 0.5; floor += y / 2; }
-      const cs = Math.cos(W.steer || 0) * s, sn = Math.sin(W.steer || 0) * s, h = [0, 1, 2].map((d) => fwd[d] * cs + left[d] * sn), fly = 9 * (1 - Math.exp(-tread / 9)), much = (0.75 * smooth(0.8, 6, spin) + 0.45 * smooth(2.5, 12, v)) * smooth(1.2, 6, tread) * (0.45 + 0.75 * deep) * dry;
+      const g = W.g; const ice = g.glass > 0.5 ? 0.22 : 1; if (!W.contact || !((g.white || 0) > 0.45 || LIE.x > 0.45 || ice < 1) || g.on || g.deck) return; const rear = i > 1, tread = Math.abs(W.om) * 0.405, spin = Math.abs(W.spin || 0), s = Math.sign(W.om) || 1, c = W.c, y = g.h ?? c[1] - 0.4, deep = smooth(0.01, 0.10, W.sink || 0); if (rear) { on += 0.5 * ice; floor += y / 2; }
+      const cs = Math.cos(W.steer || 0) * s, sn = Math.sin(W.steer || 0) * s, h = [0, 1, 2].map((d) => fwd[d] * cs + left[d] * sn), fly = 9 * (1 - Math.exp(-tread / 9)), much = (0.75 * smooth(0.8, 6, spin) + 0.45 * smooth(2.5, 12, v)) * smooth(1.2, 6, tread) * (0.45 + 0.75 * deep) * dry * ice;
       // off the tread: up behind the wheel, and at once slower than she
       n[i] += (rear ? 105 : 52) * much * dt; while (n[i] > 1) { n[i]--; const q = Math.random() * dt, a = 0.25 + 0.75 * Math.random(), f = fly * (0.22 + 0.42 * Math.random()), out = R() * 0.26 + (rear ? 0 : W.side * 0.20 * Math.random()), V = [0, 1, 2].map((d) => f * ((d === 1 ? Math.sin(a) : 0) - Math.cos(a) * h[d] + out * left[d]) + 0.92 * t.v[d]);
         this.add(T - q, c[0] - h[0] * 0.22 + left[0] * R() * 0.24, y + 0.05 + 0.22 * Math.random(), c[2] - h[2] * 0.22 + left[2] * R() * 0.24, V[0], V[1], V[2], 0.13 + 0.20 * Math.random(), 0.55 + 0.75 * Math.random() + 0.25 * much, y, (0.42 + 0.40 * Math.random()) * lerp(0.6, 1.15, Math.min(1, much))); }

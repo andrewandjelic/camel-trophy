@@ -141,7 +141,7 @@ function solid(t, more) { for (const e of [-1.4, 0, 1.4]) { const x = t.p[0] + t
 /** The sky is brighter on the side of the sun, also when it is behind clouds. So the light from it leans that way, or everything upright gets the same light all round and looks flat. */
 const LEAN = 0.75;
 /** In the Andes it snows instead of raining: nothing gets wet and nothing drums on the roof. It gets white and quiet, and the wind rises. What has fallen stays lying for a while (LIE). */
-function snowfall(D, W, dt) { W.pale = PALE; W.thick = 0.0068; W.wet = 0; W.bolts.off = true; D.snow = D.rain; D.rain = D.first = D.wet = 0; D.gust = Math.min(1.7, D.gust + 0.30 * D.snow); D.A *= 1 + 0.55 * W.cloud; D.sky = D.sky.map((v, i) => lerp(v, [0.86, 0.90, 0.95][i], 0.7 * W.cloud)); LIE.x = clamp(LIE.x + dt * (D.snow > 0.05 ? D.snow / 95 : -0.0012 - 0.0060 * clamp(D.I / 12, 0, 1)), 0, 1); D.lies = LIE.x; }
+function snowfall(D, W, dt) { W.pale = PALE; W.thick = 0.0068; W.wet = 0; W.bolts.off = true; D.snow = D.rain; D.rain = D.first = D.wet = 0; D.gust = Math.min(1.7, D.gust + 0.30 * D.snow); D.A *= 1 + 0.55 * W.cloud; D.sky = D.sky.map((v, i) => lerp(v, [0.86, 0.90, 0.95][i], 0.7 * W.cloud)); LIE.x = clamp(LIE.x + dt * (D.snow > 0.05 ? D.snow / 95 : -0.0006 - 0.0032 * clamp(D.I / 12, 0, 1)), 0, 1); D.lies = LIE.x; }
 const PALE = [0.64, 0.67, 0.71];
 function weather(dt, now) {
   if (ROAM && (S.mode === 'drive' || S.mode === 'foot')) { if (!S.free) trials.sky(dt); else if (S.flow && !S.grab) S.hour = (S.hour + dt * PACE(S.hour) * (!ANDES ? 1 : S.hour > 7 && S.hour < 18.6 ? 0.22 : 0.5)) % 24; }      // in the Andes from nine in the morning to sunset in some ten minutes: as long as somebody needs who tries everything there once

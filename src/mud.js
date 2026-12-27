@@ -122,7 +122,7 @@ export class Coat {
     for (let q = a0; q < a1; q++) {
       const u = q * WAYS, r = G.rnd[(q * 11 + 3) % G.n]; let a = d[8] * Math.max(0, G.dust[q] - 0.75) * 1.25 + d[11] * G.top[q]; for (let k = 0; k < 8; k++) a += d[k] * G.W[u + k]; if (a > 1e-6) S[q] += a * (0.55 + 0.9 * r) * Math.max(0, 1 - S[q] / G.hold[q]); if (spotS && spotS[q]) { S[q] += spotS[q] * 0.55 * Math.max(0, 1 - S[q] / 0.62); spotS[q] = 0; } if (S[q] <= 0) continue;
       const m = Math.min(S[q], d[9] * (0.5 + r) * (0.4 + 0.6 * G.air[q])); S[q] -= m; if (m > 1e-6) Q[8 * q + 3] = Math.min(1, Math.max(Q[8 * q + 3], 40 * m)); if (y0 < 1 && y0 + R[3] * G.X[q] + R[4] * G.Y[q] + R[5] * G.Z[q] < high * 0.5) S[q] *= 0.4;
-      if (d[10] > 0 && S[q] > 0.5 && Math.random() < 0.010 * d[10]) { S[q] *= 0.3; if (air) this.crumbs(t, q, air.dust, [0.80, 0.83, 0.88]); } if (S[q] < 0.004) S[q] = 0; }
+      if (d[10] > 0 && S[q] > 0.5 && Math.random() < 0.010 * d[10]) { S[q] *= 0.3; if (air) this.crumbs(t, q, air.dust, [0.80, 0.83, 0.88]); } if (S[q] < 0.004 && a < 1e-6) S[q] = 0; }
   }
   /** She lies on her side or her roof, and slides: what is under her sticks to her there. r: a point of her outside, body axes. */
   lie(r, t, dt, air) {
