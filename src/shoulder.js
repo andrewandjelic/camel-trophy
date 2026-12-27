@@ -8,14 +8,15 @@ const turned = (pitch, yaw, roll) => { const a = sin(pitch / 2), b = cos(pitch /
 
 // ---------- who stands there wants to see, and to be seen ----------
 /** How far a place is from the clearing round everybody who may stand there, m: less than nothing inside. It opens like a fan from him towards the trail, wide on the side she comes from: whoever sits at the wheel is to see him from twenty metres off. Its edge is not drawn with a ruler. */
-const cleared = (s, d) => { let m = 9; const a = abs(d); for (const p of FOLK) { const u = s - p.s, P = abs(p.d); if (u > 6 || u < -13 || p.d * d < 0 || a > P + 3) continue; m = min(m, a > P ? hypot(u, a - P) - 1.05 : u < 0 ? (-u - 1.05 - 2.7 * (P - a)) * 0.35 : u - 1.05 - 0.8 * (P - a)); } return m + 0.35 * noise(s / 1.3, d / 1.3 + 9); };
-/** The rows of the forest (10 m each) in which there is one of them, or part of the bare ground beside the log bridge. */
-export const tidied = (i) => FOLK.some((p) => p.s - 10 * i > -8 && p.s - 10 * i < 25) || (i > 55 && i < 63);
+const cleared = (s, d, near) => { let m = 9; const a = abs(d); for (const p of near) { const u = s - p.s, P = abs(p.d); if (u > 6 || u < -13 || p.d * d < 0 || a > P + 3) continue; m = min(m, a > P ? hypot(u, a - P) - 1.05 : u < 0 ? (-u - 1.05 - 2.7 * (P - a)) * 0.35 : u - 1.05 - 0.8 * (P - a)); } return m + 0.35 * noise(s / 1.3, d / 1.3 + 9); };
+/** Those of them who matter for a row of the forest (10 m each), and whether anything is cleared away in it: for them, or beside the log bridge. */
+const near_ = (i) => FOLK.filter((p) => p.s - 10 * i > -8 && p.s - 10 * i < 25);
+export const tidied = (i) => near_(i).length > 0 || (i > 55 && i < 63);
 function clear(J) {
-  const w = J.w, q = {}, off = (x, z) => { w.locate(x, z, q); return q.far || abs(q.d) > 12 ? 9 : cleared(q.s, q.d); }, bare = () => bridgehead(q.s, q.d), hides = new Map(), goes = (t) => { if (!t.tf) return false; if (!hides.has(t)) hides.set(t, off(t.x, t.z) < 0.7 || bare() > 0.1); return hides.get(t); }, low = (p) => p.k.h * p.sc < 0.35;
+  let near = []; const w = J.w, q = {}, off = (x, z) => { w.locate(x, z, q); return q.far || abs(q.d) > 12 ? 9 : cleared(q.s, q.d, near); }, bare = () => bridgehead(q.s, q.d), hides = new Map(), goes = (t) => { if (!t.tf) return false; if (!hides.has(t)) { near = near_(floor(t.s / 10)); hides.set(t, off(t.x, t.z) < 0.7 || bare() > 0.1); } return hides.get(t); }, low = (p) => p.k.h * p.sc < 0.35;
   J.trees = J.trees.filter((t) => !goes(t)); J.ferns = J.ferns.map((L) => L?.filter((t) => !goes(t)));      // tree ferns only: tf
   J.rows.forEach((r, i) => {
-    if (!tidied(i)) return; const kept = new Set(); r.plants = r.plants.filter((p) => { const m = off(p.x, p.z), yes = !(bare() > 0.25 || m < -0.5 || (m < 0.25 && !low(p))); if (yes) kept.add(`${p.x} ${p.z}`); return yes; });
+    if (!tidied(i)) return; near = near_(i); const kept = new Set(); r.plants = r.plants.filter((p) => { const m = off(p.x, p.z), yes = !(bare() > 0.25 || m < -0.5 || (m < 0.25 && !low(p))); if (yes) kept.add(`${p.x} ${p.z}`); return yes; });
     r.cards = r.cards.filter((c) => (c.of ? !goes(c.of) : c[7] ? kept.has(`${c[0]} ${c[2]}`) : off(c[0], c[2]) > 2.6));      // c[7]: the picture of a plant that stands there; the others are thickets, some seven metres wide
     r.fixed = r.fixed.filter((k) => { if (k.of) return true; const m = off(k[0], k[2]), b = bare(); if (k[7] < 1) return (m > 0.7 && b < 0.05) || k[1] - w.height(k[0], k[2]) > 2.7; if (b < 0.2 && m > 0) return true; const n = 0.5 + 0.5 * noise(k[0] * 3.1, k[2] * 3.1); if (b > 0.45 || n < 0.35 + 0.4 * b) return false; k[3] *= 0.55; return true; });      // k[7]: 1 for a tuft of grass. Boughs higher than a man can reach stay
   });
@@ -28,13 +29,13 @@ const block = (w) => { for (const [s, d, l, r, a, planks] of SEATS) for (let u =
 // ---------- the forest ----------
 /** J: the Jungle, after everything has been sown and before it is built. */
 export function shoulder(J) {
-  const w = J.w, q = {}, R = rng(4812), any = (k) => (R() - 0.5) * k, pick = (a) => a[floor(R() * a.length)], H = (x, z) => w.height(x, z), rows = new Set(); for (const p of WIDE) if (p.add) for (let i = floor(p.wide[0] / 10); i * 10 < p.wide[1]; i++) rows.add(i);
+  const w = J.w, q = {}, R = rng(4812), any = (k) => (R() - 0.5) * k, pick = (a) => a[floor(R() * a.length)], H = (s, d) => (abs(d) < 12.5 ? w.gridH(s, d) : w.height(w.at(s, d).x, w.at(s, d).z)), rows = new Set(); for (const p of WIDE) if (p.add) for (let i = floor(p.wide[0] / 10); i * 10 < p.wide[1]; i++) rows.add(i);
   /** Where something that stood at x, z stands now: [x, z, how much higher], or null if it stays. */
-  const back = (x, z) => { w.locate(x, z, q); const a = abs(q.d), j = q.far || a > 19 ? 0 : jam(q.s) * (1 - smooth(8, 19, a)); if (!j) return null; const p = w.at(q.s, q.d + sign(q.d) * j); return [p.x, p.z, H(p.x, p.z) - H(x, z)]; };
+  const back = (x, z) => { w.locate(x, z, q); const a = abs(q.d), j = q.far || a > 19 ? 0 : jam(q.s) * (1 - smooth(8, 19, a)); if (!j) return null; const d = q.d + sign(q.d) * j, p = w.at(q.s, d); return [p.x, p.z, H(q.s, d) - H(q.s, q.d)]; };
   const gone = new Map(); for (const t of J.trees) if (HERE(t.s) && abs(t.d) < 19) { const b = back(t.x, t.z); if (!b) continue; gone.set(t, [b[0] - t.x, b[2], b[1] - t.z]); t.x = b[0]; t.y += b[2]; t.z = b[1]; w.locate(t.x, t.z, q); t.d = q.d; } for (const t of w.trunks) if (gone.has(t.tree)) { t.x = t.tree.x; t.z = t.tree.z; t.d = t.tree.d; }
   const along = (k) => { const m = gone.get(k.of); if (m) { k[0] += m[0]; k[1] += m[1]; k[2] += m[2]; } };      // the leaves of a tree go with it
-  for (const i of new Set([...rows].flatMap((i) => [i - 1, i, i + 1]))) {
-    const r = J.rows[i]; if (!r) continue; for (const p of r.plants) { const b = back(p.x, p.z); if (b) { p.x = b[0]; p.z = b[1]; p.y += b[2]; } }
+  for (const i of rows) {
+    const r = J.rows[i]; for (const p of r.plants) { const b = back(p.x, p.z); if (b) { p.x = b[0]; p.z = b[1]; p.y += b[2]; } }
     for (const c of r.cards) { if (c.of) { along(c); continue; } const b = back(c[0], c[2]); if (b) { c[0] = b[0]; c[1] += b[2]; c[2] = b[1]; } }
     r.fixed = r.fixed.filter((k) => { if (k.of) { along(k); return true; } if (k[7] === 1) { w.locate(k[0], k[2], q); return q.far || !(jam(q.s) > 0.05); } const b = back(k[0], k[2]); if (b) { k[0] = b[0]; k[1] += b[2]; k[2] = b[1]; } return true; });      // k[7]: 1 for a tuft of grass
   }
@@ -42,13 +43,13 @@ export function shoulder(J) {
   const fix = (i, x, y, z, sc, pic, shade, far, up, yaw, pitch, roll) => J.rows[i].fixed.push([x, y, z, sc, pic, shade, far, up, ...turned(pitch, yaw, roll)]);
   for (const i of rows) for (const e of [1, -1]) for (let k = 0; k < 215; k++) {
     const s = i * 10 + R() * 10, t = lerp(-0.1, 5.0, R() ** 0.75), a = R(), b = R(), c = R(), yaw = R() * 6.28, far = 24 + 40 * R(); if (jam(s) <= 0.05 || (abs(s - 585) < 3.2 && e > 0 && t < 2)) continue; const d = e * (foot(s, e) + t), thick = smooth(0.5, 2.3, t + 0.9 * noise(s / 1.9, 70 + 9 * e)); if (a > lerp(0.05, 0.95, thick)) continue;      // 585: the pile of poles
-    const p = w.at(s, d), y = H(p.x, p.z) - 0.04, gx = (H(p.x + 0.3, p.z) - H(p.x - 0.3, p.z)) / 0.6, gz = (H(p.x, p.z + 0.3) - H(p.x, p.z - 0.3)) / 0.6, sc = lerp(0.45, 1, smooth(0.6, 2.6, t)) * (0.7 + 0.6 * b), pic = c < 0.2 ? pick(J.creep) : pick(J.tuft), shade = 0.6 + 0.3 * R(), pitch = any(0.3); for (const u of [yaw, yaw + 1.4]) fix(i, p.x, y, p.z, sc, pic, shade, far, 1, u, pitch, atan(gx * cos(u) - gz * sin(u)));
+    const p = w.at(s, d), y = H(s, d) - 0.04, hs = (H(s + 0.3, d) - H(s - 0.3, d)) / 0.6, hd = (H(s, d + 0.3) - H(s, d - 0.3)) / 0.6, gx = hs * p.tx + hd * p.tz, gz = hs * p.tz - hd * p.tx, sc = lerp(0.45, 1, smooth(0.6, 2.6, t)) * (0.7 + 0.6 * b), pic = c < 0.2 ? pick(J.creep) : pick(J.tuft), shade = 0.6 + 0.3 * R(), pitch = any(0.3); for (const u of [yaw, yaw + 1.4]) fix(i, p.x, y, p.z, sc, pic, shade, far, 1, u, pitch, atan(gx * cos(u) - gz * sin(u)));
   }
   // and the first row of the forest leans out over it: ferns and broad leaves on the crest of the bank, fronds that hang down its face
   const fern = J.kinds.filter((k) => k.kind === 'fern'), leaf = J.kinds.filter((k) => k.kind === 'leaf'), sprig = [...J.bough.slice(6), ...J.bough.slice(6), ...J.bough.slice(4, 6), J.bough[2]];
   for (const i of rows) for (const e of [1, -1]) {
-    for (let k = 0; k < 6; k++) { const s = i * 10 + R() * 10, a = R(), b = R(), c = R(), f = R(), g = R(), kind = a < 0.7 ? pick(fern) : pick(leaf); if (jam(s) < 0.7) continue; const p = w.at(s, e * (foot(s, e) + 0.95 + 1.5 * b)), y = H(p.x, p.z) - 0.06, sc = 0.65 + 0.6 * c, out = 0.25 + 0.4 * g; J.rows[i].plants.push({ k: kind, x: p.x, y, z: p.z, r: f * 6.28, sc, tilt: 0.2, sh: 0.9 + 0.2 * c, bx: -e * p.tz * out, bz: e * p.tx * out }); J.rows[i].cards.push([p.x, y, p.z, sc, kind.pic, 1, 0, 1, g]); }
-    for (let k = 0; k < 9; k++) { const s = i * 10 + R() * 10, a = R(), b = R(), c = R(), f = R(), pic = pick(sprig), u = any(1.6), v = any(0.5), o = any(1.1); if (jam(s) < 0.7) continue; const p = w.at(s, e * (foot(s, e) + 0.8 + 1.3 * a)); fix(i, p.x, H(p.x, p.z) + 0.12 + 0.75 * b, p.z, 0.65 + 0.5 * c, pic, 1, 70 + 30 * f, 0.35, atan2(-e * p.tz, e * p.tx) + u, 0.75 + v, o); }
+    for (let k = 0; k < 6; k++) { const s = i * 10 + R() * 10, a = R(), b = R(), c = R(), f = R(), g = R(), kind = a < 0.7 ? pick(fern) : pick(leaf); if (jam(s) < 0.7) continue; const o = e * (foot(s, e) + 0.95 + 1.5 * b), p = w.at(s, o), y = H(s, o) - 0.06, sc = 0.65 + 0.6 * c, out = 0.25 + 0.4 * g; J.rows[i].plants.push({ k: kind, x: p.x, y, z: p.z, r: f * 6.28, sc, tilt: 0.2, sh: 0.9 + 0.2 * c, bx: -e * p.tz * out, bz: e * p.tx * out }); J.rows[i].cards.push([p.x, y, p.z, sc, kind.pic, 1, 0, 1, g]); }
+    for (let k = 0; k < 9; k++) { const s = i * 10 + R() * 10, a = R(), b = R(), c = R(), f = R(), pic = pick(sprig), u = any(1.6), v = any(0.5), o = any(1.1); if (jam(s) < 0.7) continue; const d = e * (foot(s, e) + 0.8 + 1.3 * a), p = w.at(s, d); fix(i, p.x, H(s, d) + 0.12 + 0.75 * b, p.z, 0.65 + 0.5 * c, pic, 1, 70 + 30 * f, 0.35, atan2(-e * p.tz, e * p.tx) + u, 0.75 + v, o); }
   }
   clear(J); block(w); delete w.was;
 }
