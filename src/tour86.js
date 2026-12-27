@@ -16,7 +16,7 @@ export class Tour {
     const { S, truck: T } = this, s = T.p[0], d = -T.p[2], drive = S.mode === 'drive' || S.mode === 'foot'; this.crossing.update(dt); this.spare.update(dt); for (const q of TRIALS) q.live?.(this, dt); if (!drive) return; const u = this.u = metre(s, d), was = this.was ?? u; this.was = u;
     if (this.due && !S.job && !S.own) { const q = this.due; this.due = null; this.over(q); }      // as long as somebody is at work nobody reads his points
     if (!this.run && !this.due && S.mode === 'drive') for (const q of TRIALS) { const g = q.u ??= metre(q.gate, place(q.gate).d); if (was < g && u >= g && u - was < 4 && Math.abs(d - place(g).d) < q.wide) { this.begin(q); break; } }
-    this.pass(dt, s, T);
+    this.pass(dt, s, T); if (s > 1590 && s < 1614 && T.up > 0.8 && !(S.sayT > 0.3) && !S.said.has('blades')) { S.said.add('blades'); this.say('Those slabs? Termites again. Every one of them stands north to south, so that the noon sun only finds the edge.', 6); }
     if (this.later && !(S.sayT > 0.4)) { this.say(...this.later); this.later = null; }
     if (this.run) { S.task.t += S.job?.uses === 'cut' ? 0 : dt; const r = this.run, what = r.q.step(this, r, dt); if (what === 'over') { if (S.job || S.own) { this.due = r.q; this.run = null; } else this.over(r.q); } else if (what === 'gone') { this.run = null; S.task = null; } else if (what === 'off') { this.again = r.q; this.run = null; S.task = null; this.say('The clock is stopped. It starts again when you cross the yellow flags.', 4); } }
   }
