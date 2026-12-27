@@ -1335,7 +1335,7 @@ Whoever has asked his computer for less movement (`prefers-reduced-motion`) gets
 | Andes, down to the brook, 20 km/h | 18.5 / 40 m | 11 / 18 m | 12.1 %, now 5.6 % |
 | Tanzania, the first road, 26 km/h | 15 / 18.5 m | 11 / 12 m | |
 
-No leap in any of it, before or now: she and the eye move against each other by at most 13 cm from one picture to the next (12 before), it turns by at most 53 degrees a second (53 before), never closer to the ground than 1.9 m (0.6 before), and for one picture out of 40,000 in a tree. One step takes 5 to 8 millionths of a second; at nine places a picture costs the same as with the old view, within what a busy PC makes of it (triangles from -3 to +3 %, the same drawing calls).
+No leap in any of it, before or now (one crash in the red road's first hairpin left out): she and the eye move against each other by at most 13 cm from one picture to the next (12 before), it turns by at most 53 degrees a second (53 before), never closer to the ground than 1.9 m (0.6 before), and for one picture out of 40,000 in a tree. One step takes 5 to 8 millionths of a second; at nine places a picture costs the same as with the old view, within what a busy PC makes of it (triangles from -3 to +3 %, the same drawing calls); on the small Intel chip in the middle grade 37.0, 41.3 and 43.5 ms with the old view, 36.2, 41.1 and 42.1 with the new one, in turns.
 
 **Checks:** `node tools/test_eye.mjs` (without a browser: laws on made-up ground, and the hairpin, the zigzag and the way out of the cleft with a real truck) and `node tools/browser/eye.mjs <port>` with `first`, `views`, `blow`, `wish`, `side`; in the suite `node-eye` and `eye-*`. For looking: `G.view.eye` has every mood by its name.
 
