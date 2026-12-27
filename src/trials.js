@@ -90,8 +90,8 @@ export class Trials {
   get record() { return +this.store(LAPTIME) || 0; }
   /** The support crew has fetched her, on the plain or in the free roam: that ends a course, but not the help for the Dutch. If she stands before its flags already, its card says the rest. */
   fetched(there = false) { const q = this.run?.q; if (!q || q.id === 'rescue') return; this.stand.again(q.id, true); this.end(false); this.back(q); this.was = {}; this.S.said.delete('b' + q.id); const [s, d] = this.at(); if (!there && Math.hypot(s - q.at[0], d - q.at[1]) > 30) this.go.say(`The clock is stopped. Start again at the board with the ${q.n}.`, 6, true); }
-  /** Before the flags of a trial on the plain, nose into it, and not on top of a truck of the convoy: where she is set down for another try. */
-  flagged(q) { const free = (p) => this.convoy.every(({ t }) => Math.hypot(t.p[0] - p.s, t.p[2] + p.d) > 9) && Math.hypot(this.ned.p[0] - p.s, this.ned.p[2] + p.d) > 6, L = [13, 8, 3].map((on) => this.before(q, on)); return L.find(free) || L[0]; }
+  /** Before the flags of a trial on the plain, nose into it, and not on top of a truck of the convoy: where she is set down for another try. On the palm flat with a run-up; before the waterhole close to its line, for its way comes round a bend. */
+  flagged(q) { const free = (p) => this.convoy.every(({ t }) => Math.hypot(t.p[0] - p.s, t.p[2] + p.d) > 9) && Math.hypot(this.ned.p[0] - p.s, this.ned.p[2] + p.d) > 6, on = { pan: 17, task: 2 }[q.id] ?? 13, L = [on, on - 5, on - 10].map((k) => this.before(q, k)); return L.find(free) || L[0]; }
   /** She has broken off a course: the arrow leads back to its beginning, as the text says, until she drives well away from it. */
   back(q) { if (!this.pick) { this.pick = q; this.soft = true; } }
   at() { return [this.truck.p[0], -this.truck.p[2]]; }
