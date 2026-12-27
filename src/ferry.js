@@ -1,0 +1,56 @@
+/* The raft of the Mitchell, 1986: two rubber boats side by side, alloy planks bolted across them, an outboard motor, and a Land Rover on top. It floats on twelve cells, six to a boat; every wheel that stands on it presses on the place where it stands, so it sinks and tips under her, and what moves on it moves with it.
+ * Own axes: z towards the bow, x to the left, m from the middle of the deck. yaw: as trucks have it, the bow points to [sin, cos] in x and z. a, b: how much the deck rises for every metre towards the bow and to the left.
+ * Pure arithmetic, no three.js, so tools/test_ferry.mjs can load trucks on it in Node. How it looks is in ferrying.js, the trial round it in crossing.js. world.ferry is asked by Gulf.ground() before the bed of the river is (under), and is told by each wheel what stands on it (bears, called from vehicle.js).
+ * Measured: the boats, 5.5 m long, from a slide with the truck as ruler (docs/1986.md). ASSUMED: all weights, how the rubber gives, the motor. */
+import { clamp, smooth } from './world.js'; import { SNAGS } from './wood86.js';
+const { sin, cos, abs, sign, hypot, max, min } = Math, G = 9.81;
+export const BOAT = { long: 5.6, wide: 1.72, tube: 0.46, off: 0.98 }, DECK = { half: 2.36, wide: 0.36, at: 0.743, up: 0.56 }, RAMP = 2.95;      // off: how far from the middle each boat lies; DECK: half its length, half the width of a runway and how far from the middle, how high it lies above the bottom of the boats; RAMP: how long the ramps are
+const CELLS = [1, -1].flatMap((e) => Array.from({ length: 6 }, (_, i) => ({ x: e * BOAT.off, z: (i - 2.5) * BOAT.long / 6, g: -99, d: 0 }))), LONG = BOAT.long / 6, HULL = [BOAT.off + BOAT.wide / 2, BOAT.long / 2 + 0.06];
+const MASS = 500, HEAVE = 1500, IA = 3400, IB = 1700, IY = 2600, HOLD = 2600;      // kg, kg m2, with the water that has to move along; HOLD: with how much force the men on the bank hold it, N
+export class Ferry {
+  /** at: { x, z, yaw } where it lies at first, with its bow on the bank. */
+  constructor(world, at) { this.w = world; this.home = { ...at }; this.cells = CELLS.map((c) => ({ ...c })); this.reset(); }
+  reset(at = this.home) { Object.assign(this, { x: at.x, z: at.z, yaw: at.yaw, y: 0.50, a: 0, b: 0, vx: 0, vz: 0, vy: 0, wa: 0, wb: 0, wy: 0, throttle: 0, tiller: 0, t: 0, on: 0, aground: 0, knock: 0, touched: 0, swamped: 0, bail: 0 }); this.load = [0, 0, 0, 0, 0, 0]; this.last = [0, 0, 0, 0, 0, 0]; this.wheels = 0; this.count = 0; this.level = this.w.waterY(at.x, at.z); if (this.level < -1e8) this.level = -6.4; this.F = [sin(this.yaw), cos(this.yaw)]; this.rope = null; this.ramp = 0; this.foot = null; for (const c of this.cells) c.g = -99; this.next = 0; this.hits = []; return this; }
+  /** Tied to the bank where it lies, ramps down on it. */
+  moor() { this.rope = { x: this.x, z: this.z, yaw: this.yaw }; this.lower(); return this; }
+  lower() { const f = [-1, 1].map((e) => { const p = this.point(e * DECK.at, DECK.half + RAMP - 0.05); return this.w.gridH(p[0], -p[2]) + 0.035; }); this.foot = f; this.ramp = 1; }
+  cast() { this.rope = null; this.ramp = 0; this.foot = null; }
+  /** Own axes and back. up: m above the deck. */
+  point(x, z, up = 0) { const [s, c] = this.F; return [this.x + s * z + c * x, this.level + this.y + this.a * z + this.b * x + up, this.z + c * z - s * x]; }
+  local(x, z) { const [s, c] = this.F, dx = x - this.x, dz = z - this.z; return [dx * c - dz * s, dx * s + dz * c]; }
+  velocity(x, z) { const [s, c] = this.F, w = this.wy; return [this.vx + w * (z * c - x * s), this.vy + this.wa * z + this.wb * x, this.vz - w * (z * s + x * c)]; }
+  inside(x, z, m = 0) { const [a, b] = this.local(x, z); return abs(a) < HULL[0] + m && abs(b) < HULL[1] + m; }
+  /** Between its rubber walls there is no river. */
+  dry(x, z) { return this.inside(x, z); }
+  /** What a wheel, a boot or a skid plate at x, z finds here, if anything: writes it over what the river bed has said. y: how high its lowest point is. */
+  under(x, z, y, o) {
+    const dx = x - this.x, dz = z - this.z; if (dx * dx + dz * dz > 36) return; const [lx, lz] = this.local(x, z), r = abs(abs(lx) - DECK.at) < DECK.wide; let h, k = 1, st = this.a, sd = this.b;
+    if (abs(lz) <= DECK.half + 0.02) { if (abs(lx) > HULL[0]) return; h = this.level + this.y + this.a * lz + this.b * lx - (r ? 0 : 0.10); }      // beside the planks lie the cross ladders and the rubber, a hand lower
+    else if (this.ramp > 0.9 && r && lz > 0 && lz < DECK.half + RAMP) { const t = (lz - DECK.half) / RAMP, e = lx > 0 ? 1 : 0, y0 = this.level + this.y + this.a * DECK.half + this.b * lx, y1 = this.foot[e]; h = y0 + (y1 - y0) * t; k = 1 - t; st = (y1 - y0) / RAMP; sd = this.b * k; }
+    else if (abs(lx) < HULL[0] && abs(lz) < HULL[1]) h = this.level + this.y + this.a * lz + this.b * lx - 0.10; else return;
+    if (h <= o.h || y < h - 0.32) return; const [s, c] = this.F, gx = st * s + sd * c, gz = st * c - sd * s, l = 1 / hypot(gx, 1, gz); o.h = h; o.soft = 0; o.deck = 2; o.fixed = true; o.on = o.earth = null; o.log = 0; o.slick = r ? 0.12 : 0.6; o.sand = o.black = o.rock = o.road = o.rib = o.hole = 0; o.nx = -gx * l; o.ny = l; o.nz = -gz * l;
+    const m = o.mv = this.velocity(lx, clamp(lz, -HULL[1], DECK.half)); if (k < 1) { m[0] *= k; m[1] *= k; m[2] *= k; } o.bed = this; o.bk = k; o.bx = lx; o.bz = min(lz, DECK.half);
+  }
+  /** A wheel stands on it with the force F (what the deck does to the wheel, N). o: what under() has written. */
+  bears(F, o) { const L = this.load, k = o.bk, [s, c] = this.F, f = -(F[0] * s + F[2] * c) * k, l = -(F[0] * c - F[2] * s) * k; L[0] -= F[0] * k; L[1] -= F[1] * k; L[2] -= F[2] * k; L[3] -= F[1] * k * o.bz; L[4] -= F[1] * k * o.bx; L[5] += o.bz * l - o.bx * f; if (F[1] > 200 && o.bz < DECK.half - 0.01) this.count++; }
+  step(dt) {
+    const W = this.w, L = this.load, q = this.last; for (let i = 0; i < 6; i++) { q[i] = L[i]; L[i] = 0; } this.wheels = this.count; this.count = 0; this.t += dt; const s = sin(this.yaw), c = cos(this.yaw); this.F[0] = s; this.F[1] = c;
+    let Fx = q[0], Fy = q[1] - MASS * G, Fz = q[2], Ma = q[3], Mb = q[4], My = q[5], draft = 0, deep = 0, stuck = 0; const swell = 0.012 * sin(this.t * 1.7) + 0.007 * sin(this.t * 2.9 + 1);
+    { const n = this.cells[this.next = (this.next + 1) % 12], p = this.point(n.x, n.z); n.g = W.gridH(p[0], -p[2]); }      // the bed under one of the cells after the other: that is often enough
+    for (const n of this.cells) {
+      const v = this.vy + this.wa * n.z + this.wb * n.x, low = this.level + this.y + this.a * n.z + this.b * n.x - DECK.up, d = this.level + swell * (1 + 0.4 * n.x) - low, e = clamp(d, 0, BOAT.tube); n.d = d; let N = 1000 * G * LONG * (BOAT.wide * 0.9 * e - 0.28 * min(e, 0.12)); if (d > 0) N -= v * 900 * min(1, d * 12); if (d > BOAT.tube) deep += dt; draft += e / 12;
+      const g = n.g - low; if (g > 0) { const S = max(0, 52000 * g - 2600 * v); N += S; stuck += S; } Fy += N; Ma += N * n.z; Mb += N * n.x;
+    }
+    // what brakes it in the water: along its boats little, across them much
+    const cur = W.water?.drift?.(this.x, this.z) || [0, 0, 0], rx = this.vx - cur[0], rz = this.vz - cur[2], u = rx * s + rz * c, v = rx * c - rz * s, k = 0.45 + 4 * draft, D = -(70 * u + 105 * u * abs(u)) * k, E = -(260 * v + 820 * v * abs(v)) * k, w = this.wy; My -= (1500 * w + 5200 * w * abs(w)) * k;
+    // the motor hangs behind the two boats. Forwards it pushes with a hundred kilos, back with half of that, and it pulls the stern to the side to which it is turned
+    const T = (this.throttle > 0 ? 1050 : 620) * this.throttle, st = this.tiller * 0.62, tf = T * cos(st), tl = -T * sin(st); let ff = D + tf, fl = E + tl; My += -HULL[1] * tl;
+    if (stuck > 0) { const gx = this.vx * s + this.vz * c, gl = this.vx * c - this.vz * s, m = 0.55 * stuck, h = hypot(gx, gl) + 1e-6, f = -m * Math.tanh(h / 0.05) / h; ff += f * gx; fl += f * gl; My -= 1.2 * m * Math.tanh(w / 0.05); } this.aground = stuck;
+    if (this.rope) { const R = this.rope, ex = R.x - this.x, ez = R.z - this.z, f = [9000 * ex - 3200 * this.vx, 9000 * ez - 3200 * this.vz], h = hypot(...f); if (h > HOLD) { f[0] *= HOLD / h; f[1] *= HOLD / h; const slip = (h / HOLD - 1) * dt * 0.6; R.x -= ex * min(1, slip); R.z -= ez * min(1, slip); } Fx += f[0]; Fz += f[1]; let e = R.yaw - this.yaw; e = Math.atan2(sin(e), cos(e)); My += clamp(16000 * e - 9000 * w, -5200, 5200); }      // the men on the bank: they hold it, but whoever tears off with spinning wheels pushes it away under himself
+    for (const t of SNAGS) { const [x, z] = this.local(t.s, -t.d), X = HULL[0] + t.r, Z = HULL[1] + t.r - 0.5 * max(0, z) * (abs(x) / HULL[0]) ** 2 * 0.5; if (abs(x) >= X || abs(z) >= Z) continue; const px = X - abs(x), pz = Z - abs(z), V = this.velocity(x, z), vl = V[0] * c - V[2] * s, vf = V[0] * s + V[2] * c; if (px < pz) { const f = -sign(x) * max(0, 26000 * px + 3000 * sign(x) * vl); fl += f; My += z * f; ff -= 300 * Math.tanh(vf * 3); } else { const f = -sign(z) * max(0, 26000 * pz + 3000 * sign(z) * vf); ff += f; My -= x * f; fl -= 300 * Math.tanh(vl * 3); } const h = hypot(V[0], V[2]); if (h > 0.25 && !(this.knock > 0)) { this.touched++; this.hits.push([t, h]); this.knock = 1.2; } } this.knock -= dt;
+    Fx += ff * s + fl * c; Fz += ff * c - fl * s; const M = MASS + 220;
+    this.vx += Fx / M * dt; this.vz += Fz / M * dt; this.vy += Fy / HEAVE * dt; this.wa += (Ma - 5200 * this.wa) / IA * dt; this.wb += (Mb - 3400 * this.wb) / IB * dt; this.wy += My / IY * dt; this.x += this.vx * dt; this.z += this.vz * dt; this.y += this.vy * dt; this.a = clamp(this.a + this.wa * dt, -0.4, 0.4); this.b = clamp(this.b + this.wb * dt, -0.4, 0.4); this.yaw += this.wy * dt;
+    this.draft = draft; if (deep > 0) this.swamped += deep; else this.swamped = max(0, this.swamped - dt * 0.2);      // swamped: how long the river has run in over the tubes
+    if (this.ramp && this.foot) for (const e of [0, 1]) { const p = this.point((e ? 1 : -1) * DECK.at, DECK.half + RAMP - 0.05); this.foot[e] = W.gridH(p[0], -p[2]) + 0.035; }
+  }
+}

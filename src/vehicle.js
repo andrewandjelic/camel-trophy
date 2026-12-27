@@ -268,7 +268,7 @@ export class Truck {
       // speed of the hub over the ground
       const wx = om[1] * r[2] - om[2] * r[1], wy = om[2] * r[0] - om[0] * r[2] + a.vy + sx * a.va, wz = om[0] * r[1] - om[1] * r[0];
       const bx = wx + vb[0], by = wy + vb[1], bz = wz + vb[2];
-      const vx = R[0] * bx + R[1] * by + R[2] * bz, vy = R[3] * bx + R[4] * by + R[5] * bz, vz = R[6] * bx + R[7] * by + R[8] * bz;
+      let vx = R[0] * bx + R[1] * by + R[2] * bz, vy = R[3] * bx + R[4] * by + R[5] * bz, vz = R[6] * bx + R[7] * by + R[8] * bz; if (g.mv) { vx -= g.mv[0]; vy -= g.mv[1]; vz -= g.mv[2]; }      // mv: the ground moves itself, for it is a raft (ferry.js)
       if (onLogs && !onLogs.turn) for (const l of w.logs(c[0], c[2], c[1] - Rw + 0.09, c[1] + Rw - 0.09, 0.09, LOGS)) {        // the tyre stands on a log, or rubs along its flank
         if (l.ny > 0.4) { if (l.pen > -gap) { gap = -l.pen; ({ nx, ny, nz } = l); top = l; } } else press(l, [cx, cy + l.y - c[1], a.z], [vx, vy, vz], 120000, 4000);
       }
@@ -328,7 +328,7 @@ export class Truck {
       // pushing a bow wave of mud, plus the tyre's own rolling drag. Soup has to be thrown aside, and that takes the speed out of her: half its density times the front of the tyre in it times speed squared
       const push = E ? E.drag(W, inMud, Nn, vf, free, this.let || 0) + air.rub * Nn : 6000 * inMud * (1 + 3 * inMud) * lerp(1, 0.8, wet) * free + (0.02 + knead(air.k, W, vf) + air.rub) * Nn + 300 * thin * inMud * vf * vf, dragF = -push * Math.tanh(vf / 0.22), dragL = -9000 * inMud * (E ? E.plough : 1) * Math.tanh(vl / 0.3);
       const Wx = fx * (Fx + dragF) + lx * (Fy + dragL) + nx * Nn, Wy = fy * (Fx + dragF) + ly * (Fy + dragL) + ny * Nn, Wz = fz * (Fx + dragF) + lz * (Fy + dragL) + nz * Nn;
-      W.F[0] = Wx; W.F[1] = Wy; W.F[2] = Wz;
+      W.F[0] = Wx; W.F[1] = Wy; W.F[2] = Wz; g.bed?.bears(W.F, g);
       // Along the axle's own freedom (body up) the force goes to the axle; the rest reaches the body through the links.
       const U = Wx * up[0] + Wy * up[1] + Wz * up[2]; Fax[W.ax][0] += U;
       if (lip) { const [n0, , n2] = this.toBody([nx * Nn, ny * Nn, nz * Nn], TB), [f0, f1, f2] = this.toBody([Wx - nx * Nn, Wy - ny * Nn, Wz - nz * Nn], TB), h = this.toBody([-nx * Re, -ny * Re, -nz * Re], TB), b0 = n0 + f0, b2 = n2 + f2, yc = y0 + a.y + S.link[W.ax]; Fax[W.ax][1] += sx * U + (S.link[W.ax] - h[1]) * f0 + S.link[W.ax] * n0; F[0] += R[0] * b0 + R[2] * b2; F[1] += R[3] * b0 + R[5] * b2; F[2] += R[6] * b0 + R[8] * b2; T[0] += cy * b2 + h[1] * f2 - h[2] * f1; T[1] += a.z * b0 - cx * b2; T[2] += -yc * b0; } else {      // on an edge the push goes through the hub, and the tread pulls where it touches
