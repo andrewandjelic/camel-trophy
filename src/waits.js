@@ -39,7 +39,7 @@ export const WAITS = {
     { id: 'shore', from: 1789, to: 1837, spots: [[1837, -9], [1837, -12.5], [1830.2, -9], [1830.2, -12.5], [1823.4, -9], [1823.4, -12.5], [1803, -9], [1803, -12.5], [1796.2, -9], [1789.4, -9], [1789.4, -12.5]], before: '', full: 11, home: 1 } ],      // on the right of the banner (metre 1,810), on the beach: dry, level, no bush
 
   // ---------- 1991, the plain: s and d. The camp beside the start is empty and level
-  plain: [{ id: 'camp', from: 8, to: 62, lanes: [12, 17.5, 25, 30.5], before: '', camp: 1 }],      // the trials there: LOOPS in caravan.js
+  plain: [{ id: 'camp', from: 8, to: 62, lanes: [12, 17.5, 25, 30.5], before: '', camp: 1 }],      // the trials there: LOOPS and SPOTS below
 
   // ---------- 1994. Going up nothing gets past anything: one behind the other, well behind her
   andes: [
@@ -69,6 +69,12 @@ export const COURSES = {
   road: [{ id: 'third', from: 78, to: 222, kmh: 26 }, { id: 'ford', from: 300, to: 358, kmh: 8 }, { id: 'roof', from: 430, to: 588, kmh: 14, roll: 1, tall: 1 }, { id: 'wall', from: 652, to: 842, kmh: 7 }, { id: 'red', from: 885, to: 1272, kmh: 24, roll: 1 }, { id: 'lap', from: 1318, to: 1770, kmh: 34, roll: 1 }],
   andes: [{ id: 'thin', from: 72, to: 200, kmh: 22, roll: 1 }, { id: 'edge', from: 252, to: 282, kmh: 8, roll: 1 }, { id: 'bend', from: 434, to: 474, kmh: 8, roll: 1 }, { id: 'ice', from: 548, to: 644, kmh: 14, roll: 1 }, { id: 'bowl', from: 887, to: 1054, kmh: 14 }, { id: 'zigzag', from: 1059, to: 1659, kmh: 16, roll: 1 }, { id: 'brook', from: 1672, to: 1867, kmh: 13, roll: 1 }, { id: 'train', from: 2006, to: 2476, kmh: 24 }],
   gulf: [{ id: 'hill', from: 119, to: 246, kmh: 9 }, { id: 'hat', from: 262, to: 313, kmh: 7 }, { id: 'blind', from: 337, to: 446, kmh: 11, tall: 1 }, { id: 'raft', from: 490, to: 575, kmh: 5 }, { id: 'sand', from: 622, to: 648, kmh: 16 }, { id: 'city', from: 708, to: 874, kmh: 24, roll: 1 }, { id: 'needle', from: 890, to: 1112, kmh: 20 }, { id: 'lawn', from: 1125, to: 1200, kmh: 24 }, { id: 'split', from: 1269, to: 1397, kmh: 7 }, { id: 'last', from: 1518, to: 1566, kmh: 6 }] };
+/** The plain of Tanzania, s and d. There the trials lie side by side. At the waterhole somebody is always just driving, while two more wait behind each other at its flags: that is a closed line, over the course and back to its beginning. The others begin beside the road, and there is no way back to their flags that is not hers as well. way: pieces of ways of the land [name, from metre, to metre] and places [s, d] between them. from, to: where the course begins and ends, kmh: how fast.
+ * They keep off the round of the two real trucks (convoy.js). rain and river lie on that round, and the photographer wants to be alone. */
+export const LOOPS = [
+  { id: 'pan', way: [['pan', 26, 71], [333.4, -59.7], [337.4, -56.2], [337.6, -52.3], [334, -49.4], [328, -48.8], [318, -48.6], [306, -47.2], [298, -45.6], [293.6, -46]], from: [303.8, -63], to: [328, -60.5], kmh: 7 }];
+/** Trucks that only stand there with their crews: at the slalom, at the palm flat, at the foot of the rock, below the step, beside the Dutch. [s, d, which way they look, degrees to the left of +s]. No course, no way and no tree within reach (looked for by a script, 27 December 2026). */
+export const SPOTS = [[381, -30, -16], [377, -34, -23], [382, -25, -48], [80, -66, 6], [81, -62, -13], [78, -69, -4], [336, 12, 16], [337, 16, -2], [330, 14, 22], [351, -67, 140], [356, -66, 138], [348, -69, 123], [140, 58, -50], [144, 59, -52]];
 /** How fast they roll everywhere else, km/h. */
 export const PACE = { sabah: 15, road: 32, andes: 22, gulf: 32, plain: 20 };
 /** The places in a waiting place where a truck can stand, in the order in which they are filled: row by row from the front, in each row the outer lanes first, for whoever stands on the inner one shuts the way to them. They leave in the opposite order within a row. [{ u, v, k }], k: the row. */
