@@ -1,5 +1,5 @@
 /* What grows and stands about between Cooktown and Darwin (gulf.js): grass (grass.js), gums, paperbarks, palms (gums.js, wood86.js). It takes the place of Bush (bush.js), from which it takes most of what it can do. */
-import * as THREE from 'three'; import { clamp, lerp, smooth, HALF } from './world.js'; import { SIZE, land, turf, wet, RIVER, CREEK, GULCH } from './gulf.js'; import { wood, SNAGS } from './wood86.js'; import { Bush } from './bush.js'; import { Sward } from './grass.js'; import { Grove } from './acacia.js'; import { Press } from './press.js'; import { tree } from './roam.js';
+import * as THREE from 'three'; import { clamp, lerp, smooth, HALF } from './world.js'; import { SIZE, land, turf, wet, RIVER, CREEK, GULCH } from './gulf.js'; import { wood, SNAGS } from './wood86.js'; import { Bush } from './bush.js'; import { Sward } from './grass.js'; import { Grove } from './acacia.js'; import { Press } from './press.js'; import { tree } from './roam.js'; import { Fauna } from './fauna.js';
 const TALL = [7.4, 9.2, 5.6, 4.3, 9.2, 7.4, 5.6, 14, 7.2], OLD = [0, 2, 1, 3, 2, 0, 1, 4, 5];      // until gums.js is there: acacias in their places
 export class Scrub extends Bush {
   sow() {
@@ -17,8 +17,8 @@ export class Scrub extends Bush {
   shunned() { return (x, z) => this.w.waterY(x, z) > this.w.height(x, z) - 0.2; }
   posts() { return this.grove.trees.map(tree); }
   ground() { return (x, z) => this.w.waterY(x, z) > this.w.height(x, z) - 0.2; }
-  async load(renderer) { this.again(renderer); }
-  again(renderer) { const g = this.grove; if (this.up) g.again(renderer); else g.load(renderer); this.up = true; const U = this.sward.U; U.uShade.value = g.shade.texture; U.uShadeBox.value = g.shadeBox; this.r = renderer; }
-  update(cam, s, dt, gust, at, shade, sight, more) { this.sward.group.visible = true; this.sward.U.uLush.value = 0.92 * smooth(0.12, 1, this.w.lush || 0); this.sward.update(cam, dt, { gust, sun: more.sun, high: more.high }); this.grove.update(this.r, cam, dt, { gust, sun: more.sun, box: shade }); }
+  async load(renderer) { this.herds = new Fauna({ world: this.w, height: (x, z) => this.w.height(x, z), avoid: this.shunned(), posts: this.posts(), ground: this.ground(), U: this.sward.U, trees: this.grove.trees, water: this.soil.water }); this.group.add(this.herds.group); this.again(renderer); }
+  again(renderer) { const g = this.grove; if (this.up) g.again(renderer); else g.load(renderer); this.up = true; const U = this.sward.U; U.uShade.value = g.shade.texture; U.uShadeBox.value = g.shadeBox; if (this.herds.sets) this.herds.again(renderer); else this.herds.load(renderer); this.r = renderer; }
+  update(cam, s, dt, gust, at, shade, sight, more) { this.sward.group.visible = true; this.sward.U.uLush.value = 0.92 * smooth(0.12, 1, this.w.lush || 0); this.sward.update(cam, dt, { gust, sun: more.sun, high: more.high }); this.grove.update(this.r, cam, dt, { gust, sun: more.sun, box: shade }); this.herds.update(this.r, cam, dt, { gust, sun: more.sun, box: shade, high: more.high, ...more.wild }); }
 }
 void land; void lerp;
