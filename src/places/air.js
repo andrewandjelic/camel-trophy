@@ -2,7 +2,7 @@
  * No drop is moved by the script. Each has a number, and the shader works out where on its way it is just now: jet: from the nozzle to where the water lands, splash: there and round about, fountain: out of the canisters. Speeds, sizes and brightness by eye: ASSUMED. */
 import * as THREE from 'three';
 import { clamp, rng } from '../world.js';
-const JET = 220, SPLASH = 100, PARTY = 300, SHADES = 64, W = 8, SHADE = 0, GLOW = 1, POOL = 2, WATER = 3, BURST = 4, SPOUT = 5; export const CANS = 3;
+const JET = 220, SPLASH = 100, PARTY = 420, SHADES = 64, W = 8, SHADE = 0, GLOW = 1, POOL = 2, WATER = 3, BURST = 4, SPOUT = 5; export const CANS = 3;
 export class Air86 {
   /** lamps: [{ x, y, z, g (the ground under it), r (how wide its pool is), tone }]. U: uniforms() of skins.js. */
   constructor(U, lamps) {
@@ -19,7 +19,7 @@ export class Air86 {
           else if (what == ${POOL}) { q = viewMatrix*vec4(i0.xyz + vec3(position.x, 0., position.y)*i1.x, 1.); vK = uOn*exp(-fogDensity*fogDensity*q.z*q.z); vS.w = 2.; gl_Position = projectionMatrix*q; vec4 n = projectionMatrix*vec4(q.xyz*(1. - min(.35, 1.4/max(length(q.xyz), .1))), 1.); gl_Position.z = n.z/n.w*gl_Position.w; return; }      // drawn as if it lay a stride nearer, or every wave of the ground would cut it
           else if (what == ${WATER}) { float T = uFrom.w, t = fract(uT*(1.15/max(T, .1)) + i1.x)*T; vec3 j = i0.xyz - .5, v = uGo.xyz + j*(.18 + .10*length(uGo.xyz)*.35), p = uFrom.xyz + v*t - vec3(0., 4.905*t*t, 0.); vK = uGo.w*step(i1.y, .25 + .75*uGo.w)*smoothstep(0., .03, t); vW = 1.; q = drop(p, v - vec3(0., 9.81*t, 0.), .0042 + .0028*i0.x + .006*t*i0.y, .034); }
           else if (what == ${BURST}) { float T = .30 + .35*i0.y, t = fract(uT/T + i1.x)*T, a = i0.x*6.283; vec3 v = vec3(cos(a)*(.5 + 1.5*i0.z), .6 + 2.1*i1.y, sin(a)*(.5 + 1.5*i0.z))*(.35 + .65*uHit.w), p = uHit.xyz + v*t - vec3(0., 4.9*t*t, 0.); vK = uHit.w*(1. - t/T); vW = 1.; q = drop(p, v - vec3(0., 9.81*t, 0.), .0025 + .006*i0.z, .02); }
-          else { vec4 c = uCan[int(i1.z + .5)]; float T = .75 + .55*i0.y, t = fract(uT/T + i1.x)*T, a = i0.x*6.283, s = .25 + 1.1*i0.z; vec3 v = vec3(cos(a)*s, 1.1 + 2.0*i1.y, sin(a)*s), p = c.xyz + v*t - vec3(0., 4.9*t*t, 0.); vK = uParty*c.w*(1. - .6*t/T); vW = i1.z > .5 && i1.z < 1.5 ? 2. : 1.; q = drop(p, v - vec3(0., 9.81*t, 0.), .003 + .008*i0.z, .024); }
+          else { vec4 c = uCan[int(i1.z + .5)]; float T = .75 + .55*i0.y, t = fract(uT/T + i1.x)*T, a = i0.x*6.283, s = .25 + 1.1*i0.z; vec3 v = vec3(cos(a)*s, 1.1 + 2.0*i1.y, sin(a)*s), p = c.xyz + v*t - vec3(0., 4.9*t*t, 0.); vK = uParty*c.w*(1. - .6*t/T); vW = i1.z > .5 && i1.z < 1.5 ? 2. : 1.; q = drop(p, v - vec3(0., 9.81*t, 0.), .005 + .010*i0.z, .026); }
           if (vK < .004) { gl_Position = vec4(0., 0., 2., 1.); return; } vS.w = float(what); vK *= exp(-fogDensity*fogDensity*q.z*q.z); gl_Position = projectionMatrix*q; }`,
       fragmentShader: `uniform float uShade, uGlow; uniform vec3 uAir; varying vec2 vQ; varying vec4 vS; varying float vK, vW;
         void main(){ float w = vS.w; if (w < .5) { float r = vS.x, near = exp(-dot(vQ, vQ)/(r*r)*1.5)*.62, t = clamp(vQ.x/max(vS.y, .01), 0., 1.), e = r*mix(.75, .95, t) + .05*vS.y*t, body = (1.-smoothstep(e*.35, e*1.15, abs(vQ.y)))*smoothstep(-r*.6, 0., vQ.x)*(1.-smoothstep(vS.y*.86, vS.y + r*.7, vQ.x))*mix(.62, .34, t), a = vK*(1.-(1.-near)*(1.-body*uShade)); if (a < .012) discard; gl_FragColor = vec4(0., 0., 0., a); return; }
