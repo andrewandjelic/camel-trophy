@@ -1,16 +1,17 @@
 /* The trials between Cooktown and Darwin, 1986 (gulf.js), and what holds them together: which one begins where, the clock, the points, the list in the pause page. What each of them is stands in a file of its own; docs/1986.md tells what is behind them, docs/DESIGN.md how they were chosen.
  * It takes the place of Climb (climb.js) and answers to the same names. A trial: { id, n, name, par, brief, gate: metre s at which the yellow flags stand across the road, wide: how far from it they count, lift: where the support crew sets one down for it, points(task), begin(tour, run), step(tour, run, dt): 'over' when it is done, 'off' when he has left it, line(tour): what the corner says, tells(task), build(tour) }. */
-import { place, metre, FROM, END } from './gulf.js'; import { sign } from './standing.js'; import { Crossing, RAFT } from './crossing.js'; import { Spare, SAND } from './spare.js';
+import { place, metre, FROM, END } from './gulf.js'; import { sign } from './standing.js'; import { Crossing, RAFT } from './crossing.js'; import { Spare, SAND } from './spare.js'; import { NEEDLE } from './needle.js';
 const BEST = 'ct-best-86', PI = Math.PI;
-export const TRIALS = [RAFT, SAND];
+export const TRIALS = [RAFT, SAND, NEEDLE];
 export class Tour {
   constructor(o) { Object.assign(this, o); this.list = TRIALS; this.crossing = new Crossing(o); this.spare = new Spare(o); this.build(); this.page(); this.reset(); }
   get best() { return +this.store(BEST) || 0; }
-  reset() { this.run = null; this.again = null; this.u = undefined; this.was = undefined; this.said = false; this.later = null; this.S.task = null; this.crossing.reset(); this.spare.reset(); for (const q of TRIALS) q.reset?.(this); this.mark(); }
+  reset() { this.run = null; this.again = null; this.u = undefined; this.was = undefined; this.said = false; this.later = null; this.S.task = null; this.holds = false; this.crossing.reset(); this.spare.reset(); for (const q of TRIALS) q.reset?.(this); this.mark(); }
   tick(dt) { this.crossing.tick(dt); for (const q of TRIALS) q.tick?.(this, dt); }
   update(dt) {
     const { S, truck: T } = this, s = T.p[0], d = -T.p[2], drive = S.mode === 'drive' || S.mode === 'foot'; this.crossing.update(dt); this.spare.update(dt); for (const q of TRIALS) q.live?.(this, dt); if (!drive) return; const u = this.u = metre(s, d), was = this.was ?? u; this.was = u;
     if (!this.run && S.mode === 'drive') for (const q of TRIALS) { const g = q.u ??= metre(q.gate, place(q.gate).d); if (was < g && u >= g && u - was < 4 && Math.abs(d - place(g).d) < q.wide) { this.begin(q); break; } }
+    if (this.later && !(S.sayT > 0.4)) { this.say(...this.later); this.later = null; }
     if (this.run) { S.task.t += S.job?.uses === 'cut' ? 0 : dt; const r = this.run, what = r.q.step(this, r, dt); if (what === 'over') this.over(r.q); else if (what === 'off') { this.again = r.q; this.run = null; S.task = null; this.say('The clock is stopped. It starts again when you cross the yellow flags.', 4); } }
   }
   begin(q) { const { S } = this; this.run = { q }; S.task = { stage: q, t: 0, pen: 0 }; this.stand.again(q.id); if (!S.said.has('b' + q.id)) { S.said.add('b' + q.id); this.brief(q); } q.begin?.(this, this.run); }

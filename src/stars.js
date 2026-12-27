@@ -1,6 +1,6 @@
 /* The night sky as it stood over each year of the event (almanac.js): the fixed stars that one can tell apart, the planets among them, some thousands of faint ones that nobody has counted here, and the Milky Way behind them, brightest towards its middle in the Archer, with the dust before it. All of it turns about the pole of the sky as the night goes on.
  * The stars are points, drawn with one call. The Milky Way is painted once, bit by bit while the game already runs, into a picture that the sky's own shader reads (BAND in clouds.js and ground.js). */
-import * as THREE from 'three'; import { painter } from './early.js'; import { stars, planets, moon, point, turned, NIGHTS, GALAXY } from './almanac.js'; import { rng, clamp, lerp, PLAIN, ANDES, GULF } from './world.js';
+import * as THREE from 'three'; import { painter } from './early.js'; import { stars, planets, moon, point, sun, turned, NIGHTS, GALAXY } from './almanac.js'; import { rng, clamp, lerp, PLAIN, ANDES, GULF } from './world.js';
 export const NIGHT = ANDES ? NIGHTS.andes : GULF ? NIGHTS.gulf : PLAIN ? NIGHTS.tanzania : NIGHTS.sabah;
 const TILES = [16, 8], FAINT = 5200, GAL = new THREE.Matrix3().set(...GALAXY.flat()), M = new THREE.Matrix3(), V = new THREE.Vector3();
 /** What the shader of the sky needs for the Milky Way: its picture, how the sky is turned, how bright it is; and how far night has fallen, 0 to 1. */
@@ -35,6 +35,22 @@ export const PAINT = `
 const TINTS = [[0, [0.60, 0.72, 1]], [15, [0.71, 0.81, 1]], [20, [0.83, 0.89, 1]], [30, [0.95, 0.96, 1]], [42, [1, 0.95, 0.85]], [50, [1, 0.85, 0.64]], [55, [1, 0.74, 0.48]], [66, [1, 0.62, 0.38]]];
 const tint = (k) => { let i = 0; while (i < TINTS.length - 2 && k > TINTS[i + 1][0]) i++; const [a, p] = TINTS[i], [b, q] = TINTS[i + 1], t = clamp((k - a) / (b - a), 0, 1); return p.map((v, j) => lerp(v, q[j], t)); };
 
+/** Halley's comet, where it stood (comet in almanac.js: right ascension and declination, degrees): a soft star of the third magnitude, and behind it, away from the sun, a tail eight degrees long, a fist at arm's length. Small and pale, as it was in 1986: it wants to be found. */
+function comet([ra, dec], day, u, clouds) {
+  const h = new THREE.Vector3(...point(ra, dec)), s = new THREE.Vector3(...point(...sun(day))), t = h.clone().multiplyScalar(h.dot(s)).sub(s).normalize(), w = new THREE.Vector3().crossVectors(h, t), P = [], Q = [], I = [], N = 10; for (let i = 0; i <= N; i++) for (let j = -2; j <= 2; j++) { const a = lerp(-0.022, 0.145, i / N), b = j / 2 * 0.030; const v = h.clone().addScaledVector(t, Math.tan(a)).addScaledVector(w, b).normalize(); P.push(v.x, v.y, v.z); Q.push(a, b); if (i < N && j < 2) { const k = i * 5 + j + 2; I.push(k, k + 5, k + 1, k + 1, k + 5, k + 6); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('q', new THREE.Float32BufferAttribute(Q, 2)); g.setIndex(I); const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: u, defines: clouds ? { CLOUDS: '' } : {}, vertexShader: `attribute vec2 q; uniform mat3 uSky; uniform float uShown, uAir; varying vec2 vQ; varying float vL;
+    #ifdef CLOUDS
+    uniform sampler2D tC; uniform float uTurn, uCalm; ${THIN}
+    #endif
+    void main(){ vec3 d = uSky*position; float up = clamp(d.y, 0., 1.), air = 1./(up + .15*pow(max(3.885 + degrees(asin(up)), .2), -1.253)); vQ = q; vL = pow(10., -.30*uAir*(air-1.))*uShown*smoothstep(.0, .03, d.y);
+      #ifdef CLOUDS
+      vL *= 1.-thin(textureLod(tC, vec2(atan(d.z,d.x)/6.2831853+uTurn, sqrt(asin(up)/1.5707963)), 0.).a, uCalm);
+      #endif
+      gl_Position = projectionMatrix*vec4(mat3(viewMatrix)*d*50., 1.); gl_Position.z = gl_Position.w*.999999; }`, fragmentShader: `varying vec2 vQ; varying float vL; void main(){ float r = length(vQ), a = max(vQ.x, 0.), core = exp(-r*r/(.0021*.0021)), coma = .30*exp(-r/.0052), wide = .0035+.125*a, tail = .115*smoothstep(-.002, .006, vQ.x)*exp(-a/.050)*exp(-vQ.y*vQ.y/(wide*wide))*(.8+.4*exp(-vQ.y*vQ.y/(wide*wide*.06))), edge = smoothstep(.145, .10, a)*smoothstep(.030, .020, abs(vQ.y)); vec3 c = (vec3(1.,.95,.84)*(core*1.15+coma) + vec3(.80,.90,1.)*tail)*edge*vL; if (max(c.r, c.b) < .0008) discard; gl_FragColor = vec4(c, 1.);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }` })); m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = -19; m.name = 'comet'; return m;
+}
 export class Stars {
   /** look: the uniforms of the sky's shader, for the clouds before the stars, if it has any (clouds.js). */
   constructor(renderer, look, coarse) {
@@ -56,7 +72,7 @@ export class Stars {
       fragmentShader: `varying vec3 vC; void main(){ vec2 q = gl_PointCoord*2.-1.; float r = dot(q,q); if (r > 1.) discard; gl_FragColor = vec4(vC*(exp(-r*5.5)-.004), 1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
-      }` }); this.points = new THREE.Points(g, m); this.points.frustumCulled = false; this.points.matrixAutoUpdate = false; this.points.renderOrder = -20; this.points.visible = false; this.points.name = 'stars';
+      }` }); this.points = new THREE.Points(g, m); this.points.frustumCulled = false; this.points.matrixAutoUpdate = false; this.points.renderOrder = -20; this.points.visible = false; this.points.name = 'stars'; if (NIGHT.comet) this.points.add(this.comet = comet(NIGHT.comet, NIGHT.day, u, !!look.tC));
     this.look = look; this.crescent = NIGHT.crescent && look.uCres ? new THREE.Vector3(...point(...moon(NIGHT.day, NIGHT.crescent))) : null; this.points.onBeforeRender = (r) => { u.uPx.value = (r.getRenderTarget()?.height || r.domElement.height) / 1080; }; this.again();
   }
   /** Begins the picture of the Milky Way, and again when the graphics card has forgotten it. */
