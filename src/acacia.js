@@ -6,7 +6,7 @@
  *   grove.shade.texture and grove.shadeBox go into uShade and uShadeBox of the grass and the rocks; grove.casters may be given other things that throw a shadow far off
  *   kinds: another list of trees instead of those here, for another country (gums.js). It brings along how they grow, their leaves, their bark and what a crown does with the light. With `forms` in it, it is drawn by the book: a few calls for all kinds together */
 import * as THREE from 'three';
-import { rng, Look } from './grass.js'; import { NOW } from './grade.js'; import { BOW, SHOVED } from './brush.js';
+import { rng, Look } from './grass.js'; import { NOW } from './grade.js'; import { BOW, SHOVED } from './brush.js'; import { ready, job } from './ahead.js';
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, V = (x, y, z) => new THREE.Vector3(x, y, z);
 // H: height, R: half the width of the crown, T: half its thickness, fork: where the trunk divides, stems: how many limbs, ends: tufts of leaves, dome: how much lower its edge is, lop: how far it leans to one side
 const KINDS = [
@@ -117,11 +117,12 @@ const READ = (sunny, n) => PLACE.replace('attribute vec4 w, i0, i1;', `attribute
 export const LAMPS = (chunk) => chunk.replace('#if ( NUM_SUN_LIGHTS > 0 )', '{ vec3 d = reflectedLight.directDiffuse; reflectedLight.directDiffuse = d*pow(1. + max(d.r, max(d.g, d.b))/.15, -.74); }\n#if ( NUM_SUN_LIGHTS > 0 )');
 
 /** What a grove has to know of a country: how its trees grow, the picture of their leaves, bark and leaves for a pixel, what a crown lets through, and how large one side of a photograph is and how many of them there are. */
-export const THORNS = Object.assign(KINDS, { grow, paint: () => ({ uSpray: { value: sprays() } }), skin: SKIN, sunny: SUNNY, cell: [...CELL, SIDES], key: 'thorn' });
+export const THORNS = Object.assign(KINDS, { grow, paint: () => ({ uSpray: { value: ready('sprays', sprays) } }), skin: SKIN, sunny: SUNNY, cell: [...CELL, SIDES], key: 'thorn' });
 /** Draws a picture out of one that is larger than it is to be. */
 const halve = (t = null) => new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, blending: THREE.NoBlending, uniforms: { t: { value: t }, root: { value: 0 }, part: { value: 1 } }, vertexShader: 'varying vec2 v; uniform float part; void main(){ v = uv*vec2(1., part); gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'varying vec2 v; uniform sampler2D t; uniform float root; void main(){ gl_FragColor = textureLod(t, v, 2.); if (root > .5) gl_FragColor.rgb = sqrt(gl_FragColor.rgb/max(gl_FragColor.a, .001))*gl_FragColor.a; }' }));
 /** Stand-ins for what the pictures of the trees are taken with, so that its shaders can be asked for long before anything grows (ask() in early.js). K: what kinds of trees, THORNS or those of another country. */
 export const sitters = (K = THORNS) => { const g = new THREE.Group(), o = new THREE.BufferGeometry(); for (const n of ['position', 'normal']) o.setAttribute(n, new THREE.Float32BufferAttribute(9, 3)); g.add(new THREE.Mesh(o, Object.assign(Object.create(Grove.prototype), { K, U: {} }).sitting()), halve()); return g; };
+export const leaves = job('sprays', sprays);
 const P0 = new THREE.Vector3();
 export class Grove {
   constructor({ kinds = THORNS, height, avoid = () => false, box = [-1000, -1000, 1000, 1000], keep = [], clear = null, more = [], n = 1900, seed = 1991, shade = [240, 0, 1024] }) {

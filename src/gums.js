@@ -5,7 +5,7 @@
  * What makes a gum: a trunk one can see all the way up, few limbs that turn upwards at their ends, and at the very ends separate tufts of long leaves that hang straight down, with sky between them.
  * All sizes after photographs of the event ([021], [075], [009], [057], [004] in design-1986/RECON.md) and of the species (ASSUMED where nothing in the picture gave a measure). */
 import * as THREE from 'three';
-import { rng } from './grass.js'; import { squares } from './acacia.js';
+import { rng } from './grass.js'; import { squares } from './acacia.js'; import { ready, job } from './ahead.js';
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0);
 /** What a place on a tree is made of. Less than 0.2: wood. To 0.5: a leaf of solid shape. Above: a spray out of the picture; the larger the number, the more light comes through it. */
 const ROUGH = 0.01, PALE = 0.04, PAPER = 0.07, GREY = 0.10, DARK = 0.13, RINGS = 0.16, BLADE = 0.42, TWIG = 0.4, DEAD = 0.54, WET = 0.64, HANG = 0.70, FEATHER = 0.76, SHRUB = 0.83, GUM = 0.92;
@@ -172,9 +172,10 @@ function forms() {
     f.T = (f.H - lo) / 2; f.crown.set(f.R, f.H - f.T, f.T, f.thick); f.out = wide; { const P = (f.grown || gum)(f, 1).P; let top = 0; for (let i = 0; i < P.length; i += 3) { top = Math.max(top, P[i + 1]); wide = Math.max(wide, Math.hypot(P[i], P[i + 2])); } f.frame = [wide + 0.1, top + 0.15]; } f.tall = Math.min(208, 8 * Math.round((f.H + 1) * (f.H < 6 ? 2.2 : 1.65))); f.dark = K.dark ?? 0.62; } }); return FORMS;
 }
 Object.assign(GUMS, {
-  key: 'gum', deep: '.7', glow: 'vec3(.78,.80,.42)', skin: SKIN, relief: RELIEF, shady: SHADY, sparse: SPARSE, sunny: SUNNY, cell: [144, 208, 12], paint: () => ({ uSpray: { value: leaves() }, uBark: { value: bark() } }),      // cell: one side of a photograph, pixels, and how many sides there are
+  key: 'gum', deep: '.7', glow: 'vec3(.78,.80,.42)', skin: SKIN, relief: RELIEF, shady: SHADY, sparse: SPARSE, sunny: SUNNY, cell: [144, 208, 12], paint: () => ({ uSpray: { value: ready('gum leaves', leaves) }, uBark: { value: ready('gum bark', bark) } }),      // cell: one side of a photograph, pixels, and how many sides there are
   /** Which shape stands at a place: always the same one there. */
   pick(kind, x, z) { forms(); const K = GUMS[kind], h = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return K.first + Math.floor((h - Math.floor(h)) * K.shapes.length); },
   grow(f, fine) { const q = forms()[f]; return (q.grown || gum)(q, fine).geometry(); },
 });
 Object.defineProperty(GUMS, 'forms', { get: forms });
+export const foliage = job('gum leaves', leaves), rind = job('gum bark', bark);

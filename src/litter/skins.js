@@ -1,6 +1,6 @@
 /* The pictures of the thin layers that lie on the ground (gravel, trodden earth, dried mud, dead leaves, tracks, turf, river stones), and the grain of stone and wood. Drawn by code once while the game loads, 512 by 512 each, without a seam.
  * Red, green: how steep it is there, along x and y (0.5 is level, 0.25 for a slope of one). Blue: light and dark. Alpha: which bits lie furthest out: where a layer ends only those of a high number are left, so it breaks up into stones and leaves, and has no edge. */
-import { clamp, lerp, smooth, rng } from '../world.js';
+import { clamp, lerp, smooth, rng } from '../world.js'; import { ready, job } from '../ahead.js';
 export const N = 512, SKINS = ['gravel', 'earth', 'clay', 'leaves', 'tracks', 'turf', 'cobble', 'stone', 'wood'];
 const TAU = 2 * Math.PI, SQ = N * N, wrap = (v) => ((v % N) + N) % N;
 /** Smooth noise that repeats, 0 to 1: layers of cells[i] = [across, down], each weaker than the one before. */
@@ -39,4 +39,5 @@ const PAINT = {
   wood(S) { const g = cloud(15, [[64, 3], [150, 7], [256, 13]], 0.75, 1.9), b = cloud(16, [[5, 4], [12, 9], [31, 25]], 0.6, 2.2), R = rng(17); for (let i = 0; i < SQ; i++) { S.h[i] = 2.0 * g[i]; S.t[i] = 0.30 + 0.45 * g[i]; S.a[i] = b[i]; } for (let k = 0; k < 90; k++) { let x = R() * N, y = R() * N; const n = 12 + 40 * R(), w = 0.7 + 1.3 * R(); for (let i = 0; i < n; i++) { const f = Math.sin((i + 0.5) / n * Math.PI); S.spot(x, y, w * f + 0.3, 3.5, 0, (q, e) => { S.h[q] -= 1.6 * f * (1 - e); S.t[q] *= 1 - 0.55 * f * (1 - e); }); x += (R() - 0.5) * 1.1; y += 3.5; } } for (let k = 0; k < 5; k++) S.spot(R() * N, R() * N, 9, 14, 0, (q, e) => { S.h[q] += 3 * (1 - e); S.t[q] *= 0.6 + 0.4 * e; }); },
 };
 /** All of them one after the other, four numbers a texel. */
-export function paint() { const D = new Uint8Array(SQ * 4 * SKINS.length); SKINS.forEach((k, i) => { const S = new Sheet(90 + i); PAINT[k](S); S.write(D, i, k === 'stone' || k === 'wood' ? 0.8 : 1); }); return D; }
+export const paint = () => ready('litter', painted), covers = job('litter', painted);
+function painted() { const D = new Uint8Array(SQ * 4 * SKINS.length); SKINS.forEach((k, i) => { const S = new Sheet(90 + i); PAINT[k](S); S.write(D, i, k === 'stone' || k === 'wood' ? 0.8 : 1); }); return D; }

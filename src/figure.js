@@ -1,7 +1,7 @@
 /* The co-driver's body: how it is built, and how it takes a posture. There are three of them, him, her (her.js) and the blond one (blond.js); what all are made with is in limbs.js.
  * Axes of a body: x to its left, y up, z the way it faces; metres. */
 import * as THREE from 'three';
-import { clamp, lerp, smooth, rng } from './world.js'; import { canvas, badge } from './defender.js'; import { her } from './her.js'; import { blond } from './blond.js';
+import { clamp, lerp, smooth, rng } from './world.js'; import { canvas, badge } from './defender.js'; import { her } from './her.js'; import { blond } from './blond.js'; import { ready, job } from './ahead.js';
 import { turns } from './send.js'; import { PI, V, TAU, JOINT, skeleton, needles, brushes, slopes, loom, gloves, boots, trousers, trouserFolds, trouserPaint, ring, oval, both, CLOTH, SKIN, add, sub, mul, dot, cross, len, unit, mix, off, go, by, tr, turn, frame, half, euler, prof, pw, hump } from './limbs.js';
 export * from './limbs.js';
 const HIM = skeleton(JOINT); export const { J, LEN, BONE, HAND, D0 } = HIM;
@@ -130,6 +130,9 @@ function skin(H) {
 const armR = (s) => { const T = [[0.09, 0.0440, 0.0480], [0.17, 0.0450, 0.0490], [0.25, 0.0405, 0.0425], [0.295, 0.0385, 0.0410], [0.345, 0.0420, 0.0430], [0.42, 0.0365, 0.0365], [0.50, 0.0265, 0.0300], [0.56, 0.0240, 0.0290]]; armR.f ||= prof(T); return armR.f(s); };
 const him = () => { const H = creases(), [map, normalMap] = pictures(H); return { ...HIM, k: 1, hat: 1, trunk, map, normalMap, skin: skin(H) }; };
 
+const sew = (who) => () => (who === 'her' ? her() : who === 'blond' ? blond() : him());
+/** The job that makes one of them ahead of time. */
+export const tailor = (who) => job(who, sew(who));
 /** The strop as it is carried, over one shoulder and under the other arm, laid over this trunk. trunk.lay: the same table by height; trunk.ahead: how far the front of the shirt stands out at a place. Then the strop spans the hollows, as a tight one does. */
 export function strap(trunk) {
   const front = [], rear = [], { ahead } = trunk, lay = trunk.lay || ((y) => trunk(lerp(0.10, 0.80, (1.518 - y) / 0.418))); for (let i = 0; i <= 11; i++) { const y = lerp(1.518, 1.100, i / 11), [, w, f, b, z] = lay(y), x = clamp((1.365 - y) / 1.55, -w * 0.97, w * 0.97), k = Math.sqrt(1 - (x / w) ** 2); front.push(V(x * 1.06, y, ahead ? ahead(x, y) + 0.014 * k : z + (f + 0.014) * k)); rear.unshift(V(x * 1.06, y, z - (b + 0.014) * k)); }
@@ -143,7 +146,7 @@ const ease = (t) => t * t * (3 - 2 * t);
 /** who: 'him', 'her' or 'blond'. k: how big, against him. sway: how far her hair swings, forward and to her left, in radians. at: where the joints are, from the place of the figure, in world metres. */
 export class Figure {
   constructor(who = 'him') {
-    const B = this.body = who === 'her' ? her() : who === 'blond' ? blond() : him(), { map, normalMap } = B, M = this.mat = new THREE.MeshStandardMaterial({ map, normalMap, side: THREE.DoubleSide, roughness: 1, metalness: 1, normalScale: new THREE.Vector2(0.9, 0.9) }), U = this.U = { uFresh: { value: 0.12 }, uDry: { value: 0.5 }, uWet: { value: 0.3 }, uK: { value: B.k }, uHat: { value: B.hat }, uTee: { value: B.tee || 0 }, uCap: { value: Array.from({ length: 22 }, () => new THREE.Vector4()) } };
+    const B = this.body = ready(who, sew(who)), { map, normalMap } = B, M = this.mat = new THREE.MeshStandardMaterial({ map, normalMap, side: THREE.DoubleSide, roughness: 1, metalness: 1, normalScale: new THREE.Vector2(0.9, 0.9) }), U = this.U = { uFresh: { value: 0.12 }, uDry: { value: 0.5 }, uWet: { value: 0.3 }, uK: { value: B.k }, uHat: { value: B.hat }, uTee: { value: B.tee || 0 }, uCap: { value: Array.from({ length: 22 }, () => new THREE.Vector4()) } };
     this.who = who; this.k = B.k; this.trunk = B.trunk; this.sway = [0, 0]; M.onBeforeCompile = (s) => { Object.assign(s.uniforms, U);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 kind; varying vec3 vKind, vBP, vPP, vPN;').replace('#include <skinning_vertex>', '#include <skinning_vertex>\nvKind = kind; vBP = position; vPP = transformed; vPN = objectNormal;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vKind, vBP, vPP, vPN; uniform float uFresh, uDry, uWet, uK, uHat, uTee; uniform vec4 uCap[22]; float mud, damp;' + NOISE)

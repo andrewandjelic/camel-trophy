@@ -2,8 +2,10 @@
  * Only files without three.js can be asked for from here: a thread knows no import map. The address of this file carries what stands behind the # of the page, and world.js reads the country from it. */
 import { World, TRIAL, PLAIN, ANDES, GULF } from './world.js';
 const say = (...a) => globalThis.postMessage(...a), get = async (f) => { const r = await fetch(new URL(`../assets/${f}`, import.meta.url)); if (!r.ok) throw new Error(`${f} is missing (${r.status})`); return r.arrayBuffer(); }; say('here');
+/** Draws the map on nothing. The page draws it before anything else (map.js), and the river remembers each of its rows to the millimetre as whoever asks for it first has it (section() in korongo.js): without the same questions in the same order the land would come out a hair's breadth different. */
+function sketch(draw) { const e = { style: {}, setAttribute() {}, append() {}, replaceChildren() {} }; globalThis.document = { createElementNS: () => e }; draw(); }
 async function build() {
-  if (PLAIN) return new (await import('./savannah.js')).Savannah();
+  if (PLAIN) { const [{ Savannah }, { plains }] = await Promise.all([import('./savannah.js'), import('./chart91.js')]); sketch(plains); return new Savannah(); }
   if (GULF) return new (await import('./gulf.js')).Gulf();
   if (ANDES) { const [m, net, worn] = await Promise.all([import('./andes.js'), get('andes.bin'), get('gorge.bin')]); m.feed(net); m.wear(worn); return new m.Andes(); }
   return TRIAL ? null : new World(await get('dem.bin'));      // the logs of the yard roll, and carry functions that cannot travel
