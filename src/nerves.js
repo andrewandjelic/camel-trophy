@@ -26,7 +26,7 @@ export class Nerves {
     const L = WORDS[this.level], i = (this.told[this.level] + 1 + Math.floor(Math.random() * (L.length - 1))) % L.length; this.told[this.level] = i; C.fury = { t: 0, n: 3 + 2 * this.level, k: 0, level: this.level }; if (S.big && S.sayT > 0) this.chat(L[i], 3.4, 1.5); else this.say(L[i], 3.4); this.quiet = WAIT + 5 * this.level; this.fear = 0.2; this.level = Math.min(2, this.level + 1);
   }
   /** One blow after the other: each is heard where the fist comes down. */
-  bang(dt, C, T) { const f = C.fury; f.t += dt; if (f.k < f.n && f.t > beat(f.k)) { const hard = 0.75 + 0.2 * f.level; this.noise('wing', 1.5 * hard, C.fist(), {}); this.noise('door', 0.45 * hard, C.fist(), {}); f.k++; } if (f.t > beat(f.n - 1) + 0.6 || T.up < 0.5) C.fury = null; }
+  bang(dt, C, T) { const f = C.fury; f.t += dt; if (f.k < f.n && f.t > beat(f.k)) { const hard = 0.75 + 0.2 * f.level; this.noise('wing', 6 * hard, C.fist(), {}); this.noise('door', 1.7 * hard, C.fist(), {}); f.k++; } if (f.t > beat(f.n - 1) + 0.6 || T.up < 0.5) C.fury = null; }
 }
 /** When blow k comes down, s after it began. */
 export const beat = (k) => 0.42 + 0.235 * k;

@@ -5,10 +5,11 @@
  *  - The wind round gutters and mirrors. A gutter of 8 mm sings at 0.2 U / d, some 400 Hz at 60 km/h, and the noise grows with the third power of the speed: from 50 km/h on it is there, at 100 it covers the rest.
  * What the other vehicles have in place of a Defender's bare metal is ASSUMED, by what road tests wrote of them: a Discovery some 6 dB quieter, a racing car louder and brighter, and in the tank one stands with the head out of the hatch and the engine roars up from below. */
 const TAU = 2 * Math.PI, clamp = (x, a, b) => (x < a ? a : x > b ? b : x), SIZE = 1 << 15, ROOM = 1024;
+// loud of the two Defenders: so that getting in with [C] is another place and not a leap: 2 dB louder in there than behind her, 3 to 4.5 before. The spectrum is what it was.
 // wall: outside sounds twice through a soft edge at 260 Hz, once, and what comes in by the gaps. boom: pitch of the box, how broad, dB. edge, bulk: the same for the engine, whose loudness is loud. floor: stones and sand under it are heard up to that, Hz, and how loud. gears, rattle, drum, wind: transfer box and gears, loose things inside, rain on the roof, wind, against a Defender 110. shut: how much stands between the driver and the outside, in: how much of the cab one hears, sink: how much of the engine out on the deck gives way to the one below
 export const CABS = {
-  110: { wall: [0.55, 0.32, 0.06], boom: [82, 0.68, 5.3], edge: 676, bulk: [0.60, 0.415], loud: 1.3, floor: [2600, 1], gears: 1, rattle: 1, drum: 1, wind: 1, shut: 1, in: 1 },
-  90: { wall: [0.55, 0.33, 0.06], boom: [90, 0.75, 5.8], edge: 700, bulk: [0.60, 0.43], loud: 1.33, floor: [2700, 1.05], gears: 1.1, rattle: 1.05, drum: 1, wind: 1, shut: 1, in: 1 },
+  110: { wall: [0.55, 0.32, 0.06], boom: [82, 0.68, 5.3], edge: 676, bulk: [0.60, 0.415], loud: 1.0, floor: [2600, 0.78], gears: 0.78, rattle: 1, drum: 1, wind: 1, shut: 1, in: 1 },
+  90: { wall: [0.55, 0.33, 0.06], boom: [90, 0.75, 5.8], edge: 700, bulk: [0.60, 0.43], loud: 1.05, floor: [2700, 0.83], gears: 0.87, rattle: 1.05, drum: 1, wind: 1, shut: 1, in: 1 },
   disco: { wall: [0.50, 0.24, 0.025], boom: [70, 0.7, 4.2], edge: 580, bulk: [0.58, 0.32], loud: 1.12, floor: [1500, 0.6], gears: 0.5, rattle: 0.35, drum: 0.5, wind: 0.5, shut: 1, in: 1 },
   wildcat: { wall: [0.55, 0.42, 0.14], boom: [104, 1.0, 4.5], edge: 1100, bulk: [0.45, 0.60], loud: 1.9, floor: [4000, 1.4], gears: 1.7, rattle: 1.2, drum: 1.1, wind: 1.5, shut: 1, in: 1 },
   scimitar: { wall: [0.55, 0.32, 0.06], boom: [58, 1.1, 6], edge: 900, bulk: [0.60, 0.50], loud: 0.5, floor: [2600, 1], gears: 1, rattle: 1, drum: 1, wind: 1.6, shut: 0, in: 0.8, sink: 0.4 },
