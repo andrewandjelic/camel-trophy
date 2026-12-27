@@ -108,13 +108,14 @@ Planned with the rules above before anything stood there, then built the same ev
 
 | | Feel | Do | Decide | Idea, step | Seconds |
 |---|---|---|---|---|---|
-| 1 to 6, up | Thin air, a drop beside the wheels, the view | Climb, creep, winch, look | | Height | 180 |
+| 1 to 5, up | Blind, and a drop somewhere on the left | Keep between the stakes, creep, winch | The road, or straight up on the cable | A storm: taught on a wide bend, built on at the broken edge, turned round where it takes everything for two seconds | 180 |
+| 6 The pass | It tears open: blue, white, four mountains | Get out, look | | Rest, and the reward for all that | 40 |
 | 7 The bowl | Children on a sledge | Slide, plough, jump off the wind lip | Gates or speed for the lip | Snow, taught, as a toy | 24, and as long as one likes |
 | 8 The zigzag | Flying, just under control | Five wide hairpins, banks of snow on the outside instead of a drop | Round, or straight down | Snow and gravel, built on | 65 |
 | 9 The brook | "Will it hold?" | A frozen brook between walls | Slowly along the white ice, or fast over the black | Ice, turned round | 24 to 53 |
 | Viaduct, house, llamas | Out of the dark into the light; breathing out | Nothing | | Rest | 15 |
 | 10 Beside the train | Racing something that does not stop | 460 m of washboard | Which side of the road shakes less; try it, or wait | Speed with a goal in sight | 28 |
-| 11 The salt | Nothing in the way for once | Flat out over white ground | The short line through the wet patches, or the long one round them | Speed, set free, shown | 65 |
+| 11 The salt | Nothing in the way for once | Flat out over white ground, and home under a banner | The short line through the wet patches, or the long one round them | Speed, set free, shown | 65 |
 
 What the building taught:
 
@@ -125,6 +126,9 @@ What the building taught:
 - **An opponent has to be in sight.** The train was behind one all the way, so there was no race until the corner of the screen said how far.
 - **A place to fail softly** costs less than any warning: a hollow full of snow where somebody too fast goes straight on.
 - **Give something back.** She has pulled badly all the way up; on the way down her breath comes back, and the last thing she does is the fastest.
+- **Take the view away, and it is worth something.** The owner on 27 December: "it isn't very fun ... the least action and content". The way up was a view with a road in it, and nobody looks at a view for three minutes. Now one sees seventy to a hundred metres, three gaps show how deep it is, and the view comes all at once at the top. Nothing was added to do; what was there to do became worth doing.
+- **Snow that lets go is kinder than gravel that grips.** Thrown about at 36 km/h she trips over her own tyres on bare gravel and rolls; in a hand of new snow she slides, and one can catch her.
+- **An end is a place, not a page.** The salt had a page with points five seconds after the last flag. Now there is a banner, and people who jump when she comes through under it.
 - **Look at the real thing before inventing.** The snow was cotton wool until it was laid beside photographs. What they had and we had not was not more snow in the air, but tracks that stay and a truck that carries it with her: both say "you were here", and neither costs anybody anything.
 
 ## Australia: ten things, each new for the hands

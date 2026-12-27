@@ -27,7 +27,7 @@ export class Slip {
     const was = q.t, at = (s) => was < s && q.t >= s; q.t += dt; if (q.t < 0) return; if (was <= 0) { this.box.classList.add('on'); this.noise('done', q.points / 100, null, { g: 1 }); }
     const u = Math.min(1, Math.max(0, (q.t - COUNT[0]) / COUNT[1])), n = Math.round(q.points * (1 - (1 - u) ** 3)); if (n !== q.shown) { q.shown = n; this.part[2].textContent = n; }
     if (q.star) { if (at(PRESS)) this.box.classList.add('star'); if (at(PRESS + DOWN - 0.02)) { this.noise('star', 1, null, { g: 1 }); this.glad?.(); } } if (at(1.2) && q.word) this.say(q.word, 3.5); if (at(q.read) && q.next) { const text = typeof q.next === 'function' ? q.next(!!this.due) : q.next; if (text) this.say(text, Math.max(4, reads(text))); }
-    if (q.t > (run && run !== q.id ? Math.min(STAY, q.read) : STAY)) { this.slip = null; this.box.classList.remove('on'); }      // the next one has begun: then it stands no longer than it takes to read
+    if (q.t > (this.due || (run && run !== q.id) ? Math.min(STAY, q.read) : STAY)) { this.slip = null; this.box.classList.remove('on'); }      // the next card waits, or its trial has begun: then it stands no longer than it takes to read
   }
   page() {
     const css = document.createElement('style'); css.textContent = `#result { position: absolute; left: clamp(.8rem, 2.4vw, 1.7rem); top: 5rem; width: min(19.5rem, 78vw); padding: .85rem 1.15rem .95rem; background: #efe5c8; color: #2c2a24; font: 500 1rem/1.4 var(--slab); text-shadow: none; box-shadow: 0 3px 12px rgb(0 0 0 / .5); transform: translateX(-125%) rotate(-6deg); visibility: hidden; transition: transform .35s ease-in, visibility 0s .35s; }
