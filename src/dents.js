@@ -53,16 +53,19 @@ export class Dents {
   /** Something as thick as r goes in at x, y, z in the direction dx, dy, dz, through every sheet that is in its way. */
   pierce([x, y, z, r, dx, dy, dz]) { const H = this.U.hole.value, k = 2 * (this.holes++ % 4); H[k].set(x, y, z, r); H[k + 1].set(dx, dy, dz, 0); }
   dispose() { this.tex?.dispose(); }
+  /** All that has happened to her, for a day that goes on later (keep.js), and back on to her: the windows that have gone fall out again by themselves, without a sound. */
+  kept() { return this.n ? { D: this.D.slice(), n: this.n, hole: this.U.hole.value.map((h) => h.toArray()), holes: this.holes } : null; }
+  wear(q) { if (q?.D?.length !== 4 * N[0] * N[1] * N[2]) return; this.make(); this.D.set(q.D); this.n = q.n; this.U.hurt.value = 1; this.tex.needsUpdate = true; q.hole?.forEach((h, i) => this.U.hole.value[i]?.fromArray(h)); this.holes = q.holes || 0; this.shards(); }
   /** How far the metal has moved at a place, as a share of the furthest it can. */
   at(x, y, z) { if (!this.n) return 0; const [i, j, k] = [x, y, z].map((v, a) => Math.min(N[a] - 1, Math.max(0, Math.round((v - LO[a]) / CELL - 0.5)))), q = 4 * ((k * N[1] + j) * N[0] + i), D = this.D; return Math.hypot(D[q] - 128, D[q + 1] - 128, D[q + 2] - 128) / 127; }
   /** How far the metal stands out sideways at a place on her flank, with its folds. side: 1 on her left, -1 on her right. */
   bulge(x, y, z, side) { const l = this.at(x, y, z); if (l < 0.008) return 0; const [i, j, k] = [x, y, z].map((v, a) => Math.min(N[a] - 1, Math.max(0, Math.round((v - LO[a]) / CELL - 0.5)))); return Math.max(0, side * (this.D[4 * ((k * N[1] + j) * N[0] + i)] - 128) / 127 * DEEP + Math.min(1.5 * l, 1) * SHAKE / 2); }
   /** Windows that have gone since the last time somebody asked: where they were. */
   shards() { return this.n && this.panes.length > this.out.size ? this.panes.filter(([x, z], i) => !this.out.has(i) && Math.max(this.at(x, 1.5, z), 0.6 * this.at(x, 1.8, z)) > 0.11 && this.out.add(i)) : []; }
+  make() { if (this.tex) return; this.D = new Uint8Array(4 * N[0] * N[1] * N[2]); for (let i = 0; i < this.D.length; i += 4) this.D[i] = this.D[i + 1] = this.D[i + 2] = 128; const t = this.tex = new THREE.Data3DTexture(this.D, ...N); t.minFilter = t.magFilter = THREE.LinearFilter; this.U.dent.value = t; }
   /** x, y, z: where. dent: how hard, 0 to 1. rub: how much it scraped along, 0 to 1. tall: by a trunk, so upright. dx, dy, dz: which way the blow pushed (length 1). What lies behind the place that was hit is pushed as well, less and less: a bumper takes the wings behind it along. */
   add([x, y, z, dent, rub, tall, dx = 0, dy = 0, dz = 0]) {
-    if (!this.tex) { this.D = new Uint8Array(4 * N[0] * N[1] * N[2]); for (let i = 0; i < this.D.length; i += 4) this.D[i] = this.D[i + 1] = this.D[i + 2] = 128; const t = this.tex = new THREE.Data3DTexture(this.D, ...N); t.minFilter = t.magFilter = THREE.LinearFilter; this.U.dent.value = t; }
-    const D = this.D, way = dent > 0.01, c = [x, y, z], d = [dx, dy, dz], R = way ? 0.18 + 0.34 * dent : 0.19, len = way ? 0.40 + 0.75 * dent : 0, ky = tall ? 0.42 : 1.1, far = [R, R / ky, R];
+    this.make(); const D = this.D, way = dent > 0.01, c = [x, y, z], d = [dx, dy, dz], R = way ? 0.18 + 0.34 * dent : 0.19, len = way ? 0.40 + 0.75 * dent : 0, ky = tall ? 0.42 : 1.1, far = [R, R / ky, R];
     const a = c.map((v, i) => Math.max(1, Math.floor((v + Math.min(0, d[i] * len) - far[i] - LO[i]) / CELL))), b = c.map((v, i) => Math.min(N[i] - 2, Math.ceil((v + Math.max(0, d[i] * len) + far[i] - LO[i]) / CELL)));      // the outermost cells stay empty: parts drawn in their own axes look up there
     for (let k = a[2]; k <= b[2]; k++) for (let j = a[1]; j <= b[1]; j++) for (let i = a[0]; i <= b[0]; i++) {
       const u = LO[0] + (i + 0.5) * CELL - x, v = LO[1] + (j + 0.5) * CELL - y, w = LO[2] + (k + 0.5) * CELL - z, q = 4 * ((k * N[1] + j) * N[0] + i), s = u * dx + v * dy + w * dz;      // s: how far behind the place that was hit

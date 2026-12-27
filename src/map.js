@@ -36,11 +36,34 @@ function draw() {
 
 /** The map, or nothing on the trail. */
 export const chart = TRIAL ? draw() : PLAIN ? plains() : null;
-let goal = 0, at = 0;
-/** How far the loading has got, 0 to 1: the dot drives there, and creeps on a little while the next piece takes its time. */
-export const loaded = (k) => { goal = Math.min(1, k / 0.88); };      // the last step, making the shaders ready, begins at 0.85
-if (!PLAIN) { document.querySelector('#load .year').textContent = LEARN ? 'Learn to drive' : GULF ? 'Australia ’86' : ANDES ? 'Andes ’94' : 'Sabah ’93'; document.getElementById('plain').removeAttribute('aria-current'); if (!LEARN) document.getElementById(GULF ? 'australia' : ANDES ? 'andes' : 'sabah').setAttribute('aria-current', 'page'); }
+
+// ---------- the loading page ----------
+/** The steps of the loading in the order of load() in main.js, by the first word that is said about them, and which share of the whole waiting is over when each of them begins, 0 to 1, chapter by chapter. This is the only place for these numbers: whoever changes the order or the pace of the loading runs node tools/browser/bar.mjs <port> on a quiet computer and puts in here what it prints. */
+const STEPS = ['Loading', 'Reading', 'Laying', 'Growing', 'Waking', 'Warming'], SHARES = {
+  plain: [0.13, 0.36, 0.46, 0.60, 0.78, 0.88],
+  sabah: [0.14, 0.42, 0.43, 0.59, 0.79, 0.89],
+  andes: [0.08, 0.24, 0.52, 0.67, 0.79, 0.86],
+  australia: [0.10, 0.30, 0.48, 0.63, 0.79, 0.87],
+  trial: [0.14, 0.42, 0.43, 0.59, 0.79, 0.89],
+  learn: [0.14, 0.42, 0.43, 0.59, 0.79, 0.89] };
+const FIRST = 11, HERE = SHARES[location.hash.slice(1)] ? location.hash.slice(1) : 'plain', KEY = `ct-load-${HERE}`, $ = (id) => document.getElementById(id), now = () => performance.now() / 1000, L = [];      // FIRST: how long it takes in all, s, as long as nobody has measured it on this computer (ASSUMED)
+/** What the last loading of this chapter has taken here, step by step, counts more than the table: { all: seconds, at: shares }. Then the bar is true on every computer. */
+let known = null; try { const k = JSON.parse(localStorage.getItem(KEY) || 'null'); if (k?.all > 0.5 && k.all < 240 && k.at?.length === STEPS.length && k.at.every((v, i) => v > 0 && v < 1 && !(v < k.at[i - 1]))) known = k; } catch { /* the first time, or something else has written there */ } const { all, at } = known || { all: FIRST, at: SHARES[HERE] };
+/** Where the bar is: on its way from one share to another, which it should reach in so many seconds. The longer it takes the slower it goes on, so it does not stand still, never jumps, and never says that a step is over before it is. */
+let way = { from: 0, to: 0, t: 0, secs: 1 }; const ease = (x) => 1 - Math.exp(-1.9 * x), share = () => way.from + (way.to - way.from) * ease((now() - way.t) / way.secs), bar = $('loadbar'), LONG = 5;
+const go = (to, secs) => { way = { from: share(), to, t: now(), secs }; for (const q of bar.getAnimations()) q.cancel(); bar.animate(Array.from({ length: 25 }, (_, i) => ({ offset: (i / 24) ** 2, transform: `scaleX(${(way.from + (to - way.from) * ease(LONG * (i / 24) ** 2)).toFixed(4)})` })), { duration: 1000 * LONG * secs, fill: 'forwards' }); };      // an animation of the browser's own: it goes on while the script is busy, for seconds at a time
+/** A step of the loading begins: what is said about it. Nothing: it is ready. */
+export function loaded(what) {
+  const i = STEPS.indexOf(what.split(' ')[0]); $('what').textContent = what || 'Ready'; if (i >= 0) { L[i] = now(); const to = at[i + 1] ?? 1; return go(to, Math.max(0.5, all * (to - at[i]))); }
+  go(1, 0.12); const end = now(); try { if (!document.hidden) localStorage.setItem(KEY, JSON.stringify({ all: +end.toFixed(1), at: STEPS.map((_, k) => +((L[k] ?? end) / end).toFixed(3)) })); } catch { /* private window */ }
+}
+/** The loading page goes: the living picture lies behind it and looks the same, so only the still seems to come into focus. Whoever does not want things to move sees it go at once. */
+export function uncover() { const box = $('load'); if (box.hidden || box.classList.contains('off')) return; box.classList.add('off'); setTimeout(() => { box.hidden = true; }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 640); }
+
+go(at[0], all * at[0]);
+{ const s = $('still'); if (!s.naturalWidth) s.src = s.getAttribute('src'); }      // the one-file version hands out its pictures only now (tools/pack.py)
+if (!PLAIN) { $('plain').removeAttribute('aria-current'); if (!LEARN) $(GULF ? 'australia' : ANDES ? 'andes' : 'sabah').setAttribute('aria-current', 'page'); }
 if (chart) {
-  const css = document.createElement('style'), box = document.getElementById('load'); css.textContent = STYLE; document.head.append(css); box.append(chart.svg); chart.along(0);
-  let last = 0; const drive = (t) => { if (box.hidden) return; const dt = Math.min(0.1, (t - last) / 1000 || 0); last = t; at += Math.max((goal - at) * (1 - Math.exp(-dt * 4)), at < Math.min(0.995, goal + 0.14) ? 0.02 * dt : 0); chart.along(at); requestAnimationFrame(drive); }; requestAnimationFrame(drive);
+  const css = document.createElement('style'), box = $('load'); css.textContent = STYLE; document.head.append(css); box.append(chart.svg); chart.along(0);
+  let last = 0, dot = 0; const drive = (t) => { if (box.hidden) return; const dt = Math.min(0.1, (t - last) / 1000 || 0); last = t; dot += (share() - dot) * (1 - Math.exp(-dt * 5)); chart.along(dot); requestAnimationFrame(drive); }; requestAnimationFrame(drive);      // the dot on the road is where the bar would be
 }

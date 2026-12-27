@@ -25,6 +25,7 @@ export function move(box, dx, dy) {
   const mid = (e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, [x0, y0] = mid(a); let best = null, least = 1e9;
   const r = a.getBoundingClientRect(), b = box.getBoundingClientRect(); if (dy < 0 ? r.bottom < b.top + 8 : dy > 0 && r.top > b.bottom - 8) return box.scrollBy(0, dy * 160);      // reading further down, or back up
   for (const e of all) { const [x, y] = mid(e), on = (x - x0) * dx + (y - y0) * dy, off = Math.abs((x - x0) * dy - (y - y0) * dx), far = on + (dy ? 0.35 : 2) * off; if (on > 8 && far < least && (dy ? pin(e) === pin(a) : off < 20 || pin(e) || pin(a))) { least = far; best = e; } }      // up and down go to the next row, wherever its buttons are
+  if (!best && dx) for (const e of all) { const [x, y] = mid(e), on = (x - x0) * dx, far = on + 2 * Math.abs(y - y0); if (on > 8 && far < least) { least = far; best = e; } }      // nothing in the same row: then the nearest on that side, or one would not get out of a long list again
   if (best) { best.focus(); best.scrollIntoView({ block: 'nearest' }); } else if (dy) box.scrollBy(0, dy * 160);
 }
 /** A in a menu. On a list, that means: this one, and on to the button beside it. */

@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Trophy Years</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M2 28V14q6-3 7-6 7-6 14 0 1 3 7 6v14z' fill='%23e9ab18' stroke='%2317224a' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M2 29V13q6-3 7-6 7-6 14 0 1 3 7 6v16z' fill='%23e9ab18' stroke='%2317224a' stroke-width='2.4'/%3E%3Cpath d='M8 25V18q0-1.6 1-2l1.8-4.6q.5-1 1.5-1h7.4q1 0 1.5 1L23 16q1 .4 1 2v7h-3.4v-2H11.4v2z' fill='%2317224a'/%3E%3Cpath d='M12.4 12.6h7.2l1.2 3.4h-9.6z' fill='%23f4e9d2'/%3E%3Ccircle cx='11.2' cy='19' r='1.3' fill='%23f4e9d2'/%3E%3Ccircle cx='20.8' cy='19' r='1.3' fill='%23f4e9d2'/%3E%3C/svg%3E">
 <style>
-  :root { --sand: #e2aa52; --ink: #17224a; --paper: #f4e9d2; --dim: rgb(244 233 210 / .72); --red: #d4482c; --slab: "Rockwell", "Superclarendon", "Roboto Slab", Cambria, Georgia, serif; --text: "Avenir Next", "Segoe UI", system-ui, sans-serif; }
+  :root { --sand: #e2aa52; --ink: #17224a; --paper: #f4e9d2; --dim: rgb(244 233 210 / .72); --red: #d4482c; --note: #efe5c8; --pen: #2c2a24; --shade: linear-gradient(90deg, rgb(16 14 9 / .88), rgb(16 14 9 / .79) 45%, rgb(16 14 9 / .66) 63%, rgb(16 14 9 / .42) 77%, rgb(16 14 9 / .16) 89%, transparent); --slab: "Rockwell", "Superclarendon", "Roboto Slab", Cambria, Georgia, serif; --text: "Avenir Next", "Segoe UI", system-ui, sans-serif; }
   * { box-sizing: border-box; margin: 0; }
   html, body { height: 100%; overflow: hidden; background: #14120d; color: var(--paper); font: 500 1rem/1.45 var(--text); } html { font-size: clamp(16px, min(1.7vh, 1.15vw), 30px); }      /* up to 940 px of height as it always was; on a large screen the letters grow with it: everything else is measured in rem */
   #view { position: fixed; inset: 0; width: 100%; height: 100%; outline: none; touch-action: none; }
@@ -14,18 +14,13 @@
   button, select { font: inherit; color: inherit; }
   kbd { display: inline-block; min-width: 1.7em; padding: .05em .4em; margin-right: .5em; border-radius: 4px; background: var(--paper); color: #221d14; font: 700 .86em/1.5 var(--text); text-align: center; }
 
-  /* ----- menus: a column over the live scene ----- */
-  .panel { position: fixed; inset: 0 auto 0 0; width: min(33rem, 100%); padding: clamp(1.2rem, 5vh, 3.4rem) clamp(1.2rem, 4vw, 3.4rem); display: flex; flex-direction: column; gap: 1.1rem; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgb(244 233 210 / .35) transparent; background: linear-gradient(90deg, rgb(16 14 9 / .88), rgb(16 14 9 / .70) 72%, transparent); text-shadow: 0 1px 2px rgb(0 0 0 / .5); }
-  .panel > :first-child { margin-top: auto; } .panel > :last-child { margin-bottom: auto; }      /* centred, but never cut off at the top */
-  #pause { width: min(37rem, 100%); padding-block: 1.6rem 1.4rem; }
-  #pause { transition: opacity .2s; } #pause.aside { opacity: 0; }
-  .vol { display: flex; align-items: center; gap: .9rem; margin-top: .3rem; } .vol input { flex: 1; accent-color: var(--sand); min-height: 1.6rem; } #pause .keys { margin-top: 0; }
-  .panel h1 { font: 700 clamp(2.4rem, 6.6vh, 3.9rem)/.98 var(--slab); letter-spacing: -.015em; color: var(--sand); text-wrap: balance; } .panel h1 + * { margin-top: -.5rem; } .panel h2.year { font: 700 1.35rem/1.2 var(--slab); }
-  .years { display: grid; grid-template-columns: auto auto; justify-content: start; gap: .35rem 2rem; } .years button { white-space: nowrap; padding: .3rem 0 .35rem; border: 0; border-bottom: 3px solid transparent; background: none; font: 700 1.3rem/1.2 var(--slab); color: var(--dim); text-shadow: inherit; cursor: pointer; } .years button:hover, .years button:focus-visible { color: var(--paper); } .years button[aria-current] { color: var(--paper); border-color: var(--sand); cursor: default; } .years { align-items: flex-start; } .years button { text-align: left; } .years small { display: block; font: 500 .82rem/1.35 var(--text); color: var(--dim); }
+  /* ----- menus: a column over the live scene. All of them begin at the same height, so nothing jumps when one follows the other or when a line of text grows ----- */
+  .panel { --top: max(1.2rem, calc(50vh - 20.4rem)); --side: clamp(1.2rem, 4vw, 3.4rem); position: fixed; inset: 0 auto 0 0; width: min(38rem, 100%); padding: var(--top) calc(var(--side) + 5rem) 1rem var(--side); display: flex; flex-direction: column; gap: .85rem; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgb(244 233 210 / .35) transparent; background: var(--shade); text-shadow: 0 1px 2px rgb(0 0 0 / .5); } .panel > * { flex: none; }
+  .panel h1 { font: 700 clamp(2.4rem, 6.6vh, 3.9rem)/.98 var(--slab); letter-spacing: -.015em; color: var(--sand); text-wrap: balance; } .panel h2.year { margin-top: -.4rem; font: 700 1.35rem/1.2 var(--slab); }
   .panel h2 { font: 700 1.9rem/1.1 var(--slab); color: var(--sand); }
-  .panel p { max-width: 27rem; color: var(--dim); text-wrap: pretty; }
+  .panel p { max-width: 27rem; color: var(--dim); text-wrap: pretty; } .panel p:empty { display: none; }
   .panel p.lead { font-size: 1.12rem; color: var(--paper); }
-  .row { display: flex; gap: .7rem; flex-wrap: wrap; align-items: center; }
+  .row { display: flex; gap: .7rem; flex-wrap: wrap; align-items: center; } .row:has(> #carry[hidden]) { display: none; }
   .btn { padding: .72rem 1.3rem; border: 0; border-radius: 6px; background: rgb(244 233 210 / .14); font-weight: 600; cursor: pointer; }
   .btn:hover { background: rgb(244 233 210 / .24); }
   .btn[aria-pressed=true] { background: rgb(244 233 210 / .18); box-shadow: inset 0 0 0 2px var(--sand); }
@@ -33,32 +28,61 @@
   @keyframes found { from { background: var(--sand); color: #221a0c; transform: scale(1.12); } }
   .btn.main { background: var(--sand); color: #221a0c; text-shadow: none; }
   .btn.main:hover { background: #f0bd6a; }
-  #mates { flex-wrap: nowrap; gap: .7rem; } #mates p { margin: 0; } .mate { flex: none; width: 3.5rem; height: 3.5rem; padding: 0; border: 0; border-radius: 50%; overflow: hidden; background: rgb(244 233 210 / .16); cursor: pointer; } .mate img { display: block; width: 100%; height: 100%; object-fit: cover; opacity: .62; transition: opacity .15s; } .mate:hover img, .mate[aria-pressed=true] img { opacity: 1; } .mate[aria-pressed=true] { box-shadow: 0 0 0 3px var(--sand); }
-  .tools { position: relative; } .tools .both { position: absolute; right: 0; top: 0; display: flex; gap: .5rem; } .tools .btn { flex: none; padding: .5rem .9rem; font-size: .92rem; margin-top: -.4rem; }
-  .mate:focus-visible, .btn:focus-visible, select:focus-visible, summary:focus-visible, .pad .panel :focus { outline: 3px solid var(--paper); outline-offset: 2px; }
-  .pad #pause { padding-block: 1rem .8rem; gap: .7rem; } .pad #pause .keys { gap: .22rem .9rem; font-size: .9rem; } .pad #pause .keys h3 { margin-top: .3rem; }
-  @media (max-width: 1360px) and (min-height: 760px) { html:has(.pad, .touch), .pad, .touch { font-size: 17.5px; } }      /* the whole screen of a Steam Deck: seven inches wide */
-  @media (max-height: 830px) { #menu { gap: .8rem; padding-block: 1.4rem 1.1rem; } } @media (max-height: 690px) { #menu { gap: .5rem; padding-block: .8rem .6rem; } }      /* the start page has to fit: on a small screen it stands closer */
-  @media (max-height: 760px) { .pad #pause { padding-block: .9rem .7rem; gap: .6rem; } .pad #pause > p { display: none; } .pad #pause .keys { gap: .1rem .9rem; } }
-  .gp, .dk, .pad .kb, .deck .kb { display: none; } .pad .gp, .deck .dk { display: revert; }      /* for the gamepad, for a Steam Deck that sends keys, for the keyboard */
-  #tip { max-width: 29rem; } #tip ol { margin: .5rem 0; padding-left: 1.2rem; color: var(--dim); font-size: .95rem; } #tip li { margin: .3rem 0; } #tip b { color: var(--paper); font-weight: 600; } #tip code { display: block; margin: .35rem 0; padding: .4rem .6rem; border-radius: 6px; background: rgb(0 0 0 / .45); color: var(--paper); font: 500 .82rem/1.4 ui-monospace, monospace; user-select: all; -webkit-user-select: all; overflow-wrap: anywhere; }
+  .btn.sure { background: var(--red); color: #fff8e6; text-shadow: none; }      /* it has asked, and waits for the second click */
+  .btn.link { padding-inline: .3rem; background: none; color: var(--dim); text-decoration: underline; text-decoration-color: rgb(244 233 210 / .35); text-underline-offset: .28em; } .btn.link:hover { color: var(--paper); }
+  .panel button:focus-visible, select:focus-visible, summary:focus-visible, .panel input:focus-visible, .pad .panel :focus { outline: 3px solid var(--paper); outline-offset: 2px; }
   select { padding: .68rem .8rem; border: 0; border-radius: 6px; background: rgb(244 233 210 / .14); max-width: 14rem; }
   select option { color: #111; }
-  summary { cursor: pointer; font-weight: 600; width: fit-content; }
+  summary { cursor: pointer; font-weight: 600; width: fit-content; border-radius: 4px; }
+  .track { height: 4px; width: min(20rem, 70vw); background: rgb(244 233 210 / .16); border-radius: 2px; overflow: hidden; }
+  .track i { display: block; height: 100%; background: var(--sand); transform: scaleX(0); transform-origin: left; transition: transform .3s; }
+  .star { font-style: normal; color: var(--sand); margin-right: .45em; }
+
+  /* the loading page: a still of the picture that comes next, not yet in focus. When the game is ready it fades over the living one, which looks the same */
+  #load { z-index: 3; width: 100%; background: #14120d; overflow: hidden; transition: opacity .6s ease-in-out; } #load.off { opacity: 0; pointer-events: none; }
+  #still { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .5s; } #still.on { opacity: 1; } #load::before { content: ""; position: absolute; inset: 0 auto 0 0; z-index: -1; width: min(38rem, 100%); background: var(--shade); }
+  #teach { display: flex; flex-wrap: wrap; gap: .55rem 1.25rem; max-width: 26.5rem; font-weight: 600; font-size: .95rem; } #teach kbd { margin-right: .22em; } #teach kbd:last-of-type { margin-right: .5em; }
+  #load .track { width: min(26.5rem, 100%); margin-top: .5rem; } #loadbar { transition: none; will-change: transform; } #what { font-size: .92rem; margin-top: -.35rem; }
+
+  /* the first page */
+  .years { display: grid; grid-template-columns: repeat(4, 1fr); gap: .62rem; max-width: 26.6rem; margin-top: -.1rem; } .years button { display: grid; justify-items: start; min-width: 0; padding: 0; border: 0; border-radius: 5px; background: none; font: 700 .98rem/1.3 var(--slab); color: rgb(244 233 210 / .82); text-align: left; text-shadow: inherit; white-space: nowrap; cursor: pointer; } .years button:hover, .years button:focus-visible, .years button[aria-current] { color: var(--paper); } .years button[aria-current] { cursor: default; }
+  .years img { display: block; width: 100%; aspect-ratio: 5 / 3; margin-bottom: .3rem; object-fit: cover; border-radius: 5px; background: rgb(244 233 210 / .10); box-shadow: 0 0 0 1px rgb(244 233 210 / .22); opacity: .72; transition: opacity .15s; } .years button:hover img, .years button:focus-visible img { opacity: 1; } .years button[aria-current] img { opacity: 1; box-shadow: 0 0 0 3px var(--sand); }
+  .years small { font: 500 .78rem/1.35 var(--text); color: var(--dim); } .years small.got { color: var(--sand); font-variant-numeric: tabular-nums; }
+  #lead { min-height: 6.5rem; } #about { min-height: 2.9rem; } #menu .btn { padding-block: .64rem; }      /* four lines and two: nothing below them moves when somebody chooses another truck */
+  #mates { flex-wrap: nowrap; gap: .7rem; } #mates p { margin: 0; } .mate { flex: none; width: 3.5rem; height: 3.5rem; padding: 0; border: 0; border-radius: 50%; overflow: hidden; background: rgb(244 233 210 / .16); cursor: pointer; } .mate img { display: block; width: 100%; height: 100%; object-fit: cover; opacity: .62; transition: opacity .15s; } .mate:hover img, .mate[aria-pressed=true] img { opacity: 1; } .mate[aria-pressed=true] { box-shadow: 0 0 0 3px var(--sand); } #mates:has(.mate:nth-of-type(3)) { font-size: .88rem; } #mates:has(.mate:nth-of-type(3)) .mate { width: 3rem; height: 3rem; } #trucks:has(.btn:nth-of-type(4)) { gap: .45rem; } #trucks:has(.btn:nth-of-type(4)) .btn { padding: .42rem .8rem; font-size: .92rem; }
+  .tools { position: relative; } .tools .both { position: absolute; right: 0; top: 0; display: flex; gap: .5rem; } #menu .tools .btn { flex: none; padding: .5rem .9rem; font-size: .92rem; margin-top: -.4rem; } #land { font-size: .92rem; }
+  @media (max-height: 780px) { #land { display: none; } } @media (max-height: 690px) { .panel { gap: .5rem; } #menu { padding-block: .8rem .6rem; } }      /* the size of itch.io is 1280 x 720: all of it fits there, also with a day to carry on with */
+  .lesson .years, .lesson #trucks, .lesson #about, .lesson #mates, .lesson .tools { display: none; } .lesson #lead { min-height: 0; } #menu > .year { display: none; } .lesson > .year { display: block !important; }      /* the practice drive has asked for all that on the first page already */
+
+  /* the controls: a sheet of paper beside the menu, all of it at one glance */
   .keys { margin-top: .7rem; display: grid; grid-template-columns: max-content 1fr; gap: .34rem .9rem; font-size: .93rem; color: var(--dim); }
   .keys b { font-weight: 600; color: var(--paper); }
   .keys h3 { grid-column: 1 / -1; margin-top: .5rem; font: 700 1rem/1.3 var(--slab); color: var(--sand); }
   .keys h3:first-child { margin-top: 0; }
-  #sheet { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
-  #sheet td { padding: .34rem 0; border-bottom: 1px solid rgb(244 233 210 / .16); }
-  #sheet td:last-child { text-align: right; font-weight: 600; padding-left: 1rem; }
-  #sheet .two td:nth-child(2) { text-align: right; font-weight: 600; padding: 0 1.8rem 0 .8rem; } #sheet td.faint, #sheet .faint td { color: rgb(244 233 210 / .5) !important; font-weight: 500 !important; } #crews { max-width: none; font-size: .88rem; line-height: 1.6; } #crews span, #crews b { display: inline-block; margin-right: .8em; } #crews b { color: var(--sand); } #note:empty { display: none; } #end:has(#crews:not([hidden])) { width: min(48rem, 100%); padding-right: 5rem; gap: .9rem; background: linear-gradient(90deg, rgb(16 14 9 / .88), rgb(16 14 9 / .76) 86%, transparent); } #end:has(#crews:not([hidden])) #sheet td { padding-block: .2rem; font-size: .95rem; } #end:has(#crews:not([hidden])) #note { font-size: .85rem; }
-  #sheet .sum td { color: var(--sand); font: 700 1.25rem/1.4 var(--slab); }
-  @media (max-height: 860px) { #end.ten { gap: .6rem; } #end.ten #sheet td { padding-block: .13rem; font-size: .92rem; } #end.ten #sheet .sum td { font-size: 1.1rem; } }
-  @media (max-height: 780px) { #end:has(#crews:not([hidden])) { gap: .55rem; } #end:has(#crews:not([hidden])) #sheet td { padding-block: .1rem; font-size: .9rem; } #end:has(#crews:not([hidden])) #sheet .sum td { font-size: 1.1rem; } #end:has(#crews:not([hidden])) #crews { line-height: 1.45; } }
-  #load { background: #14120d; width: 100%; }
-  .track { height: 4px; width: min(20rem, 70vw); background: rgb(244 233 210 / .16); border-radius: 2px; overflow: hidden; }
-  .track i { display: block; height: 100%; background: var(--sand); transform: scaleX(0); transform-origin: left; transition: transform .3s; }
+  @media (min-width: 60rem) { .panel details[open] .keys { position: fixed; z-index: 4; right: 1.6rem; top: 50%; transform: translateY(-50%) rotate(.4deg); width: min(46rem, 100vw - 35rem); max-height: calc(100vh - 1.6rem); overflow: auto; scrollbar-width: thin; scrollbar-color: rgb(44 42 36 / .4) transparent; margin: 0; padding: 1rem 1.3rem 1.1rem; grid-template-columns: max-content 1fr max-content 1fr; gap: .3rem .8rem; background: var(--note); color: #4a463b; font-size: .87rem; line-height: 1.34; text-shadow: none; box-shadow: 0 6px 24px rgb(0 0 0 / .55); }
+    .panel details[open] .keys b { color: var(--pen); font-weight: 700; } .panel details[open] .keys h3 { margin-top: .3rem; padding-bottom: .1rem; border-bottom: 1px solid rgb(44 42 36 / .25); color: #8a3b22; } }
+
+  /* the pause */
+  #pause { --top: 1.9rem; gap: .95rem; transition: opacity .2s; } #pause.aside { opacity: 0; } #pause p { max-width: 25rem; }
+  .vol { display: flex; align-items: center; gap: .7rem; max-width: 26.6rem; } .vol > b { flex: none; width: 5.6rem; font-weight: 500; color: var(--dim); } .vol input { flex: 1; min-width: 0; accent-color: var(--sand); min-height: 1.6rem; } #pause .vol .btn { flex: none; padding: .42rem .85rem; font-size: .92rem; white-space: nowrap; } #clock2 { min-width: 2.9rem; font-variant-numeric: tabular-nums; }
+  .list { position: fixed; right: 1.4rem; top: 1.4rem; width: min(26rem, 100vw - 40rem); display: grid; grid-template-columns: auto 1fr auto; gap: .2rem .8rem; padding: .7rem 1.1rem .8rem; border-radius: 8px; background: rgb(16 15 11 / .66); pointer-events: none; } .list b { color: var(--sand); text-align: right; font-variant-numeric: tabular-nums; } .list em { font-style: normal; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; } .list .no { opacity: .55; font-weight: 400; } .list .now { color: var(--sand); }
+  .go { all: unset; cursor: pointer; pointer-events: auto; border-radius: 4px; } .go:hover, .go:focus-visible { color: var(--sand); text-decoration: underline; text-underline-offset: .2em; } .list .go:focus-visible { outline: 2px solid var(--paper); outline-offset: 3px; }
+  .list .sum { grid-column: 1 / -1; display: flex; justify-content: space-between; margin-top: .2rem; padding-top: .3rem; border-top: 1px solid rgb(244 233 210 / .2); font: 700 1.12rem/1.3 var(--slab); color: var(--sand); } .list .hint { grid-column: 1 / -1; font-size: .88rem; opacity: .8; }
+  .list.two { top: calc(1.4rem + min(44rem, 100vw - 40rem) * .405 + .7rem); width: min(44rem, 100vw - 40rem); grid-template-columns: auto 1fr auto 1.2rem auto 1fr auto; gap: .24rem .7rem; font-size: .95rem; } .list.two > i:not(.star) { min-height: 0; }
+  .list .maps { grid-column: 1 / -1; display: grid; gap: .3rem; margin-top: .3rem; } .maps svg { display: block; width: 100%; border-radius: 5px; box-shadow: 0 0 0 1px rgb(23 34 74 / .5); } .maps .pin { pointer-events: auto; cursor: pointer; outline: none; } .maps .pin:hover circle, .maps .pin:focus-visible circle { stroke: #e9ab18; stroke-width: 3.4; }
+  @media (max-width: 960px), (max-height: 420px) { .list { display: none; } } @media (max-height: 43rem) { .list .maps { display: none; } }
+
+  /* the end: what the way has brought, and the way on */
+  #end { gap: .7rem; } .head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; } .head h2 { font-size: 1.55rem; } #total { font: 700 2.7rem/1 var(--slab); color: var(--sand); font-variant-numeric: tabular-nums; white-space: nowrap; } #total small { font: 600 1rem/1 var(--text); color: var(--dim); margin-left: .4rem; }
+  #end table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; } #sheet tr { background: linear-gradient(rgb(226 170 82 / .8), rgb(226 170 82 / .8)) 0 100% / calc(var(--p, 0) * 1%) 2px no-repeat, linear-gradient(rgb(244 233 210 / .16), rgb(244 233 210 / .16)) 0 100% / 100% 1px no-repeat; } #sheet td { padding: .2rem 0 .27rem; font-size: .95rem; line-height: 1.35; } #sheet td:first-child { width: 1.9rem; color: var(--sand); font-weight: 700; } #sheet td:last-child { text-align: right; font-weight: 600; } #sheet .faint td { color: rgb(244 233 210 / .55); font-weight: 500; }
+  #end.long { gap: .5rem; } #end.long #sheet td { padding: .08rem 0 .14rem; font-size: .9rem; line-height: 1.3; }
+  #end p { max-width: none; } #verdict { margin-top: .1rem; font-size: 1.05rem !important; } #note, #tale { font-size: .92rem; margin-top: -.3rem; } #crews { font-size: .84rem; line-height: 1.5; } #crews span, #crews b { display: inline-block; margin-right: .8em; } #crews b { color: var(--sand); }
+  #end .btn { padding: .6rem 1.05rem; } #next { display: grid; text-align: left; line-height: 1.2; padding-block: .5rem; } #next small { font-weight: 500; font-size: .8rem; opacity: .85; }
+
+  .pad #pause { gap: .7rem; }
+  @media (max-width: 1360px) and (min-height: 760px) { html:has(.pad, .touch), .pad, .touch { font-size: 17.5px; } }      /* the whole screen of a Steam Deck: seven inches wide */
+  .gp, .dk, .pad .kb, .deck .kb { display: none; } .pad .gp, .deck .dk { display: revert; }      /* for the gamepad, for a Steam Deck that sends keys, for the keyboard */
+  #tip { max-width: 29rem; } #tip ol { margin: .5rem 0; padding-left: 1.2rem; color: var(--dim); font-size: .95rem; } #tip li { margin: .3rem 0; } #tip b { color: var(--paper); font-weight: 600; } #tip code { display: block; margin: .35rem 0; padding: .4rem .6rem; border-radius: 6px; background: rgb(0 0 0 / .45); color: var(--paper); font: 500 .82rem/1.4 ui-monospace, monospace; user-select: all; -webkit-user-select: all; overflow-wrap: anywhere; }
 
   /* ----- while driving ----- */
   #dayhud { display: flex; align-items: center; gap: .5rem; width: min(18rem, 44vw); margin-top: .25rem; pointer-events: auto; opacity: .55; transition: opacity .2s; } #dayhud:hover, #dayhud:focus-within { opacity: 1; } .day[hidden], .bare #dayhud { display: none !important; }
@@ -181,16 +205,29 @@ window.afar = { here: false, stop() {} }; afar.land = new Promise((ok) => { let 
   <div id="winch">Winch<div class="track"><i id="pull"></i></div><span id="line"></span></div>
 </div>
 
-<section class="panel" id="load"><h1>Trophy Years</h1><h2 class="year">Tanzania ’91</h2><p id="what" role="status">Starting</p><div class="track"><i id="bar"></i></div></section>
+<section class="panel" id="load"><img id="still" alt="" onload="this.className = 'on'"><h1>Trophy Years</h1><h2 class="year">Tanzania ’91</h2><p class="lead" id="intro"></p><div id="teach"></div><div class="track"><i id="loadbar"></i></div><p id="what" role="status">Starting</p></section>
+<script>      /* what the loading page says and shows, from its very first picture on, long before the game itself is here: the still (tools/browser/stills.mjs takes them), the year, two or three short sentences, the first keys. Only what is known for sure (docs/1986.md, 1991.md, 1994.md) */
+{ const drive = ['W A S D', 'Drive'], winch = ['Q', 'Winch cable'], L = {
+  '': ['plain', 'Tanzania ’91', 'In 1991 the first car got across the black soil. The second began to sink. From the third on, everybody stuck.'],
+  '#trial': ['yard', 'Sabah ’93', 'An old log yard beside the trail. Nothing counts here, except on the circuit: there a clock runs.'],
+  '#learn': ['sabah', 'Learn to drive', 'A muddy track in Borneo, and fourteen short lessons. It takes five minutes, and nothing counts.', drive, ['C', 'Camera'], ['P', 'Pause'], ['N', 'Skip a lesson']],
+  '#sabah': ['sabah', 'Sabah ’93', 'An old logging road, graded last year and rained on ever since. Whoever gets stuck here has done nothing wrong: that is what the winch is for.', drive, ['L K', 'For the mud'], winch, ['B', 'Sand ladders'], ['R', 'Hold for help']],
+  '#andes': ['andes', 'Andes ’94', 'The sign at the pass says 4,895 metres. Up there an engine gets little more than half its air, and so does your co-driver.', drive, ['L', 'Low range'], winch, ['E', 'Get out'], ['P', 'The list of trials']],
+  '#australia': ['australia', 'Australia ’86', 'The Mitchell has no bridge. It has crocodiles. Two rubber boats and a few planks have to do.', drive, winch, ['U', 'Air out of the tyres'], ['E', 'Get out'], ['P', 'The list of trials']] };
+  const [pic, year, text, ...keys] = L[location.hash] || L[''], $ = (id) => document.getElementById(id); $('still').src = `assets/stills/${pic}.jpg`; document.querySelector('#load .year').textContent = year; document.title = `${year}, Trophy Years`; $('intro').textContent = text;
+  let hands = ''; try { hands = sessionStorage.getItem('ct-hands') || ''; } catch { /* then it is a keyboard */ } if (!hands) for (const [k, t] of keys) { const e = document.createElement('span'); for (const c of k.split(' ')) { const q = document.createElement('kbd'); q.textContent = c; e.append(q); } e.append(t); $('teach').append(e); } }      /* hands: whoever came here with a gamepad or a Steam Deck knows other names for them */
+</script>
 
 <section class="panel" id="menu" hidden>
-  <h1>Trophy Years</h1>
-  <nav class="years" aria-label="Which year"><button type="button" id="plain" aria-current="page">Tanzania ’91<small>Start here</small></button><button type="button" id="sabah">Sabah ’93<small>Harder: deep mud</small></button><button type="button" id="andes">Andes ’94<small>4,900 m up</small></button><button type="button" id="australia">Australia ’86<small>New: over a river on a raft</small></button></nav>
-  <p class="lead" id="lead">Team USA, one Land Rover, and one day to reach the foot of the Maliau escarpment.</p>
+  <h1>Trophy Years</h1><h2 class="year">Learn to drive</h2>
+  <nav class="years" aria-label="Which year"><button type="button" id="plain" aria-current="page">Tanzania ’91<small>Start here</small></button><button type="button" id="sabah">Sabah ’93<small>Deep mud</small></button><button type="button" id="andes">Andes ’94<small>4,900 m up</small></button><button type="button" id="australia">Australia ’86<small>Mind the crocs</small></button></nav>
+  <p class="lead" id="lead">Malaysia, 1993. It has rained for weeks, and the trucks ahead have cut the clay knee deep. One Land Rover, and one day to reach the foot of the Maliau escarpment.</p>
   <div class="row" id="trucks" role="group" aria-label="Your truck"></div>
   <p id="about"></p>
   <div class="row" id="mates" role="group" aria-label="Your co-driver"><p id="matetext"></p></div>
-  <div class="row"><button class="btn" id="carry" hidden></button><button class="btn main" id="go">Start the day</button><button class="btn" id="learn">Learn to drive</button><button class="btn" id="roam">Free roam</button><span id="best"></span></div>
+  <div class="row"><button class="btn" id="carry" hidden></button></div>
+  <div class="row"><button class="btn main" id="go">Drive</button><button class="btn" id="learn">Learn to drive</button><button class="btn" id="roam">Free roam</button></div>
+  <p id="best"></p>
   <div class="row" id="pickrow"><select id="pick" aria-label="Section to practise"></select><button class="btn" id="try">Practise this section</button></div>
   <details class="dk" id="tip"><summary>Steam Deck: switch on the real sticks and triggers</summary>
     <ol><li><b>Desktop Mode:</b> hold the ≡ button for about two seconds. <b>Gaming Mode:</b> press the STEAM button and open Controller settings. Press the name of the layout there, then Templates, then “Gamepad with Mouse Trackpad”.</li>
@@ -211,9 +248,15 @@ window.afar = { here: false, stop() {} }; afar.land = new Promise((ok) => { let 
   <p id="land">The ground is the real shape of the land there. In 1993 the teams drove Discoverys, and 110s carried the support crews.</p>
 </section>
 
-<section class="panel" id="pause" hidden><h2>Paused</h2><p><span class="kb">Drag the picture to look around her. The wheel goes closer.</span><span class="gp">The right stick looks around her. R2 goes closer, L2 further away.</span><span class="dk">Drag the picture to look around her.</span></p><div class="row"><button class="btn main" id="resume">Carry on</button><span class="gp"><button class="btn" id="skip" hidden>Skip this lesson</button></span><button class="btn" id="restart">Restart this section</button><button class="btn" id="quit">Back to the start</button><span class="gp dk"><button class="btn full">Full screen</button></span></div><label class="vol">Sound <input type="range" id="vol" min="0" max="1" step="0.05" value="1"></label><div class="vol"><span>Graphics</span><button class="btn" type="button" id="grade"></button><button class="btn" type="button" id="meter"></button></div><div class="vol day" id="daybar" hidden><span>Time of day</span><input type="range" id="hour2" min="0" max="24" step="0.25" aria-label="Time of day"><output id="clock2"></output><button class="btn" type="button" id="flow2"></button><button class="btn" type="button" id="pour2"></button></div></section>
+<section class="panel" id="pause" hidden><h2>Paused</h2><p><span class="kb">Drag the picture to look around her. The wheel goes closer.</span><span class="gp">The right stick looks around her. R2 goes closer, L2 further away.</span><span class="dk">Drag the picture to look around her.</span></p>
+  <div class="row"><button class="btn main" id="resume">Carry on</button><button class="btn" id="once" hidden>This trial again</button><span class="gp"><button class="btn" id="skip" hidden>Skip this lesson</button></span><button class="btn" id="restart">Everything again</button><button class="btn" id="quit">First page</button><span class="gp dk"><button class="btn full">Full screen</button></span></div>
+  <label class="vol"><b>Sound</b><input type="range" id="vol" min="0" max="1" step="0.05" value="1"></label>
+  <div class="vol"><b>Graphics</b><button class="btn" type="button" id="grade"></button><button class="btn link" type="button" id="meter"></button></div>
+  <div class="vol day" id="daybar" hidden><b>Time of day</b><input type="range" id="hour2" min="0" max="24" step="0.25" aria-label="Time of day"><output id="clock2"></output><button class="btn" type="button" id="flow2"></button><button class="btn" type="button" id="pour2"></button></div>
+  <details id="how"><summary>Controls</summary></details></section>
 
-<section class="panel" id="end" hidden><h2 id="camp">Camp, 18:30</h2><table><tbody id="sheet"></tbody></table><p id="crews" hidden></p><p class="lead" id="verdict"></p><p id="note"></p><div class="row"><button class="btn" id="onward" hidden>Drive on</button><button class="btn" id="lapagain" hidden>The last lap again</button><button class="btn main" id="again">Drive it again</button><button class="btn" id="home">Back to the start</button></div></section>
+<section class="panel" id="end" hidden><div class="head"><h2 id="camp">Camp, 18:30</h2><b id="total"></b></div><table><tbody id="sheet"></tbody></table><p class="lead" id="verdict"></p><p id="crews" hidden></p><p id="note"></p><p id="tale"></p>
+  <div class="row"><button class="btn main" id="next"><span></span><small></small></button><button class="btn" id="onward" hidden>Drive on</button><button class="btn" id="lapagain" hidden>The last lap again</button><button class="btn" id="again">Everything again</button><button class="btn" id="home">First page</button></div></section>
 
 <div id="fade" aria-live="polite"></div>
 
