@@ -58,6 +58,21 @@ Double it or halve it, look, and then go back a little [2].
 The owner's own rule, from building dungeons in Minecraft: let people do it, and let it cost something. And his other one: nobody should ever wonder what to do here.
 *Here:* nothing stops anybody at the border of the plain. There is a rhino.
 
+## Polish: when a thing feels finished
+
+The owner, on 27 December 2026: "I love the state the game is in right now. I think it is time we do a polish pass on everything ... I'm curious how much better we can make it." What other makers say about polish, boiled down to what fits an old, slow, heavy truck [15 to 18]:
+
+- **It makes things real to the hand, not busy for the eye.** Picture, sound and movement tell the same story in the same instant. Somebody compared the same game with no, some, many and far too many effects: some and many won, far too many was as bad as none.
+- **One thing leads to the next.** A wheel spins, mud flies, spots the glass, she sinks, the cable sings. A chain of small answers is worth more than one big one.
+- **No waiting for the hand, all the weight for the truck.** The first sign of an answer comes with the next picture: a front wheel that turns, a note that drops. What weighs two tonnes may take its time after that.
+- **Nothing begins or ends at once.** It eases in, eases out, settles. Except what hits.
+- **To find a value, try both ends first.** The middle then finds itself.
+- **Squint.** Whoever squints must still see where to go and what is happening. Whatever moves draws the eye, so only what matters may move.
+- **A good camera is one that nobody notices.** It shows the ground ahead and what one is driving towards. It tilts by what lies ahead and not by what she is standing on, down before an edge, up before a climb. It lets a thin trunk pass through the picture instead of dodging it, rises over a hill instead of going round it, and looks behind itself before she backs up. Distance, tilt and lens change together. It never takes the view away from somebody who is holding it, and it does not shake for small things.
+- **Small things make a place lived in**, not big ones: a bucket, washing on a line, a dog that looks up.
+- **The same thing looks, sounds and is called the same everywhere.** Four chapters were built by many hands, and one game is what people play.
+- **It is enough** when one drives about for no reason at all and smiles. And one thing is finished before the next is begun.
+
 ## Before building: three sentences
 
 What does the player **feel** here? What does he **do**? What does he **decide**? In that order: one experiences a game from the feeling inwards, and builds it from the rules outwards, so we have to walk the way in both directions [14]. If one of the three stays empty, it is scenery. Scenery is fine, as rest.
@@ -161,3 +176,7 @@ What the building taught:
 12. [art of rally, an interview](https://gamingbolt.com/art-of-rally-interview-art-style-development-and-more), with D. Casu, 2021, and [SnowRunner](https://gamingbolt.com/snowrunner-interview-physics-progression-customization-and-more), 2020
 13. [How F1 2023 balanced the handling](https://www.autosport.com/f1/news/how-f1-2023-has-better-balanced-the-handling-conundrum-of-racing-games/10507628/), J. Noble, 2023
 14. MDA: mechanics, dynamics, aesthetics, by Hunicke, LeBlanc and Zubek, 2004 (only a [summary](https://en.wikipedia.org/wiki/MDA_framework) read)
+15. [Game feel: the secret ingredient](https://www.gamedeveloper.com/design/game-feel-the-secret-ingredient), S. Swink, 2007
+16. [Designing game feel, a survey](https://ar5iv.arxiv.org/html/2011.09201), M. Pichlmair and M. Johansen, 2020 (a third of it read, the rest as a summary; the comparison of too few and too many effects is by D. Kao)
+17. [Six mistakes that drain the juice out of your game](https://gamedeveloper.com/design/6-mistakes-that-ll-drain-the-juice-out-of-your-game), M. Salyh, 2020, and [nine things learned from Asphalt 8](https://gamedeveloper.com/design/9-things-i-learned-from-working-on-asphalt-8), S. Zamfir, 2017
+18. Fifty game camera mistakes, J. Nesky, 2014 (read in a Russian translation: [one](https://habr.com/en/articles/272401/), [two](https://habr.com/en/articles/272825/))
