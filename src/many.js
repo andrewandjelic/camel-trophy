@@ -101,6 +101,7 @@ function skin(U, pane) {
       .replace('#include <normal_fragment_maps>', `{ vec3 a = dFdx(vViewPosition), b = dFdy(vViewPosition), u = cross(b, normal), v = cross(normal, a); float d = dot(a, u), q; u = (dFdx(mudH)*u+dFdy(mudH)*v)/(abs(d) > 1e-12 ? d : 1e-12); q = dot(u, u); normal = normalize(normal+u/(1.+q*q)); }`)
       .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= aoK*(vA.x > 14.5 && vA.x < 15.5 ? 1.72 : 1.); reflectedLight.indirectSpecular *= aoK*aoK;')
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+      if (vA.x > 2.5 && vA.x < 3.5) reflectedLight.directSpecular = min(reflectedLight.directSpecular*.22, vec3(.55));      // a real pane is never quite flat: the sun stands in it as a spot, not all over it like a sheet of paper
       #if NUM_HEMI_LIGHTS > 0 && NUM_DIR_LIGHTS > 0 && !defined(PANE)
       if (vA.x < 1.5) { vec3 Vw = inverseTransformDirection(geometryViewDir, viewMatrix), Nw = inverseTransformDirection(normal, viewMatrix), Rw = reflect(-Vw, Nw); float nv = dot(Nw, Vw), f = (.05+.33*pow(1.-saturate(nv), 5.))*smoothstep(0., .22, nv), lit = 1.;      // what stands round her, in the lacquer, as in mudify()
         #ifdef FREE
