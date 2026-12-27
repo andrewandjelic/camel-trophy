@@ -20,7 +20,7 @@ export class Soft {
 /** The view as it has been since the first version, and still is wherever nothing below says otherwise: so far off, so high, so wide. */
 export const PLAIN = { D: 7.4, up: 0.24, fov: 46 };
 const WALK = { D: 0.8, up: 0.13, ahead: 2.1 };      // at a walk: further back, higher, and it looks at a point ahead of her. All of it in low range, where every rut counts: there no more than 7 m of the ground before her nose are hidden (it was 9 to 16, and all of it downhill). Three fifths of it in high range, or one would see too much roof and too little sky
-const BACK = { D: 2.2, up: 0.25, ahead: -2.8, fov: 5 };     // backwards: a little like looking over one's shoulder. Three metres and more of the ground behind the bumper are in the picture (it was one and a half)
+const BACK = { D: 2.1, up: 0.21, ahead: -2.7, fov: 5 };     // backwards: a little like looking over one's shoulder. Three metres and more of the ground behind the bumper are in the picture (it was one and a half)
 const FAST = { D: -0.9, fov: 8, tilt: 0.045 };      // at 85 km/h: a wider lens and closer to her, or the fastest moment of the game would show her smallest. tilt: from 40 km/h on it looks up a little, to the land and the sky
 const HAND = 2.5;                                   // s: so long after he has moved the mouse the view is still the player's
 
@@ -76,9 +76,9 @@ export class Eye {
 }
 const LINE = [0.38, 0.56, 0.78, 1];
 
-/** A wish for her and a place, both in the picture: the eye swings round until it looks past her at it. W: an object that is used again and again; T: the truck; yaw: the heading the view follows (camYaw.v); at: [x, y, z]. beside: how far past her, radians. It passes her on the side it is nearer to, and stays there. */
+/** A wish for her and a place, both in the picture: the eye swings round until it looks past her at it. W: an object that is used again and again; T: the truck; yaw: the heading the view follows (camYaw.v); at: [x, y, z]. beside: how far past her, radians. It passes her on the side it is nearer to, and stays there. W.side = 0 when it is over, so that the next time it chooses anew. */
 export function both(W, T, yaw, at, { beside = 0.36, up = 0.10, far = 2.2, share = 0.42, secs = 1.6 } = {}) {
-  const b = turn(atan2(at[0] - T.p[0], at[2] - T.p[2]) - yaw); if (!W.side || abs(b) > beside + 0.25) W.side = b > 0 ? -1 : 1; W.yaw = b + W.side * beside; W.up = up; W.far = far; W.at = at; W.share = share; W.secs = secs; return W;
+  const a = turn(atan2(at[0] - T.p[0], at[2] - T.p[2]) - yaw), b = W.b = W.side ? W.b + turn(a - W.b) : a; if (!W.side || abs(b) > beside + 0.25) W.side = b > 0 ? -1 : 1; W.yaw = b + W.side * beside; W.up = up; W.far = far; W.at = at; W.share = share; W.secs = secs; return W;
 }
 
 /** From one view to another: the eye glides. Where it was and where it is to be are kept in her own axes (r, a: how far from her and on which side; y: how high), so it goes round her and not through her, and she may be on the move. */
