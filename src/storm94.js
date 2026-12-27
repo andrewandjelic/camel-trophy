@@ -24,7 +24,7 @@ export class Storm {
     this.t += dt; this.gust += dt; this.gap += dt; if (this.on && drives) {
       for (const [m, text] of GUSTS) if (u > m && u < m + ROOM && !this.met.has(m)) { this.met.add(m); this.gust = 0; if (text) this.call(text, 2.4); }
       for (const m of GAPS) if (u > m && u < m + ROOM && !this.met.has(m)) { this.met.add(m); this.gap = 0; }
-      if (u > OPENS - EARLY * smooth(7.5, 11, v) && u < PASS + 40) { this.on = false; this.over = true; this.gust = 0; S.pour = this.want = false; S.weather.course(15, TEARS); this.chat('It is breaking up. Look at that!', 3.5); }
+      if (u > OPENS - EARLY * smooth(7.5, 11, v)) { this.on = false; this.over = true; this.gust = 0; S.pour = this.want = false; S.weather.course(15, TEARS); this.chat('It is breaking up. Look at that!', 3.5); }
     }
     const g = this.gustiness = rise(this.gust, 0.7, 1.5, 1.4), k = rise(this.gap, 1.3, 1.5, 1.8), n = clamp(0.5 + 0.9 * noise(this.t * 0.13, 3.1) + 0.35 * noise(this.t * 0.47, 8.3), 0, 1); this.thick = Math.exp(lerp(lerp(lerp(FAR, NEAR, n), OPEN, k), SHUT, g)); const snow = S.day?.snow || 0; this.blow = clamp(snow * (0.55 + 0.25 * n + 0.4 * g), 0, 1); this.fair = this.on ? 0.78 : Math.max(0, this.fair - dt / 260);      // fair: how much of the heaps of cloud it has swept away with it: behind it the sky is empty for a while
   }

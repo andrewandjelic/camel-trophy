@@ -5,7 +5,7 @@ const HELP = `(async () => { const S = window.S = G.S; window.AN = await import(
   /** lets seconds pass. f: every step, true ends it */
   window.run = async (secs, f) => { for (let i = 0; i < secs * 60; i++) { if (f?.(i)) return i / 60; G.sim(1 / 60); look(); if (i % 240 === 0) await rest(); } return secs; };
   /** sets her on the road at metre u, v to the left of its middle */
-  window.put = async (u, v = 0) => { const p = AN.place(u, v), T = G.truck; T.place(p.s, p.d, p.yaw); T.v.fill(0); T.om.fill(0); T.gear = T.wantGear = T.shiftT = 0; T.low = T.lock = false; await run(0.5); };
+  window.put = async (u, v = 0) => { const p = AN.place(u, v), T = G.truck; T.place(p.s, p.d, p.yaw); T.v.fill(0); T.om.fill(0); T.gear = T.wantGear = T.shiftT = 0; T.low = T.lock = false; G.climb.storm.at(u); await run(0.5); };
   /** drives on to metre u1. pace(u): km/h; line(u): how far to the left; ease: off the gas while she smokes */
   window.go = async (u1, pace, line = () => 0, ease = true, most = 60) => { const T = G.truck; let still = 0; const t = await run(most, () => { const u = G.climb.u, v = T.speed * 3.6, a = 3.2 + Math.max(0, T.speed) * 0.7, q = AN.place(u + a, line(u + a)), f = T.toBody([q.s - T.p[0], 0, -q.d - T.p[2]]), w = Math.max(-1, Math.min(1, Math.atan2(f[0], f[2]) * 2.3)), want = pace(u); K('KeyA', w > T.input.steer + 0.06); K('KeyD', w < T.input.steer - 0.06); K('KeyW', v < want && !(ease && T.eng.opacity > 0.35)); K('KeyS', v > want + 4); still = Math.abs(v) < 0.5 ? still + 1 / 60 : 0; return u >= u1 || still > 8 || T.up < 0.5; }); G.key.clear(); return { u: Math.round(G.climb.u), t: Math.round(t), up: +T.up.toFixed(2) }; };
   return 1; })()`;
