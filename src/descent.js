@@ -22,12 +22,13 @@ const lowD = often(curve([[1100, 150], [1160, 116], [1200, 90], [1230, 72], [125
 export const cleft = often(curve([[660, -2], [684, 2], [696, -2], [707, -11], [719, -19], [732, -23], [746, -22], [760, -20.5], [772, -17.5], [781, -8], [790, 5], [801, 15.5], [815, 19], [832, 12], [848, 2], [870, 0]])), gap = often((s) => 4.8 + 1.0 * noise(s / 13, 3.3) + 2.1 * smooth(728, 740, s) * smooth(788, 774, s) + 7 * smooth(838, 862, s) + 30 * smooth(714, 680, s));
 
 // ---------- the land ----------
-/** What rain and frost have made of the mountain with the cleft in it (assets/gorge.bin, tools/make_gorge.mjs): so much higher or lower it lies than the sums below say, for every metre from s 540 to 900 and d -320 to 320. */
-let WORN = null; export const wear = (buffer) => { WORN = new Int16Array(buffer); };
-export function worn(s, d) {
-  const a = s - 540, b = d + 320; if (!WORN || !(a >= 1 && b >= 1 && a < 358 && b < 638)) return 0; const i = Math.floor(a), j = Math.floor(b), f = a - i, g = b - j, w0 = ((2 - f) * f - 1) * f, w1 = (3 * f - 5) * f * f + 2, w2 = ((4 - 3 * f) * f + 1) * f, w3 = (f - 1) * f * f, v0 = ((2 - g) * g - 1) * g, v1 = (3 * g - 5) * g * g + 2, v2 = ((4 - 3 * g) * g + 1) * g, v3 = (g - 1) * g * g, k = (i - 1) * 641 + j - 1, row = (q) => v0 * WORN[q] + v1 * WORN[q + 1] + v2 * WORN[q + 2] + v3 * WORN[q + 3];
-  return (w0 * row(k) + w1 * row(k + 641) + w2 * row(k + 1282) + w3 * row(k + 1923)) * 0.005;
-}
+/** What rain and frost have made of the land (assets/gorge.bin, tools/make_gorge.mjs): so much higher or lower it lies than the sums below say. NEARBY: for every metre, the mountain with the cleft in it and the sides of the valley above. BEHIND: for every eight metres, the mountains one sees over it from the salt. */
+export const NEARBY = { s0: 540, d0: -320, ns: 521, nd: 641, cell: 1 }, BEHIND = { s0: 790, d0: -1440, ns: 201, nd: 361, cell: 8 }; let WORN = null; export const wear = (buffer) => { WORN = new Int16Array(buffer); };
+const taken = ({ s0, d0, ns, nd, cell }, from) => (s, d) => {
+  const a = (s - s0) / cell, b = (d - d0) / cell; if (!WORN || !(a >= 1 && b >= 1 && a < ns - 2 && b < nd - 2)) return 0; const i = Math.floor(a), j = Math.floor(b), f = a - i, g = b - j, w0 = ((2 - f) * f - 1) * f, w1 = (3 * f - 5) * f * f + 2, w2 = ((4 - 3 * f) * f + 1) * f, w3 = (f - 1) * f * f, v0 = ((2 - g) * g - 1) * g, v1 = (3 * g - 5) * g * g + 2, v2 = ((4 - 3 * g) * g + 1) * g, v3 = (g - 1) * g * g, k = from + (i - 1) * nd + j - 1, row = (q) => v0 * WORN[q] + v1 * WORN[q + 1] + v2 * WORN[q + 2] + v3 * WORN[q + 3];
+  return (w0 * row(k) + w1 * row(k + nd) + w2 * row(k + 2 * nd) + w3 * row(k + 3 * nd)) * 0.005;
+};
+export const worn = taken(NEARBY, 0), behind = taken(BEHIND, NEARBY.ns * NEARBY.nd);
 /** The valley: level at the bottom, banks to either side, on the left as far as the crest and down behind it. */
 export function valley(s, d) {
   const y = axis(s), c = mid(s), w = wide(s), x = d - c; if (x <= 0) return smin(y + 0.0011 * Math.min(60, -x) ** 2 * smooth(1120, 1080, s) + bank(-x - w, 20, right(s)), 63 + 7 * noise(s / 90, d / 70), 9);
@@ -46,8 +47,10 @@ export const lid = (room, s, d) => { const y = beyondIt[room](s, d), t = room ? 
 const BED = 11, TURN = 2 * Math.PI; export const beds = (y, s, d, much = 0.8) => y + much * BED / TURN * Math.sin(TURN * (y / BED + 0.011 * s + 0.004 * d + 0.30 * noise(s / 41, d / 37 + 2)));
 /** What the brook has cut: a slot with upright walls of twelve metres, a ledge, and above it the beds of the mountain, k times as steep as wide. So steep that the cut has closed again well before the edge of the strip: beyond it nothing is cut. x: metres from its foot. */
 const slot = (x, k, s, d) => (x <= 0 ? 0 : x < 2.4 ? 5.1 * x - 0.1 * x * x : x < 4.6 ? 11.7 + 0.5 * (x - 2.4) : 12.8 + Math.max(0.3 * (x - 4.6), beds((x - 4.6) * k, s, d) - beds(0, s, d)));
+/** What the rain has cut into the bluff behind the railway: a gully every nine metres, with smaller ones between them. */
+const gully = (s, d) => { const x = s + 5 * noise(s / 31, d / 24), a = 1 - Math.abs(2 * ((x / 9.3 + 0.35 * noise(s / 13, 3)) % 1 + 1) % 2 - 1), b = 1 - Math.abs(2 * ((x / 3.7 + 0.5 * noise(s / 6, 8)) % 1 + 1) % 2 - 1); return (2.1 * a ** 1.6 + 0.65 * b ** 1.4) * smooth(118, 88, d); };
 /** The plain: a fan of gravel before the cleft, then nothing but salt. On the left, behind the railway, a bluff of banded clay. */
-export function plain(s, d) { const y = axis(s), ad = Math.abs(d), fan = 1.6 * smooth(560, 660, s) * smooth(60, 8, ad), hills = bank(d - 77, 9, 0.62) * smooth(-60, 40, s); return y + fan + (hills > 0 ? smin(hills, 9 + 4 * noise(s / 46, 5) + 0.02 * (d - 77), 5) : 0) + (0.16 * noise(s / 21, d / 21 + 5) + 0.05 * noise(s / 5.3, d / 5.3)) * smooth(520, 590, s + 0.4 * Math.max(0, d - 40)); }
+export function plain(s, d) { const y = axis(s), ad = Math.abs(d), fan = 1.6 * smooth(560, 660, s) * smooth(60, 8, ad), hills = bank(d - 77, 9, 0.62) * smooth(-60, 40, s); return y + fan + (hills > 0 ? smin(hills, 9 + 4 * noise(s / 46, 5) + 0.02 * (d - 77), 5) - gully(s, d) * smooth(0.4, 5, hills) : 0) + (0.16 * noise(s / 21, d / 21 + 5) + 0.05 * noise(s / 5.3, d / 5.3)) * smooth(520, 590, s + 0.4 * Math.max(0, d - 40)); }
 /** Under each end of the viaduct a buttress of rock comes out of the mountain, for its gate to stand on. */
 const pier = (s, d) => BRIDGE.y - 5.6 + 0.9 * noise(s / 3.1, d / 3.7) - 1.9 * Math.max(0, Math.abs(s - BRIDGE.s) - 5.2) - 2.1 * Math.max(0, 51.2 - Math.abs(d));
 /** Height of the land of the way down, for any place, without the cut of the cleft and without the lip. */
