@@ -220,6 +220,9 @@ export class Andes extends World {
 /** How far outside of the land a place is, m, below zero while it is inside: on the mountain a few steps beyond the strip, on the salt for five hundred metres to three sides. */
 export const outOf = (s, d) => (coast.here(s) ? coast.outOf(s, d) : s < 560 && d < 52 ? Math.max(-d - 480, -s - 480) : Math.max(Math.abs(d) - 84, -3 - s, s - SIZE.len - 8));
 
+/** At the coast: whether somebody has gone beyond the water's edge. */
+export const seaward = (s, d) => coast.own(s, -d)[0] > coast.SHORE;
+
 // ---------- where the crew helps ----------
 /** Whether she can be set down there: on the road or on level ground, not on ice, not at the edge; on the way up not on snow either, on the salt anywhere where it is dry. */
 export function safe(W, s, d) { if (coast.here(s)) return coast.outOf(s, d) < -30 && (coast.own(s, -d)[0] < -14 || Math.abs(coast.own(s, -d)[0] - (coast.FOOT + coast.SHORE) / 2) < 30); const h = (a, b) => W.gridH(s + a, d + b), k = W.cell(s, d), level = Math.hypot(h(1.8, 0) - h(-1.8, 0), h(0, 1.8) - h(0, -1.8)) < 0.9; if (s < 6 || s > W.len - 6 || Math.abs(d) > HALF - 4 || !level || W.glass[k] > 60 || (s < 575 && Math.abs(d - 59) < 5.5)) return false; if (W.salt[k] > 200) return W.damp[k] < 60; const q = W.on(s, d, 8); if (!q) return false; if (q.u > PASS + 60) return Math.abs(q.v) < 1.6 && BENDS.every((b) => Math.abs(q.u - b.u) > 11); return Math.abs(q.v) < 1.2 && !(q.u > SLIDE[0] - 7 && q.u < SLIDE[1] + 5) && Math.abs(q.u - APEX) > 9 && W.white[k] < 60; }
