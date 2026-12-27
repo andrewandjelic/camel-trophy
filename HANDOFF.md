@@ -1325,7 +1325,7 @@ Until `window.ready`, with an empty browser, on this PC (16 threads, RTX 2080 Su
 | | before | now | work before | work now |
 |---|---|---|---|---|
 | Tanzania | 18.0 to 20.5 s | 10.1 s | 27.4 s | 13.2 s |
-| Sabah | 11.6 to 13.2 s | 7.5 s | 12.2 s | 9.2 s, less 0.9 for the clay since |
+| Sabah | 11.6 to 13.2 s | 7.5 s, before the clay went to the thread as well (another 0.9) | 13.4 s | 8.8 s |
 | Andes | 19.8 s | 10.1 s | 23.8 s | 10.1 s |
 | Australia | 14.8 s | 8.3 s | 19.3 s | 8.4 s |
 
@@ -1333,6 +1333,7 @@ On the weak chip every chapter gets ready and keeps its card. The steps now begi
 
 - **The click on Drive** used to lay everything out once more, though the first page had just done it: the Dutch truck fell on her side in 700 steps, the trucks settled, the soil was taken anew. Now `reset()` asks whether one of the two trucks has moved since (`S.laid`, `lie()`), and leaves that out if not. A day begun in any other way is laid out in full.
 - **Left alone:** in Australia and the Andes that fall is for nothing (she is parked elsewhere right after), 0.12 s of loading. But she keeps its dents, so without it she would look different.
+- **Seen once, not understood:** on the weak chip, while nine other browsers had left the PC two gigabytes of memory, everything that `standing.js` paints (banner, boards, drums) stood there black in the Andes. Four more loads were right, three of them read back from the card dot by dot. If it comes again: the picture of 2048 dots width had not reached the card.
 - The engine recording is 4.5 MB of the 10.8 MB of a first visit. Nothing waits for it but the sound.
 
 **Learned here:**
