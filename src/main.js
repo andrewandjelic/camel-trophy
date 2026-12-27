@@ -673,9 +673,9 @@ const nth = (q) => (PLAIN ? (q.road ? `Trial ${q.n} of ${trials.list.length}` : 
 /** The card of a trial comes up, or waits until the slip of the last one has gone. */
 function brief(q) { const text = (truck.track && q.tank) || q.brief; cards.brief({ id: q.id, no: nth(q), name: q.name, text, nodes: keyed(text) }); }
 /** Card and slip: slip.js. stand: she stands before the flags, so that somebody can read. glad: people who are near cheer when a trial was perfect. */
-const cards = new Slip({ S, noise: (...a) => noise(...a), say: (t, secs) => say(t, secs), stand: () => S.mode === 'drive' && Math.abs(truck.speed) < 1 && truck.up > 0.6 && !S.job && !S.own && !truck.lineSet, glad: () => people?.cheer?.(truck.p) });
+const cards = new Slip({ S, noise: (...a) => noise(...a), say: (t, secs) => say(t, secs), stand: () => S.mode === 'drive' && Math.abs(truck.speed) < 1 && truck.up > 0.6 && !S.job && !S.own && !truck.lineSet, glad: () => { people?.cheer?.(truck.p); crews?.cheer(truck.p); } });
 /** Over the line. The points are counted here and now; then she rolls on in slow motion, and the sheet comes up over that. */
-function cross() { if (truck.lineSet) unhook(); people?.cheer(truck.p); S.carry = null; sheet(); S.mode = 'finish'; S.slow = 0; S.pace = clamp(truck.speed, 1.5, 7);      // m/s
+function cross() { if (truck.lineSet) unhook(); people?.cheer(truck.p); crews?.cheer(truck.p); S.carry = null; sheet(); S.mode = 'finish'; S.slow = 0; S.pace = clamp(truck.speed, 1.5, 7);      // m/s
   S.lever = 0; look.x = look.y = 0; $('hud').hidden = true; document.exitPointerLock?.(); }
 function end() { if (S.mode !== 'finish') return; S.mode = 'end'; show('end'); }
 /** The end of the Andes and of Australia: what the trials have come to, and the pictures of the way. The world stands still behind that, as in the pause, and one can drive on afterwards. climb.sheet() says what is on it. */
