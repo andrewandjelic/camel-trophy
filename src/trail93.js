@@ -2,7 +2,7 @@
  *   const sabah = new Sabah({ S, world, truck, ned, pos, stand, say, call, chat, noise, lost: () => how many things have come off her, off: () => m to the Dutch, before: () => she stands on the near side of them, astray: () => they lie the wrong way round, free: () => the cable comes off, turn: () => the crew lays them back for nothing, dutch: () => their model });
  *   sabah.build() before stand.raise();  sabah.step(dt) with every step of the game while one drives or walks;  sabah.reset() at every start
  * A stretch: { id, n: its number on the board, from, to: metres between the flags, at: where the support crew sets one down for it, par: s for full points, spot: how one speaks of the place, lead: so many metres before the flags its card comes, more as in the other chapters: tells(task), word(task), shines(task), star }. */
-import { ROUTE } from './world.js'; import { sign } from './standing.js'; import { fine } from './points.js';
+import * as THREE from 'three'; import { ROUTE } from './world.js'; import { sign } from './standing.js'; import { fine } from './points.js';
 const LEAD = 30, KMH = 3.6;      // LEAD: at 27 km/h that is four seconds, and whoever stops before the flags reads for as long as he likes
 export const STAGES = [
   { id: 'road', from: 0, to: 134, at: ROUTE.start, name: 'The convoy road', brief: 'Six special tasks lie between here and the camp, a hundred points for each. This is the easy part: an old logging road, and it has rained on it ever since. Get the truck warm.' },
@@ -20,11 +20,11 @@ export const STAGES = [
 export const leadOf = (q) => q.lead ?? LEAD;
 /** The gates of the side slope: where along the road, how far to the left, and half the way between the poles: 65 cm to spare on either side of a truck that is 1.8 m wide. */
 export const GATES = [[702, 0], [716, -0.25], [731, -0.1], [746, -0.3], [760, -0.05], [775, 0.05]], GW = 1.55;
-const REACH = 24;      // REACH: from further off than that [Q] does not send the cable to the Dutch, m
+const E = new THREE.Euler(0, 0, 0, 'YXZ'), Q = new THREE.Quaternion(), REACH = 24;      // REACH: from further off than that [Q] does not send the cable to the Dutch, m
 /** What is said on the way, once each: from and to which metre, and if there is a condition, as soon as it is true there. how: call at once, say when the line before has been read, chat once it is quiet. again: once more for whoever comes back to try it again. */
 const WORDS = [
   { at: 470, to: 530, how: 'chat', text: 'Cicadas. When they go quiet, it rains.', secs: 4.5 },
-  { at: 564, to: 588, how: 'call', text: 'TRIPLE CAUTION! Bare trunks!', secs: 2.6, again: 556, when: (q) => q.world.bridge.laid < 6 && q.v > 15 },
+  { at: 564, to: 588, how: 'call', text: 'TRIPLE CAUTION! Bare trunks!', secs: 2.6, again: 556, when: (q) => q.world.bridge.laid < 6 && q.v > 20 },
   { at: 814, to: 840, how: 'say', text: 'They have gone quiet. Rain coming. Smell it?', secs: 4.5, does: (q) => q.S.weather.bolts.strike(2100, 0.6) },      // the cicadas fall silent from 771 to 794 (hear.js)
   { at: 846, to: 878, how: 'call', text: 'Walking pace! She breathes through that bonnet.', secs: 3.2, again: 840, when: (q) => q.v > 15 && !q.truck.S.dry },
   { at: 940, to: 966, how: 'say', text: 'Slowly. Something is lying across the track.', secs: 4, when: (q) => !q.S.saved },
@@ -34,7 +34,7 @@ const WORDS = [
 
 export class Sabah {
   constructor(o) { Object.assign(this, o); this.reset(); }
-  reset() { this.v = 0; this.up = this.slid = this.flash = 0; this.pull = null; this.lamps = -1; this.hailed = false; this.said = 0; }
+  reset() { this.v = 0; this.up = this.slid = this.flash = 0; this.pull = null; this.lamps = -1; this.hailed = false; this.hands = 0; this.crew = false; }
   /** Where she is, km/h. */
   step(dt) {
     const { S, truck: T, pos } = this, s = pos.s, t = S.task, id = t?.stage.id; this.v = Math.abs(T.speed) * KMH; if (S.mode !== 'drive') return this.friends(dt);
@@ -48,8 +48,19 @@ export class Sabah {
   }
   /** Over the bare trunks: anybody may, and it is quite a sight. But what one has not built does not pay: ten points for each pair of poles that is missing, counted when she is over, and two for each thing that has come off her roof meanwhile. */
   trunks(t, s) {
-    const b = this.world.bridge, on = s + 1.4 > b.s0 && s < b.s1 + 1.6; if (on && b.laid < 6 && !t.over) t.over = { lost: this.lost() }; if (!t.over || on) return; if (s > b.s1) { t.bare = 6 - b.laid; if (t.bare > 0) { fine(t, 10 * t.bare, t.bare > 5 ? 'bare trunks' : 'half a bridge'); for (let i = Math.min(10, this.lost() - t.over.lost); i > 0; i--) fine(t, 2, 'one thing lost', 'things lost'); } } t.over = null;
+    t.hands = this.hands; t.crew = this.crew; const b = this.world.bridge, on = s + 1.4 > b.s0 && s < b.s1 + 1.6; if (on && b.laid < 6 && !t.over) t.over = { lost: this.lost() }; if (!t.over || on) return; if (s > b.s1) { t.bare = 6 - b.laid; if (t.bare > 0) { fine(t, 10 * t.bare, t.bare > 5 ? 'bare trunks' : 'half a bridge'); for (let i = Math.min(10, this.lost() - t.over.lost); i > 0; i--) fine(t, 2, 'one thing lost', 'things lost'); } } t.over = null;
   }
+
+  /** Three armfuls of poles, lashed across by whoever plays. The clock of the bridge runs from the flags on, or from the first load if the truck still stands before them. */
+  lashed() { this.hands++; }
+  /** He stands on the logs or right before them: then the poles go out to the end of those that lie there. */
+  onBridge(foot) { const q = this.world.locate(foot.x, foot.z, this.at ||= {}), b = this.world.bridge; return q.s > b.s0 - 3 && q.s < b.s1 + 1 && Math.abs(q.d) < 2.6; }
+  /** The armful one carries: three poles over the right shoulder, their ends in the picture, swaying with each step. They are made of the wood of the pile, and drawn only while somebody has them. */
+  arms(cam, foot, on) {
+    if (!on) { if (this.load) this.load.visible = false; return; } let g = this.load; if (!g) { const wood = this.pile()[0].children[0].material; g = this.load = new THREE.Group(); for (const [x, y, z, a, b] of [[0, 0, 0, 0, 0], [0.115, 0.012, 0.10, 0.020, 0.012], [0.052, 0.104, -0.12, -0.014, -0.010]]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.050, 0.056, 3.3, 9), wood); m.rotation.set(Math.PI / 2 + a, 0, b, 'YXZ'); m.position.set(x, y, z); m.castShadow = false; m.receiveShadow = true; g.add(m); } g.rotation.order = 'YXZ'; this.scene.add(g); }
+    const k = foot.walk * 8.05, h = Math.min(1, foot.bob / 0.02); g.visible = true; g.quaternion.copy(cam.quaternion).multiply(Q.setFromEuler(E.set(0.13 + 0.008 * h * Math.sin(k), 0.115 + 0.010 * h * Math.sin(k / 2), 0.02))); g.position.set(0.42 + 0.012 * h * Math.sin(k / 2), -0.33 + 0.020 * h * Math.cos(k), -0.55).applyQuaternion(cam.quaternion).add(cam.position);      // sin(k): his head goes up and down with it (camera() in main.js), and what lies on his shoulder a little later
+  }
+  early(q) { return q.id === 'bridge' && this.pos.s > q.from - 16 && (this.S.carry === 'poles' || this.hands > 0 || this.crew); }
 
   // ---------- the Dutch ----------
   /** Before them: how far off to stop. While she still rolls up to them it says so too, and [Q] never means a tree there (far()). */
@@ -66,7 +77,7 @@ export class Sabah {
   /** On her wheels again: she rocks on her springs, the engine catches, the lamps come on (seconds after she has come over). Aside later, she flashes them at whoever comes past. */
   friends(dt) {
     const { S, ned: N, truck: T } = this, near = this.off(); if (!S.saved) { this.drags(dt); if (N.up > 0.86 && near < 60) { this.up += dt; if (this.up > 0.7 && this.up - dt <= 0.7) this.noise('latch', 0.5, [...N.p]); } else this.up = 0; this.light(this.up > 1.1 ? 1 : 0); return; }
-    if (this.said < 1 && near < 34) { this.said = 1; } if (!this.hailed && near < 15 && this.v > 2 && S.mode === 'drive') { this.hailed = true; this.flash = 1.05; this.chat('\u201cDank je wel!\u201d Now they owe us one.', 4.5); } if (this.flash > 0) this.flash -= dt; const f = this.flash, on = f > 0 && ((f < 0.95 && f > 0.72) || (f < 0.50 && f > 0.24)); this.light(near > 150 ? 0 : on ? 2 : 1);
+    if (!this.hailed && near < 15 && this.v > 2 && S.mode === 'drive') { this.hailed = true; this.flash = 1.05; this.chat('\u201cDank je wel!\u201d Now they owe us one.', 4.5); } if (this.flash > 0) this.flash -= dt; const f = this.flash, on = f > 0 && ((f < 0.95 && f > 0.72) || (f < 0.50 && f > 0.24)); this.light(near > 150 ? 0 : on ? 2 : 1);
   }
   light(how) { if (how === this.lamps) return; this.lamps = how; const m = this.dutch(); m.lights(how, 0); if (how > 1) m.m.lens.emissiveIntensity = 9; }
   /** Their engine, for the ear: null as long as it does not run. */
@@ -77,7 +88,7 @@ export class Sabah {
   /** Between two tasks: what comes next. The Dutch are not in it: whoever sees them first is to see them himself. */
   title() { const s = this.pos.s, q = STAGES.find((x) => x.spot && x.from > s && !(x.id in this.S.score)); return q ? `${this.metres(q.from)} m to ${q.spot}` : s < ROUTE.finish - 5 ? `${this.metres(ROUTE.finish)} m to camp` : 'Lost World Camp'; }
   /** While one runs: what counts in it. */
-  task() { const t = this.S.task, q = t.stage, b = this.world.bridge; return q.id === 'side' ? `${t.through || 0} of 6 gates` : q.id === 'bridge' && this.pos.s < b.s0 && b.laid < 6 && t.hands ? `${b.laid / 2} of 3 loads` : ['ruts', 'bog', 'climb'].includes(q.id) ? `${q.name}, ${Math.max(0, Math.round((q.to - this.pos.s) / 5) * 5)} m to go` : q.name; }
+  task() { const t = this.S.task, q = t.stage, b = this.world.bridge; return q.id === 'side' ? `${t.through || 0} of 6 gates` : q.id === 'bridge' && this.pos.s < b.s0 && this.hands && b.laid < 6 ? `${b.laid / 2} of 3 loads` : ['ruts', 'bog', 'climb'].includes(q.id) ? `${q.name}, ${Math.max(0, Math.round((q.to - this.pos.s) / 5) * 5)} m to go` : q.name; }
   /** What comes after this one, said once its slip has been read. due: the next card waits already, and says so itself. */
   next(q, due) { if (due) return ''; const n = STAGES.find((x) => x.spot && x.from >= q.to && !(x.id in this.S.score)); return n && q.id !== 'river' ? `Next: ${n.name}, ${this.metres(n.from)} m on.` : ''; }
 
