@@ -100,7 +100,8 @@ it was in March 1986.
 <p>
   <img src="docs/raft.jpg" width="49%" alt="A Land Rover Ninety on a raft of two rubber boats in the middle of a brown river, its ramps standing up like ears, trucks queueing on the bank behind">
   <img src="docs/torn-hill.jpg" width="49%" alt="The Ninety leaning over a deep gully in a red road, one wheel hanging, palm trees and the sea behind it">
-  <img src="docs/hat.jpg" width="49%" alt="A man with a hat wading ahead of the Ninety through black water, both of them mirrored in it">
+  <img src="docs/hat.jpg" width="49%" alt="The co-driver in a hat, up to the belt in black water, wading ahead of the Ninety, both of them mirrored in it">
+  <img src="docs/roof.jpg" width="49%" alt="The Ninety up to its lamps in yellow grass, the co-driver kneeling on the roof rack and pointing the way">
   <img src="docs/wheel.jpg" width="49%" alt="A spare wheel buried in a beach at sunrise, a red strap and the winch cable leading from it to the Ninety in the river">
   <img src="docs/termites.jpg" width="49%" alt="The Ninety driving into the last sun among termite mounds as high as itself, wallabies leaping away">
   <img src="docs/comet.jpg" width="49%" alt="Halley’s comet and the Milky Way over a dark plain, a compass and a slip of paper with four directions in the corner">
