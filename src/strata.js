@@ -1,0 +1,32 @@
+/* The beds of rock of which the mountain with the gorge is made (Andes, 1994). Sand and mud were laid down one on the other, some of it set hard and some of it did not, and later all of it was tilted a little. Hard beds stand up as walls, soft ones wear back into ledges with rubble on them. One list of beds for everything that has to do with them: how the rain has worn the mountain (tools/make_gorge.mjs), the broken wall beside the brook (gorge.js), and the paint (puna.js), so that a ledge and its colour are always at the same place. No three.js. */
+import { rng, lerp, clamp } from './world.js';
+/** So many metres of beds, then the same ones again; and how finely the table tells them apart. */
+export const TALL = 204.8, STEP = 0.05, N = 4096;
+/** Which bed a place belongs to: its height, as if the beds lay level. They lean by seven degrees and are bent a little. The same sum stands in the paint. x, z: world. */
+export const lean = (x, z) => 0.121 * x - 0.044 * z + 1.7 * Math.sin(0.037 * x + 0.021 * z) + 1.1 * Math.sin(0.017 * x - 0.045 * z + 2);
+export const LEAN = '(.121*vW.x-.044*vW.z+1.7*sin(.037*vW.x+.021*vW.z)+1.1*sin(.017*vW.x-.045*vW.z+2.))';
+/** What each throws back (linear, by eye from photographs of the Garganta del Diablo and the Quebrada del Toro in that province, ASSUMED): brick red above all, only lighter and darker. */
+const HUES = { brick: [0.292, 0.148, 0.103], rust: [0.318, 0.178, 0.120], brown: [0.236, 0.158, 0.120], violet: [0.212, 0.147, 0.130], ochre: [0.334, 0.234, 0.160], ash: [0.372, 0.292, 0.222] };
+/** Which colour rules from which height on (lean added). The brook runs at about 63, the crest of the mountain lies at 130 to 150. */
+const AGES = [[0, 'brick'], [22, 'brown'], [38, 'violet'], [57, 'brick'], [82, 'rust'], [95, 'ochre'], [117, 'brick'], [136, 'rust'], [152, 'ochre'], [168, 'violet'], [184, 'rust']];
+/** BEDS: { y0, t (how thick), hard (0 to 1), rgb, group }. A group is a wall (hard beds, up to a metre thick) or what lies between two walls (thin and crumbling). */
+export const BEDS = (() => {
+  const R = rng(1994), L = [], mix = (a, b, t) => a.map((v, i) => lerp(v, b[i], t)); let y = 0, g = 0;
+  while (y < TALL - 0.3) { const wall = g % 2 === 0, thick = wall ? 3.2 + 6.5 * R() : 1.4 + 3.4 * R(), end = Math.min(TALL, y + thick); while (y < end - 0.08) { const t = Math.min(end - y, wall ? 0.22 + 1.05 * R() ** 2.2 : 0.08 + 0.30 * R() ** 1.6), last = end - y - t < 0.12, k = AGES.findLastIndex(([a]) => a <= y + 5 * (R() - 0.5)), own = HUES[AGES[Math.max(0, k)][1]], names = Object.keys(HUES), pale = R() < (wall ? 0.035 : 0.09), tone = lerp(0.80, 1.17, R()) * (wall ? 1 : 0.94); L.push({ y0: y, t: last ? end - y : t, hard: wall ? 0.62 + 0.38 * R() : 0.05 + 0.40 * R(), rgb: mix(pale ? HUES.ash : own, HUES[names[Math.floor(R() * 5)]], 0.30 * R()).map((v) => v * tone), group: g }); y += last ? end - y : t; } y = end; g++; }
+  L.at(-1).t = TALL - L.at(-1).y0; return L;
+})();
+/** For every STEP of height: the number of its bed. */
+export const AT = (() => { const A = new Uint16Array(N); let i = 0; for (let k = 0; k < N; k++) { const y = (k + 0.5) * STEP; while (i < BEDS.length - 1 && y >= BEDS[i].y0 + BEDS[i].t) i++; A[k] = i; } return A; })();
+const wrap = (y) => y - TALL * Math.floor(y / TALL);
+/** The bed at the height y (lean added). */
+export const bedAt = (y) => BEDS[AT[Math.min(N - 1, Math.floor(wrap(y) / STEP))]];
+/** How hard the rock is there, evened out over half a metre. */
+export const hardAt = (() => { const F = new Float32Array(N); for (let k = 0; k < N; k++) { let s = 0; for (let j = -5; j <= 5; j++) s += BEDS[AT[(k + j + N) % N]].hard; F[k] = s / 11; } return (y) => F[Math.min(N - 1, Math.floor(wrap(y) / STEP))]; })();
+/** A slope that rises evenly becomes walls with ledges between them, all in their beds: y, how high it would be there; tilt: lean() at that place. Hard groups stand five times as steep as the slope, soft ones lie at a third of it; over a few of them both come to the same height. */
+export const ledge = (() => { const G = new Float32Array(N + 1); for (let k = 0; k < N; k++) G[k + 1] = G[k] + (BEDS[AT[k]].group % 2 ? 2.75 : 0.22); const s = TALL / G[N]; for (let k = 0; k <= N; k++) G[k] *= s; const M = 4096, F = new Float32Array(M + 1); for (let i = 0, k = 0; i <= M; i++) { const e = i / M * TALL; while (k < N - 1 && G[k + 1] < e) k++; F[i] = (k + clamp((e - G[k]) / Math.max(1e-6, G[k + 1] - G[k]), 0, 1)) * STEP; } return (y, tilt) => { const e = y + tilt, w = wrap(e), u = w / TALL * M, i = Math.min(M - 1, Math.floor(u)); return y + lerp(F[i], F[i + 1], u - i) - w; }; })();
+/** The same bed by bed, for a grid of a hand's breadth: a hard bed stands upright, a soft one gives way. much: 1 where the slope is about as steep as a roof is high. */
+export const shelf = (() => { const G = new Float32Array(N + 1); for (let k = 0; k < N; k++) { const b = BEDS[AT[k]], y = (k + 0.5) * STEP - b.y0; G[k + 1] = G[k] + (b.hard > 0.5 ? (y < 0.10 ? 2.4 : 0.55) : 1.7); } const s = TALL / G[N]; for (let k = 0; k <= N; k++) G[k] *= s; const F = new Float32Array(N + 1); for (let i = 0, k = 0; i <= N; i++) { const e = i / N * TALL; while (k < N - 1 && G[k + 1] < e) k++; F[i] = clamp((k + clamp((e - G[k]) / Math.max(1e-6, G[k + 1] - G[k]), 0, 1)) * STEP - e, -1.1, 1.1); } return (y, tilt) => { const w = wrap(y + tilt) / STEP, i = Math.min(N - 1, Math.floor(w)); return lerp(F[i], F[i + 1], w - i); }; })();
+/** The picture of the beds for the graphics card, N wide: their colour (as roots, or the dark ones come in steps) and, last, how deep in the gap between two beds a place lies. */
+export function picture() { const D = new Uint8Array(N * 4); for (let k = 0; k < N; k++) { const b = BEDS[AT[k]], y = (k + 0.5) * STEP - b.y0, e = Math.min(y, b.t - y); for (let i = 0; i < 3; i++) D[4 * k + i] = 255 * Math.sqrt(clamp(b.rgb[i], 0, 1)); D[4 * k + 3] = 255 * clamp(lerp(0.45, 1, b.hard) * clamp(e / 0.06, 0.25, 1), 0, 1); } return D; }
+/** A second one, read point by point from close by: a number for each bed, how hard it is, how high up in it a place lies (0 to 1), and how thick it is (up to 1.6 m). */
+export function details() { const D = new Uint8Array(N * 4); for (let k = 0; k < N; k++) { const i = AT[k], b = BEDS[i]; D.set([(i * 97) % 256, 255 * b.hard, 255 * clamp(((k + 0.5) * STEP - b.y0) / b.t, 0, 1), 255 * Math.min(1, b.t / 1.6)], 4 * k); } return D; }
