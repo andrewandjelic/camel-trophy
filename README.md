@@ -164,6 +164,7 @@ Like my other projects, this is built by directing AI coding agents. It is plain
 | `src/main.js` | The day: sections, scoring, cameras, keys |
 | `src/plain.js`, `src/road/` | The dry plain of 1991 and the road to Burundi |
 | `src/andes.js`, `descent.js`, `downhill.js` | The Andes of 1994: up to the pass, down the other side, and the trials on the way |
+| `src/strata.js`, `gorge.js`, `tools/make_gorge.mjs` | Rock: the beds it is made of, the broken walls of the gorge, and the rain that has worn the mountain |
 | `src/prints.js`, `powder.js`, `flakes.js` | Snow: tracks that stay, powder off the wheels, snowfall |
 | `src/crew.js` | The co-driver: the figure, the way it walks and the work it does |
 | `src/hands.js`, `pad.js`, `deck.js` | Steering: the driver's hands on the wheel, gamepads, the Steam Deck |

@@ -1232,6 +1232,25 @@ Not done yet: the train has no people in its windows; nobody comes out of the ho
 
 **Learned here:** snow is white on white. Nothing of it can be judged from the side the sun is on, or with the picture shrunk: tracks and veil are only there against the light and in the shade of the truck. And 400 handfuls in the air were a dozen to the eye, because each of them had more holes than body: a veil is many thin layers, not a few thick ones.
 
+### 3.38 Rock after photographs (`andes`, night of 26 December)
+
+"Incredible work with the Andes redux. All I can ask for is more realistic canyon walls and slopes." Looked at: the Garganta del Diablo near Cafayate, a gorge of the right size in the same province, and the Quebrada del Toro, through which the railway to the clouds climbs. Nothing of them was copied. What they have in common, and we had not:
+
+| In the photographs | In the game now |
+|---|---|
+| Hundreds of thin beds, leaning a little; hard ones stand out like shelves, soft ones sit back in dark gaps | `src/strata.js`: one list of 567 beds in walls (hard, up to a metre thick) and what lies between them (thin, crumbling), each with its hardness and colour. Everything that has to do with rock asks this list, so a ledge and its colour are always at the same place |
+| Every bed is cracked into blocks, some are gone; corners from top to bottom where the rock has split; rubble at the foot | `src/gorge.js`: a wall of its own on either side of the brook, thirteen metres high, along the traced foot of the rock (`rim()`): columns every 28 cm, rows at the edges of the beds, 217,000 corners in 50 pieces with three grades each. The strip makes room for it (`discard` in `puna.js`). Up to the height of a truck no stone stands further out than the ground she feels. Red blocks along the foot: `blocks()` in `litter/where.js` |
+| Slopes cut by gullies with sharp ribs between them; walls and ledges across them; cones of rubble below every chute | `tools/make_gorge.mjs`: chutes in three sizes that run downhill and join, walls and ledges along the beds, then seventy years of rain and frost on every square metre (hard beds hold until they are undercut, what is too steep falls and lies as rubble). It writes only the difference, `assets/gorge.bin`, 794 KB: every metre of the mountain and of the valley sides (`worn`), every eight metres of the mountains behind the salt (`behind`). Road, brook, railway and house stay as they are |
+| Brick red above all, lighter and darker, now and then a pale bed | `HUES` and `AGES` in `strata.js`. The first try had stripes like a cake |
+
+- **Shade by height.** A wall is lit above and dark below. OPEN (`shade94.js`) knows now, in blue, how high the shade reaches, and a material that names a place before its wall (`FACE`) is asked for its own height.
+- **Finer land where one looks at it**: `F` in `SHEET` (`andes.js`): two metres on the faces of the mountain, two and a half on the bluff by the railway, which has got its gullies by a formula.
+- On the strip every steep place above the first ledge has shelves, bed by bed (`bare()`, `shelf()`).
+- After a change of the land in `descent.js` or of the beds: `node tools/make_gorge.mjs`, half a minute.
+- Weak chip, medium: in the gorge 43.6 ms, the version before 43.0 at the same hour. Building the walls takes 0.14 s.
+
+**Learned here:** the land was not too smooth because of its paint. As long as the shape was a formula, every better paint made it look more like painted plaster. And water needs something to begin with: rain on an even slope did nothing for a hundred years; on a slope that already had a few channels, fifty years were enough.
+
 ## 4. What the owner wants
 
 - As real as possible: the event, the truck, the mud. Fun counts as much. The last climb should stay hard.
