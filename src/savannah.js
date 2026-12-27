@@ -193,7 +193,7 @@ const nearest = (W, s, d, most, f = () => true) => { let e = most, L = null, k =
 /** Where the way she is on will have taken her in m metres, the way she faces. */
 export function further(W, s, d, fs, fd, m) { const q = nearest(W, s, d, 7); if (!q) return null; const { L, k } = q, i = clamp(k + Math.round(m / L.step) * (L.TS[k] * fs + L.TD[k] * fd > 0 ? 1 : -1), 0, L.n); return { s: L.S[i], d: L.D[i] }; }
 /** A place beside the way she is on, for the camera that stands there. */
-export function lens(W, s, d, fs, fd) { const w = nearest(W, s, d, 10); if (!w) return null; const { L, k } = w, ahead = L.TS[k] * fs + L.TD[k] * fd > 0 ? 1 : -1, q = Math.round((k * L.step + 13 * ahead) / 26), i = clamp(Math.round((q * 26 + 3) / L.step), 0, L.n), o = (q % 2 ? 1 : -1) * (L.w + 1.4); return { s: L.S[i] - L.TD[i] * o, d: L.D[i] + L.TS[i] * o, up: q % 3 ? 0.8 : 2.3 }; }
+export function lens(W, s, d, fs, fd, side) { const w = nearest(W, s, d, 10); if (!w) return null; const { L, k } = w, ahead = L.TS[k] * fs + L.TD[k] * fd > 0 ? 1 : -1, q = Math.round((k * L.step + 13 * ahead) / 26), i = clamp(Math.round((q * 26 + 3) / L.step), 0, L.n), o = (side || (q % 2 ? 1 : -1)) * (L.w + 1.4); return { s: L.S[i] - L.TD[i] * o, d: L.D[i] + L.TS[i] * o, up: q % 3 ? 0.8 : 2.3 }; }
 export function home(W, s, d, free = () => true) { const q = nearest(W, s, d, 1e9, (T, i) => safe(W, T.S[i], T.D[i]) && free(T.S[i], T.D[i])); return q ? { s: q.L.S[q.k], d: q.L.D[q.k], yaw: Math.atan2(q.L.TD[q.k], q.L.TS[q.k]) } : { s: 60, d: 0, yaw: 0 }; }
 /** What the co-driver says where it matters, once. */
 export const SAY = [[1046, -12, 9, 'gully', 'A dry gully ahead. Slowly down, and straight up the slope of earth.']];      // what is said about sand and tyres: air.js
