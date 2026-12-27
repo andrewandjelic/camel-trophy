@@ -3,4 +3,4 @@ import { PLAIN, GULF, OPEN } from './world.js'; import { sand, splash, heaps, ca
 const bufs = (v, L = new Set()) => { if (ArrayBuffer.isView(v)) L.add(v.buffer); else if (v && typeof v === 'object') for (const q of Object.values(v)) if (q && typeof q === 'object') bufs(q, L); return L; };
 const f = new URLSearchParams(location.search).get('for');      // see astray() in afar.js
 if (f === null || f === location.hash.slice(1)) for (const [name, make, on] of [['clay', clay, !OPEN], ['cloud shadows', cast, OPEN], ['land', grassland, OPEN], ['tufts', tufted, PLAIN || GULF], ['skins', skins, PLAIN && globalThis.OffscreenCanvas], ['sprays', sprays, PLAIN && globalThis.OffscreenCanvas], ['litter', painted, true], ['puff', puff, true], ['splash', splash, true], ['billows', heaps, true], ['sand', sand, OPEN]]) if (on) try { const v = make(); globalThis.postMessage([name, v], [...bufs(v)]); } catch { /* then the page does it */ }
-globalThis.close();
+globalThis.postMessage(['done']); globalThis.close();
