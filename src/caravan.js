@@ -167,7 +167,7 @@ export class Caravan {
     const real = [0, 1].map((i) => lot.splice(lot.indexOf(i), 1)[0]), inside = me.u < here.to + 30; { const L = here.slots.filter((s) => this.clearOf(ch.slots[s], strip)).sort((a, b) => Math.abs(ch.slots[a].u - me.u - 15) - Math.abs(ch.slots[b].u - me.u - 15)); if (!here.line && (inside || first) && !this.lent) for (const i of real) { if (L.length) this.park(i, L.shift(), true); else lot.unshift(i); } else lot.unshift(...real); }      // the two real ones where she stands, a little ahead of her
     for (const p of P) if (this.wading(p)) put(p, 99); put(here, first ? 12 : inside ? Math.max(here.full, 9) : 9); const goals = [NEXT, AFTER, AFTER]; let g = 0; for (const p of ahead) { if (!lot.length || g > 2) break; if (p.line) { if (me.u < p.line) put(p, p.full); continue; } if (put(p, g ? Math.min(p.full, goals[g]) : p.full) || p.full) g++; }
     for (let k = h; k >= 0 && lot.length; k--) if (!P[k].line) put(P[k], 99); for (const p of ahead) if (lot.length && !p.line && p.full) put(p, 99);      // the rest stands behind her; whoever finds no place at all is away: not drawn, not heard
-    if (!this.lent) for (const i of this.real.keys()) { this.guests.add(i); if (!first || !st[i * SIZE + F.mode]) this.part(i); } for (let i = 0; i < n; i++) this.write(i, 0); this.sort(); this.work(true); this.solidly(at, null, null);
+    if (!this.lent) for (const i of this.real.keys()) { this.guests.add(i); this.part(i); } for (let i = 0; i < n; i++) this.write(i, 0); this.sort(); this.work(true); this.solidly(at, null, null);
   }
   /** Truck i stands in slot s now, as if it had come there some time ago (long), or has just been moved there unseen. */
   park(i, s, long) {
@@ -318,7 +318,7 @@ export class Caravan {
   near(r, x = this.me.x, z = this.me.z) { const L = []; if (!this.on) return L; for (let i = 0; i < this.n; i++) { const o = i * ROW; if (!(this.rows[o + 31] & FLAG.here)) continue; const d = Math.hypot(this.rows[o] - x, this.rows[o + 2] - z); if (d < r) { const T = this.body3(i); T.off = d; L.push(T); } } return L.sort((a, b) => a.off - b.off); }
   /** Whether the real truck T is anywhere just now. On the plain the two drive by themselves. */
   here(T) { if (this.ch.id === 'plain') return true; for (const [i, t] of this.real) if (t === T) return this.lent || this.guests.has(i) && !!(this.rows[i * ROW + 31] & FLAG.here); return true; }
-  /** The real models stand in for number 0 and 1 where the chapter begins, as long as she can see them. From then on many.js draws those two like all the others: a real one costs some thirty draw calls. */
+  /** The real models of number 0 and 1 are kept in a pool, for whoever touches, winches or rescues one of them (guests.add(i)); part(i) puts one back. many.js draws those two like all the others: a real one costs some thirty draw calls. */
   part(i) { if (!this.guests.delete(i)) return; const T = this.real.get(i); if (T) { T.p[0] = 1e6; T.v.fill(0); T.still = true; } }
   /** Whether one of them stands at x, z, or nearer to it than r. */
   hits(x, z, r = 0) { const { rows, n } = this; if (!this.on) return false; for (let i = 0; i < n; i++) { const o = i * ROW; if (rows[o + 31] & FLAG.here && Math.abs(rows[o] - x) < 6 && Math.abs(rows[o + 2] - z) < 6 && !apart(box(rows[o], rows[o + 2], this.head(o), this.S[i], this.b1 ||= []), [x, z, r, r, 0], 0)) return true; } return false; }
