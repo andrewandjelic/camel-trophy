@@ -111,17 +111,17 @@ export class Caps {
   clear() { this.list.length = 0; this.v = null; }
   /** A lump. p: where, in her axes with heights from the ground while on is set, else in the world. v: how fast, the same. size: half its width, height and length, m. */
   add(p, v, size, on = false) { if (this.list.length >= MOST) { const i = this.list.findIndex((b) => b.still); this.list.splice(i < 0 ? 0 : i, 1); } const b = { p, v, size, on, q: [0, 0, 0, 1], turn: [4 * R(), 3 * R(), 4 * R()], yaw: 6.28 * Math.random(), age: 0, life: 10 + 14 * Math.random(), still: false, rest: 0 }; this.list.push(b); return b; }
-  /** The snow within r of a place on her comes off (her axes, heights from the ground); far: so much of it at least has to be there. go(x, y, z): how fast it leaves her there, m/s, or null: it only slides. Returns how many cells. */
-  shed(t, m, x, y, z, r, go = null, share = 0.6) {
+  /** The snow within r of a place on her comes off (her axes, heights from the ground). go(x, y, z): how fast it leaves her there, m/s, or null: it only slides. share: for how many cells of it one sees a lump. stays: how much is left lying. Returns how many cells. */
+  shed(t, m, x, y, z, r, go = null, share = 0.6, stays = 0.10) {
     const { cap, coat: c } = m; if (!cap?.g || !c.S) return 0; const H = c.G, { g, Z, B, up } = cap; let n = 0; for (let q = 0; q < H.n; q++) {
-      const d = (H.X[q] - x) ** 2 + (H.Y[q] - y) ** 2 + (H.Z[q] - z) ** 2; if (d > r * r || g[q] < 0.26 || B[q] > 0.5) continue; n++; const k = g[q]; Z[q] *= 0.10; c.S[q] *= up[q] > 0.3 ? 0.55 : 0.30; B[q] = 1; if (Math.random() > share) continue;
+      const d = (H.X[q] - x) ** 2 + (H.Y[q] - y) ** 2 + (H.Z[q] - z) ** 2; if (d > r * r || g[q] < 0.26 || B[q] > 0.5) continue; n++; const k = g[q]; Z[q] *= stays; c.S[q] *= up[q] > 0.3 ? 0.55 : 0.30; B[q] = 1; if (Math.random() > share) continue;
       const w = 0.05 + 0.05 * Math.random() + 0.03 * k, h = clamp(0.022 + 0.032 * k, 0.02, 0.06) * (0.8 + 0.4 * Math.random()), p = [H.X[q] + 0.10 * R(), H.Y[q] + h, H.Z[q] + 0.10 * R()]; if (!go || up[q] > 0.3) { const e = go ? go(p[0], p[1], p[2]) : [0.3 * R(), 0.2, 0.3 * R()]; this.add(p, e, [w * 1.15, h, w], true); } else { const e = go(p[0], p[1], p[2]), f = t.velAt([p[0], p[1] - t.S.cg, p[2]]), o = t.toWorld(e); this.add(t.point([p[0], p[1] - t.S.cg, p[2]]), [f[0] + o[0], f[1] + o[1], f[2] + o[2]], [w * 0.8, h * 1.1, w * 0.8]); }
       if (this.dust && Math.random() < 0.5) { const o = t.point([p[0], p[1] - t.S.cg, p[2]]); this.dust.powder.add(this.dust.T, o[0], o[1], o[2], 0.9 * t.v[0] + R(), 0.4 * Math.random(), 0.9 * t.v[2] + R(), 0.10 + 0.10 * Math.random(), 0.5 + 0.6 * Math.random(), o[1] - 2.4, 0.4 + 0.3 * k); }
     }
     if (n) c.paint(); return n;
   }
   /** All at once: she lies on her side, or something has struck her hard. */
-  all(t, m, share = 0.35) { return this.shed(t, m, 0, 1.2, 0, 4, (x, y, z) => [1.4 * R() + 0.6 * x, 0.8 * Math.random(), 1.4 * R()], share); }
+  all(t, m, share = 0.35) { return this.shed(t, m, 0, 1.2, 0, 4, (x, y, z) => [1.4 * R() + 0.6 * x, 0.8 * Math.random(), 1.4 * R()], share, 0); }
   /** The slab on the front of the load gives way. */
   slab(t, m, a) { const { cap } = m; if (!cap?.G) return 0; const n = this.shed(t, m, 0.25 * R(), cap.brow + 0.35, cap.front - 0.30, 0.62 + 0.25 * Math.random(), () => [0.15 * R(), 0, 0.5 + 0.12 * a], 0.85); if (n > 1) { this.sound(t, m, 0, cap.brow, cap.front, 0.10 + 0.02 * n); this.calm = 5; } return n; }
   sound(t, m, x, y, z, loud) { if (this.quiet > 0) return; this.quiet = 0.10; this.noise('land', Math.min(0.5, loud), t.point([x, y - t.S.cg, z])); }
