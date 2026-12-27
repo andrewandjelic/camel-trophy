@@ -72,7 +72,7 @@ export const HUT = { s: 628, d: -42, a: 0.5 };
 // ---------- what lies on it ----------
 /** How much snow, 0 to 1, and how deep, m: all over the bowl; on the zigzag in the shade and in the hollows, less and less of it; none below. */
 export function snowed(s, d, n3, n4) {
-  if (s > 1330 || s < 862) return [0, 0]; const bowl = smooth(1330, 1288, s) * smooth(1112, 1140, s) * (1 - smooth(-6, 3, d - crestD(s) + 2 * n4)), low = smooth(1140, 1112, s) * (1 - smooth(-9, -2, d - crestD(s) + 2 * n4)), line = lerp(0.95, -0.55, smooth(1090, 884, s)), patch = low * smooth(-0.12, 0.14, line + noise(s / 26 + 7, d / 33) + 0.32 * n4 + 0.10 * n3), v = Math.min(1, bowl + patch); return [v, v <= 0 ? 0 : bowl > patch ? (0.048 + 0.02 * n4) * lerp(1, 0.6, smooth(22, 14, Math.abs(s - LIP - 6))) + 0.095 * smooth(9, 30, Math.abs(d - mid(s))) : (0.15 + 0.06 * n4) * smooth(0.2, 0.9, patch)];
+  if (s > 1330 || s < 862) return [0, 0]; const bowl = smooth(1330, 1288, s) * smooth(1112, 1140, s) * (1 - smooth(-6, 3, d - crestD(s) + 2 * n4)), low = smooth(1140, 1112, s) * (1 - smooth(-9, -2, d - crestD(s) + 2 * n4)), line = lerp(0.95, -0.55, smooth(1090, 884, s)), patch = low * smooth(-0.12, 0.14, line + noise(s / 26 + 7, d / 33) + 0.32 * n4 + 0.10 * n3), v = Math.min(1, bowl + patch); return [v, v <= 0 ? 0 : bowl > patch ? (0.048 + 0.02 * n4) * lerp(1, 0.6, smooth(22, 14, Math.abs(s - LIP - 6))) + 0.095 * smooth(9, 30, Math.abs(d - mid(s))) : (0.058 + 0.026 * n4) * smooth(0.2, 0.9, patch)];
 }
 /** The brook in the cleft: 1 where there is ice, and how thick it is: under THIN of it lies water. */
 export const THIN = { s0: 742, s1: 772 };
