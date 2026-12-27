@@ -28,14 +28,16 @@ function valley(s, d) {
   const a = y + 0.0011 * Math.min(60, x) ** 2 * smooth(1120, 1080, s) + bank(x - w, 20, left(s)), D = crestD(s), Y = crestY(s), k = Math.max(0.5, (Y - lowY(s) - 0.75) / Math.max(20, lowD(s) - D)); return smin(a, Y - k * (d - D), 5);
 }
 /** The mountain that shuts the valley, before anything has cut through it: a face towards the zigzag, a top, and a slope towards the plain with two spurs, on which the railway comes to the cleft and leaves it again. */
-const foot = (d) => { const ad = Math.abs(d); return 692 - 60 * smooth(34, 60, ad) + 5 * noise(d / 17, 8) * smooth(64, 50, ad) - (ad > 100 ? smooth(100, 300, ad) * (55 * noise(d / 190, 4) + 22 * noise(d / 70, 7)) : 0); }, top = (s, d) => 47 + 8 * noise(s / 60, d / 50 + 9) + 0.05 * Math.min(200, Math.abs(d)), front = (s, d) => -25 + 1.12 * (858 + 5 * noise(d / 15, 2.2) - s);
+const foot = (d) => { const ad = Math.abs(d); return 692 - 60 * smooth(34, 60, ad) + 5 * noise(d / 17, 8) * smooth(64, 50, ad) - (ad > 100 ? smooth(100, 300, ad) * (55 * noise(d / 190, 4) + 22 * noise(d / 70, 7)) : 0); }, top = (s, d) => 47 + 8 * noise(s / 60, d / 50 + 9) + 0.05 * Math.min(200, Math.abs(d)), front = (s, d) => beds(-25 + 1.12 * (858 + 5 * noise(d / 15, 2.2) - 8 * Math.max(0, noise(d / 31, 5.1)) - s), s, d, 0.6);
 const block = (s, d) => smin(smin(front(s, d), -36 + bank(s - foot(d), 9, 1.5), 6), top(s, d), 10);
 /** The same mountain for whoever stands on one side of it, as if it went on behind its crest: seen from the zigzag, and from the plain. */
 export const beyondIt = [(s, d) => smin(front(s, d), top(s, d), 10), (s, d) => { const x = s - 800; if (x <= 0) return top(s, d); const r = 1 - Math.abs(noise(s / 430 + 3, d / 330)), q = 1 - Math.abs(noise(s / 170, d / 150 + 6)); return top(s, d) + 420 * (1 - Math.exp(-x / 800)) * (0.62 + 0.5 * r * r) + smooth(0, 160, x) * (46 * r * q * q + 12 * noise(s / 90, d / 70)); }];
 /** What closes the cleft for whoever stands outside of it and could look over its rim: from s = a on its bottom climbs up to the top of the mountain, behind the bend where nobody sees it from close by. room: as above. */
 export const lid = (room, s, d) => { const y = beyondIt[room](s, d), t = room ? smooth(800, 756, s) : smooth(742, 788, s); return t <= 0 ? y : lerp(y, Math.min(y, cutting(s, d, y)), t); };
-/** What the brook has cut: a slot with upright walls of twelve metres, a ledge, and rubble above it. x: metres from its foot. */
-const slot = (x, k) => (x <= 0 ? 0 : x < 2.4 ? 5.1 * x - 0.1 * x * x : x < 4.6 ? 11.7 + 0.5 * (x - 2.4) : 12.8 + (x - 4.6) * k);
+/** Rock that was laid down in beds: y, a slope that rises evenly, becomes steep faces with narrow ledges between them, every BED metres one, and the whole leans a little. much: 0 to 1, how upright the faces are. */
+const BED = 11, TURN = 2 * Math.PI; export const beds = (y, s, d, much = 0.8) => y + much * BED / TURN * Math.sin(TURN * (y / BED + 0.011 * s + 0.004 * d + 0.30 * noise(s / 41, d / 37 + 2)));
+/** What the brook has cut: a slot with upright walls of twelve metres, a ledge, and above it the beds of the mountain, k times as steep as wide. So steep that the cut has closed again well before the edge of the strip: beyond it nothing is cut. x: metres from its foot. */
+const slot = (x, k, s, d) => (x <= 0 ? 0 : x < 2.4 ? 5.1 * x - 0.1 * x * x : x < 4.6 ? 11.7 + 0.5 * (x - 2.4) : 12.8 + Math.max(0.3 * (x - 4.6), beds((x - 4.6) * k, s, d) - beds(0, s, d)));
 /** The plain: a fan of gravel before the cleft, then nothing but salt. On the left, behind the railway, a bluff of banded clay. */
 function plain(s, d) { const y = axis(s), ad = Math.abs(d), fan = 1.6 * smooth(560, 660, s) * smooth(60, 8, ad), hills = bank(d - 77, 9, 0.62) * smooth(-60, 40, s); return y + fan + (hills > 0 ? smin(hills, 9 + 4 * noise(s / 46, 5) + 0.02 * (d - 77), 5) : 0) + (0.16 * noise(s / 21, d / 21 + 5) + 0.05 * noise(s / 5.3, d / 5.3)) * smooth(520, 590, s + 0.4 * Math.max(0, d - 40)); }
 /** Height of the land of the way down, for any place, without the cut of the cleft and without the lip. */
@@ -47,7 +49,7 @@ export const nook = (s, d) => { let v = 0; for (const [a, b, r] of HOLLOWS) if (
 /** How far a place is from the foot of the wall, m: below zero on the bottom of the cleft. */
 export const wall = (s, y) => { const c = cleft(s), d = y + 0.9 * noise(s / 6.5, y > c ? 4 : 9); return Math.min(Math.abs(d - c) - gap(s), ...HOLLOWS.map(([a, b, r]) => Math.hypot(s - a, d - b) - r)); };
 /** The same with the cleft cut into it: fine work, for each square of the grid. */
-export function cutting(s, d, y) { const all = smooth(664, 688, s); if (all <= 0 || s > 872) return y; const x = wall(s, d), n = 0.9 * noise(s / 3.1, d / 4.4) * smooth(0.3, 2, x), k = 1.05 + 0.25 * noise(s / 24, d > 0 ? 1 : 2); return Math.min(y, lerp(y, axis(s) + slot(x, k) + n, all)); }
+export function cutting(s, d, y) { const all = smooth(664, 688, s); if (all <= 0 || s > 872) return y; const x = wall(s, d), n = 0.9 * noise(s / 3.1, d / 4.4) * smooth(0.3, 2, x), k = 2.3 + 0.45 * noise(s / 24, d > 0 ? 1 : 2); return Math.min(y, lerp(y, axis(s) + slot(x, k, s, d) + n, all)); }
 /** The lip the wind has built of the snow at the lower end of the bowl: up over seventeen metres to the height of a man, and off. Beside it, on the left, the road goes down without one. */
 export const lip = (s, d) => { const x = LIP - s, e = d - mid(s), w = smooth(-34, -26, e) * (1 - smooth(4, 9, e)); return w <= 0 ? 0 : w * (x < 0 ? 2.0 * clamp((x + 17) / 17, 0, 1) ** 2.1 : 2.0 * clamp(1 - x / 5, 0, 1) ** 1.2); };
 

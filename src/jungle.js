@@ -22,8 +22,8 @@ const TIME = { value: 0 }, GUST = { value: 0.3 }, CLOSE = { value: NEAR }, EYE =
 const K = THREE.ShaderChunk, share = (v) => { v.clone = () => v; return v; };      // three copies the uniforms of its own materials: these stay one and the same
 const map = (n) => { const t = share(new THREE.DataTexture(new Uint8Array(n * n).fill(255), n, n, THREE.RedFormat)); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = t.needsUpdate = true; return t; };
 /** In the Andes OPEN is the shade of the mountain in the cleft (shade94.js): red the sky, green the sun. Above the walls it ends, for there lies the lid of the cleft (puna.js), which is not the ground that was measured. */
-const pair = (n) => { const t = share(new THREE.DataTexture(new Uint8Array(n * n * 2).fill(255), n, n, THREE.RGFormat)); t.magFilter = t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true; return t; };
-const SUNS = map(512), OPEN = ANDES ? pair(256) : map(1024), BOX = share(new THREE.Vector4(0, 0, 1, 1)); SUNS.wrapS = SUNS.wrapT = THREE.RepeatWrapping;
+const pair = (n, m) => { const t = share(new THREE.DataTexture(new Uint8Array(n * m * 2).fill(255), n, m, THREE.RGFormat)); t.magFilter = t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true; return t; };
+const SUNS = map(512), OPEN = ANDES ? pair(256, 512) : map(1024), BOX = share(new THREE.Vector4(0, 0, 1, 1)); SUNS.wrapS = SUNS.wrapT = THREE.RepeatWrapping;
 /** On the savannah and in the Andes (HEAVEN) there are no leaves overhead, but clouds: SUNS is then the pattern of their shadows (clouds.js), and this is how far the wind has carried it, how wide it is, and how many of them have melted away (0 to 1). */
 const HEAVEN = PLAIN || ANDES, DRIFT = share(new THREE.Vector4(0, 0, 6000, 0)); export { SUNS, OPEN, BOX, DRIFT };
 for (const id of ['physical', 'lambert']) Object.assign(THREE.ShaderLib[id].uniforms, { uSuns: { value: SUNS }, uOpen: { value: OPEN }, uBox: { value: BOX }, ...(HEAVEN && { uDrift: { value: DRIFT } }) });
