@@ -1,6 +1,6 @@
 /* The coast at the end of the road of 1994 as one sees it: the back of the last dune, its edge, the face of sand below it, the beach, and behind all of it the brown wall of the mountains along that coast. Where the land is and what it drives like is in coast.js, the water in ocean.js.
  * After photographs of the dunes at Iquique and of those that run into the Atlantic in Namibia. What they have in common: with the sun low ahead the back of the dune lies in the shade and every ripple has a bright edge; the edge itself is a thin line of light; the face behind it is smooth, without a ripple, and full of the lanes in which sand has come down; the beach is darker and greyer, and where the waves get it is a mirror.
- * NOTHING OF IT IS THERE before somebody calls raise(), a piece with each picture: while she is down in the cleft, with a mountain round her (leap94.js). It is one mesh for the sand she can reach, one for all that lies beyond, and one for the sea: three drawing calls.
+ * NOTHING OF IT IS THERE before somebody calls raise(), a piece with each picture: while she is down in the cleft, with a mountain round her (leap94.js). It is one mesh for the sand she can reach, one for all that lies beyond, one for the sea, and a few gulls: four drawing calls.
  *   const c = new Coastland({ scene, ground, renderer, cam, world }); for (const _ of c.raise()) ...; c.ready; c.show(true); c.update(dt, day, sun, eye, trucks)      // once a picture. ground: puna.js; day: the record of the hour (S.day); trucks: hers first, whatever has wheels leaves a lane */
 import * as THREE from 'three'; import { clamp, lerp, smooth, noise } from './world.js'; import { ask, unpack } from './early.js'; import { STAND, STAND_GLSL } from './stand.js'; import { PRINT } from './puna.js'; import { Ocean, PERIOD } from './ocean.js'; import { SEA, TOP, FOOT, SHORE, HORN, own, back, wander, land } from './coast.js';
 const f = (v) => v.toFixed(5), { abs, hypot, max, min } = Math, W0 = back(0), [AX, AZ] = back(1).map((v, i) => v - W0[i]), [BX, BZ] = back(0, 1).map((v, i) => v - W0[i]), axis = (a, b) => `vec2(${f(a * AX + b * BX)}, ${f(a * AZ + b * BZ)})`, IN = -190, OUT = 520, WIDE = 170;      // IN, OUT, WIDE: the rectangle of the sand she can reach, m beyond the edge and to either side
@@ -62,7 +62,7 @@ export class Coastland {
     if (this.ready) return; if (!this.work) this.work = this.make(); for (;;) { if (this.work.next().done) break; yield; }
   }
   *make() {
-    const m = this.mat = this.material(); yield* this.sand(m); yield* this.apron(m); yield* this.ocean.raise((a, b) => far(a - wander(b), b)); this.group.add(this.ocean.mesh); this.ocean.ready(this.ground.heaven); yield; const on = this.group.visible; this.group.visible = true; ask(this.r, this.group, this.cam, this.scene); this.group.visible = on; yield; for (let n = 0; n < 900 && unpack(this.r); n++) yield; this.ready = true;
+    const m = this.mat = this.material(); yield* this.sand(m); yield* this.apron(m); yield* this.ocean.raise((a, b) => far(a - wander(b), b)); this.group.add(this.ocean.mesh); this.ocean.ready(this.ground.heaven); yield* this.gulls(); yield; const on = this.group.visible; this.group.visible = true; ask(this.r, this.group, this.cam, this.scene); this.group.visible = on; yield; for (let n = 0; n < 900 && unpack(this.r); n++) yield; this.ready = true;
   }
   /** Rows A across the way (without the bends of the edge), lines B along it; H: how high; hole: what others fill; drop: so far its rims hang down, so that nothing gapes. `step` rows at a time. */
   *sheet(A, B, H, hole, m, name, step, drop) {
@@ -79,6 +79,17 @@ export class Coastland {
   *apron(m) {
     const A = [...lines(IN, -3000, 26, 1.17).reverse(), -150, -112, -80, -52, -32, -18, -9, -4, -1, 0, 1, 2.5, 4.5, 7, 12, 20, 32, 50, 75, 105, 140, 175, 210, 232, 262, 292, 312, 322, 334, 360, 400, 450, OUT], side = lines(WIDE, 3600, 12, 1.24), B = [...side.map((b) => -b).reverse(), ...lines(-WIDE, WIDE, 24.3).slice(1, -1), ...side]; yield* this.sheet(A, B, far, [IN, OUT, -WIDE, WIDE], m, 'beyond', 6, 30);
   }
+  /** Five gulls over the breakers, each two bent strokes: they glide along the beach, beat their wings now and then, and go round again. The graphics card moves them; one drawing call. */
+  *gulls() {
+    const P = [], G = [], I = [], U = this.ground.U, O = this.ocean.U; for (let i = 0; i < 5; i++) { const v = 8 * i, q = [0.13, 0.42, 0.55, 0.71, 0.94][i]; for (const p of [[0, 0, 0.24], [0, 0, -0.26], [-0.44, 0.05, 0.13], [-0.46, 0.05, -0.05], [-1, 0, -0.17], [0.44, 0.05, 0.13], [0.46, 0.05, -0.05], [1, 0, -0.17]]) { P.push(...p); G.push(q, [-20, -12, -31, 90, 150][i], [7, 8.4, 9.6, 14, 6][i], 0.62 + 0.12 * q); } for (const k of [0, 2, 1, 2, 3, 1, 2, 4, 3, 0, 1, 5, 5, 1, 6, 5, 6, 7]) I.push(v + k); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('bird', new THREE.Float32BufferAttribute(G, 4)); g.setIndex(I); const o = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { uT: U.uT, uSun: U.uSun, uSunC: O.uSunC, uSkyC: O.uSkyC, uFogC: O.uFogC, uFogD: O.uFogD },
+      vertexShader: `attribute vec4 bird; uniform float uT; uniform vec3 uSun; varying vec3 vP; varying float vN, vD; void main(){ float q = bird.x, b = mod(bird.y+uT*(6.2+2.6*q)+230., 460.)-230., a = ${f(SHORE + 34)}+46.*q+10.*sin(uT*.17+q*40.), on = smoothstep(-.1, .6, sin(uT*.43+q*23.)), w = .16+on*.52*sin(uT*7.4+q*60.), x = abs(position.x); vec2 c = vec2(${f(W0[0])}, ${f(W0[1])})+${axis(1, 0)}*a+${axis(0, 1)}*b; float s = bird.w*smoothstep(230., 205., abs(b)), bank = .22*cos(uT*.17+q*40.);
+        vP = vec3(c.x, ${f(SEA)}+bird.z+1.5*sin(uT*.31+q*17.), c.y) + s*(vec3(${f(AX)}, 0., ${f(AZ)})*position.x + vec3(${f(BX)}, 0., ${f(BZ)})*position.z + vec3(0., position.y + x*x*w - on*.10*sin(uT*7.4+q*60.) + bank*position.x, 0.)); vN = .5+.5*x; vec4 v = viewMatrix*vec4(vP, 1.); vD = -v.z; gl_Position = projectionMatrix*v; }`,
+      fragmentShader: `uniform vec3 uSun, uSunC, uSkyC, uFogC; uniform float uFogD; varying vec3 vP; varying float vN, vD; void main(){ vec2 e = normalize(vP.xz-cameraPosition.xz); float to = dot(e, normalize(uSun.xz+1e-4)); vec3 c = mix(vec3(.78)*(uSkyC*.30+uSunC*.22), vec3(.16,.14,.14)*uSkyC*.5, smoothstep(-.2, .75, to))*vN; gl_FragColor = vec4(mix(uFogC, c, exp(-uFogD*uFogD*vD*vD)), 1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }` })); o.frustumCulled = false; o.matrixAutoUpdate = false; o.renderOrder = 6; o.name = 'gulls'; this.group.add(o); yield;
+  }
   /** It is there and the mountains are not, or the other way round. */
   show(on) { this.on = this.group.visible = !!on; this.ground.away(on); if (on) { this.last.clear(); this.D.fill(0); this.news = true; this.sent = 0; } }
   /** Where wheels roll, the ripples go and the sand gets darker: two lanes for each truck, wider down the face, where it goes on trickling after her. */
@@ -92,8 +103,10 @@ export class Coastland {
       for (let n = dt * 80 * k * (1 - 0.7 * smooth(0.35, 0.75, deep)); n > R(); n--) { const e = w.side * (R() < 0.86 ? 1 : -0.6), out = v * (0.14 + 0.24 * R()), up = v * (0.08 + 0.15 * R() ** 1.5), go = v * (0.55 + 0.35 * R()), late = -R() * dt; q.add(x + L[0] * e * 0.14 + t.v[0] * late, SEA + 0.04, z + L[1] * e * 0.14 + t.v[2] * late, L[0] * e * out + F[0] * go, up, L[1] * e * out + F[1] * go, 0.30 + 0.50 * R(), 0.40 + 0.035 * v * R(), SEA, 0, 0.22 + 0.26 * R()); }
       if (m) for (let n = dt * 150 * k; n > R(); n--) { const e = w.side * (R() < 0.8 ? 1 : -0.7), out = v * (0.16 + 0.36 * R()), up = v * (0.08 + 0.26 * R()), go = v * (0.40 + 0.45 * R()), late = -R() * dt; m.add(d.T, x + L[0] * e * 0.2 + t.v[0] * late, SEA + 0.12, z + L[1] * e * 0.2 + t.v[2] * late, L[0] * e * out + F[0] * go, up, L[1] * e * out + F[1] * go, 0.42 + 0.50 * R(), 0.9 + 1.5 * R(), SEA, (0.38 + 0.40 * R()) * min(1, 0.5 + 0.03 * v)); } }
   }
+  /** Whether one looks into the sun or has it at his back: the eye needs a second for the change, but not after a cut (SEAAIR in puna.js). */
+  looks(dt) { const e = this.cam.matrixWorld.elements, s = this.ground.U.uSun.value, l = hypot(e[8], e[10]) * hypot(s.x, s.z) || 1, to = smooth(-0.55, 0.45, -(e[8] * s.x + e[10] * s.z) / l), g = this.ground, was = this.eyed; this.eyed = [e[12], e[14]]; const cut = !was || hypot(was[0] - e[12], was[1] - e[14]) > 6; g.facing = cut ? to : g.facing + (to - g.facing) * min(1, dt * 1.6); }
   update(dt, day, sun, eye, trucks = []) {
-    if (!this.on) return; this.ocean.draw(day, this.ground.heaven, dt); if (!(dt > 0)) return; if (trucks[0]) { this.ocean.wake(trucks[0], dt); this.spray(trucks[0], dt); } trucks.forEach((t, i) => this.tread(t, t.uid ?? i)); if ((this.sent -= dt) < 0 && this.news) { this.sent = 0.2; this.news = false; this.lane.needsUpdate = true; }
+    if (!this.on) return; this.looks(dt); this.ocean.draw(day, this.ground.heaven, dt); if (!(dt > 0)) return; if (trucks[0]) { this.ocean.wake(trucks[0], dt); this.spray(trucks[0], dt); } trucks.forEach((t, i) => this.tread(t, t.uid ?? i)); if ((this.sent -= dt) < 0 && this.news) { this.sent = 0.2; this.news = false; this.lane.needsUpdate = true; }
   }
   /** The graphics card has lost its pictures. */
   again() { this.ocean.again(); this.lane.needsUpdate = true; }
