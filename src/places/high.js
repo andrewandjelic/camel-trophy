@@ -49,14 +49,15 @@ class High {
   }
   reset() { this.folk.reset(); this.stir = true; }
   cheer(p) { this.folk.cheer(p[0], p[2]); }
-  update(cam, dt, hour, { box = null, high = 800, gust = 0.3, wet = 0, rain = 0 } = {}) {
-    const { U, eye, folk } = this, moved = eye.moved(cam, high, box, this.much); U.uT.value = (U.uT.value + dt) % 3600; U.uGust.value = gust; U.uDamp.value = wet; folk.update(dt, { trucks: this.trucks(), walker: this.walker(), hour, rain, eye: eye.p }); if (folk.stirred) { const news = []; for (const f of folk.list) if (f.dirty) { numbers(this.state, f); f.dirty = false; news.push(f.id); } sendRows([[this.tex, news]]); } if (this.stir) { for (const f of folk.list) numbers(this.state, f); this.tex.needsUpdate = true; } if (moved || folk.stirred || this.stir) this.show(); this.stir = false;
+  update(cam, dt, hour, { box = null, high = 800, gust = 0.3, wet = 0, D = null } = {}) {
+    const { U, eye, folk } = this, moved = eye.moved(cam, high, box, this.much); U.uT.value = (U.uT.value + dt) % 3600; U.uGust.value = gust; U.uDamp.value = wet; folk.update(dt, { trucks: this.trucks(), walker: this.walker(), hour, rain: D?.snow > 0.6 ? 1 : 0, eye: eye.p });      // a few flakes do not send them in
+    if (folk.stirred) { const news = []; for (const f of folk.list) if (f.dirty) { numbers(this.state, f); f.dirty = false; news.push(f.id); } sendRows([[this.tex, news]]); } if (this.stir) { for (const f of folk.list) numbers(this.state, f); this.tex.needsUpdate = true; } if (moved || folk.stirred || this.stir) this.show(); this.stir = false;
   }
   show() { const near = this.eye.near, p = this.eye.p, T = this.index.array; let n = 0, least = 1e9; for (const f of this.folk.list) { const d = hypot(f.x - p.x, f.z - p.z); if (f.there < 0.02 || d > 300) continue; BALL.center.set(f.x, f.y + 0.6 * f.tall, f.z); BALL.radius = f.tall + 0.6; if (!this.eye.view.intersectsSphere(BALL)) continue; least = min(least, d); for (const [i, l] of d < near - 2.5 ? [f.f] : d > near + 2.5 ? [f.c] : [f.f, f.c]) { T.set(this.all.subarray(i, i + l), n); n += l; } } this.mesh.geometry.setDrawRange(0, n); this.mesh.visible = n > 0; this.mesh.castShadow = least < 60; if (n) { this.index.clearUpdateRanges(); this.index.addUpdateRange(0, n); this.index.needsUpdate = true; } }
   sound(ear, noise) { for (const q of this.folk.events()) { const far = hypot(q.x - ear.x, q.z - ear.z); if (far < (CARRY[q.what] || 0)) noise(q.what, 0.7 * q.a, [q.x, q.y, q.z], { far, f: q.f }); } }
 }
 const BALL = new THREE.Sphere();
-/** G: { S, world, scene, cam, renderer, rt, trucks: () => all that drive or stand about, parked: () => those at the pass, walker: () => whoever plays, on foot, or null }. */
+/** G: { world, scene, cam, renderer, trucks: () => all that drive or stand about, parked: () => those at the pass, walker: () => whoever plays, on foot, or null }. */
 export async function come(G) {
   const q = await new High(G).make(), { renderer, cam, scene } = G; ask(renderer, q.group, cam, scene); shades(renderer, q.group, cam); renderer.getContext().flush(); for (let i = 0; i < 400 && unpack(renderer); i++) await nap(16); unpack(renderer); scene.add(q.group); q.stir = true; return q;
 }
