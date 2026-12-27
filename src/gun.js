@@ -40,7 +40,7 @@ export class Gun {
     return { far: end, at: [0, 1, 2].map((i) => p[i] + d[i] * end), what, tree };
   }
   /** Is one of the other trucks, or where they stand, too close to that line, or anybody who lives there (road/folk.js)? */
-  friendly({ p, d }, end) { return this.w.folk?.line(p, d, end) || this.T.others.some((o) => { const x = [0, 1, 2].map((i) => o.p[i] - p[i]), a = clamp(x[0] * d[0] + x[1] * d[1] + x[2] * d[2], 0, end); return Math.hypot(...x.map((v, i) => v - d[i] * a)) < 4; }); }
+  friendly({ p, d }, end) { return this.w.folk?.line(p, d, end) || this.w.crews?.line(p, d, end) || this.T.others.some((o) => { const x = [0, 1, 2].map((i) => o.p[i] - p[i]), a = clamp(x[0] * d[0] + x[1] * d[1] + x[2] * d[2], 0, end); return Math.hypot(...x.map((v, i) => v - d[i] * a)) < 4; }); }
 
   /** want: where to point, [left, up] in radians from straight ahead, or null to stay. pull: the trigger. out: somebody is outside. */
   update(dt, { want, pull, out }) {

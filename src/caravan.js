@@ -202,7 +202,7 @@ export class Caravan {
   }
   after(p) { const L = this.ch.places; for (let k = p.k + 1; k < L.length; k++) if (!L[k].line && L[k].way === p.way && L[k].slots.length) return k; return -1; }
   /** Its people are called back into truck i: they walk, get in, the doors fall shut. True once it can go. */
-  call(i) { const { st } = this, f = i * SIZE; if (!st[f + F.ready]) { st[f + F.ready] = this.clock; st[f + F.want] = 0; return false; } const t = this.clock - st[f + F.ready]; if (t > 2.2) st[f + F.seats] = 3; if (t > 1.4 && !st[f + F.rpm]) { st[f + F.rpm] = 760; this.tell('start', i, 0); } return t > 3.4 && st[f + F.his] + st[f + F.her] + st[f + F.tail] < 0.02; }
+  call(i) { const { st } = this, f = i * SIZE; if (!st[f + F.ready]) { st[f + F.ready] = this.clock; st[f + F.want] = 0; return false; } const t = this.clock - st[f + F.ready]; if (t > 2.2) st[f + F.seats] = 3; if (t > 1.4 && !st[f + F.rpm]) { st[f + F.rpm] = 760; this.tell('start', i, 0); } return t > 3.4 && (!this.men || this.men.aboard(i)) && st[f + F.his] + st[f + F.her] + st[f + F.tail] < 0.02; }
   /** The first free slot of place p that can be reached past those who stand there already, or -1. */
   slotIn(p) { const { ch } = this; for (const s of p.slots) if (ch.taken[s] < 0 && !this.crossed(ch.slots[s], -1, false)) return s; return -1; }
   /** Whether somebody stands in the way out of slot s (out), or into it. Which slots that sweeps is worked out once. */

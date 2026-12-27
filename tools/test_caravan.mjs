@@ -73,4 +73,4 @@ if (WHERE === 'plain' && want('field')) {
   ok('on the plain nobody touches anybody, and nobody jumps', !bad.touch.length && !bad.jump.length, few(bad.touch) + few(bad.jump)); ok('somebody is always just driving', (news.go || 0) > 4 && (news.through || 0) > 4, JSON.stringify(news)); ok('nobody starts while she is near the flags', !busy, `${busy}`); console.log(`     ${Array.from({ length: c.n }, (_, i) => i).filter((i) => here(c, i)).length} of ${c.n} are there`);
 }
 process.exitCode = bad ? 1 : 0;
-export { make, W };
+export { make, W, drives, shut, CH, legs, I, ok, round };      // for tools/test_crews.mjs
