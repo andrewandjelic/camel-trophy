@@ -123,7 +123,7 @@ function reset(i, from) {                                                    // 
   I.steer = 0; if (!laid) { const p = ANDES ? andes.place(andes.FROM) : GULF ? gulf.place(gulf.FROM) : { s: STAGES[i].at, d: 0 }; truck.place(p.s, p.d, p.yaw); settle(truck, 150); } world.locate(truck.p[0], truck.p[2], pos); model.setLadders(4); fx.ladders();
   standing.clear();
   // the Dutch truck lies on its right side across the track until somebody pulls it over
-  if (!laid) { Object.assign(ned, { mud: OPEN ? 0.10 : 0.75, dust: OPEN ? 0.80 : 0, fresh: 0, lineSet: null, mended: true }); layNed(); } for (const c of convoy) if (c.t.moved) dress(c); column?.home();
+  if (!laid) { Object.assign(ned, { mud: OPEN ? 0.10 : 0.36, dust: OPEN ? 0.80 : 0, fresh: OPEN ? 0 : 0.35, lineSet: null, mended: true }); layNed(); } for (const c of convoy) if (c.t.moved) dress(c); column?.home();
   if (laid) S.saved = past('rescue'); else if (past('rescue') || from?.saved) park(); if (column) column.off = false; for (const c of convoy) c.lamp = false; const back = trials?.reset(from); album?.clear(); if (back) { truck.damage = from.damage; truck.place(back.s, back.d, back.yaw); settle(truck, 150); world.locate(truck.p[0], truck.p[2], pos); }
   litter?.clear(); thin?.clear(); climb?.reset(); depot?.reset(); greet?.reset(); right?.clear(); S.righted = 0;
   steps?.reset(); loose.clear(); nedModel.update(ned, 0.4); S.far = STAGES[i].at; envS = -1e9; weather(0, true); foot.yaw = 0; camYaw.v = heading(); look.x = look.y = 0; gun?.clear(); side?.clear(); rhino?.reset(); crew.reset(); nerves?.reset(); buddy?.reset(); dutch?.reset(); people?.reset(); S.dug = null; pane.clear(truck.mud, dew()); pilot?.reset();
