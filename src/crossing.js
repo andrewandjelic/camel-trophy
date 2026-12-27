@@ -16,7 +16,7 @@ export class Crossing {
   get aboard() { const q = this.lies(); return this.ferry.wheels >= (this.truck.track ? 2 : 4) && abs(q.z) < 1.9 && abs(q.x) < 0.9 && this.truck.up > 0.8; }
   tick(dt) { this.ferry.step(dt); }
   /** What the hands do at the tiller: y forward or back, x to the left. */
-  helm(y, x, dt) { const F = this.ferry; F.throttle += clamp(y - F.throttle, -dt * 1.6, dt * 1.1); F.tiller += clamp(x - F.tiller, -dt * 2.6, dt * 2.6); }
+  helm(y, x, dt) { const F = this.ferry; if ((this.cord -= dt) > 0) y = 0; F.throttle += clamp(y - F.throttle, -dt * 1.6, dt * 1.1); F.tiller += clamp(x - F.tiller, -dt * 2.6, dt * 2.6); }
   /** Can the ramps be let down here? They have to reach ground that is no more than a hand under water, and not lie too steep. */
   get shore() { const F = this.ferry; let n = 0; for (const e of [-1, 1]) { const p = F.point(e * DECK.at, DECK.half + RAMP - 0.05), g = this.world.gridH(p[0], -p[2]), y = F.level + F.y; if (abs(p[2]) < HALF - 4 && g > F.level - 0.22 && g - y < 0.95) n++; } return n === 2; }
   update(dt) {
@@ -37,7 +37,8 @@ export class Crossing {
   key(code) {
     const { S, ferry: F } = this; if (code !== 'KeyE' || S.mode !== 'drive') return false;
     if (S.helm) { if (!this.shore) { this.say('No bank here to let the ramps down on.', 2.5); return true; } if (hypot(F.vx, F.vz) > 0.9) { this.say('Slower. Let her run on to the sand.', 2.5); return true; } F.throttle = F.tiller = 0; F.vx = F.vz = F.wy = 0; F.moor(); S.helm = false; S.snap = 0; this.told = 1; this.noise('ramp', 0.9, F.point(0, DECK.half + 1)); this.landed = this.S.play; this.say('Ramps down, the men hold her. Drive off gently, first gear, low range.', 5); return true; }
-    if (this.fit > 0.3) { F.cast(); S.helm = true; this.noise('ramp', 0.6, F.point(0, DECK.half)); this.say('[S] backs her off the sand. Then turn her round and let her run: [W] and [A] [D]. The current goes to the right, and so do you.', 7); return true; }
+    if (this.fit > 0.3) { F.cast(); S.helm = true; this.cord = 1.3;      // so long until the motor has caught, at the second pull of the cord (voices/outboard.js)
+      this.noise('ramp', 0.6, F.point(0, DECK.half)); this.say('[S] backs her off the sand. Then turn her round and let her run: [W] and [A] [D]. The current goes to the right, and so do you.', 7); return true; }
     if (this.aboard && F.rope) { this.say('Not like that: she has to stand in the middle, with the brake on.', 3); return true; } return false;
   }
   offer() { const { S, ferry: F } = this; if (S.helm) return [['W', 'Motor ahead'], ['S', 'Astern'], ['A', 'Tiller'], ['D', ''], ...(this.shore ? [['E', 'Ramps down']] : [])].filter((q) => q[1]); if (this.fit > 0.3 && F.rope) return [['E', 'Take the tiller']]; return null; }
