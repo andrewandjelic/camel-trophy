@@ -1,7 +1,7 @@
 /* How the way from Cooktown to Darwin looks underfoot and round about, March 1986: red and beige earth, straw and green grass, the pale sand of the Mitchell, black mud in the creeks, flat sandstone. Where everything lies is in gulf.js, what grows on it in scrub.js, the water in brown.js.
  * It is the ground of the savannah (plain.js) with another painter: the same squares, wheels, prints and shadows. Colours are read off slides of the event (docs/1986.md), linear. */
 import * as THREE from 'three';
-import { ND, DS, DD, HALF, clamp, lerp, smooth, noise } from './world.js'; import { Plain, bake, soil, HEAD, TILE, LAST, NORMALS } from './plain.js'; import { cutOut } from './puna.js'; import { SIZE, RIVER, CREEK, GULCH, land, hills, turf, wet, bare, scarp, zone } from './gulf.js'; import { Brown } from './brown.js'; import { lumber } from './logs.js'; import { Heaven, heights } from './clouds.js'; import { PAINT as BANDS } from './stars.js'; import { weather, weathers } from './granite.js';
+import { ND, DS, DD, HALF, clamp, lerp, smooth, noise } from './world.js'; import { Plain, bake, soil, HEAD, TILE, LAST, NORMALS } from './plain.js'; import { cutOut } from './puna.js'; import { SIZE, RIVER, CREEK, GULCH, land, hills, turf, wet, bare, scarp, zone } from './gulf.js'; import { Brown } from './brown.js'; import { lumber } from './logs.js'; import { Heaven, heights } from './clouds.js'; import { PAINT as BANDS } from './stars.js'; import { weather, weathers } from './granite.js'; import { TOWN } from './places/paint.js';
 
 // ---------- kinds of ground, seen from close by ----------
 /** 0 baked earth with stones, 1 dust of the road, 2 clay cracked into plates, 3 sand, 5 straw are those of the savannah. 4 is sandstone, worn flat: the edges of its thin beds as fine lines, pits the size of a fist where the rain has stood, a rind that has come off in flakes. */
@@ -38,7 +38,7 @@ const PAINT = `
         // sandstone that wind and rain have worn flat: a dark rind, orange and pink where it has come off; on the faces of the step beds of rust and black streaks where water runs down
         if (rok > .01) { float up_ = smoothstep(.86,.62,N.y); vec4 b = L(4., q*.80, qX*.80, qY*.80), g = L(4., q*.231+.4, qX*.231, qY*.231); float t = b.a*.55+g.a*.45+(m1-.5)*.25; vec3 d = mix(vec3(.112,.080,.062), vec3(.400,.232,.142), smoothstep(.30,.66,t+(m3-.5)*.3)); d = mix(d, vec3(.300,.250,.205), .5*smoothstep(.55,.8,m1)); { float y = vW.y*2.2+.8*gn(vec2(vW.x-vW.z,vW.y)*.3), l = gn(vec2(y,1.5))*.6+gn(vec2(y*3.1,7.))*.4; vec3 w = mix(vec3(.150,.050,.024), vec3(.470,.215,.105), l*.8+b.a*.3); w = mix(w, vec3(.045,.036,.032), .7*smoothstep(.62,.80,gn(vec2((vW.x+vW.z)*.9, vW.y*.10)))); d = mix(d, w, up_); } { vec4 j = L(2., u*.215+.3, .215); float k = smoothstep(.62,.25,j.b)*(1.-up_)*smoothstep(.25,.55,m1+.2); d *= 1.-.55*k; float gap = smoothstep(.25,.75,O.b); d = mix(d, vec3(.016,.012,.010), gap*.92); gA *= 1.-.55*gap; }      // joints in the slab, and the wide cracks
         c = mix(c, d*mix(.62,1.,b.b), rok); sl = mix(sl, (b.xy*2.-1.)*1.2+(g.xy*2.-1.)*.8, rok); gA *= mix(1., .55+.45*b.b, rok); }
-        if (wet_ > .01) { float w = wet_*(1.-.5*rok); c *= mix(vec3(1.), vec3(.40,.36,.32), w); sl *= 1.-.6*w; ro = mix(ro, .40, w*(1.-smoothstep(.0,.16,abs(over)))); }      // whatever the water reaches is dark, and shines at its very edge
+        ${TOWN}if (wet_ > .01) { float w = wet_*(1.-.5*rok); c *= mix(vec3(1.), vec3(.40,.36,.32), w); sl *= 1.-.6*w; ro = mix(ro, .40, w*(1.-smoothstep(.0,.16,abs(over)))); }      // whatever the water reaches is dark, and shines at its very edge
         }
         `;
 
@@ -51,7 +51,7 @@ export class Gulfland extends Plain {
   }
   kinds() {
     const w = this.w, n = w.ns * ND, M = new Uint8Array(n * 4), O = new Uint8Array(n * 4), up = (t, data) => { t.image = { data, width: ND, height: w.ns }; t.needsUpdate = true; t.onUpdate = () => { t.image.data = null; t.onUpdate = null; }; };
-    for (let k = 0, q = 0; k < n; k++, q += 4) { M[q] = w.sand[k]; M[q + 1] = w.black[k]; M[q + 2] = w.rock[k]; M[q + 3] = w.grass[k]; O[q] = w.red[k]; O[q + 1] = w.green[k]; O[q + 2] = w.split[k]; } up(this.U.tM.value, M); up(this.U.tO.value, O);
+    for (let k = 0, q = 0; k < n; k++, q += 4) { M[q] = w.sand[k]; M[q + 1] = w.black[k]; M[q + 2] = w.rock[k]; M[q + 3] = w.grass[k]; O[q] = w.red[k]; O[q + 1] = w.green[k]; O[q + 2] = w.split[k]; O[q + 3] = w.clay[k]; } up(this.U.tM.value, M); up(this.U.tO.value, O);
   }
   /** The country round the strip, out to nine kilometres: three frames of squares, each coarser than the last, and finer ones where rivers and the step of rock leave it. Every sheet hangs down a little at its rim, so that nothing gapes where the squares of the next one are larger. */
   country() {

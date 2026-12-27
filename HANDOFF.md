@@ -1251,6 +1251,47 @@ Not done yet: the train has no people in its windows; nobody comes out of the ho
 
 **Learned here:** the land was not too smooth because of its paint. As long as the shape was a formula, every better paint made it look more like painted plaster. And water needs something to begin with: rain on an even slope did nothing for a hundred years; on a slope that already had a few channels, fifty years were enough.
 
+### 3.39 Australia 1986, Cooktown to Darwin (`gulf`, `#australia`, 27 December 2026)
+
+"Then let's create the Australian year next." The whole crossing as one drive of 1,760 metres with ten trials, each of which asks for something new from the hands. What is known about that year and what is made up: [docs/1986.md](docs/1986.md). How the trials were chosen, and what the building taught: [docs/DESIGN.md](docs/DESIGN.md).
+
+**The land** is `src/gulf.js`: x = s runs **west**, z = -d **north**, nothing is bent. It is a savannah (`Savannah`) on another plan, so ruts, soils, sand and tyres do what they do in Tanzania. `DRY` in `world.js` means both. The order: lawn by the sea, the red hill, a black creek, tall grass, the Mitchell and its beach, the plain of the termites, scrub, the roadhouse, a gap in an escarpment, bare rock, the last creek, Darwin. Where what stands: `towers.js` (termites), `wood86.js` (trees; `KEEP` keeps them away), `litter/north.js` (what lies on the ground), `places/plan.js` (where people are).
+
+| What | Where |
+|---|---|
+| Paint of the ground, all waters | `gulfland.js`, `brown.js`: a pixel of water knows how deep it is and which way it runs; the wood on the banks stands in it upside down; `part()` for what stands in the current, `boat()` for the raft |
+| Trees, termite mounds, grass over the bonnet | `gums.js` (nine kinds for the `Grove` of `acacia.js`), `mounds.js`, `scrub.js` |
+| What lives there | `fauna.js` (mobs of wallabies), `roo.js`, `croc.js` (a log that is sometimes no log), `wings.js`; insects at dusk and in the lamps: `swarm.js` |
+| The trucks | `ninety.js`: Ninety and One Ten as in the photographs, with an upright winch, a flat rack and plates of Queensland. `model.setSpare(false)` takes the wheel off the bonnet |
+| People and houses | `places/`: Cooktown, the roadhouse with its lawn, Darwin by lamplight |
+| Sounds | `voices/north.js` hour by hour, `voices/outboard.js`, `voices/gear86.js`, what the ear is told: `ear86.js` |
+
+**The trials** are held together by `tour86.js` (`Tour`), which takes the place of `Climb`. A trial is an object in a file of its own; what it may have is written at the top of `tour86.js`. To add one: put it into `TRIALS` in the order of the road, and numbers, flags, board, map, list and points follow by themselves.
+
+| Trial | File | What is new in it |
+|---|---|---|
+| 1 The torn hill, 9 Split rock, 10 The last creek | `banks.js` | A gully between the wheels (`RUTS`), cracks (`CRACKS`, `GAPS`; `lay()` puts a ladder across one) |
+| 2 Follow the hat | `hat.js` | Your co-driver wades ahead while she follows: `crew.lead()`, and `job.pace` lets a job run faster or slower |
+| 3 Listen to my calls | `blind.js` | Calls from the roof, timed by speed |
+| 4 Across the Mitchell | `ferry.js` (physics), `ferrying.js` (model), `crossing.js` (hand signs, tiller, camera) | Ground that moves: `g.mv` in `vehicle.js`. The raft sinks, tips and swings under every wheel |
+| 5 Nothing to hold on to | `spare.js` | The spare wheel: on the bonnet, in the hands, in a hole, buried as an anchor. Works on every beach, trial or not |
+| 6 The city of termites | `city.js` | A race; small mounds burst |
+| 7 By the needle | `needle.js` | Compass and slip of paper on the page; true stars, moon and Halley's comet (`comet()` in `stars.js`) |
+| 8 The lawn | `lawn.js` | The owner waters whoever drives on it |
+
+- **Days that go by.** Between four pairs of places the hours run as fast as she drives (`DAYS` in `tour86.js`), so the termites come at dusk, the roadhouse at sunrise, the rock at noon and Darwin after dark. Only while the clock runs, only forwards.
+- **Colours come from slides**, by the ratio of red, green and blue in the sun; the table is in docs/1986.md. Dust and mud follow the ground (`under()` in `dust.js`).
+- **What was taken out of the way for it:** bushes bend and break in Australia too (`brush.js`), the hints about air know this land (`BEACH` in `air.js`), and the start page fits on 640 lines again.
+- **Checks:** `tools/test_gulf.mjs` (the land, in Node), `tools/test_ferry.mjs`, `tools/test_north.mjs`, `tools/browser/gulf.mjs` (plays every trial with keys, KIND= for another vehicle), `tools/browser/places.mjs`. All in `suite.mjs`: `gulf*`, `places*`.
+- **Speed:** the weak chip needs 30 to 36 ms on medium at 1600 x 1000, as in the Andes. A tree of 1986 costs about a third less than an acacia, its shadow a quarter.
+
+**Learned here:**
+
+- A river needs a depth in every pixel, not a colour. As soon as it had one, the same shader made the brown Mitchell and the black creek.
+- A check that plays a trial finds what no look at the code does: the [E] beside the door that took the wheel off the bonnet, a tree in front of the flags, towers in the track, a tank that nobody had told what to do with a raft.
+- Before believing that something got faster, measure both ways in turns. Thinner leaf shadows looked like a gain of a quarter in Tanzania; it was another program that had stopped. Nothing of it is in the game.
+- The archive of the club, to which docs/1991.md and docs/1994.md link so often, went offline. Keep names and numbers of pictures, not only addresses.
+
 ## 4. What the owner wants
 
 - As real as possible: the event, the truck, the mud. Fun counts as much. The last climb should stay hard.
