@@ -6,13 +6,13 @@
 import { lerp } from './world.js'; import { Crew } from './crew.js'; import { FOOT, ARM, add, sub, unit, off as square } from './figure.js'; import { outline, off, AHEAD, KEEP, SAFE } from './road/folk.js';
 const { hypot, abs, sin, cos, atan2, min, max, PI } = Math, NEAR = 95, TAU = 2 * PI, wrap = (a) => a - TAU * Math.round(a / TAU);      // NEAR: from how many metres on nobody sees them
 /** What they wear, by the pieces of the picture (figure.js). The trucks of the Dutch had no colour of their own; an orange shirt and an orange scarf are ASSUMED, and say from afar whose truck it is. */
-const DRESS = { him: { shirt: '#a5633f', sleeve: '#a5633f', hat: '#5a4838', seat: '#6f6a58', leg0: '#6f6a58', leg1: '#6f6a58' }, blond: { shirt: '#b7a276', sleeve: '#b7a276', hat: '#a8946a', hair: '#5a3b22', deep: '#3f2917', scarf: '#cf5f22' }, her: { shirt: '#a5633f', sleeve: '#a5633f' } };
+const DRESS = { him: { shirt: '#a5633f', sleeve: '#a5633f', hat: '#5a4838', seat: '#6f6a58', leg0: '#6f6a58', leg1: '#6f6a58' }, blond: { shirt: '#b7a276', sleeve: '#b7a276', hat: '#a8946a', hair: '#5a3b22', deep: '#3f2917', scarf: '#cf5f22' }, her: { shirt: '#a5633f', sleeve: '#a5633f' }, twin: { shirt: '#a5633f', sleeve: '#a5633f', hat: '#5a4838', hair: '#8a6a3e', deep: '#5f4526', scarf: '#46525e' } };      // twin: if both have to take after the same one
 /** Where they stand: metres along her from her middle, towards one of her ends, and to the side her wheels point to. At first, and as long as there is weight on the cable. */
 const POST = [[[4.9, 0.5], [3.75, 1.75]], [[7.6, 0.2], [6.9, 1.9]]];
 
 class Man extends Crew {
   /** nr 0: he waves, and is the first to get in again. 1: he shows where the cable goes, thanks you, and drives. */
-  constructor(pair, nr, like, o) { super({ ...o, who: like.who, like, guest: true }); this.pair = pair; this.nr = nr; this.fig.dye(DRESS[like.who]); this.fig.lit = true; this.mat.envMap = like.mat.envMap; this.mat.envMapIntensity = like.mat.envMapIntensity; this.fear = 0; this.calm = 0; }
+  constructor(pair, nr, like, o) { super({ ...o, who: like.who, like, guest: true }); this.pair = pair; this.nr = nr; this.fig.dye(DRESS[nr && like.who === pair.men[0].fig.who ? 'twin' : like.who]); this.fig.lit = true; this.mat.envMap = like.mat.envMap; this.mat.envMapIntensity = like.mat.envMapIntensity; this.fear = 0; this.calm = 0; }
   get place() { return [this.out[0], this.out[2]]; }
   /** Stands there from now on, and goes on from there. */
   put(G) { this.reset(); const wild = !this.world.arid; this.marks = { work: (wild ? 0.80 : 0.42) - 0.15 * this.nr, wash: -1, wet: wild ? 0.6 : 0 }; this.seat = 0; this.stand(G); this.jobs = [this.life()]; for (let i = 0; i < 30; i++) this.tick(); this.was.set(this.row); this.out.set(this.row); }

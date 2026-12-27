@@ -149,6 +149,8 @@ export function strap(trunk) {
 export const FOOT = 16, ARM = 32, N_BODY = 50;       // x y z yaw | hips: side up fwd yaw pitch roll | chest: yaw pitch roll | head: yaw pitch roll | feet: x y z yaw pitch roll, roll over heel (+) or ball (-), bend of the toes | hands: what they hold x y z, its line to the thumb x y z, fist (0 open, 1 closed, 2 closed with the thumb up), wrist, elbow out
 
 const ease = (t) => t * t * (3 - 2 * t);
+/** From so many metres on (with the lens of the chase camera) nobody can tell the thin figure from the full one. */
+const FAR = 14;
 const four = (n) => Array.from({ length: n }, () => new THREE.Vector4());
 /** who: 'him', 'her' or 'blond'. like: another figure whose body and clothes it shares. k: how big, against him. sway: how far her hair swings, forward and to her left, in radians. at: where the joints are, from the place of the figure, in world metres. */
 export class Figure {
@@ -176,6 +178,7 @@ export class Figure {
           reflectedLight.indirectDiffuse *= occ; reflectedLight.indirectSpecular *= occ*occ;`); };
     this.skel = new THREE.Skeleton(B.BONES.map(() => new THREE.Bone()), B.BONES.map(() => new THREE.Matrix4())); this.skel.update = () => {};      // the bones are written straight into its numbers
     this.mesh = new THREE.SkinnedMesh(B.skin, M); this.mesh.bindMode = THREE.DetachedBindMode; this.mesh.bind(this.skel, new THREE.Matrix4()); this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; this.at = {};
+    const g = B.skin, [fine, thin] = g.userData.parts, o = this.mesh; o.onBeforeShadow = () => g.setDrawRange(fine, thin); o.onBeforeRender = (r, s, cam) => { const d = cam.position.distanceTo(o.position) * Math.tan(cam.fov * PI / 360) / 0.4245; this.afar = d > (this.afar ? FAR - 1 : FAR); if (this.afar) g.setDrawRange(fine, thin); else g.setDrawRange(0, fine); };      // from FAR on, and in the shadow, a quarter of the triangles will do
   }
 
   /** Other colours for whoever shares these clothes: { shirt: '#b8683a', hat: ... }, by the pieces of the picture, six of them at most. How light or dark each spot is stays as it was painted. */
