@@ -7,7 +7,7 @@ const me = { x: 0, z: 0, still: 0, t: 0, cav: 0 };
 export function around(p, ear, { S, truck, ferry, dt }) {
   const { x, z, rx, rz } = ear, d = clamp(-z, -400, 400); me.t += dt;
   // the nearest of the three waters: how far its middle is, how wide it is, and which way we look. The frogs do the rest (north.js)
-  let W = null; for (const q of WATERS) { const c = q.at(d) - x, far = max(0, abs(c) - q.half); if (far < (W ? W.far : 160)) W = { x: c, z: -z, half: q.half, far, rx, rz }; } p.marsh = W; p.drip = 1 - smooth(30, 44, abs(x - 292));
+  let W = null; for (const q of WATERS) { const c = q.at(d) - x, far = max(0, abs(c) - q.half); if (far < (W ? W.far : 160)) W = { x: c, z: -z, half: q.half, far, rx, rz, toads: q === GULCH ? 0 : 1 }; } p.marsh = W; p.drip = 1 - smooth(30, 44, abs(x - 292));
   const r = max(0, x - SHORE); if (r < 260) { const pan = -0.8 * rx; p.surf = { g: 3.4 * Math.exp(-r / 90) / Math.sqrt(1 + r / 4), pan, big: 0.34, beat: me.t / WAVE % 1, roar: 0.55 / (1 + (r / 45) ** 1.2), rpan: pan }; } p.palms = 1 - smooth(62, 105, x); if (p.palms > 0) p.gust = max(p.gust, 0.42 * p.palms);      // behind the reef the sea is small. There is always a little wind from it, A
   const v = hypot(x - me.x, z - me.z) / max(dt, 1e-3); me.x = x; me.z = z; me.still = ear.foot && v < 0.3 ? Math.min(1, me.still + dt / 1.8) : max(0, me.still - dt / 0.3); p.still = ear.foot ? 0.35 + 0.65 * me.still : S.mode === 'drive' && !ear.cab && abs(truck.speed) < 0.3 ? 0.3 : 0;      // flies come to whoever is there; for a mosquito one has to stand still
   if (!ferry) return p; const F = ferry, at = from(ear, F.point(0, 0, 0.3)), go = hypot(F.vx, F.vz); if (at.g > 0.1) p.raft = { ...at, v: go, sway: clamp(4 * abs(F.vy) + 3 * abs(F.wa) + 3 * abs(F.wb), 0, 1) };
