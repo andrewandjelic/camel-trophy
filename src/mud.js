@@ -10,8 +10,8 @@ export const MAP = { lo: `vec3(${LO.map((v) => v.toFixed(2))})`, size: `vec3(${N
 export const COAT_GLSL = `
   uniform highp sampler3D uCoat; uniform vec4 uTyre[4]; uniform vec3 uDusty; varying float vNo; float damp = 0.;      // uTyre: how much is on each wheel, its colour, how wet. vNo: which wheel this is, below 0 for all the rest
   vec3 soil(vec2 c) { return c.x*c.x*vec3(1., .88-.52*c.y, .76-c.y+.41*c.y*c.y); }
-  ${ANDES ? `uniform highp sampler3D uSnow; uniform vec4 uRime; uniform float uWhite;      // the snow on her: how white in each cell (red; how much of the blanket lies there, green, and where a piece of it has broken off, blue, are for cap.js), in the tread of each wheel, and the most there is anywhere
-  float snowAt(vec3 p) { return textureLod(uSnow, clamp((p-vec3(${LO.map((v) => v.toFixed(2))}))/vec3(${N.map((n, i) => (n * CELL[i]).toFixed(3))}), 0., 1.), 0.).r; }` : ''}
+  ${ANDES ? `uniform highp sampler3D uSnow; uniform vec4 uRime; uniform float uWhite;      // the snow on her: how white in each cell (red; how much of the blanket lies there, green, and where a piece of it has broken off, blue, are for cap.js; alpha: how much of it has been thrown there and has not come from above), in the tread of each wheel, and the most there is anywhere
+  vec2 snowAt(vec3 p) { return textureLod(uSnow, clamp((p-vec3(${LO.map((v) => v.toFixed(2))}))/vec3(${N.map((n, i) => (n * CELL[i]).toFixed(3))}), 0., 1.), 0.).ra; }` : ''}
   void coatAt(vec3 p, out vec4 top, out vec4 old) { vec3 q = clamp((p-vec3(${LO.map((v) => v.toFixed(2))}))/vec3(${N.map((n, i) => (n * CELL[i]).toFixed(3))}), vec3(${N.map((n) => (0.5 / n).toFixed(5))}), vec3(${N.map((n) => (1 - 0.5 / n).toFixed(5))})); q.z *= .5; top = textureLod(uCoat, q, 0.); q.z += .5; old = textureLod(uCoat, q, 0.); }`;
 /** The mud of the land one drives in, dark and light: red clay, as long as nobody says otherwise (linear). A truck that comes from somewhere else has this on her; how much darker its hollows are holds for all mud. */
 export const SOIL = [{ value: new THREE.Vector3(0.235, 0.098, 0.045) }, { value: new THREE.Vector3(0.40, 0.205, 0.11) }];
@@ -58,7 +58,7 @@ function shape(m) {
     // how the mud lay on her before there was a map: arches, the fans behind the wheels, the tail, and how much of it faces up. fill() still begins with that
     const hf = z - S.zF, hr = z - S.zR, back = hr > 0.5 ? -hf : -hr, near = Math.hypot(Math.min(Math.abs(hf), Math.abs(hr)), y - 0.42); G.old[4 * q] = smooth(0.95, 0.5, near); G.old[4 * q + 1] = bell(y - 0.40 - 0.42 * back, 0.34) * smooth(0.4, 0.7, back) * smooth(1.9, 0.8, back); G.old[4 * q + 2] = smooth(m.U.axles.value.z, m.U.axles.value.z - 0.22, z) * (0.10 + 0.40 * smooth(0.2, 0.7, Math.abs(x))); G.old[4 * q + 3] = up;
   });
-  G.hold = Float32Array.from({ length: n }, (_, q) => { const y = G.Y[q], [arch, fan, tail] = G.old.subarray(4 * q, 4 * q + 3), back = Math.max(0, G.dust[q] - 0.9); return clamp(0.10 + 0.78 * arch + 0.42 * fan * smooth(1.15, 0.6, y) + 0.95 * smooth(0.72, 0.42, y) + 0.55 * tail + 0.36 * Math.min(1.4, back) * smooth(2.1, 1.2, y) + 0.12 * G.rnd[q] + 0.85 * G.top[q], 0.10, 1); });      // how much snow a place can hold (snow())
+  G.hold = Float32Array.from({ length: n }, (_, q) => { const y = G.Y[q], [arch, fan, tail] = G.old.subarray(4 * q, 4 * q + 3), back = Math.max(0, G.dust[q] - 0.9); return clamp(0.08 + 0.78 * arch + 0.30 * fan * smooth(1.15, 0.6, y) + 0.52 * smooth(0.72, 0.42, y) + 0.55 * tail + 0.36 * Math.min(1.4, back) * smooth(2.1, 1.2, y) + 0.16 * G.rnd[q] + 0.85 * G.top[q], 0.08, 1); });      // how much snow a place can hold (snow())
   // a texel with nothing of her in it takes what the nearest one has, or the colours would fade at every surface. The lowest ones in the middle are looked up by parts that are drawn in their own axes, axles and hubs: they get what both axles have between them
   G.from = Int16Array.from(who, (v, c) => {
     if (v >= 0) return v; const i = c % N[0], j = Math.floor(c / N[0]) % N[1], k = Math.floor(c / N[0] / N[1]), y = (j + 0.5) * CELL[1], z = LO[2] + (k + 0.5) * CELL[2]; if (y < 0.38 && Math.abs(z) < 0.45) return n + i; let best = 9, b = -1;
@@ -114,9 +114,9 @@ export class Coat {
   }
   /** Snow: a tyre packs its tread with it within a few metres and carries it on for a while; what it throws cakes in the arches, on flaps and sills; the powder behind the tail settles on her back. SNOWS: how fast (ASSUMED, by eye, after photographs of Land Rovers in snow). It thaws in the sun, slowly while she is in it, and shaking and water take it off. */
   snow(dt, t, air, v) {
-    const Z = this.sI, SNOWS = 0.045, { rime } = this; this.sky = air; if (this.m.cap) this.m.cap.clock += dt; let any = false, among = 0; for (let i = 0; i < 4; i++) {
+    const Z = this.sI, SNOWS = 0.032, { rime } = this; this.sky = air; if (this.m.cap) this.m.cap.clock += dt; let any = false, among = 0; for (let i = 0; i < 4; i++) {
       const W = t.wheel[i], g = W.g, white = W.contact && !(g?.on || g?.deck) && ((g?.white || 0) > 0.45 || air.lies > 0.5), u = Math.abs(W.om) * 0.405, go = u * dt; if (white) { rime[i] += (1 - rime[i]) * (1 - Math.exp(-go / 2.2)); among++; } else rime[i] *= Math.exp(-go / (W.wade > 0.02 ? 1.2 : W.contact ? 16 : 400) - dt * (0.004 + 0.010 * air.sun)); if (rime[i] < 0.01) rime[i] = 0;
-      if (rime[i] > 0.12 && u > 0.8) { const f = smooth(2.5, 10, u), fly = (white ? 1 : 0.25) * rime[i] * smooth(0.8, 8, u) * dt * SNOWS * (1 + 1.8 * smooth(0.02, 0.09, W.sink)); Z[2 * i] += fly * (1 - f); Z[2 * i + 1] += fly * f; any = true; } }
+      if (rime[i] > 0.12 && u > 0.8) { const f = smooth(2.5, 10, u), fly = (!white ? 0.25 : (g?.white || 0) > 0.45 ? 1 : 0.6) * rime[i] * smooth(0.8, 8, u) * dt * SNOWS * (1 + 1.8 * smooth(0.02, 0.09, W.sink)); Z[2 * i] += fly * (1 - f); Z[2 * i + 1] += fly * f; any = true; } }
     if (among) Z[8] += dt * smooth(3, 13, v) * among / 4 * 0.020; Z[9] += dt * (0.0010 + 0.0042 * air.sun) * (among > 2 ? 0.25 : 1); Z[10] += dt * (0.006 * v + 1.6 * Math.max(0, (t.gForce || 1) - 1.5)); Z[11] += dt * (air.snow || 0) * lerp(1, 0.35, smooth(6, 16, v)); return any || this.white > 0.01 || (air.snow || 0) > 0; }
   /** One tenth of the cells of it. */
   drift(t, w, air, a0, a1, c, y0, high, sky) {

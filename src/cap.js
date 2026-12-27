@@ -43,16 +43,16 @@ function fleece(U, lump = false) {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       uniform highp sampler3D uGrain; uniform mat3 normalMatrix; uniform vec3 uSoilB; varying vec3 vMP, vLay; varying vec2 vG; const mat3 mR = mat3(.623,-.439,-.647, .391,.891,-.228, .677,-.111,.727); vec4 mg(vec3 p, float px){ return textureLod(uGrain, p, log2(max(px*45., .01))); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-      float px = length(fwidth(vMP)); vec4 A = mg(mR*vMP*.9, px*.9), B = mg(vMP*mR*4.1+A.rga*.3, px*4.1), G = mg(mR*vMP*17., px*17.); if (vG.y < .001+.020*(B.r-.35)) discard;      // where it ends it crumbles
-      float cake = smoothstep(.02, .5, vLay.y), lump_ = B.r*.6+A.a*.4; diffuseColor.rgb = vec3(.700,.730,.780)*(.88+.14*B.g+.10*(A.g-.5)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*mix(vec3(.80,.76,.72), uSoilB*2.2, .25), cake*smoothstep(.30, .75, lump_)); diffuseColor.rgb *= 1.-.55*vLay.x;`)
+      float px = length(fwidth(vMP)); vec4 A = mg(mR*vMP*.9, px*.9), B = mg(vMP*mR*4.1+A.rga*.3, px*4.1), G = mg(mR*vMP*17., px*17.); if (vG.y < .005+.014*(B.r-.40)+.012*(G.r-.40)) discard;      // where it ends it crumbles
+      float cake = smoothstep(.02, .5, vLay.y), lump_ = B.r*.6+A.a*.4; diffuseColor.rgb = vec3(.520,.548,.596)*(.86+.18*B.g+.12*(A.g-.5)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*mix(vec3(.80,.76,.72), uSoilB*2.2, .25), cake*smoothstep(.30, .75, lump_)); diffuseColor.rgb *= 1.-.55*vLay.x;`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       { vec3 face = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))); normal = normalize(mix(normal, face, .85*smoothstep(.75, .30, dot(normal, face)))); }      // the steep face of a bite: there the direction it had as a whole says nothing
       normal = normalize(normal + normalMatrix*((A.rga-.5)*.24 + (B.rga-.5)*mix(.34, .85, cake) + (G.rga-.5)*mix(.30, .45, cake)));`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
       #if NUM_DIR_LIGHTS > 0
-      { float nl = dot(normal, directLight.direction), wrap = clamp((nl+.45)/1.45, 0., 1.)-clamp(nl, 0., 1.), thin = 1.-smoothstep(.012, .055, vG.y), through = pow(clamp(dot(normalize(vViewPosition), -directLight.direction), 0., 1.), 3.);      // light goes a finger deep into it: round the edge of the shade, and through what is thin when the sun stands behind it
-        reflectedLight.directDiffuse += directLight.color*diffuseColor.rgb*vec3(.80,.92,1.05)*wrap*.32 + directionalLights[0].color*diffuseColor.rgb*vec3(.86,.95,1.)*(.05+.60*through)*thin*RECIPROCAL_PI;
-        if (px < .004) { vec4 s_ = mg(vMP*61., px*61.); reflectedLight.directDiffuse += directLight.color*smoothstep(.86, .97, fract(s_.r*7.+dot(normalize(vViewPosition), vec3(9.,5.,7.))))*smoothstep(.70,.85,s_.a)*smoothstep(.004,.001,px)*.55; } }      // a grain here and there throws the sun into one's eye
+      { float nl = dot(normal, directLight.direction), wrap = clamp((nl+.45)/1.45, 0., 1.)-clamp(nl, 0., 1.), thin = 1.-smoothstep(.012, .055, vG.y), through = pow(clamp(dot(normalize(vViewPosition), -directLight.direction), 0., 1.), 3.);      // 1.5: the paint round it mirrors the sky as well, and snow must not look like cement beside it. Light goes a finger deep into it: round the edge of the shade, and through what is thin when the sun stands behind it
+        reflectedLight.indirectDiffuse *= 1.5; reflectedLight.directDiffuse += RECIPROCAL_PI*diffuseColor.rgb*(directLight.color*vec3(.80,.92,1.05)*wrap*.55 + directionalLights[0].color*vec3(.86,.95,1.)*(.05+.60*through)*thin);
+        if (px < .004) { vec4 s_ = mg(vMP*61., px*61.); reflectedLight.directDiffuse += directLight.color*smoothstep(.86, .97, fract(s_.r*7.+dot(normalize(vViewPosition), vec3(9.,5.,7.))))*smoothstep(.70,.85,s_.a)*smoothstep(.004,.001,px)*.35; } }      // a grain here and there throws the sun into one's eye
       #endif`);
   }; m.customProgramCacheKey = () => 'cap' + lump; return m;
 }
@@ -63,7 +63,7 @@ export class Cap {
   /** m: a Defender of any kind. fine: for the one that is driven; the others get a coarser one. */
   constructor(m, fine = true) {
     this.m = m; this.any = 0; this.clock = 0; this.mark = new Float64Array(10); const o = this.mesh = new THREE.Mesh(sheet(STUB), fleece(m.U)); o.name = 'snow'; o.position.y = -m.S.cg; o.receiveShadow = true; m.root.add(o);      // the stub is there so that its shader is made with all the others
-    shape(m, fine ? 0.04 : 0.062).then((r) => { this.r = r; o.geometry.dispose(); o.geometry = sheet(r); this.kept = ''; this.sift(); }, (e) => console.warn('no snow for her:', e.message));
+    shape(m, fine ? 0.0425 : 0.064).then((r) => { this.r = r; o.geometry.dispose(); o.geometry = sheet(r); this.kept = ''; this.sift(); }, (e) => console.warn('no snow for her:', e.message));
   }
   /** What lay on a part that has come off, or on a sand ladder that is in use, is gone with it. */
   sift() {
@@ -89,7 +89,7 @@ export class Cap {
   }
   /** Into the picture of the coat: green, how much of the blanket is there; blue, where a piece has broken off. */
   write(c, E) {
-    if (!this.G) return; const { G, Z, B, g, up, by } = this, { S } = c, { n, hold } = G; let any = 0; for (let q = 0; q < n; q++) { const s = S[q], a = Z[q] > 0 ? Z[q] ** THIN : 0, b = s > 0.12 ? smooth(0.22, 0.95, s / hold[q]) * smooth(0.12, 0.45, s) * (1 - up[q]) : 0, v = a > b ? a : b; g[q] = v; if (v > any) any = v; } this.any = any; for (let e = 0, i = 0; e < by.length; e++, i += 4) { const q = by[e]; E[i + 1] = q < 0 ? 0 : 255 * g[q]; E[i + 2] = q < 0 ? 0 : 255 * B[q]; }
+    if (!this.G) return; const { G, Z, B, g, up, by } = this, { S } = c, { n, hold, from } = G; let any = 0; for (let q = 0; q < n; q++) { const s = S[q], a = Z[q] > 0 ? Z[q] ** THIN : 0, b = s > 0.12 ? smooth(0.22, 0.95, s / hold[q]) * smooth(0.12, 0.45, s) * (1 - up[q]) : 0, v = a > b ? a : b; g[q] = v; if (v > any) any = v; } this.any = any; for (let e = 0, i = 0; e < by.length; e++, i += 4) { const q = by[e]; E[i + 1] = q < 0 ? 0 : 255 * g[q]; E[i + 2] = q < 0 ? 0 : 255 * B[q]; const o = from[e]; E[i + 3] = o < 0 || o >= n ? 255 : 255 * (1 - up[o]); }
   }
   /** How high she is there, seen from above: x to her left, z ahead, her axes, heights from the ground. */
   high(x, z) { const i = (x + 1.2) / 0.2 - 0.5, k = (z + 2.9) / 0.2 - 0.5, a = Math.floor(i), b = Math.floor(k), at = (p, q) => (p < 0 || q < 0 || p > 11 || q > 27 ? -9 : this.crest[q * 12 + p]); return Math.max(at(a, b), at(a + 1, b), at(a, b + 1), at(a + 1, b + 1)); }
@@ -151,7 +151,8 @@ export class Caps {
   fall(b, dt) {
     const { p, v, size } = b; v[1] -= G * dt; const k = Math.exp(-0.25 * dt); v[0] *= k; v[2] *= k; for (let i = 0; i < 3; i++) p[i] += v[i] * dt; q0.set(...b.q); q1.set(b.turn[0] * dt / 2, b.turn[1] * dt / 2, b.turn[2] * dt / 2, 1).normalize(); b.q = q1.multiply(q0).normalize().toArray(); const y = this.w.height(p[0], p[2]); if (p[1] > y + 0.5 * size[1]) return;
     const hard = -v[1], d = this.dust, big = size[0]; if (hard > 1 && !b.piece) {      // it bursts
-      if (d) d.powder.burst(d.T, p[0], y, p[2], 0.5 * v[0], 0.5 * v[2], clamp(big * 1.6, 0.05, 0.3)); const l = Math.hypot(v[0], v[2]) || 1; this.prints?.add(p[0], p[2], p[0] + 0.12 * (v[0] / l || 0) + 0.02, p[2] + 0.12 * (v[2] / l || 0), v[2] / l || 0, -v[0] / l || 1, v[2] / l || 0, -v[0] / l || 1, 0, 0.016 + 0.12 * big, 1, 0);
+      if (d) d.powder.burst(d.T, p[0], y, p[2], 0.5 * v[0], 0.5 * v[2], clamp(big * 1.6, 0.05, 0.3)); const l = Math.hypot(v[0], v[2]) || 1; if (big > 0.06 && (this.w.ground(p[0], p[2], y + 0.3, SPOT).white || 0) > 0.45) this.prints?.add(p[0], p[2], p[0] + 0.10 * (v[0] / l || 0) + 0.02, p[2] + 0.10 * (v[2] / l || 0), v[2] / l || 0, -v[0] / l || 1, v[2] / l || 0, -v[0] / l || 1, 0, 0.012 + 0.10 * big, 1, 0);      // a mark in deep snow; on what has only just fallen it would be a hole down to the gravel
+     
       if (this.quiet <= 0) { this.quiet = 0.09; this.noise('land', clamp(0.7 * big, 0.02, 0.16), [...p]); }
       for (let j = 0, n = 2 + 2 * Math.random() | 0; j < n; j++) { const s = 0.42 + 0.22 * Math.random(), c = this.add([p[0] + 0.05 * R(), y + 0.04, p[2] + 0.05 * R()], [0.45 * v[0] + 1.3 * R(), 0.5 + 0.7 * Math.random(), 0.45 * v[2] + 1.3 * R()], size.map((q, i) => q * s * (i === 1 ? 1.2 : 1))); c.piece = true; c.q = [R(), R(), R(), R()]; const e = Math.hypot(...c.q) || 1; c.q = c.q.map((q) => q / e); } for (let i = 0; i < 3; i++) size[i] *= i === 1 ? 0.7 : 0.75; b.piece = true; v[0] *= 0.3; v[1] = 0.3; v[2] *= 0.3; p[1] = y + 0.5 * size[1]; return; }
     p[1] = y + 0.35 * size[1]; if (hard > 0.7) { v[1] = 0.12 * hard; v[0] *= 0.4; v[2] *= 0.4; b.turn = b.turn.map((q) => 0.4 * q); } else { b.still = true; b.age = 0; }
@@ -164,4 +165,4 @@ export class Caps {
     mesh.visible = n > 0; if (n) { mesh.count = n; mesh.instanceMatrix.needsUpdate = true; }
   }
 }
-const v2 = new THREE.Vector3();
+const v2 = new THREE.Vector3(), SPOT = {};
