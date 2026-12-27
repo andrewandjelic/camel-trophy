@@ -7,14 +7,16 @@ const { hypot, abs, max, round } = Math, FULL = 8, FREE = 4.5;      // FULL: s o
 const CAP = { 90: [-0.80, 0.94, -0.575], 110: [-0.80, 0.94, -2.05], disco: [-0.92, 1.12, -1.85] }, OTHER = [-0.92, 1.0, -0.9], SPOUT = [PUMP.a, PUMP.b + 0.30];
 /** What the owner has to say, one after the other. */
 const SAYS = ['“That was a lawn.”', '“A week, that took.”', '“You missed a bit.”', '“I know every one of those by name.”', '“There were going to be chairs on it.”', '“Take the rest as well, why don’t you.”'];
+/** Whoever comes straight from the night camp: there the card waits until it is morning. */
+const night = (S) => S.hour < 6.4 || S.hour > 19.4;
 export const LAWN = {
-  id: 'lawn', n: 6, name: 'The lawn', at: 'the roadhouse', par: 62, gate: 1137, wide: 7, lift: 1118, board: -4.6,
-  brief: 'She needs fuel. The pump stands past the end of the new lawn, right before the verandah, and her cap is on the right-hand side. Stop where the hose reaches, then out again at the far end. That lawn was sown a week ago: each time a wheel gets on it costs ten points, and the owner is holding a hose.',
+  id: 'lawn', n: 6, name: 'The lawn', at: 'the roadhouse', par: 62, gate: 1137, wide: 7, lift: 1118, board: -4.6, lead: ({ S }) => (night(S) ? 0 : 28),
+  brief: 'She needs fuel, and her cap is on the right. The lawn is one week old. Every wheel on it costs ten points, and the owner has a hose.',
   points: (t) => clamp(60 + 40 * clamp((150 - t.t) / (150 - LAWN.par), 0, 1) - t.pen, 10, 100),
   build(tour) { tour.world.places?.furnish(tour.stand); },
   reset(tour) { this.rest = this.hint = 0; this.said = 0; this.on = false; const P = tour.world.places; if (P) P.fill = null; },
   /** Whoever comes straight from the night camp finds nobody at the pump: there it gets light first. */
-  begin(tour, r) { const { S, truck: T } = tour; r.at = r.still = r.wait = 0; r.told = ''; r.ready = !(S.hour < 6.4 || S.hour > 19.4); Object.assign(S.task, { trod: 0, fuel: 0 }); if (r.ready) return; const p = place(metre(this.gate + 0.6, place(this.gate).d)); tour.set({ s: p.s, d: p.d, yaw: p.yaw }, () => { S.hour = 8.3; S.lights = 0; r.ready = true; S.task.t = 0; }, 'Morning. A windmill, a verandah, and somebody has a garden.'); void T; },
+  begin(tour, r) { const { S, truck: T } = tour; r.at = r.still = r.wait = 0; r.told = ''; r.ready = !night(S); Object.assign(S.task, { trod: 0, fuel: 0 }); if (r.ready) return; const p = place(metre(this.gate + 0.6, place(this.gate).d)); tour.set({ s: p.s, d: p.d, yaw: p.yaw }, () => { S.hour = 8.3; S.lights = 0; r.ready = true; S.task.t = 0; }, 'Morning. A windmill, a verandah, and somebody has a garden.'); void T; },
   tick(tour) { tour.world.give?.bear(tour.truck); },
   /** The owner minds the lawn at any time. */
   live(tour, dt) {

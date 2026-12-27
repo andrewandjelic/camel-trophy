@@ -48,6 +48,8 @@ for (const c of ['sabah', 'plain', 'andes', 'gulf']) add('node-caravan-' + c, ['
 X('caravan', ['start', 'jam', 'reset', 'gate', 'raft', 'takes', 'cost']);
 X('sabah', ['flags', 'bridge', 'dutch', 'climb', 'edge', 'seen', 'light'], 420);
 add('node-mud', ['tools/test_mud.mjs'], {}, 600);
+X('care86', ['back', 'cards', 'cracks', 'stern', 'night', 'light'], 420);
+add('care86-cracks-110', B('care86', 'cracks'), { KIND: '110' }, 420);
 for (const [n, ...parts] of [['a', 'hyena', 'near'], ['b', 'still', 'night', '2'], ['c', 'chase', 'leap', '2'], ['d', 'convoy', 'creep', 'rain', '2'], ['e', 'folk', 'photo', 'rhino']]) add('herd-' + n, ['tools/test_herd.mjs', ...parts], {}, 900);
 add('node-cable', ['tools/test_cable.mjs', 'bring', 'help', 'run'], {}, 900); for (const l of ['plain', 'andes', 'gulf']) add('node-slide-' + l, ['tools/test_slide.mjs', l], {}, 900); for (const k of ['110', '90', 'disco']) add('cable-up-' + k, B('cable', 'up', k), {}, 420); X('cable', ['bog', 'cry', 'soon', 'far'], 600);      // the winch, a slide, a held key, orders given too early
 for (const l of ['plain', 'sabah']) add('dutchmen-' + l, B('dutchmen', l), {}, 420); for (const p of ['cab', 'pass', 'house', 'mud', 'cold']) add('people-' + p, B('people', p), {}, 300); add('node-jam', ['tools/test_jam.mjs'], {}, 120); add('node-jam-drive', ['tools/test_jam.mjs', 'drive'], {}, 300); add('node-trod', ['tools/test_trod.mjs'], {}, 200); add('node-trod-gulf', ['tools/test_trod.mjs', 'gulf'], {}, 200);      // the wide places of Sabah, and those beside the other two roads

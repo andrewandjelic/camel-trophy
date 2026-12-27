@@ -1,10 +1,10 @@
 /* The two pieces of paper of a trial, both at the same place, top left: the card that says what is to be done, and the slip that says how it went.
- * The card (#brief) comes up before the flags. As long as she stands there it stays: whoever wants to read, stops. Once she crosses the flags it shrinks to its title and is gone two seconds later, for from then on there is something else to look at; only a card that has come up at the flags themselves stays long enough to be read. It never covers a slip: it waits.
+ * The card (#brief) comes up before the flags. As long as she stands there it stays: whoever wants to read, stops. Once she crosses the flags it shrinks to its title and is gone two seconds later, for from then on there is something else to look at; only a card that has come up at the flags themselves, or so late that nobody can have read it, stays long enough for that. It never covers a slip: it waits.
  * The slip (#result) slides in when a trial is over: points that count up, the time, one line about what was dearest, and for a perfect one a rubber stamp with a star. It stands for STAY seconds. What comes next is said when it has been read, not before.
  *   const cards = new Slip({ S, noise, say, stand: () => she stands });      // S.briefT: how long the card still stands, s, for whoever looks there; set to 0 it goes at once
- *   cards.brief({ id, no: 'Trial 8 of 11', name, nodes, text });  cards.result({ id, no, name, points, time, tale, star, word, next, after });  cards.step(dt, running: the id of the trial that runs, or null);  cards.clear() */
+ *   cards.brief({ id, no: 'Trial 8 of 11', name, nodes, text, calls });  cards.result({ id, no, name, points, time, tale, star, word, next, after });  cards.step(dt, running: the id of the trial that runs, or null);  cards.clear() */
 import { reads } from './talk.js';
-const $ = (id) => document.getElementById(id), STAY = 6.2, COUNT = [0.22, 0.62], PRESS = 0.98, DOWN = 0.15, LONG = 60;      // s. COUNT: when the points begin to count, and for how long. PRESS: when the stamp comes down, and DOWN how long it falls: it must not fall before the 100 stands there. LONG: so long a card stays for somebody who stands before it
+const $ = (id) => document.getElementById(id), STAY = 6.2, COUNT = [0.22, 0.62], PRESS = 0.98, DOWN = 0.15, LONG = 60, READ = 0.55;      // s. COUNT: when the points begin to count, and for how long. PRESS: when the stamp comes down, and DOWN how long it falls: it must not fall before the 100 stands there. LONG: so long a card stays for somebody who stands before it. READ: a card that had to wait for a slip may come up only just before the flags; if less than this share of its time is over when she crosses them, it stays until it can have been read. Not where words steer (calls): there it goes at once
 export class Slip {
   constructor(o) { Object.assign(this, o); this.page(); this.clear(); }
   clear() { this.S.briefT = 0; this.card = this.due = this.slip = null; $('brief').className = 'card'; this.box.className = ''; }
@@ -19,9 +19,9 @@ export class Slip {
   }
   step(dt, run) {
     const { S, slip: q, card: c } = this; if (q) this.count(q, dt, run);
-    if (this.due) { if (S.briefT <= 0) this.due = null; else if (!this.slip) this.open(this.due); return; } if (!c) { if (S.briefT > 0) S.briefT -= dt; return; }
+    if (this.due) { if (S.briefT <= 0) this.due = null; else if (!this.slip) this.open(Object.assign(this.due, { waited: true })); return; } if (!c) { if (S.briefT > 0) S.briefT -= dt; return; }
     c.age += dt; if (S.briefT <= 0) { this.card = null; $('brief').classList.remove('on'); return; }
-    if (run && run === c.id && !c.met) { c.met = true; if (c.age > 1.2) { const p = $('bText'); p.style.maxHeight = p.offsetHeight + 'px'; void p.offsetWidth; p.style.maxHeight = 0; $('brief').classList.add('short'); S.briefT = Math.min(S.briefT, 2.2); } } if (run || c.age > LONG || !this.stand()) S.briefT -= dt;      // met: she has crossed the flags
+    if (run && run === c.id && !c.met) { c.met = true; if (c.age > (c.calls ? 0 : c.waited ? READ * c.need : 1.2)) { const p = $('bText'); p.style.maxHeight = p.offsetHeight + 'px'; void p.offsetWidth; p.style.maxHeight = 0; $('brief').classList.add('short'); S.briefT = Math.min(S.briefT, 2.2); } } if (run || c.age > LONG || !this.stand()) S.briefT -= dt;      // met: she has crossed the flags
   }
   count(q, dt, run) {
     const was = q.t, at = (s) => was < s && q.t >= s; q.t += dt; if (q.t < 0) return; if (was <= 0) { this.box.classList.add('on'); this.noise('done', q.points / 100, null, { g: 1 }); }

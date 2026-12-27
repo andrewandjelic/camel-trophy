@@ -59,7 +59,7 @@ export const WAITS = {
     { id: 'swim', from: 575, to: 575, spots: [18.5, 24, 29.5, 35, 40.5, 46, -9.5, -15].map((v) => [575, v]), before: '', full: 0, wade: 1 },      // in the morning the trucks stand in the river again, side by side, in 40 cm of water: only then, on either side of her (spare.js)
     { id: 'beach', from: 590, to: 618, lanes: [-8.5, -12, 19, 22.5], before: 'sand', people: [] },      // on the left the strip in which she is pulled up from the river stays free (d 8)
     { id: 'city', from: 650, to: 690, lanes: [3.6, -3.6], before: 'city', people: [] },
-    { id: 'split', from: 1210, to: 1262, lanes: [3.8, -3.8], before: 'split', people: [...row([[1296, 5], [1302, -6], [1340, 6]], 'stand', [1312, 0]), [1318, 7, 'photo', 1312, 0]] },
+    { id: 'split', from: 1210, to: 1262, lanes: [3.8, -3.8], before: 'split', people: [...row([[1296, 11.5], [1302, -6], [1340, 6]], 'stand', [1312, 0]), [1318, 7, 'photo', 1312, 0]] },
     { id: 'last', from: 1471, to: 1510, lanes: [3.8, -3.8], before: 'last', people: [...row([[1526, 6], [1528, -6], [1555, 6]], 'stand', [1540, 0]), [1529, 7.4, 'photo', 1540, 0], [1557, -5.6, 'guide', 1544, 0]] },
     { id: 'darwin', from: 1625, to: 1690, lanes: [3.6, -3.6], before: '', full: 16, home: 1 } ] };      // ASSUMED: houses and people there are not checked
 

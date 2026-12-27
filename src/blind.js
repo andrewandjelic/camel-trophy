@@ -3,7 +3,7 @@
 import { place, metre, ROADS } from './gulf.js'; import { clamp } from './world.js'; const { atan2, abs, hypot, round } = Math;
 export const BLIND = {
   id: 'blind', n: 4, calls: true, name: 'Listen to my calls', at: 'the tall grass', par: 30, gate: 337, wide: 5, lift: 322, to: 446,
-  brief: 'The grass is higher than you are. Somewhere in there runs the old road, with trunks and holes on both sides of it. Your co-driver is on the roof and sees where it goes. You do not. Do what is called, at once, and no faster than you can hear.',
+  brief: 'The grass is higher than you are. Your co-driver is on the roof and sees the road. You do not. Do what is called, at once.',
   points: (t) => clamp(60 + 40 * clamp((70 - t.t) / (70 - BLIND.par), 0, 1) - 12 * t.hits, 10, 100),
   begin(tour, r) { r.call = ''; r.wait = 0; r.hit = 0; r.same = 0; tour.S.task.hits = 0; document.getElementById('hud').classList.add('blind'); this.end = ROADS.at(this.to); },
   reset(tour) { document.getElementById('hud')?.classList.remove('blind'); const c = tour?.crew?.(); if (c) c.scout = null; },
@@ -13,7 +13,7 @@ export const BLIND = {
     r.hit -= dt; if (r.hit < 0) { const log = T.wheel.some((w) => w.bark && w.contact), hole = !log && W.hidden.some((h) => !h.log && hypot(h.s - s, h.d - d) < 1.9); if (log || hole) { const mine = r.good > 1.2 && speed < 7.5; if (!mine) S.task.hits++; r.hit = 2.6; tour.call(mine ? `${log ? 'That was a trunk' : 'A hole'}. Sorry, that one was mine.` : speed > 4 ? 'YOU ARE BREAKING THE CAR!' : log ? 'That was a trunk. LISTEN TO MY CALLS!' : 'A hole! Out of it, and listen to me!', 2.2); r.wait = 1.9; r.call = ''; return; } }
     r.wait -= dt; const far = 4.6 + 0.95 * speed, p = place(u + far), f = T.toBody([p.s - s, 0, -p.d - T.p[2]]), a = atan2(f[0], f[2]), side = a > 0 ? 'left' : 'right', k = abs(a), scout = (tour.crew().scout ||= { a: 0 }), next = place(u + far + 7), g = T.toBody([next.s - s, 0, -next.d - T.p[2]]), b = atan2(g[0], g[2]) - a;
     const t = T.gear < 0 ? 'Back. Back. A little more.' : k > 1.9 ? 'You are going the wrong way!' : k > 0.75 ? `HARD ${side.toUpperCase()}!` : k > 0.27 ? `${side === 'left' ? 'Left' : 'Right'}!` : k > 0.11 ? `A little ${side}.` : abs(v) > 2.3 && k < 0.3 ? `Off the road! Come ${v > 0 ? 'right' : 'left'}.` : abs(b) > 0.30 && speed > 1 ? `Straight. And now ${b > 0 ? 'left' : 'right'}.` : speed > 7.5 ? 'Slower! I cannot call that fast.' : 'Straight on.';
-    scout.a = k > 0.11 ? clamp(2.1 * a, -1.45, 1.45) : 0; r.good = k < 0.27 && abs(v) < 2.3 ? (r.good || 0) + dt : 0; r.same += dt; const loud = /^(HARD|You are|Off)/.test(t); if (r.wait > (loud ? 0.5 : 0) || (t === r.call && r.same < 2.6)) return; r.same = 0; r.call = t; tour.call(t, 1.6); r.wait = 1.05;      // so long that one can hear it out; only what is urgent comes sooner. good: for how long he has done what was called
+    scout.a = k > 0.11 ? clamp(2.1 * a, -1.45, 1.45) : 0; r.good = k < 0.27 && abs(v) < 2.3 ? (r.good || 0) + dt : 0; r.same += dt; const loud = /^(HARD|You are|Off)/.test(t); if (r.wait > (!loud ? 0 : side === r.side ? 0.2 : 0.5) || (t === r.call && r.same < 2.6)) return; r.same = 0; r.call = t; r.side = side; tour.call(t, 1.6); r.wait = 1.05;      // so long that one can hear it out; only what is urgent comes sooner. good: for how long he has done what was called
   },
   line(tour) { const T = tour.truck; return `${Math.max(0, round((ROADS.at(this.to) - metre(T.p[0], -T.p[2])) / 5) * 5)} m of grass`; },
   aim() { return null; },

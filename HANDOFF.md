@@ -1280,7 +1280,7 @@ Not done yet: the train has no people in its windows; nobody comes out of the ho
 | 7 By the needle | `needle.js` | Compass and slip of paper on the page; true stars, moon and Halley's comet (`comet()` in `stars.js`). The four lines are in `legs.js`, and nothing stands on them |
 | 8 The lawn | `lawn.js` | The owner waters whoever drives on it |
 
-- **Days that go by.** Between four pairs of places the hours run as fast as she drives (`DAYS` in `tour86.js`), so the termites come at dusk, the roadhouse at sunrise, the rock at noon and Darwin after dark. Only while the clock runs, only forwards.
+- **Days that go by.** Between four pairs of places the hours run as fast as she drives (`DAYS` in `tour86.js`), so the termites come at dusk, the roadhouse at sunrise, the rock at noon and Darwin in the last light. Only while the clock runs, only forwards; and where the light belongs to the place the clock waits (`DUSK`).
 - **Colours come from slides**, by the ratio of red, green and blue in the sun; the table is in docs/1986.md. Dust and mud follow the ground (`under()` in `dust.js`).
 - **What was taken out of the way for it:** bushes bend and break in Australia too (`brush.js`), the hints about air know this land (`BEACH` in `air.js`), and the start page fits on 640 lines again.
 - **The end** is under the banner in Darwin: `arrive()` in `places/places.js`, nine seconds later the page with the ten results (`arrived()` in `main.js`, `sheet()` in `tour86.js`). The world stands still behind it, and one can drive on.
@@ -1792,6 +1792,53 @@ The world of this chapter was its best part, and the frame round it was missing:
 - A plant that hides something is better thinned as a whole than cut by a cone in the shader of its pixels: it costs nothing, and it looks like leaves that are pushed aside.
 
 **Known:** the star of the bog is at 1:30, and only whoever has your co-driver rock her gets there, not the cable. Whoever drives off with the hook still on until the drum is empty has to back up a little before it comes off. On a small screen the poles on one's shoulder lie behind the list of keys. A low sun costs some 150,000 triangles on the convoy road. At the third tree of the bog she still leans so far that your co-driver shouts.
+
+### Australia, told in time (`polish-aus`, 27 December 2026)
+
+A critic had played the chapter as somebody who has never seen it. Hardly a trial was too hard; what was said came too early, too late, or was not true in the picture one had. So the ground, the raft and the points are nearly what they were, and the words, the offers and what your co-driver does are new.
+
+| What | Where | How it works |
+|---|---|---|
+| **Out of a trial by accident** | `again`, `rescue()`, `before()`, `title()` in `tour86.js`, `next()` in `chart86.js` | As in Tanzania: the corner says "50 m back to the torn hill", the small map leads there, to a place before the flags, and [R] sets her down before them. Forgotten when any trial begins, or 12 m behind the end of that one |
+| **Cards** | `card()`, `LEAD` in `tour86.js`; `lead` in a trial | 28 m before the flags; clock and calls begin at the flags. None has more than thirty words. `lead: 0` where the screen goes black at the flags (beach, night camp), a function for the lawn, which comes in the morning. In `slip.js`: a slip stands only as long as it takes to read while the next card waits, and a card that had to wait stays until it can have been read, except where words steer (`calls`) |
+| **Split rock** | `SPLIT` in `banks.js`, `porter.js`, `rift()` in `gulf.js` | One word far off and one at the edge, how far off by how fast she comes. [B] carries the ladders to the crack from 4.6 m, in line with her wheels. A wheel that is down: only the pedal that helps is offered. `lift()` helps in secret: she does not fall over for it at walking pace, and the pedal gets her out. `sill()` in `gulf.js`: before, a tyre just short of a ladder's end took the wall of the crack for the ground and was thrown up, and at thirty degrees she went over |
+| **Your co-driver comes along** | `tend()` in `porter.js` | Not a planned job (those need a truck that stands still) but a live one in `crew.jobs`, as the way home is: waits beside the crack, picks up both ladders, runs after her and goes along by her right front wheel with them under one arm. After the last crack they go up on the rack when she stands. Any other order, and they are put down where that happens; driven away from, they are on the rack again |
+| **The raft** | `under()` in `crossing.js`, `off` in `ferry.js` | What one must know now and no sooner; it knows bow from stern (by the cells that lie on the sand) and home from the far bank. The wash of the motor digs away the sand under the end it pulls away from: before, whoever had come over stern first was not off again after a minute of [W]; now it takes 8 to 15 s |
+| **The crocodile** | `meet()`, `waits` in `croc.js`, `eye()` in `crossing.js` | When the raft casts off for the first time on a day it lies 9 m upstream among two of its logs, where one looks as the raft comes round, keeps its nose towards them, and goes under when they are 4.5 m away. The eye at the tiller turns to it for four seconds |
+| **The spare wheel** | `fetch()` in `spare.js`, `wheel()` in `porter.js` | Whoever brings the cable in from it digs it out, rolls it home and straps it on. Whoever unhooks it himself fetches it himself, as before |
+| **By the needle** | `needle.js`, `halley()` in `stars.js` | So many metres and no post: it glints from every side and somebody says where. Marks for all sixteen winds, the one that is asked for a little darker. The comet through `S.wish`. Broken headlamps: the ones on the roof, or one the crew has bolted on (`S.torch`) |
+| **[H] in the dark** | `tap()` in `main.js` | One press lights the lamps on the roof in every chapter: the headlamps burn already, so the first press changed nothing one could see |
+
+**The first gully** is narrower on the way up (52 cm, was 66), shallower (27 cm, was 33) and winds less; on the way down it begins in the middle of the road and is as wide and deep as before. When less than 12 cm are left beside a wheel somebody says "A little left."
+
+**The beats, before and now.** Seconds of the game, the Ninety, the same scripted driver who does what the screen says, on 27 December (before: the version this branch was begun from; he is quicker than a person). One run each, in three pieces, so a few seconds more or less mean nothing. The time over the river is left out, for before he fell off the ramp. Tension 0 to 10 is a judgement.
+
+| | Before | Now | Tension now |
+|---|---|---|---|
+| Road to the hill, card | card and clock together at the flags | card 28 m before them, gone 1 s after them | 1, 3 |
+| 1 The torn hill | 52 s, first word when a wheel is in | 48 s, "A little right." before it is | 6 |
+| 2 Follow the hat | 38 s | 38 s | 6 |
+| 3 Listen to my calls | card of 50 words for 14 s over the first eight calls | card gone with the first call; 37 s | 7 |
+| 4 Across the Mitchell | crocodile 54 to 68 m from the raft | 10 to 15 m from it, in the picture for more than three seconds, and named | 7, 8 |
+| 5 Nothing to hold on to | from "She comes!" to the flags 119 s, some 40 of them the script's own fault, and the wheel still lay down there: the critic needed another 60 for it | 79 s, wheel and all | 9, 4 |
+| 6 The city of termites | "Stop, and pump" 6 s before "Go!" | on hard tyres, nothing to do but race | 8 |
+| 7 By the needle | comet announced, not seen | the eye rests on it for four seconds | 4, 6 |
+| 8 The lawn | 42 s | 46 s | 5 |
+| 9 Split rock | 196 s, some 110 of them waiting for the ladders, and two wheels down without a word | 93 s, 21 of them waiting, no wheel down | 6, 7, 6, 7 |
+| 10 The last creek | 80 s | 80 s | 8, 9 |
+| Darwin | 20:16 to 22:00, black | 18:44, a burning sky, lamps lit | 7 |
+
+**Small, and in other chapters too:** the clock at the top right stands apart from the text before it again (`#task b` in `index.html`: "120 m0:03"). "The current is pushing you" is said in Australia only where there is one: in the Mitchell, not in the black creek.
+
+**Checks:** `node B/care86.mjs 8093`, or one part of it: `back`, `cards`, `cracks`, `stern`, `night`, `light`; in the suite `care86-*`. The trials themselves stay in `gulf.mjs`. `screen-card` says BAD since before this branch: it drives straight on without steering, and in the Andes she now rolls over before the check has looked.
+
+**Known:**
+
+- Nobody has listened to it: nothing here makes a new sound, but what is called (`tick` at each crack, `dig`, `strap`, `ladder`) was only seen to be called.
+- `gulf-road` says BAD for "from 640 to 702": set down on hard tyres in the soft sand of the beach she does not pull away. It did so before this branch as well (tried with the version it was begun from), and nobody gets there on hard tyres.
+- Whoever stands more than some thirty-five degrees askew before a crack is told so instead of being given ladders: they are 1.6 m long, and would not reach over it.
+- A front wheel that is down in a crack comes out with [S] in 70 of 72 tries, a rear wheel with [W] in 49 of 72, and four of those went over (three trucks, four cracks, at 5 and 9 km/h, without a browser). For the rest there is [R], offered after four seconds.
+- Whoever drives away from your co-driver faster than he runs finds the ladders on the rack: he has jumped on behind, as everywhere.
 
 ## 4. What the owner wants
 
