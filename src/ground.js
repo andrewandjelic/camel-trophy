@@ -78,11 +78,11 @@ const MIRROR = `
   uniform vec4 uTruck[5];
   vec3 mirror(vec3 p, vec3 r, vec2 t, float a, float b, float bank, float soft){
     float c = dot(r.xz, vec2(t.y,-t.x)), D = min(max(c > 0. ? a : b, .5)/max(abs(c), .012), AFAR), u = dot(p.xz, t) + D*dot(r.xz, t), y = D*r.y, g = sign(c)*7.;
-    float top = (17. + 12.*mix(dN(vec2(u*.12, g)), .5, smoothstep(38., 64., D)) + 6.*mix(dN(vec2(u*.55, g+3.)), .5, smoothstep(24., 50., D)))*TOPS;
+    float top = (17. + 12.*mix(dN(vec2(u*.12, g)), .5, BLUR*smoothstep(38., 64., D)) + 6.*mix(dN(vec2(u*.55, g+3.)), .5, BLUR*smoothstep(24., 50., D)))*TOPS;
     #ifdef TRAIL
     top *= mix(1., smoothstep(1.5, 5., abs(u-TRAIL)), .97);                 // but where the trail leaves the river there are no trees
     #endif
-    float v = mix(dN(vec2(u*.8, y*.20+g))*.6 + dN(vec2(u*2.9, y*.7+g))*.4, .5, max(soft, smoothstep(30., 60., D))), lit = fogColor.g*1.5;
+    float v = mix(dN(vec2(u*.8, y*.20+g))*.6 + dN(vec2(u*2.9, y*.7+g))*.4, .5, max(soft, BLUR*smoothstep(30., 60., D))), lit = fogColor.g*1.5;
     vec3 k = mix(vec3(.012,.017,.010), vec3(.110,.135,.065), v*v*1.5); k = mix(vec3(.085,.036,.020)*(.5+v), k, smoothstep(bank*.6, bank*(1.01+soft), y))*lit;
     k = mix(k, fogColor, 1.-exp(-fogDensity*fogDensity*D*D)); k = mix(k, OVERHEAD, smoothstep(top-5.-3.*soft, top+5.+3.*soft, y + (v-.5)*18.));
     vec4 q = uTruck[0]; vec2 o = p.xz-q.xy, F = q.zw, S = vec2(F.y,-F.x); vec3 O = vec3(dot(o,S), 0., dot(o,F)), iR = 1./(vec3(dot(r.xz,S), r.y, dot(r.xz,F))+1e-5), A = (vec3(-.9,.35,-2.3)-O)*iR, B = (vec3(.9,2.1,2.2)-O)*iR, lo = min(A,B), hi = max(A,B);      // and our own truck
@@ -149,6 +149,7 @@ export class Ground {
         #define AFAR (38. + 14.*vJam)
         #define OVERHEAD mix(fogColor*1.1+.02, hemisphereLights[0].skyColor*.44, min(1., vJam*.4))
         #define TOPS (1. - .08*vJam)
+        #define BLUR min(1., vJam*.4)
         precision highp sampler2DArray; uniform sampler2DArray tD, tN; uniform float uWet, uT, uRain, uBelt; uniform vec3 uSun; ${SHARED}
         #ifdef TRACK
         ${STAND_GLSL}
@@ -357,6 +358,7 @@ export class Ground {
         #define AFAR 38.
         #define OVERHEAD (fogColor*1.1+.02)
         #define TOPS 1.
+        #define BLUR 0.
         #define TRAIL ${(t.x * fl.x + t.z * fl.y).toFixed(2)}
         varying vec2 vDp; varying vec3 vW; uniform float uT, uWet, uRain; uniform vec2 uFl; float gSun = 1.;      // vDp: how deep, and how far past the middle of the river`)
         .replace('#include <lights_pars_begin>', `#include <lights_pars_begin>\n${MIRROR}
