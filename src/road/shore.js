@@ -133,7 +133,7 @@ export function stones(W) {
 }
 /** Reeds: clumps { s, d, y, h: how high, a: a random number, order: those with the smallest stay longest when they are thinned out }. All round the lagoon but for its outlet, and in the shallows at the northern end of the beach, on past the edge of the grid. */
 export function reeds(at) {
-  const R = rng(1204), out = [], put = (s, d, h) => { const y = at(s, d); if (y < -1.1 || y > 0.55) return; out.push({ s, d, y, h, a: R(), order: R() }); };
+  const R = rng(1204), out = [], put = (s, d, h) => { const y = at(s, d), a = R(), order = R(), stand = noise(s / 4.6 + 60, d / 4.6 + 11); if (y < -1.1 || y > 0.55 || noise(s / 5.8 + 90, d / 5.8) > 0.34) return; out.push({ s, d, y, h: h * (1.02 + 0.62 * stand), a, order }); };      // stand: they grow in stands, one twice as high as the next, with gaps of some metres in which one sees the water. All of one height they were a fence
   for (let k = 0; k < 9600; k++) { const s = lerp(1478, 1545, R()), d = lerp(-54, 116, R()), g = pond(s, d), thick = noise(s / 7, d / 7 + 3) + 0.5 * noise(s / 2.6, d / 2.6); if (g < -1.4 || g > 5.2 + 2.2 * thick || thick < -0.42 || (s > 1530 && Math.abs(d - 21) < 9 + 3 * thick)) continue; put(s, d, lerp(2.0, 3.1, R()) * (0.86 + 0.18 * thick)); }
   for (let k = 0; k < 5200; k++) { const s = lerp(1470, 1531, R()), d = lerp(-156, -68, R()), q = inland(s, d), thick = noise(s / 8, d / 8 + 31) + 0.5 * noise(s / 2.6, d / 2.6), end = smooth(1531, 1518, s + 5 * thick); if (q > 0.6 || q < -7.5 * end - 2.5 * thick || thick < -0.35 || end < 0.1) continue; put(s, d, lerp(1.9, 3.0, R()) * (0.85 + 0.2 * thick)); }
   return out.sort((a, b) => a.order - b.order);

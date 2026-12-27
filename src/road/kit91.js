@@ -87,7 +87,8 @@ export class Eye {
 /** How things stand still, or sway a little: vertex code for Stock. A fine shape goes as far off as the coarse one comes up behind it; what is small goes for good where it would be three pixels high. */
 const STILL = { head: 'attribute vec2 c; uniform vec3 uEye; uniform float uNear, uT, uGust;', body: `
   float vlD = distance(uEye.xz, c); vKo.x = k.z > .5 ? 1.-smoothstep(uNear, uNear + 2.5, vlD) : smoothstep(uNear - 2.5, uNear, vlD); vKo.x *= 1.-smoothstep(k.w*2. - 7., k.w*2. - 1., vlD); vLamp = cb.a > 0. || k.y > 1.5 ? vlLamp(c) : 0.;
-  vec3 objectNormal = nv.xyz, transformed = position; if (nv.w > .004) { float w = nv.w*uGust; transformed += w*vec3(.10*sin(uT*1.5 + c.x + position.y*1.3) + .04*sin(uT*4.3 + position.x*3.), .03*sin(uT*3.1 + position.z*2.), .08*cos(uT*1.7 + c.y + position.y) + .03*sin(uT*5.1 + position.z*4.)); }` };
+  vec3 objectNormal = nv.xyz, transformed = position; if (k.z < .5 && k.y > .5 && k.y < 1.5 && vKo.x < 1.) { vec2 o = position.xz-c; float l = length(o); transformed.xz -= o/max(l, .1)*min(.30*l, 1.3)*(1.-vKo.x); transformed.y -= .9*(1.-vKo.x); }      // the large leaves of a coarse crown come out of the fine one, which hides them until they are there for good. Half there and round it they stood against the sky like the ghost of a second tree
+  if (nv.w > .004) { float w = nv.w*uGust; transformed += w*vec3(.10*sin(uT*1.5 + c.x + position.y*1.3) + .04*sin(uT*4.3 + position.x*3.), .03*sin(uT*3.1 + position.z*2.), .08*cos(uT*1.7 + c.y + position.y) + .03*sin(uT*5.1 + position.z*4.)); }` };
 export class Stock {
   constructor(U) { this.kit = new Kit(); this.pieces = []; this.U = U; }
   /** One piece round x, y, z, r wide. fine, coarse: (kit) => builds it. cast: whether it throws a real shadow. gone: from how many metres on nobody sees it any more. rank: 0 always there, up to 1: what is left out first on a slow machine. */

@@ -1,6 +1,6 @@
 /* Everything underfoot: the deformable track, the land around it, the far escarpment, the river, the log bridge, the sky. */
 import * as THREE from 'three';
-import { clamp, lerp, smooth, noise, rng, DS, DD, ND, HALF, CHUNK, ROUTE, mire, RIVER, TRIAL, ROAM, across } from './world.js'; import { sendRows } from './send.js'; import { bogAt, creek } from './yard.js'; import { lumber } from './logs.js'; import { WALL } from './weather.js'; import { WAY, BAND } from './stars.js'; import { TWI, TWILIGHT } from './dusk.js';
+import { clamp, lerp, smooth, noise, rng, DS, DD, ND, HALF, CHUNK, ROUTE, mire, RIVER, TRIAL, ROAM, DRY, across } from './world.js'; import { sendRows } from './send.js'; import { bogAt, creek } from './yard.js'; import { lumber } from './logs.js'; import { WALL } from './weather.js'; import { WAY, BAND } from './stars.js'; import { TWI, TWILIGHT } from './dusk.js'; import { BREATH } from './hours.js';
 
 /** Sun this weak is behind cloud: an even light, no shadows, no flecks. Above the second figure it casts both in full. */
 export const CLOUD = [0.45, 1.2], SUNLIT = 0.36;      // SUNLIT: how much of the sun's figure in DAY (main.js) falls on things
@@ -20,6 +20,7 @@ K.lights_fragment_begin = K.lights_fragment_begin.replace(/(getSpotLightInfo\([\
 K.lights_pars_begin = K.lights_pars_begin.replace(/(vec3 getHemisphereLightRadiance\([\s\S]*?\n\s*\})/, (f) => f.replaceAll('hemiLight.direction', 'normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz)'));
 // Haze is brighter towards the sun: the drops in it throw the light on forwards. Low in the morning or the evening it turns golden there, and the forest stands dark before it.
 K.lights_pars_begin += '\n#define SUNHAZE\n';
+if (DRY) K.fog_fragment = K.fog_fragment.replace('fogDensity * fogDensity * vFogDepth * vFogDepth', 'fogDensity * fogDensity * vFogDepth * vFogDepth' + BREATH.replaceAll('Z', 'vFogDepth'));
 K.fog_fragment = K.fog_fragment.replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );', `vec3 hazed = fogColor;
   #if defined( SUNHAZE ) && NUM_DIR_LIGHTS > 0
     { float q = max(dot(-normalize(vViewPosition), directionalLights[0].direction), 0.); float low = 1. - smoothstep(.06, .45, dot(directionalLights[0].direction, (viewMatrix*vec4(0.,1.,0.,0.)).xyz)); hazed += directionalLights[0].color*(1. + 1.5*low)*(.045*pow(q, 8.) + .10*pow(q, 64.)); }

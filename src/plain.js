@@ -130,7 +130,7 @@ export class Plain {
         //<paint
         // The colours are measured: what photographs of that country show, turned round into what a surface must throw back under this sun to look like that (linear). Baked earth first, and straw where tufts have been: that is what one sees between them
         // how much there is of each: road, black soil, sand, granite. From that and from the grass standing on it one knows how much of the soil shows (svHid 1: nothing), and what does not show is not worked out
-        float vL = rl.y, vR = rl.x, road = smoothstep(.30, .70, vR + (m2-.5)*.45*(1.-abs(2.*vR-1.)) + (m1-.5)*.25*(1.-abs(2.*vR-1.))), blk = edge(M.g, m2*.5+m1*.5), snd = edge(M.r, m2*.6+m1*.4), rok = smoothstep(.35, .65, M.b + (m2-.5)*.25);
+        float vL = rl.y, vR = rl.x, road = smoothstep(.30, .70, vR + (m2-.5)*.45*(1.-abs(2.*vR-1.)) + (m1-.5)*.25*(1.-abs(2.*vR-1.))), blk = edge(M.g, m2*.5+m1*.5), snd = edge(M.r, m2*.6+m1*.4), rok = smoothstep(.35, .65, M.b + (m2-.5)*.25); if (vW.x > 480. && M.b > .01 && M.b < .99) rok = smoothstep(.38, .62, M.b + ((m2-.5)*.95+(m1-.5)*.50+(gn(vW.xz*4.7)-.5)*.45)*min(1., 3.*M.b*(1.-M.b)));      // on the road to Burundi the edge of the rock is torn over a metre and a half, and red earth lies on it (soften)
         gGrass = (vM.a > 0. ? vM.a : (1.-rok)*(1.-snd)*(1.-.9*road))*(1.-cut); svStand(gGrass); vec3 c = vec3(.26,.15,.08);
         if (svHid < .985) { vec4 zo = zone(vec2(vW.x, -vW.z)), a = L(0., q, qX, qY); float t = a.a*.72 + (m1-.5)*.34 + (m2-.5)*.16 + .10; c = mix(mix(vec3(.140,.074,.041), vec3(.262,.137,.073), clamp(t*2.,0.,1.)), vec3(.405,.232,.125), clamp(t*2.-1.,0.,1.)); c *= mix(vec3(.96,1.,1.05), vec3(1.05,.97,.92), m3); sl = a.xy*2.-1.;
         float straw = smoothstep(.10, .60, M.a + (m2-.5)*.3)*(1.-cut); if (straw > .01) { vec4 b = L(5., u*1.12+.3, 1.12); float k = straw*smoothstep(.28, .55, b.b + b.a*.35 + (m2-.5)*.3); c = mix(c, mix(vec3(.118,.072,.036), vec3(.330,.205,.108), b.a)*(.72+.5*b.b), k*.85); sl = mix(sl, (b.xy*2.-1.)*.8, k); }
@@ -153,7 +153,8 @@ export class Plain {
         ${SHORE}
         }
         //paint>
-        float damp = clamp(uWet*1.25-.25, 0., 1.)*(1.-blk); c *= 1.-.42*damp; ro = mix(ro, .5, damp*.7);
+        float damp = clamp(uWet*1.25-.25, 0., 1.)*(1.-blk); c *= mix(vec3(1.), vec3(.615,.555,.51), damp); ro = mix(ro, .5, damp*.48);      // rain makes earth darker and redder: water takes the blue out of it first. It only shines where it stands in puddles; a damp slope is no mirror, or red soil turns lilac under a grey sky
+       
         c *= 1.-.45*vA.w; gA *= vA.x*(1.-.30*clamp(pr.x,0.,1.)); gWet = (1.-ro);
         gN = normalize(N - vec3(sl.x, 0., -sl.y)*mix(.55, .0, smoothstep(40., 160., dist))*vec3(1.,1.,-1.)); diffuseColor.rgb = c;`)
         .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix*vec4(gN,0.)).xyz);')
@@ -173,7 +174,12 @@ export class Plain {
   }
   /** The two pictures that say what the ground is made of: M for all of it, O for what lies on the plain only. The graphics card keeps them; here they are let go of again, and made anew when it has lost them. */
   kinds() {
-    const w = this.w, n = w.ns * ND, m = (PART / DS + 1) * ND, M = new Uint8Array(n * 4), O = new Uint8Array(m * 4), up = (t, data, height) => { t.image = { data, width: ND, height }; t.needsUpdate = true; t.onUpdate = () => { t.image.data = null; t.onUpdate = null; }; }; for (let k = 0, q = 0; k < n; k++, q += 4) { M[q] = w.sand[k]; M[q + 1] = w.black[k]; M[q + 2] = w.rock[k] && (k < m && (k % ND) > MID ? w.rock[k] * rim(Math.floor(k / ND) * DS, (k % ND) * DD - HALF) : w.rock[k]); M[q + 3] = w.grass[k]; } for (let k = 0, q = 0; k < m; k++, q += 4) { O[q] = w.clay[k]; O[q + 1] = w.burnt[k]; O[q + 2] = w.green[k]; } up(this.U.tM.value, M, w.ns); up(this.U.tO.value, O, m / ND);      // rim: where the granite hill ends. The step lies on the other side of the road and has an edge of its own (slow91.js)
+    const w = this.w, n = w.ns * ND, m = (PART / DS + 1) * ND, M = new Uint8Array(n * 4), O = new Uint8Array(m * 4), up = (t, data, height) => { t.image = { data, width: ND, height }; t.needsUpdate = true; t.onUpdate = () => { t.image.data = null; t.onUpdate = null; }; }; for (let k = 0, q = 0; k < n; k++, q += 4) { M[q] = w.sand[k]; M[q + 1] = w.black[k]; M[q + 2] = w.rock[k] && (k < m && (k % ND) > MID ? w.rock[k] * rim(Math.floor(k / ND) * DS, (k % ND) * DD - HALF) : w.rock[k]); M[q + 3] = w.grass[k]; } for (let k = 0, q = 0; k < m; k++, q += 4) { O[q] = w.clay[k]; O[q + 1] = w.burnt[k]; O[q + 2] = w.green[k]; } this.soften(M); up(this.U.tM.value, M, w.ns); up(this.U.tO.value, O, m / ND);      // rim: where the granite hill ends. The step lies on the other side of the road and has an edge of its own (slow91.js)
+  }
+  /** The rock that lies bare on the road to Burundi: in the picture its edge gets a slope of a metre and a half, for the painter to tear. What wheels feel stays as it is. */
+  soften(M) {
+    const w = this.w, a = Math.round(480 / DS), b = Math.min(w.ns, Math.round(1452 / DS)), rows = []; for (let i = a; i < b; i++) for (let k = i * ND, e = k + ND; k < e; k++) if (w.rock[k]) { rows.push(i); break; } if (!rows.length) return; const r = 4, q = 5, T = new Float32Array(ND);      // r: rows of 20 cm to either side, q: columns of 16
+    const at = new Set(); for (const i of rows) for (let j = -r; j <= r; j++) if (i + j >= a && i + j < b) at.add(i + j); for (const i of at) { T.fill(0); for (let j = -r; j <= r; j++) { const m = clamp(i + j, 0, w.ns - 1) * ND; for (let c = 0; c < ND; c++) T[c] += w.rock[m + c]; } let s = 0; for (let c = 0; c < q; c++) s += T[c]; for (let c = 0; c < ND; c++) { s += T[Math.min(ND - 1, c + q)] - (c > q ? T[c - q - 1] : 0); M[4 * (i * ND + c) + 2] = s / ((2 * r + 1) * (2 * q + 1)); } }
   }
   row(r) { const w = this.w, S = this.S; for (let j = 0, q = r * ND, k = q * 4; j < ND; j++, q++, k += 4) { const hol = (w.h[q - Math.min(j, 4)] + w.h[q + Math.min(ND - 1 - j, 4)]) / 2 - w.h[q]; S[k] = 255 * w.tread[q]; S[k + 1] = w.line[q]; S[k + 2] = clamp(hol * 2.5 + 0.5, 0, 1) * 255; S[k + 3] = w.road[q]; } }
   refresh() { for (let i = 0; i < this.w.ns; i++) this.row(i); this.w.dirty.clear(); this.w.rows.clear(); for (const t of [this.U.tH, this.U.tS]) { t.value.clearUpdateRanges(); t.value.needsUpdate = true; } this.whole = true; }
