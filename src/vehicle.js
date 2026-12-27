@@ -588,7 +588,7 @@ export class Truck {
 
   // ---------- winch ----------
   /** Hook the cable to something: {x, y, z} or {truck, r}. parts = 2 through a snatch block: twice the pull, half the speed. */
-  hook(target, parts = 1) { this.lineSet = { target, parts }; const L = this.lineLen(); this.winch.out = L * parts + 0.15; return L * parts <= this.S.winch.max; }
+  hook(target, parts = 1) { this.winch.free = 0; this.lineSet = { target, parts }; const L = this.lineLen(); this.winch.out = L * parts + 0.15; return L * parts <= this.S.winch.max; }
   unhook() { this.lineSet = null; this.winch.tension = 0; }
   /** A place measured on the 110, y from the ground at rest, where it is on this truck: nose and tail move with their ends, the rest with the front doors. */
   on(x, y, z) { return this.point([x, y - this.S.cg, Math.abs(z) > 1.5 ? this.S.bend(z) : z + this.S.fore]); }
