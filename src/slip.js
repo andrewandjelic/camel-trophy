@@ -12,7 +12,7 @@ export class Slip {
   /** Something to read stands or waits there. */
   brief(q) { q.need = Math.max(9, reads(q.text)); this.S.briefT = q.need; if (this.slip) { this.due = q; $('brief').classList.remove('on'); this.card = null; } else this.open(q); }
   open(q) { const p = $('bText'); this.due = null; this.card = Object.assign(q, { age: 0, met: false }); $('bTask').textContent = q.no; $('bName').textContent = q.name; p.replaceChildren(...q.nodes); p.style.maxHeight = ''; $('brief').className = 'card on'; this.S.briefT = q.need; }
-  /** after: seconds it waits before it slides in, for a polaroid that has the first word. next: said once it has been read, a text or a function that makes one, so that the metres in it are true by then. */
+  /** after: seconds it waits before it slides in, for a polaroid that has the first word. next: said once it has been read, a text or a function that makes one, so that the metres in it are true by then; it is told whether the next card waits already, for then nobody has to announce that. */
   result(q) {
     this.S.briefT = 0; this.card = null; $('brief').classList.remove('on'); const e = this.box, [no, name, points, , time, tale] = this.part; e.className = q.star ? 'starred' : '';      // starred: room for the stamp beside the name, from the beginning, or the lines would jump when it comes
     no.textContent = q.no; name.textContent = q.name; points.textContent = '0'; points.style.minWidth = `${0.6 * String(q.points).length}em`; time.textContent = q.time || ''; tale.textContent = q.tale || ''; void e.offsetWidth; this.slip = { ...q, t: -(q.after || 0), shown: -1, read: Math.min(STAY, COUNT[0] + COUNT[1] + 0.9 + (q.tale ? reads(q.tale) : 0)) };
@@ -26,7 +26,7 @@ export class Slip {
   count(q, dt, run) {
     const was = q.t, at = (s) => was < s && q.t >= s; q.t += dt; if (q.t < 0) return; if (was <= 0) { this.box.classList.add('on'); this.noise('done', q.points / 100, null, { g: 1 }); }
     const u = Math.min(1, Math.max(0, (q.t - COUNT[0]) / COUNT[1])), n = Math.round(q.points * (1 - (1 - u) ** 3)); if (n !== q.shown) { q.shown = n; this.part[2].textContent = n; }
-    if (q.star) { if (at(PRESS)) this.box.classList.add('star'); if (at(PRESS + DOWN - 0.02)) { this.noise('star', 1, null, { g: 1 }); this.glad?.(); } } if (at(1.2) && q.word) this.say(q.word, 3.5); if (at(q.read) && q.next) { const text = typeof q.next === 'function' ? q.next() : q.next; if (text) this.say(text, Math.max(4, reads(text))); }
+    if (q.star) { if (at(PRESS)) this.box.classList.add('star'); if (at(PRESS + DOWN - 0.02)) { this.noise('star', 1, null, { g: 1 }); this.glad?.(); } } if (at(1.2) && q.word) this.say(q.word, 3.5); if (at(q.read) && q.next) { const text = typeof q.next === 'function' ? q.next(!!this.due) : q.next; if (text) this.say(text, Math.max(4, reads(text))); }
     if (q.t > (run && run !== q.id ? Math.min(STAY, q.read) : STAY)) { this.slip = null; this.box.classList.remove('on'); }      // the next one has begun: then it stands no longer than it takes to read
   }
   page() {

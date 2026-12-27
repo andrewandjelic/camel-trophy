@@ -47,7 +47,7 @@ export class Climb {
   /** One of them has been driven. The best counts. */
   over(p) {
     const { S } = this, best = S.score[p.id] || 0; this.run = null; const L = TRIALS.filter((k) => !(k.id in S.score) && k !== p), on_ = L.find((k) => (k.at ?? k.foot ?? k.from) > this.u - 1), at_ = on_ && place(on_.at ?? on_.foot ?? on_.from), far = () => Math.round(Math.hypot(at_.s - this.truck.p[0], at_.d + this.truck.p[2]) / 10) * 10;      // as the crow flies: whoever has taken the short way is somewhere else than the road thinks
-    this.done({ tale: p.tells?.(S.task), word: p.word?.(S.task), next: () => (on_ ? `Next: ${on_.name}${far() > 15 ? `, ${far()} m on` : ''}.` : L.length > 4 ? `${L.length} are still open. In the pause menu the crew takes you to any of them.` : L.length ? `Still open: ${L.map((k) => k.name).join(', ')}. In the pause menu the crew takes you there.` : '') }); if (best > S.score[p.id]) S.score[p.id] = best; this.sum(); this.mark();
+    this.done({ tale: p.tells?.(S.task), word: p.word?.(S.task), next: (due) => (on_ ? due ? '' : `Next: ${on_.name}${far() > 15 ? `, ${far()} m on` : ''}.` : L.length > 4 ? `${L.length} are still open. In the pause menu the crew takes you to any of them.` : L.length ? `Still open: ${L.map((k) => k.name).join(', ')}. In the pause menu the crew takes you there.` : '') }); if (best > S.score[p.id]) S.score[p.id] = best; this.sum(); this.mark();
   }
   /** What takes something off, and where it ends. Nobody is told a fine (docs/DESIGN.md, rule 3): the card says what pays, and the voice only what happens. */
   rules(dt, r, q) {

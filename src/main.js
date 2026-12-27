@@ -508,7 +508,7 @@ function progress(dt) {
   }
   if (S.lesson) return lesson(dt);
   if (S.task && Math.abs(pos.d) > 14) { fine(S.task, 1.5 * Math.abs(truck.speed) * dt, 'going off the route'); if (!S.said.has('off')) { S.said.add('off'); say(`Off the route. Back to the ${pos.d > 0 ? 'right' : 'left'}.`, 4); } } else if (Math.abs(pos.d) < 6) S.said.delete('off');
-  const st = STAGES.findIndex((q) => pos.s < q.to), q = STAGES[st]; S.far = Math.max(S.far, pos.s); if (S.task) { S.task.t += dt; const T = S.task.stage, done = T.id === 'rescue' ? S.saved && pos.s > T.from + 34 : pos.s > T.to; if (done) finishTask(); else if (pos.s > STAGES[STAGES.indexOf(T) + 1].from) { S.score[T.id] = 0; S.task = null; say('You left the Dutch on their side. No points for team spirit.', 6); } }      // only that one can be left open, and it would keep the escarpment from counting
+  const st = STAGES.findIndex((q) => pos.s < q.to), q = STAGES[st]; S.far = Math.max(S.far, pos.s); if (S.task) { S.task.t += dt; const T = S.task.stage, done = T.id === 'rescue' ? S.saved && pos.s > T.from + 34 : pos.s > T.to; if (done) finishTask({ word: T.word, next: (due) => { const n = due || STAGES.find((x) => x.from >= T.to && !(x.id in S.score)), m = n && Math.round((n.from - pos.s) / 10) * 10; return due || !n ? '' : `Next: ${n.name}${m > 15 ? `, ${m} m on` : ''}.`; } }); else if (pos.s > STAGES[STAGES.indexOf(T) + 1].from) { S.score[T.id] = 0; S.task = null; say('You left the Dutch on their side. No points for team spirit.', 6); } }      // only that one can be left open, and it would keep the escarpment from counting
   if (!S.task && q.par && pos.s > q.from && !(q.id in S.score)) { S.task = { stage: q, t: 0, pen: 0 }; }
   if (st !== S.stage) { S.stage = st; }
   const b = STAGES.find((x) => pos.s > x.from - 12 && pos.s < x.to - 8 && !S.said.has(x.id) && !(x.id in S.score) && !(x.id === 'camp' && S.task)); if (b) { S.said.add(b.id); brief(b); }
@@ -542,7 +542,7 @@ function points(t) { return Math.round(clamp((t.stage.points || usual)(t), 10, 1
  *   tale    what the trial has to tell of it, in a few words: 'a wheel in the gully twice'. Without it the slip says what the points were taken for: fine() and the clock know that (points.js)
  *   why     one short line in place of all that
  *   word    what your co-driver has to say to it, a second after the slip has come: 'They will have rebuilt by Thursday.'
- *   next    what comes next, said at the bottom edge once the slip has been read: a text, or a function that makes one then, so that its metres are true
+ *   next    what comes next, said at the bottom edge once the slip has been read: a text, or a function that makes one then, so that its metres are true. (due) => ...: the next card waits already, and says so itself
  *   of      a trial that never ran as a task, such as four pictures: its points are 100. after: so many seconds until its slip comes */
 function finishTask({ star, tale, why, word = '', next = '', of = null, after = 0 } = {}) {
   const t = of ? { stage: of, t: 0, pen: 0 } : S.task, q = t.stage, p = of ? 100 : points(t), full = star ?? (q.shines ? !!q.shines(t) : p === 100), close = q.star && p === 100 && !full && Math.abs(t.t - q.star) < 3; S.score[q.id] = p; if (full) (S.star ||= {})[q.id] = true; if (!of) S.task = null;      // close: tenths of a second then show by how much
@@ -643,7 +643,7 @@ if (ANDES) document.documentElement.style.setProperty('--tone', '14 21 40');
 const QUIET = 4, seen = { rolls: 0, mouse: 0, lever: 0 }, wake = () => { seen.rolls = 0; $('hud').classList.remove('rolling'); };
 addEventListener('keydown', (e) => { if (!/^(Key[WASD]|Arrow|Shift)/.test(e.code)) wake(); }, true); addEventListener('mousemove', (e) => { if (document.pointerLockElement || !(e.movementX || e.movementY)) return; wake(); if (seen.mouse <= 0) $('hud').classList.add('mouse'); seen.mouse = 3; });
 function quiet(dt) {
-  const T = truck, c = $('hud').classList; if (S.lever !== seen.lever) { seen.lever = S.lever; seen.rolls = 0; } seen.rolls = S.mode === 'drive' && !S.lesson && Math.abs(T.speed) > 1.5 && T.up > 0.6 && !T.lineSet && !S.job && !S.helm ? seen.rolls + dt : 0; c.toggle('rolling', seen.rolls > QUIET); if (seen.mouse > 0 && (seen.mouse -= dt) <= 0) c.remove('mouse');
+  const T = truck, c = $('hud').classList; if (S.lever !== seen.lever) { seen.lever = S.lever; seen.rolls = 0; } seen.rolls = S.mode === 'drive' && !S.lesson && Math.abs(T.speed) > 1.5 && T.up > 0.6 && !T.lineSet && !S.job && !S.helm ? seen.rolls + dt : 0; c.toggle('rolling', seen.rolls > QUIET); if (seen.mouse > 0 && (seen.mouse -= dt) <= 0) { if ($('dayhud').matches(':hover')) seen.mouse = 1; else c.remove('mouse'); }
   c.toggle('helm', !!S.helm); c.toggle('tumble', S.falls > 0); const k = shadow(); if (Math.abs(k - seen.shade) > 0.04 || seen.shade === undefined) { seen.shade = k; $('hud').style.setProperty('--shade', k.toFixed(2)); }
 }
 /** How dark the shade behind instruments and keys has to be: letters need it on snow, salt and the white sand of a beach, and in the forest or at night it would only be a stain. */
