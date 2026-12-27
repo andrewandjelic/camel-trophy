@@ -1309,7 +1309,7 @@ A stranger waited 12 to 20 seconds for the first page, on a fast PC. Everything 
 | What it was | Where the remedy is |
 |---|---|
 | The land, 25 to 40 % of it (Sabah 10 %), on the page's own core | `src/afar.js`: a thread that `index.html` starts with its first line. It takes up to three helpers along (four threads on 16 cores, one on four), each lays its own blocks of 16 rows, and wherever a step looks at its neighbours they exchange what they have (`*grid()` in `savannah.js`, `gulf.js`, `andes.js` and `raise` in `road/plan.js` stop there: `yield`). Tanzania alone takes 5.0 s, with four threads 2.9 |
-| Pictures that are nothing but sums: sand, foam, dust, stones, tufts, the shadows of the clouds, mud and cloth of the villages, thorn leaves | `src/dots.js`, `litter/skins.js`, `road/skins.js`, painted by a second thread, `src/painter.js` |
+| Pictures that are nothing but sums: sand, foam, dust, stones, tufts, the shadows of the clouds, mud and cloth of the villages, thorn leaves, the wet clay of Sabah | `src/dots.js`, `litter/skins.js`, `road/skins.js`, painted by a second thread, `src/painter.js` |
 | What needs the page itself (faces, gum leaves) | `src/jobs.js`: done while the page waits for the land, one thing after the other. `src/ahead.js` keeps all of it: `ready(name, make)` hands a thing out if it is there, and makes it if it is not |
 | The script waited for shaders at their first use, 3 to 4.6 s | `ask()`, `blank()`, `shades()` in `early.js`: every shader is asked for early, shadows and the pictures of trees and animals as well. `all()` waits for the lot without holding the script |
 | Canvases painted by the graphics card held up everything else that wants something from it | `canvas()` in `defender.js` has them painted by the processor (`willReadFrequently`). Letters have softer or harder edges by a shade, nothing else |
@@ -1320,7 +1320,16 @@ A stranger waited 12 to 20 seconds for the first page, on a fast PC. Everything 
 
 **After Drive** single pictures took 200 ms to several seconds. Three kinds: shaders asked for at first use (see above); whole textures sent again at every new day, 17 MB of trodden grass (`Press.clear()`) and 8 MB of mud (`Ground.refresh()`), now only the rows that something has touched; and vertex shaders that Direct3D makes a second time when bytes come in as fractions, at the first drawing and with everything standing, half a second for the people of Tanzania. So: **whole numbers for a shader are `uvec4` with `whole()` (`road/kit91.js`), or they are floats**. What the drive shows and the first page does not goes to the card while nobody has pressed Drive yet, one picture every fourth frame (`errands()`). When a branch tears something off her, her doubles are cleared of it in 5 ms instead of 45 (`Lean.sift()`).
 
-NUMBERS
+Until `window.ready`, with an empty browser, on this PC (16 threads, RTX 2080 Super). The middle columns were measured while nearly nothing else ran, the right ones while nine other builders used every core, old and new in turns; there the seconds say little, but the work of the page's own thread does:
+
+| | before | now | work before | work now |
+|---|---|---|---|---|
+| Tanzania | 18.0 to 20.5 s | 10.1 s | 27.4 s | 13.2 s |
+| Sabah | 11.6 to 13.2 s | 7.5 s | 12.2 s | 9.2 s, less 0.9 for the clay since |
+| Andes | 19.8 s | 10.1 s | 23.8 s | 10.1 s |
+| Australia | 14.8 s | 8.3 s | 19.3 s | 8.4 s |
+
+On the weak chip every chapter gets ready and keeps its card. The steps now begin at these shares of the time (Tanzania, Sabah, Andes, Australia): the truck at 9, 11, 10, 12 %; the ground at 37, 35, 40, 39 (most of that is waiting for the land); the track, Sabah only, 52; grass or forest 60, 56, 64, 55; the crew 71, 72, 76, 66; the glow plugs 86, 84, 83, 81.
 
 - **The click on Drive** used to lay everything out once more, though the first page had just done it: the Dutch truck fell on her side in 700 steps, the trucks settled, the soil was taken anew. Now `reset()` asks whether one of the two trucks has moved since (`S.laid`, `lie()`), and leaves that out if not. A day begun in any other way is laid out in full.
 - **Left alone:** in Australia and the Andes that fall is for nothing (she is parked elsewhere right after), 0.12 s of loading. But she keeps its dents, so without it she would look different.
