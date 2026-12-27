@@ -19,7 +19,7 @@ export class Soft {
 
 /** The view as it has been since the first version, and still is wherever nothing below says otherwise: so far off, so high, so wide. */
 export const PLAIN = { D: 7.4, up: 0.24, fov: 46 };
-const WALK = { D: 0.8, up: 0.13, ahead: 2.1 };      // at a walk and in low range: further back, higher, and it looks at a point ahead of her. With this no more than 7 m of the ground before her nose are hidden (it was 9 to 16, and all of it downhill)
+const WALK = { D: 0.8, up: 0.13, ahead: 2.1 };      // at a walk: further back, higher, and it looks at a point ahead of her. All of it in low range, where every rut counts: there no more than 7 m of the ground before her nose are hidden (it was 9 to 16, and all of it downhill). Three fifths of it in high range, or one would see too much roof and too little sky
 const BACK = { D: 2.2, up: 0.25, ahead: -2.8, fov: 5 };     // backwards: a little like looking over one's shoulder. Three metres and more of the ground behind the bumper are in the picture (it was one and a half)
 const FAST = { D: -0.9, fov: 8, tilt: 0.045 };      // at 85 km/h: a wider lens and closer to her, or the fastest moment of the game would show her smallest. tilt: from 40 km/h on it looks up a little, to the land and the sky
 const HAND = 2.5;                                   // s: so long after he has moved the mouse the view is still the player's
@@ -42,7 +42,7 @@ export class Eye {
     // ----- the moods
     const old = this.calm.to(max(smooth(0, 0.05, c.up), smooth(0.04, 0.3, abs(c.a)), q.lift || 0), 4, T), mine = (1 - old) * (1 - wide);
     this.went = q.v < -0.5 ? this.went + dt : q.v > 0.3 || !this.rear ? 0 : this.went; this.on = q.v > 0.3 ? this.on + dt : 0; this.stood = abs(q.v) < 0.15 ? this.stood + dt : 0; if (q.snap) this.rear = false; else if (!hand) this.rear = this.rear ? this.on < 0.5 && this.stood < 3 : this.went > (q.gear < 0 ? 0.35 : 0.8);      // she may roll back in any gear, down a hill that was too steep. Rocking her free is not driving backwards
-    const back = this.back.to(this.rear ? 1 : 0, this.rear ? 2.6 : 1.7, T) * mine, walk = this.walk.to(1 - (q.low ? smooth(25, 45, kmh) : smooth(15, 35, kmh)), 1.6, T) * mine * (1 - back), fast = this.fast.to(q.v > 0 ? smooth(40, 85, kmh) : 0, 1.8, T);
+    const back = this.back.to(this.rear ? 1 : 0, this.rear ? 2.6 : 1.7, T) * mine, walk = this.walk.to(q.low ? 1 - smooth(25, 45, kmh) : 0.62 * (1 - smooth(15, 35, kmh)), 1.6, T) * mine * (1 - back), fast = this.fast.to(q.v > 0 ? smooth(40, 85, kmh) : 0, 1.8, T);
     const g = this.slope.to(clamp(this.ahead(q), -0.6, 0.6) * (this.rear ? 0.3 : 1), 2.2, T) * (1 - wide) * (1 - (q.lift || 0)), fall = max(0, -g), hill = max(0, g), down = min(0.36, 0.86 * fall * fall / (fall + 0.02)), climb = min(0.35, 0.85 * hill * hill / (hill + 0.05)), flat = 1 - smooth(0.02, 0.20, g);      // the eye turns with the slope, by about four fifths of it: down it looks over her, up it comes down and sees the top
     const looks = hand || abs(q.look.x) > 0.04, spin = clamp(tan(q.wheel) / q.long, -0.2, 0.2), bend = this.bend.to(looks || this.rear || q.track || q.v < 0.3 ? 0 : this.clear(q, clamp(2.1 * spin * min(1, q.v / 2.5) + 0.22 * clamp(q.v * spin, -1, 1), -0.45, 0.45)), 3.2, T) * mine;      // into the curve: by the way her front wheels point, and by how fast that turns her, as the view follows her a little late
     const sky = this.sky.to(q.open ? smooth(14, 40, kmh) : 0, 1.2, T) * mine * (1 - smooth(0.03, 0.14, fall));
@@ -87,13 +87,13 @@ export class Glide {
   get on() { return this.t < this.T; }
   /** Pose p, { x, y, z, yaw, pitch, roll, fov }, seen from her: at x, y, z with that heading. */
   static own(p, q, o = {}) { const dx = p.x - q.x, dz = p.z - q.z; o.r = hypot(dx, dz); o.a = turn(atan2(dx, dz) - q.head); o.y = p.y - q.y; o.yaw = turn(p.yaw - q.head); o.pitch = p.pitch; o.roll = p.roll; o.fov = p.fov; return o; }
-  /** Sets off from where the last picture was taken. over: across her roof and not round her. */
-  start(T, over = 0) { if (!this.last) return; Object.assign(this.was, this.last); this.t = 0; this.T = T; this.over = over; }
+  /** Sets off from where the last picture was taken. over: across her roof and not round her; q.top in step() says how high that is. */
+  start(T, over = false) { if (!this.last) return; Object.assign(this.was, this.last); this.t = 0; this.T = T; this.over = over; }
   stop() { this.t = this.T = 0; }
   /** Changes the pose p that is to be shown into one on the way there, and remembers it. */
   step(dt, p, q) {
     const L = this.last ||= {}; if (this.t < this.T) { this.t += dt; const t = min(1, this.t / this.T), k = t * t * t * (10 - 15 * t + 6 * t * t), n = Glide.own(p, q, this.now ||= {}), a = this.was;
-      const e = this.over > 0 ? 1 - (1 - k) ** 3 : this.over < 0 ? k * k * k : k, y = mix(a.y, n.y, e); let x, z;      // over: up first and then forward, or forward first and then down
+      let x, z, y = mix(a.y, n.y, k); if (this.over) { const b = n.r < a.r, h = b ? k : 1 - k, hi = b ? a.y : n.y, lo = b ? n.y : a.y; y = mix(mix(hi, q.top, smooth(0, 0.62, h)), lo, smooth(0.89, 1, h)); }      // over: across the load on her roof, and down only when that is behind
       if (this.over) { x = mix(a.r * sin(a.a), n.r * sin(n.a), k); z = mix(a.r * cos(a.a), n.r * cos(n.a), k); } else { const r = mix(a.r, n.r, k), b = a.a + turn(n.a - a.a) * k; x = r * sin(b); z = r * cos(b); }
       const s = sin(q.head), c = cos(q.head); p.x = q.x + x * c + z * s; p.y = q.y + y; p.z = q.z - x * s + z * c; p.yaw = q.head + a.yaw + turn(n.yaw - a.yaw) * k; p.pitch = mix(a.pitch, n.pitch, k); p.roll = a.roll + turn(n.roll - a.roll) * k; p.fov = mix(a.fov, n.fov, k); }
     Glide.own(p, q, L); return p;
