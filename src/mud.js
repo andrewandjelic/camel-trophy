@@ -113,7 +113,7 @@ export class Coat {
   /** Snow: a tyre packs its tread with it within a few metres and carries it on for a while; what it throws cakes in the arches, on flaps and sills; the powder behind the tail settles on her back. SNOWS: how fast (ASSUMED, by eye, after photographs of Land Rovers in snow). It thaws in the sun, slowly while she is in it, and shaking and water take it off. */
   snow(dt, t, air, v) {
     const Z = this.sI, SNOWS = 0.045, { rime } = this; let any = false, among = 0; for (let i = 0; i < 4; i++) {
-      const W = t.wheel[i], g = W.g, white = W.contact && !(g?.on || g?.deck) && (g?.white || 0) > 0.45, u = Math.abs(W.om) * 0.405, go = u * dt; if (white) { rime[i] += (1 - rime[i]) * (1 - Math.exp(-go / 2.2)); among++; } else rime[i] *= Math.exp(-go / (W.wade > 0.02 ? 1.2 : W.contact ? 16 : 400) - dt * (0.004 + 0.010 * air.sun)); if (rime[i] < 0.01) rime[i] = 0;
+      const W = t.wheel[i], g = W.g, white = W.contact && !(g?.on || g?.deck) && ((g?.white || 0) > 0.45 || air.lies > 0.5), u = Math.abs(W.om) * 0.405, go = u * dt; if (white) { rime[i] += (1 - rime[i]) * (1 - Math.exp(-go / 2.2)); among++; } else rime[i] *= Math.exp(-go / (W.wade > 0.02 ? 1.2 : W.contact ? 16 : 400) - dt * (0.004 + 0.010 * air.sun)); if (rime[i] < 0.01) rime[i] = 0;
       if (rime[i] > 0.12 && u > 0.8) { const f = smooth(2.5, 10, u), fly = (white ? 1 : 0.25) * rime[i] * smooth(0.8, 8, u) * dt * SNOWS * (1 + 1.8 * smooth(0.02, 0.09, W.sink)); Z[2 * i] += fly * (1 - f); Z[2 * i + 1] += fly * f; any = true; } }
     if (among) Z[8] += dt * smooth(3, 13, v) * among / 4 * 0.020; Z[9] += dt * (0.0010 + 0.0042 * air.sun) * (among > 2 ? 0.25 : 1); Z[10] += dt * (0.006 * v + 1.6 * Math.max(0, (t.gForce || 1) - 1.5)); Z[11] += dt * (air.snow || 0) * lerp(1, 0.35, smooth(6, 16, v)); return any || this.white > 0.01 || (air.snow || 0) > 0; }
   /** One tenth of the cells of it. */
@@ -169,7 +169,7 @@ export class Grime {
   constructor(world, dust, cars) { this.w = world; this.dust = dust; this.cars = cars; this.n = 0; this.air = { rain: 0, sun: 1, world, dust }; }
   /** dt: seconds. D: the day as main.js has it (rain, I: how strong the sun is). */
   step(dt, D) {
-    if (!(dt > 0)) return; const A = this.air, L = this.cars(); A.rain = D.rain || 0; A.snow = 0.0085 * (D.snow || 0); A.sun = clamp(D.I / 12, 0, 1); this.n++;
+    if (!(dt > 0)) return; const A = this.air, L = this.cars(); A.rain = D.rain || 0; A.snow = 0.0085 * (D.snow || 0); A.lies = D.lies || 0; A.sun = clamp(D.I / 12, 0, 1); this.n++;
     L.forEach(([t, m], i) => {
       const c = m.coat; if (!c) return; c.look(t); if (i && (this.n + i) % 10) { c.owes = (c.owes || 0) + dt; return; } const all = i ? (c.owes || 0) + dt : dt; c.owes = 0; if (i && t.still && A.rain < 0.02 && !c.live) return;
       const busy = c.add(all, t, A) || (this.w.waterY(t.p[0], t.p[2]) > t.p[1] - t.S.cg + 0.1); if (busy) c.live = true; if (!c.live) return; c.some(t, this.w, i ? null : A); if (!busy && c.part === PARTS - 1 && c.wet < 0.01) c.live = false; });
