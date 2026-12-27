@@ -15,10 +15,10 @@ export const HILL = {
   tells: (t) => (t.drops ? `a wheel in the gully ${t.drops === 1 ? 'once' : `${t.drops} times`}` : 'not a wheel in it'),
 };
 export const SPLIT = {
-  id: 'split', n: 8, name: 'Split rock', at: 'the split rock', par: 175, gate: 1283, wide: 7, lift: 1266, to: 1397,
-  brief: 'Six cracks run across bare rock, and none of them has a bottom. Go through the gap in the blocks, stop with her front wheels just before the crack, and [B] lays the ladders across it. Four of them have a second gap, further round, where the crack is no wider than your hand is long. Two have not.',
-  tank: 'Six cracks in bare rock. Belts do not care much about that.',
-  points: (t) => clamp(55 + 45 * clamp((430 - t.t) / (430 - SPLIT.par), 0, 1) - 8 * t.drops, 10, 100),
+  id: 'split', n: 8, name: 'Split rock', at: 'the split rock', par: 115, gate: 1269, wide: 7, lift: 1254, to: 1397,
+  brief: 'Four cracks run across bare rock, and none of them has a bottom. Go through the gap in the blocks, stop with her front wheels just before the crack, and [B] lays the ladders across. Two of the four have a second gap further round, where the crack is no wider than your hand is long.',
+  tank: 'Four cracks in bare rock. Belts do not care much about that.',
+  points: (t) => clamp(55 + 45 * clamp((330 - t.t) / (330 - SPLIT.par), 0, 1) - 8 * t.drops, 10, 100),
   begin(tour, r) { r.rest = 0; r.over = 0; tour.S.task.drops = 0; },
   step(tour, r, dt) {
     const { S, truck: T, world: W } = tour, s = T.p[0], d = -T.p[2]; if (s > this.to && T.up > 0.5) { if (W.items.length) { if (!r.told) { r.told = 1; tour.say('The ladders! [B], and your co-driver collects them. They are needed again.', 5); } return; } return 'over'; } if (s < this.gate - 14 || abs(d) > 60) return 'off';

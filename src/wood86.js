@@ -4,7 +4,7 @@ const { abs, hypot, floor, max, min, PI } = Math;
 /** Drowned trees in the Mitchell: how far out from its near bank, how far to the left of our way, how high they stand. The current runs to the right, so most of them wait there for a raft that lets itself be carried. */
 export const SNAGS = [[19, -13, 6.5], [27, -20, 8], [33, -11, 5], [41, -24, 7], [47, -33, 6], [16, -29, 7.5], [30, -40, 6], [13, 34, 7], [25, 47, 6.5], [45, -52, 8], [22, -58, 6]].map(([e, d, h]) => ({ s: RIVER.at(d) - RIVER.half + e, d, h, r: 0.24 }));
 /** What stands where no tree may: m off the road, and places that are needed for something else, [s, d, r]. */
-export const KEEP = [[508, 4, 17], [600, -6, 40], [1190, 24, 26], [1190, -14, 12], [1640, 0, 14], [34, 0, 13], [1556, 1, 10]];
+export const KEEP = [[508, 4, 17], [600, -6, 40], [1190, 24, 26], [1190, -14, 12], [1640, 0, 14], [34, 0, 13], [1558, 0, 15], [1270, 1, 11], [1281, 9, 11]];
 const free = (W) => { const L = [W.lines.road, W.lines.road2]; return (s, d, m) => { for (const T of L) for (let i = 0; i <= T.n; i += 6) if (abs(T.S[i] - s) < T.w + m && hypot(T.S[i] - s, T.D[i] - d) < T.w + m) return false; return KEEP.every(([a, b, r]) => hypot(a - s, b - d) > r); }; };
 /** How many to the hectare at s, d, and which: [n, [kind, share], …, lowest and highest share of its full height]. */
 export function stand(s, d) {
