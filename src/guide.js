@@ -48,9 +48,9 @@ export class Guide {
   }
   /** What stands within m metres of s, d. */
   wood(s, d, m) { const out = []; for (const L of this.trees()) for (let i = 0; i < L.length; i++) { const t = L[i]; if (t.s > s - m && t.s < s + m && t.d > d - m && t.d < d + m && !t.of) out.push(t); } return out; }
-  /** How much dearer the straight line from one place to another is than grass: what is steep, a bank above all, deep sand and black soil, which nobody should cross but by one of the ways, and what stands in the way. Looked at from its far end, so that on the way there it stays the same. */
+  /** How much dearer the straight line from one place to another is than grass: what is steep, a cut bank above all, also when it is crossed at an angle (whoever followed the arrow out of the bed of the river went up its bank with one side, and over), deep sand and black soil, which nobody should cross but by one of the ways, and what stands in the way. Looked at from its far end, so that on the way there it stays the same. */
   rough([a, b], [s, d], wood) {
-    const m = Math.hypot(s - a, d - b), x = (s - a) / (m || 1), y = (d - b) / (m || 1); let c = 0; if (this.high) { let h = this.high(s, d); for (let f = m - 1.8; f > 0; f -= 1.8) { const u = a + x * f, v = b + y * f, g = this.high(u, v), up = Math.abs(g - h); h = g; if (up > 0.58) c += up > 1.05 ? 150 : 25 * (up - 0.58); if (this.ground) { const k = this.ground(u, v) - 1; c += 1.8 * (k > 1.5 ? 3 * k : k); } } }
+    const m = Math.hypot(s - a, d - b), x = (s - a) / (m || 1), y = (d - b) / (m || 1); let c = 0; if (this.high) { let h = this.high(s, d); for (let f = m - 1.8; f > 0; f -= 1.8) { const u = a + x * f, v = b + y * f, g = this.high(u, v), up = Math.abs(g - h), cut = up > 1.05 || (up > 0.35 && Math.abs(this.high(u - 1.2 * y, v + 1.2 * x) - this.high(u + 1.2 * y, v - 1.2 * x)) > 0.7); h = g; if (cut || up > 0.58) c += cut ? 400 : 25 * (up - 0.58); if (this.ground) { const k = this.ground(u, v) - 1; c += 1.8 * (k > 1.5 ? 3 * k : k); } } }
     for (const t of wood) { const f = (t.s - a) * x + (t.d - b) * y; if (f > 0 && f < m && Math.abs((t.d - b) * x - (t.s - a) * y) < t.r + 1.4) c += 9; } return c;
   }
   /** Whether nothing lies between two places: no bank and no tree. */
@@ -124,10 +124,10 @@ export class Guide {
     } return null;
   }
 }
-/** The net of the savannah and its road. trials: as in trials.js, bushes: [{ s, d, r }], what one would rather drive round. Nobody is sent through a trial to get somewhere else, and least of all against its direction, over the palm trunks and the bank or through the mud of the first one; and over the river by the road, where one can take a run at the sand: on the way over the black flat there is a bend before it, and she sinks in. */
+/** The net of the savannah and its road. trials: as in trials.js, bushes: [{ s, d, r }], what one would rather drive round. Nobody is sent through a trial to get somewhere else, and least of all against its direction, over the palm trunks and the bank or through the mud of the first one; and over the river by the road, where one can take a run at the sand: on the way over the black flat there is a bend before it, and she sinks in. links: from the end of the first trial over the open grass to the road; without it nobody who stands in the sand behind those flags is led back up the way he has come down. */
 export function netFor(w, trials, bushes = []) {
   const dear = trials.flatMap((q) => (q.legs || []).map(([n, a, b]) => (n === 'road' || n === 'west' ? [n, a, b, 1.15, 1.2] : q.past || q.id === 'rain' ? [n, a, b, 8, 8] : [n, a, b, 5, 6]))).concat([['flat', 132, 172, 4, 4]]);
-  return new Guide(w.lines, { dear, high: (s, d) => w.height(s, -d), ground: (s, d) => (Math.abs(d) > HALF - 1 || s < 1 || s > w.len - 1 ? 1 : 1 + 6 * w.bil(w.sand, s, d) / 255 + 3 * w.bil(w.black, s, d) / 255 + 0.6 * w.bil(w.rock, s, d) / 255), trees: () => [w.trunks, bushes] });
+  return new Guide(w.lines, { dear, links: [['flat', 111, 'road', 215, 20]], high: (s, d) => w.height(s, -d), ground: (s, d) => (Math.abs(d) > HALF - 1 || s < 1 || s > w.len - 1 ? 1 : 1 + 6 * w.bil(w.sand, s, d) / 255 + 3 * w.bil(w.black, s, d) / 255 + 0.6 * w.bil(w.rock, s, d) / 255), trees: () => [w.trunks, bushes] });
 }
 /** The place on a line to steer for: up to AHEAD metres on, and less where it bends, so that whoever drives straight at it stays within room(x) metres of the line. at(x): where the line is after x metres, here: where she is, v: how fast, m/s; the faster, the further one has to look and the earlier one has to turn in. */
 export function sight(at, [s, d], v = 0, room = () => ROOM, most = AHEAD) {
