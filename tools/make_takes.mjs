@@ -5,10 +5,11 @@
  * To be run again whenever the land, the trials or the vehicles have changed: some two minutes for all four. What a take needs is looked for each time: a script (SCRIPTS) says what happens, and how often it may try with another line, another pace, other hands (seed) until that comes about; whatever does not come about is left out and named BAD.
  *
  * A take begins with the truck standing on the middle of the way, its middle 7.4 m before the first metre of the trial, and ends rolling, on the middle of the way again, behind the last one. Twelve times a second: metre and side of her rear axle, heading against the way, and how far height, pitch, roll and the four hubs are off what the ground alone would give (lies() in rails.js), so that in the game she always stands on the ground of the moment; steering, the four wheels, revs, load, brake.
+ * Where somebody comes to grief it is in the last third of a trial: she stands behind its end and looks back.
  * marks: [[second, what, ...], ...]. 'stuck': she sits there and her wheels turn. 'push': five men lean on her (an outside force of 1.5 to 2.5 kN at her tail). 'free': out she comes. 'back': she goes back for a run. 'cable', metre, side: the cable of her winch goes to there; the truck before her stands so that its tail is at that place. 'loose': it is off again. 'wave': somebody waves her on.
  * What helps the drivers along and is not real: where a script says so the mud is a little firmer than hers (the trucks before have packed it down), a hole is dug under the wheels, a hand pushes along a hill that no truck gets up alone (help), or something holds the truck where it is to get stuck (snag). */
 import fs from 'fs'; import vm from 'vm'; import zlib from 'zlib';
-const [, , WHERE = 'sabah', ...rest] = process.argv, ROOT = new URL('../', import.meta.url), I = (f) => import(new URL('src/' + f, ROOT)); process.argv = [process.argv[0], process.argv[1], WHERE, 'none']; const { make, W } = await import('./test_caravan.mjs');
+const [, , WHERE = 'sabah', ...rest] = process.argv, ROOT = new URL('../', import.meta.url), I = (f) => import(new URL('src/' + f, ROOT)); process.argv = [process.argv[0], process.argv[1], WHERE, 'none']; const { make, W, fits } = await import('./test_caravan.mjs');
 const { clamp, lerp, smooth, rng } = await I('world.js'), { Truck, KINDS } = await I('vehicle.js'), { watch } = await I('steady.js'), { gears } = await import('./bench_slow.mjs'), { lies, floorOf, box, apart, Takes, TAKE } = await I('rails.js'), { CAR } = await I('caravan.js'), ctx = vm.createContext({ console }); vm.runInContext(fs.readFileSync(new URL('vendor/sim.js', ROOT), 'utf8'), ctx); const VESim = vm.runInContext('VESim', ctx), H = 1 / 240, DT = 1 / 60, round = (x, n = 1) => +x.toFixed(n);
 const thin = WHERE === 'andes' ? await I('thin.js') : null, helps = WHERE === 'andes' ? (await I('downhill.js')).hand : WHERE === 'plain' ? (await I('road/plan.js')).hold : null, Soil = WHERE === 'plain' ? await I('soil.js') : null, gulf = WHERE === 'gulf' ? await I('gulf.js') : null, HIGH = WHERE === 'plain' ? (await I('slow91.js')).HIGH : null;
 const YEAR = { sabah: 1993, plain: 1991, andes: 1994, gulf: 1986 }[WHERE], KIND = [CAR[YEAR], '110'];      // the car of the teams first, for there are twice as many of them
@@ -90,26 +91,27 @@ const stuck = (kmh, at, line = () => 0, o = {}) => ({ how: 'stuck', o, f: functi
 /** On the cable of the truck before her. That one stands behind the end of the trial, with its tail TAIL metres past it; she gets as near to it by herself as the cable is long (reach), hangs there, and winds herself up to it. */
 const TAIL = 4.5, cable = (kmh, reach, line = () => 0, o = {}) => ({ how: 'cable', o, f: function* (d) { d.line = typeof line === 'function' ? line : along(d.q, line); yield* d.halt(0.5); const hook = d.q.to + TAIL, u = hook - reach - 1.5 * d.R(), r = yield* d.go(u, { kmh, patience: 1.6, lift: 0.8 }); if (r === 'over') return false; if (r === 'stands' && d.u < u - 1.5) return false; d.snag(o.hold ?? 26000); d.hole(o.deep ?? 0.10, o.soft ?? 0.2); yield* d.spin(2 + d.R()); d.mark('stuck'); yield* d.spin(1 + d.R(), 1.1); d.snagged = null; if (!(yield* d.cable(hook, 0, Math.min(d.q.to - 1.5, hook - 6.6), { gas: o.gas ?? 0.3, wait: 5 }))) return false; d.mark('free'); if (o.after !== undefined) d.soften(d.u - 2, d.q.to + 4, o.after); return yield* home(d, { kmh }); } });
 /** The gully and the wall of the road to Burundi. No truck climbs the ledge at its top by itself: the one before her stands above it, and she winds herself up to it. */
-const ledge = (kmh) => ({ how: 'cable', o: { wide: 2.8 }, f: function* (d) { const { step } = d.way, L = W.lines.west.foot + HIGH.at; void step; yield* d.halt(0.5); if ((yield* d.go(L - 3.3, { kmh, patience: 3 })) === 'over') return false; if (!(yield* d.cable(L + 15, 0, L + 3.2, { gas: 0.3, wait: 3 }))) return false; d.mark('free'); return yield* home(d, { kmh: kmh * 1.1 }); } });
+const ledge = (kmh) => ({ how: 'cable', o: { wide: 2.8 }, f: function* (d) { const L = W.lines.west.foot + HIGH.at, side = 0.7 * (d.R() - 0.5); d.line = (u) => side * smooth(L - 30, L - 12, u) * (1 - smooth(L + 6, L + 16, u)); yield* d.halt(0.5); if ((yield* d.go(L - 3.3 - 0.9 * d.R(), { kmh, patience: 3 })) === 'over') return false; if (!(yield* d.cable(L + 15, 0, L + 3.2, { gas: 0.15 + 0.5 * d.R(), wait: 3, secs: 42 }))) return false; d.mark('free'); return yield* home(d, { kmh: kmh * 1.1 }); } });
 
 const SCRIPTS = {
   sabah: {
-    ruts: { slow: clean(13, () => 0, { let: 1 }), quick: fast(21, () => 0, { let: 1, firm: 0.8 }), dug: stuck(12, 0.42, () => 0, { let: 0.4, firm: 0.9, after: 0.6 }), run: again(12, 0.6, 14, 18, () => 0, { let: 0.6, firm: 0.9, after: 0.7 }) },
-    bog: { slow: clean(9, () => 0, { let: 1, firm: 0.42 }), dug: stuck(10, 0.34, () => 0, { let: 0.6, firm: 0.62, after: 0.55 }), wire: cable(11, 30, () => 0, { let: 0.8, firm: 0.55 }), run: again(11, 0.42, 16, 17, () => 0, { let: 0.8, firm: 0.65, after: 0.6 }) },
+    ruts: { slow: clean(13, () => 0, { let: 1 }), quick: fast(21, () => 0, { let: 1, firm: 0.8 }), dug: stuck(14, 0.84, () => 0, { let: 0.6, firm: 0.8, after: 0.6 }), run: again(14, 0.84, 14, 18, () => 0, { let: 0.6, firm: 0.9, after: 0.7 }) },
+    bog: { slow: clean(9, () => 0, { let: 1, firm: 0.42 }), dug: stuck(11, 0.68, () => 0, { let: 0.8, firm: 0.5, after: 0.5 }), wire: cable(11, 30, () => 0, { let: 0.8, firm: 0.55 }), run: again(11, 0.70, 16, 17, () => 0, { let: 0.8, firm: 0.5, after: 0.5 }) },
     bridge: { slow: clean(5), quick: clean(8.5) },
-    side: { slow: clean(8.5, () => 0.3), quick: fast(14, () => 0.2), dug: stuck(9, 0.55, () => 0.1, { deep: 0.10 }), run: again(9, 0.35, 10, 13, () => 0.2) },
+    side: { slow: clean(8.5, () => 0.2, { wide: 0.55 }), quick: fast(14, () => 0.1, { wide: 0.55 }), dug: stuck(9, 0.83, () => 0, { deep: 0.07, wide: 0.55 }), run: again(9, 0.84, 8, 13, () => 0, { wide: 0.55 }) },
     river: { slow: clean(8, () => 0.7), quick: fast(13, () => 0.6), run: again(9, 0.80, 15, 14, () => 0.6), dug: stuck(9, 0.84, () => 0.5) },
-    climb: { wire: cable(13, 31, () => 0, { let: 1, firm: 0.5, wet: 0.35, help: 7000 }), run: again(13, 0.3, 14, 19, () => 0, { let: 1, firm: 0.5, wet: 0.35, help: 7000 }), dug: stuck(13, 0.42, () => 0, { let: 1, firm: 0.5, wet: 0.35, help: 7500 }) } },
+    climb: { wire: cable(13, 31, () => 0, { let: 1, firm: 0.5, wet: 0.35, help: 7000 }), run: again(13, 0.72, 14, 19, () => 0, { let: 1, firm: 0.5, wet: 0.35, help: 7000 }), dug: stuck(13, 0.76, () => 0, { let: 1, firm: 0.5, wet: 0.35, help: 7500 }) } },
   plain: {
-    third: { slow: clean(18, () => 0, { rain: 60 }), quick: fast(29, () => 0, { rain: 90, low: 0 }), dug: stuck(16, 0.5, () => 0, { rain: 110, after: 0.4, then: 24 }), run: again(16, 0.35, 11, 26, () => 0, { rain: 60, after: 0.6 }) },
+    third: { slow: clean(18, () => 0, { rain: 60 }), quick: fast(29, () => 0, { rain: 90, low: 0 }), dug: stuck(18, 0.80, () => 0, { rain: 80, after: 0.4, then: 24 }), run: again(18, 0.78, 13, 26) },
     ford: { slow: clean(8.5), quick: fast(14), run: again(9, 0.80, 14, 14), dug: stuck(9, 0.82) },
     wall: { wire: ledge(10.5), slow: ledge(12) },
+    slalom: { slow: clean(17, () => 0, { low: 0, wide: 1.1 }), quick: fast(27, () => 0, { low: 0, wide: 1.1 }), swift: fast(24, () => 0, { low: 0, wide: 1.1 }) },
     pan: { slow: clean(6.5), run: again(6, 0.55, 5, 9), dug: stuck(6, 0.45, () => 0, { deep: 0.08, soft: 0.12 }) } },
   andes: {
     bowl: { slow: clean(15), quick: fast(24), dug: stuck(14, 0.45), run: again(14, 0.6, 16, 22) },
-    train: { slow: clean(34, () => 0, { low: 0 }), quick: fast(48, () => 0, { low: 0 }), dug: stuck(30, 0.4, () => 0, { low: 0, then: 34 }) } },
+    train: { slow: clean(34, () => 0, { low: 0 }), quick: fast(48, () => 0, { low: 0 }), dug: stuck(34, 0.8, () => 0, { low: 0, then: 34 }) } },
   gulf: {
-    hill: { slow: clean(9.5, (u) => gulf.rutAt(gulf.place(u).s)), dug: stuck(9, 0.62, (u) => gulf.rutAt(gulf.place(u).s) * 0.4 + 0.3), run: again(10, 0.32, 14, 13, (u) => gulf.rutAt(gulf.place(u).s) * 0.8, { help: 2500 }) },
+    hill: { slow: clean(9.5, (u) => gulf.rutAt(gulf.place(u).s)), dug: stuck(10, 0.8, (u) => gulf.rutAt(gulf.place(u).s) * 0.4 + 0.3), run: again(10, 0.78, 14, 13, (u) => gulf.rutAt(gulf.place(u).s) * 0.8, { help: 2500 }) },
     hat: { slow: clean(7), quick: fast(11), run: again(8, 0.80, 12, 13), dug: stuck(8, 0.84) },
     sand: { slow: clean(15, () => 0, { let: 1 }), dug: stuck(14, 0.5, () => 0, { deep: 0.14, let: 0.6, after: 0.4, help: 3500 }), run: again(14, 0.45, 9, 21, () => 0, { let: 0.8, after: 0.6 }) },
     needle: { slow: clean(20, () => 0, { low: 0 }), quick: fast(28, () => 0, { low: 0 }) },
@@ -118,9 +120,12 @@ const SCRIPTS = {
 };
 
 // ---------- the work ----------
+/** Flags, boards and poles as tools/stands.json has them, and the trunks: what her outline touches on the way, if anything. */
+const STANDS = (() => { const F = new URL('tools/stands.json', ROOT); return fs.existsSync(F) ? JSON.parse(fs.readFileSync(F, 'utf8'))[WHERE] || [] : []; })();
+function touches(d) { const o = {}; for (let k = 0; k < d.rows.length; k += 3) { const [u, v, dh] = d.rows[k]; d.way.at(d.q.from + u, v, o); const h = o.h + dh, x = o.x - d.S.zR * Math.sin(h), z = o.z - d.S.zR * Math.cos(h), B = box(x, z, h, d.S, []); for (const [kind, of, X, Z, r] of STANDS) if (Math.abs(X - x) < 5 && Math.abs(Z - z) < 5 && !apart(B, [X, Z, Math.min(r, 0.35), Math.min(r, 0.35), 0], 0.05)) return `a ${kind} of ${of || 'nobody'}`; for (const t of trunks) if (!t.of && !t.low && Math.abs(t.x - x) < 5 && Math.abs(t.z - z) < 5 && !apart(B, [t.x, t.z, t.r * 0.7, t.r * 0.7, 0], 0.05)) return 'a trunk'; } return ''; }
 /** What a take must be: over at the end of the way, upright all the time, not wrecked, never in a trunk, never too far off the line, not endless. */
 function judge(d, wide) {
-  const L = []; if (d.why) L.push(d.why); if (d.low < 0.62) L.push(`leaned ${round(Math.acos(d.low) * 57.3, 0)} degrees`); if (d.T.damage > 30) L.push(`damage ${round(d.T.damage, 0)}`); if (d.side > wide) L.push(`${round(d.side)} m off the line`); if (d.t > 125) L.push(`${round(d.t, 0)} s`); if (d.u < end(d) - 0.5) L.push(`only got to metre ${round(d.u, 0)}`); return L.join(', ');
+  const L = []; if (d.why) L.push(d.why); if (d.low < 0.62) L.push(`leaned ${round(Math.acos(d.low) * 57.3, 0)} degrees`); if (d.T.damage > 30) L.push(`damage ${round(d.T.damage, 0)}`); if (d.side > wide) L.push(`${round(d.side)} m off the line`); if (d.t > 125) L.push(`${round(d.t, 0)} s`); if (d.u < end(d) - 0.5) L.push(`only got to metre ${round(d.u, 0)}`); const hit = L.length ? '' : touches(d); if (hit) L.push(`touches ${hit}`); return L.join(', ');
 }
 /** One script until it comes about: { d, n: at which go }. */
 function shoot(c, q, kind, name, s, tries = 14) { let d, why = '', first = ''; for (let k = 0; k < tries; k++) { d = new Drive(c, q, kind, 1 + k + (kind === '110' ? 50 : 0) + name.length * 7, s.o || {}); d.run(s.f); why = judge(d, s.o?.wide ?? (WHERE === 'sabah' ? 1.6 : 2.6)); if (!why) return { d, n: k + 1 }; first ||= why; } return { d, why: `${first}; the last time ${why}` }; }
@@ -133,10 +138,10 @@ if (rest[0] === 'try') {
 /** The file: a list in words, then the numbers of each take, one column after the other, each number as its step from the one before; all of it squeezed. */
 const write = (T) => { const list = [], parts = []; let at = 0; for (const { d, id, name, how } of T) { const n = d.rows.length, K = TAKE.SCALE, A = new Int16Array(n * K.length); K.forEach((k, j) => { let was = 0; for (let i = 0; i < n; i++) { const v = Math.round((d.rows[i][j] - (j > 10 && j < 15 ? d.rows[0][j] : 0)) * k); A[j * n + i] = v - was; was = v; } }); list.push({ course: id, name, how, kind: d.kind, n, at, marks: d.marks }); parts.push(A); at += A.length; } const head = Buffer.from(JSON.stringify({ v: TAKE.VERSION, list })), pad = Buffer.alloc((4 - (head.length % 4)) % 4, 32), size = Buffer.alloc(4); size.writeUInt32LE(head.length + pad.length); return zlib.deflateSync(Buffer.concat([size, head, pad, ...parts.map((A) => Buffer.from(A.buffer))]), { level: 9 }); };
 let bad = 0; const ok = (what, good, more = '') => { if (!good) bad++; console.log(good ? 'ok  ' : 'BAD ', what, more); };
-if (rest[0] === 'check') { const T = new Takes(await Takes.open(fs.readFileSync(FILE))); check(T); } else {
+if (rest[0] === 'check') await check(fs.readFileSync(FILE)); else {
   const T = [], t0 = performance.now(); for (const q of ALL) { const L = SCRIPTS[WHERE][q.id]; if (!L || (only.length && !only.includes(q.id))) continue; for (const [name, s] of Object.entries(L)) for (const kind of KIND) { const r = shoot(c, q, kind, name, s); ok(`${q.id} ${name} ${kind}`, !r.why, r.why ? `${r.why}; ${tell(r.d)}` : `${tell(r.d)}, at go ${r.n}`); if (!r.why) T.push({ d: r.d, id: q.id, name, how: s.how }); } }
-  fs.mkdirSync(new URL('assets/takes/', ROOT), { recursive: true }); const old = only.length && fs.existsSync(FILE) ? 'only' : ''; if (old) console.log('only some of them: nothing is written'); else { const B = write(T); fs.writeFileSync(FILE, B); console.log(`${T.length} takes, ${round(T.reduce((a, q) => a + q.d.rows.length, 0) / TAKE.RATE / 60)} minutes, ${round(B.length / 1024, 0)} KB, in ${round((performance.now() - t0) / 1000, 0)} s`); check(new Takes(await Takes.open(B))); }
+  fs.mkdirSync(new URL('assets/takes/', ROOT), { recursive: true }); const old = only.length && fs.existsSync(FILE) ? 'only' : ''; if (old) console.log('only some of them: nothing is written'); else { const B = write(T); fs.writeFileSync(FILE, B); console.log(`${T.length} takes, ${round(T.reduce((a, q) => a + q.d.rows.length, 0) / TAKE.RATE / 60)} minutes, ${round(B.length / 1024, 0)} KB, in ${round((performance.now() - t0) / 1000, 0)} s`); await check(B); }
 }
-/** Whether what is in the file fits the land as it is now. */
-function check(T) { void T; }
-process.exit(bad ? 1 : 0); void box; void apart;
+/** Whether what is in the file fits the land as it is now: fits() names every take that no longer does. */
+async function check(bytes) { const was = process.exitCode, T = new Takes(await Takes.open(bytes)), n = await fits(T); if (process.exitCode && !was) bad++; ok(`${n} takes looked at`, !bad); }
+process.exit(bad ? 1 : 0);
