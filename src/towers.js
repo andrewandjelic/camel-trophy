@@ -24,7 +24,7 @@ export function towers() {
   for (let i = 0; i < 260; i++) { const s = 640 + 560 * R(), d = (R() - 0.5) * 420; if (abs(d) < 19 || (s > CITY.from - 6 && s < CITY.to + 8 && abs(d) < 62) || (s > 1150 && s < 1225 && abs(d) < 60)) continue;      // the road, the city, the roadhouse
     if (noise(s / 40, d / 40 + 70) < -0.15 || !room(s, d, 3)) continue; put(s, d, R() < 0.7 ? 0 : 1, 0.55 + 0.6 * R(), { lone: 1 }); }
   for (let i = 0; i < 240; i++) { const s = 1583 + 34 * R(), d = (R() - 0.5) * 260; if (abs(d) < 7 || !room(s, d, 2.4)) continue; put(s, d, 3, 0.7 + 0.5 * R(), { lone: 1 }); }
-  return (all = out);
+  return (all = out.filter((q) => !q.lone || hypot(q.s - 1190, q.d - 14) > 17));      // none before the verandah of the roadhouse (places/plan.js)
 }
 /** Is there room for a tree of that kind here? */
 export const clear = (s, d) => !(s > CITY.from - 2 && s < CITY.to + 2 && abs(d) < 27) && towers().every((q) => q.kind === 2 || abs(q.s - s) > 3.4 || abs(q.d - d) > 3.4);
