@@ -46,7 +46,7 @@ export function land(s, d) {
   { const c = s - CREEK.at(clamp(d, -400, 400)), a = abs(c); if (a < 40) { const ford = 1 - smooth(4, 11, abs(d - 4)), low = CREEK.level - CREEK.deep * lerp(1.25, 1, ford) - 0.10 * noise(s / 2.1, d / 2.1); y = lerp(y, low, 1 - smooth(CREEK.half - 3.5, CREEK.half + lerp(4.5, 9, ford), a)); } }
   { const c = s - GULCH.at(clamp(d, -400, 400)), a = abs(c); if (a < 30) { const way = 1 - smooth(3, 8, abs(d - 0)), low = GULCH.level - GULCH.deep - 0.10 * noise(s / 1.7, d / 1.7); y = lerp(y, low, 1 - smooth(GULCH.half - 2, GULCH.half + lerp(3.4, 6.2, way), a + 0.6 * noise(d / 3.1, s / 3.1) * (1 - way))); } }
   const e = wet(s, d); if (e > -75) {
-    const near = s < RIVER.at(clamp(d, -1500, 1500)), L = RIVER.level; if (e > 0) y = L - bed(near ? e : 2 * RIVER.half - e, d); else if (near) { const ramp = 1 - smooth(9, 22, abs(d - 4)); y = min(y, lerp(y, L, 1) + (-e) * lerp(0.62, 0.30, ramp) + (1 - ramp) * 0.5 * noise(d / 7, s / 7) * smooth(0, 6, -e)); }      // the ramp where the trucks wait: 17 degrees
+    const near = s < RIVER.at(clamp(d, -1500, 1500)), L = RIVER.level; if (e > 0) y = L - bed(near ? e : 2 * RIVER.half - e, d); else if (near) { const ramp = 1 - smooth(9, 22, abs(d - 4)); y = min(y, L + lerp(0.62 * -e, min(-e, 9) * 0.115 + max(0, -e - 9) * 0.36, ramp) + (1 - ramp) * 0.5 * noise(d / 7, s / 7) * smooth(0, 6, -e)); }      // the ramp where the trucks wait: 20 degrees, and at its foot nine metres of nearly level sand to turn round on
     else { const b = -e, beach = L + 0.045 * b + 0.10 * noise(s / 7, d / 7) + 0.05 * noise(s / 2.6, d / 2.6), up = smooth(56, 74, b + 5 * noise(d / 23, 5)); y = b > 74 && up >= 1 ? y : lerp(min(y, beach), y, up); }
   }
   return y;
@@ -90,7 +90,7 @@ export class Gulf extends Savannah {
         const lump = lerp(0.050, 0.014, max(on, 0.7 * mud)); y += (1 - sand) * (1 - 0.75 * rock) * (lump * (n1 + 0.6 * n2) + 0.045 * (1 - on) * n3) + sand * (0.030 * n3 + 0.012 * n1);
         h[k] = y; this.sand[k] = 255 * sand; this.rock[k] = 255 * rock; this.black[k] = 255 * mud * (1 - rock); this.line[k] = 255 * line * track; const tall = Z.tall; this.road[k] = 255 * on * (1 - rock) * (1 - 0.85 * sand) * (1 - 0.8 * tall) * (1 - 0.5 * clamp(gully * 5, 0, 1)); this.red[k] = 255 * clamp(Z.red + 0.9 * clamp(gully * 3, 0, 1), 0, 1);
         let t = thick * (1 - smooth(-0.55, 0.45, -e) * (1 - 0.92 * tall)) * (1 - rock) * (1 - 0.9 * mud) * (1 - smooth(0.05, 0.3, gully)); if (v < 9 && abs(v) < 0.35 && !tall) t = max(t, 0.30 * patch * thick); this.grass[k] = 255 * t; this.green[k] = 255 * clamp(Z.green, 0, 1);
-        soft[k] = sand > 0.3 ? sand * lerp(0.26, 0.10, shore) : mud > 0.3 ? 0.03 + 0.16 * mud * patch : rock > 0.4 ? 0.002 : lerp(0.012 + 0.012 * patch, 0.016 + 0.024 * patch, on); slick[k] = 0.12 * (1 - rock);
+        soft[k] = sand > 0.3 ? sand * (s < 540 ? 0.05 : lerp(0.26, 0.10, shore)) : mud > 0.3 ? 0.03 + 0.16 * mud * patch : rock > 0.4 ? 0.002 : lerp(0.012 + 0.012 * patch, 0.016 + 0.024 * patch, on); slick[k] = 0.12 * (1 - rock);
       }
     }
     this.lines.west = this.lines.road2; this.level = RIVER.level; this.bridge = Object.assign(this.bridge, { s0: 1e6, s1: 1e6 + 1, y0: -1e3, y1: -1e3, r: 0.2, logs: [], x: 1e6, z: 1e6, bars: [] }); this.bridges = []; this.steps = []; this.pool();
