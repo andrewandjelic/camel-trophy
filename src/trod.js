@@ -4,7 +4,7 @@
 import { noise } from './noise.js'; import { near, piece } from './rough.js'; import { WAITS } from './waits.js'; import { tracks, runs, AXLE } from './jam.js';
 const { abs, min, max, round, floor } = Math, clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 /** From where to where the trials go, metre of the way in 1991, s in 1986: nothing of this may reach into one. */
-const RUNS = { road: [[78, 222], [300, 358], [430, 588], [652, 842], [885, 1272], [1318, 1810]], gulf: [[119, 246], [262, 313], [337, 446], [474, 602], [622, 648], [708, 874], [890, 1112], [1125, 1200], [1269, 1397], [1518, 1566]] };
+export const RUNS = { road: [[78, 222], [300, 358], [430, 588], [652, 842], [885, 1272], [1318, 1810]], gulf: [[119, 246], [262, 313], [337, 446], [474, 602], [622, 648], [708, 874], [890, 1112], [1125, 1200], [1269, 1397], [1518, 1566]] };
 /** As much of a to b as lies between two of them. */
 const between = (runs, a, b) => { const m = (a + b) / 2; for (const [c, d] of runs) { if (d < m) a = max(a, d); if (c > m) b = min(b, c); } return [a, b]; };
 const STEP = 0.25;      // m: how finely the lines are worked out along the way
@@ -47,4 +47,8 @@ export function dusty(W, G, L, metre) {
 /** Shrubs that would stand in a lane step aside, to the nearer edge of it; none is left out, or every tree of the country would come from another number. list: { kind, s, d } (grown() in road/plan.js). Trees stay: the cable needs them, and no lane was drawn through one. */
 export function shrubs(W, list) {
   const L = W.lines.west; for (const q of list) if (/bush|thorn/.test(q.kind) && W.waits?.some(([a, b]) => q.s > a && q.s < b)) for (const p of WAITS.road) { if (p.home || p.line || p.spots || p.lanes.length < 2) continue; let e = 1e9, k = 0; for (let i = round(max(0, p.from - 9) / L.step); i <= min(L.n, (p.to + 8) / L.step); i++) { const r = Math.hypot(L.S[i] - q.s, L.D[i] - q.d); if (r < e) { e = r; k = i; } } if (e > 12) continue; const v = (q.d - L.D[k]) * L.TS[k] - (q.s - L.S[k]) * L.TD[k], s = v < 0 ? -1 : 1, far = max(0, ...p.lanes.filter((l) => l * s > 0).map(abs)) + 2.6; if (abs(v) >= far) continue; q.s = L.S[k] - L.TD[k] * s * (far + 0.4); q.d = L.D[k] + L.TS[k] * s * (far + 0.4); } return list;
+}
+/** 1986: a tree that stands in a lane stands beside it, by less than a metre. list: { s, d } (wood86.js); after all dice have been thrown. */
+export function aside(W, list) {
+  for (const p of WAITS.gulf) { if (p.home || p.spots || p.lanes.length < 2 || min(...p.lanes.map(abs)) > 5) continue; const L = p.from < 541 ? W.lines.road : W.lines.road2; for (const q of list) { if (!q.inside || q.s < p.from - 5 || q.s > p.to + 5) continue; let e = 14, k = -1; for (let i = 0; i <= L.n; i++) { const r = Math.hypot(L.S[i] - q.s, L.D[i] - q.d); if (r < e) { e = r; k = i; } } if (k < 0) continue; const v = (q.d - L.D[k]) * L.TS[k] - (q.s - L.S[k]) * L.TD[k], l = p.lanes.find((x) => abs(v - x) < 1.7); if (l === undefined) continue; const to = l + 1.9 * (l < 0 ? -1 : 1); q.s = L.S[k] - L.TD[k] * to; q.d = L.D[k] + L.TS[k] * to; } } return list;
 }
