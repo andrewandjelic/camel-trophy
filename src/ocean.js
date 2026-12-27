@@ -24,11 +24,13 @@ const FRAG = `
   uniform sampler2D tWav, tSky, uSuns; uniform vec4 uAir, uDrift, uHull; uniform vec3 uSun, uSunC, uSkyC, uFogC; uniform float uT, uRain, uFogD, uOwn; varying vec3 vW; varying vec4 vK; ${SHARED}${HOLD_PARS}
   vec3 hazed(vec3 V){ float q = max(-dot(V, uSun), 0.), low = 1.-smoothstep(.06, .45, uSun.y); return uFogC + uSunC*(1.+1.5*low)*(.045*pow(q, 8.) + .10*pow(q, 64.)); }      // the haze of ground.js (K.fog_fragment there)
   vec3 sky(vec3 r, float lod){ return textureLod(tSky, vec2(atan(r.z, r.x)*.15915494, sqrt(asin(clamp(r.y, 0., 1.))*.63661977)), lod).rgb; }
+  /** The froth at p, 1 on the walls between the bubbles, 0 in the holes: three sizes of them, pulled out of shape, so that no hole is like the next. */
+  float froth(vec2 p, float D){ vec2 w = p + (vec2(gn(p*.83), gn(p*.83+31.))-.5)*1.5 + (vec2(gn(p*2.9+7.), gn(p*2.9+43.))-.5)*.42; return textureLod(tWav, w*.31, max(0., log2(D*.19))).a*.40 + textureLod(tWav, w*.83+.3, max(0., log2(D*.5))).a*.35 + textureLod(tWav, w.yx*2.1+.6, max(0., log2(D*1.3))).a*.25 + (gn(p*.41+3.)-.5)*.50; }
   void main(){ ${HOLDS}
     vec3 E = cameraPosition - vW; float D = length(E); vec3 V = E/D; vec2 p = vW.xz; float bed = vK.x, much = vK.z, dep = -bed, lev = 0., foam = 0., sheen = 0., glow = 0.; vec2 g = vec2(0.);
     // the swell: where the water gets as shallow as the wave is high it breaks, and runs on as a white front; on the sand it runs up, stands still for a moment and runs back
     if (dep < 5.) {
-      float ph = (uT+vK.y)/PER, n = floor(ph), x = ph-n, ta = x*PER, tb = PER-ta, Ha = crest(n,p)*much, Hb = crest(n+1.,p)*much, c = sqrt(9.81*(clamp(dep, 0., 4.)+.07)), sh = smoothstep(2.6,1.1,dep), lace = texture2D(tWav, p*.31+.1*vec2(sin(p.y*.7),sin(p.x*.6))).a*.55 + texture2D(tWav, p*.83+.3).a*.45, big = gn(p*.23+.6);
+      float ph = (uT+vK.y)/PER, n = floor(ph), x = ph-n, ta = x*PER, tb = PER-ta, Ha = crest(n,p)*much, Hb = crest(n+1.,p)*much, c = sqrt(9.81*(clamp(dep, 0., 4.)+.07)), sh = smoothstep(2.6,1.1,dep), lace = froth(p, D), big = gn(p*.23+.6);
       float ba = smoothstep(.40,.72,Ha/max(dep,.03)), bb = smoothstep(.40,.72,Hb/max(dep,.03)), lim = most(dep), ha = min(Ha, lim), hb = min(Hb, lim), wa = mix(1.15,.76,sh), wb = mix(1.0,mix(.44,.17,bb),sh), ea = ha*exp(-ta*ta/(wa*wa)), eb = hb*exp(-tb*tb/(wb*wb)); lev = ea+eb;
       g += -OUT_*clamp(ea*2.*ta/(wa*wa) - eb*2.*tb/(wb*wb), -.85, .5)/c;
       float on = smoothstep(.03,.12,Ha)*ba*sh, old = .06+.24*ta+.30*(big-.35); foam = on*exp(-ta*.36)*smoothstep(old, old+.30, lace+.10); foam = max(foam, bb*smoothstep(.03,.12,Hb)*sh*smoothstep(.55,.12,tb)*smoothstep(.0,.30,lace+.22)); glow = smoothstep(.16,.62,lev)*smoothstep(4.,1.2,dep)*(1.-.75*bb);      // glow: how thin the water is there that the sun shines through
