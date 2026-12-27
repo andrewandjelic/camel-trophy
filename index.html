@@ -29,7 +29,7 @@
   .btn { padding: .72rem 1.3rem; border: 0; border-radius: 6px; background: rgb(244 233 210 / .14); font-weight: 600; cursor: pointer; }
   .btn:hover { background: rgb(244 233 210 / .24); }
   .btn[aria-pressed=true] { background: rgb(244 233 210 / .18); box-shadow: inset 0 0 0 2px var(--sand); }
-  .btn.new { animation: found 1.6s ease-out; }
+  .btn.new, .mate.new { animation: found 1.6s ease-out; }
   @keyframes found { from { background: var(--sand); color: #221a0c; transform: scale(1.12); } }
   .btn.main { background: var(--sand); color: #221a0c; text-shadow: none; }
   .btn.main:hover { background: #f0bd6a; }
@@ -124,7 +124,7 @@
   @media (max-width: 1800px) { #hud:has(#helpF:not([hidden])) .mid { width: 92vw; bottom: 11.6rem; } }      /* the list of keys for walking is wider than the other one, and what one has to read there is long */
   @media (max-width: 1360px) { .mid, #hud:has(#helpF:not([hidden])) .mid { width: 92vw; bottom: 12.4rem; } #winch { bottom: 16rem; } }
   @media (max-width: 860px) { #dash { transform: scale(.8); transform-origin: left bottom; } .help { display: none; } #winch { bottom: 20rem; } }
-  @media (prefers-reduced-motion: reduce) { .card, #say, #fade { transition: none; } .btn.new { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .card, #say, #fade { transition: none; } .btn.new, .mate.new { animation: none; } }
 </style>
 <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/jsm/" } }</script>
 </head>
