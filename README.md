@@ -71,11 +71,13 @@ and the load, the lamps and the mirrors come off as well.
   <img src="docs/wreck.jpg" width="49%" alt="A dented Defender 110 after a roll, its load scattered on the ground behind it">
 </p>
 
-## Andes '94: over the pass
+## Andes '94: from the snow to the sea
 
-It snows, hard, from the first picture on: a white road between stakes, a drop on the left that one only guesses at, an engine on half its air,
-and near the pass, 4,895 m high, the storm tears open. Then two miles down the other side: a bowl full of snow to play in, five hairpins,
-a brook frozen between walls of rock, a race against the train to the clouds, and a lap flat out on a lake of salt that ends under a banner.
+Before sunrise, twenty below zero, in driving snow. The Dutch truck ahead of you will not start, so you push it until it does, and then follow
+its two red lamps up a road you cannot see. At the last hairpin the lamps drive straight on. A chain of trucks pulls them back on the call of
+a horn: short, short, long, and on the long one everybody pulls. Near the pass, 4,895 m high, the storm tears open. Then two miles down the
+other side: a bowl full of snow to play in, five hairpins, a brook frozen between walls of rock, a race against the train to the clouds, and a
+lap flat out on a lake of salt. Four days in the dust later you stand on the last dune, foot flat, and the Pacific is the finish line.
 The snow keeps your tracks, packs into the treads and builds up on the truck.
 
 <p>
@@ -186,6 +188,8 @@ Like my other projects, this is built by directing AI coding agents. It is plain
 | `src/plain.js`, `src/road/` | The dry plain of 1991 and the road to Burundi |
 | `src/gulf.js`, `tour86.js` | Australia 1986: the land from Cooktown to Darwin, and what holds its ten trials together |
 | `src/andes.js`, `descent.js`, `downhill.js` | The Andes of 1994: up to the pass, down the other side, and the trials on the way |
+| `src/tug.js`, `ned94.js`, `chain94.js`, `rim94.js` | The story of the way up: a truck to push and to follow, and the chain that pulls it back over the edge |
+| `src/coast.js`, `coastland.js`, `ocean.js`, `leap94.js` | The last dune, the beach, the Pacific, and the leap down to it |
 | `src/strata.js`, `gorge.js`, `tools/make_gorge.mjs` | Rock: the beds it is made of, the broken walls of the gorge, and the rain that has worn the mountain |
 | `src/prints.js`, `powder.js`, `flakes.js` | Snow: tracks that stay, powder off the wheels, snowfall |
 | `src/crew.js` | The co-driver: the figure, the way it walks and the work it does |
