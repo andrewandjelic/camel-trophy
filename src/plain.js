@@ -192,7 +192,7 @@ export class Plain {
   strew(cam, s, truck) { const w = this.w; truck.wheel.forEach((W, i) => { w.locate(W.c[0], W.c[2], Q); const on = Q.far ? 0 : smooth(0.12, 0, W.c[1] - 0.4 - (W.g.h ?? -1e9)); this.U.uWheel.value[i].set(Q.s, Q.d, on, on * Math.min(0.05, W.sink * 0.7)); }); }
 
   // ---------- the country round it, out to the wall of the rift and the far shore of the lake ----------
-  /** Three frames of squares round the strip, each coarser than the last, and one of fine ones where the dry river leaves the plain. Every sheet is cut into pieces that are left out when nobody looks that way; at its rim it hangs down a little, so that nothing gapes where the squares of the next one are larger. */
+  /** Three frames of squares round the strip, each coarser than the last, and one of fine ones where the dry river leaves the plain. Every sheet is cut into pieces that are left out when nobody looks that way; at its rim it hangs down, the far ones by forty metres, so that nothing gapes where the squares of the next one are larger. */
   country() {
     const w = this.w, L = SIZE.len, H = (x, z) => { const d = Math.abs(z); return x > 1 && x < L - 1 && d < HALF - 1 ? w.gridH(x, -z) - (x > 4 && x < L - 4 && d < HALF - 3 ? 6 : 0.10) : country(x, -z) + hills(x, z) + (d < HALF + 1 && x > -1 && x < L + 1 ? 0.05 : 0); }, both = (A) => [...A.map((v) => -v).reverse(), ...A], out = (from, to, st, k) => { const A = []; for (let v = from; v < to; v += st, st *= k) A.push(v); A.push(to); return A; }, even = (a, b, st) => Array.from({ length: Math.round((b - a) / st) + 1 }, (_, i) => a + i * st), merge = (...A) => { const B = A.flat().sort((a, b) => a - b); return B.filter((v, i) => !i || v - B[i - 1] > 0.6); };      // 0.05: where it meets the fine ground a finger higher: lower, one saw the sky through the slit from outside
     /** X, Z: the lines of a sheet, holes: [x0, x1, z0, z1] that other sheets fill, cuts: where along x it is cut into pieces. */
@@ -206,7 +206,7 @@ export class Plain {
     const side = [HALF - 4, HALF, 81, 87, 94, 102, 112, 124, 138, 154, 172, 192, 214, 238, 270, 306], K = [208, 304];      // K: where the dry river runs out of the plain. Its banks need squares of a metre and a half
     sheet(merge(even(-130, L + 130, 8), [0, 4, L - 4, L, ...K], even(762, 822, 2), even(1068, 1092, 3)), merge(both(side), even(-60, 60, 12)), [[4, L - 4, 4 - HALF, HALF - 4], [...K, 72, 238], [...K, -238, -72]], [K[0], 480, 740, 1080, 1400], 1.2);
     for (const e of [1, -1]) sheet(even(...K, 1.6), (e > 0 ? (A) => A : (A) => A.map((v) => -v).reverse())([HALF - 4, HALF, ...out(HALF + 2.4, 150, 2.5, 1), ...out(154, 238, 4, 1.06)]), [], [], 0.6);
-    sheet(merge(both(out(130, 1300, 40, 1.14)).filter((v) => v < 0), even(-130, L + 130, 31), out(L + 130, 2900, 40, 1.14)), merge(both(out(306, 1500, 40, 1.14)), even(-270, 270, 45)), [[-130, L + 130, -306, 306]], [200, 800, 1400], 5);
-    sheet(merge(both(out(1300, 9000, 130, 1.12)).filter((v) => v < 0), even(-1300, 2900, 140), out(2900, 10600, 130, 1.12)), merge(both(out(1500, 9000, 130, 1.12)), even(-1500, 1500, 150)), [[-1300, 2900, -1500, 1500]], [-1300, 800, 2900], 0);
+    sheet(merge(both(out(130, 1300, 40, 1.14)).filter((v) => v < 0), even(-130, L + 130, 31), out(L + 130, 2900, 40, 1.14)), merge(both(out(306, 1500, 40, 1.14)), even(-270, 270, 45)), [[-130, L + 130, -306, 306]], [200, 800, 1400], 40);
+    sheet(merge(both(out(1300, 9000, 130, 1.12)).filter((v) => v < 0), even(-1300, 2900, 140), out(2900, 10600, 130, 1.12)), merge(both(out(1500, 9000, 130, 1.12)), even(-1500, 1500, 150)), [[-1300, 2900, -1500, 1500]], [-1300, 800, 2900], 40);
   }
 }
