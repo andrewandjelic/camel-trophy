@@ -85,6 +85,7 @@ export class Fx {
   /** The strop round a tree. Returns where the hook goes. */
   strop(tree, from, block) {
     this.clearGear(); if (tree.anchor && !tree.wheel) this.stake(tree); const y = this.w.height(tree.x, tree.z) + (tree.grip ?? 0.85), d = V(from[0] - tree.x, 0, from[2] - tree.z).normalize(), a0 = Math.atan2(d.z, d.x), r = tree.r + 0.02, pts = [];
+    if (tree.wheel) { const e = V(tree.x, this.w.height(tree.x, tree.z) + 0.13, tree.z).addScaledVector(d, 0.88), sh = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.011, 6, 16, 4.6), this.steel); sh.position.copy(e); sh.rotation.y = -a0; this.gear.add(sh); return { x: e.x, y: e.y, z: e.z }; }      // a buried wheel has a strap of its own (spare.js): only the shackle at its end
     for (let i = 0; i <= 14; i++) { const a = a0 + 0.62 + (6.283 - 1.24) * i / 14; pts.push(V(tree.x + Math.cos(a) * r, y + 0.02 * Math.sin(i), tree.z + Math.sin(a) * r)); }
     const e = V(tree.x, y, tree.z).addScaledVector(d, r + 0.42); pts.unshift(e.clone()); pts.push(e.clone());
     const cv = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), g = new THREE.TubeGeometry(cv, 64, 0.03, 5), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, y + (p.getY(i) - y) * 1.5); const m = new THREE.Mesh(g, this.web); m.castShadow = true; this.gear.add(m);
