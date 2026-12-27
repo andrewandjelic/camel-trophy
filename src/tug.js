@@ -34,9 +34,10 @@ export class Tug {
 }
 
 // ---------- hands nobody sees, every step of the physics, before the truck takes it ----------
-/** Her nose stays on the tail of the one she shoves (A, a Truck). Without it she slid off to the side and lay on her roof in several tries of fifteen; with it she got him up in fifteen of fifteen, also when nobody steered. ASSUMED, for the fun of it. */
+/** Her nose stays on the tail of the one she shoves (A, a Truck), k: how firmly. Without it she slid off to the side and lay on her roof in several tries of fifteen; with it she got him up in fifteen of fifteen, also when nobody steered. ASSUMED, for the fun of it. */
 export function behind(T, A, k = 1) {
-  steady(T, 0.08); const m = A.toBody([T.p[0] - A.p[0], 0, T.p[2] - A.p[2]]); if (m[2] < -6.8 || m[2] > 0) return; const n = T.point([0, 0, 2.2]), w = A.toBody([n[0] - A.p[0], 0, n[2] - A.p[2]]), X = [A.R[0], A.R[3], A.R[6]], F = k * clamp(-26000 * w[0] - 4000 * (T.v[0] * X[0] + T.v[2] * X[2]), -9000, 9000); (T.extra ||= []).push({ f: X.map((e) => e * F), r: [0, -0.3, 2.2] });
+  const m = A.toBody([T.p[0] - A.p[0], 0, T.p[2] - A.p[2]]); if (m[2] < -13 || m[2] > 0) return; const Y = [A.R[2], A.R[5], A.R[8]], c = (T.v[0] - A.v[0]) * Y[0] + (T.v[2] - A.v[2]) * Y[2], d = -m[2] + A.S.boxes[0][3] - T.S.boxes[0][4]; if (c > 0.5 && Math.abs(m[0]) < 1.7 && d < c * c / 18) { const F = -T.S.mass * Math.min(16, (c * c - 0.2) / (2 * Math.max(0.12, d + 0.05))); (T.extra ||= []).push({ f: Y.map((e) => e * F), r: [0, -0.3, 0] }); }      // a cushion of snow between the two bumpers: she never strikes him harder than at a slow walk, or the blow would strew her load over the road
+  if (m[2] < -6.8) return; steady(T, 0.08); const n = T.point([0, 0, 2.2]), w = A.toBody([n[0] - A.p[0], 0, n[2] - A.p[2]]), X = [A.R[0], A.R[3], A.R[6]], F = k * clamp(-26000 * w[0] - 4000 * (T.v[0] * X[0] + T.v[2] * X[2]), -9000, 9000); (T.extra ||= []).push({ f: X.map((e) => e * F), r: [0, -0.3, 2.2] });
 }
 /** On the valley side, where the white is so thick that nobody can see the edge: when her outer wheels are a hand's breadth from it and her nose still points out, she is turned back along the road. k: how thick it is, 0 to 1. A bank of ploughed snow, 0.6 and 0.9 m high, held nobody; this held everybody who took the wheel in the wrong direction for up to 1.2 s, at 20 and at 28 km/h. */
 export function brink(T, W, k = 1) {

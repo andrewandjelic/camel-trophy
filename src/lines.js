@@ -162,6 +162,16 @@ export const LINES = [
   ['rsa-hi', 'RSA', 'rsa', 'hi', '', 'warm', 'Howzit, guys! Lekker day for it, hey?'],
   ['rsa-thru', 'RSA', 'rsa', 'thru', '', 'overjoyed', 'Ja, no, that was lekker! Did you see that, hey?'],
   // ---------- what the story of 1994 needs ('cue'): the shove, the lamps and the push (ned94.js)
+  ['ned-nearly', 'NED', 'ned', 'cue', 'a', 'straining', 'Bijna! Bijna!', 'Nearly! Nearly!'],
+  ['ned-runs', 'NED', 'ned', 'cue', 'a', 'overjoyed', 'Hij loopt! Hij loopt!', 'She runs! She runs!'],
+  ['ned-rolls', 'NED', 'ned', 'cue', 'a', 'dry', 'Wij rijden.', 'We are rolling.'],
+  ['ned-come', 'NED', 'ned', 'cue', 'a', 'warm', 'Kom maar.', 'Come on, then.'],
+  ['ned-morning', 'NED', 'ned', 'cue', 'a', 'dry', 'Goedemorgen.', 'Good morning.'],
+  ['ned-sauce', 'NED', 'ned', 'cue', 'a', 'dry', 'Dat was de saus.', 'That was the sauce.'],
+  ['ned-all', 'NED', 'ned', 'cue', 'a', 'moaning', 'Alles.', 'All of it.'],
+  ['ger-28', 'GER', 'ger', 'cue', 'a', 'dry', 'Achtundzwanzig.', 'Twenty-eight.'],
+  ['fra-29', 'FRA', 'fra', 'cue', 'a', 'warm', 'Vingt-neuf.', 'Twenty-nine.'],
+  ['ned-30', 'NED', 'ned', 'cue', 'a', 'proud', 'Dertig.', 'Thirty.'],
 
   // ---------- on the long one (chain94.js)
 

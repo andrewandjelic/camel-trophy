@@ -20,7 +20,7 @@ export class Storm {
   /** The first page: she stands below the pass, the storm has just gone, and nothing melts while somebody reads. */
   porch() { this.calm(); this.lie.x = 0.95; this.still = true; this.fair = 0.78; this.loose = true; }
   /** The day begins, behind a black screen: it has snowed all night, and it snows. */
-  begin() { this.calm(); this.set(true); this.strikes(14); }
+  begin() { this.calm(); this.set(true); this.thick = white(14); this.strikes(14); }
   /** She is set down at metre u of the road, behind a black screen: there it is as it would be if she had come by the road. */
   at(u) { if (!this.mine) { this.calm(); if (u < OPENS - 10) this.set(true); else { this.set(false, u < PASS + 40 ? 0.9 : 0); this.fair = u < PASS + 40 ? 0.78 : 0; } this.thick = white(u); for (const [m] of [...GUSTS, ...GAPS]) if (m < u - 4) this.met.add(m); this.strikes(u); } }
   /** What the clock says there. From now on it goes with the metres, until she is over the pass or somebody sets it himself. */

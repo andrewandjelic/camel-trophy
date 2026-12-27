@@ -1,13 +1,13 @@
 /* The pass, 1994: three trucks of the convoy have been waiting up there, noses towards whoever comes up, and when she comes over the last rise for the first time they answer one after the other: headlamps twice and a short horn ('toot'). From dusk on their side lamps burn, and one sees them from far down the road.
  * No lamp of three.js: the glass of their own lamps glows (lights() in defender.js), and a glare lies before it, one drawing call with the shader of the lamps of 1991 (road/glow.js), and only while there is something to see. When, how long, how bright: ASSUMED.
  *   const greet = new Greet({ S, scene, noise, cars: () => [model, ...] }); greet.reset(); greet.update(dt, metre of the road, S.day, cam.position) */
-import * as THREE from 'three'; import { PASS } from './andes.js'; import { Air } from './road/glow.js';
-const FROM = PASS - 41, TO = PASS + 6, GAP = 0.42, ON = [[0, 0.17], [0.31, 0.50]], P = new THREE.Vector3();      // FROM: where one sees all three. GAP: s between one truck and the next. ON: when the lamps of each are lit, s
+import * as THREE from 'three'; import { PASS, place } from './andes.js'; import { Air } from './road/glow.js';
+const FROM = PASS - 41, TO = PASS + 6, GAP = 0.42, ON = [[0, 0.17], [0.31, 0.50]], P = new THREE.Vector3(), HOME = place(PASS + 21, 3.1);      // FROM: where one sees all three. GAP: s between one truck and the next. ON: when the lamps of each are lit, s. HOME: where the Dutch truck stands up there (park() in main.js): as long as it is anywhere else, dead in the snow, ahead of her or before her bumper (ned94.js), it greets nobody, and whoever shoves it up to the pass gets the horns of those behind her instead
 export class Greet {
   constructor(o) { Object.assign(this, o); this.reset(); }
   reset() { this.t = -1; this.done = false; this.state = null; this.told = 0; }
   update(dt, u, D, eye) {
-    const dusk = D.dark > 0.5, L = this.cars(), go = this.S.mode === 'drive'; if (!this.done && this.t < 0 && u > FROM && u < TO && go) { this.t = 0; this.done = true; } if (this.air) this.air.mesh.visible = (this.t >= 0 || dusk) && Math.abs(eye.x - L[0].root.position.x) < 320;
+    { const q = this.cars().at(-1).root.position; if (Math.hypot(q.x - HOME.s, q.z + HOME.d) > 5) { if (u > FROM && u < TO) this.done = true; this.t = -1; this.state = null; if (this.air) this.air.mesh.visible = false; return; } } const dusk = D.dark > 0.5, L = this.cars(), go = this.S.mode === 'drive'; if (!this.done && this.t < 0 && u > FROM && u < TO && go) { this.t = 0; this.done = true; } if (this.air) this.air.mesh.visible = (this.t >= 0 || dusk) && Math.abs(eye.x - L[0].root.position.x) < 320;
     if (this.t < 0) { if (this.state !== dusk) { this.state = dusk; L.forEach((m, i) => this.set(m, i, dusk ? 1 : 0, dusk)); } return; }
     this.t += dt; L.forEach((m, i) => { const t = this.t - i * GAP; if (t < 0) return; if (this.told <= i) { this.told = i + 1; const p = m.root.position; this.noise('toot', 0.8, [p.x, p.y + 0.4, p.z], { n: i }); } this.set(m, i, ON.some(([a, b]) => t >= a && t < b) ? 2 : dusk ? 1 : 0, dusk); }); if (this.t > L.length * GAP + 0.6) { this.t = -1; this.state = null; }
   }

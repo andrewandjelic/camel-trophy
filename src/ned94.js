@@ -4,17 +4,19 @@
  *   lead.give(): the Tug, for whoever wants to play with it (chain94.js); lead.back(mode, u) takes it back. lead.lamps(on, brake). lead.runs: its engine is to be heard (din.js, trucks)
  * mode: dead (it is shoved), leads, lent, ahead (from the hairpin to where it gets stuck), stuck, push, tops (over the pass, to where it parks), there; and '': nobody leads, it stands at the pass, where main.js has put it.
  * What it wants of the Climb: dutch() => [ned, its model], world, truck, S, storm, chain, noise, say, call, radio(id, secs), fx, dust, caravan() and park(); all but the first four may be missing: in Node they are. */
-import { clamp, lerp, smooth } from './world.js'; import { place, PASS, APEX, BROOK } from './andes.js'; import { Tug, road, behind, brink, leads } from './tug.js';
+import { clamp, lerp, smooth } from './world.js'; import { place, PASS, APEX, BROOK, ICE } from './andes.js'; import { Tug, road, behind, brink, leads } from './tug.js';
 /** Metres of the road, always of its middle. DEAD: where it stands at first. COUGHS: where its clutch comes in, for how long, s, and how hard that brakes. FIRES: where the engine catches if it rolls fast enough (WAKES, m/s), ANYHOW: where it does in any case. HELPS: N, an unseen hand that shoves with her, or it would take 17 seconds in place of 12. OVER: where it drives straight on. STUCK, LEAST: where its wheels spin on the last slope, and how far it slides back at the most. UP: from there on it goes by itself. STOPS: where it parks. */
-export const DEAD = 19.6, FIRES = 60, STUCK = 613, UP = 698; const COUGHS = [[33, 0.45, 0.5], [46, 0.6, 0.5]], WAKES = 14 / 3.6, ANYHOW = 72, HELPS = 2400, OVER = 440, LEAST = 606, STOPS = PASS + 21, NEAR = 5.05, BREAKS = 4 / 3.6;      // NEAR: closer than that, middle to middle, they touch. BREAKS: so much faster than it, m/s, and a jar is gone
+export const DEAD = 19.6, FIRES = 60, STUCK = 613, UP = 698; const COUGHS = [[33, 0.45, 0.5], [46, 0.6, 0.5]], WAKES = 14 / 3.6, ANYHOW = 72, HELPS = 2400, OVER = 440, LEAST = 596, STOPS = PASS + 21, NEAR = 5.05, BREAKS = 5 / 3.6;      // NEAR: closer than that, middle to middle, they touch. BREAKS: so much faster than it, m/s, and a jar is gone
 const pull = (v) => (typeof v === 'function' ? v() : v), R = () => Math.random() - 0.5, PER = [373, 373, 215, 141], ease = (u, L) => { let i = 0; while (i < L.length - 2 && u > L[i + 1][0]) i++; const [a, b] = [L[i], L[i + 1]]; return lerp(a[1], b[1], clamp((u - a[0]) / (b[0] - a[0]), 0, 1)); };      // PER: turns of the engine a minute for every m/s in each gear
+/** How fast the two of them go at each metre of the last slope, m/s, when her foot is down: its own wheels bite again, and help as much as that takes. */
+const PACE = [[596, 2], [606, 2.6], [620, 4.8], [650, 7.4], [680, 9.4], [700, 10]];
 /** The line it drives: round the hole on the right, and up at the pass over to the left, where nobody has to get by. */
 const LANE = [[0, 0], [244, 0], [252, -0.9], [283, -0.9], [291, 0], [PASS + 2, 0], [PASS + 17, 3.1], [PASS + 60, 3.1]];
 
 export class Ned94 {
   constructor(C) { this.C = C; [this.ned, this.model] = C.dutch(); this.line = road(0, PASS + 34, (u) => ease(u, LANE)); this.tug = new Tug(C.world, this.line, this.ned); this.mode = ''; this.due = []; this.was = 14; this.clear(); this.covers(); }
-  /** The brook that has frozen over the road at metre 62 lies under a hand of new snow: whoever took fright at the bang and stood on it with her rear wheels did not get away any more. One still sees it. */
-  covers() { const W = this.C.world; if (!W.glass) return; for (let u = BROOK - 3; u <= BROOK + 3; u += 0.12) for (let v = -2.8; v <= 2.8; v += 0.12) { const p = place(u, v), k = W.cell(p.s, p.d); if (W.glass[k] > 110) W.glass[k] = 110; } }
+  /** The brook at metre 62 and the spring on the last slope have frozen right across the road, and all of that lies under a hand of new snow: whoever took fright at the bang and stood there with her rear wheels did not get away any more, and nobody can shove from ice. One still sees them. */
+  covers() { const W = this.C.world; if (!W.glass) return; for (const [a, b] of [[BROOK - 3, BROOK + 3], [ICE[0] - 2.5, ICE[1] + 2.5]]) for (let u = a; u <= b; u += 0.12) for (let v = -3.2; v <= 3.2; v += 0.12) { const p = place(u, v), k = W.cell(p.s, p.d); if (W.glass[k] > 110) W.glass[k] = 110; } }
   clear() { this.t = this.since = 0; this.due.length = 0; this.clutch = this.lean = this.race = 0; this.coughs = 0; this.want = 0; this.quick = 1.7; this.brake = this.lit = this.dim = 0; this.gear = 1; this.told = new Set(); this.hits = 0; this.apart = 9; this.lost = 0; this.jars = 3; this.over = false; this.fast = 0; this.whole = null; this.idle = 0; this.rpm = 0; this.smoke = 0; this.gap = 0; }
   reset() { this.held = null; if (this.black > 0) this.sooty(0); this.was = 14; this.at(14); }
   /** She stands at metre u of the road, behind a black screen: it is where it would be if both had come by the road. */
@@ -26,8 +28,8 @@ export class Ned94 {
   give() { this.mode = 'lent'; return this.tug; }
   back(mode = 'ahead', u = this.tug.u) { const v = this.tug.v; this.tug.on(this.line, u); this.tug.v = v; this.mode = mode; this.lit = 1; this.since = 0; }
   lamps(on, brake) { this.model?.lights(on, brake); }
-  /** Nothing to press here but [W]. */
-  key() { return false; } offer() { return null; }
+  /** Nothing to press here but [W]; and while she shoves, nobody offers to let air out of her tyres. */
+  key() { return false; } offer() { return this.mode === 'push' && Math.abs(this.C.truck.speed) > 0.3 ? [] : this.mode === 'dead' && this.idle > 3 ? [['W', 'Push']] : null; }
   /** Whether one hears its engine: main.js hands it to din.js then. */
   get runs() { return this.ned.engineOn && !!this.mode; }
   /** So many seconds from now. */
@@ -42,8 +44,8 @@ export class Ned94 {
     const { tug: N, ned, C, mode: m } = this, T = C.truck, drive = C.S.mode === 'drive'; if (drive) { const k = this.white(); if (k > 0) brink(T, C.world, k); } if (!m || m === 'lent' || m === 'there') return;
     if (this.whole !== null) { if (T.damage > this.whole) T.damage = this.whole; else this.whole = T.damage; }      // shoving costs her nothing: it is asked of her
     if (m === 'dead') { if (drive) behind(T, ned); this.lean = N.pushed > 300 ? 0.7 : this.lean - h; this.clutch -= h; const c = COUGHS[this.coughs - 1]; N.step(h, { drive: this.lean > 0 ? HELPS : 0, hold: this.clutch > 0 ? c[2] : this.lean > 0 || N.v > 0.3 ? 0 : 1 }); if (N.v < -0.4) N.v = -0.4; return; }      // nobody leans on it: its handbrake holds
-    if (m === 'push') { if (drive) behind(T, ned); N.step(h, { drive: this.lean > 0 ? 2500 : 1500 }); this.lean = N.pushed > 300 ? 0.5 : this.lean - h; if (N.v < -0.9) N.v = -0.9; if (N.u < LEAST && N.v < 0) { N.v = 0; N.r = LEAST + N.S.zR; } return; }
-    if (drive && this.gap < 6.4) behind(T, ned, 0.35); N.step(h, { want: this.want, quick: this.quick });      // whoever shoves him along stays behind him, too
+    if (m === 'stuck' && drive && this.gap < 13) behind(T, ned, 0.6); if (m === 'push') { if (drive) behind(T, ned); const on = this.gap < 5.3 && T.input.throttle > 0.3, to = ease(N.u, PACE); N.step(h, { drive: this.lean > 0 ? 2500 + (on ? clamp(5200 * (to - N.v), 0, 6500) : 0) : 1500 }); if (on) N.v += clamp(T.speed - N.v, -1.5, 0.5) * 2.5 * h; this.lean = N.pushed > 300 ? 0.6 : this.lean - h; if (N.v < -0.9) N.v = -0.9; if (N.u < LEAST && N.v < 0) { N.v = 0; N.r = LEAST + N.S.zR; } return; }
+    if (drive && this.gap < 13) behind(T, ned, 0.35); N.step(h, { want: this.want, quick: this.quick });      // whoever shoves him along stays behind him, too
   }
   /** How thick the white is where a hand on the valley side keeps her on the road: not at the broken edge, that is a trial, and not where one sees. */
   white() { const u = this.C.u; return (u > 64 && u < 246) || (u > 290 && u < 430) || (u > 480 && u < UP) ? smooth(0.012, 0.022, this.C.storm?.thick ?? 0.04) : 0; }
@@ -56,21 +58,21 @@ export class Ned94 {
       if (N.u > OVER && gap < 60) { if (C.chain?.takes?.()) { this.mode = 'lent'; return; } if (N.u > APEX + 21) this.go('ahead'); } if (this.since < 0.75) { spin = this.t < 1.2 ? 0 : 4.5 * smooth(0, 0.25, this.since); this.want = Math.max(N.v, v); this.quick = 3; load = 1; } else { this.want = gap < -1 ? clamp(v + 0.4 * (-gap - 13), 0, 9) : leads(N.u, gap, v); if (this.since < 3) this.want = Math.max(N.v, v + 2.2, 5); else if (this.since < 10) this.want = Math.min(this.want, Math.max(2.5, v + 2.4)); this.quick = this.since < 6 ? 2.2 : 1.7; }
       if (gap < -25 && gap < -45) this.at(u); this.waits(dt, gap, u);
     } else if (m === 'ahead') { this.want = Math.min(30 / 3.6, 1 + 0.9 * Math.max(0, STUCK - N.u)); this.quick = 1.9; if (N.u > STUCK - 0.6) this.go('stuck'); if (gap < -12) this.at(u); }
-    else if (m === 'stuck') { const p = this.since % 2.6; if (gap < 14 && gap > 0 && N.u > LEAST + 0.02) { this.want = -0.8; this.quick = 0.7; this.once('slides'); } else { this.want = 0; this.quick = 3; } if (N.u <= LEAST) { this.want = 0; N.v = 0; } spin = N.v < -0.05 ? 3.2 : p < 1.7 ? 4.2 * smooth(0, 0.3, p) : 0; load = spin > 1 ? 1 : 0; brake = !load && N.v > -0.05 ? 1 : 0; if (gap < NEAR + 0.02 && gap > 3) this.go('push'); if (gap < -8) this.at(UP); }
-    else if (m === 'push') { spin = 1.1 + 1.4 * (0.5 + 0.5 * Math.sin(this.t * 3.1)); load = 1; if (N.u >= UP) this.tops(); else if (gap < -8) { this.go('tops'); this.late = true; } }
+    else if (m === 'stuck') { const p = this.since % 2.6; if (gap < 14 && gap > 0 && N.u > LEAST + 0.02) { this.want = gap > 7.5 ? -0.8 : -0.35; this.quick = 0.9; } else { this.want = 0; this.quick = 3; } if (N.u <= LEAST) { this.want = 0; N.v = 0; } spin = N.v < -0.05 ? 3.2 : p < 1.7 ? 4.2 * smooth(0, 0.3, p) : 0; load = spin > 1 ? 1 : 0; brake = !load && N.v > -0.05 ? 1 : 0; if (gap < NEAR + 0.02 && gap > 3) this.go('push'); if (gap < -8) this.at(UP); }
+    else if (m === 'push') { if (drive) this.sees(gap, -0.62); if (S.auto !== false && T.gear === 2 && v < 2.4 && !(T.shiftT > 0) && !T.track) T.shift(1); spin = 1.1 + 1.4 * (0.5 + 0.5 * Math.sin(this.t * 3.1)); load = 1; if (N.u >= UP) this.tops(); else if (gap < -8) { this.go('tops'); this.late = true; } }
     else if (m === 'tops') { const l = STOPS - N.u; this.want = Math.min(this.late ? 6 : Math.max(4.4, 7.5 - this.since), Math.sqrt(Math.max(0, 1.9 * l))); this.quick = 1.4; brake = this.want < N.v - 0.25 ? 1 : 0; if (l < 0.25) { N.v = 0; N.look(0); this.mode = 'there'; this.since = 0; ned.still = true; ned.awake = 0; } }
-    else if (m === 'there') { if (this.since > 9 && ned.engineOn) { this.lit = 0; this.engine(dt, 0, 0); this.lamps(0, 0); C.noise?.('latched', 0.5, this.on(-0.8, 1.2, 0.2)); } if (!ned.engineOn) return; }
+    else if (m === 'there') { if (this.since > 9 && ned.engineOn) { this.lit = 0; this.engine(dt, 0, 0); this.lamps(0, 0); C.noise?.('latched', 0.5, this.on(-0.8, 1.2, 0.2)); } if (!ned.engineOn) { this.mode = ''; return; } }
     if (this.mode === 'leads' && this.since > 0.75) brake = this.want < N.v - 0.25 || (this.want < 0.3 && N.v < 0.4) ? 1 : 0; this.brake = brake ? Math.max(this.brake, 0.22) : this.brake - dt; const b = this.brake > 0;      // a brake lamp burns for a quarter of a second at least
     const a = dt > 0 ? (N.v - this.fast) / dt : 0; this.fast = N.v; N.look(dt, spin); if (m !== 'dead' || this.mode !== m) this.engine(dt, load || (b ? 0 : clamp(0.38 + 0.5 * a + 0.06 * N.v, 0.15, 1)), spin); else this.engine(dt, 0, 0);
     this.lamps(this.lit > 0 && !(this.dim > 0) ? 1 : 0, b && this.lit > 0); this.dim -= dt; this.flies(dt, spin);
   }
-  go(mode) { this.mode = mode; this.since = 0; if (mode === 'stuck') { this.jars = 3; this.over = this.late = false; this.apart = 9; this.whole = null; } if (mode === 'push') this.lean = 0.5; }
+  go(mode) { const { said } = this.C.S; this.mode = mode; this.since = 0; if (mode === 'ahead' || mode === 'stuck') said.add('ahead'); else if (mode === 'tops') said.delete('ahead'); if (mode === 'stuck') { this.jars = 3; this.over = this.late = false; this.apart = 9; this.whole = null; } if (mode === 'push') this.lean = 0.5; }
 
   // ---------- the shove ----------
   starts(dt, gap, v, drive) {
     const { C, tug: N } = this, T = C.truck; C.S.said.add('smoke'); if (drive && this.since > 0.7 && this.once('dutch')) C.say?.('The Dutch. Who else. Nose to their tail, and push!', 4.2); if (this.since > 0.35 && this.once('hoots')) this.hoots(3, 0.1, 0.62); this.idle = drive && Math.abs(v) < 0.3 && T.input.throttle < 0.05 && N.u < DEAD + 6 ? this.idle + dt : 0; if (this.idle > 6) { this.idle = -9; C.say?.('[W]. They will not push themselves.', 4); this.hoots(2, 0.4, 0.5); } if (gap < 7.5 && this.whole === null) this.whole = T.damage; if (gap > 9) this.whole = null;
     if (drive) this.sees(gap, 1);
-    const c = COUGHS[this.coughs]; if (c && N.u > c[0] && N.v > 1.2) { this.coughs++; this.clutch = c[1]; const n = this.coughs - 1; C.noise?.('cough', 0.85 + 0.15 * n, this.on(-0.5, 0.5, -2.1), { n }); this.soot(5 + 5 * n, 0.45 + 0.2 * n, 0.12); this.soon(0.30, () => this.soot(4 + 4 * n, 0.4 + 0.25 * n)); if (n) { this.soon(0.62, () => this.soot(7, 0.7)); this.lit = 1; this.dim = 0.42; this.soon(0.64, () => { this.dim = 9; }); } }      // the second time it nearly catches: two shots, and its lamps glow for a moment
+    const c = COUGHS[this.coughs]; if (c && N.u > c[0] && N.v > 1.2) { this.coughs++; this.clutch = c[1]; const n = this.coughs - 1; C.noise?.('cough', 0.85 + 0.15 * n, this.on(-0.5, 0.5, -2.1), { n }); this.soot(5 + 5 * n, 0.45 + 0.2 * n, 0.12); this.soon(0.30, () => this.soot(4 + 4 * n, 0.4 + 0.25 * n)); if (n) { this.soon(0.62, () => this.soot(7, 0.7)); this.lit = 1; this.dim = 0.42; this.soon(0.64, () => { this.dim = 9; }); this.soon(0.95, () => this.mode === 'dead' && this.say('ned-nearly', 1.4)); } }      // the second time it nearly catches: two shots, and its lamps glow for a moment
     if (N.u > ANYHOW || (N.u > FIRES && N.v > WAKES)) this.fires(); else if (gap < -9 && Math.abs(gap) > 9) { this.want = 3.6; N.v = Math.max(N.v, Math.min(3.6, N.v + 1.1 * dt)); }      // she has squeezed past: those behind shove it
   }
   /** BANG. A black cloud over her bonnet, the snow jumps off its roof, two red lamps. */
@@ -93,11 +95,11 @@ export class Ned94 {
   }
   /** Her bumper and its tail: a jar gone, or a good morning. */
   touch(dt, gap, v) {
-    const { C, tug: N, mode: m } = this, hit = gap < NEAR && gap > 2.5; if (!hit) { this.apart += dt; this.close = v - N.v; return; } const was = this.apart; this.apart = 0; if (was < 0.5 || this.since < 0.8 && m !== 'push') return; const hard = Math.max(this.close || 0, v - N.v);
+    const { C, tug: N, mode: m } = this, hit = gap < NEAR && gap > 2.5; if (!hit) { this.apart += dt; this.close = gap > NEAR + 0.9 || !this.close ? v - N.v : Math.max(v - N.v, this.close - 1.2 * dt); return; } const was = this.apart; this.apart = 0; if (was < 0.5 || this.since < 0.8 && m !== 'push') return; const hard = Math.max(this.close || 0, v - N.v);      // close: how much faster she was, measured a stride before they touch: from there on a cushion of snow takes the worst of it (behind(), tug.js)
     if (m === 'leads') { this.hits++; if (this.once('morning')) this.soon(0.5, () => this.say('ned-morning', 1.8)); else if (this.hits % 3 === 0) C.noise?.('toot', 0.7, this.on(0, 1, 1.9), { n: 1 }); } else if ((m === 'push' || m === 'stuck') && hard > BREAKS && this.jars > 0) { this.jars--; C.noise?.('glass', 0.8, this.on(0.2, 1.1, -1.9)); if (this.jars === 2) this.soon(0.6, () => this.say('ned-sauce', 2)); else if (!this.jars) this.soon(0.6, () => this.say('ned-all', 1.6)); }
   }
   /** Up: it drives off, the horns from below. */
-  tops() { this.go('tops'); this.over = true; this.whole = null; this.C.noise?.('toot', 0.9, this.on(0, 1, 1.9), { n: 1 }); this.hoots(3, 0.9, 0.5); }
+  tops() { this.go('tops'); this.over = true; this.whole = null; this.C.noise?.('toot', 0.9, this.on(0, 1, 1.9), { n: 1 }); this.hoots(3, 0.9, 0.5); if (this.mode === 'tops' && this.once('count')) [['ger-28', 3.0], ['fra-29', 5.6], ['ned-30', 8.2]].forEach(([id, t]) => this.soon(t, () => this.say(id, 1.6))); }      // up there they count who has come over: she is the last but one, and the Dutch are the thirtieth
 
   // ---------- what one hears and sees of it ----------
   engine(dt, load, spin) {
