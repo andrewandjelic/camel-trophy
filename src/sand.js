@@ -1,23 +1,17 @@
 /* Sand off a spinning wheel. It is no spray: it comes away as a dense curtain, as opaque as the ground it was, with dark folds where it shades itself; then it frays into fine streaks, and what is left drops out of the air (after photographs of wheels in sand).
  * Every handful is written down once, with where it leaves the tyre and how fast. The graphics card works out its flight, turns it into the way it flies, and lets it dissolve: a picture of folds and streaks, of which less and less stands above a rising level. */
 import * as THREE from 'three';
-import { clamp, lerp, smooth, noise } from './world.js'; import { canvas } from './defender.js'; import { shallows, over } from './shallows.js'; import { ready, job } from './ahead.js';
+import { clamp, lerp, smooth, noise } from './world.js'; import { canvas } from './defender.js'; import { shallows, over } from './shallows.js'; import { ready, job } from './ahead.js'; import { sand } from './dots.js';
 const MOST = 1400;
 /** Four handfuls of it. Red: how thick, green: its folds, blue: grains drawn out to streaks along the way it flies (x). */
-const picture = () => canvas(1024, 1024, (x, w) => {
-  const im = x.createImageData(w, w), D = im.data, H = w / 2, fold = (a, b) => 0.55 * noise(a, b) + 0.30 * noise(a * 2.3 + 9, b * 2.3) + 0.15 * noise(a * 5.1, b * 5.1 + 4);
-  for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) {
-    const n = (i >= H) + 2 * (j >= H), u = (i % H) / H * 2 - 1, v = (j % H) / H * 2 - 1, z = 31 * n, f = fold(u * 2.2 + z, v * 2.7), e = Math.hypot(u * (u > 0 ? 1.05 : 0.92), v * (1.12 + 0.25 * u)), g = noise(u * 9 + z, v * 34) * 0.30 + noise(u * 24 + z, v * 80 + 3) * 0.36 + noise(u * 76, v * 127 + z) * 0.46;
-    D.set([255 * clamp(1.12 - e * 1.22 + 0.62 * f + 0.20 * noise(u * 11 + z, v * 13), 0, 1), 255 * clamp(0.5 + 0.95 * f, 0, 1), 255 * clamp(0.5 + 0.8 * g, 0, 1), 255], (j * w + i) * 4);
-  } x.putImageData(im, 0, 0);
-}, false);
-export const curtains = job('sand', picture);
+const picture = () => canvas(1024, 1024, (x, w) => { const im = x.createImageData(w, w); im.data.set(ready('sand', sand)); x.putImageData(im, 0, 0); }, false);
+export const curtains = job('sand', sand);
 export class Sand {
   /** air: the light in the air (fx.js). sun: where it stands. */
   constructor(scene, air, sun) {
     this.i = this.sent = 0; this.end = -1; this.acc = new Map(); const A = this.A = new Float32Array(MOST * 12).fill(-99), b = this.b = new THREE.InstancedInterleavedBuffer(A, 12).setUsage(THREE.DynamicDrawUsage), g = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(1, 1);
     g.index = q.index; g.setAttribute('position', q.attributes.position); ['a', 'b', 'c'].forEach((k, i) => g.setAttribute(k, new THREE.InterleavedBufferAttribute(b, 4, i * 4))); g.instanceCount = MOST;
-    const m = this.m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: { value: ready('sand', picture) }, T: { value: 0 }, sun, beam: { value: new THREE.Color() }, body: { value: new THREE.Vector3(0.350, 0.238, 0.142) }, damp: { value: 0 }, ...air },
+    const m = this.m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: { value: picture() }, T: { value: 0 }, sun, beam: { value: new THREE.Color() }, body: { value: new THREE.Vector3(0.350, 0.238, 0.142) }, damp: { value: 0 }, ...air },
       vertexShader: `attribute vec4 a, b, c; uniform float T; uniform vec3 sun; varying vec2 vU, vS; varying vec4 vI; varying vec3 vP; varying float vF;
         void main(){                                                           // thrown from a.xyz at the time a.w with the speed b.xyz. b.w: how large. c: chance, how long it lasts, how high the ground is there, how dense
           float t = T-a.w, u = t/c.y; if (t < 0. || u > 1.) { gl_Position = vec4(0.,0.,2.,1.); return; } float k = .55+.9*c.x, e = exp(-k*t); vec3 g = vec3(0.,9.81/k,0.), v = (b.xyz+g)*e-g, p = a.xyz+(b.xyz+g)*(1.-e)/k-g*t; p.y = max(p.y, c.z+.02);

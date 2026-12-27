@@ -1,7 +1,7 @@
 /* What flies, falls and pulls: mud, smoke, spray, rain, the winch cable. And what you hear besides the engine. */
 import * as THREE from 'three'; import { shallows } from './shallows.js';
 import { SPEC } from './vehicle.js'; import { clamp, lerp, smooth, noise, ROUTE, ANDES } from './world.js';
-import { canvas } from './defender.js'; import { FLAPS } from './body.js';
+import { canvas } from './defender.js'; import { FLAPS } from './body.js'; import { ready } from './ahead.js'; import { puff } from './dots.js';
 
 const PUFFS = 700, THROWS = 12288, HAND = 12, V = (x, y, z) => new THREE.Vector3(x, y, z);
 /** The light at a point in the air. L: the sky and a tenth of the sun. S: the sun, which only counts where the shadow map lets it through. */
@@ -17,7 +17,7 @@ class Pool {
     g.setAttribute('a', this.a); g.setAttribute('c', this.c); g.setAttribute('d', this.d);
     const tex = canvas(128, 128, (x, w) => {
       const im = x.createImageData(w, w), D = im.data;
-      for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) { const u = i / w * 2 - 1, v = j / w * 2 - 1, r = Math.hypot(u, v), f = noise(i / 9, j / 9) * 0.5 + noise(i / 21, j / 21) * 0.6, k = (j * w + i) * 4; D[k] = D[k + 1] = D[k + 2] = 200 + 50 * f; D[k + 3] = 255 * smooth(1, 0.15, r + f * 0.35 * r) ** 1.5; }
+      D.set(ready('puff', puff));
       x.putImageData(im, 0, 0);
     });
     const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: { value: tex }, ...light },

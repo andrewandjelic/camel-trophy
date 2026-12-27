@@ -8,29 +8,18 @@
  *   material.onBeforeCompile = (s) => sward.onGround(s);      // the ground under it and far behind it (any lit material of three.js)
  *   sward.update(cam, dt, { gust, sun: directionalLight, high: canvas.height });      // every frame, before the picture */
 import * as THREE from 'three';
-import { SUNS, DRIFT } from './jungle.js'; import * as ROAD91 from './road/plan.js'; import * as ROAD86 from './gulf.js'; import { GULF } from './world.js'; import { NOW } from './grade.js'; import { LAID, MOVERS } from './press.js';
+import { SUNS, DRIFT } from './jungle.js'; import * as ROAD91 from './road/plan.js'; import * as ROAD86 from './gulf.js'; import { GULF } from './world.js'; import { NOW } from './grade.js'; import { LAID, MOVERS } from './press.js'; import { ready } from './ahead.js'; import { TILE, clouds, grassland, tufted } from './dots.js'; export { clouds };
 const { ZONE, zone } = GULF ? ROAD86 : ROAD91, TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
 // ---------- what grows where: two seamless pictures that the graphics card and JavaScript both read ----------
-export const TILE = 16, WIDE = 512;      // metres that the picture of the tufts and the picture of the land cover before they repeat
-/** Seamless noise, 0 to 1 round 0.5: one layer for each number of cells, the finer ones weaker. */
-export function clouds(n, seed, cells, gain = 0.55, punch = 1.5) {
-  const R = rng(seed), out = new Float32Array(n * n); let sum = 0, amp = 1;
-  for (const c of cells) { const G = Float32Array.from({ length: c * c }, R); sum += amp; for (let y = 0; y < n; y++) { const v = (y + 0.5) / n * c, j = Math.floor(v), g = v - j, t = g * g * (3 - 2 * g), a = (j % c) * c, b = ((j + 1) % c) * c; for (let x = 0; x < n; x++) { const u = (x + 0.5) / n * c, i = Math.floor(u), f = u - i, s = f * f * (3 - 2 * f), p = i % c, q = (i + 1) % c; out[y * n + x] += amp * lerp(lerp(G[a + p], G[a + q], s), lerp(G[b + p], G[b + q], s), t); } } amp *= gain; }
-  for (let i = 0; i < out.length; i++) out[i] = clamp((out[i] / sum - 0.5) * punch + 0.5, 0, 1); return out;
-}
+export { TILE }; export const WIDE = 512;      // metres that the picture of the tufts and the picture of the land cover before they repeat
 export const texture = (n, layers) => { const D = new Uint8Array(n * n * 4); layers.forEach((L, k) => { for (let i = 0; i < n * n; i++) D[i * 4 + k] = clamp(L[i] * 255 + 0.5, 0, 255); }); const t = new THREE.DataTexture(D, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t; };
 let LAND = null, TUFTS = null;
 /** The land, 2 m a texel. Red: how thick the grass stands. Green: how tall. Blue: pale straw to red oat grass. Alpha: gusts, and where it is still a little green. */
-export const land = () => LAND ||= texture(256, [clouds(256, 21, [8, 16, 32, 64, 128], 0.7, 1.9), clouds(256, 22, [6, 16, 40, 100], 0.6, 1.7), clouds(256, 23, [3, 7, 16, 48], 0.6, 2.0), clouds(256, 24, [5, 13, 32, 64], 0.55, 1.9)]);
+export const land = () => LAND ||= texture(256, ready('land', grassland));
 /** The tufts, 3 cm a texel, and the list of them: 5 to the square metre, in some places close together and in others half a metre apart, or from above they look like scales. Red: the foot of a tuft. Green, blue, alpha: crumbs of soil at three sizes. */
-export function tufts() {
-  if (TUFTS) return TUFTS; const R = rng(1991), n = 512, L = [], foot = new Float32Array(n * n), near = (x, z, m) => L.some((q) => { const a = Math.abs(q.x - x), b = Math.abs(q.z - z); return Math.hypot(Math.min(a, TILE - a), Math.min(b, TILE - b)) < m; });
-  const N = clouds(64, 34, [7, 15, 31], 0.8, 2.2); for (let k = 0; k < 30000 && L.length < 1280; k++) { const x = R() * TILE, z = R() * TILE, v = N[Math.floor(z * 4) * 64 + Math.floor(x * 4)]; if (!near(x, z, lerp(0.50, 0.17, v) + 0.08 * R())) L.push({ x, z, size: 0.55 + 0.75 * R() ** 1.6, rank: R(), spin: R() }); }
-  for (const q of L) { const r = 0.27 * q.size, m = r / TILE * n, cx = q.x / TILE * n, cz = q.z / TILE * n; for (let j = Math.floor(cz - m); j <= cz + m; j++) for (let i = Math.floor(cx - m); i <= cx + m; i++) { const e = Math.hypot(i + 0.5 - cx, j + 0.5 - cz) / m, k = ((j + n) % n) * n + (i + n) % n; foot[k] = Math.max(foot[k], smooth(1, 0.25, e)); } }
-  return TUFTS = { list: L, map: texture(n, [foot, clouds(n, 31, [32, 64, 128, 256], 0.8, 1.9), clouds(n, 32, [128, 256, 256], 0.9, 1.8), clouds(n, 33, [8, 20, 48], 0.7, 1.8)]) };
-}
+export function tufts() { if (TUFTS) return TUFTS; const { list, layers } = ready('tufts', tufted); return TUFTS = { list, map: texture(512, layers) }; }
 /** The same numbers in JavaScript as svGrows() gives in the shader. */
 export function grows(x, z) {
   const D = land().image.data, at = (u, v, k) => { u = (u - Math.floor(u)) * 256 - 0.5; v = (v - Math.floor(v)) * 256 - 0.5; const i = Math.floor(u), j = Math.floor(v), f = u - i, g = v - j, a = (p, q) => D[(((q + 256) & 255) * 256 + ((p + 256) & 255)) * 4 + k]; return lerp(lerp(a(i, j), a(i + 1, j), f), lerp(a(i, j + 1), a(i + 1, j + 1), f), g) / 255; };

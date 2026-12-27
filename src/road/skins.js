@@ -1,18 +1,17 @@
 /* What houses, cloth, leaves and hides of the villages look like from close by: small pictures of 256 x 256, painted once while the game loads, one behind the other in a single texture, so that everything that is drawn with them needs one drawing call.
  * A picture holds no colours. Red: how light a spot is, on average 0.5. Green: how much of the second colour of the thing shows there (each corner of a thing has two). Blue: how high it stands, for the light that falls on it from the side. Alpha: where there is anything at all. */
-import * as THREE from 'three';
-import { clamp, lerp, rng } from '../world.js';
+import { clamp, lerp, rng } from '../world.js'; import { easel } from '../dots.js';
 const N = 256, TAU = Math.PI * 2, PI2 = Math.PI / 2;
 /** The numbers of the pictures, and how many metres each of them is wide (what stands upright in it: v runs up). */
 export const SKIN = { plain: 0, mud: 1, brick: 2, thatch: 3, wood: 4, weave: 5, bark: 6, hedge: 7, sprig: 8, thorn: 9, banana: 10, leaves: 11, cassava: 12, metal: 13, track: 14, kanga: 15, dots: 16, check: 17, net: 18, fish: 19, bike: 20, hide: 21, twigs: 22 }, COUNT = 23;
 
 /** One canvas for all of them, a brush that writes the three numbers at once, and everything it draws goes on over the edge at the other side. */
 function brush() {
-  const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d', { willReadFrequently: true }), u8 = (v) => Math.round(clamp(v, 0, 1) * 255); g.lineCap = 'round'; g.lineJoin = 'round';
+  const g = easel(N), u8 = (v) => Math.round(clamp(v, 0, 1) * 255); g.lineCap = 'round'; g.lineJoin = 'round';
   const ink = (t, k, h, a = 1) => `rgba(${u8(t)},${u8(k)},${u8(h)},${a})`, wrap = (f) => { for (const x of [0, -N, N]) for (const y of [0, -N, N]) { g.save(); g.translate(x, y); f(); g.restore(); } };
   const line = (P, w, style, tile = true) => { const f = () => { g.strokeStyle = style; g.lineWidth = w; g.beginPath(); P.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); }; if (!tile) return f(); const X = P.map((p) => p[0]), Y = P.map((p) => p[1]), a = Math.min(...X) - w, b = Math.max(...X) + w, e = Math.min(...Y) - w, h = Math.max(...Y) + w; for (const x of [0, -N, N]) for (const y of [0, -N, N]) if (a + x < N && b + x > 0 && e + y < N && h + y > 0) { g.save(); g.translate(x, y); f(); g.restore(); } return undefined; };
   const spot = (x, y, rx, ry, a, style, tile = true) => { const f = () => { g.fillStyle = style; g.beginPath(); g.ellipse(x, y, rx, ry, a, 0, TAU); g.fill(); }; if (tile) wrap(f); else f(); };
-  return { c, g, ink, line, spot, fill: (style) => { g.fillStyle = style; g.fillRect(0, 0, N, N); }, clear: () => g.clearRect(0, 0, N, N) };
+  return { g, ink, line, spot, fill: (style) => { g.fillStyle = style; g.fillRect(0, 0, N, N); }, clear: () => g.clearRect(0, 0, N, N) };
 }
 /** Seamless noise in lumps of N / n points, 0 to 1. Each size is worked out once, and every picture takes it from another corner. */
 const LUMPS = new Map(); function lumps(n) { if (LUMPS.has(n)) return LUMPS.get(n); const R = rng(n * 13 + 5), G = Float32Array.from({ length: n * n }, () => R()), out = new Float32Array(N * N); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const u = x / N * n, v = y / N * n, i = Math.floor(u), j = Math.floor(v), f = u - i, h = v - j, s = f * f * (3 - 2 * f), t = h * h * (3 - 2 * h), a = (p, q) => G[(q % n) * n + p % n]; out[y * N + x] = lerp(lerp(a(i, j), a(i + 1, j), s), lerp(a(i, j + 1), a(i + 1, j + 1), s), t); } LUMPS.set(n, out); return out; }
@@ -68,14 +67,13 @@ const paint = {
 /** A twig of euphorbia: straight up, then into two or three, each as thick as a pencil. */
 function sprout(b, R, x, y, l, o, tile, lean = 0) { const t = 0.30 + 0.42 * R() * (0.35 + 0.65 * o), go = (x, y, a, l, w, n) => { const u = x + Math.cos(a) * l, v = y + Math.sin(a) * l; b.line([[x, y], [(x + u) / 2 + (R() - 0.5) * 2, (y + v) / 2], [u, v]], w, b.ink(t + (n < 1 ? 0.14 : 0), n < 1 ? 0.55 * R() : 0.1, 0.3 + 0.6 * o), tile); if (n > 0) for (let i = 0, m = 2 + (R() < 0.5 ? 1 : 0); i < m; i++) go(u, v, a + (i - (m - 1) / 2) * (0.5 + 0.25 * R()), l * (0.62 + 0.2 * R()), w * 0.86, n - 1); }; go(x, y, -Math.PI / 2 + lean + (R() - 0.5) * 0.7, l * 0.46, 3.0, 2); }
 
-let TEX = null;
-/** All pictures as one texture. After a lost WebGL context three.js sends it up again by itself, so it is kept. */
+/** All pictures one behind the other. */
 export function skins() {
-  if (TEX) return TEX; const D = new Uint8Array(N * N * 4 * COUNT), b = brush();
+  const D = new Uint8Array(N * N * 4 * COUNT), b = brush();
   const F = new Float32Array(N * N), G = new Float32Array(N * N); for (const [name, z] of Object.entries(SKIN)) {
     const R = rng(100 + z * 7); b.clear(); b.g.globalAlpha = 1; F.fill(1); G.fill(0); for (const [n, a, k] of paint[name](b, R) || []) { const l = lumps(n), dx = Math.floor(R() * N), dy = Math.floor(R() * N); for (let y = 0, i = 0; y < N; y++) { const r = ((y + dy) % N) * N; for (let x = 0; x < N; x++, i++) { const v = l[r + (x + dx) % N] - 0.5; F[i] *= 1 + 2 * a * v; G[i] += k * v; } } }      // F, G: how much lighter, and how much more of the second colour, in lumps of several sizes
     const I = b.g.getImageData(0, 0, N, N).data, o = z * N * N * 4, m = [0, 0, 0, 0]; for (let i = 0; i < N * N * 4; i += 4) if (I[i + 3] > 200) { m[0] += I[i]; m[1] += I[i + 1]; m[2] += I[i + 2]; m[3]++; } for (let k = 0; k < 3; k++) m[k] /= m[3] || 1; const even = 127.5 / Math.max(40, m[0]), all = name === 'plain';      // even: so that a thing seen from afar has just the colour it was given
     for (let y = 0, i = 0; y < N; y++) for (let x = 0, j = o + (N - 1 - y) * N * 4; x < N; x++, i++, j += 4) { const q = i * 4, a = I[q + 3], on = a > 153 ? 1 : a / 153, t = (m[0] + (I[q] - m[0]) * on) * even * F[i], k = m[1] + (I[q + 1] - m[1]) * on; D[j] = t > 255 ? 255 : t; D[j + 1] = clamp(k + (all || k > 5 ? G[i] * 255 : 0), 0, 255); D[j + 2] = m[2] + (I[q + 2] - m[2]) * on; D[j + 3] = a; }      // what is empty takes the mean, or small copies would get dark rims. The lowest row comes first
   }
-  const t = TEX = new THREE.DataArrayTexture(D, N, N, COUNT); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
+  return D;
 }

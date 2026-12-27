@@ -128,8 +128,11 @@
   @media (max-width: 860px) { #dash { transform: scale(.8); transform-origin: left bottom; } .help { display: none; } #winch { bottom: 20rem; } }
   @media (prefers-reduced-motion: reduce) { .card, #say, #fade { transition: none; } .btn.new, .mate.new { animation: none; } }
 </style>
-<script>      /* src/afar.js works out the land in a thread of its own, from this first moment on. land: what it hands over, or null where it cannot start. here: it has begun */
-window.afar = { here: false, stop() {} }; afar.land = new Promise((ok) => { let w; const end = (v) => { afar.stop(); ok(v); }; afar.stop = () => w?.terminate(); try { w = new Worker('src/afar.js' + location.hash, { type: 'module' }); w.onmessage = (e) => { if (e.data === 'here') afar.here = true; else end(e.data); }; w.onerror = w.onmessageerror = (e) => { e.preventDefault(); end(null); }; } catch { end(null); } });
+<script>      /* Two threads that work beside the page from this first moment on. land: the ground, from src/afar.js, or null where no thread can start; here: it has begun. got: pictures from src/painter.js, each as it is done */
+window.afar = { here: false, got: {}, stop() {} }; afar.land = new Promise((ok) => {
+  const start = (file, on, lost) => { const w = new Worker(`src/${file}.js${location.hash}`, { type: 'module' }); w.onmessage = (e) => on(e.data, w); w.onerror = w.onmessageerror = (e) => { e.preventDefault(); lost?.(null); }; return w; }, end = (v) => { afar.stop(); ok(v); };
+  try { const w = start('afar', (d) => { if (d === 'here') afar.here = true; else end(d); }, end); afar.stop = () => w.terminate(); if (navigator.hardwareConcurrency >= 4) start('painter', ([name, v]) => { afar.got[name] = v; }); } catch { end(null); }
+});
 </script>
 <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/jsm/" } }</script>
 </head>
