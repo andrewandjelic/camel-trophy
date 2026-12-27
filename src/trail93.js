@@ -1,5 +1,5 @@
 /* The day in Sabah, 1993: the stretches of the trail with what their cards say, the flags and boards where a task begins and ends, what your co-driver says on the way and when, what counts in each task, and the Dutch. The clock and the points are kept by main.js (S.task, S.score); the small map and the arrow are in way93.js, the strip on the pause page in chart93.js.
- *   const sabah = new Sabah({ S, world, truck, ned, pos, stand, say, call, chat, noise, lost: () => how many things have come off her, off: () => m to the Dutch, before: () => she stands on the near side of them, astray: () => they lie the wrong way round, free: () => the cable comes off, turn: () => the crew lays them back for nothing, dutch: () => their model });
+ *   const sabah = new Sabah({ S, scene, world, truck, ned, pos, foot, stand, say, call, chat, noise, pile: () => the poles beside the bridge, rolls: () => her brakes would not hold her here, lost: () => how many things have come off her, off: () => m to the Dutch, before: () => she stands on the near side of them, astray: () => they lie the wrong way round, free: () => the cable comes off, turn: () => the crew lays them back for nothing, dutch: () => their model });
  *   sabah.build() before stand.raise();  sabah.step(dt) with every step of the game while one drives or walks;  sabah.reset() at every start
  * A stretch: { id, n: its number on the board, from, to: metres between the flags, at: where the support crew sets one down for it, par: s for full points, spot: how one speaks of the place, lead: so many metres before the flags its card comes, more as in the other chapters: tells(task), word(task), shines(task), star }. */
 import * as THREE from 'three'; import { ROUTE } from './world.js'; import { sign } from './standing.js'; import { fine } from './points.js';
@@ -36,8 +36,8 @@ const WORDS = [
 
 export class Sabah {
   constructor(o) { Object.assign(this, o); this.wish = { up: 0, secs: 1.2 }; this.reset(); }
-  reset() { this.v = 0; this.up = this.slid = this.flash = 0; this.pull = null; this.lamps = -1; this.hailed = false; this.hands = this.owes = 0; this.crew = false; }
-  /** Where she is, km/h. */
+  reset() { this.v = 0; this.up = this.flash = 0; this.pull = null; this.lamps = -1; this.hailed = false; this.hands = this.owes = 0; this.crew = false; }
+  /** Every step of the game while one drives or walks. v: how fast she is, km/h. */
   step(dt) {
     const { S, truck: T, pos } = this, s = pos.s, t = S.task, id = t?.stage.id; this.v = Math.abs(T.speed) * KMH; if (S.mode !== 'drive') { if (S.mode === 'foot' && Math.abs(s - ROUTE.river) < 60) this.wades(); return this.friends(dt); }
     for (const q of WORDS) { if (q.again && s < q.again) S.said.delete(q.at); if (s > q.at && s < q.to && !S.said.has(q.at) && !(q.when && !q.when(this))) { S.said.add(q.at); this[q.how](q.text, q.secs); q.does?.(this); } }
