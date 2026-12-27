@@ -1273,7 +1273,7 @@ Not done yet: the train has no people in its windows; nobody comes out of the ho
 | 1 The torn hill, 9 Split rock, 10 The last creek | `banks.js` | A gully between the wheels (`RUTS`), cracks (`CRACKS`, `GAPS`; `lay()` puts a ladder across one) |
 | 2 Follow the hat | `hat.js` | Your co-driver wades ahead while she follows: `crew.lead()`, and `job.pace` lets a job run faster or slower |
 | 3 Listen to my calls | `blind.js` | Calls from the roof, timed by speed. Your co-driver kneels up there and points (`lookout()` in `crew.js`, told by `crew.scout`) |
-| 4 Across the Mitchell | `ferry.js` (physics), `ferrying.js` (model), `crossing.js` (hand signs, tiller, camera) | Ground that moves: `g.mv` in `vehicle.js`. The raft sinks, tips and swings under every wheel |
+| 4 Across the Mitchell | `ferry.js` (physics), `ferrying.js` (model), `crossing.js` (hand signs, tiller, camera) | Ground that moves: `g.mv` in `vehicle.js`. The raft sinks, tips and swings under every wheel. While she backs up the eye stands behind the raft (`berth()`), or one would not see what one is aiming at |
 | 5 Nothing to hold on to | `spare.js` | The spare wheel: on the bonnet or the back door, in the hands, in a hole, buried as an anchor. Works on every beach, trial or not |
 | 6 The city of termites | `city.js` | A race; small mounds burst |
 | 7 By the needle | `needle.js` | Compass and slip of paper on the page; true stars, moon and Halley's comet (`comet()` in `stars.js`). The four lines are in `legs.js`, and nothing stands on them |
