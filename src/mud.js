@@ -56,7 +56,7 @@ function shape(m) {
     // how the mud lay on her before there was a map: arches, the fans behind the wheels, the tail, and how much of it faces up. fill() still begins with that
     const hf = z - S.zF, hr = z - S.zR, back = hr > 0.5 ? -hf : -hr, near = Math.hypot(Math.min(Math.abs(hf), Math.abs(hr)), y - 0.42); G.old[4 * q] = smooth(0.95, 0.5, near); G.old[4 * q + 1] = bell(y - 0.40 - 0.42 * back, 0.34) * smooth(0.4, 0.7, back) * smooth(1.9, 0.8, back); G.old[4 * q + 2] = smooth(m.U.axles.value.z, m.U.axles.value.z - 0.22, z) * (0.10 + 0.40 * smooth(0.2, 0.7, Math.abs(x))); G.old[4 * q + 3] = up;
   });
-  G.hold = Float32Array.from({ length: n }, (_, q) => { const y = G.Y[q], [arch, fan, tail] = G.old.subarray(4 * q, 4 * q + 3), back = Math.max(0, G.dust[q] - 0.9); return clamp(0.10 + 0.78 * arch + 0.42 * fan * smooth(1.15, 0.6, y) + 0.95 * smooth(0.72, 0.42, y) + 0.55 * tail + 0.36 * Math.min(1.4, back) * smooth(2.1, 1.2, y) + 0.12 * G.rnd[q], 0.10, 1); });      // how much snow a place can hold (snow())
+  G.hold = Float32Array.from({ length: n }, (_, q) => { const y = G.Y[q], [arch, fan, tail] = G.old.subarray(4 * q, 4 * q + 3), back = Math.max(0, G.dust[q] - 0.9); return clamp(0.10 + 0.78 * arch + 0.42 * fan * smooth(1.15, 0.6, y) + 0.95 * smooth(0.72, 0.42, y) + 0.55 * tail + 0.36 * Math.min(1.4, back) * smooth(2.1, 1.2, y) + 0.12 * G.rnd[q] + 0.85 * G.top[q], 0.10, 1); });      // how much snow a place can hold (snow())
   // a texel with nothing of her in it takes what the nearest one has, or the colours would fade at every surface. The lowest ones in the middle are looked up by parts that are drawn in their own axes, axles and hubs: they get what both axles have between them
   G.from = Int16Array.from(who, (v, c) => {
     if (v >= 0) return v; const i = c % N[0], j = Math.floor(c / N[0]) % N[1], k = Math.floor(c / N[0] / N[1]), y = (j + 0.5) * CELL[1], z = LO[2] + (k + 0.5) * CELL[2]; if (y < 0.38 && Math.abs(z) < 0.45) return n + i; let best = 9, b = -1;
@@ -115,7 +115,7 @@ export class Coat {
     const Z = this.sI, SNOWS = 0.045, { rime } = this; let any = false, among = 0; for (let i = 0; i < 4; i++) {
       const W = t.wheel[i], g = W.g, white = W.contact && !(g?.on || g?.deck) && (g?.white || 0) > 0.45, u = Math.abs(W.om) * 0.405, go = u * dt; if (white) { rime[i] += (1 - rime[i]) * (1 - Math.exp(-go / 2.2)); among++; } else rime[i] *= Math.exp(-go / (W.wade > 0.02 ? 1.2 : W.contact ? 16 : 400) - dt * (0.004 + 0.010 * air.sun)); if (rime[i] < 0.01) rime[i] = 0;
       if (rime[i] > 0.12 && u > 0.8) { const f = smooth(2.5, 10, u), fly = (white ? 1 : 0.25) * rime[i] * smooth(0.8, 8, u) * dt * SNOWS * (1 + 1.8 * smooth(0.02, 0.09, W.sink)); Z[2 * i] += fly * (1 - f); Z[2 * i + 1] += fly * f; any = true; } }
-    if (among) Z[8] += dt * smooth(3, 13, v) * among / 4 * 0.020; Z[9] += dt * (0.0010 + 0.0042 * air.sun) * (among > 2 ? 0.25 : 1); Z[10] += dt * (0.006 * v + 1.6 * Math.max(0, (t.gForce || 1) - 1.5)); Z[11] += dt * (air.snow || 0); return any || this.white > 0.01 || (air.snow || 0) > 0; }
+    if (among) Z[8] += dt * smooth(3, 13, v) * among / 4 * 0.020; Z[9] += dt * (0.0010 + 0.0042 * air.sun) * (among > 2 ? 0.25 : 1); Z[10] += dt * (0.006 * v + 1.6 * Math.max(0, (t.gForce || 1) - 1.5)); Z[11] += dt * (air.snow || 0) * lerp(1, 0.35, smooth(6, 16, v)); return any || this.white > 0.01 || (air.snow || 0) > 0; }
   /** One tenth of the cells of it. */
   drift(t, w, air, a0, a1, c, y0, high) {
     const { G, S, Q, sI, spotS } = this, J = this.sJ[c], d = this.sD ||= new Float64Array(12), R = t.R; for (let k = 0; k < 12; k++) { d[k] = sI[k] - J[k]; J[k] = sI[k]; }
@@ -169,7 +169,7 @@ export class Grime {
   constructor(world, dust, cars) { this.w = world; this.dust = dust; this.cars = cars; this.n = 0; this.air = { rain: 0, sun: 1, world, dust }; }
   /** dt: seconds. D: the day as main.js has it (rain, I: how strong the sun is). */
   step(dt, D) {
-    if (!(dt > 0)) return; const A = this.air, L = this.cars(); A.rain = D.rain || 0; A.sun = clamp(D.I / 12, 0, 1); this.n++;
+    if (!(dt > 0)) return; const A = this.air, L = this.cars(); A.rain = D.rain || 0; A.snow = 0.0085 * (D.snow || 0); A.sun = clamp(D.I / 12, 0, 1); this.n++;
     L.forEach(([t, m], i) => {
       const c = m.coat; if (!c) return; c.look(t); if (i && (this.n + i) % 10) { c.owes = (c.owes || 0) + dt; return; } const all = i ? (c.owes || 0) + dt : dt; c.owes = 0; if (i && t.still && A.rain < 0.02 && !c.live) return;
       const busy = c.add(all, t, A) || (this.w.waterY(t.p[0], t.p[2]) > t.p[1] - t.S.cg + 0.1); if (busy) c.live = true; if (!c.live) return; c.some(t, this.w, i ? null : A); if (!busy && c.part === PARTS - 1 && c.wet < 0.01) c.live = false; });

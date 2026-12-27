@@ -140,7 +140,7 @@ vMP = position; vMN = normal; vNo = uNo;${all ? '\n#ifdef USE_INSTANCING\nvNo = 
         ${wheel ? '' : `if (dentK > .008) { vec3 flat_ = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))); normal = normalize(mix(normalize(normal + dentN), flat_, .9*smoothstep(.10, .34, dentK))); }`}
         { vec3 a = dFdx(vViewPosition), b = dFdy(vViewPosition), u = cross(b, normal), v = cross(normal, a); float d = dot(a, u), q; u = (dFdx(mudH)*u + dFdy(mudH)*v)/(abs(d) > 1e-12 ? d : 1e-12); q = dot(u, u); normal = normalize(normal + u/(1.+q*q)); }      // the crust has thickness; a jump is an edge, not a slope`);
   };
-  m.customProgramCacheKey = () => 'mud' + wheel + lamp + !!m.map + all; return m;
+  if (ANDES) (m.defines ||= {}).OWNSNOW = ''; m.customProgramCacheKey = () => 'mud' + wheel + lamp + !!m.map + all; return m;
 }
 
 /** The skin of a lean double (lean.js): mud, dust and dents as on the truck itself. Its corners hold the root of the colour, and the roughness in place of the opacity. */

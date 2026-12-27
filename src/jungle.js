@@ -25,15 +25,21 @@ const map = (n) => { const t = share(new THREE.DataTexture(new Uint8Array(n * n)
 const pair = (n, m) => { const t = share(new THREE.DataTexture(new Uint8Array(n * m * 2).fill(255), n, m, THREE.RGFormat)); t.magFilter = t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true; return t; };
 const SUNS = map(512), OPEN = ANDES ? pair(256, 512) : map(1024), BOX = share(new THREE.Vector4(0, 0, 1, 1)); SUNS.wrapS = SUNS.wrapT = THREE.RepeatWrapping;
 /** On the savannah and in the Andes (HEAVEN) there are no leaves overhead, but clouds: SUNS is then the pattern of their shadows (clouds.js), and this is how far the wind has carried it, how wide it is, and how many of them have melted away (0 to 1). */
-const HEAVEN = PLAIN || ANDES, DRIFT = share(new THREE.Vector4(0, 0, 6000, 0)); export { SUNS, OPEN, BOX, DRIFT };
-for (const id of ['physical', 'lambert']) Object.assign(THREE.ShaderLib[id].uniforms, { uSuns: { value: SUNS }, uOpen: { value: OPEN }, uBox: { value: BOX }, ...(HEAVEN && { uDrift: { value: DRIFT } }) });
+const HEAVEN = PLAIN || ANDES, DRIFT = share(new THREE.Vector4(0, 0, 6000, 0)); /** x: how much fresh snow lies on the land, 0 to 1 (flakes.js). */
+const LIE = share(new THREE.Vector4(0, 0, 0, 0)); export { SUNS, OPEN, BOX, DRIFT, LIE };
+for (const id of ['physical', 'lambert']) Object.assign(THREE.ShaderLib[id].uniforms, { uSuns: { value: SUNS }, uOpen: { value: OPEN }, uBox: { value: BOX }, ...(HEAVEN && { uDrift: { value: DRIFT } }), ...(ANDES && { uLie: { value: LIE } }) });
 K.lights_pars_begin = K.lights_pars_begin.replace('float dapple(', 'float dappleSlow(') + (HEAVEN ? `
-  uniform sampler2D uSuns, uOpen; uniform vec4 uBox, uDrift;
+  uniform sampler2D uSuns, uOpen; uniform vec4 uBox, uDrift; ${ANDES ? 'uniform vec4 uLie;' : ''}
   float open(vec3 w){ return ${ANDES ? 'mix(texture2D(uOpen, (w.xz - uBox.xy)*uBox.zw).r, 1., smoothstep(18., 32., w.y))' : 'texture2D(uOpen, (w.xz - uBox.xy)*uBox.zw).r'}; }
   float dapple(vec3 vp, vec3 l, vec3 c){ vec3 w = cameraPosition - vp*mat3(viewMatrix), L = l*mat3(viewMatrix); return mix(texture2D(uSuns, (w.xz - L.xz*(w.y/max(.2,L.y)) - uDrift.xy)/uDrift.z).r, 1., uDrift.w)${ANDES ? '*mix(texture2D(uOpen, (w.xz - uBox.xy)*uBox.zw).g, 1., smoothstep(18., 32., w.y))' : ''}; }` : `
   uniform sampler2D uSuns, uOpen; uniform vec4 uBox;
   float open(vec3 w){ return texture2D(uOpen, (w.xz - uBox.xy)*uBox.zw).r; }
   float dapple(vec3 vp, vec3 l, vec3 c){ vec3 w = cameraPosition - vp*mat3(viewMatrix), L = l*mat3(viewMatrix); float o = open(w); return mix(.5, mix(texture2D(uSuns, (w.xz - L.xz*(w.y/max(.2,L.y)))/64.).r, 1., ${ROAM ? 'smoothstep(.6, 1., o)' : '0.'}), smoothstep(${CLOUD.map((v) => (v * SUNLIT).toFixed(3))}, max(c.r,c.b)))*o; }`);      // in the clearing no leaves are overhead, so no flecks either
+/** Fresh snow on whatever faces up, but for the ground and the trucks, which know better where it lies. */
+if (ANDES) for (const k of ['lights_lambert_fragment', 'lights_physical_fragment']) K[k] = `#if !defined(GROUND) && !defined(OWNSNOW)
+  { float up_ = dot(normal, (viewMatrix*vec4(0.,1.,0.,0.)).xyz); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.70,.74,.80), smoothstep(.02, .40, uLie.x*1.15*smoothstep(.10, .85, up_)-.10)*.96); }
+#endif
+` + K[k];
 K.lights_fragment_end = `#define FREE
   float free = open(cameraPosition - vViewPosition*mat3(viewMatrix));
   #ifdef LIFT

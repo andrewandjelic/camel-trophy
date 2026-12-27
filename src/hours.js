@@ -47,7 +47,7 @@ export function hourAt(h, dry) {      // dry: 1 for the savannah, 2 for the high
 export function storm(D, W) {
   const { cloud: k, hid, veil } = W, a = Math.min(1, D.A * 1.5 / 0.92); D.gust = W.wind(D.gust); D.out = smooth(0.3, 2.5, D.I) * (1 - hid);      // out: how much of the sun is out: the light from the sky leans to its side as long as it is
 
-  if (k + hid + veil + W.gloom > 0) Object.assign(D, { rain: W.rain, I: D.I * (1 - 0.96 * hid), sun: mix(D.sun, [0.9, 0.95, 1], hid), A: D.A * (1 + 0.38 * k - 0.30 * W.gloom), sky: mix(D.sky, [0.74, 0.80, 0.84], k), fog: mix(D.fog, [0.185 * a, 0.205 * a, 0.205 * a], k), d: Math.exp(lerp(Math.log(D.d), Math.log(0.0150), veil)), haze: lerp(D.haze, 1, k), ev: D.ev * (1 + 0.02 * k), shade: D.shade * (1 - hid), dark: k > 0.55 ? 1 : D.dark });
+  if (k + hid + veil + W.gloom > 0) Object.assign(D, { rain: W.rain, I: D.I * (1 - 0.96 * hid), sun: mix(D.sun, [0.9, 0.95, 1], hid), A: D.A * (1 + 0.38 * k - 0.30 * W.gloom), sky: mix(D.sky, [0.74, 0.80, 0.84], k), fog: mix(D.fog, (W.pale || [0.185, 0.205, 0.205]).map((v) => v * a), k), d: Math.exp(lerp(Math.log(D.d), Math.log(W.thick || 0.0150), veil)), haze: lerp(D.haze, 1, k), ev: D.ev * (1 + 0.02 * k), shade: D.shade * (1 - hid), dark: k > 0.55 ? 1 : D.dark });
   D.first = W.first; D.front = W.edges; D.veil = veil; D.cloud = k; D.bow = k > 0 ? W.bow(D.high) : 0; D.wet = lerp(D.wet, 1, W.wet); return D;
 }
 /** What comes last, when the colour of the haze is known (clouds.js): it is darker while a storm stands on the horizon; and for a moment of lightning the whole sky and all the haze light up. W: the weather. */
