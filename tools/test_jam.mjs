@@ -40,4 +40,16 @@ if (on('people')) {
   ok(`${J.FOLK.length} people have a place that is dry, free and not too steep`, !wrong.length, wrong.join('; '));
 }
 
+if (on('drive')) {      // she has stopped somewhere out there, and somebody holds [W] and steers back to the middle; if that is not enough he rocks her back and on, up to eight times. The cable is not counted: it is there as well
+  const { VESim } = await import('./test_physics.mjs'), { Truck, SPEC } = await src('vehicle.js'), H = 1 / 240, h0 = B.h.slice(), s0 = B.soft.slice(), w = B, clamp = (v, a, b) => Math.max(a, Math.min(b, v)); w.trunks = []; w.wet = 0.36;
+  const go = (t, s1, secs) => { const q = {}; let slow = 0, sink = 0, i = 0; t.input.hand = 0; for (; i < secs / H; i++) { if (i % 8 === 0) { w.locate(t.p[0], t.p[2], q); if (q.s > s1) break; const a = w.at(q.s + 4 + Math.abs(t.speed) * 0.6, 0), f = t.toBody([a.x - t.p[0], 0, a.z - t.p[2]]); t.input.steer = clamp(Math.atan2(2 * 2.794 * f[0], f[0] ** 2 + f[2] ** 2) / SPEC.steer, -1, 1); t.input.throttle = Math.abs(t.speed) * 3.6 < 14 ? 1 : 0; t.input.brake = 0; if (t.gear < 1 && !(t.shiftT > 0)) t.shift(1); } t.step(H); sink = Math.max(sink, ...t.wheel.map((x) => x.sink)); slow = Math.abs(t.speed) < 0.15 ? slow + H : 0; if (slow > 6) break; } w.locate(t.p[0], t.p[2], q); return { out: q.s >= s1 || Math.abs(q.d) < 1.7, sink }; };
+  const back = (t) => { for (let i = 0; i < 2.6 / H; i++) { t.input.throttle = Math.abs(t.speed) * 3.6 < 9 ? 1 : 0; t.input.steer = 0; if (t.gear >= 0 && !(t.shiftT > 0)) t.shift(-1); t.step(H); } };
+  for (const kind of (args.find((a) => /110|90|disco|wildcat|scimitar/.test(a)) || '110,90,disco').split(',')) {
+    let all = 0, first = 0, rocked = 0, deep = 0; const never = [], over = []; for (const q of WIDE) for (const e of [1, -1]) for (const [n, off] of [['outer lane', () => (q.lanes.length > 2 ? 5.9 : 3.9) * e], ['edge', (s) => (J.foot(s, e) - 0.75) * e]]) for (let a = q.wide[0] + 13; a < q.wide[1] - 12; a += 9) {
+      w.h.set(h0); w.soft.set(s0); w.wet = q.wide[0] > 905 ? 1 : 0.36; const t = new Truck(w, VESim, kind); t.place(a, off(a)); t.low = t.lock = t.dog = !t.track; for (let i = 0; i < 240; i++) t.step(H); all++; const s1 = Math.min(q.wide[1] + 1, a + 16), r = go(t, s1, 14); deep = Math.max(deep, r.sink); let ok_ = r.out; if (ok_) first++; for (let k = 0; k < 8 && !ok_ && t.up > 0.5; k++) { back(t); ok_ = go(t, s1, 14).out; if (ok_) rocked++; } const at = `${q.id} ${n} ${a}/${off(a).toFixed(1)}`; if (t.up < 0.5) over.push(at); else if (!ok_) never.push(at); }
+    ok(`${kind}: out of the mud beside the middle again by herself`, never.length <= 0.03 * all && over.length <= 0.02 * all, `${first} of ${all} at once, ${rocked} after rocking back and on, ${never.length} only with the cable${never.length ? ' (' + never.join(', ') + ')' : ''}, ${over.length} on her side${over.length ? ' (' + over.join(', ') + ')' : ''}`); ok(`${kind}: and down to the rims at the edge`, kind === 'scimitar' || deep > 0.17, `${(deep * 100).toFixed(0)} cm at most`);
+  }
+  w.h.set(h0); w.soft.set(s0);
+}
+
 console.log(bad ? `${bad} BAD` : 'all good'); process.exitCode = bad ? 1 : 0;

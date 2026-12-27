@@ -27,9 +27,9 @@ export const worn = (s) => { const L = FOLK.filter((p) => abs(p.s - s) < 1.7); r
 
 // ---------- the lines trucks have taken ----------
 /** The oldest first: { a, b: from where to where it can be seen, K: [[s, d], ...], in between it runs in easy curves, deep: m, w: half as wide as one of its ruts, k: its dice, stop: it ends there, for somebody has pulled out and backed in again }. And the holes dug by wheels that spun: [s, d, deep]. */
-function tracks(p) {
-  if (p.L) return p; const { a, b, f, t, near, far } = p, R = dice(9317 + 71 * p.n), any = (k) => (R() - 0.5) * k, L = p.L = [], H = p.holes = [], mid = (f + t) / 2, add = (K, deep, w, stop = false) => L.push({ a: K[0][0], b: K.at(-1)[0], K, deep, w, stop, k: 40 + 13 * L.length + 7 * p.n });
-  for (const e of R() < 0.5 ? [1, -1] : [-1, 1]) {
+export function tracks(p) {
+  if (p.L) return p; const { a, b, f, t } = p, R = dice(9317 + 71 * p.n), any = (k) => (R() - 0.5) * k, L = p.L = [], H = p.holes = [], mid = (f + t) / 2, add = (K, deep, w, stop = false) => L.push({ a: K[0][0], b: K.at(-1)[0], K, deep, w, stop, k: 40 + 13 * L.length + 7 * p.n });
+  for (const e of R() < 0.5 ? [1, -1] : [-1, 1]) { const { near, far } = p.sides ? p.sides[e > 0 ? 0 : 1] : p;
     add([[a + 1, 0.9 * e], [f + 2 + 3 * R(), e * near], [t - 1 - 3 * R(), e * (near + 0.15)], [b - 1, 0.9 * e]], 0.115, 0.44);      // the inner lane, worn by most of them
     if (far > near + 1) {
       add([[a - 1, 0.5 * e], [f + 4 + any(2), e * far], [t - 3 + any(2), e * (far + 0.1)], [b - 0.5, 0.7 * e]], 0.135, 0.42);      // the outer one
@@ -41,7 +41,7 @@ function tracks(p) {
   return p;
 }
 /** Where such a line is at metre s. */
-const runs = (l, s) => { let i = 0; const { K } = l; while (i < K.length - 2 && s > K[i + 1][0]) i++; return lerp(K[i][1], K[i + 1][1], smooth(K[i][0], K[i + 1][0], s)) + 0.20 * noise(s / 4.1, l.k) + 0.05 * noise(s / 1.3, l.k + 3); };
+export const runs = (l, s) => { let i = 0; const { K } = l; while (i < K.length - 2 && s > K[i + 1][0]) i++; return lerp(K[i][1], K[i + 1][1], smooth(K[i][0], K[i + 1][0], s)) + 0.20 * noise(s / 4.1, l.k) + 0.05 * noise(s / 1.3, l.k + 3); };
 /** The middle of every line there is at metre s, m to the left: whatever is laid into a rut lies AXLE beside one of them. */
 export const lines = (s) => { const p = place(s); return p ? tracks(p).L.filter((l) => s > l.a + 1.5 && s < l.b - 1.5).map((l) => runs(l, s)) : []; };
 /** Presses the two ruts of a line into a row: M: how much lower or higher than level it is there, P: how much a wheel has smeared it. Whoever comes later goes no less deep than those before him, and pushes his own ridges over theirs. */
