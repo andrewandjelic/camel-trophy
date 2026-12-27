@@ -9,7 +9,7 @@ const lp = (f, q, sr) => { const w = TAU * f / sr, al = Math.sin(w) / 2 / q, c =
 /** One of the two sets: what it lets through, how hard it presses, how far it is driven, how much it hisses under a voice and after it, and how long the rush at the end takes, s. */
 const SETS = [{ band: [300, 3300], press: 0.45, chest: 0.35, drive: 1.9, hiss: 0.022, rush: 0.25, tail: 0.17, loud: 0.118 }, { band: [520, 2300], press: 0.62, chest: 0, drive: 3.4, hiss: 0.085, rush: 0.24, tail: 0.24, loud: 0.033 }];
 const TOP = 2.9, LEAD = 0.092;      // TOP: how far a pressed voice reaches in the loudest two hundredths of a second, against its middle: the drive is set by it. LEAD: click and hiss before the first word, s
-const V = new Float32Array(128), Z = new Float32Array(128), H = new Float32Array(128), K = new Float32Array(128);      // one block of the voice, of its chest, of the hiss and of the clicks. Filter after filter goes over the whole block: number by number it was seven times as slow
+const V = new Float32Array(128), Z = new Float32Array(128), H = new Float32Array(128), K = new Float32Array(128);      // one block of the voice, of its chest, of the hiss and of the clicks. Filter after filter goes over the whole block: number by number it was more than three times as slow
 class Speaker {
   constructor(sr, rnd, k) {
     this.sr = sr; this.rnd = rnd; this.s = SETS[k]; const [a, b] = this.s.band; this.F = [hp(a, 1, sr), lp(b, 1, sr), hp(a * 0.93, 1, sr), lp(b * 1.03, 1, sr), hp(300, 0.7, sr), lp(900, 0.7, sr), hp(600, 0.7, sr), lp(Math.min(3400, b * 1.2), 0.7, sr)]; this.kl = 1 - Math.exp(-TAU * a * 0.93 / sr); this.kh = 1 - Math.exp(-TAU * b * 1.03 / sr);
