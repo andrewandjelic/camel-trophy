@@ -1580,6 +1580,33 @@ The check: `B/arrive.mjs`, parts `camp`, `darwin`, `steps`, `pass`. For Darwin i
 
 Known: the camp has no sound of its own yet (`Camp.sound()` gives `folk.talk`, but the mixer of Sabah has no voice for it); `toot` is silent until somebody makes it; the people of the camp are the plain ones of 1986.
 
+### The Andes: a storm to start in, a banner to end under (`polish-and`, polish round of 27 December 2026)
+
+"I feel like the snow should be triggered immediately when you spawn in so you spawn into it. And overall I feel like this level has the least action and content. I feel like it would be rare to see any animals up there. it isn't very fun. Also, is there no finish line for that level?"
+
+| What | Where | How it works |
+|---|---|---|
+| **The storm** | `src/storm94.js`; read by `snowfall()` in main.js | No second weather: `Weather.set(1)` behind the black screen after Drive, `S.pour` on, all of it lying (`LIE.x = 1`), 1.6 on every truck's coat. This file only says how thick it is at which metre (`thick`), how hard it drifts (`blow`), and when it is over. One sees 75 to 110 m |
+| Gusts and gaps | `GUSTS`, `GAPS` | By metres, each once on a climb: at 126, 289 and 506 a gust takes everything for two seconds (20 m), at 196, 397 and 480 one sees the valley for a breath (350 m). None where one looks for a flag, the broken edge, the hairpin, the ice |
+| **It tears open** | `OPENS` 622, `TEARS` 9 | In the last bend: two kilometres of sight after 2.5 s, all of it after ten. Whoever comes fast has it up to 22 m sooner. Behind it fewer heaps of cloud (`D.fair`, `clouds.js`), and new snow on the far mountains lowers their snow line instead of whitening all of them |
+| Who decides | `at(u)`, `mine` | Set down below the pass by the list or by a kept day: storm at once; at the pass: its snow lies; beyond it: clear, and as it was. Whoever presses the button beside the hour has the weather to himself until the next start. Over the pass the new snow is gone after a minute, so the way down is what it was |
+| Flakes | `src/flakes.js` | Each is a stroke along the way it flies past the eye, four corners laid by the graphics card; in the light of the headlamps they glow. Wind up out of the valley (`BLOWS`), against her on the first leg |
+| The road in it | `puna.js` (`uLie.z`, `.w`), `litter.js` | The tracks of the trucks ahead, half filled; snow that runs over the ground with the wind; caps on stones, no gravel decals on top of the snow |
+| Stakes | `build()` in climb.js | 140 of them, on both edges, as far as the last bend. Whoever keeps between them is safe |
+| Grip | `fallen` in soil.js, `world.fresh` | Only on the gravel of the road up, only while new snow lies there. Thrown about at 36 km/h she swings out by 4 to 20 degrees and comes back; on bare gravel the same hand rolls her |
+| **The finish** | `GOAL` in andes.js, `goal()` in climb.js, `src/places/goal94.js` | One number says where: banner, flags, camera beside the road, where she rolls out, people, trucks. When the LAST trial of the list is over she is through: `cross()`, slow motion, then the page, as in Tanzania. The second time only when all are driven; otherwise the slip comes as ever |
+| Trucks and people there | `goal94.js` | The three of the pass, moved while she is in the cleft, back up there as soon as she is above it again. Eight of the crews, one drawing call, made a piece with each picture from metre 1,745 on. Shader and people are those of 1986 |
+| **No animals** | `ichu.js` | Only the nine llamas beside the stone house |
+| The first page | `porch()` | New snow under a blue sky; the stills are taken anew |
+
+Also done in this round, on the way up: after a fall or [R] in a trial she stands before its flags (`rescue()`, `before()`), so the next try counts; striped stakes on the broken rim, and a voice before it; the anchor of the winch slope stands there already, begins to come out two thirds of the way up, and bites again when one stops winding for a second; 80 seconds instead of 150, and the hands have something to do; ice right across the road that leans towards the drop; points taken are named; cards shorter, and early enough to be read; the train runs 17.5 m/s and then 15.4, so that it is beside her for the first half and is beaten by a hair; a word and the time at every gate on the salt; a boiling engine is cool after a lift, and she is in high range again; black ice is black in the shade (70 of 255 beside 149, before that 120 beside 159).
+
+**Numbers.** Weak chip, Medium, 1280 x 720, the frozen version with its button "Snow" against this one, in turns, twice: middle 20.8 and 20.7 against 20.8 and 20.8 ms, 99 % 181 and 167 against 62 and 70 (the PC was full). `node tools/test_storm.mjs` drives the storm at 12, 26 and 43 km/h without a browser; `B/down.mjs salt` has the finish.
+
+**Learned here:** pictures taken by a script that draws only every sixth one showed dark tiles in the snow: the tracks (`prints.js`) are painted beside the picture, and a tool that leaves that out makes faults of its own.
+
+Known: on the last page the powder of the salt hides those who cheer for the first two seconds. Whoever drives over the poles of the banner before he is through brings it down on her; that is as it should be. The mirrors show grey, not snow.
+
 ## 4. What the owner wants
 
 - As real as possible: the event, the truck, the mud. Fun counts as much. The last climb should stay hard.

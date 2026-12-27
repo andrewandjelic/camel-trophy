@@ -42,7 +42,7 @@ export const WAITS = {
     { id: 'pass', from: 668, to: 742, lanes: [5.2, -5.2, 8.2], before: '', people: [] },      // the three that stand there now, and the place of the photographer, stay free: rules.md
     { id: 'lip', from: 960, to: 1010, lanes: [5.5, 8.6], before: 'zigzag', people: [...row([[1016, 5], [1019, 6.6], [1023, 8.2]], 'stand', [1060, 0]), [1021, 4.6, 'photo', 1070, 0]] },
     { id: 'rails', from: 1900, to: 1990, lanes: [4.2, -4.2], before: 'train', people: [...row([[2012, 7], [2016, 9]], 'stand', [2028, 0]), [2014, -8, 'photo', 2028, 0]] },
-    { id: 'salt', from: 2560, to: 2600, lanes: [6, 9.5], before: '', home: 1 } ],      // ASSUMED: before the shore of the salt
+    { id: 'salt', from: 2552, to: 2592, lanes: [6, 9.5], before: '', home: 1 } ],      // ASSUMED: inside the lap, before the last banner (GOAL in andes.js, metre 2,622). Beyond that the three of the pass and eight people stand on the right (places/goal94.js), 40 to 50 m on; the first 30 m behind it and 5.6 m to either side of its middle stay free
 
   // ---------- 1986: s and d. Room for a second row beside every trial; single trees 5 to 7 m off
   gulf: [

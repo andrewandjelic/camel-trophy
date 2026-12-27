@@ -73,10 +73,10 @@ and the load, the lamps and the mirrors come off as well.
 
 ## Andes '94: over the pass
 
-Up the last bend below a pass 4,895 m high in Argentina: the engine gets half its air, the road has lost its outer edge, and no tree grows
-there for the winch, so your co-driver drives an anchor into the ground. Then two miles down the other side: a bowl full of snow to play in,
-five hairpins, a brook frozen between walls of rock, a race against the train to the clouds, and a lake of salt to go flat out on.
-The snow keeps your tracks, packs into the treads and builds up on the truck. Let it snow, and the whole mountain turns white.
+It snows, hard, from the first picture on: a white road between stakes, a drop on the left that one only guesses at, an engine on half its air,
+and near the pass, 4,895 m high, the storm tears open. Then two miles down the other side: a bowl full of snow to play in, five hairpins,
+a brook frozen between walls of rock, a race against the train to the clouds, and a lap flat out on a lake of salt that ends under a banner.
+The snow keeps your tracks, packs into the treads and builds up on the truck.
 
 <p>
   <img src="docs/andes.jpg" width="49%" alt="The Discovery climbing a stony slope between yellow tufts of grass, bare mountains and snow behind it">
