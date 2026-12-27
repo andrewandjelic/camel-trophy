@@ -188,7 +188,7 @@ const shared = {};
 /** The one mesh of all links, drawn where they are at rest, and for each corner the link it belongs to. The mesh is always seen as a whole, so nothing has to find out where its edges are. */
 function mesh(S) {
   if (shared[S.kind]) return shared[S.kind]; const LINKS = linksOf(S), q = state([{ y: 0, a: 0, z: S.zF }, { y: 0, a: 0, z: S.zR }], 0, S), G = [], back = [];
-  LINKS.forEach((l, i) => { if (l.b) l.L = V(...l.b(q)).distanceTo(V(...l.a(q))); const k = new Kit(), m = aim(l, q, new THREE.Matrix4()); l.draw(k, l.L); back.push(m.clone().invert()); for (const g of Object.values(k.g).flat()) { const n = g.attributes.position.count, id = new Uint8Array(n * 4), w = new Float32Array(n * 4); for (let j = 0; j < n; j++) { id[j * 4] = i; w[j * 4] = 1; } g.applyMatrix4(m); g.setAttribute('skinIndex', new THREE.BufferAttribute(id, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(w, 4)); G.push(g); } });
+  LINKS.forEach((l, i) => { if (l.b) l.L = V(...l.b(q)).distanceTo(V(...l.a(q))); const k = new Kit(), m = aim(l, q, new THREE.Matrix4()); l.draw(k, l.L); back.push(m.clone().invert()); for (const g of Object.values(k.g).flat()) { const n = g.attributes.position.count, id = new Float32Array(n * 4), w = new Float32Array(n * 4); for (let j = 0; j < n; j++) { id[j * 4] = i; w[j * 4] = 1; } g.applyMatrix4(m); g.setAttribute('skinIndex', new THREE.BufferAttribute(id, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(w, 4)); G.push(g); } });
   const g = mergeVertices(mergeGeometries(G), 1e-5); g.boundingSphere = new THREE.Sphere(V(0, 0.5, 0), 3); return (shared[S.kind] = { g, back, LINKS });
 }
 export class Links {

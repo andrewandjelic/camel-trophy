@@ -287,14 +287,17 @@ export class Ground {
     P[k + 2 + q] = old && Math.min(a, b) < 0.12 ? Math.max(deep, P[k + 2 + q]) : deep; P[k + q] = d; A[2 * i + q] = ++this.pass; this.marks.add(i);
     if (P[k] > P[k + 1]) { [P[k], P[k + 1], P[k + 2], P[k + 3]] = [P[k + 1], P[k], P[k + 3], P[k + 2]]; [A[2 * i], A[2 * i + 1]] = [A[2 * i + 1], A[2 * i]]; }
   }
+  /** All textures as the world is now: the first time every row, later only the pieces that something has touched since then (felt; whoever changes the soil says so in World.dirty), or the first picture of every new day would have to wait for all of them. */
   refresh() {
-    const n = this.rows; for (let i = 0; i < n; i++) { this.row(i); const s = (i - EXT) * DS, c = s < 0 ? 0 : wander(s); this.P.set(TRIAL ? [999, 999, 0, 0] : [c - AXLE, c + AXLE, 0.45, 0.45], i * 8 + 4); } this.age.fill(0); this.marks.clear(); this.w.dirty.clear();
+    const n = this.rows, w = this.w, A = this.age, print = (i) => { const s = (i - EXT) * DS, c = s < 0 ? 0 : wander(s); this.P.set(TRIAL ? [999, 999, 0, 0] : [c - AXLE, c + AXLE, 0.45, 0.45], i * 8 + 4); }, { tH, tS } = this.U;
+    if (this.felt && !this.whole) { const L = new Set(); for (const c of [...this.felt, ...w.dirty]) for (let r = Math.max(0, c * CHUNK - 1); r <= Math.min(w.ns - 1, (c + 1) * CHUNK); r++) L.add(r + EXT); for (const i of L) this.row(i); for (let i = 0; i < n; i++) if (A[2 * i] || A[2 * i + 1]) { print(i); this.marks.add(i); } A.fill(0); this.felt.clear(); w.dirty.clear(); sendRows([[tH.value, L], [tS.value, L]]); return; }
+    for (let i = 0; i < n; i++) { this.row(i); print(i); } A.fill(0); this.marks.clear(); w.dirty.clear(); this.felt = new Set();
     for (const t of [this.U.tH, this.U.tS, this.U.tP]) { t.value.clearUpdateRanges(); t.value.needsUpdate = true; } this.whole = true;      // until this has gone to the graphics card, single rows must not: they would go alone
   }
   update(s, dt, eye, far) {                                                  // s: where the camera is along the route; far: how far one sees in this haze
     this.U.uT.value += dt; for (const m of this.tiles) m.visible = Math.hypot(m.userData.x - eye.x, m.userData.z - eye.z) < far + 70; this.wood.visible = Math.abs(ROUTE.bridge - s) < far + 15; this.river.visible = Math.abs(ROUTE.river - s) < far + 45;
     const w = this.w, H = this.H, m = this.soil, { tH, tS, tP } = this.U; for (const o of [m, this.clod.material]) if (o.envMap !== this.mat.envMap) { o.needsUpdate = !o.envMap; o.envMap = this.mat.envMap; o.envMapIntensity = this.mat.envMapIntensity; }
-    const fresh = []; for (const c of w.dirty) for (let r = Math.max(0, c * CHUNK - 1); r <= Math.min(w.ns - 1, (c + 1) * CHUNK); r++) { let j = 0; const i = r + EXT; while (j < ND && H[2 * (i * ND + j)] === w.h[r * ND + j]) j++; if (j === ND) continue; this.row(i); fresh.push(i); } w.dirty.clear();
+    const fresh = []; for (const c of w.dirty) this.felt?.add(c); for (const c of w.dirty) for (let r = Math.max(0, c * CHUNK - 1); r <= Math.min(w.ns - 1, (c + 1) * CHUNK); r++) { let j = 0; const i = r + EXT; while (j < ND && H[2 * (i * ND + j)] === w.h[r * ND + j]) j++; if (j === ND) continue; this.row(i); fresh.push(i); } w.dirty.clear();
     if (!this.whole) sendRows([[tH.value, new Set(fresh)], [tS.value, new Set(fresh)], [tP.value, this.marks]]); this.marks.clear();
     // which squares to draw, and how fine: by their distance from the camera, whichever way it looks
     w.locate(eye.x, eye.z, Q); const d = Q.far ? 0 : Q.d, up = Math.max(0.3, eye.y - w.height(eye.x, eye.z)), c = this.cam, F = c && c.position === eye, A = this.at.array, P = this.P; this.U.uEye.value.set(s, d, up); if (F) VIEW.setFromProjectionMatrix(MAT.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); let n = 0; far = Math.min(TRIAL ? 300 : 170, far + 12);

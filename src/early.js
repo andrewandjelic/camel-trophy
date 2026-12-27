@@ -35,3 +35,10 @@ const stage = new WeakMap();
 export function unpack(renderer) { let left = 0, n = 0; for (const p of renderer.info.programs) { const s = stage.get(p) || 0; if (s > 1) continue; if (s) { p.getUniforms(); p.getAttributes(); stage.set(p, 2); } else { left++; if (p.isReady()) { stage.set(p, 1); renderer.state.useProgram(p.program); n++; } } } if (n) { renderer.state.useProgram(null); renderer.getContext().flush(); } return left; }      // null: or three.js would think the last of them is set up already
 /** Waits until all shaders there are have been translated and unpacked. */
 export async function all(renderer) { while (unpack(renderer)) await new Promise((r) => setTimeout(r, 10)); unpack(renderer); }
+/** What the drive shows and the first page does not: its pictures go to the graphics card while nobody has pressed Drive yet, one every fourth time, or the first picture of the drive would have to wait for all of them. Returns what the loop is to call as long as the first page stands there. */
+export function errands(renderer, scene) {
+  let L = null, n = 0; const P = renderer.properties, due = (v) => v?.isTexture && !v.isRenderTargetTexture && v.version && v.image && v.image.complete !== false && !P.get(v).__webglTexture; return () => {
+    if (n++ % 4) return; if (!L) { const S = new Set(), see = (v) => { if (due(v)) S.add(v); }; scene.traverse((o) => { for (const m of [o.material, o.customDepthMaterial].flat()) if (m) { for (const k in m) see(m[k]); for (const U of [m.uniforms, P.get(m).uniforms]) for (const k in U) [U[k]?.value].flat().forEach(see); } }); L = [...S].reverse(); return; }
+    while (L.length) { const t = L.pop(); if (due(t)) { renderer.initTexture(t); return; } }
+  };
+}

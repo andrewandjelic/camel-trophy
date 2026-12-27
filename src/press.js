@@ -24,14 +24,14 @@ export const LAID = `
 export class Press {
   /** U: the uniforms of the grass. box: x0, z0, x1, z1, the land that the picture shows; without it the picture goes round. */
   constructor(U, box) {
-    const [x0, z0, x1, z1] = box || [0, 0, ROUND * CELL, ROUND * CELL]; this.wrap = !box; this.x0 = x0; this.z0 = z0; const n = this.n = Math.round((z1 - z0) / CELL), m = this.m = Math.round((x1 - x0) / CELL); this.D = new Uint8Array(n * m * 4); this.T = 0; this.rows = new Map(); this.late = []; this.mem = new Map(); this.news = new Set();
+    const [x0, z0, x1, z1] = box || [0, 0, ROUND * CELL, ROUND * CELL]; this.wrap = !box; this.x0 = x0; this.z0 = z0; const n = this.n = Math.round((z1 - z0) / CELL), m = this.m = Math.round((x1 - x0) / CELL); this.D = new Uint8Array(n * m * 4); this.T = 0; this.rows = new Map(); this.late = []; this.mem = new Map(); this.news = new Set(); this.used = new Set();      // used: the rows in which anything has been written since everything stood
     const t = this.tex = new THREE.DataTexture(this.D, n, m); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; this.U = U; U.uPress.value = t; U.uPressBox.value.set(x0, z0, 1 / CELL, 0); U.uPressN.value.set(box ? n : -n, box ? m : -m, 0);
   }
   get stamp() { return Math.floor(this.T / TICK) % 255 + 1; }
   /** One square, i along x and j along z: laid towards the angle a, so hard, and worn by so much more. */
   put(i, j, a, hard, wear = 0) {
     if (this.wrap) { i &= ROUND - 1; j &= ROUND - 1; } if (i < 0 || j < 0 || i >= this.m || j >= this.n) return; const D = this.D, k = (i * this.n + j) * 4, now = this.stamp, was = D[k + 3], age = was ? ((now - was + 255) % 255) * TICK : 1e3, left = D[k + 1] * (1 - risen(age)); if (was === now && D[k + 1] >= hard && !wear) return;
-    if (hard >= left - 1 || age > 6) { D[k] = ((a / TAU % 1 + 1) % 1) * 255.99; D[k + 1] = hard; D[k + 3] = now; } else if (!wear) return; if (wear) D[k + 2] = Math.min(255, D[k + 2] + wear); const r = this.rows.get(i); if (!r) this.rows.set(i, [j, j]); else { if (j < r[0]) r[0] = j; if (j > r[1]) r[1] = j; }
+    if (hard >= left - 1 || age > 6) { D[k] = ((a / TAU % 1 + 1) % 1) * 255.99; D[k + 1] = hard; D[k + 3] = now; } else if (!wear) return; if (wear) D[k + 2] = Math.min(255, D[k + 2] + wear); const r = this.rows.get(i); if (!r) { this.rows.set(i, [j, j]); this.used.add(i); } else { if (j < r[0]) r[0] = j; if (j > r[1]) r[1] = j; }
   }
   /** What a truck covers, wherever she has got to since the last picture. */
   truck(t, dt) {
@@ -56,6 +56,6 @@ export class Press {
   /** One row of what was written down once. What somebody has gone over since stays. worn: with all that was worn. */
   forget([t, i, a, b], worn) { const D = this.D, now = this.stamp, since = this.T - t - 2 * TICK; let any = false; for (let j = a, k = (i * this.n + a) * 4; j <= b; j++, k += 4) if (D[k + 3] && ((now - D[k + 3] + 255) % 255) * TICK > since) { D[k + 1] = D[k + 3] = 0; if (worn) D[k + 2] = 0; any = true; } if (any) this.send(i); }
   send(i) { this.sent = (this.sent || 0) + 1; this.news.add(i); }
-  /** Everything stands again. */
-  clear() { this.D.fill(0); this.rows.clear(); this.late.length = 0; this.mem.clear(); this.news.clear(); this.tex.needsUpdate = true; }
+  /** Everything stands again. Only the rows in which something had been laid go to the graphics card: the whole picture is 17 megabytes, and the first picture of a drive would have to wait for it. */
+  clear() { const w = this.n * 4; for (const i of this.used) { this.D.fill(0, i * w, (i + 1) * w); this.news.add(i); } this.used.clear(); this.rows.clear(); this.late.length = 0; this.mem.clear(); }
 }
