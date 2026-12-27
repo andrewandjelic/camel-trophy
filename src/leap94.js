@@ -42,7 +42,7 @@ const HEAD = atan2(K.back(1)[0] - K.back(0)[0], K.back(1)[1] - K.back(0)[1]);   
 export class Leap94 {
   constructor(C) { Object.assign(this, { C, on: false, thick: 0, up: 0, far: 0, was: {}, fleet: null, rows: null, line: null, tug: null, land: null, left: 0 }); this.marks = Object.fromEntries(['bowl', 'sea'].map((id) => [id, new Mark({ scene: C.scene, world: C.world, store: C.store, id })])); if (COAST) this.land = new Coastland({ scene: C.scene, ground: C.ground, renderer: C.renderer, cam: C.cam, world: C.world }); }
   /** The flags with her best metres: below the lip of the bowl (downhill.js says how far) and on the face of the dune. */
-  marked(id, far) { const T = this.C.truck, m = (this.marks ||= {})[id]; m?.flew(T.p[0] - 1.9 * T.R[0], T.p[2] - 1.9 * T.R[6], far, atan2(T.R[2], T.R[8]) + Math.PI); }
+  marked(id, far) { const T = this.C.truck, m = (this.marks ||= {})[id]; m?.flew(T.p[0] - 2.4 * T.R[0], T.p[2] - 2.4 * T.R[6], far, atan2(T.R[2], T.R[8]) + Math.PI); }
   flown() { const { C } = this, T = C.truck; for (const id of ['bowl', 'sea']) { const m = this.marks[id]; m.of(T.S.kind); m.look(C.cam.position, T.p[0], T.p[2]); } }
   /** A new day: whatever of the coast is there goes. */
   reset() { this.leave(); this.thick = 0; this.said = new Set(); this.gone = 0; this.side = 0; this.begun = false; this.edge = 0; this.kick = 0; this.muddy = true; }

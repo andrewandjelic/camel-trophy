@@ -1,7 +1,7 @@
 /* A small flag with her best metres on it, where she came down: one below the lip of the bowl, one on the face of the last dune. The browser keeps them, for each vehicle its own; whoever flies further sees it move there. No points, only something to beat.
  *   const mark = new Mark({ scene, world, store, id: 'bowl' }); mark.of(kind) whose it is; mark.flew(x, z, metres) after every flight: true if that was the best so far; mark.look(eye) once a picture */
 import * as THREE from 'three';
-const W = 0.92, H = 0.52, TALL = 1.9, NEAR = 170;      // the cloth and how high it hangs, m; NEAR: from there on one sees that there is one
+const W = 1.30, H = 0.74, TALL = 2.5, NEAR = 170;      // the cloth and how high it hangs, m; NEAR: from there on one sees that there is one
 let cloth = null;
 /** A pole, and a cloth that has two sides, on one picture: its lower edge is the wood of the pole. */
 function shape() {
@@ -12,7 +12,7 @@ function shape() {
 }
 export class Mark {
   constructor(o) {
-    Object.assign(this, o); const c = this.canvas = document.createElement('canvas'); c.width = 128; c.height = 80; this.map = new THREE.CanvasTexture(c); this.map.colorSpace = THREE.SRGBColorSpace; this.mesh = new THREE.Mesh(cloth ||= shape(), new THREE.MeshStandardMaterial({ map: this.map, roughness: 0.9 })); this.mesh.visible = false; this.mesh.name = `mark ${this.id}`; this.scene.add(this.mesh); this.kind = ''; this.best = null; this.paint(0);
+    Object.assign(this, o); const c = this.canvas = document.createElement('canvas'); c.width = 128; c.height = 80; this.map = new THREE.CanvasTexture(c); this.map.colorSpace = THREE.SRGBColorSpace; this.mesh = new THREE.Mesh(cloth ||= shape(), new THREE.MeshStandardMaterial({ map: this.map, roughness: 0.9, emissive: '#4a4336' })); this.mesh.visible = false; this.mesh.name = `mark ${this.id}`; this.scene.add(this.mesh); this.kind = ''; this.best = null; this.paint(0);
   }
   paint(m) { const g = this.canvas.getContext('2d'); g.fillStyle = '#8d7a4c'; g.fillRect(0, 0, 128, 80); g.fillStyle = '#f2ead6'; g.fillRect(0, 0, 128, 72); g.fillStyle = '#c22a1c'; g.fillRect(0, 0, 128, 9); g.fillRect(0, 63, 128, 9); g.fillStyle = '#17224a'; g.font = '800 38px "Rockwell","Superclarendon",Georgia,serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(`${m.toFixed(1)} m`, 64, 38, 118); this.map.needsUpdate = true; }
   /** Whose flag it is: read from the browser when she has become another vehicle. */
