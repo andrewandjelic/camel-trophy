@@ -18,14 +18,19 @@ function ruts(p) {
 /** How far out the ground is worn on that side: past the outermost lane, and ragged. */
 const edge = (p, u, e) => { const { far } = p.sides[e > 0 ? 0 : 1]; return far ? far + 1.45 + 0.85 * noise(u / 4.6, 7 * e + p.n) + 0.4 * noise(u / 1.4, 13 * e + p.n) : 0; };
 
+/** How much the ground leans across every lane, metre by metre along it: beside a road that is worn into the land that is a lot, and whoever drives there for a day wears it level. L: the way, G as below. */
+const leans = (W, L, G, p, lanes) => lanes.map((v) => { const e = v < 0 ? -1 : 1, n = Math.ceil(p.b - p.a) + 3, T = new Float32Array(n), H = (j, a) => W.h[round((L.S[j] - L.TD[j] * e * a) / G.DS) * G.ND + round((L.D[j] + L.TS[j] * e * a) / G.DD) + (G.ND - 1) / 2]; for (let i = 0; i < n; i++) for (const m of [-1, 0, 1]) { const j = clamp(round((p.a + i + m) / L.step), 0, L.n); T[i] += (H(j, abs(v) + 0.9) - H(j, abs(v) - 0.9)) / 5.4; } return { e, v: abs(v), T }; });
+const LEVEL = 0.6;      // as much of it as is worn away
+const level = (Q, u, e, a) => { let h = 0; for (const q of Q) { const x = a - q.v; if (q.e !== e || abs(x) > 1.6) continue; const i = clamp(floor(u), 0, q.T.length - 2); h -= LEVEL * lerp(q.T[i], q.T[i + 1], clamp(u - i, 0, 1)) * x * (1 - smooth(0.9, 1.6, abs(x))); } return h; };
+
 /** 1991. G: { DS, DD, ND, ns }. red(s): how red the earth is there, 0 to 1. from: before that metre of the country nothing may change. */
 export function churned(W, G, red, from = 482) {
   const L = W.lines.west, at = (k) => [floor(k / G.ND) * G.DS, (k % G.ND - (G.ND - 1) / 2) * G.DD], o = {}; let first = 0; while (L.S[round(first / L.step)] < from) first++; for (const [n, q] of WAITS.road.entries()) {
-    if (q.home || q.line || q.spots || q.lanes.length < 2) continue; const [a0, b0] = between(RUNS.road, q.from - 10, q.to + 9), p = lay(q, n + 20, max(first, a0), b0), rut = ruts(p), out = max(...q.lanes.map(abs)) + 3;
+    if (q.home || q.line || q.spots || q.lanes.length < 2 || min(...q.lanes.map(abs)) > 5) continue; const [a0, b0] = between(RUNS.road, q.from - 10, q.to + 9), p = lay(q, n + 20, max(first, a0), b0), rut = ruts(p), out = max(...q.lanes.map(abs)) + 3, lean = leans(W, L, G, p, q.lanes);
     { const [c, d] = [p.a, p.b].map((u) => L.S[round(u / L.step)]); (W.waits ||= []).push([max(from, min(c, d) - 8), max(c, d) + 8]); } near(piece(L, p.a, p.b), out, G, (k, u, v, end) => {
       const e = v < 0 ? -1 : 1, a = abs(v), E = edge(p, u, e); if (end || !E || a < 1.9 || a > E + 0.7) return; const [s, d] = at(k), n1 = noise(s / 2.3, d / 2.3), n2 = noise(s * 1.7, d * 1.7), n3 = noise(s / 4.1, d / 4.1 + 30); if (s < from) return;
       const f = smooth(E + 0.6, E - 1.1, a + 0.35 * n2) * smooth(1.9, 2.5, a) * smooth(p.a, p.a + 7, u + 1.2 * n1) * smooth(p.b, p.b - 6, u + 1.2 * n1); if (f <= 0) return; rut(u, v, o); const rough = 1 - 0.6 * min(1, o.deep), mud = f * (1 - red(s)) * clamp(0.16 + 0.62 * o.deep + 0.55 * n3 + 0.25 * n1, 0, 1);
-      W.h[k] += f * (-0.035 - 0.085 * o.deep + 0.045 * o.up + rough * (0.022 * n1 + 0.018 * n2)); W.grass[k] *= 1 - min(1, 1.15 * f); W.burnt[k] *= 1 - f; W.soft[k] = lerp(W.soft[k], 0.030 + 0.012 * (0.5 + 0.5 * n1), f);
+      W.h[k] += f * (-0.035 + level(lean, u - p.a, e, a) - 0.085 * o.deep + 0.045 * o.up + rough * (0.022 * n1 + 0.018 * n2)); W.grass[k] *= 1 - min(1, 1.15 * f); W.burnt[k] *= 1 - f; W.soft[k] = lerp(W.soft[k], 0.030 + 0.012 * (0.5 + 0.5 * n1), f);
       W.black[k] = max(W.black[k], 250 * mud); W.road[k] = max(W.road[k], 225 * f); W.line[k] = max(W.line[k] * (1 - f), 255 * f * clamp(0.18 + 0.75 * o.deep + 0.25 * n1 + 0.62 * mud, 0, 1));      // line: where wheels have smeared the black soil it does not crack into tiles as it does on the plain when it dries
     });
   }
@@ -33,7 +38,7 @@ export function churned(W, G, red, from = 482) {
 /** 1986: the grass beside the road is worn down and gone in the middle of the lanes, and the dust of the road lies over it. place(s, v): where v metres to the left of the road at metre s of the country is; metre(s): how far along the road that is. */
 export function dusty(W, G, L, metre) {
   const at = (k) => [floor(k / G.ND) * G.DS, (k % G.ND - (G.ND - 1) / 2) * G.DD], o = {}; for (const [n, q0] of WAITS.gulf.entries()) {
-    if (q0.home || q0.spots || q0.lanes.length < 2) continue; const q = { ...q0, from: metre(q0.from), to: metre(q0.to) }, way = L(q0.from); if (!way) continue; (W.waits ||= []).push([q0.from - 16, q0.to + 15]); const [a0, b0] = between(RUNS.gulf, q0.from - 8, q0.to + 7), p = lay(q, n + 40, max(1, metre(max(0, a0))), metre(b0)), rut = ruts(p), out = max(...q.lanes.map(abs)) + 3;
+    if (q0.home || q0.spots || q0.lanes.length < 2 || min(...q0.lanes.map(abs)) > 5) continue; const q = { ...q0, from: metre(q0.from), to: metre(q0.to) }, way = L(q0.from); if (!way) continue; (W.waits ||= []).push([q0.from - 16, q0.to + 15]); const [a0, b0] = between(RUNS.gulf, q0.from - 8, q0.to + 7), p = lay(q, n + 40, max(1, metre(max(0, a0))), metre(b0)), rut = ruts(p), out = max(...q.lanes.map(abs)) + 3;
     near(piece(way.T, p.a - way.from, p.b - way.from), out, G, (k, u0, v, end) => {
       const u = u0 + way.from, e = v < 0 ? -1 : 1, a = abs(v), E = edge(p, u, e); if (end || !E || a < 1.9 || a > E + 0.7) return; const [s, d] = at(k), n1 = noise(s / 2.3, d / 2.3), n2 = noise(s * 1.7, d * 1.7), f = smooth(E + 0.6, E - 1.4, a + 0.4 * n2) * smooth(1.9, 2.5, a) * smooth(p.a, p.a + 7, u + 1.2 * n1) * smooth(p.b, p.b - 6, u + 1.2 * n1); if (f <= 0) return;
       rut(u, v, o); const worn = f * clamp(0.62 + 0.30 * n1 + 0.45 * min(1, o.deep), 0, 1); W.h[k] += f * (-0.012 - 0.028 * o.deep + 0.012 * o.up); W.grass[k] *= 1 - worn; W.road[k] = max(W.road[k], worn * 215); W.line[k] = max(W.line[k], worn * 215 * min(1, 1.2 * o.deep)); });
