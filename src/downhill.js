@@ -26,7 +26,7 @@ export const LOWER = [
     step(C, r, dt) {
       const T = C.truck, t = C.S.task, s = T.p[0], d = -T.p[2], [a, b] = r.x; r.x = [s, d];
       GATES.forEach(([p, q], i) => { if (r.done.has(i) || !((a > p && s <= p) || (a < p && s >= p))) return; const f = (p - a) / (s - a || 1), e = b + (d - b) * f - q; if (Math.abs(e) > 2.9) return; r.done.add(i); t.gates = r.done.size; C.noise('gate', 0.8, null, { n: i }); C.call(t.gates === 5 ? 'All five gates. Now the lip!' : `${t.gates} of 5.`, 1.6); });
-      const up = !T.wheel.some((W) => W.contact) && !T.track?.side?.some((q) => q.wheels.some((w) => w.contact)); if (up && !r.fly && s < LIP + 2 && s > LIP - 12) r.fly = [s, d, 0]; if (r.fly) { r.fly[2] += dt; if (!up) { const far = Math.hypot(s - r.fly[0], d - r.fly[1]); if (r.fly[2] > 0.25 && far > t.leap) { t.leap = far; C.S.leap = Math.max(C.S.leap || 0, far); C.noise('land', clamp(far / 14, 0.3, 1), null); } r.fly = null; } }
+      const up = !T.wheel.some((W) => W.contact) && !T.track?.side?.some((q) => q.wheels.some((w) => w.contact)); if (up && !r.fly && s < LIP + 2 && s > LIP - 12) r.fly = [s, d, 0]; if (r.fly) { r.fly[2] += dt; if (!up) { const far = Math.hypot(s - r.fly[0], d - r.fly[1]); if (r.fly[2] > 0.25 && far > t.leap) { t.leap = far; C.S.leap = Math.max(C.S.leap || 0, far); C.leap?.marked('bowl', far); C.noise('land', clamp(far / 14, 0.3, 1), null); } r.fly = null; } }
       if (s > 1292) return 'off'; return s < LIP - 27 && !r.fly && Math.abs(d) < 80 ? 'over' : 0;
     },
     tells: (t) => `${t.gates} ${said(t.gates, 'gate', 'gates')}${t.leap > 1 ? `, and ${t.leap.toFixed(1)} metres through the air` : ''}` }),

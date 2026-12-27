@@ -107,7 +107,7 @@ export class Climb {
   }
   /** What comes next, said when the slip has been read. Of the two ways up everybody has left one out, and hears which. due: the next card waits already, and says the rest itself. */
   onward(p, due) {
-    if (p.id === 'sea') return ''; if (p.id === 'salt' && SEA && !(SEA.id in this.S.score)) return 'Right, between the two big flags. That way lies the sea.';
+    if (p.id === 'sea') return ''; if (p.id === 'salt' && SEA && !(SEA.id in this.S.score)) { this.leap.points = 3.4; return 'Right, between the two big flags. That way lies the sea.'; }
     const { S } = this, L = TRIALS.filter((k) => !(k.id in S.score) && k !== p), at = (k) => k.at ?? k.foot ?? k.from, on = L.find((k) => at(k) > this.u - 1 && k.id !== 'short'), P = on && place(at(on)), far = P ? Math.round(Math.hypot(P.s - this.truck.p[0], P.d + this.truck.p[2]) / 10) * 10 : 0, left = { short: ['bend', 'The hairpin you have left out.'], bend: ['short', 'The winch slope you have left out.'] }[p.id], out = left && !(left[0] in S.score) ? left[1] : '';      // as the crow flies: whoever has taken the short way is somewhere else than the road thinks
     if (due) return out; const next = on ? `Next: ${on.name}${far > 15 ? `, ${far} m on` : ''}.` : L.length > 4 ? `${L.length} are still open. In the pause menu the crew takes you to any of them.` : L.length ? `Still open: ${L.map((k) => k.name).join(', ')}. In the pause menu the crew takes you there.` : ''; return [on && out, next].filter(Boolean).join(' ');
   }
