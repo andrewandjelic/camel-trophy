@@ -27,7 +27,7 @@ export function west(s, d) {
   const ad = Math.abs(d), hill = smooth(1094, 1116, s) * (1 - smooth(1414, 1446, s)); let y = rise(s) + (1.0 * noise(s / 80 + 3, d / 80) + 0.4 * noise(s / 27, d / 27 + 7) + 0.12 * noise(s / 9, d / 9)) * smooth(480, 540, s) * lerp(0.6, 1.3, hill) * (1 - 0.7 * smooth(1436, 1456, s));
   y += hill * (5 * smooth(52, 84, ad + 5 * noise(s / 37, Math.sign(d) * 5)) + 2.6 * smooth(64, 90, ad + 5 * noise(s / 31, Math.sign(d) * 9)));      // the valley is shut on both sides, by slopes one can see over. (Once a cut bank stood at its edge: a line through the hills, and it rolled the trucks over at 30 km/h)
   if (s > 710 && s < 870) { const c = Math.abs(s - river(d)), h = 8.5 + 1.5 * noise(d / 19, 8), ford = 1 - smooth(2.6, 10, ad), bank = lerp(4, 19, 1 - smooth(6, 15, ad)); if (c < 60 && ad < 300) y = lerp(y, -2.75 - lerp(1.55, 0.55, ford) + 0.10 * noise(s / 1.3, d / 1.3), (1 - smooth(h - 2, h + bank, c)) * (1 - smooth(240, 300, ad))); }
-  if (s > 1444) y = lerp(y, LAKE + SHORE.up(s, d), smooth(1444, 1480, s)); return y;
+  if (s > 1444) y = lerp(y, LAKE + SHORE.up(s, d), smooth(1444, 1480 + 190 * smooth(180, 420, d), s)); return y;      // far to the left the hills by the lake are eighty metres high: over 36 m they stood there like a wall
 }
 /** The land everywhere: that of the plain (land), into which the new one runs over its first forty metres. */
 export const country = (s, d, land) => { const k = smooth(480, 522, s); return k <= 0 ? land(s, d) : k < 1 ? lerp(land(s, d), west(s, d), k) : west(s, d); };

@@ -1,6 +1,6 @@
 /* The day and the night by the clock, in the log yard and in the savannah. On the trail the hour belongs to a place along the route (DAY in main.js); here it runs by itself, once round in less than four minutes, or stands still where the slider was put. On the road to Burundi it goes slower (road/day.js).
  * hourAt(h) gives the same kind of record as dayAt(s) does: el, az: height and compass bearing of the light. I, sun: its strength and colour. A, sky: the light from the whole sky. fog, d, haze: the air. Besides: disc, what the sun or the moon looks like, stars, and shade, how dark the shadows are. */
-import { ANDES } from './world.js';
+import { ANDES, GULF, DRY as DRY_ } from './world.js';
 const RAD = Math.PI / 180, lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 /** The sky and the air, hour by hour. Mist in the morning, clear at noon, a red evening, and a night with a moon that one can still drive in (its light is ASSUMED: a real one would be ten times darker). */
 const AIR = [
@@ -34,6 +34,10 @@ const NORTH = AIR.map((q, i) => { const n = q.A < 0.2, low = smooth(9.5, 7, q.h)
 export const COMPASS = ANDES ? 220 : 180;      // in the Andes of 1994 x points to 230 degrees
 /** Twilight (dusk.js), by how many degrees high the sun stands: how much of the sky it has; the haze over the land then, linear; and how strong the light is that still comes from the glow over the horizon once the sun is under it. */
 export const twilight = (high) => smooth(5.5, 0.5, high) * smooth(-14.5, -8.5, high), duskHaze = (high) => { const k = lerp(1.05, 0.10, smooth(0.5, -9, high)); return [0.30 * k, 0.185 * k, 0.165 * k]; }, afterglow = (high) => smooth(-8, -2.4, high) * smooth(1.5, -1, high);
+/** The colour of the light that falls from the sky on to the land. While the sky over the savannah and the north of Australia burns, the ground lies in that light and not in a blue one: sand gets warm, and so does she. In Australia the earth is red by itself and needs less of it. Not under clouds of rain. */
+const LIT = [0, 0, 0], EMBER = [1.12, 0.71, 0.52]; export const ember = (D) => { const k = DRY_ ? (GULF ? 0.30 : 0.48) * smooth(9, 1, D.high) * smooth(-10, -3, D.high) * (1 - (D.cloud || 0)) : 0; if (!(k > 0)) return D.sky; for (let i = 0; i < 3; i++) LIT[i] = lerp(D.sky[i], EMBER[i], k); return LIT; };
+/** Over the savannah and the north of Australia the haze begins at once and not only a kilometre off: by day a tree at four hundred metres is a fourteenth paler than one at a hundred, and one sees which stands before the other. More of the thin haze of a fine day, and nothing more of the thick one of a shower. Z: how far off. For ground.js, litter.js and the blades. */
+export const BREATH = DRY_ ? ' - .8*min(fogDensity, .0004)*Z' : '';
 /** Where something stands that rises in the east at `up`, twelve hours later sets in the west, and passes `lean` degrees off the zenith (north is positive). */
 const path = (h, up, lean) => { const t = (h - up) / 12 * Math.PI, e = Math.cos(t), s = Math.sin(t), y = s * Math.cos(lean * RAD), n = s * Math.sin(lean * RAD); return { el: Math.asin(clamp(y, -1, 1)) / RAD, az: Math.atan2(e, n) / RAD }; };
 export function hourAt(h, dry) {      // dry: 1 for the savannah, 2 for the high Andes, where noon is at 13:22, 3 for the north of Australia, where it is at half past twelve
