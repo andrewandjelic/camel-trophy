@@ -1,15 +1,15 @@
 # Handoff
 
-The game is called **Trophy Years** since 24 December 2026 (before: Sabah ’93, Camel Trophy). Its years are chapters: Sabah ’93, Tanzania ’91, more to come (3.6).
+The game is called **Trophy Years** since 24 December 2026 (before: Sabah ’93, Camel Trophy). Its years are chapters: Tanzania ’91, Sabah ’93, Andes ’94, Australia ’86, more to come (3.6).
 The names of the folders are the old ones; the old address of the game page leads to the new one.
 
-State on 26 December 2026. The game was begun on a Mac (Apple M2, 16 GB) and is now built on two computers. This file is what a new session on
+State on 27 December 2026. The game was begun on a Mac (Apple M2, 16 GB) and is now built on two computers. This file is what a new session on
 another computer needs: how to start, what is where, what comes next and how to check it.
 
 **How we decide** what is fun and what is only correct: `docs/DESIGN.md`, thirteen rules with their sources, a list of where we break them ourselves, and the plan for the rest of the Andes. Read it before you design anything.
 
-**In short:** the game is playable from start to camp, in two chapters, and a third, the Andes of 1994 (3.32 and 3.35), can be driven from the last bend below the pass down to the salt. `road` is the newest version (`andes` on the PC is the same commit); `main` is where the Mac's two branches were cut off. The public
-game page runs build 2026.12.26.3 since the evening of 26 December, the game files of `road`. Every upload needs the owner's yes, so later it is often an older one. Unfinished work sits on branches of its own.
+**In short:** the game is playable in four chapters: Tanzania 1991 (3.8), Sabah 1993, the Andes of 1994 from the last bend below the pass down to the salt (3.32, 3.35, 3.38) and Australia 1986 from Cooktown to Darwin (3.39). `road` is the newest version (`gulf` on the PC is the same commit); `main` is where the Mac's two branches were cut off. The public
+game page runs build 2026.12.27.1 since the morning of 27 December, the game files of `road`. Every upload needs the owner's yes, so later it is often an older one. Unfinished work sits on branches of its own.
 
 ## 1. Start on a Windows PC
 
@@ -68,6 +68,7 @@ else running. The M2 needs about 18, 16, 12 and 15.
 | `savannah` | `vehicles` plus the name Trophy Years, the dry plain of 1991 with its seven trials (3.7, `docs/1991.md`), a photographer and three to choose from as co-driver (3.1) | Was on itch.io as build 2026.12.25.3. Contained in `road` |
 | `road` | `savannah` plus the long stage of 1991 from the gate on the plain to Lake Tanganyika, 1.8 km (3.8), and everything the owner asked for after the first drive on 25 December: it runs on a weak graphics chip (3.9), poles and flags fall over, signposts and an arrow show the way, sixty metres of dry river, dust and grass that lies down, weather that takes its course, villages, stones and dead wood, slow ground that wants the winch, a bay with a beach, a rhino that minds the border (3.10 to 3.19) | And since 26 December, 15:27, everything of `andes`: the first piece of 1994 (3.32), a true sky for each year (3.33), dusk, hyenas and vultures (3.34). **On itch.io since then as build 2026.12.26.2 (the package is commit `7f776f0`, but for one comment in `dusk.js`).** Before it: 2026.12.26.1 of the same day, 00:26 (`7333e9f`), and .25.6 of 25 December, 17:20 (`b37a94c`), with Tanzania as the first chapter and all wishes of the owner's second drive (3.21 to 3.31), built on ten branches and joined here. The bare road was build 2026.12.25.4. **The newest version, start here.** The plan with a working sketch and its tests lies on the owner's PC, `design-1991/PLAN.md` beside the folders of the branches |
 | `andes` | `road` plus 1994: the last bend below the Abra del Acay, 700 m of road at 4,900 m, thin air, six trials, a ground anchor (3.32, `docs/1994.md`); the way down the other side, two miles of it, with five more (3.35); mud that lies on her in the order she drove through it (3.26); snow after photographs (3.37); and the third of the crew behind the back gate (3.36) | Done on 26 December. The rest of 1994 goes on from here |
+| `gulf` | Everything above, the rock of the Andes canyon (3.38) and Australia 1986 with ten trials (3.39, `docs/1986.md`). The newest one; `road` is moved forward to it with every release |
 | `quick` | `road` as it was on itch.io, plus nothing but the speed (3.9): for the owner's MacBook, in case the rest takes longer | Contained in `road` |
 | `vehicles` | Everything: a choice of trucks, damage, a co-driver who hangs out on the side, a bog, river, ladders and gates that behave, two hidden vehicles, gamepads, day and night, a wet windscreen (3.3b to 3.3l), the first savannah of 1991 (3.7) | Was on itch.io as build 2026.12.24.6. Contained in `savannah` |
 | `better-graphics` | More picture quality at the same speed, light worked out once instead of every frame | Being built on the Mac |
@@ -1285,6 +1286,7 @@ Not done yet: the train has no people in its windows; nobody comes out of the ho
 - **The end** is under the banner in Darwin: `arrive()` in `places/places.js`, nine seconds later the page with the ten results (`arrived()` in `main.js`, `sheet()` in `tour86.js`). The world stands still behind it, and one can drive on.
 - **[R]** never puts her into the Mitchell or over to its other side (`bank()`, `safe()`, `home()` in `gulf.js`): under the raft `waterY` says there is no water, so the river is asked by its plan. A trial may have a place of its own to begin again at (`rescue()` in the trial, as the beach has), and whatever a trial remembers about the way it forgets in `fetched()`.
 - **A crack taken at speed** cuts a tyre (`cut()` in `air.js`), with a call before it. The Wildcat may jump; that is what she is for.
+- **Films:** scripted drivers tap [W] on and off, and one hears it at once ("the throttle seems to be pulsed", the owner said). For pictures nobody notices; for a film hand the page a gamepad of one's own (`navigator.getGamepads`) and let the pedal follow slowly.
 - **Checks:** `tools/test_gulf.mjs` (the land, in Node), `tools/test_ferry.mjs`, `tools/test_north.mjs`, `tools/browser/gulf.mjs` (plays every trial with keys, KIND= for another vehicle), `tools/browser/places.mjs`. All in `suite.mjs`: `gulf*`, `places*`.
 - **Speed:** the weak chip needs 29 to 37 ms on medium at 1600 x 1000, and 41 at the ramp of the Mitchell, where the river forest stands. A tree of 1986 costs about a third less than an acacia, its shadow a quarter.
 
