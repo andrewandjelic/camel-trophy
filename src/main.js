@@ -649,8 +649,8 @@ function quiet(dt) {
 /** How dark the shade behind instruments and keys has to be: letters need it on snow, salt and the white sand of a beach, and in the forest or at night it would only be a stain. */
 const shadow = () => { const T = truck, g = T.wheel?.[2]?.g || {}, pale = Math.max(g.white || 0, g.salt || 0, g.sand > 0.4 ? 0.55 : 0, ANDES ? 0.75 : 0); return (OPEN ? lerp(0.62, 1, pale) : 0.5) * lerp(0.45, 1, smooth(0.10, 0.55, S.day.A)); };
 /** The tyres: only when he can do it now, because she stands or has been slipping for two seconds, and then for four seconds at least, so that one can read it. A burst one always. */
-const AIR = { left: 0, slip: 0, was: [] };
-function soft(L) { const T = truck; if (T.flats) return L; AIR.slip = T.wheelSlip > 1 ? AIR.slip + 0.1 : 0; AIR.left -= 0.1; if (L.length && (Math.abs(T.speed) < 0.85 || AIR.slip > 2)) { if (AIR.left <= 0) AIR.left = 4; AIR.was = L; return L; } return AIR.left > 0 ? AIR.was : []; }
+const AIR = { left: 0, slip: 0, let: 0, was: [] };
+function soft(L) { const T = truck; if (T.flats) return L; if (Math.abs((T.let || 0) - AIR.let) > 0.1) { AIR.left = 0; AIR.let = T.let || 0; } AIR.slip = T.wheelSlip > 1 ? AIR.slip + 0.1 : 0; AIR.left -= 0.1; if (L.length && (Math.abs(T.speed) < 0.85 || AIR.slip > 2)) { if (AIR.left <= 0) AIR.left = 4; AIR.was = L; return L; } return AIR.left > 0 ? AIR.was : []; }
 /** Something stands right before her bumper, and he has pushed against it: backing out comes first, until that has failed for three seconds. */
 const WALL = { push: 0, back: 0 };
 function butts() {
@@ -798,7 +798,7 @@ async function startSound(early) { try { sound = new Sound(); await sound.start(
 /** L1 and R1 of a pad wind the cable. While none is out, they are free for something else. */
 const spare = (k) => (truck?.lineSet ? k : k === 'KeyG' ? 'KeyJ' : k === 'KeyT' && truck?.gun ? 'KeyF' : k === 'KeyT' && air ? 'KeyU' : k);
 /** A key goes down, or a button of the pad that stands for it. */
-const press = (code) => { key.add(code); if (code === 'KeyR') S.glance = performance.now(); if (S.mode !== 'cut') byHand(() => tap(code)); hit({ Gas: 'KeyW', Brake: 'KeyS' }[code] || code); }, hit = (code) => { if (S.lesson && code) for (const b of $('lText').querySelectorAll('kbd')) if (b.dataset.key.split(' ').includes(code)) b.classList.add('hit'); };
+const press = (code) => { key.add(code); if (!/^(Key[WASD]|Arrow|Shift|Gas|Brake)/.test(code)) wake(); if (code === 'KeyR') S.glance = performance.now(); if (S.mode !== 'cut') byHand(() => tap(code)); hit({ Gas: 'KeyW', Brake: 'KeyS' }[code] || code); }, hit = (code) => { if (S.lesson && code) for (const b of $('lText').querySelectorAll('kbd')) if (b.dataset.key.split(' ').includes(code)) b.classList.add('hit'); };
 /** The View button of a pad or a Steam Deck is the rescue as long as it is held; a short press switches the small map. */
 const glance = (code) => { if (code === 'KeyR' && performance.now() - S.glance < 300 && !S.lesson && (S.mode === 'drive' || S.mode === 'foot')) tap('KeyN'); };
 /** The key that counts: on a Steam Deck, Enter and the like stand for something else at the wheel and on foot. */
