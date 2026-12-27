@@ -2,7 +2,7 @@
  * After photographs of the dunes at Iquique and of those that run into the Atlantic in Namibia. What they have in common: with the sun low ahead the back of the dune lies in the shade and every ripple has a bright edge; the edge itself is a thin line of light; the face behind it is smooth, without a ripple, and full of the lanes in which sand has come down; the beach is darker and greyer, and where the waves get it is a mirror.
  * NOTHING OF IT IS THERE before somebody calls raise(), a piece with each picture: while she is down in the cleft, with a mountain round her (leap94.js). It is one mesh for the sand she can reach, one for all that lies beyond, and one for the sea: three drawing calls.
  *   const c = new Coastland({ scene, ground, renderer, cam, world }); for (const _ of c.raise()) ...; c.ready; c.show(true); c.update(dt, day, sun, eye, trucks)      // once a picture. ground: puna.js; day: the record of the hour (S.day); trucks: hers first, whatever has wheels leaves a lane */
-import * as THREE from 'three'; import { clamp, lerp, smooth, noise } from './world.js'; import { ask, unpack } from './early.js'; import { STAND, STAND_GLSL } from './stand.js'; import { PRINT } from './puna.js'; import { Ocean } from './ocean.js'; import { SEA, TOP, FOOT, SHORE, HORN, own, back, wander, land } from './coast.js';
+import * as THREE from 'three'; import { clamp, lerp, smooth, noise } from './world.js'; import { ask, unpack } from './early.js'; import { STAND, STAND_GLSL } from './stand.js'; import { PRINT } from './puna.js'; import { Ocean, PERIOD } from './ocean.js'; import { SEA, TOP, FOOT, SHORE, HORN, own, back, wander, land } from './coast.js';
 const f = (v) => v.toFixed(5), { abs, hypot, max, min } = Math, W0 = back(0), axis = (a, b) => { const [x, z] = back(a, b); return `vec2(${f(x - W0[0])}, ${f(z - W0[1])})`; }, IN = -190, OUT = 520, WIDE = 170;      // IN, OUT, WIDE: the rectangle of the sand she can reach, m beyond the edge and to either side
 /** The picture of the lanes: where wheels have been, a metre a row, 17 cm a column, from B0 on. */
 const ROWS = 640, COLS = 816, B0 = -66, CELL = 1 / 6;
@@ -48,7 +48,7 @@ export function far(a, b) {
 const STONE = (a, b) => { const in_ = max(0, IN - a); return smooth(560, 900, in_ + 160 * noise(b / 260, 3.1)); };      // how much of it is rock
 export class Coastland {
   constructor({ scene, ground, renderer, cam, world }) {
-    Object.assign(this, { scene, ground, r: renderer, cam, w: world }); this.group = new THREE.Group(); this.group.visible = false; this.group.name = 'coast'; scene.add(this.group); this.ocean = new Ocean({ renderer, U: ground.U }); this.ready = this.on = false; this.last = new Map(); this.news = false; this.sent = 0;
+    Object.assign(this, { scene, ground, r: renderer, cam, w: world }); this.group = new THREE.Group(); this.group.visible = false; this.group.name = 'coast'; scene.add(this.group); this.ocean = new Ocean({ renderer, U: ground.U }); this.ready = this.on = false; this.last = new Map(); this.news = false; this.sent = 0; world.swell = () => ground.U.uT.value / PERIOD;      // swell: for the ear (ear94.js)
     this.D = new Uint8Array(ROWS * COLS); const t = this.lane = new THREE.DataTexture(this.D, COLS, ROWS, THREE.RedFormat); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
   }
   /** The ground of the Andes (puna.js) with sand painted on it. */

@@ -16,7 +16,7 @@ export const FOOT = (() => { let a = 0; while (FACE(a) > SEA + 2.2) a++; return 
 export const wander = (b) => smooth(44, 90, Math.abs(b - 8)) * (7 * noise(b / 61, 3.3) + 2.5 * noise(b / 17, 8.1));
 const horn = (a, b) => { const [m, w, h, l] = HORN; return a > -l && a < 5 ? h * smooth(w + 3, w - 6, Math.abs(b - m)) * (a < 0 ? ((a + l) / l) ** 1.8 : (1 - a / 5) ** 1.2) : 0; };
 /** Height of the land there, for a and b. */
-export function land(a, b) { a -= wander(b); const wild = a > 3 ? 0.10 * noise(a / 7, b / 7) + 0.35 * noise(a / 38, b / 38) * smooth(SHORE - 10, FOOT - 40, a) : a < -4 ? (0.5 * noise(a / 33, b / 29) + 0.12 * noise(a / 9, b / 11)) * smooth(12, 34, Math.abs(b - 12)) * smooth(-4, -14, a) : 0; return (a < 0 ? FACE(0) + a * RISE : FACE(a)) + horn(a, b) + wild; }
+export function land(a, b) { a -= wander(b); const wild = a > 3 ? (0.10 * noise(a / 7, b / 7) + 0.35 * noise(a / 38, b / 38) * smooth(SHORE - 10, FOOT - 40, a)) * smooth(3, 24, a) : a < -4 ? (0.5 * noise(a / 33, b / 29) + 0.12 * noise(a / 9, b / 11)) * smooth(12, 34, Math.abs(b - 12)) * smooth(-4, -14, a) : 0; return (a < 0 ? FACE(0) + a * RISE : FACE(a)) + horn(a, b) + wild; }
 export const height = (x, z) => { const [a, b] = own(x, z); return land(a, b); };
 /** What it drives like. The face is no river sand: whoever keeps his foot down gathers speed on it, hard tyres or soft, and spinning wheels dig little. */
 export const dune = Object.assign(Object.create(Object.getPrototypeOf(snow)), snow, { id: 'dune', firm: 0.55, mud: 0.48, bear: 42000, roll: 0.9, spread: 1.4, give: 0.45, spun: 0.14, dig: 0.3, side: 0.9, plough: 1.0, bald: 0, dirt: 0 });
