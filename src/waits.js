@@ -29,7 +29,7 @@ export const WAITS = {
     { id: 'grass', from: 370, to: 418, lanes: [3.4, -3.4], before: 'roof' },
     { id: 'gully', from: 596, to: 646, lanes: [3.4, -3.4, 6.2], before: '', people: [] },
     { id: 'foot', from: 658, to: 672, lanes: [0], before: 'wall', file: 1, people: [...row([[802, -5.6], [804, -7.2], [806, -6.2]], 'stand', [798, 0]), [800, -6.6, 'photo', 794, 0]] },
-    { id: 'pass', from: 846, to: 872, lanes: [3.4, -3.4], before: 'red' },
+    { id: 'pass', from: 846, to: 872, lanes: [3.6, 7], before: 'red' },      // all of them on the left: here she sees the lake for the first time, straight ahead and to the right, and nobody stands before it
     { id: 'lagoon', from: 1276, to: 1306, lanes: [3.4, -3.4], before: 'lap' },
     { id: 'shore', from: 1840, to: 1860, lanes: [6, 9.5], before: '', home: 1 } ],      // ASSUMED: beyond the banner, on the beach
 

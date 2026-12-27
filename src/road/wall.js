@@ -2,11 +2,11 @@
 import { LEDGES } from './plan.js'; import { HIGH } from '../slow91.js'; import { fine } from '../points.js';
 const BESIDE = 4.8, WALK = 14, SAY = ['One of eight.', 'Two of eight. Level ground now.', 'Three of eight.', 'Four of eight.', 'Five of eight. The next one, after this bench, is too high for her: stop before it.', 'Six of eight, and that was the high one.', 'Seven of eight.', 'All eight. You are up.'];      // BESIDE: m from the middle of the way: further out a ledge has been driven round. WALK: km/h, at most, over a ledge: with the foot down she flies up them since her axle no longer hops, and this is meant to be the place where slow is strong
 export default {
-  id: 'wall', name: 'The wall', par: 200, star: 130, far: 70, again: [674, 724, 780], legs: [['west', 678, 842]],
+  id: 'wall', name: 'The wall', par: 194, star: 124, far: 70, again: [674, 724, 780], legs: [['west', 678, 828]], post: 851,
   brief: 'Eight ledges of rock, up at a walk, low range and diff lock ([K]). The sixth is too high for any truck: there the cable helps. Faster than 14 km/h, or round one, costs ten points, round the sixth thirty.',
   tank: 'Eight ledges of rock. Slowly, and square on to every one of them. The sixth is too high for your belts as well: there the cable helps. Faster than 14 km/h, or round one, costs ten points, round the sixth thirty.',
   hint: 'If she hangs on a ledge: back a metre and at it again, or [B] for the ladders, or [Q] for a cable to a tree.',
-  view: 'There it is. The lake.',
+  view: [845, 867, 'There it is. The lake.'],      // the pass right behind its flags. The last ledge lies at metre 820, so what it has come to has been read by the time the lake lies there
   reset() { this.next = 0; this.fast = 0; },
   /** A ledge counts once her rear wheels are over it as well, 1.6 m behind her middle; set down below it, she has it before her again. */
   step(dt, u, v, { S, world, call, truck }) { if (S.task?.stage !== this) return; this.fast = Math.max(this.fast - 8 * dt, Math.abs(truck.speed) * 3.6); const at = (k) => world.lines.west.foot + LEDGES[k][0]; while (this.next > 0 && u < at(this.next - 1) - 3) this.next--; while (this.next < LEDGES.length && u > at(this.next) + 1.7) { const k = this.next++; if (u > at(k) + 4) continue; if (Math.abs(v) > BESIDE) { const high = LEDGES[k][0] === HIGH.at; fine(S.task, high ? 30 : 10, high ? 'going round the high ledge' : 'going round a ledge'); call(`That was round ${high ? 'the high one' : 'the ledge'}, and not over it.`, 3); } else if (this.fast > WALK && !truck.lineSet) { fine(S.task, 10, 'too much speed'); call(`Too fast for a ledge: ${WALK} km/h at most. ${SAY[k]}`, k === 4 ? 7 : 4); } else call(SAY[k], k === 4 ? 6 : 3); } },
