@@ -1,7 +1,7 @@
 /* What both co-drivers are made with: arithmetic, the skeleton as it stands, sheets laid round bones, needles and brushes for cloth, and the hands and boots they have in common.
  * Axes of a body: x to its left, y up, z the way it faces; metres, in the size of the larger one. */
 import * as THREE from 'three';
-import { clamp, lerp, smooth, noise } from './world.js';
+import { clamp, lerp, smooth, noise, ANDES } from './world.js';
 export const PI = Math.PI, V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 // ---------- arithmetic on [x, y, z]; a turn is its three columns ----------
@@ -100,6 +100,11 @@ export function trouserFolds({ fold, some, patch, rough }, R, r) {
 export function trouserPaint({ fill, blots, line }, l, c = '#8d7a50') {
   fill(l, c); line(l, 'rgba(50,38,20,.55)', 1.2, [0.5, 0], [0.5, 0.17]); line(l, 'rgba(50,38,20,.5)', 1.3, [0.60, 0.0], [0.70, 0.155]); line(l, 'rgba(50,38,20,.5)', 1.3, [0.86, 0.085], [0.95, 0.085]); line(l, 'rgba(50,38,20,.35)', 1, [0, 0.02], [0, 0.20]); line(l, 'rgba(50,38,20,.35)', 1, [1, 0.02], [1, 0.20]); blots(l, 60, '162,142,98', 14, 60, 0.3); blots(l, 40, '92,62,36', 8, 44, 0.32, 0.1, 0.7); blots(l, 16, '84,50,28', 14, 40, 0.5, 0.46, 0.60); for (const u of [0.25, 0.75]) line(l, 'rgba(50,38,20,.45)', 1.2, [u, 0.02], [u, 0.98]); line(l, 'rgba(50,38,20,.55)', 1.2, [0.70, 0.27], [0.70, 0.43], [0.90, 0.43], [0.90, 0.27]); line(l, 'rgba(50,38,20,.6)', 1.4, [0.692, 0.255], [0.692, 0.31], [0.908, 0.31], [0.908, 0.255], [0.692, 0.255]); line(l, 'rgba(50,38,20,.4)', 1, [0, 0.957], [1, 0.957]);
 }
+/** Whether it is cold where they are going: at 4,900 m in April they wear thick pullovers with long sleeves, fine ribs and patches of cotton on shoulders and elbows, as soldiers and expeditions had them (ASSUMED). */
+export const COLD = ANDES;
+/** Such a pullover, as heights and as colour. rib: how wide one rib is, m; v0, v1: how much of the piece is knitted. */
+export function knit({ at, fold, some, rough }, REG, reg, { rib = 0.0080, high = 0.0012, v0 = 0, v1 = 1 } = {}) { const n = Math.max(6, Math.round(REG[reg][4] / rib)); rough(reg, 20, 0.7, 0.0016); at(reg, (u) => high * Math.sqrt(Math.abs(Math.sin(u * n * PI))), 0, v0, 1, v1); }
+export function wool(g, { fill, blots, box }, REG, reg, c, { rib = 0.0080, light = '225,214,180', dark = '30,24,14' } = {}) { const n = Math.max(6, Math.round(REG[reg][4] / rib)); fill(reg, c); blots(reg, 34, light, 12, 60, 0.10); blots(reg, 40, dark, 8, 46, 0.20); box(reg, (w, h) => { g.fillStyle = `rgba(${dark},.24)`; for (let i = 0; i <= n; i++) g.fillRect(i * w / n - w / n * 0.17, 0, w / n * 0.34, h); }); }
 /** Expedition trousers from the waist down to the boots. wide: how stout whoever wears them is. */
 export function trousers(sheet, { JOINT }, wide = 1, nu = 24, nv = 32) {
   const seat = prof([[-1.046, 0.156, 0.107, 0.100], [-1.003, 0.166, 0.110, 0.114], [-0.952, 0.177, 0.110, 0.129], [-0.905, 0.183, 0.107, 0.132], [-0.868, 0.185, 0.103, 0.125], [-0.830, 0.1845, 0.100, 0.112], [-0.7, 0.18, 0.09, 0.10]]);

@@ -15,7 +15,7 @@ class Man extends Crew {
   constructor(pair, nr, like, o) { super({ ...o, who: like.who, like, guest: true }); this.pair = pair; this.nr = nr; this.fig.dye(DRESS[like.who]); this.fig.lit = true; this.mat.envMap = like.mat.envMap; this.mat.envMapIntensity = like.mat.envMapIntensity; this.fear = 0; this.calm = 0; }
   get place() { return [this.out[0], this.out[2]]; }
   /** Stands there from now on, and goes on from there. */
-  put(G) { this.reset(); this.seat = 0; this.stand(G); this.jobs = [this.life()]; for (let i = 0; i < 30; i++) this.tick(); this.was.set(this.row); this.out.set(this.row); }
+  put(G) { this.reset(); const wild = !this.world.arid; this.marks = { work: (wild ? 0.80 : 0.42) - 0.15 * this.nr, wash: -1, wet: wild ? 0.6 : 0 }; this.seat = 0; this.stand(G); this.jobs = [this.life()]; for (let i = 0; i < 30; i++) this.tick(); this.was.set(this.row); this.out.set(this.row); }
 
   // ---------- what the hands say ----------
   eyes(what) { this.aim = what === 'truck' ? () => add(this.truck.p, [0, 1, 0], 0.5) : () => { const { S, foot, truck: T } = this.pair; return S.mode === 'foot' ? [foot.x, foot.y + 1.5, foot.z] : add(T.p, [0, 1, 0], 0.5); }; }
