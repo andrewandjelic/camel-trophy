@@ -12,11 +12,13 @@ const SHARED = `
   const float PER = ${f(PERIOD)}; const vec2 OUT_ = vec2(${f(OUT[0])}, ${f(OUT[1])}), SIDE_ = vec2(${f(SIDE[0])}, ${f(SIDE[1])});
   float seaR(float n){ return fract(sin(n*12.9898)*43758.5453); }
   /** How high wave number n is at p, m over the still sea: no two are alike, and none is the same all along the beach. */
-  float crest(float n, vec2 p){ return (.17 + .30*sqrt(seaR(n)*seaR(n+7.)))*(.45 + 1.1*gn(vec2(dot(p, SIDE_)*.034+seaR(n+3.)*97., n*1.7))); }`;
+  float crest(float n, vec2 p){ return (.42 + .80*sqrt(seaR(n)*seaR(n+7.)))*(.45 + 1.1*gn(vec2(dot(p, SIDE_)*.034+seaR(n+3.)*97., n*1.7))); }
+  /** The highest a wave can be where it is so deep: over the shelf two fifths of that, before it more. The large ones break out there, and what is left of them runs in. */
+  float most(float dep){ return (.40+.38*smoothstep(.80,1.35,dep))*max(dep,0.)+.015; }`;
 const VERT = `
   attribute vec3 how; uniform float uT; varying vec3 vW; varying vec4 vK; ${SHARED}
   void main(){ vec3 P = position; vK = vec4(how, 0.); float dep = -how.x, a = 0.;
-    if (dep < 5. && how.z > .02) { float ph = (uT+how.y)/PER, n = floor(ph), x = ph-n, H = min(mix(crest(n+1.,P.xz), crest(n,P.xz), smoothstep(.62,.38,x))*how.z, .62*max(dep,0.)+.02), w = min(x, 1.-x)*PER, on = x > .5 ? mix(1.1, 4.6, smoothstep(1.6,.4,dep)) : mix(.7, 1.7, smoothstep(2.,.4,dep)); a = H*exp(-w*w*on)*smoothstep(5., 2.2, dep); }
+    if (dep < 5. && how.z > .02) { float ph = (uT+how.y)/PER, n = floor(ph), x = ph-n, H = min(mix(crest(n+1.,P.xz), crest(n,P.xz), smoothstep(.62,.38,x))*how.z, most(dep))*smoothstep(.0,.30,dep), w = min(x, 1.-x)*PER, on = x > .5 ? mix(1.1, 4.6, smoothstep(2.4,.9,dep)) : mix(.7, 1.7, smoothstep(2.4,.6,dep)); a = H*exp(-w*w*on)*smoothstep(5., 2.2, dep); }
     P.y += a; float far = distance(cameraPosition, P); P.y = max(P.y, ${f(SEA)} + min(how.x, .9) + .035 + .0007*far); vW = P; vec4 q = viewMatrix*vec4(P, 1.); vK.w = -q.z; gl_Position = projectionMatrix*q; }`;
 const FRAG = `
   uniform sampler2D tWav, tSky, uSuns; uniform vec4 uAir, uDrift, uHull; uniform vec3 uSun, uSunC, uSkyC, uFogC; uniform float uT, uRain, uFogD, uOwn; varying vec3 vW; varying vec4 vK; ${SHARED}${HOLD_PARS}
@@ -26,13 +28,13 @@ const FRAG = `
     vec3 E = cameraPosition - vW; float D = length(E); vec3 V = E/D; vec2 p = vW.xz; float bed = vK.x, much = vK.z, dep = -bed, lev = 0., foam = 0., sheen = 0., glow = 0.; vec2 g = vec2(0.);
     // the swell: where the water gets as shallow as the wave is high it breaks, and runs on as a white front; on the sand it runs up, stands still for a moment and runs back
     if (dep < 5.) {
-      float ph = (uT+vK.y)/PER, n = floor(ph), x = ph-n, ta = x*PER, tb = PER-ta, Ha = crest(n,p)*much, Hb = crest(n+1.,p)*much, c = sqrt(9.81*(clamp(dep, 0., 4.)+.07)), sh = smoothstep(2.1,.4,dep), lace = texture2D(tWav, p*.31+.1*vec2(sin(p.y*.7),sin(p.x*.6))).a*.55 + texture2D(tWav, p*.83+.3).a*.45, big = gn(p*.23+.6);
-      float ba = smoothstep(.42,.74,Ha/max(dep,.03)), bb = smoothstep(.42,.74,Hb/max(dep,.03)), ha = min(Ha, .62*max(dep,0.)+.015), hb = min(Hb, .62*max(dep,0.)+.015), wa = mix(1.15,.76,sh), wb = mix(1.0,mix(.44,.17,bb),sh), ea = ha*exp(-ta*ta/(wa*wa)), eb = hb*exp(-tb*tb/(wb*wb)); lev = ea+eb;
+      float ph = (uT+vK.y)/PER, n = floor(ph), x = ph-n, ta = x*PER, tb = PER-ta, Ha = crest(n,p)*much, Hb = crest(n+1.,p)*much, c = sqrt(9.81*(clamp(dep, 0., 4.)+.07)), sh = smoothstep(2.6,1.1,dep), lace = texture2D(tWav, p*.31+.1*vec2(sin(p.y*.7),sin(p.x*.6))).a*.55 + texture2D(tWav, p*.83+.3).a*.45, big = gn(p*.23+.6);
+      float ba = smoothstep(.40,.72,Ha/max(dep,.03)), bb = smoothstep(.40,.72,Hb/max(dep,.03)), lim = most(dep), ha = min(Ha, lim), hb = min(Hb, lim), wa = mix(1.15,.76,sh), wb = mix(1.0,mix(.44,.17,bb),sh), ea = ha*exp(-ta*ta/(wa*wa)), eb = hb*exp(-tb*tb/(wb*wb)); lev = ea+eb;
       g += -OUT_*clamp(ea*2.*ta/(wa*wa) - eb*2.*tb/(wb*wb), -.85, .5)/c;
-      float on = smoothstep(.03,.12,Ha)*ba*sh, old = .06+.24*ta+.30*(big-.35); foam = on*exp(-ta*.42)*smoothstep(old, old+.30, lace+.05); foam = max(foam, bb*smoothstep(.03,.12,Hb)*sh*smoothstep(.26,.04,tb)*smoothstep(.0,.34,lace+.24)); glow = smoothstep(.10,.34,lev)*sh*(1.-.75*bb);      // glow: how thin the water is there that the sun shines through
-      if (bed > -.30) { float q = x/.78, R = min(Ha,.42)*.80+.03, L = q < 1. ? R*4.*q*(1.-q) : 0., k = smoothstep(-.28,-.03,bed), film; lev = mix(lev, L, k); film = lev-bed; float go = smoothstep(.75,.30,q)*smoothstep(.0,.06,q), late = max(q-.5, 0.);
+      float on = smoothstep(.03,.12,Ha)*ba*sh, old = .06+.24*ta+.30*(big-.35); foam = on*exp(-ta*.36)*smoothstep(old, old+.30, lace+.10); foam = max(foam, bb*smoothstep(.03,.12,Hb)*sh*smoothstep(.55,.12,tb)*smoothstep(.0,.30,lace+.22)); glow = smoothstep(.16,.62,lev)*smoothstep(4.,1.2,dep)*(1.-.75*bb);      // glow: how thin the water is there that the sun shines through
+      if (bed > -.30) { float q = x/.78, R = min(Ha*.42,.42)*.80+.03, L = q < 1. ? R*4.*q*(1.-q) : 0., k = smoothstep(-.28,-.03,bed), film; lev = mix(lev, L, k); film = lev-bed; float go = smoothstep(.75,.30,q)*smoothstep(.0,.06,q), late = max(q-.5, 0.);
         foam = max(foam*mix(1., .75, k), k*step(0.,film)*go*smoothstep(.060,.004,film)*smoothstep(.05,.35,lace+.22)); foam = max(foam, k*step(.44,q)*exp(-late*2.6)*smoothstep(.040,.004,abs(bed-R*.95+.05*(lace-.4)))*smoothstep(.25+.5*late,.55+.5*late,lace));      // the white edge that runs up the sand, and the line it leaves at the highest place
-        if (bed > 0.) { float R1 = min(crest(n-1.,p)*much,.42)*.80+.03; vec2 gone = .39+.39*sqrt(max(vec2(0.), 1.-bed/vec2(R,R1))), since = (vec2(x,x+1.)-gone)*PER, wet2 = exp(-max(since,0.)*.34)*smoothstep(vec2(R,R1)*1.08, vec2(R,R1)*.80, vec2(bed)); sheen = film > 0. ? 1. : max(x > gone.x ? wet2.x : 0., wet2.y); } }
+        if (bed > 0.) { float R1 = min(crest(n-1.,p)*much*.42,.42)*.80+.03; vec2 gone = .39+.39*sqrt(max(vec2(0.), 1.-bed/vec2(R,R1))), since = (vec2(x,x+1.)-gone)*PER, wet2 = exp(-max(since,0.)*.34)*smoothstep(vec2(R,R1)*1.08, vec2(R,R1)*.80, vec2(bed)); sheen = film > 0. ? 1. : max(x > gone.x ? wet2.x : 0., wet2.y); } }
     } else lev = .004;
     float film = lev-bed, wet = smoothstep(0.,.018,film); if (film <= 0. && sheen < .01) discard;
     // the swell further out, seen as long bands of light, and the small waves of the wind: near by one sees each, further off only how rough they make the water

@@ -11,13 +11,15 @@ const SAND = `
         float blk = 0.; vec2 w0 = vW.xz-vec2(${f(W0[0])}, ${f(W0[1])}); float a_ = vBrine, b_ = dot(w0, ${axis(0, 1)}), y_ = vW.y-(${f(SEA)}), steep = 1.-N.y, face_ = smoothstep(.018, .060, steep)*step(0., a_)*step(a_, ${f(FOOT)}), beach = smoothstep(${f(FOOT - 26)}, ${f(FOOT + 12)}, a_), rock_ = M.b;
         vec2 A2 = ${axis(1, 0)}, B2 = ${axis(0, 1)}; vec3 A3 = vec3(A2.x, 0., A2.y), B3 = vec3(B2.x, 0., B2.y); float ar = dot(w0, A2), fw = length(vec2(dFdx(ar), dFdy(ar))), fb_ = length(vec2(dFdx(b_), dFdy(b_)));
         // the colour: pale ochre, a little redder here and greyer there, and in the hollows of the ripples the dark grains the wind leaves lying
-        vec3 c = mix(vec3(.335,.238,.142), vec3(.505,.385,.250), clamp(.50+.55*(m1-.5)+.85*(m3-.5)+.30*(m2-.5), 0., 1.)); c *= mix(vec3(1.05,.97,.90), vec3(.96,1.01,1.07), smoothstep(.3,.7,gn(w0*.013+5.)));
+        vec3 c = mix(vec3(.335,.238,.142), vec3(.505,.385,.250), clamp(.52+.26*(m1-.5)+.30*(m3-.5)+.26*(m2-.5), 0., 1.)); c *= mix(vec3(1.05,.97,.90), vec3(.97,1.01,1.05), smoothstep(.3,.7,gn(w0*.013+5.)));
         // what wheels have left: near her every lug (prints.js), further off a smooth darker lane
         float lane = 0.; { vec2 q_ = vec2((b_-(${f(B0)}))*${f(1 / CELL / COLS)}, (ar-(${f(IN)}))/${ROWS}.); if (q_.x > .001 && q_.x < .999) lane = texture2D(tLane, q_).r; } float fine_ = smoothstep(14.4, 12.4, max(abs(vW.x-uPr.x), abs(vW.z-uPr.y)))*uPr.w, worked = 0.;
         // ripples: a hand from crest to crest, across the way the wind blows, and longer low ones under them. Nothing of it on the face, for there it all slides
         float up_ = .20+.12*(m1-.5)+.05*(m2-.5), wet = 1.-smoothstep(up_, up_+.30, y_), dry = (1.-face_)*(1.-wet)*(1.-.60*beach)*(1.-rock_), wob = gn(w0*.31), wb2 = gn(w0*1.23+7.); vec2 s_ = vec2(0.);
-        float ph = 6.2832*(ar*7.6+3.1*wob+.75*wb2+b_*.55), A1 = .23*dry*(.55+.9*gn(w0*.12+3.))*(1.-.92*lane), k1 = smoothstep(.075,.028,fw), sn = sin(ph+.55*sin(ph)); float n0 = dot(N, uSun);
-        float pl = 6.2832*(ar*.62+1.9*gn(w0*vec2(.11,.11)+11.)+.7*wob+b_*.05), k2 = smoothstep(.70,.25,fw), A0 = .060*dry; s_.x += A0*k2*cos(pl); s_.x += A1*k1*sn; c *= 1.-.26*k1*A1/.23*smoothstep(-.2,-.95,cos(ph))*(.5+.5*m2);
+        float ph = 6.2832*(ar*9.2+4.2*wob+1.35*wb2+.42*gn(w0*vec2(3.1,3.1)+3.)+b_*.55), A1 = .20*dry*(.55+.80*gn(w0*.17+3.))*(1.-.92*lane), k1 = smoothstep(.066,.024,fw), sn = sin(ph+.55*sin(ph)); float n0 = dot(N, uSun);
+        s_.x += A1*k1*sn; c *= 1.-.22*k1*A1/.20*smoothstep(-.2,-.95,cos(ph))*(.5+.5*m2);
+        { float pm = 6.2832*(ar*2.1+2.6*wb2+3.3*wob+b_*.16), km = smoothstep(.30,.10,fw)*smoothstep(.004,.03,fw)*dry*(1.-.9*lane)*smoothstep(.35,.62,gn(w0*.071+21.)); s_.x += .075*km*sin(pm+.7*sin(pm)); }      // coarser ones, where the sand is coarser: they carry the pattern on to where the fine ones are too fine for the eye
+        { float pl = ar*.13+2.3*gn(w0*vec2(.037,.029)+11.)+.45*wob+b_*.017, pf = fract(pl), on_ = smoothstep(.44,.66,gn(vec2(b_*.030, ar*.055+floor(pl)*7.3))), lee = smoothstep(.70, .70+max(.02, fw*.20), pf)*smoothstep(1.,.74,pf); s_.x -= .16*on_*lee*smoothstep(2.4,.8,fw)*(1.-face_)*(1.-wet)*(1.-beach)*(1.-rock_); }      // now and then a low step, where a wave of sand is on its way: sharp above, and running out below
         { float to = dot(uSun.xz, A2), am = max(A1*abs(to), 1e-4), n1_ = clamp(n0/am, -1., 1.), mean = am*(sqrt(max(1.-n1_*n1_, 0.))+n1_*acos(-n1_))*.31831; s_.x -= sign(to)*(max(mean, n0)-max(n0, 0.))*(1.-k1)/max(abs(to), .2); }      // too far off to be seen one by one: as bright as they are on the whole, or a ring of dark would go round whoever looks
         // the face: lanes in which sand has come down, paler where it is fresh
         if (face_ > .01) { float w1 = .55*gn(vec2(b_*.21, a_*.030)), l1 = gn(vec2(b_*.85+w1*3., a_*.050)), l2 = gn(vec2(b_*2.7+w1*5., a_*.11+9.)), k = face_*smoothstep(1.2,.25,fb_); c *= 1.+k*(.20*(l1-.5)+.13*(l2-.5)); s_.y += k*.13*(gn(vec2((b_+.35)*.85+w1*3., a_*.050))-l1)+k*.05*(l2-.5); c = mix(c, c*vec3(1.07,1.05,1.02), face_*smoothstep(26., 4., a_)); }
@@ -26,11 +28,15 @@ const SAND = `
         if (fine_ > .01) { PRINT_ worked = h0.g*fine_; c *= mix(1., mix(.90, .74, smoothstep(.004,.030,-y0)), smoothstep(-.002,-.010,y0)*fine_); c *= 1.+.10*smoothstep(.002,.012,y0)*fine_; s_ *= 1.-.85*worked; N = normalize(N - vec3(g_.x, 0., g_.y)*1.15*fine_); gSun *= 1.-.80*sh_*fine_; gA *= 1.-.25*smoothstep(.0,.03,-y0)*fine_; }
         // grain, close by; and the beach: greyer, trodden flat by the sea, dark where it is wet, with the lines it has left
         { float g1 = gn(p*61.), k = smoothstep(.022,.006,fw); c *= 1.+k*(.22*(g1-.5)+.16*(gn(p*137.)-.5)); } c = mix(c, c*vec3(.86,.90,.96), beach);
-        if (y_ < 1.5 && a_ > ${f(FOOT)}) { float w = max(wet, .0), e1 = abs(y_-up_-.34-.10*(m1-.5)-.05*(m2-.5)), tide = smoothstep(.075,.012,e1+.05*(gn(p*5.3)-.5))*smoothstep(.40,.62,gn(p*.35+9.)*.6+.4*m2); c = mix(c, vec3(.060,.042,.026)*(.6+.9*gn(p*9.)), tide*.62*smoothstep(.42,.60,gn(p*7.1)+.25*tide)); c *= mix(vec3(1.), vec3(.40,.365,.33), w); ro = mix(ro, .40, w*smoothstep(up_+.10, .02, y_)); s_ *= 1.-.9*w; if (y_ < .0) c *= exp(y_*vec3(.62,.16,.20)*1.9); }
+        if (y_ < 1.5 && a_ > ${f(FOOT)}) { float w = max(wet, .0), e1 = abs(y_-up_-.34-.10*(m1-.5)-.05*(m2-.5)), tide = smoothstep(.075,.012,e1+.05*(gn(p*5.3)-.5))*smoothstep(.40,.62,gn(p*.35+9.)*.6+.4*m2); c = mix(c, vec3(.060,.042,.026)*(.6+.9*gn(p*9.)), tide*.62*smoothstep(.30,.05,fw)*smoothstep(.42,.60,gn(p*7.1)+.25*tide)); c *= mix(vec3(1.), vec3(.40,.365,.33), w); ro = mix(ro, .40, w*smoothstep(up_+.10, .02, y_)); s_ *= 1.-.9*w; if (y_ < .0) c *= exp(y_*vec3(.62,.16,.20)*1.9); }
         // the mountains behind: bare, brown and violet, in folds from top to bottom
         if (rock_ > .01) { float r1 = gn(vec2(b_*.011+a_*.002, y_*.0022)), r2 = gn(vec2(b_*.034+a_*.004, y_*.006+4.)), r3 = gn(vec2(b_*.10, y_*.016+7.)); vec3 d = mix(vec3(.190,.122,.082), vec3(.330,.230,.160), .5*r1+.3*r2+.2*r3); d = mix(d, vec3(.420,.320,.225), smoothstep(.52,.74,r2)*smoothstep(260., 40., y_)); c = mix(c, d*(.62+.76*r3*.5+.38*r2), rock_); s_.y += rock_*(.9*(r2-.5)+.6*(r3-.5)); }
         N = normalize(N - (A3*s_.x+B3*s_.y)*N.y);
         `;
+/** Away from the sun the haze of the evening is thinner to the eye, and violet: the same for all directions it made snow of the mountains. */
+const HAZE = `vec3 raw_ = gl_FragColor.rgb;
+  #include <fog_fragment>
+  { float far_ = smoothstep(.35, -.45, dot(normalize(vW.xz-cameraPosition.xz), normalize(uSun.xz+1e-4))); if (far_ > 0.) gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(raw_, fogColor*vec3(.58,.56,.76), 1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth*.55)), far_); }`;
 const swap = (t, a, b) => { if (!t.includes(a)) throw new Error('coastland.js: the painter has changed: ' + a); return t.replace(a, b); };
 /** Lines from a to b, so far apart to begin with, each step so many times as wide as the last, but never wider than `most`. */
 const lines = (a, b, st, k = 1, most = 1e9) => { const L = [], n = b > a ? 1 : -1; for (let v = a; n * (b - v) > 0.4 * st; v += n * st, st = min(most, st * k)) L.push(v); L.push(b); return L; };
@@ -48,7 +54,7 @@ export class Coastland {
   /** The ground of the Andes (puna.js) with sand painted on it. */
   material() {
     const m = this.ground.material(false, SAND, 'dune'), first = m.onBeforeCompile; m.onBeforeCompile = (s) => { first(s); s.uniforms.tLane = { value: this.lane }; Object.assign(s.uniforms, STAND); s.vertexShader = swap(swap(s.vertexShader, '#include <common>', `#include <common>\n${STAND_GLSL}`), 'vA = vec4(1.,0.,0.,0.);', 'vA = vec4(standBy(position.xz),0.,0.,0.);');
-      s.fragmentShader = swap(swap(s.fragmentShader, '#include <common>', `#include <common>\n${STAND_GLSL}\nuniform sampler2D tLane;`), 'gA *= vA.x;', 'if (vA.x > 0.) gUnder = standing(vW.xz, .30, dapple(vViewPosition, directionalLights[0].direction, directionalLights[0].color)); gA *= gUnder.x;'); }; return m;
+      s.fragmentShader = swap(swap(s.fragmentShader, '#include <common>', `#include <common>\n${STAND_GLSL}\nuniform sampler2D tLane;`), 'gA *= vA.x;', 'if (vA.x > 0.) gUnder = standing(vW.xz, .30, dapple(vViewPosition, directionalLights[0].direction, directionalLights[0].color)); gA *= gUnder.x;'); s.fragmentShader = swap(s.fragmentShader, '#include <fog_fragment>', HAZE); }; return m;
   }
   /** All of it, a piece with every step: call next() once a picture. */
   *raise() {
