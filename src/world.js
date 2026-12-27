@@ -8,7 +8,7 @@
  * h    height of the surface            soft  thickness of soft mud on top of the firm ground (firm = h - soft)
  * slick 0..1, how greasy the clay gets  churn 0..1, freshly worked mud (drawn wetter and darker)
  */
-import { noise } from './noise.js'; import { SIZE, creek, raise, WATER, BOG, SPAN } from './yard.js';
+import { noise } from './noise.js'; import { SIZE, creek, raise, WATER, BOG, SPAN } from './yard.js'; import { CAMP, level } from './places/clearing.js';
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -184,7 +184,7 @@ export class World {
     y = lerp(y, Math.max(y, this.riverY + 0.5 + 0.03 * rt), near * (1 - smooth(50, 80, rt)));        // no low ground beside it to flood
     const bed = this.riverY - lerp(RIVER.bed, 0.92, ford) + 0.12 * noise(s / 1.3, d / 1.3);
     y = lerp(y, bed, (1 - smooth(RIVER.half - 2, RIVER.half + bank, rt)) * near);
-    return y;
+    return s > CAMP.from && d < -2 ? level(s, d, y, this.py[i]) : y;      // the camp behind the line
   }
 
   /** Where the yard ends: from the forest inwards the real land turns into what yard.js has heaped up. */

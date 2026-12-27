@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
-import { clamp, lerp, smooth, noise, rng, ROUTE, TRIAL, PLAIN, ROAM, ND, DD, across, ANDES, GULF } from './world.js'; import { TREES, edge, creek } from './yard.js'; import { CLOUD, SUNLIT } from './ground.js'; import { Timber, clump } from './timber.js'; import { SHOVE, SHOVED } from './brush.js'; import { LAID, MOVERS, Press } from './press.js';
+import { clamp, lerp, smooth, noise, rng, ROUTE, TRIAL, PLAIN, ROAM, ND, DD, across, ANDES, GULF } from './world.js'; import { TREES, edge, creek } from './yard.js'; import { CLOUD, SUNLIT } from './ground.js'; import { Timber, clump } from './timber.js'; import { SHOVE, SHOVED } from './brush.js'; import { LAID, MOVERS, Press } from './press.js'; import { clear } from './places/clearing.js';
 
 const NEAR = 26, ATLAS = 4096;
 // name, node letters, how much bigger than the potted specimen it grows here
@@ -145,7 +145,7 @@ export class Jungle {
       if (!parts.length) throw new Error('no plant called ' + node);
       this.kinds.push({ node, kind, parts, h, r });
     }
-    this.photograph(renderer); this.canopy(); this.sow(); this.fringe(); this.build();
+    this.photograph(renderer); this.canopy(); this.sow(); this.fringe(); if (!TRIAL) clear(this); this.build();
   }
 
   // ---------- pictures of every plant, and of tufts, boughs, thickets, crowns and rows of trees made of them ----------
