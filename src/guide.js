@@ -40,7 +40,12 @@ export class Guide {
 
   // ---------- open ground ----------
   /** How far beside a line that runs along a there she may get: hardly at all where a bank, a mound or a drop begins next to it, and further where the grass is open. */
-  room(s, d, a) { if (!this.high) return ROOM; const h = this.high(s, d), x = Math.sin(a), y = Math.cos(a), steep = (L) => L.some(([v, most]) => Math.abs(this.high(s - v * x, d + v * y) - h) > most); return steep([[2.4, 0.45], [-2.4, 0.45], [3.1, 0.55], [-3.1, 0.55], [3.7, 0.8], [-3.7, 0.8]]) ? TIGHT : steep([[3.7, 0.5], [-3.7, 0.5], [6.4, 0.8], [-6.4, 0.8]]) || this.wood(s, d, 8).some((t) => Math.hypot(t.s - s, t.d - d) < t.r + 6) ? ROOM : WIDE; }
+  room(s, d, a) { if (!this.high) return ROOM; const h = this.high(s, d), x = Math.sin(a), y = Math.cos(a), steep = (L) => L.some(([v, most]) => Math.abs(this.high(s - v * x, d + v * y) - h) > most); return steep([[2.4, 0.45], [-2.4, 0.45], [3.1, 0.55], [-3.1, 0.55], [3.7, 0.8], [-3.7, 0.8]]) ? TIGHT : steep([[3.7, 0.5], [-3.7, 0.5], [6.4, 0.8], [-6.4, 0.8]]) || this.hemmed(s, d) ? ROOM : WIDE; }
+  /** Whether something stands within six metres of there. The net asks it at some ten thousand places, so whatever stands is sorted into squares of sixteen metres first, and again when anything has come or gone. */
+  hemmed(s, d) {
+    const T = this.trees(), key = (i, j) => i * 4096 + j; let G = this.squares; if (!G || G.T.length !== T.length || T.some((L, i) => L !== G.T[i] || L.length !== G.n[i])) { G = this.squares = { T: [...T], n: T.map((L) => L.length), at: new Map() }; for (const L of T) for (const t of L) if (!t.of) { const k = key(Math.floor(t.s / 16), Math.floor(t.d / 16)), q = G.at.get(k); if (q) q.push(t); else G.at.set(k, [t]); } }
+    for (let i = Math.floor((s - 8) / 16); i <= (s + 8) / 16; i++) for (let j = Math.floor((d - 8) / 16); j <= (d + 8) / 16; j++) for (const t of G.at.get(key(i, j)) || []) if (t.s > s - 8 && t.s < s + 8 && t.d > d - 8 && t.d < d + 8 && Math.hypot(t.s - s, t.d - d) < t.r + 6) return true; return false;
+  }
   /** What stands within m metres of s, d. */
   wood(s, d, m) { const out = []; for (const L of this.trees()) for (let i = 0; i < L.length; i++) { const t = L[i]; if (t.s > s - m && t.s < s + m && t.d > d - m && t.d < d + m && !t.of) out.push(t); } return out; }
   /** How much dearer the straight line from one place to another is than grass: what is steep, a bank above all, deep sand and black soil, which nobody should cross but by one of the ways, and what stands in the way. Looked at from its far end, so that on the way there it stays the same. */

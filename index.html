@@ -138,6 +138,9 @@ window.afar = { here: false, got: {}, stop() {} }; afar.land = new Promise((ok) 
 </head>
 <body>
 <canvas id="view" tabindex="0" aria-label="The view of the truck and the track"></canvas>
+<script>      /* wakes the graphics card while the game is still on its way, but not before this page has been seen once: that takes a moment. three.js gets this same context later on, so it has to ask for the same things (renderer in src/main.js) */
+requestAnimationFrame(() => setTimeout(() => { try { document.getElementById('view').getContext('webgl2', { alpha: true, depth: true, stencil: false, antialias: false, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: false }); } catch { /* then main.js says so */ } }));
+</script>
 
 <div id="hud" hidden>
   <i id="aim" hidden></i>
