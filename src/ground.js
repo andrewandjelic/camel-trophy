@@ -180,7 +180,7 @@ export class Ground {
             float f = 1.-smoothstep(.02,.05,px), q = fract((vS.x + (x > 0. ? .049 : 0.) + ax*.4)/.098), bar = smoothstep(0.,.14,q)*(1.-smoothstep(.48,.62,q)), db = (smoothstep(.48,.55,q)-smoothstep(.55,.62,q)) - (smoothstep(0.,.07,q)-smoothstep(.07,.14,q));
             float fl = k*(1.-smoothstep(.104,.118,ax)), side = k*smoothstep(.11,.16,ax)*(1.-smoothstep(.28,.40,ax))*smoothstep(.25,.6,length(vWN.xz)), lip = k*smoothstep(.105,.13,ax)*(1.-smoothstep(.14,.20,ax));
             sl.x += db*f*(fl*1.3 + side*.8); sl.y *= 1.-fl*.5; c *= 1. - fl*mix(.25,.42*bar,f) - side*f*bar*.25 + lip*.35; ro = mix(ro, .30, fl*.6); }
-          c *= mix(1.02, .55, wet);
+          c *= mix(1.02, .55, wet); c = mix(c, dot(c, vec3(.3,.6,.1))*vec3(1.42,.90,.74), .26*min(1., vJam*.5));      // trodden and wet the red goes out of it a little, as in the photographs
           #ifdef FIELD                                                      // old laterite: no two places have quite the same red, and where the rain has cut into it one sees the layers
           { float cutK = smoothstep(.10,.34, 1.-N.y), y = vW.y*2.6 + 1.6*gn(vW.xz*.13) + .5*gn(vW.xz*.9), s = gn(vec2(y, 3.5))*.65 + gn(vec2(y*2.7, 9.))*.35; c *= mix(vec3(1.), mix(vec3(.62,.52,.50), vec3(1.22,1.10,.98), smoothstep(.25,.75,s)), cutK*.75); c *= mix(vec3(.84,.74,.70), vec3(1.10,1.06,1.0), smoothstep(.2,.8, gn(vW.xz*.052)*.7+gn(vW.xz*.21)*.3)); }
           #endif
