@@ -9,7 +9,7 @@
  *   folk: [[kind, how many, [x, z], 1 if they are outside of where trucks drive]], instead of the herds of the savannah: exactly these.
  *   More that the constructor takes: area, the part of the box in which trucks drive (there the herds are thick); near, far: how many live in it and round it (90, 200); U, the uniforms of the grass (sward.U): then they stand in the shade of far trees as well. */
 import * as THREE from 'three';
-import { rng } from './grass.js'; import { ANDES } from './world.js'; import { Roam } from './roam.js'; import { PROWL, eyes, lamps, shines } from './hyena.js';
+import { rng } from './grass.js'; import { ANDES, GULF } from './world.js'; import { Roam } from './roam.js'; import { PROWL, eyes, lamps, shines } from './hyena.js'; import { ROOS, ROO_FRAME, ROO_POSE, ROO_HIDE, ROO_GLOW } from './roo.js';
 const TAU = Math.PI * 2, RAD = Math.PI / 180, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, turn = (a) => a - TAU * Math.round(a / TAU);
 
 // ---------- the animals, measured ----------
@@ -70,7 +70,7 @@ const LLAMA = [{ name: 'llama', hide: 6, high: 1.14, long: 1.55, girth: 0.56, ey
     body: [[-0.392, 0.780, -0.402, 0.690, 0.028, 0, 0], [-0.366, 0.830, -0.392, 0.610, 0.086, 0.1, 0], [-0.300, 0.858, -0.325, 0.545, 0.122, 0.1, 0], [-0.200, 0.868, -0.210, 0.505, 0.140, 0.06, 0], [-0.080, 0.862, -0.075, 0.482, 0.148, 0, 0], [0.050, 0.852, 0.060, 0.470, 0.150, -0.06, 0], [0.160, 0.852, 0.185, 0.476, 0.140, -0.10, 0], [0.245, 0.862, 0.292, 0.508, 0.122, -0.14, 0], [0.302, 0.882, 0.372, 0.572, 0.100, -0.16, 0.03], [0.344, 0.922, 0.422, 0.672, 0.080, -0.14, 0.14], [0.374, 0.984, 0.452, 0.782, 0.066, -0.10, 0.28], [0.400, 1.060, 0.474, 0.896, 0.057, -0.05, 0.44], [0.422, 1.140, 0.490, 1.000, 0.052, 0, 0.62], [0.440, 1.214, 0.504, 1.084, 0.050, 0, 0.82], [0.462, 1.274, 0.520, 1.142, 0.050, 0.05, 0.98], [0.500, 1.312, 0.542, 1.156, 0.052, 0.12, 1.2], [0.548, 1.306, 0.568, 1.158, 0.050, 0.12, 1.5], [0.600, 1.268, 0.596, 1.158, 0.040, 0.08, 2], [0.646, 1.230, 0.626, 1.154, 0.032, 0, 2], [0.682, 1.202, 0.656, 1.148, 0.026, 0, 2], [0.698, 1.174, 0.680, 1.148, 0.018, 0, 2], [0.694, 1.152, 0.690, 1.146, 0.005, 0, 2]],
     fore: VIC_F[0], hind: VIC_H[0], FJ: VIC_F[1], HJ: VIC_H[1], neck: [[0.320, 0.740], [0.420, 0.950], [0.482, 1.190]], down: -78, alert: [0.05, 0.04, -0.05], race: [-0.18, -0.10, 0.16],
     tail: { at: [-0.386, 0.785], to: [-0.440, 0.590], r: [0.020, 0.030, 0.034, 0.030, 0.022, 0.012, 0.002], tuft: 2 }, ear: { at: [0.496, 1.300, 0.032], to: [0.476, 1.420, 0.066], w: 0.022 } }];
-if (ANDES) KINDS.splice(0, 6, LLAMA[0], LLAMA[0], LLAMA[0], LLAMA[1]);
+if (ANDES) KINDS.splice(0, 6, LLAMA[0], LLAMA[0], LLAMA[0], LLAMA[1]); if (GULF) KINDS.splice(0, 6, ...ROOS);      // in Australia wallabies and kangaroos: they bring their own body, coat and gait (roo.js), and fauna.js their own mind
 
 // ---------- the body ----------
 /** Points on a smooth line through the rows of a table, at the places given (0: first row, 1: second ...). */
@@ -109,6 +109,7 @@ const WOOLLY = [(p, x, y, z, c, t) => { if (p === 0) { const muzzle = c > 1.6 ? 
 if (ANDES) COATS.splice(0, 6, WOOLLY[0], WOOLLY[0], WOOLLY[0], WOOLLY[1]);
 /** One animal, standing at ease. fine: 1 close by, 0 from 30 m on. */
 export function grow(kind, fine) {
+  if (KINDS[kind].grow) return KINDS[kind].grow(fine);
   const K = KINDS[kind], P = [], G = [], B = [], S = [], Q = [], I = [], coat = COATS[kind]; let group = 0;
   const put = (part, x, y, z, c, t, s, sky) => { const [col, amp, u, v] = coat(part, x, y, z, c, t, s); P.push(x, y, z); G.push(group); B.push(part, part > 5 ? K.at(part, c) : c, sky); S.push(col[0], col[1], col[2], amp); Q.push(u, v); return P.length / 3 - 1; };
   /** A net of rows * cols points, its faces looking away from mid(i). */
@@ -141,7 +142,7 @@ const graze = (K) => { if (K.graze) return K.graze; const [B, M, N] = K.neck, ti
 // ---------- how it moves: the same lines for the animal, its shadow and its picture ----------
 /* i0: where it stands, which way it looks (0: +x, turning left). i1: how far on in its stride (0 to 1), how long the stride is in metres, how far the feet are lifted (0 standing), 0 walk to 1 gallop.
  * i2: head (0 in the grass, 1 at ease, 2 on the alert), how far it looks to the left, lying down (minus: bucking), size. i3: slope ahead, slope to its right, 1 a young one + 2 with horns + dice (0 to 1), how much of it is there. */
-const POSE = `
+const POSE = GULF ? ROO_POSE : `
   attribute vec3 b; attribute vec4 s, i0, i1, i2, i3; attribute vec2 q; uniform float uTime, uGust; uniform vec2 uF[5], uH[5], uNeck[3], uTail; uniform vec3 uGraze, uAlert, uRace; uniform vec4 uWalk, uRun, uLift, uForm, uMore;      // uForm: middle of the trunk, how far it sinks when lying, how high the withers are, how much of a swing the shoulder takes. uMore: rocking and bobbing at a gallop, share of the stride a foot is down at a walk and at a gallop
   vec2 hR(vec2 v, float a){ float c = cos(a), s = sin(a); return vec2(c*v.x - s*v.y, s*v.x + c*v.y); } float hA(vec2 v){ return atan(v.x, -v.y); } float hS(float a){ return sin(a*6.2831853); }
   /** Foals and calves: long legs, a short trunk. */
@@ -180,7 +181,7 @@ const POSE = `
     }
     float cy = cos(i0.w), sy = sin(i0.w); n = normalize(vec3(cy*n.x + sy*n.z, n.y, cy*n.z - sy*n.x)); return i0.xyz + vec3(cy*p.x + sy*p.z, p.y, cy*p.z - sy*p.x)*size; }`;
 /** The coat, for every pixel. s: colour and how much of the pattern shows, q: the pattern's own two numbers (COATS says what they are), r: where on the animal at ease. */
-const HIDE = `
+const HIDE = GULF ? ROO_HIDE : `
   uniform float uKind; uniform vec3 uEyeAt;
   float hH(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); } float hN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(hH(i),hH(i+vec2(1,0)),f.x),mix(hH(i+vec2(0,1)),hH(i+vec2(1,1)),f.x),f.y); }
   /** Dark share h of a wave with the length 1; seen so small that the stripes are finer than a pixel, their mean. */
@@ -212,13 +213,13 @@ const TREES = `
 /** Which square of the sheet shows an animal turned by yaw to somebody who stands in the direction to: the two sides next to it (xy, zw), how much of the second (k), and whether they are mirrored. at: place in the square, x from -1 to 1. */
 const SIDE = `
   uniform vec3 uFrames[${KINDS.length}]; vec2 hCell(float id, vec2 q){ return (vec2(mod(id, WIDE.), floor(id/WIDE. + .001)) + q)/vec2(WIDE., ROWS.); }
-  vec4 hSide(vec2 to, float yaw, float pose, vec2 at, out float k, out float flip){ float r = atan(-to.y, to.x) - yaw; r = mod(r + 3.14159265, 6.2831853) - 3.14159265; flip = r < 0. ? -1. : 1.; float a = abs(r)/3.14159265*8., n = min(floor(a), 7.); k = smoothstep(.30, .70, a - n); vec2 q = vec2(flip*at.x*.5 + .5, at.y); return vec4(hCell(pose*9. + n, q), hCell(pose*9. + n + 1., q)); }`.replaceAll('WIDE', '32').replaceAll('ROWS', String(Math.ceil(6 * 14 * 9 / 32)));
+  vec4 hSide(vec2 to, float yaw, float pose, vec2 at, out float k, out float flip){ float r = atan(-to.y, to.x) - yaw; r = mod(r + 3.14159265, 6.2831853) - 3.14159265; flip = r < 0. ? -1. : 1.; float a = abs(r)/3.14159265*8., n = min(floor(a), 7.); k = smoothstep(.30, .70, a - n); vec2 q = vec2(flip*at.x*.5 + .5, at.y); return vec4(hCell(pose*9. + n, q), hCell(pose*9. + n + 1., q)); }`.replaceAll('WIDE', '32').replaceAll('ROWS', String(Math.ceil(KINDS.length * 14 * 9 / 32)));
 
 // ---------- the pictures ----------
 const VIEWS = 9, POSES = 14, CELL = [64, 52], WIDE = 32;      // from straight ahead round its left side to straight behind, 22.5 degrees apart: the other side is the mirror image. Some 20 pixels to the metre for a zebra, which is twice what 90 m asks for
 /** Pose number: 0 grazing, 1 at ease, 2 on the alert, 3 lying, 4 to 7 walking, 8 to 13 running. */
 const POSED = Array.from({ length: POSES }, (_, p) => (p < 4 ? { ph: 0.1, L: 0.25, lift: 0, run: 0, head: [0, 1, 2, 1][p], lie: p === 3 ? 1 : 0 } : p < 8 ? { ph: (p - 4) / 4, L: 1, lift: 1, run: 0, head: 1, lie: 0 } : { ph: (p - 8) / 6, L: 1, lift: 1, run: 1, head: 1, lie: 0 }));
-const FRAME = [[1.95, -0.16, 2.22], [3.05, -0.38, 5.55], [1.70, -0.14, 1.86], [1.20, -0.10, 1.98], [2.65, -0.20, 3.05], [1.02, -0.09, 1.16]]; if (ANDES) FRAME.splice(0, 6, [1.45, -0.14, 2.12], [1.45, -0.14, 2.12], [1.45, -0.14, 2.12], [1.10, -0.10, 1.60]);      // half as wide as a picture, its lower and upper edge, with room for ears, horns and tail in every pose
+const FRAME = [[1.95, -0.16, 2.22], [3.05, -0.38, 5.55], [1.70, -0.14, 1.86], [1.20, -0.10, 1.98], [2.65, -0.20, 3.05], [1.02, -0.09, 1.16]]; if (ANDES) FRAME.splice(0, 6, [1.45, -0.14, 2.12], [1.45, -0.14, 2.12], [1.45, -0.14, 2.12], [1.10, -0.10, 1.60]); if (GULF) FRAME.splice(0, 6, ...ROO_FRAME);      // half as wide as a picture, its lower and upper edge, with room for ears, horns and tail in every pose
 
 const NONE = new THREE.DataTexture(new Uint8Array(4), 1, 1); NONE.needsUpdate = true;
 export class Herds {
@@ -241,7 +242,7 @@ export class Herds {
     const m = new THREE.MeshLambertMaterial({ alphaToCoverage: true }); if (this.shadeOf) m.defines = { TREES: '' }; m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, this.U, own); s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${POSE}\nvarying vec4 vS, vR; varying vec3 vQ; varying float vD;`).replace('#include <beginnormal_vertex>', 'vec3 objectNormal; vec3 transformed = hPlace(objectNormal); vS = s; vQ = vec3(q, b.z); vR = vec4(position, fract(i3.z)); vD = i3.w;').replace('#include <begin_vertex>', '');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vS, vR; varying vec3 vQ; varying float vD;${HIDE}${TREES}`).replace('#include <map_fragment>', 'diffuseColor.rgb = hHide(vS, vQ.xy, vR.xyz, vR.w);').replace('#include <alphatest_fragment>', 'diffuseColor.a = vD; if (vD < .03) discard;')
-        .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace(SUNLINE, `${SUNLINE} directLight.color *= hTrees();`)).replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= vQ.z;');
+        .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace(SUNLINE, `${SUNLINE} directLight.color *= hTrees();${GULF ? ROO_GLOW : ''}`)).replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= vQ.z;');
     }; m.customProgramCacheKey = () => 'herd'; return m;
   }
   depth(own) { const m = new THREE.MeshDepthMaterial(); m.onBeforeCompile = (s) => { Object.assign(s.uniforms, this.U, own); s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${POSE}`).replace('#include <begin_vertex>', 'vec3 hNo, transformed = hPlace(hNo);'); }; m.customProgramCacheKey = () => 'herdshadow'; return m; }

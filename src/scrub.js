@@ -1,5 +1,5 @@
 /* What grows and stands about between Cooktown and Darwin (gulf.js): grass (grass.js), gums, paperbarks, palms (gums.js, wood86.js). It takes the place of Bush (bush.js), from which it takes most of what it can do. */
-import * as THREE from 'three'; import { clamp, lerp, smooth, HALF } from './world.js'; import { SIZE, land, turf, wet, RIVER, CREEK, GULCH } from './gulf.js'; import { wood, SNAGS } from './wood86.js'; import { Bush } from './bush.js'; import { Sward } from './grass.js'; import { Grove } from './acacia.js'; import { GUMS } from './gums.js'; import { Press } from './press.js'; import { tree } from './roam.js'; import { Mounds } from './mounds.js'; import { towers } from './towers.js';
+import * as THREE from 'three'; import { clamp, lerp, smooth, HALF } from './world.js'; import { SIZE, land, turf, wet, RIVER, CREEK, GULCH } from './gulf.js'; import { wood, SNAGS } from './wood86.js'; import { Bush } from './bush.js'; import { Sward } from './grass.js'; import { Grove } from './acacia.js'; import { GUMS } from './gums.js'; import { Press } from './press.js'; import { Mounds } from './mounds.js'; import { towers } from './towers.js'; import { Fauna } from './fauna.js';
 export class Scrub extends Bush {
   sow() {
     const w = this.w, H = (x, z) => w.height(x, z), far = new Map(), out = (x, z) => { const k = Math.round(x / 3) * 4096 + Math.round(z / 3); let v = far.get(k); if (v === undefined) far.set(k, v = Math.min(0.92, 1.2 * turf(x, -z, 0))); return v; }, cover = (x, z) => (x > 1 && x < SIZE.len - 1 && Math.abs(z) < HALF - 1 ? w.bil(w.grass, x, -z) / 255 : out(x, z));
@@ -15,10 +15,11 @@ export class Scrub extends Bush {
     this.soil.water.forest((r) => [near, far, black, last][r]); this.soil.water.part(SNAGS.slice(0, 11).map((q) => [q.s, -q.d, q.r, 0.9]));
   }
   shunned() { return (x, z) => this.w.waterY(x, z) > this.w.height(x, z) - 0.2; }
-  posts() { return this.grove.trees.map(tree); }
+  /** What an animal has to go round: trunks, shrubs, the hills of the termites. */
+  posts() { return [...this.grove.trees.flatMap((t) => (t.kind === 3 ? [{ x: t.x, z: t.z, r: 0.6 * t.w, bush: true, h: t.h }] : this.grove.boles(t).map((b) => ({ x: b.x, z: b.z, r: b.r + 0.12, tree: 1, h: t.h })))), ...this.mounds.list.flatMap((m) => m.posts.map((p) => ({ x: p.x, z: p.z, r: p.r + 0.1 })))]; }
   ground() { return (x, z) => this.w.waterY(x, z) > this.w.height(x, z) - 0.2; }
-  async load(renderer) { this.again(renderer); }
-  again(renderer) { const g = this.grove; if (this.up) g.again(renderer); else g.load(renderer); this.up = true; const U = this.sward.U; U.uShade.value = g.shade.texture; U.uShadeBox.value = g.shadeBox; this.r = renderer; }
-  update(cam, s, dt, gust, at, shade, sight, more) { this.sward.group.visible = true; this.sward.U.uLush.value = 0.92 * smooth(0.12, 1, this.w.lush || 0); this.sward.update(cam, dt, { gust, sun: more.sun, high: more.high }); this.grove.update(this.r, cam, dt, { gust, sun: more.sun, box: shade }); this.mounds.update(cam, more.high, dt); }
+  async load(renderer) { this.herds = new Fauna({ world: this.w, height: (x, z) => this.w.height(x, z), avoid: this.shunned(), posts: this.posts(), ground: this.ground(), U: this.sward.U, trees: this.grove.trees, water: this.soil.water }); this.group.add(this.herds.group); this.again(renderer); }
+  again(renderer) { const g = this.grove; if (this.up) g.again(renderer); else g.load(renderer); this.up = true; const U = this.sward.U; U.uShade.value = g.shade.texture; U.uShadeBox.value = g.shadeBox; if (this.herds.sets) this.herds.again(renderer); else this.herds.load(renderer); this.r = renderer; }
+  update(cam, s, dt, gust, at, shade, sight, more) { this.sward.group.visible = true; this.sward.U.uLush.value = 0.92 * smooth(0.12, 1, this.w.lush || 0); this.sward.update(cam, dt, { gust, sun: more.sun, high: more.high }); this.grove.update(this.r, cam, dt, { gust, sun: more.sun, box: shade }); this.mounds.update(cam, more.high, dt); this.herds.update(this.r, cam, dt, { gust, sun: more.sun, box: shade, high: more.high, ...more.wild }); }
 }
 void land; void lerp;
