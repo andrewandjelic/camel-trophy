@@ -30,7 +30,7 @@ const WORDS = [
   { at: 846, to: 878, how: 'call', text: 'Walking pace! She breathes through that bonnet.', secs: 3.2, again: 840, when: (q) => q.v > 17 && !q.truck.S.dry },
   { at: 940, to: 966, how: 'say', text: 'Slowly. Something is lying across the track.', secs: 4, when: (q) => !q.S.saved },
   { at: 1146, to: 1166, how: 'say', text: 'That is the steep part. [Q] for the cable, then [T].', secs: 5, when: (q) => !q.truck.lineSet && q.v < 9 && !q.S.job && !q.S.task?.cables },
-  { at: 1160, to: 1186, how: 'chat', text: 'Smell that? Somebody has a fire going up there.', secs: 4.5, when: (q) => !!q.truck.lineSet && !q.S.job },      // the camp, long before one sees its lamps
+  { at: 1162, to: 1186, how: 'chat', text: 'Smell that? Somebody has a fire going up there.', secs: 4.5, when: (q) => !!q.truck.lineSet && q.truck.winch.power > 0 && q.truck.lineLen() > 8 },      // the camp, long before one sees its lamps. In the middle of a cable: at the end of one there are other things to say, and small talk that has to wait is dropped
   { at: 1248, to: 1290, how: 'say', text: 'I can see lamps.', secs: 4 },      // and so can everybody else: the first one shows from 1,245 on (places/camp.js)
 ];
 
