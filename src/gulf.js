@@ -43,8 +43,10 @@ export function torn(s, d) {
 }
 /** The bare rock: 0 outside, 1 on it. */
 export const bare = (s, d) => smooth(1279, 1284, s + 3 * noise(d / 13, 4)) * (1 - smooth(1398, 1404, s + 3 * noise(d / 11, 9))) * smooth(52, 46, abs(d - 2) + 4 * noise(s / 15, 2));
-/** The cracks that cross it, from wall to wall of the slab: [where one meets the road, how wide it is there, where it pinches together (m to the left), how wide it still is there]. A wheel is 81 cm high: she rolls over a hand's breadth or two, and drops into more. */
-export const CRACKS = [[1294, 0.72, 15, 0.26], [1311, 0.95, -19, 0.30], [1330, 0.62, 31, 0.24], [1349, 1.15, -13, 0.42], [1371, 0.86, 24, 0.28], [1388, 1.05, -30, 0.30]];
+/** The cracks that cross it, from wall to wall of the slab: [where one meets the road, how wide it is there, where it pinches together (m to the left; 999: nowhere), how wide it still is there]. A wheel is 81 cm high: she rolls over a hand's breadth or two, and drops into more. */
+export const CRACKS = [[1294, 0.78, 17, 0.26], [1311, 1.00, -20, 0.30], [1330, 0.92, 999, 0.9], [1349, 1.15, -21, 0.32], [1371, 0.90, 22, 0.28], [1388, 1.08, 999, 0.9]];
+/** Before each of them lies a row of fallen blocks (litter/north.js). Where there are gaps in it, m to the left of nought: one near the road, now on this side and now on that, and one where the crack is narrow, if it is that anywhere. */
+export const GAPS = [[8, 17], [-6, -20], [5], [-7, -21], [7, 22], [-8]];
 /** The nearest of them: [how far from its middle, m, half its width there], or null. */
 export function crack(s, d) { let b = null; for (const [i, [s0, w, p, n]] of CRACKS.entries()) { if (abs(s - s0) > 5) continue; const mid = s0 + 1.7 * noise(d / 8.5, i * 7 + 3) - 1.7 * noise(crackD[i] / 8.5, i * 7 + 3) + 0.30 * noise(d / 1.9, i * 5 + 1), e = abs(s - mid), k = smooth(9, 1.5, abs(d - p)), half = 0.5 * lerp(w * (0.92 + 0.26 * noise(d / 2.6, i + 40)), n, k); if (!b || e < b[0]) b = [e, half]; } return b; }
 const crackD = CRACKS.map(([s]) => { let a = LINE2[0]; for (const q of LINE2) { if (q[0] > s) return lerp(a[1], q[1], (s - a[0]) / (q[0] - a[0])); a = q; } return 0; });      // where the road crosses each
@@ -102,7 +104,7 @@ export class Gulf extends Savannah {
         soft[k] = sand > 0.3 ? sand * (s < 540 ? 0.05 : lerp(0.26, 0.10, shore)) : mud > 0.3 ? 0.03 + 0.16 * mud * patch : rock > 0.4 ? 0.002 : lerp(0.012 + 0.012 * patch, 0.016 + 0.024 * patch, on); slick[k] = 0.12 * (1 - rock);
       }
     }
-    this.lines.west = this.lines.road2; this.level = RIVER.level; this.bridge = Object.assign(this.bridge, { s0: 1e6, s1: 1e6 + 1, y0: -1e3, y1: -1e3, r: 0.2, logs: [], x: 1e6, z: 1e6, bars: [] }); this.bridges = []; this.steps = []; this.pool(); this.hide();
+    this.lines.west = this.lines.road2; this.level = RIVER.level; this.bridge = Object.assign(this.bridge, { s0: 1e6, s1: 1e6 + 1, y0: -1e3, y1: -1e3, r: 0.2, logs: [], x: 1e6, z: 1e6, bars: [] }); this.bridges = []; this.steps = []; this.waters(); this.hide();
     this.h0 = h.slice(); this.soft0 = soft.slice(); forget(); this.took = [performance.now() - t0]; dry(this);
   }
   /** What lies hidden in the tall grass on either side of the old road: fallen trunks, and holes where trees have stood. [metre of the road, m to its left where it begins, m to its left where it ends, m further on, thickness], and holes [metre, m to the left, how deep]. */
@@ -110,7 +112,7 @@ export class Gulf extends Savannah {
     const T = this.lines.road, R = rng(41), at = (u, v) => { const i = clamp(round(u / T.step), 0, T.n); return [T.S[i] - T.TD[i] * v, T.D[i] + T.TS[i] * v]; }, u0 = ROADS.at(346), u1 = ROADS.at(438); this.hidden = []; let e = 1; for (let u = u0; u < u1; u += lerp(5.2, 7.6, R())) { e = R() < 0.62 ? -e : e; const v = lerp(2.75, 3.5, R()), k = R(); if (k < 0.72) { const l = lerp(3.4, 6.2, R()), r = lerp(0.17, 0.27, R()), [a, b] = at(u, e * v), [c, d] = at(u + lerp(-1.6, 1.6, R()), e * (v + l)), y0 = this.gridH(a, b), y1 = this.gridH(c, d); this.addLog([a, y0 + 0.55 * r, -b], [c, y1 + 0.55 * r, -d], r); this.hidden.push({ u, e, s: a, d: b, log: 1 }); } else { const [a, b] = at(u, e * (v + 1.1)), ci = round(a / DS), cj = round(b / DD + (ND - 1) / 2); for (let i = ci - 7; i <= ci + 7; i++) for (let j = cj - 9; j <= cj + 9; j++) { const q = hypot(i * DS - a, (j - (ND - 1) / 2) * DD - b) / 1.25; if (q < 1.25) this.h[i * ND + j] -= 0.62 * (1 - smooth(0.45, 1, q)) - 0.10 * hump(q, 1.02, 0.25); } this.hidden.push({ u, e, s: a, d: b }); } }
   }
   /** The waters: how high each stands at a place, and which way and how fast it runs there, [x, y, z] m/s. */
-  pool() {
+  waters() {
     const which = (s, d) => (s > 470 && s < 612 && wet(s, d) > -3 ? RIVER : abs(s - 291) < 34 && abs(s - CREEK.at(clamp(d, -400, 400))) < CREEK.half + 5 ? CREEK : abs(s - 1541) < 30 && abs(s - GULCH.at(clamp(d, -400, 400))) < GULCH.half + 5 ? GULCH : null), none = null;
     this.water = { y: (x, z) => { const q = which(x, -z); if (q) return q === RIVER && this.ferry?.dry?.(x, z) ? -1e9 : q.level; return x < -30 ? -2.4 : -1e9; }, flow: () => 0, drift: (x, z) => { const q = which(x, -z); if (q !== RIVER) return none; const e = wet(x, -z) / RIVER.half; return e <= 0 ? none : [0.12 * cos(z / 61), 0, RIVER.run * (1 - (1 - clamp(e, 0, 1)) ** 2)]; } };      // it runs to the right, that is towards z: north
   }
@@ -119,6 +121,8 @@ export class Gulf extends Savannah {
   /** Where a place lies along the road: { u: metres of the way, v: m to its left }. The second half counts on from where the first one ends. */
   on(s, d, near = 90) { const first = s < 540, T = first ? this.lines.road : this.lines.road2; let e = near, k = -1; const look = (a, b, st) => { for (let i = max(0, a); i <= min(T.n, b); i += st) { const r = hypot(T.S[i] - s, T.D[i] - d); if (r < e) { e = r; k = i; } } }; look(0, T.n, 8); if (k < 0) return null; look(k - 8, k + 8, 1); return { u: k * T.step + (first ? 0 : this.lines.road.len + 62), v: (d - T.D[k]) * T.TS[k] - (s - T.S[k]) * T.TD[k] }; }
   thorns() { return 0; }
+  /** Nobody lays a ladder half into a crack. If there is one within reach it goes across it, as far on either side. */
+  lay(m, wheels, R) { if (m.y === undefined && m.x > 1280 && m.x < 1400) { const k = m.k || 1; let b = null; for (let t = -0.75; t <= 1.3; t += 0.05) { const q = crack(m.x + m.fx * k * t, -(m.z + m.fz * k * t)); if (q && q[1] > 0.17 && (!b || q[0] < b[0])) b = [q[0], t]; } if (b && b[0] < 0.12) { m.x += m.fx * k * b[1]; m.z += m.fz * k * b[1]; } } return super.lay(m, wheels, R); }
   /** Which square of the grid a place lies in. */
   cell(s, d) { return clamp(round(s / DS), 0, this.ns - 1) * ND + clamp(round(d / DD + (ND - 1) / 2), 0, ND - 1); }
 }
