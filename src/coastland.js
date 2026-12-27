@@ -62,7 +62,7 @@ export class Coastland {
     if (this.ready) return; if (!this.work) this.work = this.make(); for (;;) { if (this.work.next().done) break; yield; }
   }
   *make() {
-    const m = this.mat = this.material(); yield* this.sand(m); yield* this.apron(m); yield* this.ocean.raise((a, b) => far(a - wander(b), b)); this.group.add(this.ocean.mesh); this.ocean.ready(this.ground.heaven); yield* this.gulls(); yield; const on = this.group.visible; this.group.visible = true; ask(this.r, this.group, this.cam, this.scene); this.group.visible = on; yield; for (let n = 0; n < 900 && unpack(this.r); n++) yield; this.ready = true;
+    const m = this.mat = this.material(); yield* this.sand(m); yield* this.apron(m); yield* this.ocean.raise((a, b) => far(a - wander(b), b)); this.group.add(this.ocean.mesh); this.ocean.ready(this.ground.heaven); yield* this.gulls(); yield; { const d = this.dust?.(), w = this.splash?.(); for (const o of [d?.sand?.mesh, d?.powder?.mesh, d?.bits?.mesh, w?.mesh]) if (o) { ask(this.r, o, this.cam, this.scene); yield; } } const on = this.group.visible; this.group.visible = true; ask(this.r, this.group, this.cam, this.scene); this.group.visible = on; yield; for (let n = 0; n < 900 && unpack(this.r); n++) yield; this.ready = true;      // dust, splash: nobody has thrown sand up here before, or run into water at speed, and what draws that would be made in the very picture it is wanted in
   }
   /** Rows A across the way (without the bends of the edge), lines B along it; H: how high; hole: what others fill; drop: so far its rims hang down, so that nothing gapes. `step` rows at a time. */
   *sheet(A, B, H, hole, m, name, step, drop) {
