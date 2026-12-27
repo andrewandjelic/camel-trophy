@@ -178,7 +178,7 @@ export default class Wild {
     for (const a of this.all) { a.others = of(a.sp.by || a.sp.name).filter((b) => b !== a); a.after = of(a.sp.after || ''); }
     this.T = new Float64Array(5); this.fear = 0; this.old = false; this.trunks = new Trunks(sr); this.sL = new Float32Array(128); this.sRt = new Float32Array(128);
   }
-  /** How much of each kind of hour it is; gives back how hard the rain hushes them. */
+  /** How much of each kind of hour it is; gives back how hard the rain hushes them. p.hush: rain is on its way and the cicadas know it: they stop one after the other, 0 to 1 of them. */
   mood(p, T) {
     const h = p.hour < 5.2 ? p.hour + 24 : p.hour, dawn = clip((8.7 - h) / 1.1), dusk = clip((h - 17.1) / 0.8), rain = clip(p.rain / 0.35);
     T[0] = dawn; T[1] = (1 - dawn - dusk) * p.day; T[2] = dusk * clip((18.6 - h) / 0.5); T[3] = clip((h - 17.6) / 0.35); T[4] = Math.max(rain, clip((p.wet - 0.5) * 3)); return rain;
@@ -187,8 +187,8 @@ export default class Wild {
     const { T, R, all, trunks, sL, sRt } = this, dt = n / this.sr, rain = this.mood(p, T), first = !this.old; let live = 0; this.old = true;
     const din = p.on * (0.1 + 0.9 * Math.max(p.throttle, Math.abs(p.load))) * clip(p.rpm / 2600) * clip(p.mid.g); this.fear += (din - this.fear) * dt / (din > this.fear ? 3 : p.rest ? 5 : 15); // the truck at work: quick to hush, slow to forget, though not that slow while a menu is open
     for (let j = 0; j < all.length; j++) {
-      const a = all[j], sp = a.sp; let want = 0; for (let q = 0; q < 5; q++) want += sp.when[q] * T[q]; if (!sp.rain) want *= 1 - rain; const shy = this.fear * clip(1.3 - a.d / 160);
-      if (sp.fly) want = 1 - rain; a.calm += (clip(want * 5) * (1 - 0.8 * shy) - a.calm) * (first ? 1 : Math.min(1, dt / 1.5)); if (a.calm < 1e-4) { a.calm = 0; if (a.on) { a.on = false; this.done(a); } }
+      const a = all[j], sp = a.sp; let want = 0; for (let q = 0; q < 5; q++) want += sp.when[q] * T[q]; if (!sp.rain) want *= 1 - rain; const hush = p.hush > 0 && sp.name === 'cicada' && p.hush > (a.i + 0.3) / sp.n; if (hush) want = 0; const shy = this.fear * clip(1.3 - a.d / 160);
+      if (sp.fly) want = 1 - rain; a.calm += (clip(want * 5) * (1 - 0.8 * shy) - a.calm) * (first ? 1 : Math.min(1, dt / (hush ? 0.35 : 1.5))); if (a.calm < 1e-4) { a.calm = 0; if (a.on) { a.on = false; this.done(a); } }
       if (!a.on) { if ((a.wait -= dt) > 0) continue; if (!a.stay && R(0, 1) > want * (1 - shy)) { a.wait = sp.rest[1] * R(0.1, 0.6); continue; } a.start(R); if (first) for (let q = R(0, 40); q > 0 && a.next(R); q--); } // the forest was singing before you came: some are in the middle of a song
       if (!live++) { sL.fill(0); sRt.fill(0); } a.hear(dt, p.v, R); a.sing(n, o[0], o[1], sL, sRt, R); if (!a.on) this.done(a);
     }

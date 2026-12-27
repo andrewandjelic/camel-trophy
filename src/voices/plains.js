@@ -94,7 +94,7 @@ export default class Plains extends Wild {
     const H = this.hay = new Float32Array(32768 + 128); let v = 0; for (let i = 0; i < H.length; i++) { H[i] = 0.22 * R(-1, 1) + (rnd() < 0.07 ? (rnd() < 0.5 ? -1 : 1) / Math.sqrt(rnd() + 0.06) : 0); v += H[i] * H[i]; } v = Math.sqrt(H.length / v); for (let i = 0; i < H.length; i++) H[i] *= v;
     // four stretches of grass: metres to the left or right, where it is heard, Hz, loudness. Then the gusts on their way: metres from you, m/s, strength, length, how much from the side
     this.field = [[-55, -0.95, 1700, 0.8], [-9, -0.5, 3300, 1], [11, 0.55, 2900, 1], [60, 0.95, 1500, 0.8]].map(([x, pan, f, g]) => ({ x, f, g, l: Math.cos((pan * 0.9 + 1) * TAU / 8), r: Math.sin((pan * 0.9 + 1) * TAU / 8), a: 0, b: 0, y: 0, v: 0 }));
-    this.gusts = [0, 1, 2].map(() => ({ s: R(-150, 60), u: 6, a: R(0.4, 1.2), w: R(9, 26), side: R(-1, 1) })); this.puff = null; this.air = 0; this.ear = new Float64Array(6); this.mass = [[8700, 7], [4850, 13]].map(([f, q]) => ({ f, k: 1 / q, z: new Float64Array(4), v: 0 }));
+    this.gusts = [0, 1, 2].map(() => ({ s: R(-150, 60), u: 6, a: R(0.4, 1.2), w: R(9, 26), side: R(-1, 1) })); this.puff = null; this.air = 0; this.fast = 1; this.ear = new Float64Array(6); this.mass = [[8700, 7], [4850, 13]].map(([f, q]) => ({ f, k: 1 / q, z: new Float64Array(4), v: 0 }));
     this.gall = [640, 815, 985, 1230, 1490].map((f, i) => ({ f, at: 0.7 + 0.2 * i, pan: R(-0.8, 0.8), y: 0, z: 0, v: 0 })); this.hush = 0;
   }
   /** One hour fades into the next, and midnight is night (wild.js was made for a day that ends at camp). By day sound is lost after a few hundred metres, at night it carries. */
@@ -107,9 +107,9 @@ export default class Plains extends Wild {
   render(o, c, n, p) {
     super.render(o, c, n, p); this.puff = p.puff || null; const { sr, R, gusts } = this, dt = n / sr, G = this.air += (p.gust - this.air) * Math.min(1, dt / 0.6); this.far(o[0], o[1], n, 1 - this.hush);
     for (const f of gusts) { f.s += f.u * (0.5 + G) * dt; if (f.s > 70 + 4 * f.w) { f.s = -90 - 150 * R(0, 1) ** 2; f.u = R(4, 8); f.a = R(0.35, 1.35); f.w = R(8, 28); f.side = R(-1, 1); } }
-    if (G < 0.004) { for (const q of this.field) q.a = q.b = q.y = q.v = 0; this.ear.fill(0); return; } this.grass(o[0], o[1], n, G); if (p.thorn > 0.01) this.thorns(o[0], o[1], n, G * p.thorn);
+    if (G + this.fast * (p.rush || 0) < 0.004) { for (const q of this.field) q.a = q.b = q.y = q.v = 0; this.ear.fill(0); return; } this.grass(o[0], o[1], n, Math.min(1.6, G + this.fast * (p.rush || 0))); if (p.thorn > 0.01) this.thorns(o[0], o[1], n, G * p.thorn);
   }
-  /** The wind. The harder it blows the brighter the grass rustles; and what it does in your own ears is a flutter below 150 Hz. */
+  /** The wind, and what she adds to it by driving (p.rush). The harder it blows the brighter the grass rustles; and what it does in your own ears is a flutter below 150 Hz. */
   grass(L, Rt, n, G) {
     const { sr, hay, ear, R } = this; if (G > 1) G = 1 + 0.35 * (G - 1);      // a storm brings rain and thunder, and they need room
     for (const q of this.field) {

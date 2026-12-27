@@ -81,10 +81,10 @@ export default class Water {
     const cur = 1.4 * g; if (R() < dt / 0.6) this.heave = 0.65 + 0.65 * R(); this.surge += (this.heave - this.surge) * dt / 0.15;
     for (let i = 0; i < 4; i++) {
       const w = p.w[i], W = this.wheel[i], { wash, spill, arch } = W, old = W.wade, u = W.wade = ease(old, w.wade, k), deep = clamp(u / 0.5), vf = Math.abs(w.vf);
-      W.s = ease(W.s, Math.hypot(vf, u > 0.02 ? cur : 0, 0.45 * w.slip), k); W.om = ease(W.om, Math.abs(w.om), k); W.g = ease(W.g, w.g, k); W.pan = ease(W.pan, p.mid.pan + 2.2 * (w.pan - p.mid.pan), k);                          // the wash spreads wider than the wheels
+      W.s = ease(W.s, Math.hypot(vf, u > 0.02 ? cur : 0, 0.45 * w.slip), k); W.om = ease(W.om, Math.abs(w.om), k); W.g = ease(W.g, inside ? w.g : Math.min(0.95, w.g), k); W.pan = ease(W.pan, p.mid.pan + 2.2 * (w.pan - p.mid.pan), k);                          // the wash spreads wider than the wheels; and where a steep bank brings the eye within three metres of her rear axle, that is no reason for water to become the loudest thing of the whole drive
       const loud = u < 0.01 ? 0 : this.surge * deep ** 1.1 * ((1 - 0.7 * clamp((u - 0.7) / 0.4)) * Math.min(3, (W.s / 1.5) ** 1.5) + 0.35 * Math.min(1.5, Math.abs(u - old) / dt));     // a drowned tyre stirs far less than one breaking the surface; bobbing stirs too
       const fling = clamp((W.om * 0.405 - 1) / 6) * clamp(u * 5) * clamp((1.25 - u) * 4); W.turn = (W.turn + W.om * dt * 30 / TAU) % 1;                                            // some 30 tread blocks a turn beat the water and throw it
-      wash.to = Math.min(2.3, loud + 0.8 * fling); wash.g = spill.g = W.g; wash.pan = spill.pan = arch.pan = W.pan; wash.beat = arch.beat = 1 + (0.15 + 0.5 * clamp(W.om / 14)) * Math.cos(TAU * W.turn); wash.lo = 700 - 520 * deep; wash.hi = 3600 - 1400 * deep; wash.f = 3400 - 2500 * deep;
+      wash.to = Math.min(2, loud + 0.8 * fling); wash.g = spill.g = W.g; wash.pan = spill.pan = arch.pan = W.pan; wash.beat = arch.beat = 1 + (0.15 + 0.5 * clamp(W.om / 14)) * Math.cos(TAU * W.turn); wash.lo = 700 - 520 * deep; wash.hi = 3600 - 1400 * deep; wash.f = 3400 - 2500 * deep;
       arch.g = 1; arch.to = inside * (loud * deep + 3 * fling);
       if (R() < dt * (1.4 * loud * deep + 9 * fling)) this.slap(W.g * (0.04 + 0.12 * R() ** 2) * Math.min(1, 0.5 + 0.3 * loud), W.pan + 0.2 * (R() - R()), 0);
       if (inside && R() < dt * (1.2 * loud * deep + 10 * fling)) this.slap((0.02 + 0.06 * R() ** 2) * (0.5 + fling), W.pan, 1);
@@ -99,7 +99,7 @@ export default class Water {
       }
     }
     // ----- the hull: a bow wave, and slow slosh against the doors once the sills are under -----
-    const bow = this.bow; bow.to = this.surge * clamp(this.depth / 0.5) * Math.min(2.5, (Math.max(0, this.v - 0.5) / 1.5) ** 1.5) + 2.2 * clamp((p.wash || 0) * 2.5); bow.g = p.nose.g; bow.pan = p.nose.pan;
+    const bow = this.bow; bow.to = this.surge * clamp(this.depth / 0.5) * Math.min(2.5, (Math.max(0, this.v - 0.5) / 1.5) ** 1.5) + 1.2 * clamp((p.wash || 0) * 2.5); bow.g = p.nose.g; bow.pan = p.nose.pan;
     const swim = clamp((this.depth - 0.5) / 0.35); if (swim && (this.slosh -= dt) < 0) {
       this.slosh = 0.6 + 1.2 * R(); this.side = -this.side; const s = swim * (0.4 + 0.3 * Math.min(2.5, this.v + cur * 0.5)) * (0.4 + R()), x = 0.4 * this.side; this.once(s * p.mid.g, 0, 0.12, 0.25, 500, 100, 620, 0.025, 0.028, 300, p.mid.pan + x);
       if (inside) this.once(s, 0.05, 0.08, 0.22, 360, 90, 480, 0.016, 0.014, 230, x, 0.1, 1, 62 + 25 * R());                                           // and the thump of it on the door
@@ -152,6 +152,7 @@ export default class Water {
 
   render(o, c, n, p) {
     const w = p.w; if (!this.live && !this.n && p.river.g < 0.012 && p.pipe <= 0 && p.depth <= 0 && !(w[0].wade || w[1].wade || w[2].wade || w[3].wade)) return;
-    for (let i = 0; i < n; i += STEP) { const m = Math.min(STEP, n - i); this.step(p, m / this.sr, m); this.sound(o, c, i, m); }
+    const O = this.O ||= [new Float32Array(128), new Float32Array(128)], C = this.C ||= [new Float32Array(128), new Float32Array(128)]; for (const b of [...O, ...C]) b.fill(0); for (let i = 0; i < n; i += STEP) { const m = Math.min(STEP, n - i); this.step(p, m / this.sr, m); this.sound(O, C, i, m); }
+    for (let h = 0; h < 2; h++) for (const [d, s] of [[o[h], O[h]], [c[h], C[h]]]) for (let i = 0; i < n; i++) { const v = s[i], a = Math.abs(v); d[i] += a > 0.4 ? Math.sign(v) * (0.4 + 0.2 * Math.tanh((a - 0.4) / 0.2)) : v; }      // four wheels, the bow and a splash at once are no louder than one big sheet of water: a soft knee, as at the end of the mixer
   }
 }

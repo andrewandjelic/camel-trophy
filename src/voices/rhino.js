@@ -7,7 +7,7 @@ export default class Rhino {
   constructor(sr, rnd) { this.sr = sr; this.rnd = rnd; this.v = Array.from({ length: 14 }, () => ({ on: '', z: new Float64Array(6), h: new Float64Array(8) })); }
   hit(name, a = 1, o = {}) {
     if (!LONG[name]) return; const R = this.rnd, left = (x) => x.a * (1 - x.t / x.T); let q = this.v.find((x) => !x.on); if (!q) { q = this.v.reduce((x, y) => (left(y) < left(x) ? y : x)); if (left(q) > a) return; }
-    const p = o.pan || 0, g = (o.g ?? 1) * LOUD[name]; q.z.fill(0); q.h.fill(0); const size = o.size || 1; Object.assign(q, { on: name, t: 0, size, T: LONG[name] * (0.88 + 0.24 * R()) * size ** 0.5, a, gl: g * Math.min(1, 1 + p), gr: g * Math.min(1, 1 - p), k: R(), f: 0.9 + 0.2 * R(), ph: 0, low: 0.62 - 0.45 * Math.min(1, (o.far || 0) / 140), next: 0, tick: 0 });
+    const p = o.pan || 0, g = (o.g ?? 1) * LOUD[name]; q.z.fill(0); q.h.fill(0); const size = o.size || 1; Object.assign(q, { on: name, t: 0, size, T: LONG[name] * (0.88 + 0.24 * R()) * size ** 0.5, a, gl: g * Math.min(1, 1 - p), gr: g * Math.min(1, 1 + p), k: R(), f: 0.9 + 0.2 * R(), ph: 0, low: 0.62 - 0.45 * Math.min(1, (o.far || 0) / 140), next: 0, tick: 0 });
   }
   /** Breath and voice: noise and the pulses of the cords, sent through three hollows (h: what still rings in them). The nostrils flutter. */
   throat(q, x, t, w, dt) {

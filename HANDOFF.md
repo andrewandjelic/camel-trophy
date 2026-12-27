@@ -838,7 +838,7 @@ The owner: "Interior audio does not sound right. check the boost pump project fo
 - **The ground**: stones, sand and mud strike floor and arches (`floor` in `keep()` of `mud.js`); washboard, which the physics do not know of, shakes what is loose in the cab (`rib` in `metal.js`).
 - **The wind** begins at 50 km/h and grows with the third power of the speed. It is kept dull on purpose: they called the hiss of another position on their bench "terribly harsh".
 - **The bonnet camera sounds like the cab too**, as it always has.
-- **Outside and on foot every sample is what it was**, to the last bit, until somebody sits in the cab for the first time; from then on the dice of the engine fall differently. Whoever changes a voice for the cab keeps to `e`, `c` and `f`.
+- **Outside and on foot every sample was what it was before** (since 27 December 2026 the engine from outside has a filter of its own, see What one hears, put right), to the last bit, until somebody sits in the cab for the first time; from then on the dice of the engine fall differently. Whoever changes a voice for the cab keeps to `e`, `c` and `f`.
 
 Measured on 25 December 2026, before and after, rms of the difference to that cabin over the thirds from 63 Hz to 8 kHz: idle 7.9 and 1.8 dB, 1500 rpm light 9.1 and 3.6, 2500 rpm full 8.5 and 5.5, 60 km/h 8.2 and 5.9, overrun 8.4 and 5.2, a pull through the gears 8.1 and 6.2. (What is left at full load is mostly the bench: its pipe has a gap at 83 Hz that the owner's two microphones do not show.) The firings pulse 23 dB deep at idle (13 before, 26 on the bench). Loudness of a 110 against before: idle +2.5 dB, light +2.3, 60 km/h +1.0, full -0.4, overrun -1.2, pull -2.6; a Discovery is 3 to 4 dB quieter than that, the V8 some 5 dB louder. The limiter has to act on a quarter to three quarters of the samples it did. The thread takes as much as before while driving in the cab (9.9 % of a core on the PC) and 4.9 % standing (4.5 before); there is no audio node more. **`test_sound.mjs` fails with "too slow for real time" on a computer that is busy with other things**, the version before this one just as much: run it alone.
 
@@ -1291,7 +1291,7 @@ Not done yet: the train has no people in its windows; nobody comes out of the ho
 - **Speed:** the weak chip needs 29 to 37 ms on medium at 1600 x 1000, and 41 at the ramp of the Mitchell, where the river forest stands. A tree of 1986 costs about a third less than an acacia, its shadow a quarter.
 
 - **State on the morning of 27 December 2026:** all 331 checks were run on this version or, for the other chapters, on the one five small changes before it. What does not pass is old and known: `sand-out-90` (14 of 16 places), `node-village-disco` (a walker 21 cm from the bodywork), `guide-arrow` and `road-lap` (they run out of time). Checks with real keys (`learn-*`, `deckplay-*`, `finish`) want the PC for themselves.
-- **Open:** nobody has listened to the new sounds, they are only measured; no person has driven the chapter from end to end; the Mitchell itself makes no sound; people look plain from close by; the bank of the Mitchell is the most expensive view.
+- **Open:** nobody has listened to the new sounds, they are only measured; no person has driven the chapter from end to end; people look plain from close by; the bank of the Mitchell is the most expensive view.
 
 **Learned here:**
 
@@ -1414,6 +1414,46 @@ Loading page, first page, pause and end were built chapter by chapter: a black p
 - **The gauge of the tyres and the loading bar were both called `bar`,** so the last step of the loading had no bar in the Andes, in Australia and in Tanzania. The loading bar is `loadbar` now.
 - **Known:** the shares of the loading were measured on a busy computer. What is large in a kept day is written beside the game, so whoever closes the tab in the very second in which a trial ends keeps the points, but perhaps not the last dent. The day of Tanzania still lies under its old name and number (`v: 3`), so days from before this version go on. The keys on the loading page are those of a keyboard; whoever comes from another chapter with a gamepad or a Steam Deck in his hands sees none (`ct-hands`).
 - **Checks:** `node B/pages.mjs 8093`, or one part of it: `load`, `first`, `keep`, `pause`, `end`; in `suite.mjs` as `pages-*`.
+### What one hears, put right (polish round `sound`, 27 December 2026)
+
+A critic had measured a hundred scenes: the messages a page sends to its sound thread, played through `src/voices.js` in Node with the real recording of the engine, once as a whole and once voice by voice. The same drives were recorded again afterwards from this version. Everything here was measured, nobody has heard it yet.
+
+**Left and right.** `pan` above 0 is the listener's right (`from()` in `hear.js`). Seven voices had it the other way round, so convoy, train, herds, people, radio, rhino, valve and camera stood mirrored inside a world that was right. A voice of one's own takes `left = min(1, 1 - pan)`, `right = min(1, 1 + pan)`, or the sine and cosine of the others. `tools/test_sides.mjs` asks every voice of every land for every sound whose name stands in its file.
+
+**The engine from outside** (`OUTSIDE` in `voices/engine.js`, a commit of its own). The recording has a hole of 8 to 20 dB between 150 and 400 Hz and is 4 to 9 dB too bright above 1.5 kHz: the same that was heard in the cab, only there it was repaired (3.23) and outside not. Held against a recording of a real engine of this kind from behind her tailpipe, at 37 speeds and loads, third by third: 7.2 dB apart before, 4.2 now. One bump at 257 Hz (7 dB at tick-over, 12 from 1400 rpm on), one soft step of -7 dB at 1 kHz, and four numbers that keep her as loud as she was at any speed and load, within 1.5 dB. The bulkhead (`e`) and what goes straight into the cab are what they were to the last bit: 4 million samples compared. Above 2 kHz the engine lay 7 to 9 dB over the tyres on a dirt road; now both are about as loud, and that is where gravel, sand and snow differ. `tools/browser/cab.mjs` keeps watch.
+
+**The ground** (`mud.js`, told by `high()` in `hear.js`). Snow: a soft rush without grit or stones, deeper the further she sinks in, a creak below 10 km/h, and the load stops rattling. Ice: next to nothing, a tick now and then, a squeak when a wheel slips. Salt: hard, with a fine dry crackle. Gravel: the road of 1994 is gravel and has more grit than the dirt of 1991. High grass brushes along both sides (`p.brush`, 0 to 1). Any two of them differ by 6 dB or more in at least 7 of 23 thirds. Sand and snow come in surges (`W.swell`), and a wheel that spins in sand chokes on it now and then. From behind her the wheels are set as wide apart as her track fills the picture.
+
+**Three small answers** (`voices/marks.js`, in every chapter): `noise('tick', n)` for a gate, a gap or a post, each a step higher; `noise('done', 0..1)` when a trial is over, a stopwatch and a slip of paper; `noise('star', 1)` when it was perfect, a rubber stamp `STAMP` = 0.75 s after the call and two knocks on the roof 1.30 and 1.47 s after the call (`{ wait: s }` as the fourth argument moves all of it). 'done' and 'star' are made to be called in the same moment: the slip lies still after half a second, then the stamp comes down on it. No fanfare. In the cab they are as loud as outside.
+
+**The balance.** Before and now, LUFS over the loudest 0.4 s, and in brackets the truck or the place around it:
+
+| Sound | Before | Now |
+|---|---|---|
+| Letting air out (idling -33) | -19 | -31 |
+| The photographer's camera (herd -31) | -20 | -30 |
+| Fist on the bonnet, first and in a fury (-20) | -37, -33 | -24, -20 |
+| Pole struck at 50 km/h (-19) | -33 | -24 |
+| Termite hill (-18) | -33 | -23 |
+| Raft against a tree (motors -20, now -22) | -33 | -25 |
+| Horn of the train (-18) | -28 | -16 |
+| Spare wheel falls (-29) | -50 | -27 |
+| Hook on a tree 18 m off (idling) | -48 | -35 |
+| One's own step (lake -33, forest -38) | -43 | -39 |
+| On foot on the pass, by day | -52 | -38 |
+
+- Driving into the last creek the water alone reached -7.5 LUFS over 0.4 s, with peaks of 1.4 that the limiter had to take; now -11.5 and 0.6. Two things did it: where a steep bank brings the eye within three metres of her rear axle, the wheels count as near as from behind her elsewhere (`W.g`), and all water goes through a soft knee of its own at 0.4 (`water.js`). The river of Sabah is as loud as it was (-14).
+- A 110 or a Ninety is some 2 LU louder in the cab than behind her, not 3 to 4.5 (`loud`, `floor`, `gears` in `CABS`; the shape of the spectrum is the same).
+- Over all hundred scenes together nothing got louder or quieter on the average (0.0 LU), and the limiter of the mixer has 0.10 s to work on instead of 0.13. More than 2 LU apart are only the ones that were meant to be: the pass by day and by night (+14, +10), the valve (-5), the first page of Tanzania (-4), the last creek (-3), the raft and the camera (-2).
+- `REST` in `main.js`, how loud the land is while a menu is open: all four first pages between -31 and -32.5 LUFS.
+- In the Andes only ice answers to 'crack' (`Mixer.hit()`), and llamas hum (`Llamas` in `beasts.js`) where a zebra would bark.
+- `ear94.js`: it always blows on the pass and over the bowl; and the brook gurgles under black ice from 12 m on, before the ice breaks. `ear86.js`: the Mitchell is heard some 55 m before it is seen. `p.rush`: the wind she makes herself, with the third power of the speed.
+- **The cicadas of Sabah** fall silent one after the other between metre 771 and 794 (`p.hush`), some fifty metres before the first thunder at 842. Who says so on the screen says the truth from metre 805 on.
+- A late splinter of a cane that had already fallen silent asked for a place that did not exist and stopped the whole sound thread. It came up in `test_sound.mjs`; repaired in `knocks.js`.
+
+**Checks:** `tools/test_sides.mjs`; `tools/test_ears.mjs` with its parts `ground`, `marks`, `balance`, `sky`; both in `suite.mjs` (`sides`, `ears-*`). `test_north.mjs same` holds the other three lands against the version of this round (`BASE`): whoever changes a voice on purpose moves it.
+
+Known: only measured. Snow, ice, salt, grass, paper, stamp and llama have no recording behind them. At full load a rest of 5 dB is left between her and the real engine, mostly between 60 and 160 Hz.
 
 ## 4. What the owner wants
 
@@ -1452,6 +1492,8 @@ Each stops after 110 s (300 s on Windows) unless `LIMIT` says otherwise. Run one
 | `node B/slow.mjs 8093`, or one part of it: `pan`, `step`, `wall`, `twist`, `logs`, `steep`, `weak` (KIND=110), and `real`, `real2`, `real3` | The same places in the page, played by somebody who does what the screen says and no more (`person.mjs`); the last three play the untouched page in real time, and take one to four minutes each | "all good" |
 | `node tools/test_crag.mjs`, or its parts `ledges`, `rocks`, `thin`, and vehicles; `print` for the whole table of the rocks | Ledges and boulders (3.25): everybody up without hopping; over a low stone, aside from a high one, stopped only square on, damage by the square of the speed, never hung up on one | 8 times ok |
 | `node tools/test_sound.mjs` | Random driving through the sound thread, and the tank's belts | 5 times ok |
+| `node tools/test_sides.mjs` | Every voice of every land: what is on the right is heard on the right (What one hears, put right) | one ok |
+| `node tools/test_ears.mjs`, or its parts `ground`, `marks`, `balance`, `sky` | Snow, ice, salt, gravel and grass differ; tick, slip and stamp; nothing important is drowned and nothing small too loud; the wind of the pass, the wind of speed, cicadas before the rain (What one hears, put right) | "all good" |
 | `node B/cost.mjs 8093 pc "1,200" "2,370" "5,890" "7,1120"` | Time for a frame, graphics card included | No slower than before your change |
 | `node B/costs.mjs 8093 "1,200,0"` | What each part of a frame costs | |
 | `node B/still.mjs 8093 x "1,200" "4,700"` | Light on the ground stands still while driving | Under 2 % differ clearly, under 0.5 % strongly |
