@@ -7,7 +7,7 @@ export function fence(k, P, fine) {
   k.pose(0, 0, 0); k.ink(...WHITE, { skin: 'boards' }); for (const [i, [x, y, z]] of P.entries()) { const t = 0.02 * sin(i * 2.7); k.box(x - 0.05 + t, x + 0.05 + t, y - 0.3, y + 1.02 + 0.03 * sin(i * 1.9), z - 0.05, z + 0.05); if (!i) continue; const [a, b, c] = P[i - 1]; for (const h of [0.42, 0.86]) k.sheet(1, fine ? 2 : 1, (u, v) => [lerp(a, x, u) - 0.06, lerp(b, y, u) + h + 0.055 * (v - 0.5) * 2, lerp(c, z, u)], { uv: (u, v) => [v * 0.12, u * 2] }); }
 }
 /** A bench that looks at the sea. */
-export function bench(k, fine) { k.ink('#7f8d86', '#5c6964', { skin: 'boards' }); for (const [x, y] of [[0.0, 0.45], [0.14, 0.46], [0.28, 0.45]]) k.box(x - 0.06, x + 0.06, y - 0.02, y + 0.02, -0.9, 0.9, { low: true }); for (const y of [0.66, 0.84]) k.box(0.36, 0.39, y - 0.06, y + 0.06, -0.9, 0.9); k.ink('#8d8a80', '#6b685f'); for (const z of [-0.65, 0.65]) { k.box(-0.02, 0.06, -0.2, 0.43, z - 0.04, z + 0.04); k.box(0.30, 0.38, -0.2, 0.90, z - 0.04, z + 0.04); } void fine; }
+export function bench(k) { k.ink('#7f8d86', '#5c6964', { skin: 'boards' }); for (const [x, y] of [[0.0, 0.45], [0.14, 0.46], [0.28, 0.45]]) k.box(x - 0.06, x + 0.06, y - 0.02, y + 0.02, -0.9, 0.9, { low: true }); for (const y of [0.66, 0.84]) k.box(0.36, 0.39, y - 0.06, y + 0.06, -0.9, 0.9); k.ink('#8d8a80', '#6b685f'); for (const z of [-0.65, 0.65]) { k.box(-0.02, 0.06, -0.2, 0.43, z - 0.04, z + 0.04); k.box(0.30, 0.38, -0.2, 0.90, z - 0.04, z + 0.04); } }
 const FLAGS = ['#cfa546', '#b0523f', '#ded7c4', '#4a6484', '#cfa546', '#66835f', '#ded7c4'];
 /** Small flags on a string between two places [x, y, z]: it hangs through, and the wind has them. */
 export function bunting(k, a, b, fine) {
