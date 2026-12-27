@@ -8,8 +8,8 @@ another computer needs: how to start, what is where, what comes next and how to 
 
 **How we decide** what is fun and what is only correct: `docs/DESIGN.md`, thirteen rules with their sources, a list of where we break them ourselves, and the plan for the rest of the Andes. Read it before you design anything.
 
-**In short:** the game is playable from start to camp, in two chapters, and a third, the Andes of 1994 (3.32 and 3.35), can be driven from the last bend below the pass down to the salt. `andes` is the newest version; `main` is where the Mac's two branches were cut off. The public
-game page runs build 2026.12.26.3 since the evening of 26 December, the game files of `andes`. Every upload needs the owner's yes, so later it is often an older one. Unfinished work sits on branches of its own.
+**In short:** the game is playable from start to camp, in two chapters, and a third, the Andes of 1994 (3.32 and 3.35), can be driven from the last bend below the pass down to the salt. `road` is the newest version (`andes` on the PC is the same commit); `main` is where the Mac's two branches were cut off. The public
+game page runs build 2026.12.26.3 since the evening of 26 December, the game files of `road`. Every upload needs the owner's yes, so later it is often an older one. Unfinished work sits on branches of its own.
 
 ## 1. Start on a Windows PC
 
