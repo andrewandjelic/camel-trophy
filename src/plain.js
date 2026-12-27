@@ -66,7 +66,7 @@ export class Plain {
     this.w = world; this.r = renderer; this.size = coarse ? 512 : 1024; this.group = new THREE.Group(); const V4 = (n, z = 0) => Array.from({ length: n }, () => new THREE.Vector4(1e6, 0, z, 1));
     this.U = { uRain: { value: 0 }, uWet: { value: 0 }, uSoak: { value: 0 }, uT: { value: 0 }, uTruck: { value: V4(5) }, uWheel: { value: V4(4) }, uEye: { value: new THREE.Vector3() }, uFog: { value: new THREE.Color() }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uLevel: { value: world.level }, tL: { value: null }, tK: { value: null }, tN: { value: SPECK() }, uEven: { value: 0.14 } }; this.pileAt = { x: 1e6, z: 1e6 }; this.river = { material: {} }; this.clod = { material: {} };
   }
-  async load() { this.again(); this.track(); this.country(); this.group.add(this.lumber = lumber(this.w)); this.water = new Water(this.w, this.U, this.r); this.group.add(this.water.group); this.heaven = new Heaven(this.r, this.U, this.size < 1024); this.sky = this.heaven.mesh; this.sky.renderOrder = LAST + 3; this.group.add(this.sky); }
+  async load() { this.again(); this.track(); this.country(); this.group.add(this.lumber = lumber(this.w)); this.water = new Water(this.w, this.U, this.r); this.group.add(this.water.group); this.heaven = new Heaven(this.r, this.U, this.size < 1024); this.sky = this.heaven.mesh; this.sky.renderOrder = LAST + 3; this.group.add(this.sky); this.water.ready(this.heaven); }
   /** The hour's light and air, before anything is lit by them. */
   air(D, sun, grey, dt) { this.heaven.air(D, sun, grey, dt); this.water.draw(D, this.heaven); this.D = D; }
   /** What the graphics card has made itself has to be made again when it was taken away. */

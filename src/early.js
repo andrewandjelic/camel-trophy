@@ -13,3 +13,25 @@ export function early(renderer, texts) {
 }
 /** Once all of them have been used, nobody needs to keep them. */
 export function spent() { for (const q of kept) { q.material.dispose(); q.dispose(); } kept = []; }
+
+// ---------- asked for in time ----------
+/** Asks for the shaders of something that is drawn later on, into a picture and not straight on to the screen. The script goes on meanwhile. Things are compared by their text and by a few traits of their mesh, so a stand-in will do. scene: whose lights and haze they get. */
+let some = null; const lens = new THREE.OrthographicCamera();
+export function ask(renderer, what, cam = lens, scene = null) { const was = renderer.getRenderTarget(); renderer.setRenderTarget(some ||= new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false })); renderer.compile(what, cam, scene); renderer.setRenderTarget(was); }
+/** What everything mirrors until there is something to mirror: the same kind of picture as capture() in main.js takes, but black. The three shaders that turn a view into such a picture are asked for as well. Made by drawing nothing, as it was before, it let the script wait for all three, most of a second. pmrem: what three.js makes such pictures with. */
+export function blank(renderer, pmrem, size) {
+  pmrem._setSize(size); const to = pmrem._allocateTarget(), box = pmrem._cubeMapGenerator; pmrem._getSourceTarget(true); renderer.setRenderTarget(to); box.render = (t, lod, m) => box._compileMaterial(m); pmrem._blur(to, 0.02); pmrem._applyPMREM(to); delete box.render; renderer.setRenderTarget(null); renderer.initRenderTarget(to); return to;
+}
+/** The shaders of the shadows. three.js asks for them while it draws the first one, and then waits for each. The same materials with the same traits as in its getDepthMaterial(). */
+const SHADE = { [THREE.FrontSide]: THREE.BackSide, [THREE.BackSide]: THREE.FrontSide, [THREE.DoubleSide]: THREE.DoubleSide }, plainDepth = new Map();
+export function shades(renderer, scene, cam) {
+  const L = [], air = { isScene: true, fog: null, environment: null, traverseVisible: (f) => scene.traverseVisible(f) };
+  scene.traverse((o) => { const m = o.material; if (!o.isMesh || !(o.castShadow || o.customDepthMaterial) || !m || Array.isArray(m)) return; const own = m.alphaTest > 0 || m.alphaToCoverage, side = m.shadowSide ?? SHADE[m.side]; let d = o.customDepthMaterial; if (!d) { const k = [side, !!own, own && !!m.map, own && !!m.alphaMap, o.isInstancedMesh, o.isSkinnedMesh].join(); d = plainDepth.get(k); if (!d) plainDepth.set(k, d = new THREE.MeshDepthMaterial()); }
+    d.side = side; d.alphaMap = m.alphaMap; d.alphaTest = m.alphaToCoverage === true ? 0.5 : m.alphaTest; d.map = m.map; L.push(Object.create(o, { material: { value: d } })); });
+  if (L.length) ask(renderer, { traverse: (f) => L.forEach(f), traverseVisible() {} }, cam, air);
+}
+/** A shader that has been translated still has to be unpacked by the driver when somebody first asks for it, up to a tenth of a second for the long ones, and whoever asks waits as well for all the drawing that has been ordered before. So this has it unpacked without waiting for an answer, and at the next call asks for its numbers, which are at hand then. Returns how many are still to be done. */
+const stage = new WeakMap();
+export function unpack(renderer) { let left = 0, n = 0; for (const p of renderer.info.programs) { const s = stage.get(p) || 0; if (s > 1) continue; if (s) { p.getUniforms(); p.getAttributes(); stage.set(p, 2); } else { left++; if (p.isReady()) { stage.set(p, 1); renderer.state.useProgram(p.program); n++; } } } if (n) { renderer.state.useProgram(null); renderer.getContext().flush(); } return left; }      // null: or three.js would think the last of them is set up already
+/** Waits until all shaders there are have been translated and unpacked. */
+export async function all(renderer) { while (unpack(renderer)) await new Promise((r) => setTimeout(r, 10)); unpack(renderer); }
