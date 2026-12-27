@@ -92,7 +92,8 @@ The snow keeps your tracks, packs into the treads and builds up on the truck. Le
 ## Australia '86: over the river on a raft
 
 From the sea at Cooktown west to Darwin, at the end of the rains, with ten trials that each ask for something new. Keep a gully between your
-wheels. Follow a man through black water, and then nothing but his voice through grass higher than the truck. Back on to a raft of two rubber
+wheels. Follow your co-driver's hat through black water, and then a pointing arm on the roof through grass higher than the
+truck. Back on to a raft of two rubber
 boats and steer it over the Mitchell with a tiller. Winch yourself up a beach without a tree, on your own spare wheel. Race through a city of
 termites, find four posts at night with a compass, and leave the new lawn at the roadhouse alone. Look up before dawn: Halley's comet is where
 it was in March 1986.
