@@ -11,6 +11,7 @@
  *   line       no place to park: here they stand on the road itself, one behind the other, ahead of her where she cannot see them yet, and roll on as soon as she passes metre `line`: from the lip or the hairpin one looks down on them
  *   add        metres by which the ground is made wider on each side (Sabah only: jam() below), water: standing water along both edges
  *   file       nobody can stand beside anybody there: one behind the other, and whoever is in her way backs up
+ *   wade       they may stand in the water there: taken only when she is set down among them
  *   home       here the day ends for them
  *   people     [u, v, what, looks at u, v]: where one can stand, sit, photograph or wave her in while she is at work, out of her way and in her sight. what: 'stand', 'sit', 'photo', 'guide'
  * All of it was worked out from the heights, trunks and lines of sight of the game itself (27 December 2026); where a number is a guess it says ASSUMED. caravan.js leaves out whatever lies under water, in a tree or too far askew on the land as it is now; tools/test_caravan.mjs says how many those are. */
@@ -55,7 +56,8 @@ export const WAITS = {
     { id: 'creek', from: 249, to: 256, spots: [[256, 5.5], [256, -5.5], [256, 8.5], [249, 5.5], [249, -5.5], [249, 8.5]], before: 'hat', full: 6, people: [...row([[273, 4.6], [276, -4.8], [313, 4.8]], 'stand', [288, 0]), [316, -5.0, 'photo', 292, 0]] },
     { id: 'grass', from: 316, to: 332, lanes: [3.6, -3.6], before: 'blind' },
     { id: 'mitchell', from: 452, to: 480, lanes: [3.6, -3.6], before: 'raft', people: [...row([[501, 11], [504, 13], [502, -5.4], [506, 12]], 'stand', [512, 4]), [507, -5.8, 'photo', 512, 4]] },      // nobody drives over the Mitchell: some are over already, the others wait here
-    { id: 'beach', from: 590, to: 618, lanes: [8.5, -8.5, 12, -12], before: 'sand', people: [] },
+    { id: 'swim', from: 575, to: 575, spots: [18.5, 24, 29.5, 35, 40.5, 46, -9.5, -15].map((v) => [575, v]), before: '', full: 0, wade: 1 },      // in the morning the trucks stand in the river again, side by side, in 40 cm of water: only then, on either side of her (spare.js)
+    { id: 'beach', from: 590, to: 618, lanes: [-8.5, -12, 19, 22.5], before: 'sand', people: [] },      // on the left the strip in which she is pulled up from the river stays free (d 8)
     { id: 'city', from: 650, to: 690, lanes: [3.6, -3.6], before: 'city', people: [] },
     { id: 'split', from: 1210, to: 1262, lanes: [3.8, -3.8], before: 'split', people: [...row([[1296, 5], [1302, -6], [1340, 6]], 'stand', [1312, 0]), [1318, 7, 'photo', 1312, 0]] },
     { id: 'last', from: 1471, to: 1510, lanes: [3.8, -3.8], before: 'last', people: [...row([[1526, 6], [1528, -6], [1555, 6]], 'stand', [1540, 0]), [1529, 7.4, 'photo', 1540, 0], [1557, -5.6, 'guide', 1544, 0]] },
@@ -72,7 +74,7 @@ export const COURSES = {
 /** The plain of Tanzania, s and d. There the trials lie side by side. At the waterhole somebody is always just driving, while two more wait behind each other at its flags: that is a closed line, over the course and back to its beginning. The others begin beside the road, and there is no way back to their flags that is not hers as well. way: pieces of ways of the land [name, from metre, to metre] and places [s, d] between them. from, to: where the course begins and ends, kmh: how fast.
  * They keep off the round of the two real trucks (convoy.js). rain and river lie on that round, and the photographer wants to be alone. */
 export const LOOPS = [
-  { id: 'pan', way: [['pan', 26, 71], [333.4, -59.7], [337.4, -56.2], [337.6, -52.3], [334, -49.4], [328, -48.8], [318, -48.6], [306, -47.2], [298, -45.6], [293.6, -46]], from: [303.8, -63], to: [328, -60.5], kmh: 7 }];
+  { id: 'pan', way: [['pan', 29, 71], [333.2, -60.2], [337.7, -57], [338.6, -53.4], [335.8, -49.8], [329, -48.6], [318, -48.6], [306, -46.6], [298.5, -45], [293.3, -47.4]], from: [303.8, -63], to: [328, -60.5], kmh: 7 }];
 /** Trucks that only stand there with their crews: at the slalom, at the palm flat, at the foot of the rock, below the step, beside the Dutch. [s, d, which way they look, degrees to the left of +s]. No course, no way and no tree within reach (looked for by a script, 27 December 2026). */
 export const SPOTS = [[381, -30, -16], [377, -34, -23], [382, -25, -48], [80, -66, 6], [81, -62, -13], [78, -69, -4], [336, 12, 16], [337, 16, -2], [330, 14, 22], [351, -67, 140], [356, -66, 138], [348, -69, 123], [140, 58, -50], [144, 59, -52]];
 /** How fast they roll everywhere else, km/h. */
