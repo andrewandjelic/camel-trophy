@@ -5,7 +5,7 @@
 A driving game that runs in the browser, about the years of the Camel Trophy. Three old expeditions, one Land Rover, and ground that keeps
 every mark you leave in it. You choose the truck: Defender 110, Defender 90 or Discovery. You get a winch, four sand ladders and a co-driver.
 
-**Status: playable, with two routes, the beginning of a third, three trucks and an old log yard to roam in. Still being worked on.**
+**Status: playable, with three routes, three trucks and an old log yard to roam in. Still being worked on.**
 Play it in the browser: <https://andjel-games.itch.io/trophy-years>
 
 ## Play it
@@ -71,7 +71,7 @@ and the load, the lamps and the mirrors come off as well.
   <img src="docs/wreck.jpg" width="49%" alt="A dented Defender 110 after a roll, its load scattered on the ground behind it">
 </p>
 
-## Andes '94: thin air
+## Andes '94: over the pass
 
 Up the last bend below a pass 4,895 m high in Argentina: the engine gets half its air, the road has lost its outer edge, and no tree grows
 there for the winch, so your co-driver drives an anchor into the ground. Then two miles down the other side: a bowl full of snow to play in,
@@ -91,7 +91,7 @@ The snow keeps your tracks, packs into the treads and builds up on the truck. Le
 
 ## Controls
 
-New to it? **Learn to drive**, on the start screen, teaches the most important keys in the mud in about three minutes.
+New to it? **Learn to drive**, on the start screen, teaches the most important keys in the mud in about five minutes.
 The keys also stay on screen while you drive; `Tab` hides them.
 
 | Key | |
@@ -106,12 +106,12 @@ The keys also stay on screen while you drive; `Tab` hides them.
 | `T` / `G` | Winch in / pay out. Hold for a second or tap twice, and it keeps running until the next tap |
 | `B` | Co-driver lays or collects the sand ladders |
 | `J` | Co-driver climbs out and hangs on her high side. Stuck in the mud, stay on the throttle, and your co-driver rocks her |
-| `U` | Tanzania: at a stop, some air out of the tyres for deep sand, or back in. Dug in, the wheels are shovelled free as well |
+| `U` | Tanzania and the Andes: at a stop, some air out of the tyres for deep sand or snow, or back in. Dug in, the wheels are shovelled free as well |
 | `E` | Get out or in, and use what is in front of you |
 | Hold `R` | The support crew puts you back on the track, for points. Whoever fails the bog, the bridge or the river tries it again from the front |
 | `C`, mouse | Camera, look around |
 | `H` / `M` / `P` | Lights / sound / pause |
-| `N` | Small map on or off (free roam and 1991). On the big one, behind `P`, a click on a number leads the arrow there |
+| `N` | Small map on or off (free roam, 1991 and 1994). On the big one, behind `P`, a click on a number leads the arrow there; in the Andes the crew takes you there |
 | `Tab` | Show or hide the keys on screen |
 
 **Gamepad.** Press any button on it, and the game shows its controls instead of the keys. The triggers drive and
@@ -145,7 +145,7 @@ touch on the screen.
 
 - **Not a training tool.** How tyres sink, dig and grip in clay is an estimate, set so that the truck
   behaves believably.
-- **Not finished.** Three trucks, two routes, the beginning of a third, and one yard. In Sabah the rest of the convoy only
+- **Not finished.** Three trucks, three routes and one yard. In Sabah the rest of the convoy only
   stands and watches. The gamepad and Steam Deck controls have only been tested with simulated ones.
 - **Not official.** Land Rover, Defender and Discovery are trademarks of JLR, and the Camel Trophy name and
   badge belong to their owners. This is a fan project and has no connection with either.
@@ -162,6 +162,9 @@ Like my other projects, this is built by directing AI coding agents. It is plain
 | `src/race.js`, `map.js`, `trackside.js` | The circuit round it: laps, ghost, map, posts and signs |
 | `src/vehicle.js` | The truck as a moving thing: body, axles, tyres, gears, winch, 240 steps a second |
 | `src/main.js` | The day: sections, scoring, cameras, keys |
+| `src/plain.js`, `src/road/` | The dry plain of 1991 and the road to Burundi |
+| `src/andes.js`, `descent.js`, `downhill.js` | The Andes of 1994: up to the pass, down the other side, and the trials on the way |
+| `src/prints.js`, `powder.js`, `flakes.js` | Snow: tracks that stay, powder off the wheels, snowfall |
 | `src/crew.js` | The co-driver: the figure, the way it walks and the work it does |
 | `src/hands.js`, `pad.js`, `deck.js` | Steering: the driver's hands on the wheel, gamepads, the Steam Deck |
 | `src/body.js`, `disco.js`, `under.js`, `kit.js`, `defender.js` | The bodywork of the Defenders and the Discovery, the underside, running gear and mud |
