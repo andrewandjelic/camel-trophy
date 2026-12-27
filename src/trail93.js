@@ -28,7 +28,7 @@ const WORDS = [
   { at: 814, to: 840, how: 'say', text: 'They have gone quiet. Rain coming. Smell it?', secs: 4.5, does: (q) => q.S.weather.bolts.strike(2100, 0.6) },      // the cicadas fall silent from 771 to 794 (hear.js)
   { at: 846, to: 878, how: 'call', text: 'Walking pace! She breathes through that bonnet.', secs: 3.2, again: 840, when: (q) => q.v > 15 && !q.truck.S.dry },
   { at: 940, to: 966, how: 'say', text: 'Slowly. Something is lying across the track.', secs: 4, when: (q) => !q.S.saved },
-  { at: 1146, to: 1166, how: 'say', text: 'That is the steep part. [Q] for the cable, then [T].', secs: 5, when: (q) => !q.truck.lineSet && q.v < 9 && !q.S.job },
+  { at: 1146, to: 1166, how: 'say', text: 'That is the steep part. [Q] for the cable, then [T].', secs: 5, when: (q) => !q.truck.lineSet && q.v < 9 && !q.S.job && !q.S.task?.cables },
   { at: 1248, to: 1290, how: 'say', text: 'I can see lamps.', secs: 4 },      // and so can everybody else: the first one shows from 1,245 on (places/camp.js)
 ];
 
@@ -39,6 +39,7 @@ export class Sabah {
   step(dt) {
     const { S, truck: T, pos } = this, s = pos.s, t = S.task, id = t?.stage.id; this.v = Math.abs(T.speed) * KMH; if (S.mode !== 'drive') return this.friends(dt);
     for (const q of WORDS) { if (q.again && s < q.again) S.said.delete(q.at); if (s > q.at && s < q.to && !S.said.has(q.at) && !(q.when && !q.when(this))) { S.said.add(q.at); this[q.how](q.text, q.secs); q.does?.(this); } }
+    if (T.lineSet !== this.line) { this.line = T.lineSet; if (t && T.lineSet) t.cables = (t.cables || 0) + 1; }
     { const k = Math.abs(pos.d) - 5; if (k > 0 && !S.wish) { this.wish.up = 0.12 * Math.min(1, k / 4); S.wish = this.wish; } }      // in the leaves the eye stands a little higher
     if (id === 'side') this.bank(t, s, pos.d); else if (id === 'bridge') this.trunks(t, s); else if (id === 'river' && (T.swamp > 0.3 || T.stalled)) t.wave = true; this.friends(dt);
   }
@@ -65,10 +66,21 @@ export class Sabah {
   }
   early(q) { return q.id === 'bridge' && this.pos.s > q.from - 16 && (this.S.carry === 'poles' || this.hands > 0 || this.crew); }
 
+  // ---------- the last climb ----------
+  /** On the escarpment one cable follows the other, and no brake holds her there. So [Q] at the end of one takes it off and straight on to the next tree, and [B] brings the ladders up from behind and lays them under her wheels again (coDriver() and ladders() in main.js): three keys for a tree, and none of them a riddle. */
+  goesOn() { const T = this.truck, t = this.S.task; return t?.stage.id === 'climb' && this.pos.s > 1112 && this.pos.s < 1181 && !T.track && !T.lineSet?.target.truck; }
+  /** All of the cable is in: what comes now. */
+  allIn() { return !this.goesOn() ? '' : this.needs() ? 'All of it is in, and no brake holds her here. [B]: ladders under her wheels first.' : 'All of it is in. [Q] takes the cable on to the next tree.'; }
+  /** And once they lie there. */
+  laid() { return this.truck.lineSet && this.goesOn() ? 'Ladders are down, and she will stand. [Q] takes the cable on to the next tree.' : ''; }
+  /** Her brakes would not hold her without the cable, and no ladders lie where she stands. */
+  needs() { return this.rolls() && !this.under(); }
+  under() { const T = this.truck; return this.world.items.some((q) => Math.hypot(q.x - T.p[0], q.z - T.p[2]) < 3.5); }
+
   // ---------- the Dutch ----------
-  /** Before them: how far off to stop. While she still rolls up to them it says so too, and [Q] never means a tree there (no()). */
+  /** What the screen offers. At the end of a cable on the last climb: what comes now, and nothing else. Before the Dutch: how far off to stop. While she still rolls up to them it says so too, and [Q] never means a tree there (no()). */
   offer(still) {
-    const { S, truck: T } = this, off = this.off(); if (S.saved || off > 46 || !this.before() || this.v > 11 || T.lineSet || T.up < 0.6) return null; if (this.ned.up > 0.84) return []; if (this.astray()) return still ? [['Q', 'Have them dragged back the way they lay'], ['E', 'Get out']] : null;
+    const { S, truck: T } = this, off = this.off(); if (T.lineSet) return still && !S.wind.run && this.goesOn() && T.lineLen() < 3.4 ? [...(this.needs() ? [['B', 'Ladders under her wheels']] : []), ['Q', 'Cable on to the next tree']] : null; if (S.saved || off > 46 || !this.before() || this.v > 11 || T.up < 0.6) return null; if (this.ned.up > 0.84) return []; if (this.astray()) return still ? [['Q', 'Have them dragged back the way they lay'], ['E', 'Get out']] : null;
     return off > REACH ? [['', 'Drive up to two lengths from them']] : off < T.S.clear ? [['S', 'Too close for the cable: back up']] : [['Q', 'Send the cable across'], ...(still ? [['E', 'Get out']] : [])];
   }
   /** She stands before them, and [Q] cannot reach them: what your co-driver says instead of going to a tree. */
