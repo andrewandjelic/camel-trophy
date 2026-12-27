@@ -24,14 +24,18 @@ const $ = (id) => document.getElementById(id), V = (x, y, z) => new THREE.Vector
 // ---------- the day: the hour and the weather belong to places along the route ----------
 // el, az: height and compass bearing of the sun. A: strength of the light from the sky. d: thickness of the haze.
 // el, az: the sun stands still for as long as it throws shadows, because the day follows the truck and any turn of the sun would drag every shadow over the ground as you drive.
-// It goes round to the evening side behind the rain clouds, when CLOUD has taken the shadows away.
+// So it moves only where there are none: from the low sun of the early morning to the height of the day in the bank of mist before the ruts (VEIL in weather.js), and round to the evening side behind the rain clouds, when CLOUD has taken the shadows away.
 // The sun is about three times as strong as the shade, as on the slides of the real event: with less of it slopes, trunks and trucks look flat. ev: how the picture is exposed. dark: the lamps are on.
 const DAY = [
-  { s: 0, h: 6.6, el: 48, az: 72, I: 9.0, sun: [1, 0.74, 0.46], A: 0.68, sky: [0.86, 0.84, 0.80], fog: [0.29, 0.25, 0.18], d: 0.0085, rain: 0, wet: 0.32, gust: 0.15, haze: 0.8, ev: 1.25, dark: 0 },
-  { s: 180, h: 8.4, el: 48, az: 72, I: 10.4, sun: [1, 0.87, 0.68], A: 0.76, sky: [0.88, 0.92, 0.96], fog: [0.195, 0.215, 0.18], d: 0.0056, rain: 0, wet: 0.36, gust: 0.25, haze: 0.55, ev: 1.22, dark: 0 },
-  { s: 420, h: 10.7, el: 48, az: 72, I: 11.6, sun: [1, 0.95, 0.86], A: 0.81, sky: [0.88, 0.95, 1.0], fog: [0.175, 0.205, 0.19], d: 0.0040, rain: 0, wet: 0.34, gust: 0.35, haze: 0.4, ev: 1.18, dark: 0 },
-  { s: 640, h: 13.0, el: 48, az: 72, I: 11.0, sun: [1, 0.95, 0.87], A: 0.81, sky: [0.88, 0.94, 1.0], fog: [0.18, 0.21, 0.195], d: 0.0044, rain: 0, wet: 0.36, gust: 0.4, haze: 0.45, ev: 1.18, dark: 0 },
-  { s: 840, h: 15.4, el: 48, az: 72, I: 4.2, sun: [1, 0.92, 0.82], A: 0.90, sky: [0.80, 0.84, 0.88], fog: [0.20, 0.22, 0.21], d: 0.0082, rain: 0, wet: 0.42, gust: 0.8, haze: 0.8, ev: 1.06, dark: 0 },
+  { s: 0, h: 6.6, el: 17, az: 126, I: 8.4, sun: [1, 0.62, 0.32], A: 0.62, sky: [0.90, 0.82, 0.74], fog: [0.36, 0.275, 0.175], d: 0.0100, rain: 0, wet: 0.32, gust: 0.15, haze: 0.85, ev: 1.32, dark: 0 },
+  { s: 100, h: 7.2, el: 17, az: 126, I: 7.6, sun: [1, 0.68, 0.40], A: 0.66, sky: [0.88, 0.84, 0.78], fog: [0.32, 0.27, 0.19], d: 0.0098, rain: 0, wet: 0.34, gust: 0.18, haze: 0.8, ev: 1.32, dark: 0 },
+  { s: 114, h: 7.4, el: 17, az: 126, I: 0.25, sun: [1, 0.74, 0.50], A: 0.74, sky: [0.86, 0.86, 0.84], fog: [0.26, 0.25, 0.20], d: 0.0114, rain: 0, wet: 0.345, gust: 0.2, haze: 0.8, ev: 1.40, dark: 0 },
+  { s: 122, h: 7.5, el: 48, az: 72, I: 0.25, sun: [1, 0.76, 0.52], A: 0.75, sky: [0.86, 0.86, 0.85], fog: [0.255, 0.25, 0.20], d: 0.0114, rain: 0, wet: 0.35, gust: 0.2, haze: 0.8, ev: 1.40, dark: 0 },
+  { s: 178, h: 8.3, el: 48, az: 72, I: 0.32, sun: [1, 0.85, 0.66], A: 0.77, sky: [0.88, 0.91, 0.94], fog: [0.215, 0.23, 0.19], d: 0.0084, rain: 0, wet: 0.36, gust: 0.24, haze: 0.62, ev: 1.42, dark: 0 },
+  { s: 212, h: 8.7, el: 48, az: 72, I: 10.5, sun: [1, 0.88, 0.70], A: 0.77, sky: [0.88, 0.92, 0.96], fog: [0.193, 0.214, 0.18], d: 0.0056, rain: 0, wet: 0.36, gust: 0.26, haze: 0.54, ev: 1.42, dark: 0 },
+  { s: 420, h: 10.7, el: 48, az: 72, I: 11.6, sun: [1, 0.95, 0.86], A: 0.81, sky: [0.88, 0.95, 1.0], fog: [0.175, 0.205, 0.19], d: 0.0044, rain: 0, wet: 0.34, gust: 0.35, haze: 0.4, ev: 1.42, dark: 0 },
+  { s: 640, h: 13.0, el: 48, az: 72, I: 11.0, sun: [1, 0.95, 0.87], A: 0.81, sky: [0.88, 0.94, 1.0], fog: [0.18, 0.21, 0.195], d: 0.0048, rain: 0, wet: 0.36, gust: 0.4, haze: 0.45, ev: 1.42, dark: 0 },
+  { s: 840, h: 15.4, el: 48, az: 72, I: 4.2, sun: [1, 0.92, 0.82], A: 0.90, sky: [0.80, 0.84, 0.88], fog: [0.20, 0.22, 0.21], d: 0.0082, rain: 0, wet: 0.42, gust: 0.8, haze: 0.8, ev: 1.16, dark: 0 },
   { s: 905, h: 16.1, el: 48, az: 72, I: 0.4, sun: [0.9, 0.95, 1], A: 0.92, sky: [0.74, 0.80, 0.84], fog: [0.185, 0.205, 0.205], d: 0.0165, rain: 0.9, wet: 0.8, gust: 1.5, haze: 1, ev: 1.03, dark: 1 },
   { s: 1060, h: 16.9, el: 14, az: 289, I: 0.3, sun: [0.9, 0.95, 1], A: 0.82, sky: [0.72, 0.78, 0.82], fog: [0.175, 0.195, 0.195], d: 0.0175, rain: 1, wet: 1, gust: 1.1, haze: 1, ev: 1.12, dark: 1 },
   { s: 1184, h: 17.7, el: 14, az: 289, I: 3.4, sun: [1, 0.62, 0.34], A: 0.52, sky: [0.74, 0.70, 0.72], fog: [0.23, 0.185, 0.155], d: 0.017, rain: 0.25, wet: 0.95, gust: 0.4, haze: 1, ev: 1.38, dark: 1 },

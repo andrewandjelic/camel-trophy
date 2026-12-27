@@ -68,9 +68,11 @@ export class Weather {
 }
 
 /** The record of a place on the trail (dayAt() in main.js), but no part of it faster than an eye would believe. D: as the table has it, now: at once, and so it is when she has been set down somewhere else behind a black screen. */
+/** Metres of the trail: a bank of mist lies there early in the morning and hides the sun. In it light and sun go three times as fast to where they should be, or whoever drives briskly would come out of it with the sun still low. */
+const VEIL = [96, 206];
 export class Eased {
   step(D, dt, now) {
-    if (Math.abs(D.s - this.s) > 25) now = true; this.s = D.s; const o = this.o ||= {}, e = now ? 1 : 1 - Math.exp(-dt / 2.4), still = !now && o.I > 0.45; for (const k in D) { const v = D[k]; o[k] = now || o[k] === undefined ? (Array.isArray(v) ? [...v] : v) : Array.isArray(v) ? v.map((x, i) => lerp(o[k][i], x, e)) : k === 'az' || k === 'el' ? (still ? o[k] : o[k] + (((v - o[k] + 540) % 360) - 180) * e) : lerp(o[k], v, e); }      // still: as long as the sun throws shadows it does not move
+    if (Math.abs(D.s - this.s) > 25) now = true; this.s = D.s; const o = this.o ||= {}, veil = D.s > VEIL[0] && D.s < VEIL[1], still = !now && o.I > 0.45; for (const k in D) { const v = D[k], e = now ? 1 : 1 - Math.exp(-dt / (veil && (k === 'I' || k === 'el' || k === 'az') ? 0.8 : 2.4)); o[k] = now || o[k] === undefined ? (Array.isArray(v) ? [...v] : v) : Array.isArray(v) ? v.map((x, i) => lerp(o[k][i], x, e)) : k === 'az' || k === 'el' ? (still ? o[k] : o[k] + (((v - o[k] + 540) % 360) - 180) * e) : lerp(o[k], v, e); }      // still: as long as the sun throws shadows it does not move
     const r = o.rain / 0.95, first = smooth(0.005, 0.03, r) * (1 - smooth(0.10, 0.4, r)), most = FASTEST * dt; this.first = now ? first : clamp(first, (this.first || 0) - most, (this.first || 0) + most); return { ...o, rain: o.rain * lerp(0.25, 1, smooth(0.02, 0.35, r)), first: this.first };      // single drops first
   }
 }
