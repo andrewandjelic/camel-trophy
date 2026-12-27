@@ -1,7 +1,7 @@
 /* How the way from Cooktown to Darwin looks underfoot and round about, March 1986: red and beige earth, straw and green grass, the pale sand of the Mitchell, black mud in the creeks, flat sandstone. Where everything lies is in gulf.js, what grows on it in scrub.js, the water in brown.js.
  * It is the ground of the savannah (plain.js) with another painter: the same squares, wheels, prints and shadows. Colours are read off slides of the event (docs/1986.md), linear. */
 import * as THREE from 'three';
-import { ND, DS, DD, HALF, clamp, lerp, smooth, noise } from './world.js'; import { Plain, bake, soil, HEAD, TILE, LAST, NORMALS } from './plain.js'; import { cutOut } from './puna.js'; import { SIZE, RIVER, CREEK, GULCH, land, hills, turf, wet, bare, scarp, zone } from './gulf.js'; import { Brown } from './brown.js'; import { Heaven, heights } from './clouds.js'; import { PAINT as BANDS } from './stars.js'; import { weather, weathers } from './granite.js';
+import { ND, DS, DD, HALF, clamp, lerp, smooth, noise } from './world.js'; import { Plain, bake, soil, HEAD, TILE, LAST, NORMALS } from './plain.js'; import { cutOut } from './puna.js'; import { SIZE, RIVER, CREEK, GULCH, land, hills, turf, wet, bare, scarp, zone } from './gulf.js'; import { Brown } from './brown.js'; import { lumber } from './logs.js'; import { Heaven, heights } from './clouds.js'; import { PAINT as BANDS } from './stars.js'; import { weather, weathers } from './granite.js';
 
 // ---------- kinds of ground, seen from close by ----------
 /** 0 baked earth with stones, 1 dust of the road, 2 clay cracked into plates, 3 sand, 5 straw are those of the savannah. 4 is sandstone, worn flat: the edges of its thin beds as fine lines, pits the size of a fist where the rain has stood, a rind that has come off in flakes. */
@@ -42,7 +42,7 @@ const PAINT = `
         `;
 
 export class Gulfland extends Plain {
-  async load() { this.U.uLevel.value = RIVER.level; this.again(); this.track(); this.country(); this.water = new Brown(this.w, this.U, this.r); this.group.add(this.water.group); this.heaven = new Heaven(this.r, this.U, this.size < 1024); this.sky = this.heaven.mesh; this.sky.renderOrder = LAST + 3; this.group.add(this.sky); }
+  async load() { this.U.uLevel.value = RIVER.level; this.again(); this.track(); this.country(); this.group.add(this.lumber = lumber(this.w)); this.water = new Brown(this.w, this.U, this.r); this.group.add(this.water.group); this.heaven = new Heaven(this.r, this.U, this.size < 1024); this.sky = this.heaven.mesh; this.sky.renderOrder = LAST + 3; this.group.add(this.sky); }
   again() { this.baked?.dispose(); this.baked = bake(this.r, this.size, KINDS(), [1, 1, 0.8, 1.1, 1.1, 1]); this.U.tL.value = this.baked.texture; this.worn?.dispose(); this.worn = weather(this.r); this.U.tK.value = this.worn.texture; this.heaven?.again(); this.water?.again(); if (this.S) this.kinds(); }
   grass(sward) { this.sward = sward; for (const m of [this.soil, this.mat]) m.needsUpdate = true; }
   material(track) {

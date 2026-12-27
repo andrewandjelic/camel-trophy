@@ -31,11 +31,15 @@ export const ZONE = `vec4 zone(vec2 p){ float s = p.x; return vec4(.95*(1.-smoot
 const rise = curve([[-9000, -30], [-400, -9], [-70, -3.2], [-34, -1.5], [-12, 0.1], [30, 0.7], [84, 0.8], [118, 1.2], [152, 3.4], [186, 5.6], [208, 5.1], [236, 2.4], [262, 0.5], [282, 0.1], [330, 0.1], [440, 0.3], [480, 0.2], [560, 0], [660, -0.6], [700, -0.2], [760, 0.3], [900, 0.2], [1150, 1.0], [1236, 1.6], [1270, 2.8], [1300, 3.7], [1392, 3.7], [1436, 1.6], [1500, 0.9], [1592, 0.8], [1660, 0.4], [1760, 0], [9000, -4]]);
 /** The escarpment behind the roadhouse: a step of old red sandstone across the whole country, with one gap in it, which opens like a funnel on the far side. How high it stands here, m. */
 export const scarp = (s, d) => { const x = s - (1246 + 7 * noise(d / 31, 6) + 22 * noise(d / 210, 8) * smooth(60, 200, abs(d))), open = 1.5 * max(0, x - 1), gap = smooth(8.5 + open, 15 + 1.9 * open, abs(d + 2.5) + 1.6 * noise(s / 6, 4)), h = (9.5 + 3 * noise(d / 44, 2)) * gap; return h * (0.22 * smooth(-15, -4.5, x) + 0.50 * smooth(-2.4, -0.6, x + 0.5 * noise(d / 4, 3)) + 0.28 * smooth(1.0, 2.8, x + 0.6 * noise(d / 3, 9))) * (1 - smooth(20, 110, x)); };
+/** The gully in the middle of the road over the red hill, [from, to, half its width, how deep, how far it wanders]: whoever keeps it between his wheels gets over. Up it is narrow; down the other side it is wider and winds more. rutAt: how far to the left of the road its middle runs. */
+export const RUTS = [[126, 174, 0.33, 0.33, 0.70], [203, 241, 0.37, 0.35, 0.90]], rutAt = (s) => { const q = RUTS[s < 190 ? 0 : 1]; return q[4] * (sin((s - q[0]) / 6.9 + (s < 190 ? 0.6 : 2.2)) + 0.45 * sin((s - q[0]) / 3.7 + 1)); };
+const roadAt = (s) => { const A = ROADS.A; let i = clamp(round(ROADS.guess(s)), 0, A.n); return A.D[i] + (s - A.S[i]) * (A.TD[i] / (A.TS[i] || 1)); };
+const rut = (s, v) => { const q = RUTS[s < 190 ? 0 : 1], end = smooth(q[0], q[0] + 5, s) * (1 - smooth(q[1] - 4, q[1], s)); if (end <= 0) return 0; const w = q[2] * lerp(0.7, 1, end) * (1 + 0.16 * noise(s / 1.7, 3)), e = abs(v - rutAt(s) + 0.05 * noise(s * 1.4, 7)); return q[3] * end * (1 - smooth(w * 0.55, w, e)); };
 /** Rain has torn the red hill open: gullies that begin near its top and run down both sides, deeper and wider the further down, and join. Returns how deep it is here, m. Their edges stand upright. */
 export function torn(s, d) {
-  if (s < 118 || s > 250) return 0; const top = 188 + 6 * noise(d / 13, 5), down = s - top, a = abs(down), side = down < 0 ? 11 : 47, grow = smooth(3, 17, a) * (1 - smooth(48, 62, a)); if (grow <= 0) return 0; const w = d + 2.6 * noise(a / 9, d / 23 + side) + 1.1 * noise(a / 3.4, d / 9 + side); let deep = 0;
+  if (s < 118 || s > 250) return 0; const v = d - roadAt(s), own = rut(s, v); if (abs(v) < 4) return own; const top = 188 + 6 * noise(d / 13, 5), down = s - top, a = abs(down), side = down < 0 ? 11 : 47, grow = smooth(3, 17, a) * (1 - smooth(48, 62, a)); if (grow <= 0) return 0; const w = d + 2.6 * noise(a / 9, d / 23 + side) + 1.1 * noise(a / 3.4, d / 9 + side); let deep = 0;
   for (const [room, wide, most, seed] of [[8.4, 0.85, 1.25, 0], [3.7, 0.36, 0.62, 5], [1.6, 0.16, 0.26, 9]]) { const q = w / room + 0.33 * seed + 0.42 * noise(floor(w / room + 0.33 * seed + 0.5) * 7.1, side + seed), i = round(q), e = abs(q - i) * room, on = 0.45 + 0.75 * noise(i * 3.3 + seed, side), k = clamp(on, 0, 1) * lerp(0.45, 1, a / 45), half = wide * lerp(0.55, 1.35, a / 45); if (k > 0.12) deep = max(deep, most * k * grow * (1 - smooth(half * 0.62, half, e + 0.10 * noise(s * 1.3, d * 1.3)))); }
-  return deep;
+  return max(own, deep * smooth(4, 7.5, abs(v) + 0.8 * noise(s / 3, 11)));
 }
 /** The bare rock: 0 outside, 1 on it. */
 export const bare = (s, d) => smooth(1279, 1284, s + 3 * noise(d / 13, 4)) * (1 - smooth(1398, 1404, s + 3 * noise(d / 11, 9))) * smooth(52, 46, abs(d - 2) + 4 * noise(s / 15, 2));
@@ -93,8 +97,12 @@ export class Gulf extends Savannah {
         soft[k] = sand > 0.3 ? sand * (s < 540 ? 0.05 : lerp(0.26, 0.10, shore)) : mud > 0.3 ? 0.03 + 0.16 * mud * patch : rock > 0.4 ? 0.002 : lerp(0.012 + 0.012 * patch, 0.016 + 0.024 * patch, on); slick[k] = 0.12 * (1 - rock);
       }
     }
-    this.lines.west = this.lines.road2; this.level = RIVER.level; this.bridge = Object.assign(this.bridge, { s0: 1e6, s1: 1e6 + 1, y0: -1e3, y1: -1e3, r: 0.2, logs: [], x: 1e6, z: 1e6, bars: [] }); this.bridges = []; this.steps = []; this.pool();
+    this.lines.west = this.lines.road2; this.level = RIVER.level; this.bridge = Object.assign(this.bridge, { s0: 1e6, s1: 1e6 + 1, y0: -1e3, y1: -1e3, r: 0.2, logs: [], x: 1e6, z: 1e6, bars: [] }); this.bridges = []; this.steps = []; this.pool(); this.hide();
     this.h0 = h.slice(); this.soft0 = soft.slice(); forget(); this.took = [performance.now() - t0]; dry(this);
+  }
+  /** What lies hidden in the tall grass on either side of the old road: fallen trunks, and holes where trees have stood. [metre of the road, m to its left where it begins, m to its left where it ends, m further on, thickness], and holes [metre, m to the left, how deep]. */
+  hide() {
+    const T = this.lines.road, R = rng(41), at = (u, v) => { const i = clamp(round(u / T.step), 0, T.n); return [T.S[i] - T.TD[i] * v, T.D[i] + T.TS[i] * v]; }, u0 = ROADS.at(346), u1 = ROADS.at(438); this.hidden = []; let e = 1; for (let u = u0; u < u1; u += lerp(5.2, 7.6, R())) { e = R() < 0.62 ? -e : e; const v = lerp(2.75, 3.5, R()), k = R(); if (k < 0.72) { const l = lerp(3.4, 6.2, R()), r = lerp(0.17, 0.27, R()), [a, b] = at(u, e * v), [c, d] = at(u + lerp(-1.6, 1.6, R()), e * (v + l)), y0 = this.gridH(a, b), y1 = this.gridH(c, d); this.addLog([a, y0 + 0.55 * r, -b], [c, y1 + 0.55 * r, -d], r); this.hidden.push({ u, e, s: a, d: b, log: 1 }); } else { const [a, b] = at(u, e * (v + 1.1)), ci = round(a / DS), cj = round(b / DD + (ND - 1) / 2); for (let i = ci - 7; i <= ci + 7; i++) for (let j = cj - 9; j <= cj + 9; j++) { const q = hypot(i * DS - a, (j - (ND - 1) / 2) * DD - b) / 1.25; if (q < 1.25) this.h[i * ND + j] -= 0.62 * (1 - smooth(0.45, 1, q)) - 0.10 * hump(q, 1.02, 0.25); } this.hidden.push({ u, e, s: a, d: b }); } }
   }
   /** The waters: how high each stands at a place, and which way and how fast it runs there, [x, y, z] m/s. */
   pool() {
@@ -111,8 +119,8 @@ export class Gulf extends Savannah {
 }
 
 // ---------- where one may stand, and which way it goes on ----------
-/** The road as one line, metre by metre: s, d and which way it runs. Over the river it goes with the raft. */
-export const ROADS = (() => { const A = trace({ p: LINE.map(([s, d]) => [s, d]) }), B = trace({ p: LINE2.map(([s, d]) => [s, d]) }), GAP = 62; return { A, B, GAP, len: A.len + GAP + B.len }; })();
+/** The road as one line, metre by metre: s, d and which way it runs. Over the river it goes with the raft. at(s): its metre where it passes s, before the river. */
+export const ROADS = (() => { const A = trace({ p: LINE.map(([s, d]) => [s, d]) }), B = trace({ p: LINE2.map(([s, d]) => [s, d]) }), GAP = 62; const at = (s) => { let i = 0; while (i < A.n && A.S[i] < s) i++; return i * A.step; }, near = Array.from({ length: 520 }, (_, s) => at(s) / A.step), guess = (s) => { const k = clamp(floor(s), 0, 518); return lerp(near[k], near[k + 1], s - k); }; return { A, B, GAP, at, guess, len: A.len + GAP + B.len }; })();
 /** The place u metres along it, v metres to its left: { s, d, yaw } (yaw: 0 straight along s, more of it to the left). */
 export function place(u, v = 0) { const { A, B, GAP } = ROADS; let T = A, i = u / A.step; if (u > A.len + GAP / 2) { T = B; i = (u - A.len - GAP) / B.step; } i = clamp(round(i), 0, T.n); return { s: T.S[i] - T.TD[i] * v, d: T.D[i] + T.TS[i] * v, yaw: Math.atan2(T.TD[i], T.TS[i]) }; }
 /** Which metre of the road lies nearest to s, d. */
@@ -126,5 +134,5 @@ export function home(W, s, d, free = () => true) { const q = nearest(W, s, d, 1e
 /** So many metres on along the road from a place, the way she faces. */
 export function further(W, s, d, fs, fd, m) { const q = nearest(W, s, d, 9); if (!q) return null; const { L, k } = q, on = L.TS[k] * fs + L.TD[k] * fd >= 0 ? 1 : -1, i = clamp(k + round(on * m / L.step), 0, L.n); return { s: L.S[i], d: L.D[i] }; }
 /** A place beside the road for the camera that stands there: now on this side, now on that. */
-export function lens(W, s, d, fs, fd) { const w = nearest(W, s, d, 10); if (!w) return null; const { L, k } = w, ahead = L.TS[k] * fs + L.TD[k] * fd > 0 ? 1 : -1, q = round((k * L.step + 13 * ahead) / 26), i = clamp(round((q * 26 + 3) / L.step), 0, L.n), o = (q % 2 ? 1 : -1) * (L.w + 1.4); return { s: L.S[i] - L.TD[i] * o, d: L.D[i] + L.TS[i] * o, up: q % 3 ? 0.8 : 2.3 }; }
+export function lens(W, s, d, fs, fd) { const w = nearest(W, s, d, 10); if (!w) return null; const { L, k } = w, ahead = L.TS[k] * fs + L.TD[k] * fd > 0 ? 1 : -1, q = round((k * L.step + 13 * ahead) / 26), i = clamp(round((q * 26 + 3) / L.step), 0, L.n), o = (q % 2 ? 1 : -1) * (L.w + 1.4); return { s: L.S[i] - L.TD[i] * o, d: L.D[i] + L.TS[i] * o, up: zone(L.S[i]).tall > 0.3 ? 4.4 : q % 3 ? 0.8 : 2.3 }; }
 export const SAY = [];
