@@ -4,7 +4,7 @@
 import { clamp, lerp, smooth } from './world.js'; import { clear } from './soil.js'; import { beyond } from './korongo.js'; import { Crew } from './crew.js'; import { add, mul } from './limbs.js'; import { HEAT, wear, whole, alarm } from './flat.js';
 const HARD = 2.2, SOFT = 0.9, OUT = 2.2, IN = 1.6, SPARES = 2, NAME = ['front left', 'front right', 'rear left', 'rear right'];      // bar; s a valve is open, s the compressor needs for a wheel; how many spare wheels she carries. All ASSUMED: in truth the air takes five minutes to get out and twenty to get in again
 /** Where it matters how hard the tyres are: [id, way or place, metre of it, how many metres before that it is said, 1: better soft, -1: better hard, what your co-driver says, once]. Before the first trial nothing is said, and on the day the key does not show there either, for one has to go at once. */
-/** Which trial a place belongs to: once that one has its points, nothing is said there any more. */
+/** Which trial a place belongs to: once that one has its points, nothing is said there any more; nor as long as the arrow leads somewhere else (S.goal, trials.js), or he would tell her to let air out for a rock she only drives past. */
 const OF = { mud1: 'rain', rock: 'rock', mud2: 'third', wall: 'wall', palm: 'task', slalom: 'slalom', pass: 'red', lap: 'lap' };
 const PLACES = [['mud1', 'flat', 15, 40, 1, ''], ['rock', 'slab', 12, 34, 1, 'Bare rock ahead. Stop, and [U] lets some air out: soft tyres hold better on it.'], ['mud2', 'west', 76, 40, 1, 'Black soil ahead. Stop, and [U] lets some air out: she sinks in less.'], ['wall', 'west', 676, 8, 1, 'Rock ahead, all of it at a walk. [U] lets some air out, and she holds better.'],
   ['palm', 'task', 62, 30, -1], ['slalom', [392, -28], 0, 26, -1], ['pass', 'west', 881, 6, -1], ['lap', 'west', 1312, 40, -1]], FAST = 'Fast ground ahead, and soft tyres are not for that. Stop, and [U] pumps them up.';
@@ -60,7 +60,7 @@ export class Air {
   get gone() { return this.truck.flats ? this.truck.wheel.find((W) => W.gone) : null; }
   get spares() { let n = SPARES - this.used; for (const p of this.crew.model?.pieces || []) if (p.gone && p.what === 'spare wheel') n--; return Math.max(0, n); }
   /** Rock or mud ahead of her, for which soft tyres are better, and whose trial is still to be done; or the dry river near by, not crossed yet. */
-  soon(s, d) { if (this.land.in) return false; const { S, truck: t } = this, todo = (id) => S.free || !(id in S.score); return this.spots.some((q) => q.to > 0 && todo(OF[q.id]) && (q.s - s) * t.R[2] - (q.d - d) * t.R[8] > 0 && Math.hypot(q.s - s, q.d - d) < 90) || (todo('river') && !S.free && s < 300 && Math.hypot(s - 217, d + 6) < 85); }
+  soon(s, d) { if (this.land.in) return false; const { S, truck: t } = this, todo = (id) => S.free || (!(id in S.score) && (!S.goal || S.goal === id)); return this.spots.some((q) => q.to > 0 && todo(OF[q.id]) && (q.s - s) * t.R[2] - (q.d - d) * t.R[8] > 0 && Math.hypot(q.s - s, q.d - d) < 90) || (todo('river') && !S.free && s < 300 && Math.hypot(s - 217, d + 6) < 85); }
   /** What [U] would do just now: 'wheel' (one is gone), 'out', 'in', 'dig' (on soft tyres already), or '' for nothing. */
   what() { const t = this.truck; return t.track ? '' : t.flats ? (this.spares ? 'wheel' : '') : t.let > 0.5 && this.wall?.() ? 'in' : this.bed() || this.sand() > 1 ? (t.let < 0.85 ? 'out' : this.hole() > 0.05 || this.still > 1 ? 'dig' : '') : t.let > 0.5 ? 'in' : 'out'; }
   /** For the screen: a key and what it does, when it helps. stuck: her wheels only spin. */
@@ -106,7 +106,7 @@ export class Air {
   /** What is ahead of her, three seconds away: sand, black soil and rock are better on soft tyres, a fast stretch on hard ones. One short line for each place, once, and never two in a row. */
   ahead(dt, v) {
     const { S, truck: t } = this; this.calm -= dt; if ((this.look -= dt) > 0) return; this.look = 0.2; const s = t.p[0], d = -t.p[2], fs = t.R[2], fd = -t.R[8], soft = t.let > 0.5; this.spot = null;
-    for (const q of this.spots) { if (q.id === 'mud1' && !S.free) continue; const x = q.s - s, y = q.d - d, far = Math.hypot(x, y); if (q.id === 'pass' && far > 17) continue; if (far > q.lead + (/Stop/.test(q.text) ? 4.5 : 1.5) * v || soft === (q.to > 0) || (!S.free && OF[q.id] in S.score) || (x * fs + y * fd) < 0.7 * far) continue; this.spot = q; if (far > Math.max(9, 1.2 * v) && v > 1.5 && q.text && this.calm < 0 && !S.gaze && !S.task && !S.job && !(S.sayT > 0) && !S.said.has('air' + q.id)) { S.said.add('air' + q.id); this.calm = 15; this.say(q.text, 6); } }
+    for (const q of this.spots) { if (q.id === 'mud1' && !S.free) continue; const x = q.s - s, y = q.d - d, far = Math.hypot(x, y); if (q.id === 'pass' && far > 17) continue; if (far > q.lead + (/Stop/.test(q.text) ? 4.5 : 1.5) * v || soft === (q.to > 0) || (!S.free && (OF[q.id] in S.score || (S.goal && S.goal !== OF[q.id]))) || (x * fs + y * fd) < 0.7 * far) continue; this.spot = q; if (far > Math.max(9, 1.2 * v) && v > 1.5 && q.text && this.calm < 0 && !S.gaze && !S.task && !S.job && !(S.sayT > 0) && !S.said.has('air' + q.id)) { S.said.add('air' + q.id); this.calm = 15; this.say(q.text, 6); } }
   }
   /** Soft tyres knead themselves hot on firm ground, the faster the more. Your co-driver says so long before one goes. */
   warm(dt, v) {

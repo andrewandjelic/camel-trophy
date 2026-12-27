@@ -1,7 +1,7 @@
 /* 9, The rising river: brown water 17 m wide between two walls of forest, and sticks along the ford. So far it stands still, half a metre deep on the ford and a metre and a half beside it. Still to come (package C): it rises while one looks at it; waves, foam, wake, the sound of it. */
 export default {
   id: 'ford', name: 'The rising river', par: 60, star: 25, far: 70, again: 288, legs: [['west', 300, 358]],
-  brief: 'The sticks mark the ford: between them it is knee deep, beside them up to your chest. Low range ([L]), walking pace, and a little to the left, against the current.',
+  brief: 'The sticks mark the ford: between them it is knee deep, beside them up to your chest. [L] for low range, walking pace, and a little to the left, against the current.',
   tank: 'The sticks mark the ford. Walking pace, and steer a little against the current: it pushes to the right.',
   hint: 'Low range: stop and press [L]. Then slowly on, between the sticks.',
   /** The star is for walking pace, 58 metres in 15 to 25 seconds. As long as the water does not rise one can also race through; that is worth the points, but no star. */
