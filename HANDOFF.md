@@ -1302,6 +1302,36 @@ Not done yet: the train has no people in its windows; nobody comes out of the ho
 - Before believing that something got faster, measure both ways in turns. Thinner leaf shadows looked like a gain of a quarter in Tanzania; it was another program that had stopped. Nothing of it is in the game.
 - The archive of the club, to which docs/1991.md and docs/1994.md link so often, went offline. Keep names and numbers of pictures, not only addresses.
 
+### Places one arrives at, and what lives there (`polish-places`, polish round of 27 December 2026)
+
+What the critics said was one thing in many places: one arrives, and nobody is there. So the ends and the rests of the way got somebody who is glad, or at least smoke from a chimney.
+
+| What | Where | How it works |
+|---|---|---|
+| **Lost World Camp** (Sabah, metre 1,325 to 1,346, right of the trail) | `src/places/camp.js`, the clearing in `src/places/clearing.js` | A tarp from rack to rack of two trucks, two ridge tents, a fire with a kettle, eight hurricane lamps, four of the crews who look round, one with his thumb up. It takes the place of `people` in main.js (`update`, `sound`, `reset`), as the villages do |
+| **Darwin** | `arrived_()`, `hidden()` in `places/places.js`, `uTown` in `places/skins.js` and `places/air.js`, `until` in `standing.js` | Nothing of it is drawn before the eye is down in the last creek and the bank hides the roof of the building (the ground is asked along three lines). Whoever gets past the creek some other way sees it grow out of the haze in a second and a half |
+| **The train** | `paint()` in `depot.js` | One material for everything in depot.js; an attribute `kind` says what a corner belongs to (paint, glass, gear, roof, lit window, cloth), so rails and viaduct cost what they did. Dust up to the belt, rust from the corners of the windows, sky in the glass, passengers, louvres, wheels with discs and springs, soot and a plume of ballast dust with the puffs of `dust.js`, only within 120 m |
+| **Footprints** | `tread()`, `walks()` in `prints.js` | A second kind of piece in the same list and the same picture: slip 2 or 3 means the sole of a boot. Your co-driver leaves one wherever a foot comes to rest, you one every 72 cm. 5 cm deep in snow, 2 in a fresh fall, 7 mm on salt |
+| **The stone house** | `front()` in `depot.js` | Door with a woven blanket, window lit from dusk on, bench, bucket, washing, an open chimney with the smoke of `road/glow.js` |
+| **Llamas** | `herd.js`, hide 6 | Locks that hang down on either side, with relief, a ragged fringe (`hFray`) along belly and throat; the brown ones less red |
+| **The pass** | `src/greet.js` | The three trucks look down the road now. When she comes over the last rise for the first time: headlamps twice, one truck after the other, and `noise('toot', 0.8, at, { n })`. Side lamps from dusk on |
+| **Along the salt** | `halts()` in `depot.js` | A water tank, a dead goods wagon, a culvert: they go into the mesh of the telegraph poles, so no drawing call more |
+| **The veranda** of the roadhouse | `roof()` in `places/house.js` | The ceiling is boards on rafters. It had been given a quarter of the light of a wall and a dark brown: black |
+
+How the camp works:
+
+- **Nothing of it is there before metre 1,150** (`FROM`, by `S.far`). Then `raise()` does one piece with each picture: the two trucks (those that stood at the start of the trail in the morning, moved and put back at the next start), the triangles, the painted light, the shaders (asked for with `ask()`, unpacked with `unpack()`). It is drawn from 118 m on.
+- **Three drawing calls.** People and things are one mesh with the shader of the people of 1986 (things are limb 9 of somebody who never moves). **Light is painted on**: a sheet over the ground, one behind everything and one before each truck's nose multiply what is there already, so stones and leaves keep their colours. It has to be drawn after the ground (5 to 7) and before the people (`AFTER`), or it lies over their feet. The rest (lamps, glow in the mist, flames, smoke, sparks, shade) is one row of squares. A light is seen further through mist than a thing: the halo fades with the distance, not with its square.
+- **The first lamp is to be seen from metre 1,245 on** (the one on the right pole of the banner), so 'I can see lamps' is true from there. Whoever knocks a pole over puts its lamp out.
+- **The camera of the last page** is `view()` in camp.js: she in the middle, right of the list, the fire and the people beyond her. The slow motion under the banner is as it was.
+- **Paid for:** under the banner and on the last page plants throw no real shadow (main.js, `box` of `jungle.update`): at dusk they are a quarter as dark as at noon, and half of all triangles went into them.
+
+The check: `B/arrive.mjs`, parts `camp`, `darwin`, `steps`, `pass`.
+
+**Learned here:** whatever multiplies light on to a picture shows every edge of its own shape: it has to end at zero on all sides, and it may not lie nearer to the eye than what stands in it. And before putting lamps on something look which way it is facing: the three trucks on the pass had their tails to whoever came up.
+
+Known: the camp has no sound of its own yet (`Camp.sound()` gives `folk.talk`, but the mixer of Sabah has no voice for it); `toot` is silent until somebody makes it; the people of the camp are the plain ones of 1986.
+
 ## 4. What the owner wants
 
 - As real as possible: the event, the truck, the mud. Fun counts as much. The last climb should stay hard.
@@ -1380,6 +1410,7 @@ Each stops after 110 s (300 s on Windows) unless `LIMIT` says otherwise. Run one
 | `node B/snow.mjs 8093`, or one part: `tracks`, `coat`, `fall`, `bank` | Snow (3.37): fresh snow is untouched, a tyre presses its track into it and it is still there when she comes back; the bowl packs the treads and cakes on her, the dry road clears them; the button says snow, a minute of it turns land and roof white; into the first hairpin at 22 to 40 km/h | all good |
 | `node B/menus.mjs 8093`, or one part: `plain`, `sabah`, `andes`, `say`, `day` | What is to be heard in the menus, where the subtitles stand, the time of day in the pause page | all good |
 | `node B/andes.mjs 8093` (`KIND=110`, `90`), or one part of it: `road`, `short`, `foot`, `heat`, `rules`, `start`, `more` | The Andes (3.32): thin air, the broken edge, the hairpin, snow and ice driven well and badly; straight up with the wheels and then with the ground anchor; the four mountains from the pass; foot flat down until she boils; which way she stands after a fall, anchors never beyond the edge, cards in time and once more; page, screen and the edge of the land; whether the camera beside the road sees her everywhere, a second setting of the anchor, the anchor by hand, ten minutes from morning to sunset, the best climb on the page. The numbers are meant for the three trucks: the tank is slow in the hairpin and quick in the snow. Half a minute to a minute and a half a part | "all good" |
+| `node B/arrive.mjs 8093`, or one part of it: `camp`, `darwin`, `steps`, `pass` | Places one arrives at: the camp of Sabah is made in time, seen in time and gone at the next start; nobody sees Darwin come; footprints; the trucks on the pass answer once | "all good" |
 | `node B/pane.mjs 8093` | The windscreen: rain, dew, mud, wave, wipers, washing, no rain in the cab, blades that stay on the glass, the rain button | "all good" |
 | `node B/windows.mjs 8093` (`KIND=disco`, `90`, `wildcat`, `scimitar`) | The other windows: dry and no work when it is dry, drops and tracks in the rain, streaks at 30 and 60 km/h, splashes from a ford, a faint trace afterwards, dust and mud of her flanks, washed clean, wet for whoever gets in. `SHOTS=1`: the driver looks ahead, left, right and back in each of these | "all good" |
 | `node tools/test_road.mjs`, or its parts `same seam line`, `verge`, `edge`, `black ford wall`, `lap`, and vehicles | The road to Burundi without a browser: the plain unchanged to the last bit (but for the waterhole and the step),  no step in the land beside the road, three trucks from the gate to the banner in one go, nobody on the roof for leaving the road, nobody out through the thicket. `lap` also lets somebody drive it who steers late. `black`, `ford` and `wall` print times and speeds only. All of it takes ten minutes, so take it in parts | "all good" |

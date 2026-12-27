@@ -5,7 +5,7 @@
  * Everything here is ASSUMED: how such a camp looked is known from slides of those years, not from this one (tarps between trucks, ridge tents, lamps on every pole). */
 import * as THREE from 'three';
 import { clamp, lerp, smooth, rng, noise } from '../world.js'; import { sendRows } from '../send.js'; import { from } from '../hear.js'; import { ask, unpack } from '../early.js'; import { buffers } from '../road/kit91.js'; import { numbers, MOVE, TEXELS } from '../road/bodies.js'; import { KINDS } from '../road/folk.js'; import { Body86, cloth, SKIN, BULBS } from './skins.js'; import { Crowd, build } from './crowd.js'; import { CAMP, within } from './clearing.js';
-const { hypot, abs, min, max, sin, cos, atan2, PI, exp } = Math, TAU = 2 * PI, RAD = PI / 180;
+const { hypot, abs, min, max, sin, cos, atan2, PI } = Math, TAU = 2 * PI, RAD = PI / 180;
 export const FROM = 1150; const SEEN = 118, AFTER = 7.4;      // metre of the trail from which on it exists, and how many metres off it is drawn at all: beyond that the haze leaves nothing, not even of a lamp. AFTER: ground.js draws the ground last of all, up to 7, and then the sky, at 8
 /** Where things are: [s, d]. The fire is the middle of it. Somebody who has just arrived stands at (FINISH - 1.5, 3) and looks past her tail (view()): left to right that is the first truck, the tarp, the fire before it, the second truck, the tents. */
 const RAIL = 2.16, FIRE = [1334.8, -8.3], CARS = [[1342.2, -8.3, 149], [1339.6, -13.5, 151]], TENTS = [[1333.0, -13.6, 60, 0], [1336.2, -16.6, 78, 1]], POST = 1317;      // RAIL: how high the rail of a roof rack is, m
@@ -17,9 +17,9 @@ const THUMB = [0.62, 0.10, 1.42, 0, -0.10, 0.16, 0.42, 0, -0.02, 0, 0];      // 
 
 /** Pictures for the cloth, with the names of skins.js but worked out in a millisecond: painted ones take a tenth of a second, and nobody comes nearer than one walks. */
 function patterns() {
-  const N = 64, L = Object.keys(SKIN), D = new Uint8Array(N * N * 4 * L.length), R = rng(93); for (const [z, name] of L.entries()) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+  const N = 64, L = Object.keys(SKIN), D = new Uint8Array(N * N * 4 * L.length); for (const [z, name] of L.entries()) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const o = 4 * ((z * N + y) * N + x), n = noise(x / 9, y / 9 + 31 * z) * 0.5 + noise(x / 3, y / 3 + 57 * z) * 0.25; let t = 0.5 + 0.10 * n, k = clamp(0.25 + 0.5 * n, 0, 1);
-    if (name === 'stripe') k = y % 8 < 3 ? 1 : 0; else if (name === 'check') k = (x % 4 < 2 ? 0.5 : 0) + (y % 4 < 2 ? 0.5 : 0); else if (name === 'boards') { t = 0.45 + 0.14 * noise(Math.floor(x / 8) * 3.7, 5) + 0.06 * noise(x * 0.9, y / 14); if (x % 8 === 7) t = 0.16; } D.set([255 * t, 255 * k, 128, 255], o); } void R;
+    if (name === 'stripe') k = y % 8 < 3 ? 1 : 0; else if (name === 'check') k = (x % 4 < 2 ? 0.5 : 0) + (y % 4 < 2 ? 0.5 : 0); else if (name === 'boards') { t = 0.45 + 0.14 * noise(Math.floor(x / 8) * 3.7, 5) + 0.06 * noise(x * 0.9, y / 14); if (x % 8 === 7) t = 0.16; } D.set([255 * t, 255 * k, 128, 255], o); }
   const t = new THREE.DataArrayTexture(D, N, N, L.length); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = t.needsUpdate = true; return t;
 }
 
@@ -93,12 +93,14 @@ const KEEP = new Float32Array(11);
 export class Camp {
   /** o: { S, world, scene, cam, renderer, convoy, dress: puts a truck of the convoy where its s, d and yaw say, truck: () => the one that is driven, walker: () => whoever is on foot, stand: () => standing.js, for the poles of the banner }. */
   constructor(o) { Object.assign(this, o); this.w = this.world; this.group = new THREE.Group(); this.group.visible = false; this.much = 1; this.step = 0; this.cold = 3; this.posts = []; this.cars = []; this.on = 0; this.flick = 1; }
-  reset() { if (this.step) { for (const q of this.cars) { Object.assign(q.c, q.was); q.c.t.mud = q.mud; q.c.t.dust = q.dust; this.dress(q.c); } this.cars.length = 0; if (this.posts.length) this.w.trunks = this.w.trunks.filter((t) => !t.camp); this.folk?.reset(); } this.group.visible = false; this.step = 0; this.stir = true; }
+  reset() { if (this.step) { for (const q of this.cars) { Object.assign(q.c, q.was); q.c.t.mud = q.mud; q.c.t.dust = q.dust; this.dress(q.c); this.casts(q.c, true); } this.cars.length = 0; if (this.posts.length) this.w.trunks = this.w.trunks.filter((t) => !t.camp); this.folk?.reset(); } this.group.visible = false; this.step = 0; this.stir = true; }
+  /** Under the trees at dusk the sun throws no shadow of them that anybody could see; what lies under them is painted (breath()). */
+  casts(c, on) { for (const o of c.lean?.cast || []) o.castShadow = on; }
   /** The place of something on its ground: s, d, and what stands there looks turn degrees to the left of the way of the trail. */
   spot(s, d, turn = 0) { const a = this.w.at(s, d); return { x: a.x, z: a.z, y: this.w.height(a.x, a.z), yaw: atan2(-a.tz, a.tx) + turn * RAD }; }
   /** One piece of the work with each picture. The two trucks have to come to rest on their springs, the shaders have to be translated: the driver does that beside the script. */
   raise() {
-    const k = this.step++; if (k < 2) { const c = this.convoy[k], [s, d, turn] = CARS[k]; this.cars.push({ c, was: { s: c.s, d: c.d, yaw: c.yaw }, mud: c.t.mud, dust: c.t.dust }); Object.assign(c, { s, d, yaw: turn * RAD }); c.t.mud = 0.8; this.dress(c); return; }
+    const k = this.step++; if (k < 2) { const c = this.convoy[k], [s, d, turn] = CARS[k]; this.cars.push({ c, was: { s: c.s, d: c.d, yaw: c.yaw }, mud: c.t.mud, dust: c.t.dust }); Object.assign(c, { s, d, yaw: turn * RAD }); c.t.mud = 0.8; this.dress(c); this.casts(c, false); return; }
     if (k === 2) { this.solids(); if (!this.mesh) this.build(); return; } if (k === 3) { if (!this.light) { this.paint(); this.breath(); this.group.traverse((o) => { o.frustumCulled = false; }); ask(this.renderer, this.group, this.cam, this.scene); } return; }
     if (unpack(this.renderer) && k < 900) return; this.step = 1000; this.cold = 3;
   }
@@ -160,4 +162,3 @@ export class Camp {
   sound(ear, noise) { this.noise = noise; const M = (this.hum ||= { talk: { g: 0, pan: 0 } }); M.talk.g = 0; if (this.step < 1000 || !this.group.visible) return M; for (const q of this.folk.events()) noise(q.what, 0.6 * q.a, [q.x, q.y, q.z], { f: q.f }); const { o } = this, d = hypot(o.x - ear.x, o.z - ear.z), e = from(ear, [o.x, o.y + 1, o.z]); M.talk.g = 0.5 * smooth(45, 12, d) * min(1, e.g); M.talk.pan = e.pan; return M; }
   cheer() { /* nobody sounds a horn at a fire */ }
 }
-void exp;
