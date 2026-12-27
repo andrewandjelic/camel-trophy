@@ -1,7 +1,7 @@
 /* The night sky as it stood over each year of the event (almanac.js): the fixed stars that one can tell apart, the planets among them, some thousands of faint ones that nobody has counted here, and the Milky Way behind them, brightest towards its middle in the Archer, with the dust before it. All of it turns about the pole of the sky as the night goes on.
  * The stars are points, drawn with one call. The Milky Way is painted once, bit by bit while the game already runs, into a picture that the sky's own shader reads (BAND in clouds.js and ground.js). */
-import * as THREE from 'three'; import { painter } from './early.js'; import { stars, planets, moon, point, turned, NIGHTS, GALAXY } from './almanac.js'; import { rng, clamp, lerp, PLAIN, ANDES } from './world.js';
-export const NIGHT = ANDES ? NIGHTS.andes : PLAIN ? NIGHTS.tanzania : NIGHTS.sabah;
+import * as THREE from 'three'; import { painter } from './early.js'; import { stars, planets, moon, point, turned, NIGHTS, GALAXY } from './almanac.js'; import { rng, clamp, lerp, PLAIN, ANDES, GULF } from './world.js';
+export const NIGHT = ANDES ? NIGHTS.andes : GULF ? NIGHTS.gulf : PLAIN ? NIGHTS.tanzania : NIGHTS.sabah;
 const TILES = [16, 8], FAINT = 5200, GAL = new THREE.Matrix3().set(...GALAXY.flat()), M = new THREE.Matrix3(), V = new THREE.Vector3();
 /** What the shader of the sky needs for the Milky Way: its picture, how the sky is turned, how bright it is; and how far night has fallen, 0 to 1. */
 export const WAY = { tWay: { value: null }, uGal: { value: new THREE.Matrix3() }, uWay: { value: 0 }, uNight: { value: 0 } };

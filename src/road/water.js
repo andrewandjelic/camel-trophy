@@ -8,7 +8,7 @@ const f = (v) => v.toFixed(5), TAU = Math.PI * 2;
 
 // ---------- two pictures worked out once ----------
 /** Small waves, a tile that repeats without a seam: red and green the slope, blue how steep they are on the whole (its smaller copies then know how rough the water is that one no longer sees), alpha foam: a net of bubbles. */
-const STEEP = 0.62; function ripples(n = 256) {
+export const STEEP = 0.62; export function ripples(n = 256) {
   const S = new Float32Array(n * n * 2), R = rng(1857), sin = Float32Array.from({ length: 4096 }, (_, i) => Math.sin(i / 4096 * TAU)), D = new Uint8Array(n * n * 4); for (let q = 0; q < 64; q++) { const l = 1.4 * 1.052 ** q, a = 0.45 + (R() - 0.5) * 2.3, kx = Math.round(l * Math.cos(a)), ky = Math.round(l * Math.sin(a)); if (!kx && !ky) continue; const s = 0.028 * (l < 4 ? l / 4 : 1) * (l > 22 ? 22 / l : 1), l1 = Math.hypot(kx, ky), sx = s * kx / l1, sy = s * ky / l1, w = R() * 4096 | 0; for (let y = 0, k = 0; y < n; y++) for (let x = 0; x < n; x++, k += 2) { const v = sin[((kx * x + ky * y) * (4096 / n) + w) & 4095]; S[k] += sx * v; S[k + 1] += sy * v; } }
   // foam: how far it is to the nearest wall between bubbles of two sizes
   const cells = (m, seed) => { const Q = rng(seed), P = Array.from({ length: m * m }, () => [Q(), Q()]), O = new Float32Array(n * n); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const u = x / n * m, v = y / n * m, i = u | 0, j = v | 0; let a = 9, b = 9; for (let p = -1; p < 2; p++) for (let q = -1; q < 2; q++) { const c = P[((j + q + m) % m) * m + (i + p + m) % m], e = Math.hypot(i + p + c[0] - u, j + q + c[1] - v); if (e < a) { b = a; a = e; } else if (e < b) b = e; } O[y * n + x] = b - a; } return O; }, A = cells(9, 3), B = cells(23, 5);
