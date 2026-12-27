@@ -1,13 +1,19 @@
 /* The tracks a tyre leaves in snow and on salt, as fine as one sees them: the lugs, the groove they press, the heaps beside it, and what a spinning wheel smears. After photographs of tyre tracks in snow: the bottom is pressed smooth and a little darker, the lugs stand deeper in it, the edges are broken and raised, and with a low sun half of the groove lies in blue shade.
  * The ground itself is kept in squares of a hand's breadth (world.js), far too coarse for that. So there is a picture of the ground round whoever plays, some thirty metres wide, a point for every centimetre and a half, in which every wheel writes how high the snow stands: red, the height, green, how much it has been worked. The ground reads it (puna.js). The picture is a roll of tiles: what lies behind her is taken out and used again in front. Nothing is lost by that, for every piece of every track is written down as well (log), and drawn anew when one comes back.
+ * Whoever walks leaves the soles of his boots there as well: the same picture and the same list, only another kind of piece (walks()).
  *   const prints = new Prints(renderer, world); prints.update(trucks, x, z); prints.reset(); ground: U.tPr = prints.map, U.uPr = prints.at */
-import * as THREE from 'three'; import { clamp, smooth } from './world.js'; import { LIE } from './jungle.js';
+import * as THREE from 'three'; import { clamp, smooth } from './world.js'; import { LIE } from './jungle.js'; import { FOOT } from './figure.js';
 export const SIZE = 30.72, HIGH = 0.24;      // SIZE: how wide the picture is, m. HIGH: the heights it can hold, from -12 to +12 cm
 const TILES = 16, TILE = SIZE / TILES, WIDE = 0.30, STEP = 0.10, ROOM = 1024, MOST = 120000, DATA = 12;      // WIDE: half the width of what a wheel writes, m, with the heaps at the sides. STEP: how long a piece is. MOST: pieces that are remembered, some three kilometres of four wheels
+const SPOT = {};
 /** What a piece looks like from above. x: across, m, l: along the track, m. */
 const LOOK = `precision highp float; varying vec2 vL; varying vec4 vC;
-  float h1(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1)))*43758.5453); } float vn(vec2 p){ vec2 i = floor(p), f = p-i; f = f*f*(3.-2.*f); return mix(mix(h1(i), h1(i+vec2(1.,0.)), f.x), mix(h1(i+vec2(0.,1.)), h1(i+1.), f.x), f.y); }
-  void main(){ float x = vL.x, l = vL.y, ax = abs(x), sd = x < 0. ? -1. : 1., deep = vC.x, slip = vC.y, push = vC.z, seed = vC.w;
+  float l_(float v){ return v*52.; } float h1(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1)))*43758.5453); } float vn(vec2 p){ vec2 i = floor(p), f = p-i; f = f*f*(3.-2.*f); return mix(mix(h1(i), h1(i+vec2(1.,0.)), f.x), mix(h1(i+vec2(0.,1.)), h1(i+1.), f.x), f.y); }
+  /** The sole of a boot, 29 cm long, heel behind: the heel goes in deepest, the waist hardly, and round it stands a low rim that has crumbled a little. x is mirrored for the right one. */
+  void sole(float x, float y, float deep, float seed){ float hl = length(vec2((x+.002)/.038, (y-.044)/.046)), bl = length(vec2((x-.004+.10*max(0., y-.20))/mix(.053, .043, smoothstep(.20, .28, y)), (y-.196)/.097)), e = min(hl, bl), waist = smoothstep(.040, .026, abs(x+.006))*step(.04, y)*step(y, .19), in_ = max(smoothstep(1.14, .90, e), .62*waist);
+    float crumb = vn(vec2(l_(x), l_(y))+seed), low = deep*(hl < bl ? 1.20 : .90 + .22*smoothstep(.20, .29, y)), rim = smoothstep(1.75, 1.20, e)*(1.-in_)*(.004 + .16*deep)*(.45 + crumb), a = max(in_, clamp(rim/.005, 0., 1.)*.9); if (a < .01) discard;
+    gl_FragColor = vec4(${(128 / 255).toFixed(6)} + mix(rim, -low + .006*(crumb-.5), in_)/${HIGH.toFixed(2)}, mix(.25, .85, in_), 0., a); }
+  void main(){ float x = vL.x, l = vL.y, ax = abs(x), sd = x < 0. ? -1. : 1., deep = vC.x, slip = vC.y, push = vC.z, seed = vC.w; if (slip > 1.5) { sole(slip > 2.5 ? -x : x, l - .03, deep, seed); return; }
     float half_ = .106 + .010*(vn(vec2(l*9., 3.+sd*2.+seed))-.5)*2., in_ = smoothstep(half_+.012, half_-.010, ax);
     // the tread: heavy lugs at the shoulders, left and right in turn, two rows of blocks in the middle, channels between them
     float p = l/.105 + (x < 0. ? .5 : 0.) - ax*1.6, sh = smoothstep(.02, .12, fract(p))*smoothstep(.66, .56, fract(p))*smoothstep(.050, .058, ax);
@@ -30,12 +36,23 @@ export class Prints {
   /** How fine it is; everything is drawn anew. */
   size(n) { if (n === this.n) return; this.n = n; this.rt?.dispose(); this.rt = new THREE.WebGLRenderTarget(n, n, { depthBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping }); this.map ||= { value: null }; this.map.value = this.rt.texture; this.owner.fill(1e8); }
   /** A new start: the snow lies untouched. */
-  reset() { this.k = 0; this.sum = 0; this.log = new Map(); this.last = new Map(); this.fresh = []; this.owner.fill(1e8); }
+  reset() { this.me = { on: false, x: 0, z: 0, s: 0 }; this.his = [0, 1].map(() => ({ x: 1e9, z: 0, yaw: 0, nx: 0, nz: 0 })); this.k = 0; this.sum = 0; this.log = new Map(); this.last = new Map(); this.fresh = []; this.owner.fill(1e8); }
   /** One more piece of the track of a wheel, from p to q (x, z), with the directions across there. */
   add(px, pz, qx, qz, nx, nz, mx, mz, l, deep, slip, push) {
     const i = this.k++ % MOST, o = i * DATA, S = this.seg; S[o] = px; S[o + 1] = pz; S[o + 2] = qx; S[o + 3] = qz; S[o + 4] = nx; S[o + 5] = nz; S[o + 6] = mx; S[o + 7] = mz; S[o + 8] = l; S[o + 9] = deep; S[o + 10] = slip; S[o + 11] = Math.round(8 + 7 * clamp(push, -1, 1)) + Math.random() * 0.98;
     const x0 = Math.floor((Math.min(px, qx) - WIDE) / TILE), x1 = Math.floor((Math.max(px, qx) + WIDE) / TILE), z0 = Math.floor((Math.min(pz, qz) - WIDE) / TILE), z1 = Math.floor((Math.max(pz, qz) + WIDE) / TILE); for (let a = x0; a <= x1; a++) for (let b = z0; b <= z1; b++) { const key = a * 65536 + b; let L = this.log.get(key); if (!L) this.log.set(key, L = []); L.push(this.k - 1); this.fresh.push(a, b, this.k - 1); }
   }
+  /** Somebody has put a foot down: x, z under the ankle, yaw: which way it points, s: 0 the left one. Only where it leaves something: deep snow, a crust of fresh snow, salt. */
+  tread(x, z, yaw, s) {
+    const g = this.w.ground(x, z, this.w.height(x, z) + 0.3, SPOT), deep = g.on || g.deck || (g.glass || 0) > 0.5 ? 0 : (g.white || 0) > 0.45 ? 0.050 : LIE.x > 0.3 ? 0.020 : (g.salt || 0) > 0.5 ? 0.007 : 0; if (!deep) return;
+    const a = Math.sin(yaw), b = Math.cos(yaw); this.add(x - 0.115 * a, z - 0.115 * b, x + 0.235 * a, z + 0.235 * b, b, -a, b, -a, 0, deep, 2 + s, 0);      // from the heel, seven centimetres behind the ankle, to the toes, with a margin for the rim; slip: 2 and 3 say that it is a boot
+  }
+  /** The feet of those who are out there. me: whoever plays and walks, { x, z, yaw }, or null: a step every 72 cm, left and right in turn, a hand's breadth beside the line. crew: your co-driver, whose feet are where one sees them: one that has come to rest on the ground leaves its mark. */
+  walks(me, crew) {
+    const M = this.me; if (!me) M.on = false; else if (!M.on || Math.hypot(me.x - M.x, me.z - M.z) > 2) { Object.assign(M, { on: true, x: me.x, z: me.z }); for (const s of [0, 1]) this.beside(me, s); } else if (Math.hypot(me.x - M.x, me.z - M.z) > 0.72) { M.x = me.x; M.z = me.z; this.beside(me, M.s = 1 - M.s); }
+    const P = crew?.abroad && crew.out; for (let s = 0; s < 2; s++) { const q = this.his[s]; if (!P) { q.x = 1e9; continue; } const i = FOOT + 8 * s, x = P[i], z = P[i + 2], still = Math.abs(x - q.nx) + Math.abs(z - q.nz) < 0.004; q.nx = x; q.nz = z; if (!still || (Math.hypot(x - q.x, z - q.z) < 0.16 && Math.abs(Math.sin((P[i + 3] - q.yaw) / 2)) < 0.25) || P[i + 1] > this.w.height(x, z) + 0.22) continue; q.x = x; q.z = z; q.yaw = P[i + 3]; this.tread(x, z, q.yaw, s); }
+  }
+  beside(me, s) { const e = s ? -0.11 : 0.11; this.tread(me.x + Math.cos(me.yaw) * e, me.z - Math.sin(me.yaw) * e, me.yaw, s); }
   /** What the wheels of a truck have done since the last picture. */
   roll(t) {
     const key = t.uid ??= Math.random(), M = this.last.get(key) || this.last.set(key, [0, 1, 2, 3].map(() => ({ on: false, l: Math.random() * 9 }))).get(key), left = [t.R[0], t.R[6]], side = t.v[0] * left[0] + t.v[2] * left[1]; if (t.track) return;
