@@ -1247,7 +1247,7 @@ Not done yet: the train has no people in its windows; nobody comes out of the ho
 - **Finer land where one looks at it**: `F` in `SHEET` (`andes.js`): two metres on the faces of the mountain, two and a half on the bluff by the railway, which has got its gullies by a formula.
 - On the strip every steep place above the first ledge has shelves, bed by bed (`bare()`, `shelf()`).
 - After a change of the land in `descent.js` or of the beds: `node tools/make_gorge.mjs`, half a minute.
-- Weak chip, medium: in the gorge 43.6 ms, the version before 43.0 at the same hour. Building the walls takes 0.14 s.
+- Weak chip, medium, eight places from the pass to the salt: between 2.3 ms faster and 2.3 ms slower than the version before (38 instead of 36 on the zigzag, 34 instead of 36 in the gorge). Building the walls takes 0.14 s.
 
 **Learned here:** the land was not too smooth because of its paint. As long as the shape was a formula, every better paint made it look more like painted plaster. And water needs something to begin with: rain on an even slope did nothing for a hundred years; on a slope that already had a few channels, fifty years were enough.
 
