@@ -2,7 +2,7 @@
  * They are two more figures of the crew (crew.js, figure.js) in other colours: bodies, clothes and shaders are there already, so nothing has to be loaded for them, and they cost a drawing call each while somebody is near.
  * NOBODY IS EVER HIT. They reckon where each truck will be over the next two seconds, as the people of the villages do (road/folk.js), run out of its way in time, and whatever happens no bodywork gets nearer to them than KEEP. tools/browser/dutchmen.mjs drives at both of them from all sides.
  *
- *   const dutch = new Dutch({ scene, world, truck, ned, model: nedModel, fx, trees, S, foot, look, noise, crew: () => crew, buddy: () => buddy, trucks: () => every truck there is, cam });  dutch.update(dt), dutch.draw() once a picture;  dutch.abroad: where they stand, for whoever walks round them;  dutch.reset() */
+ *   const dutch = new Dutch({ scene, world, truck, ned, model: nedModel, fx, trees, S, foot, look, noise, crew: () => crew, buddy: () => buddy, trucks: () => every truck there is, cam });  dutch.update(dt), dutch.draw() once a picture;  dutch.stand(list): adds where they stand, for whoever goes round them;  dutch.reset() */
 import { lerp } from './world.js'; import { Crew } from './crew.js'; import { FOOT, ARM, add, sub, unit, off as square } from './figure.js'; import { outline, off, AHEAD, KEEP, SAFE } from './road/folk.js';
 const { hypot, abs, sin, cos, atan2, min, max, PI } = Math, NEAR = 95, TAU = 2 * PI, wrap = (a) => a - TAU * Math.round(a / TAU);      // NEAR: from how many metres on nobody sees them
 /** What they wear, by the pieces of the picture (figure.js). The trucks of the Dutch had no colour of their own; an orange shirt and an orange scarf are ASSUMED, and say from afar whose truck it is. */
@@ -82,7 +82,7 @@ class Man extends Crew {
   }
   update(dt) {
     const L = this.pair.moving; if (this.seat < 1 && this.pair.phase !== 'saved' && dt > 0) { this.calm -= dt; if ((this.fear -= dt) < 0) { this.fear = 0.12; if (this.danger(L)) { if (this.calm <= 0) this.jobs = [this.flight()]; this.calm = 1.1; this.escape(L); } } } super.update(dt);
-    if (this.seat < 1) for (const t of this.pair.all) { const [x, z] = this.place; if (abs(t.p[0] - x) > 7 || abs(t.p[2] - z) > 7 || (t === this.truck && this.pair.phase === 'saved')) continue; const e = off(outline(t, 0), x, z, AWAY); if (e < KEEP) this.shift(AWAY[0] * (KEEP - e), AWAY[1] * (KEEP - e)); }
+    if (this.seat < 1) for (let k = 0; k < 4; k++) for (const t of k & 1 ? this.pair.moving : this.pair.all) { const [x, z] = this.place; if (abs(t.p[0] - x) > 7 || abs(t.p[2] - z) > 7 || (t === this.truck && this.pair.phase === 'saved')) continue; const e = off(outline(t, 0), x, z, AWAY); if (e < KEEP) { const m = KEEP - e, s = k > 1 ? 0.5 * m : 0; this.shift(AWAY[0] * m - AWAY[1] * s, AWAY[1] * m + AWAY[0] * s); } }      // several times over, and then a little to the side as well: he may stand between two of them
   }
   draw() { const on = this.seat < 1 && this.pair.on, { eye } = this.S; if (!on || hypot(this.out[0] - eye.x, this.out[2] - eye.z) > NEAR || !this.pair.seen(this.out)) { this.fig.mesh.visible = false; if (!on) return; } else super.draw(); }
 }
@@ -92,7 +92,8 @@ export class Dutch {
   constructor(o) { Object.assign(this, o); this.on = false; this.phase = 'alone'; this.moving = []; this.all = []; this.edge = () => add(this.ned.point(this.ned.high()), [0, 1, 0], 0.35); }
   /** As at the beginning of a day: nobody is there until somebody comes near. */
   reset() { this.on = this.over = false; for (const q of this.men || []) q.reset(); this.model.seat(true, true); }
-  get abroad() { return this.on ? this.men.filter((q) => q.seat < 0.5).map((q) => { const [x, z] = q.place; return { x, z }; }) : []; }
+  /** Adds the places where they stand to this list. */
+  stand(L) { if (this.on) for (const q of this.men) if (q.seat < 0.5) { const o = (q.spot_ ||= { x: 0, z: 0 }); o.x = q.out[0]; o.z = q.out[2]; L.push(o); } return L; }
   get near() { const { S, foot, truck: T, ned } = this; return S.mode === 'foot' ? hypot(foot.x - ned.p[0], foot.z - ned.p[2]) : hypot(T.p[0] - ned.p[0], T.p[2] - ned.p[2]); }
   get speed() { return this.S.mode === 'foot' ? 0 : abs(this.truck.speed); }
   /** What the two make of it. */
@@ -108,7 +109,7 @@ export class Dutch {
   /** Whether he is in the picture, or his shadow. */
   seen(P) { const e = this.cam.matrixWorld.elements, x = P[0] - e[12], y = P[1] + 0.9 - e[13], z = P[2] - e[14], ahead = -(x * e[8] + y * e[9] + z * e[10]), side = abs(x * e[0] + y * e[1] + z * e[2]), t = Math.tan(this.cam.fov * PI / 360) * this.cam.aspect; return ahead > -2 && side < max(0, ahead) * t + 3.5; }
   /** The two are made when somebody comes near for the first time, one after the other. */
-  hire() { this.men ||= []; if (this.men.length > 1) return true; const nr = this.men.length, { scene, world, truck, ned, model, fx, trees, S, foot, look, noise } = this, figs = [this.crew().fig, this.buddy()?.fig].filter(Boolean), like = figs.find((f) => f.who === (nr ? 'him' : 'blond')) || figs[nr] || figs[0]; this.men.push(new Man(this, nr, like, { scene, world, truck: ned, ned: truck, model, fx, trees, S, foot, look, noise })); return false; }
+  hire() { this.men ||= []; if (this.men.length > 1) return true; this.crew().mates = () => this.stand([]); const nr = this.men.length, { scene, world, truck, ned, model, fx, trees, S, foot, look, noise } = this, both = [this.crew().fig, this.buddy()?.fig].filter(Boolean), men = both.filter((f) => f.who !== 'her'), figs = men.length ? men : both, like = figs.find((f) => f.who === (nr ? 'him' : 'blond')) || figs[nr] || figs[0]; this.men.push(new Man(this, nr, like, { scene, world, truck: ned, ned: truck, model, fx, trees, S, foot, look, noise })); return false; }
   /** He sits in her as well now, and that was that. */
   done() { for (const q of this.men) q.reset(); this.model.seat(true, true); this.over = true; this.on = false; }
   update(dt) {

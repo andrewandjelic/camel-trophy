@@ -183,7 +183,7 @@ export class Figure {
   }
 
   /** Other colours for whoever shares these clothes: { shirt: '#b8683a', hat: ... }, by the pieces of the picture, six of them at most. How light or dark each spot is stays as it was painted. */
-  dye(colours) { const { REG, PIC, tone } = this.body; Object.entries(colours).forEach(([n, c], i) => { const [x, y, w, h] = REG[n], q = new THREE.Color(c), p = new THREE.Color(tone[n]), l = 1 / (0.2126 * p.r + 0.7152 * p.g + 0.0722 * p.b); this.U.uDyeAt.value[i].set(x / PIC, y / PIC, (x + w) / PIC, (y + h) / PIC); this.U.uDye.value[i].set(q.r * l, q.g * l, q.b * l, 1); }); return this; }
+  dye(colours) { const { REG, PIC, tone } = this.body; Object.entries(colours).filter(([n]) => REG?.[n] && tone[n]).forEach(([n, c], i) => { const [x, y, w, h] = REG[n], q = new THREE.Color(c), p = new THREE.Color(tone[n]), l = 1 / (0.2126 * p.r + 0.7152 * p.g + 0.0722 * p.b); this.U.uDyeAt.value[i].set(x / PIC, y / PIC, (x + w) / PIC, (y + h) / PIC); this.U.uDye.value[i].set(q.r * l, q.g * l, q.b * l, 1); }); return this; }
 
   /** Bones from the numbers: feet and hands stay where they are told, the rest gives way. */
   pose(P) {

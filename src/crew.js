@@ -138,6 +138,7 @@ export class Crew {
     const box = (T, X, Y, Z, gap) => { const l = Math.hypot(T.R[2], T.R[8]), f = [T.R[2] / l, T.R[8] / l], a = [1e9, -1e9], b = [1e9, -1e9]; for (const x of X) for (const y of Y) for (const z of Z) { const w = T.toWorld([x, y, z]), u = w[0] * f[0] + w[2] * f[1], v = w[0] * f[1] - w[2] * f[0]; a[0] = Math.min(a[0], u); a[1] = Math.max(a[1], u); b[0] = Math.min(b[0], v); b[1] = Math.max(b[1], v); } O.push({ c: [T.p[0], T.p[2]], f, a, b, gap }); };
     if (truck.track) box(truck, [-1.13, 1.13], [-0.85, 0.9], [-2.42, 2.22], 0.42); else box(truck, [-0.9, 0.9], [-0.95, 1.2], [-2.66, 2.2].map(truck.S.bend), 0.45); if (Math.hypot(ned.p[0] - truck.p[0], ned.p[2] - truck.p[2]) < 60 && seen(ned.p[0], ned.p[2])) box(ned, [-0.9, 0.9], [-0.95, 1.2], [-2.66, 2.2], 0.40);
     for (const t of world.trunks) if (t.r > 0 && seen(t.x, t.z)) { if (t === this.mine) continue; const f = this.finned(t); spot(t.x, t.z, f ? f.r * 3.1 - 0.15 : t.r); }
+    if (this.mates) for (const q of this.mates()) if (seen(q.x, q.z)) spot(q.x, q.z, 0.22);      // whoever else stands about there (dutch.js)
     if (S.mode === 'foot') { const q = truck.on(truck.S.exit[0], truck.S.cg, truck.S.exit[1]); spot(q[0], q[2], 0.16); spot(this.foot.x, this.foot.z, 0.16); }      // the driver is outside: where he is, and where he gets in
     const B = world.bridge; if (!TRIAL && Math.hypot(truck.p[0] - B.x, truck.p[2] - B.z) < 50) {      // the gully: the only way across is over the bridge
       const q = world.at(ROUTE.bridge, 0); for (const [a, b] of [[1.55, 7], [7, 16], [16, 50]]) for (const e of [1, -1]) { const E = [a, b].map((d) => [GULLY.at(e * d) - ROUTE.bridge, GULLY.wide(d) * 1.04]); O.push({ c: [q.x, q.z], f: [q.tx, q.tz], a: [Math.min(...E.map(([m, h]) => m - h)), Math.max(...E.map(([m, h]) => m + h))], b: e > 0 ? [a, b] : [-b, -a], gap: 0.06 }); }
@@ -635,7 +636,7 @@ export class Crew {
   }
   /** In the seat beside you, as one sees it from behind the wheel: what he sits on and what the hands hold is part of her, and the rest of him gives way. */
   passenger(P) {
-    const T = this.truck, { S, R } = T, q = this.jolt; if (!q) return; const low = S.sit[0], back = S.sit[1], X = -0.40, seat = 1.075 + S.hub - 0.435 - low, z = S.zF - 1.435 - back, roll = Math.atan2(R[3], R[4]), pit = -Math.asin(clamp(R[5], -1, 1)), h = this.on(X, seat + q.c, z), { hold, turn: t, a, b } = q, all = smooth(0.7, 1.5, Math.abs(roll));      // all: on her side, or upside down, he hangs in the belt and goes with her altogether
+    const T = this.truck, { S, R } = T, q = this.jolt; if (!q) return; const low = S.sit[0], back = S.sit[1], X = -0.40, seat = 1.055 + S.hub - 0.435 - low, z = S.zF - 1.435 - back, roll = Math.atan2(R[3], R[4]), pit = -Math.asin(clamp(R[5], -1, 1)), h = this.on(X, seat + q.c, z), { hold, turn: t, a, b } = q, all = smooth(0.7, 1.5, Math.abs(roll));      // all: on her side, or upside down, he hangs in the belt and goes with her altogether
     P[0] = h[0]; P[1] = h[1] - seat; P[2] = h[2]; P[3] = this.head;
     [0, seat, 0, 0, pit - 0.30, roll, 0.16 * t, pit + 0.06 + 0.7 * b + 0.10 * hold, lerp(0.7, 1, all) * roll + 0.8 * a, q.away + 0.92 * t, 0.7 * pit + 0.13 + 0.8 * b + 0.20 * t, lerp(0.35, 1, all) * roll + 0.5 * a - 0.10 * t].forEach((v, k) => { P[4 + k] = v; });
     for (const s of [0, 1]) {

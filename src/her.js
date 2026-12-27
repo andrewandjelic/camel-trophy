@@ -230,4 +230,4 @@ function hairdo(sheet, strip, cord, R) {
   for (const [x, y, z, v, r] of [[-0.031, 0.021, 0.010, 0.9, 0.0100], [-0.034, -0.030, 0.007, 1.3, 0.0115]]) cord('tail', 5, 6, (t) => spot(x * t - 0.004 * Math.sin(PI * t), y * t ** v, z * Math.sin(PI * 0.75 * t) + 0.002 * Math.sin(7 * t)), (t) => { const k = lerp(0.42, 1, smooth(0, 0.6, t)) * (1 - smooth(0.66, 1.03, t)); return [r * k, 0.0014 + 0.0018 * (1 - t)]; }, unit([y * U[0], -x, y * U[2]]), still, CLOTH, { fold: 0.7 });
 }
 
-export const her = () => { const H = creases(); return { ...HER, k: K, hat: 0, trunk, map: pictures(), normalMap: slopes(H, PIC, REG), skin: skin(H) }; };
+export const her = () => { const H = creases(); return { ...HER, k: K, hat: 0, trunk, map: pictures(), normalMap: slopes(H, PIC, REG), skin: skin(H), REG, PIC, tone: { shirt: '#cf9526', sleeve: '#cf9526' } }; };
