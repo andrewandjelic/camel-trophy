@@ -35,7 +35,7 @@ export class Climb {
     if (q && !this.top && Math.abs(u - PASS) < 9) { this.top = true; if (!this.run) this.say('Abra del Acay, 4,895 metres above the sea. You have made it up. Stop, and look round.', 6); }
     this.photo(dt);
   }
-  begin(q) { const { S } = this; this.run = { q, calm: 0, off: 0, back: 0, over: 0 }; S.task = { stage: q, t: 0, pen: 0 }; this.stand.again(q.id); this.say('Go!', 1.6); q.begin?.(this, this.run); }
+  begin(q) { const { S } = this; this.run = { q, calm: 0, off: 0, back: 0, over: 0 }; S.task = { stage: q, t: 0, pen: 0 }; this.stand.again(q.id); if (!S.said.has('b' + q.id)) { S.said.add('b' + q.id); this.brief(q); } if (!(S.big && S.sayT > 0.8)) this.say('Go!', 1.6); q.begin?.(this, this.run); }      // the result of the one before stays on the screen, and whoever has come flying over the road without seeing the card gets it now
   /** One of those that pay (downhill.js). Whoever goes back up out of it has broken off, and may try again. */
   pays(dt, r) { const what = r.q.step(this, r, dt); if (what === 'over') return this.over(r.q); if (what !== 'off') return; this.again = r.q; this.run = null; this.S.task = null; this.say('The clock is stopped. It starts again when you cross the flags.', 4); }
   /** How far up a line that runs across the land, and how far to its left. */

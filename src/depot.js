@@ -35,7 +35,7 @@ function engine(L) {
 }
 
 export class Depot {
-  constructor(o) { Object.assign(this, o); this.group = new THREE.Group(); this.scene.add(this.group); this.mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.FrontSide }); this.posts = []; this.R = rng(1948); this.rails(); this.poles(); this.viaduct(); this.house(); this.cars(); this.show = { on: false, x: 0, done: false }; this.smoke = 0; }
+  constructor(o) { Object.assign(this, o); this.group = new THREE.Group(); this.scene.add(this.group); this.mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.FrontSide }); this.posts = []; this.R = rng(1948); this.rails(); this.poles(); this.viaduct(); this.house(); this.heaps(); this.cars(); this.show = { on: false, x: 0, done: false }; this.smoke = 0; }
   add(g, shadow = true) { const m = new THREE.Mesh(g.geometry ? g.geometry() : g, this.mat); m.castShadow = shadow; m.receiveShadow = true; this.group.add(m); return m; }
   solid(x, z, r, more = {}) { this.world.trunks.push({ x, z, r, s: x, d: -z, solid: 1, ...more }); this.posts.push({ x, z, r }); }
   /** Rails, sleepers, and beyond the strip the bank they lie on. */
@@ -68,17 +68,28 @@ export class Depot {
     this.add(g); const geo = new THREE.IcosahedronGeometry(1.08, 0), p = geo.attributes.position, nn = geo.attributes.normal; for (let i = 0; i < p.count; i++) { A.fromBufferAttribute(p, i); const f = 1 + 0.16 * noise(A.x * 1.7 + 5, A.y * 1.7 + A.z), l = A.length(); p.setXYZ(i, A.x * f, A.y * f * 0.80, A.z * f); nn.setXYZ(i, A.x / l, A.y / l, A.z / l); }      // twenty faces, but lit as if they were round
     const m = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial(), stones.length), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), K = new THREE.Color(); stones.forEach(([x, y, z, r, t], i) => { Q.setFromEuler(new THREE.Euler(R() * 0.7, R() * 6.3, R() * 0.7)); M.compose(V(x, y, z), Q, V(r * (1 + 0.25 * R()), r, r * (1 + 0.2 * R()))); m.setMatrixAt(i, M); const c = t < 0.45 ? [0.330, 0.285, 0.240] : t < 0.75 ? [0.245, 0.200, 0.168] : [0.400, 0.355, 0.300]; { const f = 0.78 + 0.40 * R(); m.setColorAt(i, K.setRGB(c[0] * f, c[1] * f, c[2] * f)); } }); m.castShadow = m.receiveShadow = true; m.computeBoundingSphere(); this.group.add(m); this.stones = stones.length;
   }
+  /** Salt that has been raked together to dry, as on every salt lake up there: fifty cones, waist high, in five rows. They are there to be driven through: they burst, and stand again at the next start. */
+  heaps() {
+    const R = this.R, g = new THREE.BufferGeometry(), P = [], I = [], n = 14, rows = [[1.15, 0], [1.02, 0.16], [0.70, 0.52], [0.34, 0.84], [0.08, 0.98]]; rows.forEach(([r, y], k) => { for (let i = 0; i <= n; i++) { const a = i / n * 2 * PI, e = r * (1 + 0.10 * noise(Math.cos(a) * 1.7 + k, Math.sin(a) * 1.7)); P.push(e * Math.cos(a), y - 0.05, e * Math.sin(a)); if (k && i < n) { const q = k * (n + 1) + i, p = q - n - 1; I.push(p, q, p + 1, p + 1, q, q + 1); } } }); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals();
+    this.pile = []; for (let i = 0; i < 10; i++) for (let j = 0; j < 5; j++) { const x = 318 + 9 * i + 1.2 * (R() - 0.5), z = 17 - 6.5 * j + 1.0 * (R() - 0.5); this.pile.push({ x, z, y: this.world.height(x, z), s: 0.82 + 0.34 * R(), a: R() * 6.28, k: 1 }); } const m = this.white = new THREE.InstancedMesh(g, new THREE.MeshLambertMaterial({ color: new THREE.Color(0.70, 0.695, 0.68), side: THREE.DoubleSide }), this.pile.length); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; this.group.add(m); this.stack();
+  }
+  stack() { const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), UP = V(0, 1, 0); this.pile.forEach((q, i) => { Q.setFromAxisAngle(UP, q.a); M.compose(V(q.x, q.y, q.z), Q, V(q.s * (q.k < 1 ? 1.35 : 1), q.s * q.k, q.s * (q.k < 1 ? 1.35 : 1))); this.white.setMatrixAt(i, M); }); this.white.instanceMatrix.needsUpdate = true; }
+  /** Somebody drives through them. */
+  plough() {
+    const T = this.truck; if (!T || T.p[0] > 412 || T.p[0] < 305 || Math.abs(T.p[2] - 4) > 32) return; const R = Math.random, v = Math.hypot(T.v[0], T.v[2]); if (v < 0.8) return; for (const q of this.pile) { if (q.k < 1) continue; const [a, , b] = T.toBody([q.x - T.p[0], 0, q.z - T.p[2]]); if (Math.abs(a) > 0.9 + 0.8 * q.s || Math.abs(b) > 2.2 + 0.7 * q.s) continue; q.k = 0.22; this.hit = (this.hit || 0) + 1; for (const e of [0, 2]) T.v[e] *= T.S.mass > 4000 ? 0.99 : 0.965; this.noise('land', clamp(0.25 + v / 26, 0.3, 0.8), [q.x, q.y, q.z], {});
+      for (let i = 0; i < 26; i++) { const w = R() * 6.28, r = R(); this.dust?.add(q.x + r * Math.cos(w), q.y + 0.2 + 0.7 * R(), q.z + r * Math.sin(w), T.v[0] * (0.25 + 0.5 * R()) + 2.4 * Math.cos(w), 0.8 + (1.2 + 0.16 * v) * R(), T.v[2] * (0.25 + 0.5 * R()) + 2.4 * Math.sin(w), 0.45 + 0.35 * R(), [0.80, 0.79, 0.77], 0.55 + 0.35 * R(), q.y, 1.0 + 1.4 * R(), 1.7); } this.stack(); if (this.hit === this.pile.length) this.say?.('All fifty. Whoever raked them together will not be pleased.', 5); }
+  }
   cars() { const L = CARS[1], g = [engine(CARS[0]), ...[1, 2].map(() => coach(L, this.R))]; this.list = CARS.map((l, i) => { const m = this.add(g[i ? 1 + (i % 2) : 0]); m.visible = false; return Object.assign(m, { l }); }); }
 
   /** Every picture. eye: where one looks from. at: metre of the strip where the truck is; go: the clock runs. */
   update(dt, eye, at, go) {
-    const N = this.train, near = eye.x < 860; this.group.visible = near; const Y = this.show; if (!near) return; let u0 = null, f = null;
+    const N = this.train, near = eye.x < 860; this.group.visible = near; const Y = this.show; if (!near) return; if (go && dt > 0) this.plough(); let u0 = null, f = null;
     if (N.on) { u0 = N.u; f = (u) => { const p = N.at(u); return [p.s, SALT + TOP, -p.d]; }; } else if (!Y.done && at < 726 && at > 600 && go) { Y.on = true; Y.done = true; Y.x = 0; this.noise('horn', 0.9, [BRIDGE.s, BRIDGE.y + 3, -60], {}); }      // whoever comes out of the cleft sees it go over, once
     if (!f && Y.on) { Y.x += 9.5 * dt; const [a, b] = [this.mouths[1], this.mouths[0]]; u0 = Y.x; f = (u) => [BRIDGE.s, BRIDGE.y + 0.02, lerp(a + 1, -(b + 1), (u + 8) / (a + b))]; if (Y.x > 250) Y.on = false; this.span = [a, b]; }
     let u = u0; this.list.forEach((m) => { if (!f) { m.visible = false; return; } const a = f(u - 1.8), b = f(u - m.l + 1.8), on = N.on ? u > 2 && u - m.l > -1 : Math.max(-a[2], -b[2]) < this.span[1] + 2.5 && Math.min(-a[2], -b[2]) > -this.span[0] - 2.5; m.visible = on; if (on) { m.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); m.rotation.set(0, Math.atan2(-(a[2] - b[2]), a[0] - b[0]), Math.sin(u * 0.55) * 0.006); } u -= m.l + 0.7; });
     this.head = f && this.list[0].visible ? this.list[0].position : null; if (this.head && dt > 0 && (this.smoke -= dt) < 0) { this.smoke = 0.09; const m = this.list[0], c = Math.cos(m.rotation.y), s = Math.sin(m.rotation.y), x = m.position.x - 1.2 * c, z = m.position.z + 1.2 * s, v = N.on ? 15 : 9.5; this.dust?.add(x, m.position.y + 3.7, z, c * v * 0.7, 2.6, -s * v * 0.7, 0.42, [0.10, 0.095, 0.09], 0.34, m.position.y + 3, 1.7, 1.6); }
   }
-  reset() { this.show.on = this.show.done = false; }
+  reset() { this.show.on = this.show.done = false; this.hit = 0; for (const q of this.pile) q.k = 1; this.stack(); }
   /** For the ear at x, y, z: where the nearest part of the train is, and how fast it goes, or nothing. */
   sound(x, y, z) { let e = 1e9, m = null; if (this.group.visible) for (const q of this.list) if (q.visible) { const r = Math.hypot(q.position.x - x, q.position.y - y, q.position.z - z); if (r < e) { e = r; m = q; } } return m && e < 420 ? { at: [m.position.x, m.position.y + 1.2, m.position.z], far: e, v: this.train.on ? 15.2 : 9.5 } : null; }
 }
