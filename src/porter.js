@@ -1,6 +1,7 @@
 /* What your co-driver carries for her in 1986, work that crew.js has no words for: two sand ladders from crack to crack over the split rock (banks.js), and the spare wheel home from the beach (spare.js).
  * Every job of crew.js is worked through as a whole before it is shown, for a truck that stands still. The ladders are different: she rolls on, and he keeps up with her. So tend() is not started with start() but goes into crew.jobs, where it lives from one sixtieth of a second to the next, as his way home does.
  *   tour.job(text, crew.start('bridge', { beds }), done)      // off the rack, or out of his hands if he has them there: across the crack before her front wheels
+ *   tour.job(text, crew.start('wheel', { ... }), done)           // the spare wheel out of the sand, rolled home and strapped on
  *   crew.jobs = [crew.tend({ over, next, state })]             // out of her way; once she is over he picks them up and goes along beside her. state: { is: 'lie', 'pick', 'carry' } tells the trial what he is about */
 import { Crew } from './crew.js'; import { clamp } from './world.js';
 const P = Crew.prototype, { hypot, max, abs, sin, cos, PI } = Math, SIDE = -1.95, AHEAD = 1.25, RUN = 4.6;      // SIDE, AHEAD: where he goes beside her, m to her left and ahead of her middle: by her right front wheel, where one sees him from behind her. RUN: as fast as he runs with two ladders of 14 kg, m/s
@@ -23,4 +24,11 @@ P.tend = function* ({ over, next, state }) {
     const g = G || this.spot(SIDE, AHEAD - 1.2, 0), far = hypot(g.x - this.m.x, g.z - this.m.z), soon = clamp(far / max(0.8, RUN - v), 0.45, 5); g.x += T.v[0] * soon; g.z += T.v[2] * soon; const d = hypot(g.x - this.m.x, g.z - this.m.z), moved = was ? hypot(g.x - was.x, g.z - was.z) : 9; if (this.t > t && moved > max(0.25, 0.12 * d) && d > 0.35) { t = this.t + clamp(0.11 * far, 0.3, 1.3); was = g; this.go(g, { v: clamp(1.1 * far + v, 1.5, RUN) }); } yield;      // soon: when he will have caught up with her; so he runs to where she will be, and not after her tail
   }
 };
-const add3 = (p, y) => [p[0], p[1] + y, p[2]]; void PI; void abs;
+/** The spare wheel out of the sand and home: he kneels down where it lies, digs with both hands, rolls it before him and lifts it up to where it belongs. deep: m of sand over it, 0 when it lies on top. at: [x, y, z] of the wheel. to: where he stands to strap it on, face: the point where it goes. dug(), up(): when it comes out of the sand, when he lifts it. */
+P.wheel = function* ({ at, deep, to, face, dug, up }) {
+  yield* this.leave(); const T = this.truck, a = Math.atan2(at[0] - T.p[0], at[2] - T.p[2]), G = { x: at[0] + 0.62 * sin(a), z: at[2] + 0.62 * cos(a), yaw: a + PI, wide: 0.17, split: 0.10 }, y = this.world.height(at[0], at[2]), over = (e, h) => () => add(add([at[0], y + h, at[2]], this.dir(1, 0, 0), 0.20 * e), this.dir(0, 0, 1), -0.06);      // on its far side, so that it comes up between him and her
+  yield* this.bring(G, 3.8); const n = deep > 0 ? 2 + Math.round(3 * deep) : 0; for (let i = 0; i < n; i++) { for (const s of [0, 1]) this.touch(s, over(s ? -1 : 1, 0.03 - 0.10 * i / n), 0.20); yield* this.wait(0.22); this.fire(() => { this.noise('dig', 0.55, at); this.spray([at[0], y, at[2]], 8, 1.3); }); for (const s of [0, 1]) this.touch(s, () => add(over(s ? -1.7 : 1.7, 0.24)(), this.dir(0, 0, 1), -0.10), 0.20); yield* this.wait(0.22); }
+  for (const s of [0, 1]) this.touch(s, over(s ? -0.8 : 0.8, 0.02), 0.22); yield* this.wait(0.24); this.fire(dug); for (const s of [0, 1]) this.hold(s, () => ({ p: this.me(s ? -0.13 : 0.13, 0.84, 0.50), b: this.dir(0, -0.2, 1), f: 0.35, w: 0, e: 0.1, k: 0.8 }), 0.35); yield* this.wait(0.32);
+  this.go(to, { v: 2.7 }); yield* this.till(0.10); this.fire(up); for (const s of [0, 1]) this.touch(s, () => add(face(), this.dir(1, 0, 0), s ? -0.24 : 0.24), 0.42); yield* this.wait(0.55); this.rest(0, 0.4); this.rest(1, 0.4); yield* this.wait(0.2);
+};
+const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], add3 = (p, y) => [p[0], p[1] + y, p[2]]; void abs;

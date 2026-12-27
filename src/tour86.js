@@ -65,6 +65,7 @@ export class Tour {
   lift(q, set = this.set) { const { S } = this, p = this.before(q); this.run = this.due = null; S.task = null; this.later = null; this.wait = 0; S.said.delete('b' + q.id); this.again = null; set(p, () => { const night = this.holds; for (const k of TRIALS) k.reset?.(this); this.holds = false; this.crossing.fetched(); if (HOURS[q.id] && (S.flow || night)) S.hour = HOURS[q.id]; if (q.soft && !this.truck.track) this.truck.let = 1; }); this.u = this.was = metre(p.s, p.d); }
   /** What to do with the hook in one's hands, and what your co-driver says when all of the cable is out. */
   hint() { return this.spare.hint(); }
+  pull() { return this.spare.pull(); }
   short() { return this.spare.hint() ? 'All of the cable is out, and there is no tree on this beach. The spare wheel: bury it, and hook on to that.' : null; }
   /** What the way has brought: a row for each trial, what they come to, and what there is to say about it. */
   sheet() {
