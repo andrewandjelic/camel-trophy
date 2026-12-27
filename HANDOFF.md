@@ -1615,13 +1615,15 @@ A critic had played the chapter as somebody who has never seen it. Hardly a tria
 | 10 The last creek | 80 s | 80 s | 8, 9 |
 | Darwin | 20:16 to 22:00, black | 18:44, a burning sky, lamps lit | 7 |
 
-**Checks:** `node B/care86.mjs 8093`, or one part of it: `back`, `cards`, `cracks`, `stern`, `night`, `light`; in the suite `care86-*`. The trials themselves stay in `gulf.mjs`.
+**Small, and in other chapters too:** the clock at the top right stands apart from the text before it again (`#task b` in `index.html`: "120 m0:03"). "The current is pushing you" is said in Australia only where there is one: in the Mitchell, not in the black creek.
+
+**Checks:** `node B/care86.mjs 8093`, or one part of it: `back`, `cards`, `cracks`, `stern`, `night`, `light`; in the suite `care86-*`. The trials themselves stay in `gulf.mjs`. `screen-card` says BAD since before this branch: it drives straight on without steering, and in the Andes she now rolls over before the check has looked.
 
 **Known:**
 
 - Nobody has listened to it: nothing here makes a new sound, but what is called (`tick` at each crack, `dig`, `strap`, `ladder`) was only seen to be called.
 - `gulf-road` says BAD for "from 640 to 702": set down on hard tyres in the soft sand of the beach she does not pull away. It did so before this branch as well (tried with the version it was begun from), and nobody gets there on hard tyres.
-- Whoever stands more than some thirty degrees askew before a crack is told so instead of being given ladders: they are 1.6 m long, and would not reach over it.
+- Whoever stands more than some thirty-five degrees askew before a crack is told so instead of being given ladders: they are 1.6 m long, and would not reach over it.
 - A rear wheel that is down in a crack comes out with [W] in 30 of 48 tries, a front wheel with [S] in 46 of 48 (Ninety and Discovery, without a browser). For the rest there is [R], offered after four seconds.
 - Whoever drives away from your co-driver faster than he runs finds the ladders on the rack: he has jumped on behind, as everywhere.
 
