@@ -1,11 +1,12 @@
 /* The crocodile of the Mitchell (gulf.js), and three real logs that drift near it, so that one is never sure. A saltwater crocodile of four metres: most of the time two eyes, a nose and a row of scutes on the brown water, hardly moving. In the warm hours it lies on the sand of the far bank with its mouth open.
  * It is afraid of people, not the other way round. It keeps twelve metres from the raft and from anybody on foot; whoever comes nearer sees it go under, and some time later it is somewhere else. From the bank it slides into the river when somebody comes. It never attacks: there is nothing in here that could.
+ * Whoever takes the raft across for the first time on a day meets it: meet(), called from crossing.js. It lies upstream among its logs then, where one looks as the raft comes round, keeps its nose towards them, lets them come nearer than usual, and goes under.
  * One mesh for all four, one drawing call: every spot knows whose it is (how.w), and the graphics card puts each where uAt says. Measured on photographs of basking animals, with a head as one seventh of the length (books). ASSUMED: how shy it is, how long it stays under, what the logs do.
  *
  *   const croc = new Croc({ world, height, seed, lamp: the uniforms of the headlamps (hyena.js), water: brown.js }); scene.add(croc.make()); croc.update(dt, { hour, rain, folk: [{ x, z, fx }], eye, view, say });      // folk: trucks and people; whoever has no fx is on foot */
 import * as THREE from 'three'; import { rng } from './grass.js'; import { RIVER, bed } from './gulf.js'; import { BAR } from './wings.js'; import { SNAGS } from './wood86.js'; import { Flesh } from './roo.js';
 const { sin, cos, abs, min, max, hypot, atan2, sign, PI } = Math, TAU = 2 * PI, clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, turn = (a) => a - TAU * Math.round(a / TAU), V = (x, y, z) => new THREE.Vector3(x, y, z);
-const FLOAT = 0, SINK = 1, UNDER = 2, RISE = 3, BASK = 4, SLIDE = 5, HAUL = 6, KEEP = 13, SHY = 31, LOUD = 17, MID = 1.45;      // what it does. KEEP: so near it lets the raft or a walker come, m from its middle; SHY: the same while it lies on the bank; LOUD: and so much earlier it goes when it is a truck or the raft with its engines. ASSUMED. MID: metres from the tip of its nose to its middle
+const FLOAT = 0, SINK = 1, UNDER = 2, RISE = 3, BASK = 4, SLIDE = 5, HAUL = 6, KEEP = 13, SHY = 31, LOUD = 17, MID = 1.45, MEET = 4.5;      // what it does. KEEP: so near it lets the raft or a walker come, m from its middle; SHY: the same while it lies on the bank; LOUD: and so much earlier it goes when it is a truck or the raft with its engines. ASSUMED. MID: metres from the tip of its nose to its middle. MEET: as KEEP, when it has been waiting for them
 
 // ---------- how it is made ----------
 /** Back and belly: [metres from the tip of the nose, how high the back is there, how low the belly, half the width, how round: 1 an ellipse, less is boxier]. The first twelve are the skull with the upper jaw. */
@@ -54,7 +55,7 @@ export const depth = (U) => { const d = new THREE.MeshDepthMaterial(); d.onBefor
 export class Croc {
   constructor({ world, height, seed = 1986, lamp = null, water = null }) {
     this.w = world; this.height = height; this.R = rng(seed + 31); this.water = water; const v4 = () => new THREE.Vector4(0, -99, 0, 0); this.U = { uAt: { value: [v4(), v4(), v4(), v4()] }, uDo: { value: v4().set(1, 0, 0.3, 1) }, uGo: { value: v4().set(0, 0, 0, 0) }, ...(lamp || {}) }; this.ball = new THREE.Sphere(undefined, 2.4); this.bend = 0.25;
-    this.at = { x: 0, y: RIVER.level, z: 0, yaw: 0, v: 0 }; this.state = FLOAT; this.t = 30; this.deep = 0; this.gape = 0; this.swim = 0; this.phase = 0; this.wet = 1; this.ring = 0; this.near = 1e9; this.spot = 0; this.go(...this.river(38, 34)); this.at.yaw = 1.3;
+    this.at = { x: 0, y: RIVER.level, z: 0, yaw: 0, v: 0 }; this.state = FLOAT; this.t = 30; this.deep = 0; this.gape = 0; this.swim = 0; this.phase = 0; this.wet = 1; this.ring = 0; this.near = 1e9; this.guest = 0; this.spot = 0; this.go(...this.river(38, 34)); this.at.yaw = 1.3;
     this.logs = [[20, 41, 1.7], [49, 13, 1.2], [58, -38, 2.0]].map(([e, d, yaw], i) => ({ e, d, yaw, i, x: 0, z: 0, ox: 0, oz: 0 })); this.mesh = null;
   }
   make() {
@@ -72,6 +73,12 @@ export class Croc {
     m.customProgramCacheKey = () => 'croc'; const g = grow(), o = new THREE.Mesh(g, m); o.customDepthMaterial = depth(this.U); o.frustumCulled = false; o.matrixAutoUpdate = false; o.castShadow = o.receiveShadow = true; return (this.mesh = o);
   }
   // ---------- where it is ----------
+  /** The raft casts off, from the near bank (0) or the far one (1). For so many seconds it waits for them; two of its logs lie beside it. The eye at the tiller looks back to the bank then, so nobody sees it come. */
+  meet(from, secs = 75) {
+    const F = this.w?.ferry; if (!F) return; const e = from ? 52 : 22, d = -F.z + 9; this.go(...this.river(e, d)); this.at.yaw = from ? 0.4 : 2.7; this.at.v = 0; this.state = FLOAT; this.deep = this.ring = 0; this.goal = null; this.up = this.wade = 0; this.t = 60; this.guest = secs; [[e - 3, d + 8, 1.9], [e + 8, d + 6, 1.1]].forEach(([a, b, yaw], i) => Object.assign(this.logs[i], { e: a, d: b, yaw }));
+  }
+  /** While it waits: where, and how far from the middle of the raft. */
+  get waits() { const F = this.w?.ferry; return this.guest > 0 && this.state === FLOAT && F ? { x: this.at.x, y: RIVER.level + 0.1, z: this.at.z, far: hypot(F.x - this.at.x, F.z - this.at.z) } : null; }
   /** A place in the river: e m from the near bank, d m to the left of our way. */
   river(e, d) { return [RIVER.at(d) - RIVER.half + e, -d]; }
   /** How deep the river is there, m; minus: how high the land is above it. */
@@ -89,7 +96,7 @@ export class Croc {
     const A = this.at, R = this.R, L = RIVER.level, warm = hour > 9.6 && hour < 16.4 && rain < 0.3, near = this.near = this.close(A.x, A.z, folk, this.state > RISE ? LOUD : 0), far = hypot(eye.x - A.x, eye.z - A.z), seen = far < 260 && view.intersectsSphere(this.ball); this.t -= dt; let float = 1, gape = 0, swim = 0, slope = 0, legs = 0, want = 0, to = A.yaw;
     if (this.state === FLOAT) {
       // it hangs in the current like a log, and lets itself be carried a little
-      const c = this.flow(A.x, A.z); A.x += 0.13 * c[0] * dt; A.z += 0.16 * c[1] * dt; to = A.yaw + 0.03 * sin(this.t * 0.21); swim = 0.10; if (near < KEEP) this.sink(say, far); else if (this.t < 0) { if (R() < 0.4) { this.t = 14 + 12 * R(); this.goal = this.place(folk); } else this.sink(null, far); }
+      const c = this.flow(A.x, A.z); A.x += 0.13 * c[0] * dt; A.z += 0.16 * c[1] * dt; to = A.yaw + 0.03 * sin(this.t * 0.21); swim = 0.10; if (this.guest > 0) { const F = this.w.ferry; this.guest -= dt; this.t = max(this.t, 5); to = atan2(A.z - F.z, F.x - A.x); } if (near < (this.guest > 0 ? MEET : KEEP)) { this.guest = 0; this.sink(say, far); } else if (this.t < 0) { if (R() < 0.4) { this.t = 14 + 12 * R(); this.goal = this.place(folk); } else this.sink(null, far); }
       if (this.goal) { const x = this.goal[0] - A.x, z = this.goal[1] - A.z, m = hypot(x, z); to = atan2(-z, x); if (m < 3 || this.t < 0) { this.goal = null; this.t = 40 + 60 * R(); } else { want = 0.75; swim = 0.55; } }      // now and then it swims somewhere else, nose first, with slow strokes of its tail
     } else if (this.state === SINK) { this.deep += dt * lerp(0.25, 0.8, smooth(0, 0.6, this.deep)); want = 0.4; swim = 0.5; if (this.deep > 0.75) { this.state = UNDER; this.t = 16 + 26 * R(); A.v = 0; } }
     else if (this.state === UNDER) { float = 1; if (this.t < 0) { if (warm && R() < 0.75 && this.suns(folk)) { this.state = HAUL; this.deep = 0.6; this.t = 60; } else { const p = this.place(folk); if (p) { this.go(...p); A.yaw = (R() < 0.5 ? 1.4 : -1.7) + 0.7 * (R() - 0.5); this.state = RISE; } else this.t = 3; } } }
