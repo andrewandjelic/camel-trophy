@@ -1,8 +1,8 @@
 /* The trials between Cooktown and Darwin, 1986 (gulf.js), and what holds them together: which one begins where, the clock, the points, the list in the pause page. What each of them is stands in a file of its own; docs/1986.md tells what is behind them, docs/DESIGN.md how they were chosen.
  * It takes the place of Climb (climb.js) and answers to the same names. A trial: { id, n, name, par, brief, gate: metre s at which the yellow flags stand across the road, wide: how far from it they count, lift: where the support crew sets one down for it, points(task), begin(tour, run), step(tour, run, dt): 'over' when it is done, 'off' when he has left it, line(tour): what the corner says, tells(task), build(tour) }. */
-import { place, metre, FROM, END } from './gulf.js'; import { sign } from './standing.js'; import { Crossing, RAFT } from './crossing.js'; import { Spare, SAND } from './spare.js'; import { NEEDLE } from './needle.js'; import { BLIND } from './blind.js'; import { HILL, LAST } from './banks.js';
+import { place, metre, FROM, END } from './gulf.js'; import { sign } from './standing.js'; import { Crossing, RAFT } from './crossing.js'; import { Spare, SAND } from './spare.js'; import { NEEDLE } from './needle.js'; import { BLIND } from './blind.js'; import { HILL, LAST } from './banks.js'; import { LAWN } from './lawn.js'; import { GOAL } from './places/plan.js';
 const BEST = 'ct-best-86', PI = Math.PI;
-export const TRIALS = [HILL, BLIND, RAFT, SAND, NEEDLE, LAST]; TRIALS.forEach((q, i) => { q.n = i + 1; });      // in the order in which the road comes to them
+export const TRIALS = [HILL, BLIND, RAFT, SAND, NEEDLE, LAWN, LAST]; TRIALS.forEach((q, i) => { q.n = i + 1; });      // in the order in which the road comes to them
 export class Tour {
   constructor(o) { Object.assign(this, o); this.list = TRIALS; this.crossing = new Crossing(o); this.spare = new Spare(o); this.build(); this.page(); this.reset(); }
   get best() { return +this.store(BEST) || 0; }
@@ -18,7 +18,7 @@ export class Tour {
   over(p) { const { S } = this, best = S.score[p.id] || 0; this.run = null; const L = TRIALS.filter((k) => !(k.id in S.score) && k !== p), on = L.find((k) => k.n > p.n) || L[0], tale = p.tells?.(S.task); this.done(`${tale ? ` ${tale[0].toUpperCase()}${tale.slice(1)}.` : ''}${on ? ` Next: ${on.name}.` : ''}`); if (best > S.score[p.id]) S.score[p.id] = best; this.sum(); this.mark(); }
   sum() { const { S } = this; if (this.said || !TRIALS.every((q) => q.id in S.score)) return; this.said = true; const n = TRIALS.reduce((a, q) => a + S.score[q.id], 0), was = +this.store(BEST) || 0; if (n > was) this.store(BEST, n); }
   task(clock) { const t = this.S.task, q = t.stage, l = q.line?.(this); return `${q.name}${l ? `: ${l}` : ''}  ${clock(t.t)}`; }
-  title() { const u = this.u ?? FROM, l = this.S.helm && RAFT.line(this); if (l) return l; const next = TRIALS.find((q) => (q.u ??= metre(q.gate, place(q.gate).d)) > u + 6 && !(q.id in this.S.score)); return next ? `${Math.max(10, Math.round((next.u - u) / 10) * 10)} m to ${next.name.toLowerCase().replace(/^across the mitchell$/, 'the Mitchell')}` : `${Math.max(0, Math.round((END - u) / 10) * 10)} m to Darwin`; }
+  title() { const u = this.u ?? FROM, l = this.S.helm && RAFT.line(this); if (l) return l; const next = TRIALS.find((q) => (q.u ??= metre(q.gate, place(q.gate).d)) > u + 6 && !(q.id in this.S.score)); return next ? `${Math.max(10, Math.round((next.u - u) / 10) * 10)} m to ${next.name.toLowerCase().replace(/^across the mitchell$/, 'the Mitchell')}` : this.S.said.has('darwin') ? 'Darwin' : `${Math.max(10, Math.round((this.goal ??= metre(GOAL, place(END - 60).d)) / 10 - u / 10) * 10)} m to Darwin`; }
   helm(y, x, dt) { this.crossing.helm(y, x, dt); }
   key(code) { return this.crossing.key(code) || TRIALS.some((q) => q.key?.(this, code)); }
   offer() { return this.crossing.offer() || TRIALS.reduce((a, q) => a || q.offer?.(this) || null, null); }

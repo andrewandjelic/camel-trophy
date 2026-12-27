@@ -2,7 +2,7 @@
  *
  * This file is the plan and the ground. Order of the stretches: the lawn by the sea, a red hill torn open by the rains, a black creek between paperbarks, grass higher than the bonnet, the Mitchell and its beach, the plain of the termites, scrub, the roadhouse below the gap, bare rock with cracks, the last creek, the lamps of Darwin. What is known about each: docs/1986.md.
  * Pure arithmetic, no three.js: tools/test_gulf.mjs drives on it in Node. How it looks is in gulfland.js, what grows in scrub.js, the water in brown.js, the raft in ferry.js. The world is that of the savannah (savannah.js) on another plan, so ruts, sand and soils do what they do there. */
-import { noise } from './noise.js'; import { ND, DS, DD, HALF, clamp, lerp, smooth, rng } from './world.js'; import { trace, around, forget } from './yard.js'; import { Savannah } from './savannah.js'; import { curve } from './road/plan.js'; import { under, strand, dry } from './soil.js';
+import { noise } from './noise.js'; import { ND, DS, DD, HALF, clamp, lerp, smooth, rng } from './world.js'; import { trace, around, forget } from './yard.js'; import { Savannah } from './savannah.js'; import { curve } from './road/plan.js'; import { under, strand, dry } from './soil.js'; import { lay } from './places/plan.js';
 const hump = (x, c, w) => { const t = Math.abs(x - c) / w; return t >= 1 ? 0 : (1 - t * t) * (1 - t * t); }, PI = Math.PI, { abs, max, min, hypot, sin, cos, round, floor, sign } = Math;
 export const SIZE = { len: 1760, half: 76, cell: 0.4 };
 
@@ -97,7 +97,7 @@ export class Gulf extends Savannah {
         soft[k] = sand > 0.3 ? sand * (s < 540 ? 0.05 : lerp(0.26, 0.10, shore)) : mud > 0.3 ? 0.03 + 0.16 * mud * patch : rock > 0.4 ? 0.002 : lerp(0.012 + 0.012 * patch, 0.016 + 0.024 * patch, on); slick[k] = 0.12 * (1 - rock);
       }
     }
-    this.lines.west = this.lines.road2; this.level = RIVER.level; this.bridge = Object.assign(this.bridge, { s0: 1e6, s1: 1e6 + 1, y0: -1e3, y1: -1e3, r: 0.2, logs: [], x: 1e6, z: 1e6, bars: [] }); this.bridges = []; this.steps = []; this.pool(); this.hide();
+    this.lines.west = this.lines.road2; this.level = RIVER.level; this.bridge = Object.assign(this.bridge, { s0: 1e6, s1: 1e6 + 1, y0: -1e3, y1: -1e3, r: 0.2, logs: [], x: 1e6, z: 1e6, bars: [] }); this.bridges = []; this.steps = []; this.pool(); this.hide(); lay(this);
     this.h0 = h.slice(); this.soft0 = soft.slice(); forget(); this.took = [performance.now() - t0]; dry(this);
   }
   /** What lies hidden in the tall grass on either side of the old road: fallen trunks, and holes where trees have stood. [metre of the road, m to its left where it begins, m to its left where it ends, m further on, thickness], and holes [metre, m to the left, how deep]. */

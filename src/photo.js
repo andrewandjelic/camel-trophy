@@ -47,7 +47,7 @@ export class Album {
   keep(canvas) {
     const c = document.createElement('canvas'), g = c.getContext('2d'), w = Math.min(canvas.width, canvas.height * W / H), h = w * H / W; c.width = W; c.height = H; g.filter = 'saturate(1.14) contrast(1.05)'; g.drawImage(canvas, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h, 0, 0, W, H); g.filter = 'none';      // slide film: a little richer than the eye
     const v = g.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, H * 0.95); v.addColorStop(0, 'rgba(20,10,0,0)'); v.addColorStop(1, 'rgba(20,10,0,.34)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
-    const url = c.toDataURL('image/jpeg', 0.9), text = `${this.name}, ${this.where}`; this.prints = this.prints.filter((p) => p.name !== this.name); this.prints.push({ name: this.name, url, text }); this.flash.classList.remove('on'); this.show(url, text); this.lay();
+    const url = c.toDataURL('image/jpeg', 0.9), text = `${this.name}, ${this.at.where || this.where}`; this.prints = this.prints.filter((p) => p.name !== this.name); this.prints.push({ name: this.name, url, text }); this.flash.classList.remove('on'); this.show(url, text); this.lay();
   }
   show(url, text) { const p = this.print; p.firstChild.src = url; p.lastChild.textContent = text; p.classList.add('on'); clearTimeout(this.t); this.t = setTimeout(() => p.classList.remove('on'), 5600); }
   clear() { this.prints = []; this.left = 0; this.print.classList.remove('on'); this.flash.classList.remove('on'); this.lay(); }
