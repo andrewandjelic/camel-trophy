@@ -3,8 +3,8 @@ import { LEDGES } from './plan.js'; import { HIGH } from '../slow91.js'; import 
 const BESIDE = 4.8, WALK = 14, SAY = ['One of eight.', 'Two of eight. Level ground now.', 'Three of eight.', 'Four of eight.', 'Five of eight. The next one, after this bench, is too high for her: stop before it.', 'Six of eight, and that was the high one.', 'Seven of eight.', 'All eight. You are up.'];      // BESIDE: m from the middle of the way: further out a ledge has been driven round. WALK: km/h, at most, over a ledge: with the foot down she flies up them since her axle no longer hops, and this is meant to be the place where slow is strong
 export default {
   id: 'wall', name: 'The wall', par: 194, star: 124, far: 27, again: [674, 724, 780], legs: [['west', 678, 828]], post: 851,
-  brief: 'Eight ledges of rock, up at a walk, low range and diff lock ([K]). The sixth is too high for any truck: there the cable helps. Faster than 14 km/h, or round one, costs ten points, round the sixth thirty.',
-  tank: 'Eight ledges of rock. Slowly, and square on to every one of them. The sixth is too high for your belts as well: there the cable helps. Faster than 14 km/h, or round one, costs ten points, round the sixth thirty.',
+  brief: 'Eight ledges of rock. Low range ([L]), diff lock ([K]), at a walk: above 14 km/h it costs ten points, and so does driving round one. The sixth is too high for any truck. There the cable helps.',
+  tank: 'Eight ledges of rock. Slowly, and square on to every one of them: above 14 km/h it costs ten points, and so does driving round one. The sixth is too high for your belts as well. There the cable helps.',
   hint: 'If she hangs on a ledge: back a metre and at it again, or [B] for the ladders, or [Q] for a cable to a tree.',
   view: [845, 867, 'There it is. The lake.'],      // the pass right behind its flags. The last ledge lies at metre 820, so what it has come to has been read by the time the lake lies there
   reset() { this.next = 0; this.fast = 0; },
