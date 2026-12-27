@@ -149,6 +149,8 @@ export function strap(trunk) {
 export const FOOT = 16, ARM = 32, N_BODY = 50;       // x y z yaw | hips: side up fwd yaw pitch roll | chest: yaw pitch roll | head: yaw pitch roll | feet: x y z yaw pitch roll, roll over heel (+) or ball (-), bend of the toes | hands: what they hold x y z, its line to the thumb x y z, fist (0 open, 1 closed, 2 closed with the thumb up), wrist, elbow out
 
 const ease = (t) => t * t * (3 - 2 * t);
+/** Whether any of somebody at o is in the picture: the eleven rounded pieces of the body against its four sides, 0.3 m wider for hat, hair and hands. */
+const shows = (cam, o, C) => { const v = cam.matrixWorldInverse.elements, a = cam.projectionMatrix.elements[0], b = cam.projectionMatrix.elements[5], wa = 0.3 * Math.hypot(1, a), wb = 0.3 * Math.hypot(1, b); for (const c of C) { const x = c.x + o.x, y = c.y + o.y, z = c.z + o.z, far = -(v[2] * x + v[6] * y + v[10] * z + v[14]); if (far > -0.3 && Math.abs(v[0] * x + v[4] * y + v[8] * z + v[12]) * a - far < wa && Math.abs(v[1] * x + v[5] * y + v[9] * z + v[13]) * b - far < wb) return true; } return false; };
 /** From so many metres on (with the lens of the chase camera) nobody can tell the thin figure from the full one. */
 const FAR = 14;
 const four = (n) => Array.from({ length: n }, () => new THREE.Vector4());
@@ -179,7 +181,7 @@ export class Figure {
           reflectedLight.indirectDiffuse *= occ; reflectedLight.indirectSpecular *= occ*occ;`); };
     this.skel = new THREE.Skeleton(B.BONES.map(() => new THREE.Bone()), B.BONES.map(() => new THREE.Matrix4())); this.skel.update = () => {};      // the bones are written straight into its numbers
     this.mesh = new THREE.SkinnedMesh(B.skin, M); this.mesh.bindMode = THREE.DetachedBindMode; this.mesh.bind(this.skel, new THREE.Matrix4()); this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; this.at = {};
-    const g = B.skin, [fine, thin] = g.userData.parts, o = this.mesh; o.onBeforeShadow = () => g.setDrawRange(fine, thin); o.onBeforeRender = (r, s, cam) => { const d = cam.position.distanceTo(o.position) * Math.tan(cam.fov * PI / 360) / 0.4245; this.afar = d > (this.afar ? FAR - 1 : FAR); if (this.self) g.setDrawRange(0, g.userData.at.head); else if (this.afar) g.setDrawRange(fine, thin); else g.setDrawRange(0, fine); };      // self: these are the eyes one looks through, and then there is no head      // from FAR on, and in the shadow, a quarter of the triangles will do
+    const g = B.skin, [fine, thin] = g.userData.parts, o = this.mesh; o.onBeforeShadow = () => g.setDrawRange(fine, thin); o.onBeforeRender = (r, s, cam) => { const d = cam.position.distanceTo(o.position) * Math.tan(cam.fov * PI / 360) / 0.4245; this.afar = d > (this.afar ? FAR - 1 : FAR); if (!shows(cam, o.position, this.U.uCap.value)) g.setDrawRange(0, 0); else if (this.self) g.setDrawRange(0, cam.position.distanceTo(o.position) < 2.3 ? g.userData.at.head : 0); else if (this.afar) g.setDrawRange(fine, thin); else g.setDrawRange(0, fine); };      // self: these are the eyes one looks through, and then there is no head. From further off, as when one looks round her in a pause, the simple figure in body.js is there instead      // from FAR on, and in the shadow, a quarter of the triangles will do
   }
 
   /** Other colours for whoever shares these clothes: { shirt: '#b8683a', hat: ... }, by the pieces of the picture, six of them at most. How light or dark each spot is stays as it was painted. */
