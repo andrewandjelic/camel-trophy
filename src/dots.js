@@ -1,5 +1,5 @@
 /* Pictures that are nothing but sums, dot by dot, as bare numbers: the curtain of sand, torn water, billows of dust, tufts of grass, the shadows of the clouds. No three.js and nothing of the page in here, so that a thread of its own can paint them while the page builds the trucks (painter.js). What each of them is for stands in the file that asks for it. */
-import { clamp, lerp, smooth, noise, rng, ANDES } from './world.js';
+import { clamp, lerp, smooth, noise, rng, ANDES } from './world.js'; import { spray } from './spray.js';
 const TAU = 2 * Math.PI;
 /** Something to paint on, n dots wide and high, in the page and in a thread alike. The strokes are laid by the processor in both, so they come out the same. */
 export const easel = (n) => { const c = globalThis.document ? document.createElement('canvas') : new globalThis.OffscreenCanvas(n, n); c.width = c.height = n; return c.getContext('2d', { willReadFrequently: true }); };
@@ -12,14 +12,7 @@ export function sand(w = 1024) {
   } return D;
 }
 /** Torn water and foam (splash.js), side by side. */
-export function splash(w = 512, h = 256) {
-  const D = new Uint8ClampedArray(w * h * 4), R = rng(41), cells = (n) => { const P = Array.from({ length: n * n }, () => [R(), R(), R()]); return (u, v) => { const i = Math.floor(u * n), j = Math.floor(v * n); let a = 9, b = 9, k = 0; for (let p = -1; p < 2; p++) for (let q = -1; q < 2; q++) { const c = P[((j + q + n) % n) * n + (i + p + n) % n], e = Math.hypot(i + p + c[0] - u * n, j + q + c[1] - v * n); if (e < a) { b = a; a = e; k = c[2]; } else if (e < b) b = e; } return [b - a, a, k]; }; }, A = cells(7), B = cells(19), C = cells(30), one = (a) => ((a % 1) + 1) % 1;
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-    const u = (i % h) / h * 2 - 1, v = j / h * 2 - 1, k = (j * w + i) * 4; if (i >= h) { const e = Math.hypot(u, v), [a] = A(i % h / h, j / h), [b] = B(i % h / h, j / h), n = noise(u * 2.3 + 7, v * 2.3); D.set([255 * clamp(1.25 - e * 1.25 + 0.5 * n, 0, 1) * clamp(0.75 * smooth(0.30, 0.02, a) + 0.75 * smooth(0.42, 0.05, b), 0, 1), 255 * clamp(0.72 + 0.4 * n, 0, 1), 0, 255], k); continue; }
-    const p = u + 0.16 * noise(u * 2.3 + 7, v * 2.9), q = v + 0.20 * noise(u * 1.5 + 3, v * 2.1 + 9) + 0.07 * noise(u * 5 + 1, v * 6 + 5), fold = (a, b, c) => 1 - 2.2 * Math.abs(noise(p * a + c, q * b + c * 1.7)), t = 0.50 * fold(1.5, 4.6, 5) + 0.32 * fold(3.6, 10, 11) + 0.18 * fold(8, 21, 23), e = Math.hypot(u * (u > 0 ? 1.04 : 0.92), v * (1.12 - 0.14 * u)), net = smooth(0.42, 0.04, A(one(p * 0.42 + 0.5), one(q * 0.66 + 0.5))[0]) - 0.45, [, a, c] = C(i / h, j / h), r = 0.26 * (0.55 + c);
-    D.set([255 * Math.max(clamp(1.02 - e * 1.22 + 0.34 * noise(u * 2.1 + 31, v * 2.6) + (0.12 + 0.60 * smooth(0.05, 0.9, e)) * t + 0.26 * net * smooth(-0.05, 0.5, e), 0, 1), c < 0.5 ? 0.62 * smooth(r, r * 0.45, a) * smooth(1, 0.72, e) * smooth(0.25, 0.55, e) : 0) * smooth(1, 0.9, Math.max(Math.abs(u), Math.abs(v))), 255 * clamp(0.56 + 0.34 * noise(u * 2.6 + 60, v * 3.1 + 8) + 0.30 * t + 0.22 * noise(u * 6 + 40, v * 7) + 0.12 * net, 0, 1), 0, 255], k);
-  } return D;
-}
+export function splash(w = 512, h = 256) { const D = new Uint8ClampedArray(w * h * 4); spray(D, w, h); return D; }
 export const CELL = 64, DEEP = 26;
 /** Four billows of dust (billow.js), CELL dots wide and high and DEEP deep, and how much light gets to every place in them from six sides: two pictures, each four of them. */
 export function heaps() {

@@ -8,16 +8,17 @@ const CELL = 0.25, ROUND = 512, TICK = 0.4, OLD = 88, TAU = Math.PI * 2, BELLY =
 /** How far it has come up again after a s, 0 to 1. The same as in LAID. */
 export const risen = (a) => 0.32 * smooth(0.3, 9, a) + 0.68 * clamp((a - 5) / 61, 0, 1) ** 1.35;
 export const MOVERS = 3;
-/** For the vertex shader of whatever grows: svLaid(place, height, two dice, out how much is torn out) gives the way it lies and how flat, 0 to 1. */
+/** For the vertex shader of whatever grows: svLaid(place, height, two dice, out how much is torn out) gives the way it lies and how flat, 0 to 1. After that svUnder says how much of the light is left there under a truck. */
 export const LAID = `
   uniform highp sampler2D uPress; uniform vec4 uPressBox, uBody[${2 * MOVERS}]; uniform ivec3 uPressN;      // uPressBox: where the picture begins, squares to a metre, the time in steps. uPressN: how many squares it has, and how many trucks are near. uBody, two for each of those: her middle, the sine and cosine of the way she goes; half her width, how far it is to her front edge and to her rear one, half her track
+  float svUnder = 1.;
   vec3 svLaid(vec2 p, float H, vec2 r, out float gone){
     vec2 dir = vec2(1.,0.); float f = 0.; gone = 0.; ivec2 k = ivec2(floor((p-uPressBox.xy)*uPressBox.z));
     float belly = clamp(1.12-.42/max(H, .1), .22, .93);                        // her belly hangs 30 to 50 cm over the ground: what is shorter than that is hardly touched
     if (uPressN.x < 0) k &= ${ROUND - 1}; if (k.x >= 0 && k.y >= 0 && k.x < abs(uPressN.y) && k.y < abs(uPressN.x)) { vec4 m = texelFetch(uPress, k.yx, 0); if (m.a + m.b > 0.) { float a = m.r*6.28319, t = m.a > 0. ? mod(uPressBox.w - m.a*255. + 1., 255.)*${TICK}*mix(.77, 1.5, r.x)*(m.g < .95 ? 1.25 : 1.) : 1e3, worn = min(1., m.b*2.); dir = vec2(cos(a), sin(a));
       f = (m.g > .95 ? 1. : m.g*1.7*belly)*(1. - .32*smoothstep(.3, 9., t) - .68*pow(clamp((t-5.)/61., 0., 1.), 1.35)); f = max(min(f, 1.), worn*step(r.y, .15+worn)*.96); gone = clamp(m.b*2.-1., 0., 1.); } }
     for (int i = 0; i < uPressN.z; i++) { vec4 b = uBody[2*i], s = uBody[2*i+1]; vec2 o = p-b.xy; if (abs(o.x)+abs(o.y) > 7.) continue; float l = dot(o, b.zw), q = o.x*b.w-o.y*b.z, w = abs(q), on = smoothstep(-s.z-.5, -s.z, l);      // l: how far before her middle, q: to her left
-      float ahead = l-s.y, down = smoothstep(.62, -1.25, ahead), in_ = smoothstep(s.x+.12, s.x-.12, w), wheel = smoothstep(.27, .10, abs(w-s.w)*(s.x > 1. ? .55 : 1.))*smoothstep(.55, .05, ahead+.85), bow = smoothstep(s.x+.55, s.x, w)*(1.-in_)*smoothstep(.5, -.7, ahead);
+      vec2 e = vec2(w-s.x, max(l-s.y, -s.z-l)); svUnder *= mix(.20, 1., smoothstep(-.45, .55, length(max(e, 0.))+min(max(e.x, e.y), 0.))); float ahead = l-s.y, down = smoothstep(.62, -1.25, ahead), in_ = smoothstep(s.x+.12, s.x-.12, w), wheel = smoothstep(.27, .10, abs(w-s.w)*(s.x > 1. ? .55 : 1.))*smoothstep(.55, .05, ahead+.85), bow = smoothstep(s.x+.55, s.x, w)*(1.-in_)*smoothstep(.5, -.7, ahead);
       float g = on*max(max(in_*down*belly, wheel), bow*.42*belly); if (g > f) { f = g; dir = normalize(b.zw + vec2(b.w,-b.z)*sign(q)*(bow*1.3 + .25*in_*(1.-down))); } }
     return vec3(dir, f); }`;
 

@@ -1,6 +1,6 @@
 /* Everything underfoot: the deformable track, the land around it, the far escarpment, the river, the log bridge, the sky. */
 import * as THREE from 'three';
-import { clamp, lerp, smooth, noise, rng, DS, DD, ND, HALF, CHUNK, ROUTE, mire, RIVER, TRIAL, ROAM, DRY, across } from './world.js'; import { sendRows } from './send.js'; import { ready } from './ahead.js'; import { clay } from './dots.js'; import { bogAt, creek } from './yard.js'; import { lumber } from './logs.js'; import { WALL } from './weather.js'; import { WAY, BAND } from './stars.js'; import { TWI, TWILIGHT } from './dusk.js'; import { BREATH } from './hours.js';
+import { clamp, lerp, smooth, noise, rng, DS, DD, ND, HALF, CHUNK, ROUTE, mire, RIVER, TRIAL, ROAM, DRY, across } from './world.js'; import { sendRows } from './send.js'; import { ready } from './ahead.js'; import { clay } from './dots.js'; import { bogAt, creek } from './yard.js'; import { lumber } from './logs.js'; import { WALL } from './weather.js'; import { WAY, BAND } from './stars.js'; import { TWI, TWILIGHT } from './dusk.js'; import { BREATH } from './hours.js'; import { STAND, STAND_GLSL, stand } from './stand.js'; import { BEAMS } from './halo.js';
 
 /** Sun this weak is behind cloud: an even light, no shadows, no flecks. Above the second figure it casts both in full. */
 export const CLOUD = [0.45, 1.2], SUNLIT = 0.36;      // SUNLIT: how much of the sun's figure in DAY (main.js) falls on things
@@ -16,6 +16,9 @@ K.lights_pars_begin += `
     float n = dN(q*.11)*.6 + dN(q*.55+7.)*.28 + dN(q*1.9+3.)*.12; return mix(.5, smoothstep(.40,.60,n), smoothstep(${CLOUD.map((v) => (v * SUNLIT).toFixed(3))}, max(c.r,c.b))); }`;
 K.lights_fragment_begin = K.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= dapple(vViewPosition, directLight.direction, directLight.color);\n#ifdef GROUND\ndirectLight.color *= gSun;\n#endif\n');
 K.lights_fragment_begin = K.lights_fragment_begin.replace(/(getSpotLightInfo\([\s\S]*?)(RE_Direct\()/, '$1if (directLight.visible) $2');      // no work for the headlights where they do not shine
+K.lights_pars_begin = K.lights_pars_begin.replace(/void getSpotLightInfo\([\s\S]*?light\.visible = false;\s*\}\s*\}/, `${BEAMS}
+  void getSpotLightInfo(const in SpotLight spotLight, const in vec3 geometryPosition, out IncidentLight light){ light.color = vec3(0.); light.visible = false; light.direction = vec3(0.,0.,1.); if (spotLight.color.r > 0.) { vec3 l = spotLight.position-geometryPosition; float r = length(l); light.direction = l/r; if (r < spotLight.distance && dot(l, spotLight.direction) > 0.) { light.color = spotLight.color*beams(l, spotLight.direction, (viewMatrix*vec4(0.,1.,0.,0.)).xyz)*getDistanceAttenuation(r, spotLight.distance, spotLight.decay); light.visible = light.color.r > 1e-4; } } }`);      // two lamps with a soft field instead of one cone with an edge, and by day nothing at all is worked out
+if (!K.lights_pars_begin.includes('beams(')) throw new Error('three.js has another getSpotLightInfo now');
 // The light from the sky leans towards the sun (weather() in main.js), and that shapes whatever is lit by it. What mirrors the sky must not lean with it, or a window would show sky where the forest stands.
 K.lights_pars_begin = K.lights_pars_begin.replace(/(vec3 getHemisphereLightRadiance\([\s\S]*?\n\s*\})/, (f) => f.replaceAll('hemiLight.direction', 'normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz)'));
 // Haze is brighter towards the sun: the drops in it throw the light on forwards. Low in the morning or the evening it turns golden there, and the forest stands dark before it.
@@ -61,7 +64,7 @@ const Q = {}, VIEW = new THREE.Frustum(), MAT = new THREE.Matrix4(), BALL = new 
 const wander = (s) => 0.34 * noise(s / 13, 0.5) + 0.12 * noise(s / 4, 9.5), older = (s) => 0.9 + 0.5 * noise(s / 17, 4.4);      // where the ruts run: the same lines as in World.buildGrid
 
 // What both halves of the ground shader need. vS: metres along the route and to the left of it. vT: the way the route runs. vD: churn, soft mud, hollow (+) or ridge (-) in fifths of a metre, road (1) or forest floor (0).
-// vA: shade under trucks, water level above the mud, sun that gets over the edge of a rut, a tyre standing here. vR: metres from the middle of the last two wheel tracks, and how fresh they are.
+// vA: how near a truck is (above 0: stand.js; elsewhere how light it is), water level above the mud, sun that gets over the edge of a rut, a tyre standing here. vR: metres from the middle of the last two wheel tracks, and how fresh they are.
 const SHARED = `
   varying vec2 vS, vT; varying vec3 vW, vWN; varying vec4 vD, vA, vR;
   float gh(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
@@ -97,12 +100,12 @@ export class Ground {
   material(kind) {
     const w = this.w, b = w.at(ROUTE.river), m = new THREE.MeshStandardMaterial({ roughness: 1 }), n = `${this.rows || 2}.`; if (kind) m.defines[kind] = ''; if (TRIAL) m.defines.FIELD = '';
     m.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, this.U);
+      Object.assign(s.uniforms, this.U, STAND);
       s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
         ${SHARED}
         uniform vec3 uSun;
         #ifdef TRACK
-        attribute vec4 at; uniform highp sampler2D tH, tP, tS; uniform highp sampler2DArray tN; uniform vec3 uEye; uniform vec4 uWheel[4], uTruck[5]; uniform float uWet;
+        attribute vec4 at; uniform highp sampler2D tH, tP, tS; uniform highp sampler2DArray tN; uniform vec3 uEye; uniform vec4 uWheel[4]; uniform float uWet; ${STAND_GLSL}
         #define HT(a, b) texelFetch(tH, ivec2(clamp(i.y+(b), 0, ${ND - 1}), clamp(i.x+(a), 0, int(${n})-1)), 0)
         float hAt(vec2 g){ g = clamp(g, vec2(0.), vec2(${n}-1.01, ${ND - 1.01})); ivec2 i = ivec2(g); vec2 f = g-vec2(i); return mix(mix(HT(0,0).r, HT(0,1).r, f.y), mix(HT(1,0).r, HT(1,1).r, f.y), f.x); }
         #endif`)
@@ -118,7 +121,7 @@ export class Ground {
         for (int q = 0; q < 4; q++) { vec2 a = abs(vS-uWheel[q].xy); float r = length(max(a-vec2(.12,.07), 0.)); foot = max(foot, uWheel[q].z*(1.-smoothstep(.02,.24,r))); y += uWheel[q].w*smoothstep(.02,.10,r)*(1.-smoothstep(.12,.30,r)); }      // mud a sunk wheel has squeezed up round itself
         if (near > 0.) { float l = log2(at.z*85.)-.5, k = torn(vD, vS, ax)*(1.-kr*(1.-smoothstep(.10,.16,ax))); vec2 u = vS/2.4; y += relief(textureLod(tN, vec3(u,2.), l).b, textureLod(tN, vec3(u,3.), l).b, k, tall(vD)).x*near*(1.-foot); }
         vA.y = h.g + uWet*.02 - h.r; vA.w = foot; y = max(y, h.r + vA.y);      // where water stands it is flat
-        float sa = 1.; for (int q = 0; q < 5; q++) { vec2 a = p.xy + vec2(p.w,-p.z)*vS.y - uTruck[q].xy, c = abs(vec2(a.x*uTruck[q].w - a.y*uTruck[q].z, dot(a, uTruck[q].zw))); sa *= mix(.20, 1., smoothstep(0., 1.05, length(max(c-vec2(.55,1.75), 0.)))); } vA.x = sa;      // under a truck it is dark
+        vA.x = standBy(p.xy + vec2(p.w,-p.z)*vS.y);
         vec2 su = vec2(dot(uSun.xz, p.zw), dot(uSun.xz, vec2(p.w,-p.z))); float sn = max(length(su), .01), up = uSun.y/sn, sh = 0.; su /= sn*vec2(${DS},${DD}); if (e < 40.) for (float t = .22; t < 1.8; t *= 1.9) sh = max(sh, smoothstep(-.03, .12, (hAt(g+su*t)-h.r)/t - up)); vA.z = 1.-sh*(1.-smoothstep(28.,40.,e));      // the edge of a rut keeps the low sun out of it
         vec3 objectNormal = normalize(vec3(-(sl.x*p.z+sl.y*p.w), 1., -(sl.x*p.w-sl.y*p.z)));
         #else
@@ -143,11 +146,17 @@ export class Ground {
         #define GROUND
         #define LAMPLIT .17
         precision highp sampler2DArray; uniform sampler2DArray tD, tN; uniform float uWet, uT, uRain, uBelt; uniform vec3 uSun; ${SHARED}
+        #ifdef TRACK
+        ${STAND_GLSL}
+        #endif
         vec3 gN; float gR, gA, gSun = 1., gP = 0.;
         vec3 clayC(float s){ s = clamp(s, 0., 1.); return s < .5 ? mix(vec3(.040,.014,.009), vec3(.205,.080,.044), s*2.) : mix(vec3(.205,.080,.044), vec3(.375,.180,.118), s*2.-1.); }      // wet clay, from the cracks to the backs: measured in photos of the event`)
         .replace('#include <lights_pars_begin>', `#include <lights_pars_begin>\n${MIRROR}`)
         .replace('#include <map_fragment>', `
         float m1 = gn(vW.xz*.31), m2 = gn(vW.xz*1.7), road = 0., ro = .9, wet = uWet; vec3 N = normalize(vWN), c = vec3(0.); vec2 sl = vec2(0.); gA = vA.x; gSun = vA.z;
+        #ifdef TRACK
+        gA = vA.x > 0. ? standing(vW.xz, 0., dapple(vViewPosition, directionalLights[0].direction, directionalLights[0].color)).x : 1.;
+        #endif
         #ifdef CLOD                                                 // a clod: seen from whichever side it faces
         { vec3 a = abs(N); vec4 k = texture(tN, vec3((a.y > max(a.x,a.z) ? vW.xz : a.x > a.z ? vW.zy : vW.xy)*.9, 2.)); c = clayC(k.a*.8+.14)*mix(1.,.55,wet*.8); ro = mix(.9,.6,wet); road = 1.; gA *= .75+.25*N.y; sl = (k.xy-.502)*2.5; }
         #endif
@@ -293,7 +302,7 @@ export class Ground {
   }
   /** Clods near the camera, set down on the mud as it is now; a wheel over one flattens it. And where the wheels stand. */
   strew(cam, s, truck) {
-    this.U.uBelt.value = truck.track ? 1 : 0;
+    this.U.uBelt.value = truck.track ? 1 : 0; stand(this.w, truck, 0);
     let n = 0; const o = this.o, m = this.clod, w = this.w; for (let r = Math.max(0, Math.floor((s - 16) / 10)); r <= Math.min(this.clodRows.length - 1, Math.floor((s + 16) / 10)); r++) for (const c of this.clodRows[r]) {
       const e = Math.hypot(c.x - cam.x, c.z - cam.z); if (e > 16 || n >= 900) continue; if (Math.abs(c.x - truck.p[0]) < 3 && Math.abs(c.z - truck.p[2]) < 3) { c.y = w.height(c.x, c.z); for (const W of truck.wheel) if (W.contact && Math.hypot(c.x - W.c[0], c.z - W.c[2]) < 0.2) c.flat = 0.7; }
       const k = c.r * smooth(16, 12, e); o.position.set(c.x, c.y + k * (0.15 - c.flat * 0.5), c.z); o.rotation.set(c.rx, c.ry, 0); o.scale.set(k, k * (1 - c.flat), k * 0.85); o.updateMatrix(); m.setMatrixAt(n++, o.matrix);
