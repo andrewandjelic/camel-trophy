@@ -22,7 +22,7 @@ const edge = (p, u, e) => { const { far } = p.sides[e > 0 ? 0 : 1]; return far ?
 export function churned(W, G, red, from = 482) {
   const L = W.lines.west, at = (k) => [floor(k / G.ND) * G.DS, (k % G.ND - (G.ND - 1) / 2) * G.DD], o = {}; let first = 0; while (L.S[round(first / L.step)] < from) first++; for (const [n, q] of WAITS.road.entries()) {
     if (q.home || q.line || q.spots || q.lanes.length < 2) continue; const [a0, b0] = between(RUNS.road, q.from - 10, q.to + 9), p = lay(q, n + 20, max(first, a0), b0), rut = ruts(p), out = max(...q.lanes.map(abs)) + 3;
-    { const [c, d] = [p.a, p.b].map((u) => L.S[round(u / L.step)]); (W.waits ||= []).push([min(c, d) - 8, max(c, d) + 8]); } near(piece(L, p.a, p.b), out, G, (k, u, v, end) => {
+    { const [c, d] = [p.a, p.b].map((u) => L.S[round(u / L.step)]); (W.waits ||= []).push([max(from, min(c, d) - 8), max(c, d) + 8]); } near(piece(L, p.a, p.b), out, G, (k, u, v, end) => {
       const e = v < 0 ? -1 : 1, a = abs(v), E = edge(p, u, e); if (end || !E || a < 1.9 || a > E + 0.7) return; const [s, d] = at(k), n1 = noise(s / 2.3, d / 2.3), n2 = noise(s * 1.7, d * 1.7), n3 = noise(s / 4.1, d / 4.1 + 30); if (s < from) return;
       const f = smooth(E + 0.6, E - 1.1, a + 0.35 * n2) * smooth(1.9, 2.5, a) * smooth(p.a, p.a + 7, u + 1.2 * n1) * smooth(p.b, p.b - 6, u + 1.2 * n1); if (f <= 0) return; rut(u, v, o); const rough = 1 - 0.6 * min(1, o.deep), mud = f * (1 - red(s)) * clamp(0.16 + 0.62 * o.deep + 0.55 * n3 + 0.25 * n1, 0, 1);
       W.h[k] += f * (-0.035 - 0.085 * o.deep + 0.045 * o.up + rough * (0.022 * n1 + 0.018 * n2)); W.grass[k] *= 1 - min(1, 1.15 * f); W.burnt[k] *= 1 - f; W.soft[k] = lerp(W.soft[k], 0.030 + 0.012 * (0.5 + 0.5 * n1), f);
