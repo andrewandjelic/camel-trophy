@@ -1318,7 +1318,7 @@ What was wrong: the best second of a trial looked like small talk, messages wipe
 
 Tried and left: a radial shade over a third of the picture, as in the first mock-up (on snow it looked like smoke), and one of plain dark brown (over snow it looked like dirt). Prompts that wake the keys had been tried on the mock-up: the keys were quiet for 5 of 75 s then. How long small talk waits (2.6 s) is a guess.
 
-What it costs: nothing that can be measured. On the salt at 34 km/h, style and layout 0.31 ms a picture against 0.34 before, script 7.6 against 7.9. On the weak graphics chip, Medium, on the way down from the pass, in turns with the version it was begun from: 27.8 and 27.9 ms a picture in the middle against 27.9 (the PC was busy with other things). At first the shade was a blurred shadow; since the needles beside it move with every picture, it is a painted picture now.
+What it costs: nothing that can be measured. On the salt at 34 km/h, style and layout 0.31 ms a picture against 0.34 before, script 7.6 against 7.9. On the weak graphics chip, Medium, on the way down from the pass, four times in turns with the version it was begun from: 27.8, 27.9, 34.7 and 20.8 ms a picture in the middle against 27.9, 20.8, 34.7 and 27.8 (the PC was busy with other things, so the runs differ, but the two versions do not). At first the shade was a blurred shadow; since the needles beside it move with every picture, it is a painted picture now.
 
 Known: a call that comes less than a second after another one still wipes it away, on purpose. In the tall grass of Tanzania and on the last lap small talk finds no gap any more. How many metres before its flags a card comes up is up to each chapter.
 
