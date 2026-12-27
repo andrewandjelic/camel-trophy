@@ -6,6 +6,8 @@ const HARD = 2.2, SOFT = 0.9, OUT = 2.2, IN = 1.6, SPARES = 2, NAME = ['front le
 /** Where it matters how hard the tyres are: [id, way or place, metre of it, how many metres before that it is said, 1: better soft, -1: better hard, what your co-driver says, once]. Before the first trial nothing is said, and on the day the key does not show there either, for one has to go at once. */
 /** Which trial a place belongs to: once that one has its points, nothing is said there any more; nor as long as the arrow leads somewhere else (S.goal, trials.js), or he would tell her to let air out for a rock she only drives past. */
 const OF = { mud1: 'rain', rock: 'rock', mud2: 'third', wall: 'wall', palm: 'task', slalom: 'slalom', pass: 'red', lap: 'lap' };
+/** And no sooner than so many metres before it, however fast she comes: before the wall lies the gully, and before the pass one sees the lake. */
+const NOT_YET = { wall: 25, pass: 17 };
 const PLACES = [['mud1', 'flat', 15, 40, 1, ''], ['rock', 'slab', 12, 34, 1, 'Bare rock ahead. Stop, and [U] lets some air out: soft tyres hold better on it.'], ['mud2', 'west', 76, 40, 1, 'Black soil ahead. Stop, and [U] lets some air out: she sinks in less.'], ['wall', 'west', 676, 8, 1, 'Rock ahead, all of it at a walk. [U] lets some air out, and she holds better.'],
   ['palm', 'task', 62, 30, -1], ['slalom', [392, -28], 0, 26, -1], ['pass', 'west', 881, 6, -1], ['lap', 'west', 1312, 40, -1]], FAST = 'Fast ground ahead, and soft tyres are not for that. Stop, and [U] pumps them up.';
 /** What there is to sink into, and what is said about it. loose(world, s, d): is it deep there. In the snow nobody has to let air out; whoever does floats, and is nearly twice as fast (soil.js, snow). */
@@ -106,7 +108,7 @@ export class Air {
   /** What is ahead of her, three seconds away: sand, black soil and rock are better on soft tyres, a fast stretch on hard ones. One short line for each place, once, and never two in a row. */
   ahead(dt, v) {
     const { S, truck: t } = this; this.calm -= dt; if ((this.look -= dt) > 0) return; this.look = 0.2; const s = t.p[0], d = -t.p[2], fs = t.R[2], fd = -t.R[8], soft = t.let > 0.5; this.spot = null;
-    for (const q of this.spots) { if (q.id === 'mud1' && !S.free) continue; const x = q.s - s, y = q.d - d, far = Math.hypot(x, y); if (q.id === 'pass' && far > 17) continue; if (far > q.lead + (/Stop/.test(q.text) ? 4.5 : 1.5) * v || soft === (q.to > 0) || (!S.free && (OF[q.id] in S.score || (S.goal && S.goal !== OF[q.id]))) || (x * fs + y * fd) < 0.7 * far) continue; this.spot = q; if (far > Math.max(9, 1.2 * v) && v > 1.5 && q.text && this.calm < 0 && !S.gaze && !S.task && !S.job && !(S.sayT > 0) && !S.said.has('air' + q.id)) { S.said.add('air' + q.id); this.calm = 15; this.say(q.text, 6); } }
+    for (const q of this.spots) { if (q.id === 'mud1' && !S.free) continue; const x = q.s - s, y = q.d - d, far = Math.hypot(x, y); if (far > (NOT_YET[q.id] || 99)) continue; if (far > q.lead + (/Stop/.test(q.text) ? 4.5 : 1.5) * v || soft === (q.to > 0) || (!S.free && (OF[q.id] in S.score || (S.goal && S.goal !== OF[q.id]))) || (x * fs + y * fd) < 0.7 * far) continue; this.spot = q; if (far > Math.max(9, 1.2 * v) && v > 1.5 && q.text && this.calm < 0 && !S.gaze && !S.task && !S.job && !(S.sayT > 0) && !S.said.has('air' + q.id)) { S.said.add('air' + q.id); this.calm = 15; this.say(q.text, 6); } }
   }
   /** Soft tyres knead themselves hot on firm ground, the faster the more. Your co-driver says so long before one goes. */
   warm(dt, v) {
