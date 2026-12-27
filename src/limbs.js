@@ -1,7 +1,7 @@
 /* What both co-drivers are made with: arithmetic, the skeleton as it stands, sheets laid round bones, needles and brushes for cloth, and the hands and boots they have in common.
  * Axes of a body: x to its left, y up, z the way it faces; metres, in the size of the larger one. */
 import * as THREE from 'three';
-import { clamp, lerp, smooth, noise } from './world.js';
+import { clamp, lerp, smooth, noise, ANDES } from './world.js';
 export const PI = Math.PI, V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 // ---------- arithmetic on [x, y, z]; a turn is its three columns ----------
@@ -71,24 +71,26 @@ export const ring = (a) => { const o = TAU * (a - 0.5); return [Math.sin(o), Mat
 export const CLOTH = [0.94, 0, 0], SKIN = [0.56, 0, 0], HIDE = [0.66, 0, 0.5];      // roughness, metal, how much dust it takes: the shader tells cloth, skin and leather apart by these
 /** Sheets laid round the bones, u round and v down, the creases pushed out of the cloth. */
 export function loom(H, PIC, REG, BONE) {
-  const G = { p: [], n: [], uv: [], k: [], si: [], sw: [], i: [] };
+  const G = { p: [], n: [], uv: [], k: [], si: [], sw: [], i: [], f: [], at: {} }, thin = (n) => { const L = []; for (let i = 0; i < n; i += n < 5 ? 1 : 2) L.push(i); L.push(n); return L; };      // f: the same corners in a second list of triangles, only every other row and column of them: a quarter as many, for shadows and from afar. at: where in the first list each piece of the picture begins
   const high = (reg, u, v) => { const [X, Y, W, D] = REG[reg]; return H[(Y + clamp(Math.round(v * D - 0.5), 0, D - 1)) * PIC + X + (Math.round(u * W - 0.5) + 2 * W) % W]; };
   const sheet = (reg, nu, nv, P, bind, kind, { side = 0, fold = 1, at = (a, t) => [a, t], flip = 0, seam = 0, open = 0 } = {}) => {      // seam: a pair of trousers, whose two halves meet in the middle. open: not closed round, nothing beyond its edges
-    const b0 = G.p.length / 3, [X, Y, W, D] = REG[reg], e = 2e-3, out = flip ? -1 : 1;
+    G.at[reg] ??= G.i.length; const b0 = G.p.length / 3, [X, Y, W, D] = REG[reg], e = 2e-3, out = flip ? -1 : 1;
     for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
       const a = i / nu, t = j / nv, p = P(a, t), t1 = clamp(t, 0.006, 0.994), [u, v] = at(a, t), n = mul(unit(cross(sub(P(a, t1 + e), P(a, t1 - e)), sub(P(open ? Math.min(1, a + e) : seam && (a < 0.499 || a > 0.75) ? a : a + e, t1), P(open ? Math.max(0, a - e) : seam && a > 0.499 && a <= 0.75 ? a : a - e, t1)))), out), q = add(p, n, fold * high(reg, u, v)), m = side ? -1 : 1;
       G.p.push(q[0] * m, q[1], q[2]); G.n.push(n[0] * m, n[1], n[2]); G.uv.push((X + 0.5 + clamp(u, 0, 1) * (W - 1)) / PIC, (Y + 0.5 + clamp(v, 0, 1) * (D - 1)) / PIC); G.k.push(...kind);
       const w = Object.entries(bind(p, a, t)).filter((x) => x[1] > 0.004).map(([k, x]) => [BONE[k] ?? BONE[k + side], x]).sort((x, y) => y[1] - x[1]).slice(0, 4), s = w.reduce((x, y) => x + y[1], 0); for (let k = 0; k < 4; k++) { G.si.push(w[k]?.[0] ?? 0); G.sw.push((w[k]?.[1] ?? 0) / s); }
     }
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = b0 + j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1; if (!!side !== !!flip) G.i.push(a, b, c, b, d, c); else G.i.push(a, c, b, b, c, d); }
+    const U = thin(nu), V = thin(nv); for (let j = 1; j < V.length; j++) for (let i = 1; i < U.length; i++) { const [a, b, c, d] = [[U[i - 1], V[j - 1]], [U[i], V[j - 1]], [U[i - 1], V[j]], [U[i], V[j]]].map(([x, y]) => b0 + y * (nu + 1) + x); if (!!side !== !!flip) G.f.push(a, b, c, b, d, c); else G.f.push(a, c, b, b, c, d); }
   };
   /** A strip whose points and normals are known already, for hair: f(i, j) gives [place, normal, u, v] at the i-th point across and the j-th along, bones(j) who carries that row. Its front is where the normals point. */
   const strip = (reg, nu, nv, f, bones, kind) => {
     const b0 = G.p.length / 3, [X, Y, W, D] = REG[reg]; for (let j = 0; j <= nv; j++) { const w = Object.entries(bones(j)).filter((x) => x[1] > 0.004).map(([k, x]) => [BONE[k], x]).slice(0, 4), s = w.reduce((x, y) => x + y[1], 0); for (let i = 0; i <= nu; i++) { const [p, n, u, v] = f(i, j); G.p.push(...p); G.n.push(...n); G.uv.push((X + 0.5 + clamp(u, 0, 1) * (W - 1)) / PIC, (Y + 0.5 + clamp(v, 0, 1) * (D - 1)) / PIC); G.k.push(...kind); for (let k = 0; k < 4; k++) { G.si.push(w[k]?.[0] ?? 0); G.sw.push((w[k]?.[1] ?? 0) / s); } } }
     const at = (a, k) => [a[3 * k], a[3 * k + 1], a[3 * k + 2]], m = b0 + (nu + 1) * (nv >> 1), o = at(G.p, m), turned = dot(cross(sub(at(G.p, m + 1), o), sub(at(G.p, m + nu + 1), o)), add(at(G.n, m), at(G.n, m + 1))) < 0; for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = b0 + j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1; if (turned) G.i.push(a, c, b, b, c, d); else G.i.push(a, b, c, b, d, c); }
+    const V = thin(nv); for (let j = 1; j < V.length; j++) for (let i = 0; i < nu; i++) { const a = b0 + V[j - 1] * (nu + 1) + i, b = a + 1, c = b0 + V[j] * (nu + 1) + i, d = c + 1; if (turned) G.f.push(a, c, b, b, c, d); else G.f.push(a, b, c, b, d, c); }
   };
   const done = () => { const g = new THREE.BufferGeometry(), f = (n, a, k) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, k)); f('position', G.p, 3); f('normal', G.n, 3); f('uv', G.uv, 2); f('kind', G.k, 3); f('skinWeight', G.sw, 4); f('skinIndex', G.si, 4);      // fractions, though they are whole numbers: with bytes Direct3D would need a second shader for them, made at the first drawing, while everything waits
-    g.setIndex(G.i); return g; };
+    g.setIndex([...G.i, ...G.f]); g.userData.parts = [G.i.length, G.f.length]; g.userData.at = G.at; g.setDrawRange(0, G.i.length); return g; };
   return { sheet, strip, done };
 }
 /** The creases of one trouser leg. u 0.5 is the front, 0.75 the outside of the left one; pulled at the crotch, bagged at the knee, piled up on the boot. */
@@ -105,6 +107,11 @@ export function trouserFolds({ fold, some, patch, rough }, R, r) {
 export function trouserPaint({ fill, blots, line }, l, c = '#8d7a50') {
   fill(l, c); line(l, 'rgba(50,38,20,.55)', 1.2, [0.5, 0], [0.5, 0.17]); line(l, 'rgba(50,38,20,.5)', 1.3, [0.60, 0.0], [0.70, 0.155]); line(l, 'rgba(50,38,20,.5)', 1.3, [0.86, 0.085], [0.95, 0.085]); line(l, 'rgba(50,38,20,.35)', 1, [0, 0.02], [0, 0.20]); line(l, 'rgba(50,38,20,.35)', 1, [1, 0.02], [1, 0.20]); blots(l, 60, '162,142,98', 14, 60, 0.3); blots(l, 40, '92,62,36', 8, 44, 0.32, 0.1, 0.7); blots(l, 16, '84,50,28', 14, 40, 0.5, 0.46, 0.60); for (const u of [0.25, 0.75]) line(l, 'rgba(50,38,20,.45)', 1.2, [u, 0.02], [u, 0.98]); line(l, 'rgba(50,38,20,.55)', 1.2, [0.70, 0.27], [0.70, 0.43], [0.90, 0.43], [0.90, 0.27]); line(l, 'rgba(50,38,20,.6)', 1.4, [0.692, 0.255], [0.692, 0.31], [0.908, 0.31], [0.908, 0.255], [0.692, 0.255]); line(l, 'rgba(50,38,20,.4)', 1, [0, 0.957], [1, 0.957]);
 }
+/** Whether it is cold where they are going: at 4,900 m in April they wear thick pullovers with long sleeves, fine ribs and patches of cotton on shoulders and elbows, as soldiers and expeditions had them (ASSUMED). */
+export const COLD = ANDES;
+/** Such a pullover, as heights and as colour. rib: how wide one rib is, m; v0, v1: how much of the piece is knitted. */
+export function knit({ at, fold, some, rough }, REG, reg, { rib = 0.0080, high = 0.0012, v0 = 0, v1 = 1 } = {}) { const n = Math.max(6, Math.round(REG[reg][4] / rib)); rough(reg, 20, 0.7, 0.0016); at(reg, (u) => high * Math.sqrt(Math.abs(Math.sin(u * n * PI))), 0, v0, 1, v1); }
+export function wool(g, { fill, blots, box }, REG, reg, c, { rib = 0.0080, light = '225,214,180', dark = '30,24,14' } = {}) { const n = Math.max(6, Math.round(REG[reg][4] / rib)); fill(reg, c); blots(reg, 34, light, 12, 60, 0.10); blots(reg, 40, dark, 8, 46, 0.20); box(reg, (w, h) => { g.fillStyle = `rgba(${dark},.24)`; for (let i = 0; i <= n; i++) g.fillRect(i * w / n - w / n * 0.17, 0, w / n * 0.34, h); }); }
 /** Expedition trousers from the waist down to the boots. wide: how stout whoever wears them is. */
 export function trousers(sheet, { JOINT }, wide = 1, nu = 24, nv = 32) {
   const seat = prof([[-1.046, 0.156, 0.107, 0.100], [-1.003, 0.166, 0.110, 0.114], [-0.952, 0.177, 0.110, 0.129], [-0.905, 0.183, 0.107, 0.132], [-0.868, 0.185, 0.103, 0.125], [-0.830, 0.1845, 0.100, 0.112], [-0.7, 0.18, 0.09, 0.10]]);
