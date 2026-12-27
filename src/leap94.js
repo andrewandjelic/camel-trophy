@@ -27,7 +27,7 @@ export const SEA = COAST ? { id: 'sea', name: 'Into the sea', from: END, pays: t
 /** One of the twenty who come over the ridge behind her: a place a, b, a speed, and its row of numbers for many.js. No physics: it stands on the ground, and flies where that falls away under it (as Tug in tug.js, but once a picture and without a truck of its own). */
 class Rower {
   constructor(i, R, S, kind, b, stop, wait) { Object.assign(this, { i, S, kind, b, stop, wait }); this.r = i * ROW; this.sp = new Float64Array(SPRINGS); this.D = new Float64Array(10); this.P = { S, kind, k: 0, a: 0, h: 0 }; }
-  start(rows) { this.a = -46; this.v = 13; this.t = -this.wait; this.g = this.nose = null; this.air = false; this.vy = 0; this.roll = 0; this.D.fill(0); this.sp[12] = 1; rows[this.r + 31] = 0; this.honk = 0.6 + 2.5 * this.wait; }
+  start(rows) { this.a = -2.5 - 14 * this.wait; this.v = 14; this.t = 0; this.g = this.nose = null; this.air = false; this.vy = 0; this.roll = 0; this.D.fill(0); this.sp[12] = 1; rows[this.r + 31] = 0; this.honk = 0.15 + 2.5 * this.wait; }
   step(dt, rows) {
     const { S, D, b } = this; if ((this.t += dt) < 0) return; const left = this.stop - this.a, want = this.a < 0 ? 14 : min(18.5, sqrt(max(0, 2 * 2.6 * left))); this.v += clamp(want - this.v, -5 * dt, 2.6 * dt); if (left < 0.1) this.v = 0; this.a += this.v * dt; this.roll += this.v * dt / S.R; if (!this.v && this.still) return; this.still = !this.v;
     const g = K.land(this.a, b), vg = this.g === null ? 0 : clamp((g - this.g) / max(dt, 1e-3), -40, 40), to = -Math.atan((K.land(this.a + 1.5, b) - K.land(this.a - 1.5, b)) / 3); this.g = g; if (this.air) { this.vy -= 9.81 * dt; this.y += this.vy * dt; if (this.y <= g) this.air = false; } else if (this.v > 4 && vg < this.vy - 9.81 * dt) { this.air = true; this.vy -= 9.81 * dt; this.y = g; } if (!this.air) this.vy = vg; this.nose = this.nose === null ? to : this.nose + (to - this.nose) * min(1, dt / (this.air ? 0.45 : 0.10)); D[3] = this.air ? this.y - g : 0; D[4] = this.nose - to;
@@ -67,7 +67,7 @@ export class Leap94 {
   enter() {
     const { C } = this, { S } = C, [ned, model] = C.dutch(); if (!this.on) { this.hour = S.hour; this.held = C.holds; } this.on = true; S.hour = HOUR; C.holds = true; LIE.x = 0; S.pour = false; S.weather.clear(); this.land.show(true); C.ground.away?.(true); C.veil(true); C.lead.give(); C.lead.mode = '';
     this.line ||= way(Array.from({ length: 2 * (K.SHORE + 230) }, (_, i) => { const a = -150 + i / 2, p = K.place(a, -9 * smooth(60, 250, a)); return [p.s, p.d]; }), -150); const N = this.tug = new Tug(C.world, this.line, ned, K.height); N.flies = true; ned.still = false; ned.engineOn = true; ned.rpm = 800; ned.input.hand = 0; N.put(K.own(C.truck.p[0], C.truck.p[2])[0] + 18.4, 0); model.update(ned, 0); this.lit = null; this.lamps(1);
-    this.was = {}; this.begun = false; this.flew = this.up = this.far = this.deep = 0; this.from = null; this.over = false; this.kick = 0; this.wetT = 0; this.told = {}; this.off(); this.thick = 0.75;
+    this.was = {}; this.begun = false; this.flew = this.up = this.far = this.deep = 0; this.from = null; this.over = false; this.kick = 0; this.wetT = 0; this.told = {}; this.lens = null; this.off(); this.thick = 0.75;
   }
   leave() {
     if (!this.on) return; const { C } = this, { S } = C; this.on = false; this.off(); this.land.show(false); C.ground.away?.(false); C.veil(false); C.holds = false; S.hour = this.hour ?? S.hour; this.tug = null; this.thick = 0; C.lead.mode ||= ''; if (!C.lead.mode) C.park();
@@ -98,16 +98,25 @@ export class Leap94 {
   runs(C, r) {
     const T = C.truck, t = C.S.task, [a] = K.own(T.p[0], T.p[2]), say = (id, fn) => { if (!this.told[id]) { this.told[id] = 1; fn(); } }; t.air = max(this.flew, this.up > 0.25 ? this.far : 0); if (this.tug.air || this.tug.u > 0) say('gone', () => { if (a < -2) C.call('This time we follow.', 2.2); });
     if (T.input.brake > 0.2 && a > -46 && a < K.SHORE - 30) say('brake', () => C.call('Off the brake! Let her run!', 2.4));
-    const deep = K.SEA - (T.track ? T.p[1] - 0.9 : min(T.wheel[0].c[1], T.wheel[1].c[1]) - T.S.R); if ((a > K.SHORE - 2 && deep > 0.10) || a > LINE + 6) { this.wet(); return 'over'; } if (a > K.FOOT - 60) this.calls(); void r; return 0;
+    const deep = K.SEA - (T.track ? T.p[1] - 0.9 : min(T.wheel[0].c[1], T.wheel[1].c[1]) - T.S.R); if ((a > K.SHORE - 2 && deep > 0.10) || a > LINE + 6) { this.wet(); return 'over'; } void r; return 0;
   }
   /** Before the trial: it begins as soon as she rolls. */
   begins() { const { C } = this, T = C.truck; if (this.begun || C.run || C.S.mode !== 'drive' || abs(T.speed) < 0.4 || C.show) return; const [a] = K.own(T.p[0], T.p[2]); if (a > -6) return; this.begun = true; C.begin(SEA); }
   wet() { const { C } = this, T = C.truck; C.noise('ram', 0.35, T.point([0, 0, 2]), {}); C.splash(T.p[0], K.SEA, T.p[2]); this.calls(); if (this.tug.u > K.SHORE) this.honk(this.tug.T, 0.9); this.wetT = 1e-6; }
   honk(T, a = 0.8, n = 1, long = 0.5) { const p = T.p; this.C.noise('honk', a, [p[0], p[1] + 0.4, p[2]], { n, long, far: hypot(p[0] - this.C.cam.position.x, p[2] - this.C.cam.position.z) }); }
 
+  // ---------- the film ----------
+  /** Where she will come to a stand, by what the sea takes from her (sea() in coast.js): there the camera waits, a truck's length further out. */
+  rest() { const T = this.C.truck; let [a, b] = K.own(T.p[0], T.p[2]), v = hypot(T.v[0], T.v[2]); const [p, q] = K.own(T.p[0] + T.v[0], T.p[2] + T.v[2]), l = v || 1, x = (p - a) / l, y = (q - b) / l; for (let i = 0; i < 400 && v > 0.4; i++) { v -= min(17, 0.04 * v * v + 0.5 * v) * smooth(0, 0.35, (a - K.SHORE) / K.BED) * 0.05; a += x * v * 0.05; b += y * v * 0.05; } return [a, b]; }
+  /** The finish, from out in the sea: she comes straight at the lens in her own spray, and high behind her the others come over the ridge. A long lens at first, or the dune would be far away and they would be dots; it opens as she comes nearer. Returns how wide it is. The same picture stays behind the last page. */
+  film(cam) {
+    const { C } = this, T = C.truck, y = max(K.SEA, C.world.height(cam.position.x, cam.position.z)); if (!this.lens) { const [a, b] = this.rest(); this.lens = [a + 10.5, b + 3.4]; } const [a] = K.own(T.p[0], T.p[2]); this.lens[0] = max(this.lens[0], a + 8.5); const [x, z] = K.back(...this.lens), D = hypot(T.p[0] - x, T.p[2] - z); cam.position.set(x, max(y, K.SEA) + 1.25, z);
+    const far = smooth(9, 60, D); cam.lookAt(T.p[0], lerp(T.p[1] + 0.75, K.SEA + 1.2 + D * 0.085, far), T.p[2]); return lerp(46, 19, far);
+  }
+
   // ---------- the twenty behind her ----------
-  /** They have waited out of sight behind the crest, and come over it as she reaches the water. */
-  calls() { const { C } = this; if (this.rowing || !C.many?.()) return; this.rowing = true; const M = C.many(), R = C.caravan().rows; this.rows ||= Float32Array.from(R); this.rows.set(R); this.fleet ||= Array.from({ length: 20 }, (_, i) => { const kind = R[i * ROW + 27] ? 'disco' : '110', slot = i < 7 ? -84 + 8.6 * i : -16 + 8.1 * (i - 7), dice = 0.5 + 0.5 * wind(i * 1.7, 5.2); return new Rower(i, R, KINDS[kind], kind, slot, K.SHORE - 62 + 17 * (0.5 + 0.5 * wind(i * 2.3, 9.1)) - (abs(slot - 8) < 14 ? 16 : 0), 0.1 + 1.5 * dice); }); for (let i = 0; i < M.n; i++) this.rows[i * ROW + 31] = 0; for (const q of this.fleet) q.start(this.rows); M.c = this.host = { on: true, rows: this.rows }; }
+  /** They have waited out of sight behind the crest, and come over it one after the other as soon as she is in the water: in the slow motion of the film that takes some three seconds. */
+  calls() { const { C } = this; if (this.rowing || !C.many?.()) return; this.rowing = true; const M = C.many(), R = C.caravan().rows; this.rows ||= Float32Array.from(R); this.rows.set(R); this.fleet ||= Array.from({ length: 20 }, (_, i) => { const kind = R[i * ROW + 27] ? 'disco' : '110', slot = i < 7 ? -84 + 8.6 * i : -16 + 8.1 * (i - 7), dice = 0.5 + 0.5 * wind(i * 1.7, 5.2); return new Rower(i, R, KINDS[kind], kind, slot, K.SHORE - 62 + 17 * (0.5 + 0.5 * wind(i * 2.3, 9.1)) - (abs(slot - 8) < 14 ? 16 : 0), 0.04 + 0.62 * dice); }); for (let i = 0; i < M.n; i++) this.rows[i * ROW + 31] = 0; for (const q of this.fleet) q.start(this.rows); M.c = this.host = { on: true, rows: this.rows }; }
   off() { if (!this.rowing) return; this.rowing = false; const { C } = this, M = C.many(), O = C.truck.others, base = C.caravan().base; M.c = C.caravan(); if (O.length > base) O.length = base; }
   fleets(dt) {
     if (!this.rowing || !(dt > 0)) return; const { C, rows } = this, T = C.truck, near = []; for (const q of this.fleet) { q.step(dt, rows); if (q.t > 0 && q.honk > 0 && (q.honk -= dt) <= 0) { q.honk = 1.6 + 5 * Math.random(); q.blown = (q.blown || 0) + 1; if (q.blown < 5) C.noise('honk', 0.75, [rows[q.r], rows[q.r + 1] + 0.4, rows[q.r + 2]], { n: q.i % 3, long: 0.2 + 0.7 * Math.random(), far: hypot(rows[q.r] - C.cam.position.x, rows[q.r + 2] - C.cam.position.z) }); else q.honk = 0; } const d = hypot(rows[q.r] - T.p[0], rows[q.r + 2] - T.p[2]); if (d < 14 && q.t > 0) near.push([d, q]); }
