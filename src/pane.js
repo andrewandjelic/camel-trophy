@@ -104,9 +104,12 @@ const LOOK = `{ vec2 q = vec2(vPane.x, dot(vPane-gO, gY)), uv = vec2(q.x/gBox.x+
       diffuseColor.a = sum.a; outgoingLight = sum.rgb/max(sum.a, .001); }
     #include <opaque_fragment>`;
 
+let mine = null;      // the glass of the truck one drives: there is only one
+/** The Dutch engine has fired, right before her nose (ned94.js): a black breath over all of the glass, and drops of diesel in it. The wipers do the rest. */
+export const soot = (k = 1) => mine?.soot(k);
 export class Pane {
   constructor(renderer, coarse = false) {
-    this.r = renderer; this.wide = coarse ? WIDE / 2 : WIDE; const T = (o) => new THREE.WebGLRenderTarget(8, 8, { depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, ...o });
+    mine = this; this.r = renderer; this.wide = coarse ? WIDE / 2 : WIDE; const T = (o) => new THREE.WebGLRenderTarget(8, 8, { depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, ...o });
     this.water = T({ format: THREE.RGFormat, type: THREE.HalfFloatType }); this.mud = T({ format: THREE.RGFormat, type: THREE.UnsignedByteType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); this.seen = T({ format: THREE.RGBFormat, type: THREE.UnsignedInt101111Type, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
     this.film = { value: null }; this.W = new Stamps(1400, WATER); this.M = new Stamps(500, MUD, { film: this.film }); this.copy = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: null } }, vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'uniform sampler2D t; varying vec2 v; void main(){ gl_FragColor = vec4(min(textureLod(t, v, 2.).rgb, vec3(6.)), 1.); }' })); this.copy.frustumCulled = false;
     this.U = { gWater: { value: this.water.texture }, gMud: { value: this.mud.texture }, gSeen: { value: this.seen.texture }, gBox: { value: new THREE.Vector4() }, gC0: { value: new THREE.Vector4() }, gCx: { value: new THREE.Vector4() }, gCy: { value: new THREE.Vector4() }, gWave: { value: new THREE.Vector4() }, gHide: { value: new THREE.Vector4() }, gO: { value: new THREE.Vector3() }, gY: { value: new THREE.Vector3() }, gSky: { value: new THREE.Color() } };
@@ -134,6 +137,8 @@ export class Pane {
   run(x, y, r) { if (this.runs.length < 170) this.runs.push({ x, y, r, v: 0, want: 0, go: rnd() * 0.2, n: rnd() * 99, way: 0.004 * rnd(), dx: 0, dy: -1 }); }
   /** One splat of mud, with crumbs round it. */
   hit(x, y, r, fresh = 1) { const l = 1 + 0.7 * rnd(), a = PI / 2 + 0.9 * (rnd() - 0.5) + (x > 0 ? -0.35 : 0.35), c = Math.cos(a), n = Math.sin(a), e = r * 1.3; this.M.add(x, y, -n * e, c * e, c * e * l, n * e * l, DROP, 0.9 + 0.1 * rnd(), rnd(), fresh); for (let k = 3 + 7 * rnd() | 0; k > 0; k--) { const d = r * (1.2 + 3.2 * rnd()) * (rnd() < 0.7 ? 1 : -0.6), s = r * 2.2 * (rnd() - 0.5), q = r * (0.10 + 0.34 * rnd() ** 2); this.M.add(x + c * d - n * s, y + n * d + c * s, -n * q, c * q, c * q * (1 + 1.4 * rnd()), n * q * (1 + 1.4 * rnd()), DROP, 0.9, rnd(), fresh); } this.muck += 110 * r * r * (Math.abs(x - 0.3) < 0.4 ? 2 : 0.6); }
+  /** See soot() above. */
+  soot(k) { if (!this.mesh) return; const { P } = this; this.M.all(FILM, 0.9 * k); for (let i = 0; i < 14 * k; i++) this.M.add((rnd() - 0.5) * P.W, P.H * rnd(), 0.14 + 0.14 * rnd(), 0, 0, 0.08 + 0.09 * rnd(), DROP, 0.34, rnd(), 1); for (let i = 0; i < 62 * k; i++) this.hit((rnd() - 0.5) * P.W, P.H * rnd() ** 1.2, 0.002 + 0.016 * rnd() ** 2.4, 1); this.muck = Math.max(this.muck, 0.9); this.wipe.want = Math.max(this.wipe.want, 3); this.wipe.wait = 0.55; }
   /** Water from the two jets in the bonnet, and three strokes of the wipers. */
   wash() { if (!this.mesh || this.jet > 0) return false; this.jet = 0.9; this.wipe.want = Math.max(this.wipe.want, 3); if (!this.wipe.on) this.wipe.wait = 0.45; return true; }
 
