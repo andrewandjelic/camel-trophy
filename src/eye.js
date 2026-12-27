@@ -6,7 +6,7 @@
  * - While your co-driver works, on the raft, and while the train goes over the viaduct, it is the view it always was (old).
  * - S.wish is the door for the trials (see wish() below).
  * Angles in radians, lengths in metres, seconds. A heading is atan2(x, z); more of it is further to the left. up: how high the eye stands over what it looks at. */
-const { sin, cos, tan, atan, atan2, asin, hypot, abs, max, min, exp, round, PI } = Math;
+const { sin, cos, tan, atan, atan2, hypot, abs, max, min, exp, round, PI } = Math;
 const clamp = (v, a, b) => max(a, min(b, v)), mix = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 /** An angle the short way round. */
 export const turn = (a) => a - 2 * PI * round(a / (2 * PI));
@@ -18,15 +18,15 @@ export class Soft {
 }
 
 /** The view as it has been since the first version, and still is wherever nothing below says otherwise: so far off, so high, so wide. */
-export const PLAIN = { D: 7.4, up: 0.24, fov: 46 };
+export const BASE = { D: 7.4, up: 0.24, fov: 46 };
 const WALK = { D: 0.8, up: 0.13, ahead: 2.1 };      // at a walk: further back, higher, and it looks at a point ahead of her. All of it in low range, where every rut counts: there no more than 7 m of the ground before her nose are hidden (it was 9 to 16, and all of it downhill). Three fifths of it in high range, or one would see too much roof and too little sky
-const BACK = { D: 2.1, up: 0.21, ahead: -2.7, fov: 5 };     // backwards: a little like looking over one's shoulder. Three metres and more of the ground behind the bumper are in the picture (it was one and a half)
+const BACK = { D: 2.1, up: 0.21, ahead: -2.7, fov: 5 };     // backwards: a little like looking over one's shoulder. Some three metres of the ground behind the bumper are in the picture (it was one and a half)
 const FAST = { D: -0.9, fov: 8, tilt: 0.045 };      // at 85 km/h: a wider lens and closer to her, or the fastest moment of the game would show her smallest. tilt: from 40 km/h on it looks up a little, to the land and the sky
 const HAND = 2.5;                                   // s: so long after he has moved the mouse the view is still the player's
 
 export class Eye {
   constructor(world) {
-    this.w = world; for (const k of ['walk', 'fast', 'back', 'slope', 'bend', 'sky', 'calm', 'rise', 'yaw', 'high', 'far', 'tilt', 'share']) this[k] = new Soft(); this.room = new Soft(PLAIN.D); this.pos = { x: 0, y: 0, z: 0 }; this.to = { x: 0, y: 0, z: 0 }; this.at = { x: 0, y: 0, z: 0 }; this.lean = 0; this.fov = PLAIN.fov; this.secs = 1.5; this.rear = false; this.went = this.stood = this.on = 0;
+    this.w = world; for (const k of ['walk', 'fast', 'back', 'slope', 'bend', 'sky', 'calm', 'rise', 'yaw', 'high', 'far', 'tilt', 'share']) this[k] = new Soft(); this.room = new Soft(BASE.D); this.pos = { x: 0, y: 0, z: 0 }; this.to = { x: 0, y: 0, z: 0 }; this.at = { x: 0, y: 0, z: 0 }; this.lean = 0; this.fov = BASE.fov; this.secs = 1.5; this.rear = false; this.went = this.stood = this.on = 0;
   }
   /** How the ground ahead of her rises (+) or falls (-): the mean over the next metres of the way her front wheels point, as far as she gets in a second or two. What is steeper than she could climb is a wall and no hill, and what lies behind it does not count. An edge counts like a slope of thirty degrees. */
   ahead(q) {
@@ -48,8 +48,8 @@ export class Eye {
     const sky = this.sky.to(q.open ? smooth(14, 40, kmh) : 0, 1.2, T) * mine * (1 - smooth(0.03, 0.14, fall));
     this.wish(q.wish, hand, T);
     // ----- what they make of the view
-    const a = q.yaw + q.look.x + c.a + bend + this.yaw.x + PI, sa = sin(a), ca = cos(a), want = PLAIN.D + WALK.D * walk + (BACK.D + 0.13 * max(0, -q.v)) * back + FAST.D * fast + 1.4 * wide + this.far.x;
-    let up = clamp(PLAIN.up + WALK.up * walk * flat + BACK.up * back + down - climb + q.look.y + c.up + 0.34 * wide + this.high.x, -0.14 - climb, 1.3);
+    const a = q.yaw + q.look.x + c.a + bend + this.yaw.x + PI, sa = sin(a), ca = cos(a), want = BASE.D + WALK.D * walk + (BACK.D + 0.13 * max(0, -q.v)) * back + FAST.D * fast + 1.4 * wide + this.far.x;
+    let up = clamp(BASE.up + WALK.up * walk * flat + BACK.up * back + down - climb + q.look.y + c.up + 0.34 * wide + this.high.x, -0.14 - climb, 1.3);
     to.x = q.x + c.x; to.y = q.y + 0.62; to.z = q.z + c.z; up += this.rise.to(max(0, this.free(up, sa, ca, want) - up), 6, T);
     // a trunk where the eye would stand: closer to her until it is past, quickly in and slowly out again
     let D = want; const cu = cos(up), su = sin(up); for (; D > 3.4; D -= 0.3) { const x = to.x + sa * cu * D, z = to.z + ca * cu * D; let hit = false; for (const t of w.near2) if (!t.low && hypot(t.x - x, t.z - z) < t.r + 0.3) { hit = true; break; } if (!hit) break; } D = this.room.to(D, D < this.room.x ? 14 : 3.5, T); D = min(D, want + 0.3);
@@ -58,7 +58,7 @@ export class Eye {
     if (wide > 0.01) q.berth?.(N, to, wide); { const wet = w.waterY(N.x, N.z); N.y = max(N.y, w.height(N.x, N.z) + 0.35, wet + 0.45 + 2.6 * smooth(1.5, 4, q.deep)); }
     if (q.snap) { pos.x = N.x; pos.y = N.y; pos.z = N.z; } else { const k = 1 - exp(-dt * mix(7, 11, fast)); pos.x += (N.x - pos.x) * k; pos.y += (N.y - pos.y) * k; pos.z += (N.z - pos.z) * k; const over = w.height(pos.x, pos.z) + 0.22 - pos.y; if (over > 0) pos.y += over; }
     to.y += 2.1 * (q.lift || 0); { const k = this.share.x; if (k > 1e-3) { to.x = mix(to.x, this.at.x, k); to.y = mix(to.y, this.at.y, k); to.z = mix(to.z, this.at.z, k); } }
-    this.lean = FAST.tilt * sky + this.tilt.x; this.fov = PLAIN.fov + FAST.fov * fast + BACK.fov * back;
+    this.lean = FAST.tilt * sky + this.tilt.x; this.fov = BASE.fov + FAST.fov * fast + BACK.fov * back;
   }
   /** As much of that turn into the bend as there is room for: in a cleft the eye would stand in the rock. */
   clear(q, b) { if (abs(b) < 0.03) return b; const { w } = this, y = q.y + 1.6; for (const k of [1, 0.6, 0.3]) { const a = q.yaw + b * k + PI, x = sin(a), z = cos(a); if (w.height(q.x + x * 7.6, q.z + z * 7.6) < y && w.height(q.x + x * 5, q.z + z * 5) < y - 0.4) return b * k; } return 0; }

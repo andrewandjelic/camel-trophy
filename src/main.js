@@ -449,12 +449,14 @@ function walk(dt) {
 }
 
 // ---------- from the first page into the day ----------
-/** She stands on the very same spot on the first page and at the start of the drive. So the eye glides round her into its place, while the two get in, the doors slam and the engine starts, and the light goes from the hour of that picture to the hour of the day; keys, map and words come once it is there. Any key that drives ends it at once. Where she stands somewhere else, and in the forest, where there is no room, it is a cut. */
+/** She stands on the very same spot on the first page and at the start of the drive. So the eye glides round her into its place, while the two get in, the doors slam and the engine starts, and the light goes from the hour of that picture to the hour of the day; keys, map and words come once it is there. Any key that drives ends it at once. Where she stands somewhere else it goes through black, and in the forest, where there is no room, it is the cut it was. */
+const STILL = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;      // whoever has asked his computer for less movement gets cuts, and no shaking
 const INTRO = 2.1, HANDSON = /^(Key[WASDEQTGRBJUCHLK]|Arrow|Space|Gas|Brake|Equal|Comma|Period)/;
 const waits = () => (S.mode === 'menu' && view.kind === 'menu' && OPEN && !truck.track ? { x: truck.p[0], z: truck.p[2], hour: S.hour } : null);
+const dark = () => { const e = $('fade'); e.textContent = ''; e.style.transition = 'none'; e.classList.add('on'); void e.offsetWidth; e.style.transition = ''; requestAnimationFrame(() => e.classList.remove('on')); };      // out of the black
 function opens(w) {
-  const L = view.glide.last, h = heading(), p = truck.p; if (!w || !L || Math.hypot(p[0] - w.x, p[2] - w.z) > 0.4) return;
-  for (let i = 0; i <= 12; i++) { const a = h + L.a + turned(Math.PI - L.a) * i / 12, r = lerp(L.r, 7.7, i / 12), y = p[1] + lerp(L.y, 3.4, i / 12), x = p[0] + r * Math.sin(a), z = p[2] + r * Math.cos(a); if (world.height(x, z) > y - 0.2 || world.near2.some((t) => !t.low && Math.hypot(t.x - x, t.z - z) < t.r + 0.6)) return; }      // something stands in the way
+  const L = view.glide.last, h = heading(), p = truck.p; if (!w || STILL) return; if (!L || Math.hypot(p[0] - w.x, p[2] - w.z) > 0.4) return dark();
+  for (let i = 0; i <= 12; i++) { const a = h + L.a + turned(Math.PI - L.a) * i / 12, r = lerp(L.r, 7.7, i / 12), y = p[1] + lerp(L.y, 3.4, i / 12), x = p[0] + r * Math.sin(a), z = p[2] + r * Math.cos(a); if (world.height(x, z) > y - 0.2 || world.near2.some((t) => !t.low && Math.hypot(t.x - x, t.z - z) < t.r + 0.6)) return dark(); }      // something stands in the way
   const o = S.intro = { t: 0, from: w.hour, hour: w.hour, out: true, two: true, model }, m = model, seat = m.seat; together(); m.seat = (a, b) => seat.call(m, a && !o.two, b && !o.out); truck.stalled = true; truck.rpm = 0; S.saidStall = 1; S.crank = 0; $('hud').hidden = true;
   const e = $('menu'); e.hidden = false; e.inert = true; e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 320, easing: 'ease-in' }).finished.catch(() => {}).then(() => { e.inert = false; if (S.mode !== 'menu') e.hidden = true; });
 }
@@ -492,7 +494,7 @@ function beside(h) {
 function camera(dt) {
   const T = truck, p = V(...T.p), y = world.height.bind(world), h = heading(), E = view, mode = S.mode === 'pause' ? S.back : S.mode; look.t += dt; let fov = 50; if (S.intro) opening(dt);
   const kind = S.mode === 'pause' && mode === 'drive' ? 'orbit' : seenFrom(mode); if (kind === 'orbit' && !S.orbit) return;
-  const was = E.kind, fresh = kind !== was, softly = fresh && (S.intro ? was === 'menu' : !S.snap && !E.black && SOFTLY.has(kind) && SOFTLY.has(was)); if (fresh || S.snap) { if (!softly) E.glide.stop(); S.snap = 1; } E.kind = kind; E.black = S.mode === 'cut';
+  const was = E.kind, fresh = kind !== was, softly = fresh && (S.intro ? was === 'menu' : !S.snap && !E.black && !STILL && SOFTLY.has(kind) && SOFTLY.has(was)); if (fresh || S.snap) { if (!softly) E.glide.stop(); S.snap = 1; } E.kind = kind; E.black = S.mode === 'cut';
   if (kind === 'orbit') {                                                     // paused: the picture stays as it was until you turn it, then the camera goes round her
     const o = S.orbit, tgt = p.clone().add(V(0, 0.45, 0)), q = V(); for (let D = o.D; ; D -= 0.3) { q.set(Math.sin(o.a) * Math.cos(o.up), Math.sin(o.up), Math.cos(o.a) * Math.cos(o.up)).multiplyScalar(D).add(tgt); if (D < 3.4 || !world.near2.some((t) => !t.low && Math.hypot(t.x - q.x, t.z - q.z) < t.r + 0.3)) break; }
     q.y = Math.max(q.y, Math.max(y(q.x, q.z), world.waterY(q.x, q.z)) + 0.3); cam.position.lerp(q, 1 - Math.exp(-dt * 10)); o.rest = cam.position.distanceTo(q) < 0.004; cam.lookAt(tgt); fov = 46;
@@ -514,7 +516,7 @@ function camera(dt) {
   { const o = E.pose, g = E.her, c = cam.position; if (Math.abs(g.x - p.x) + Math.abs(g.z - p.z) > 4) E.shake.clear(); g.x = p.x; g.y = p.y; g.z = p.z; g.head = h; g.top = T.S.tall[5] - T.S.cg + 0.45; EU.setFromQuaternion(cam.quaternion, 'YXZ'); o.x = c.x; o.y = c.y; o.z = c.z; o.yaw = EU.y + Math.PI; o.pitch = EU.x; o.roll = EU.z; o.fov = cam.fov;      // where the eye should be; on its way there from another view it is somewhere in between
     if (softly && E.glide.last) E.glide.start(S.intro ? INTRO : clamp(0.46 + 0.15 * Math.abs(turned(o.yaw - h - E.glide.last.yaw)), 0.5, 0.8), (was === 'chase' && (kind === 'bonnet' || kind === 'cab')) || (kind === 'chase' && (was === 'bonnet' || was === 'cab'))); const on = E.glide.on; E.glide.step(dt, o, g);
     if (on) { c.set(o.x, Math.max(o.y, y(o.x, o.z) + 0.25), o.z); cam.rotation.set(o.pitch, o.yaw - Math.PI, o.roll, 'YXZ'); cam.fov = o.fov; cam.updateProjectionMatrix(); } }
-  { const q = E.shake, K = kind === 'chase' ? 1 : kind === 'bonnet' || kind === 'cab' ? 0.5 : 0; if (S.snap && !softly) q.clear(); if (S.mode === 'drive') q.feel(dt, T.t, T.v, camYaw.v, T.airT, T.track ? 0 : T.accUp, Math.abs(T.speed) * 3.6, !!(rhino?.knock || rhino?.old?.knock)); if (K && q.step(dt, K, kind === 'chase' ? 1 : 0)) { cam.translateX(q.x); cam.translateY(q.y); cam.translateZ(q.z); cam.rotateX(q.pitch); cam.rotateY(q.yaw); cam.rotateZ(q.roll); } }
+  { const q = E.shake, K = STILL ? 0 : kind === 'chase' ? 1 : kind === 'bonnet' || kind === 'cab' ? 0.5 : 0; if (S.snap && !softly) q.clear(); if (S.mode === 'drive') q.feel(dt, T.t, T.v, camYaw.v, T.airT, T.track ? 0 : T.accUp, Math.abs(T.speed) * 3.6, !!(rhino?.knock || rhino?.old?.knock)); if (K && q.step(dt, K, kind === 'chase' ? 1 : 0)) { cam.translateX(q.x); cam.translateY(q.y); cam.translateZ(q.z); cam.rotateX(q.pitch); cam.rotateY(q.yaw); cam.rotateZ(q.roll); } }
   S.snap = 0; S.wish = null; cam.updateMatrixWorld();
 }
 
