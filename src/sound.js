@@ -15,7 +15,7 @@ export class Sound {
     this.out = c.createGain(); this.out.connect(c.destination); n.connect(this.out, 0);
     // the forest: trunks and leaves throw back a dense, dark tail, first echoes after some 12 ms
     const len = Math.round(1.1 * c.sampleRate), ir = c.createBuffer(2, len, c.sampleRate); for (let h = 0; h < 2; h++) { const d = ir.getChannelData(h); let l = 0; for (let i = 0; i < len; i++) { const t = i / c.sampleRate; l += ((Math.random() * 2 - 1) * (Math.random() < 0.05 + t * 4 ? 1 : 0) - l) * (0.08 + 0.42 * Math.exp(-t * 7)); d[i] = t < 0.012 ? 0 : l * Math.exp(-t * 5.5); } }
-    const v = c.createConvolver(), g = c.createGain(); v.buffer = ir; g.gain.value = PLAIN ? 0.03 : ANDES ? 0.05 : 0.22;      // nothing stands on a plain that could throw her sounds back
+    const v = c.createConvolver(), g = c.createGain(); v.buffer = ir; g.gain.value = PLAIN ? 0.03 : ANDES ? 0.05 : GULF ? 0.06 : 0.22;      // nothing stands on a plain that could throw her sounds back, and not much in an open wood
      n.connect(v, 1); v.connect(g); g.connect(this.out); this.n = n;
   }
   update(p) { this.n?.port.postMessage(p); }
