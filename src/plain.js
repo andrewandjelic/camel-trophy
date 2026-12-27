@@ -2,7 +2,7 @@
  * It takes the place of Ground (ground.js) and answers to the same names, but shares no code with it except the sky: dry earth needs no mirrors and no mud, and the forest needs no horizon. */
 import * as THREE from 'three';
 import { painter } from './early.js';
-import { ND, DS, DD, HALF, clamp, smooth, noise, rng } from './world.js'; import { sendRows } from './send.js'; import { NOW } from './grade.js'; import { country, hills, rim, SIZE, PART } from './savannah.js'; import { beyond } from './korongo.js'; import { LAKE, clay, turf } from './road/plan.js'; import { Water, SHORE, SHORE_PARS } from './road/water.js'; import { Strand } from './road/strand.js'; import { Heaven, heights } from './clouds.js'; import { PAINT as BANDS } from './stars.js'; import { weather, weathers, ROCK, STONE } from './granite.js'; import { lumber } from './logs.js';
+import { ND, DS, DD, HALF, clamp, smooth, noise, rng } from './world.js'; import { sendRows } from './send.js'; import { NOW } from './grade.js'; import { country, hills, rim, SIZE, PART } from './savannah.js'; import { beyond } from './korongo.js'; import { LAKE, clay, turf } from './road/plan.js'; import { Water, SHORE, SHORE_PARS } from './road/water.js'; import { Strand } from './road/strand.js'; import { Heaven, heights } from './clouds.js'; import { PAINT as BANDS } from './stars.js'; import { weather, weathers, ROCK, STONE } from './granite.js'; import { lumber } from './logs.js'; import { STAND, STAND_GLSL, stand } from './stand.js';
 const LAST = 5, MOST = 2400, TOP = 6, ROOT = 16 * 2 ** (TOP - 2), MID = (ND - 1) / 2;      // a ladder of squares as in ground.js, two steps longer: 5, 10, 20, 40, 80, 160, 320 cm, up to the distances in LADDERS
 const Q = {}, VIEW = new THREE.Frustum(), MAT = new THREE.Matrix4(), BALL = new THREE.Sphere(), TILE = 2.4;
 
@@ -56,7 +56,7 @@ const LADDERS = [[0, 4.4, 11, 24.5, 51.5, 106, 1e9], [0, 0, 6.5, 18.5, 44, 97, 1
 export { LAST, NORMALS };
 export const GOLD = ['#a4864c', '#c7a865', '#8d6f3f'];      // dry grass: as a whole, its tips in the light, its shaded foot
 const SHARED = `
-  varying vec3 vW, vWN; varying vec4 vM, vA; varying float vRoad, vLine, vFar; varying vec2 vWide;      // vM: sand, black, rock, grass. vA: shade under trucks, hollow (+) or ridge (-), a tyre's print, a tyre standing here. vWide: the slope of the ground as a whole, over 2.4 m
+  varying vec3 vW, vWN; varying vec4 vM, vA; varying float vRoad, vLine, vFar; varying vec2 vWide;      // vM: sand, black, rock, grass. vA: how near a truck is (above 0: stand.js; beside the strip: how light it is), hollow (+) or ridge (-), a tyre's print, a tyre standing here. vWide: the slope of the ground as a whole, over 2.4 m
   float gh(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
   uniform sampler2D tN; float gn(vec2 p){ vec2 i=floor(p), f=p-i; return textureLod(tN, (i+.5+f*f*(3.-2.*f))/256., 0.).r; }`;      // soft noise, one step to the metre: the four numbers round a place are blended by the graphics card itself
 /** 256 x 256 numbers between 0 and 1 by chance, for the soft noise in the shaders. */
@@ -78,11 +78,11 @@ export class Plain {
   material(track) {
     const m = new THREE.MeshLambertMaterial(), n = this.w.ns; if (track) m.defines = { TRACK: '' };
     m.onBeforeCompile = (s) => {
-      const { uTruck, ...U } = this.U; Object.assign(s.uniforms, U, { uUnder: uTruck });      // the grass has a uTruck of its own
+      const { uTruck, ...U } = this.U; Object.assign(s.uniforms, U, STAND, { uUnder: uTruck });      // the grass has a uTruck of its own
       s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
         ${SHARED}
         #ifdef TRACK
-        attribute vec4 at; uniform highp sampler2D tH, tS; uniform vec3 uEye; uniform float uEven; uniform vec4 uUnder[5], uWheel[4];
+        attribute vec4 at; uniform highp sampler2D tH, tS; uniform vec3 uEye; uniform float uEven; uniform vec4 uWheel[4]; ${STAND_GLSL}
         #define HT(a, b) texelFetch(tH, ivec2(clamp(i.y+(b), 0, ${ND - 1}), clamp(i.x+(a), 0, ${n - 1})), 0).r
         float hAt(vec2 g){ g = clamp(g, vec2(0.), vec2(${n - 1}., ${ND - 1}.)); ivec2 i = ivec2(min(floor(g), vec2(${n - 2}., ${ND - 2}.))); vec2 f = g-vec2(i); return mix(mix(HT(0,0), HT(0,1), f.y), mix(HT(1,0), HT(1,1), f.y), f.x); }
         #else
@@ -93,9 +93,8 @@ export class Plain {
         ivec2 i = ivec2(min(floor(g), vec2(${n - 2}., ${ND - 2}.))); vec2 f = g-vec2(i); float h0 = HT(0,0), h1 = HT(0,1), h2 = HT(1,0), h3 = HT(1,1), y = mix(mix(h0,h1,f.y), mix(h2,h3,f.y), f.x);
         vec2 sl = vec2(mix(mix(h2-HT(-1,0), HT(2,0)-h0, f.x), mix(h3-HT(-1,1), HT(2,1)-h1, f.x), f.y)/${2 * DS}, mix(mix(h1-HT(0,-1), HT(0,2)-h0, f.y), mix(h3-HT(1,-1), HT(1,2)-h2, f.y), f.x)/${2 * DD}), vS = vec2(g.x*${DS}, (g.y-${MID}.)*${DD});
         float far = length(vec3(vS-uEye.xy, uEye.z)), wide = clamp((far-15.)*.10, 0., 8.), R = clamp(far*uEven, 1., 12.); if (far > 6.) { vec2 r = vec2(R, R*${(DS / DD).toFixed(3)}), o = vec2(r.x, -r.y); float a = hAt(g+r), b = hAt(g+o), c = hAt(g-o), d = hAt(g-r), k = smoothstep(.2, 1.4, wide), up = max(abs(a-d), abs(b-c))/(R*${(2.83 * DS).toFixed(3)}), edge = smoothstep(.32, .75, up)*smoothstep(6., 12., far), w = wide/R; y = mix(y, (a+b+c+d)*.25, mix(k*w*w, 1., edge)*.8); sl = mix(sl, vec2((a+b-c-d)/(4.*r.x*${DS}), (a+c-b-d)/(4.*r.y*${DD})), mix(k*w, 1., edge)); }      // further off the squares are larger than an edge is wide, and every bank would be cut like a saw. So the ground is evened out there: a little everywhere, the more the further, and wholly over the width of a square (R) where it is steep. It depends on the place alone and not on the square, so nothing gapes
-        vec4 S = textureLod(tS, vec2((g.y+.5)/${ND}., (g.x+.5)/${n}.), 0.); float foot = 0., sa = 1.; for (int q = 0; q < 4; q++) { vec2 a = abs(vS-uWheel[q].xy); float r = length(max(a-vec2(.12,.07), 0.)); foot = max(foot, uWheel[q].z*(1.-smoothstep(.02,.24,r))); y += uWheel[q].w*smoothstep(.02,.10,r)*(1.-smoothstep(.12,.30,r)); }
-        for (int q = 0; q < 5; q++) { vec2 a = vec2(vS.x,-vS.y)-uUnder[q].xy, c = abs(vec2(a.x*uUnder[q].w - a.y*uUnder[q].z, dot(a, uUnder[q].zw))); sa *= mix(.24, 1., smoothstep(0., 1.05, length(max(c-vec2(.55,1.75), 0.)))); }      // under a truck it is dark
-        vWide = vec2((HT(6,0)-HT(-6,0))/${(12 * DS).toFixed(2)}, (HT(0,7)-HT(0,-7))/${(14 * DD).toFixed(2)}); vA = vec4(sa, S.z*2.-1., S.x, foot); vM = vec4(0.); vRoad = S.w; vLine = S.y; vFar = 0.; vec3 objectNormal = normalize(vec3(-sl.x, 1., sl.y));
+        vec4 S = textureLod(tS, vec2((g.y+.5)/${ND}., (g.x+.5)/${n}.), 0.); float foot = 0.; for (int q = 0; q < 4; q++) { vec2 a = abs(vS-uWheel[q].xy); float r = length(max(a-vec2(.12,.07), 0.)); foot = max(foot, uWheel[q].z*(1.-smoothstep(.02,.24,r))); y += uWheel[q].w*smoothstep(.02,.10,r)*(1.-smoothstep(.12,.30,r)); }
+        vWide = vec2((HT(6,0)-HT(-6,0))/${(12 * DS).toFixed(2)}, (HT(0,7)-HT(0,-7))/${(14 * DD).toFixed(2)}); vA = vec4(standBy(vec2(vS.x,-vS.y)), S.z*2.-1., S.x, foot); vM = vec4(0.); vRoad = S.w; vLine = S.y; vFar = 0.; vec3 objectNormal = normalize(vec3(-sl.x, 1., sl.y));
         #else
         vec3 objectNormal = normal; vM = mat; vA = vec4(1.,0.,0.,0.); vRoad = vLine = 0.; vFar = 1.; vWide = vec2(0.);
         #endif`).replace('#include <begin_vertex>', `
@@ -110,9 +109,9 @@ export class Plain {
         #define LAMPLIT .22
         precision highp sampler2DArray; uniform sampler2DArray tL; uniform float uWet, uSoak, uT, uRain, uLevel; uniform vec3 uSun; ${SHARED}${SHORE_PARS}
         #ifdef TRACK
-        uniform sampler2D tM, tO, tK, tS;
+        uniform sampler2D tM, tO, tK, tS; ${STAND_GLSL}
         #endif
-        vec3 gN; float gA = 1., gSun = 1., gWet = 0., gGrass = 1.;
+        vec3 gN; vec2 gUnder = vec2(1.); float gA = 1., gSun = 1., gWet = 0., gGrass = 1., gPale = 0.;      // gUnder: what a truck leaves of the light (stand.js). gPale: snow, ice, salt
         vec2 gX, gY; vec4 L(float l, vec2 u){ return texture(tL, vec3(u, l)); } vec4 L(float l, vec2 u, float k){ return textureGrad(tL, vec3(u, l), gX*k, gY*k); } vec4 L(float l, vec2 u, vec2 x, vec2 y){ return textureGrad(tL, vec3(u, l), x, y); }      // gX, gY: how far the next pixel lies, in squares of TILE metres. Whatever is looked up in a branch is told so (k: how much finer than that): left to find out by itself, Direct3D works out every kind of ground for every pixel, whichever it is${STONE}
         float edge(float w, float n){ return smoothstep(.30, .70, w + (n-.5)*2.4*w*(1.-w)); }`)
         .replace('#include <map_fragment>', `
@@ -154,11 +153,16 @@ export class Plain {
         }
         //paint>
         float damp = clamp(uWet*1.25-.25, 0., 1.)*(1.-blk); c *= 1.-.42*damp; ro = mix(ro, .5, damp*.7);
-        c *= 1.-.45*vA.w; gA *= vA.x*(1.-.30*clamp(pr.x,0.,1.)); gWet = (1.-ro);
+        #ifdef TRACK
+        if (vA.x > 0.) gUnder = standing(vW.xz, gPale, dapple(vViewPosition, directionalLights[0].direction, directionalLights[0].color)); gA *= gUnder.x;
+        #else
+        gA *= vA.x;
+        #endif
+        c *= 1.-.45*vA.w; gA *= 1.-.30*clamp(pr.x,0.,1.); gWet = (1.-ro);
         gN = normalize(N - vec3(sl.x, 0., -sl.y)*mix(.55, .0, smoothstep(40., 160., dist))*vec3(1.,1.,-1.)); diffuseColor.rgb = c;`)
         .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix*vec4(gN,0.)).xyz);')
-        .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse *= gA; reflectedLight.directDiffuse *= mix(1., gA, .35)*gSun;
-        if (gWet > .02) { vec3 r = reflect(-V, gN); float f = .03+.72*pow(1.-clamp(dot(V,gN),0.,1.), 5.); reflectedLight.indirectDiffuse += hemisphereLights[0].skyColor*f*gWet*(.25+.75*clamp(r.y*2.,0.,1.)); reflectedLight.directDiffuse += directLight.color*pow(clamp(dot(r,uSun),0.,1.), mix(26., 340., gWet*gWet))*(.10 + f)*mix(.1, 4.5, gWet*gWet); }`);
+        .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse *= gA; reflectedLight.directDiffuse *= mix(1., gA/max(gUnder.x, .01), .35)*gUnder.y*gSun;
+        if (gWet > .02) { vec3 r = reflect(-V, gN); float f = .03+.72*pow(1.-clamp(dot(V,gN),0.,1.), 5.); reflectedLight.indirectDiffuse += hemisphereLights[0].skyColor*f*gWet*gUnder.x*(.25+.75*clamp(r.y*2.,0.,1.)); reflectedLight.directDiffuse += directLight.color*pow(clamp(dot(r,uSun),0.,1.), mix(26., 340., gWet*gWet))*(.10 + f)*mix(.1, 4.5, gWet*gWet); }`);
       if (this.sward) this.sward.onGround(s); else s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nfloat svHid = 0.; void svStand(float g){}');
     }; m.customProgramCacheKey = () => 'plain' + !!track; return m;
   }
@@ -189,7 +193,7 @@ export class Plain {
     for (let i = 0; i < w.ns; i += ROOT) for (let j = MID % ROOT - ROOT; j < ND - 1; j += ROOT) put(TOP, i, j); this.fine.geometry.instanceCount = n; this.at.clearUpdateRanges(); this.at.addUpdateRange(0, n * 4); this.at.needsUpdate = true;
   }
   /** Where the wheels stand. */
-  strew(cam, s, truck) { const w = this.w; truck.wheel.forEach((W, i) => { w.locate(W.c[0], W.c[2], Q); const on = Q.far ? 0 : smooth(0.12, 0, W.c[1] - 0.4 - (W.g.h ?? -1e9)); this.U.uWheel.value[i].set(Q.s, Q.d, on, on * Math.min(0.05, W.sink * 0.7)); }); }
+  strew(cam, s, truck) { const w = this.w; stand(w, truck, 1 - smooth(0.15, 0.85, this.D?.shade ?? 1)); truck.wheel.forEach((W, i) => { w.locate(W.c[0], W.c[2], Q); const on = Q.far ? 0 : smooth(0.12, 0, W.c[1] - 0.4 - (W.g.h ?? -1e9)); this.U.uWheel.value[i].set(Q.s, Q.d, on, on * Math.min(0.05, W.sink * 0.7)); }); }
 
   // ---------- the country round it, out to the wall of the rift and the far shore of the lake ----------
   /** Three frames of squares round the strip, each coarser than the last, and one of fine ones where the dry river leaves the plain. Every sheet is cut into pieces that are left out when nobody looks that way; at its rim it hangs down a little, so that nothing gapes where the squares of the next one are larger. */

@@ -83,6 +83,7 @@ const PAINT = `
         float slt = vFar > .5 ? vBrine : smoothstep(.30,.70, O.g+(m2-.5)*.30); if (slt > .01) { float wet = vFar > .5 ? 0. : smoothstep(.25,.75, O.b+(m1-.5)*.35)*slt, near_ = smoothstep(95., 40., dist), big = gn(vW.xz*.021+3.)*.6+gn(vW.xz*.09+17.)*.4, fin = gn(vW.xz*5.1); vec3 d = mix(vec3(.690,.665,.620), vec3(.800,.795,.775), smoothstep(.25,.75, big*.7+m1*.3)); d *= .95+.10*fin*near_; vec2 so = vec2(0.);
           if (near_ > .01) { vec4 e = plates(vW.xz*.40+.16*vec2(gn(vW.xz*.7), gn(vW.xz*.7+31.))); float px = length(vec2(dFdx(vW.x), dFdy(vW.z)))*.4+.004, seam = smoothstep(.085+px, .012, e.x)*(1.-.7*wet), in_ = smoothstep(.02, .30, e.x); d = mix(d, mix(d*vec3(.90,.88,.84), vec3(.86,.86,.85), seam), near_*(.55+.45*seam)); d *= mix(1., .94+.10*e.w, near_*in_); so = -e.yz*(smoothstep(.0,.05,e.x)*smoothstep(.15,.05,e.x))*.55*near_*(1.-wet); }
           float prt = clamp(pr.y*1.3-.05, 0., 1.); d = mix(d, mix(vec3(.090,.074,.058), vec3(.165,.138,.108), m2)*(1.-.25*smoothstep(.45,.7,big)), wet*.94); d *= 1.-.16*prt; c = mix(c, d, slt); sl = mix(sl, so+(vec2(gn(vW.xz*7.3), gn(vW.xz*7.3+19.))-.5)*.10*near_, slt); ro = mix(ro, mix(.62, .22, wet), slt); gA = mix(gA, 1., slt); }
+        gPale = max(max(white, gls), slt);
         // on a steep bank the bumps lie across it and up it, not north and east
         if (cut > .5 || (vFar > .5 && N.y < .74)) { vec3 o = abs(N.x) > abs(N.z) ? vec3(0., sl.y, sl.x) : vec3(sl.x, sl.y, 0.); N = normalize(N - o*mix(.55, .0, smoothstep(40., 160., dist))); sl = vec2(0.); }
         `;

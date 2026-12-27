@@ -138,7 +138,7 @@ const VERTEX = `
     #if NUM_SPOT_LIGHTS > 0
       { vec3 l = spotLights[0].position - mv.xyz; float r = length(l), k = smoothstep(spotLights[0].coneCos, spotLights[0].penumbraCos, dot(l/r, spotLights[0].direction)); L += spotLights[0].color*k*.30*(.4+.6*t)/max(pow(r, spotLights[0].decay), .01)*max(0., 1.-pow(r/max(spotLights[0].distance, 1.), 4.)); }
     #endif
-    c *= L*(1. + .16*(gust - .45*uAir.z))/PI;
+    c *= L*svUnder*(1. + .16*(gust - .45*uAir.z))/PI;
     vC = svHaze(c, eye, -mv.z, S);
   }`;
 
