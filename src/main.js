@@ -533,7 +533,7 @@ function flight(dt) {
 const PULL = {};
 /** Is the Dutch truck back on her wheels? */
 function coming(dt) {
-  S.seen = truck.lineSet?.target.truck === ned ? 3 : Math.max(0, (S.seen || 0) - dt); if (S.seen > 0 && !S.saved && nedOff() < 40) S.wish = both(PULL, truck, camYaw.v, ned.p, { far: clamp(0.3 * nedOff(), 1.5, 6) }); else PULL.side = 0;      // or her own load hides what one pulls at. Three seconds longer than the cable is on, so that one sees them stand
+  S.seen = truck.lineSet?.target.truck === ned ? 3 : Math.max(0, (S.seen || 0) - dt); if (S.seen > 0 && !S.saved && nedOff() < 40) S.wish = both(PULL, truck, camYaw.v, ned.p, PLAIN ? { far: clamp(0.3 * nedOff(), 1.5, 6) } : { beside: 0.17, up: 0.18, far: 1.4, share: 0.36 }); else PULL.side = 0;      // or her own load hides what one pulls at. Three seconds longer than the cable is on, so that one sees them stand. In the forest there is no room beside the track: there it looks over her load instead
   // the Dutch truck comes over. Once it falls on to its wheels by itself the hook comes off: pulled any further, it would go over again, to the other side
   if (!S.saved && ned.up > 0.84 && truck.lineSet?.target.truck === ned) { unhook(); say('They are coming over! Hook off.', 3); }
   if (!S.saved && nedOff() < 60) { if (ned.up > 0.86 && Math.hypot(...ned.om) < 0.6) { S.upT = (S.upT || 0) + dt; if (S.upT > 1.6) { S.upT = 0; cut(() => { unhook(); park(); say('They are running. The Dutch pull over and wave you through.'); }, 'Up on her wheels.'); } } else S.upT = 0; }
