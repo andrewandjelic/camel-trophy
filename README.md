@@ -80,6 +80,10 @@ five hairpins, a brook frozen between walls of rock, a race against the train to
 <p>
   <img src="docs/andes.jpg" width="49%" alt="The Discovery climbing a stony slope between yellow tufts of grass, bare mountains and snow behind it">
   <img src="docs/stars.jpg" width="49%" alt="The Discovery on the pass at night, headlamps on, under the Milky Way and the Magellanic Clouds">
+  <img src="docs/leap.jpg" width="49%" alt="The Discovery high in the air over a bowl of snow, all four wheels hanging">
+  <img src="docs/gorge.jpg" width="49%" alt="A Defender 110 on a frozen brook between red walls of layered rock, a steel viaduct in the gap ahead">
+  <img src="docs/viaduct.jpg" width="49%" alt="A red and yellow train on a high steel viaduct in front of banded hills, the Discovery driving out below it">
+  <img src="docs/train.jpg" width="49%" alt="A Defender 90 racing a white train along the railway, dust behind it, banded cliffs in the background">
 </p>
 
 ## Controls
