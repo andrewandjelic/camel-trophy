@@ -81,8 +81,10 @@ The snow keeps your tracks, packs into the treads and builds up on the truck. Le
 <p>
   <img src="docs/andes.jpg" width="49%" alt="The Discovery climbing a stony slope between yellow tufts of grass, bare mountains and snow behind it">
   <img src="docs/stars.jpg" width="49%" alt="The Discovery on the pass at night, headlamps on, under the Milky Way and the Magellanic Clouds">
-  <img src="docs/leap.jpg" width="49%" alt="The Discovery high in the air over a bowl of snow, all four wheels hanging">
-  <img src="docs/gorge.jpg" width="49%" alt="A Defender 110 on a frozen brook between red walls of layered rock, a steel viaduct in the gap ahead">
+  <img src="docs/leap.jpg" width="49%" alt="The Discovery high in the air over a bowl of snow, all four wheels hanging, snow caked on her sides">
+  <img src="docs/snow.jpg" width="49%" alt="The Discovery driving through deep snow, two sharp tyre tracks and a veil of powder behind it">
+  <img src="docs/storm.jpg" width="49%" alt="A Defender 110 in falling snow below a high steel viaduct, headlamps on, the land all white">
+  <img src="docs/gorge.jpg" width="49%" alt="The Discovery on a frozen brook between dark red walls of layered rock, a steel viaduct in the gap ahead">
   <img src="docs/viaduct.jpg" width="49%" alt="A red and yellow train on a high steel viaduct in front of banded hills, the Discovery driving out below it">
   <img src="docs/train.jpg" width="49%" alt="A Defender 90 racing a white train along the railway, dust behind it, banded cliffs in the background">
 </p>
