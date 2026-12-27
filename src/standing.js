@@ -134,7 +134,8 @@ export class Standing {
   key(a, b) { return (a + 2048) * 4096 + b + 2048; }
   /** Everything that lies between two places along x: where in the mesh it begins, and how much of it there is. */
   stretch(a, b) { const L = this.list; let i = 0, j = L.length; while (i < j && L[i].x < a) i++; while (j > i && L[j - 1].x > b) j--; return [this.first[i], this.first[j] - this.first[i]]; }
-  range(p) { this.eye = p.clone(); this.wide = this.stretch(p.x - FAR, p.x + FAR); this.close = this.stretch(p.x - 75, p.x + 75); this.mesh.visible = this.wide[1] > 0; this.mesh.castShadow = this.close[1] > 0; }
+  /** until: nothing beyond that place along x is there yet (Darwin, places.js). */
+  range(p) { this.eye = p.clone(); this.wide = this.stretch(p.x - FAR, Math.min(p.x + FAR, this.until ?? 1e9)); this.close = this.stretch(p.x - 75, Math.min(p.x + 75, this.until ?? 1e9)); this.mesh.visible = this.wide[1] > 0; this.mesh.castShadow = this.close[1] > 0; }
   /** Its row in the table: place and turn, then how much the cloth waves, how far it is turned about its pole, and how far the top is bent. */
   write(t) {
     if (t.i === undefined) return; const e = M.compose(P.set(...t.p), t.q, ONE).elements, D = this.table.image.data, i = 16 * t.i, k = t.down && !t.sheet ? smooth(0.2, 1.25, t.th) : 0, c = Math.cos(t.yaw), s = Math.sin(t.yaw), b = t.b / (t.h * t.h); this.news.add(t.i); for (let r = 0; r < 3; r++) for (let j = 0; j < 4; j++) D[i + 4 * r + j] = e[4 * j + r];
