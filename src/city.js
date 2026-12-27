@@ -24,5 +24,6 @@ export const CITY = {
     r.hush = (r.hush || 0) - dt; if (T.knock > 0.5 && r.hush < 0) { r.hush = 2.5; S.task.hits++; tour.say('That one stays where it is. Back off, and round it.', 2.6); }
   },
   line: (tour) => { const t = tour.S.task; return `${t.doors} of 4 gaps`; },
-  tells: (t) => `${t.doors} of 4 gaps${t.burst ? `, ${t.burst} small ${t.burst === 1 ? 'one' : 'ones'} flattened. They will have rebuilt by Thursday` : ''}`,
+  tells: (t) => `${t.doors} of 4 gaps${t.burst ? `, ${t.burst} small ${t.burst === 1 ? 'one' : 'ones'} flattened` : ''}`,
+  word: (t) => (t.burst ? 'They will have rebuilt by Thursday.' : ''),
 };

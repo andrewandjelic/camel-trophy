@@ -2,23 +2,23 @@
  * The card (#brief) comes up before the flags. As long as she stands there it stays: whoever wants to read, stops. Once she crosses the flags it shrinks to its title and is gone two seconds later, for from then on there is something else to look at; only a card that has come up at the flags themselves stays long enough to be read. It never covers a slip: it waits.
  * The slip (#result) slides in when a trial is over: points that count up, the time, one line about what was dearest, and for a perfect one a rubber stamp with a star. It stands for STAY seconds. What comes next is said when it has been read, not before.
  *   const cards = new Slip({ S, noise, say, stand: () => she stands });      // S.briefT: how long the card still stands, s, for whoever looks there; set to 0 it goes at once
- *   cards.brief({ id, no: 'Trial 8 of 11', name, nodes, text });  cards.result({ no, name, points, time, tale, star, next, after });  cards.step(dt, running: the id of the trial that runs, or null);  cards.clear() */
+ *   cards.brief({ id, no: 'Trial 8 of 11', name, nodes, text });  cards.result({ id, no, name, points, time, tale, star, word, next, after });  cards.step(dt, running: the id of the trial that runs, or null);  cards.clear() */
 import { reads } from './talk.js';
 const $ = (id) => document.getElementById(id), STAY = 6.2, COUNT = [0.22, 0.62], PRESS = 0.98, DOWN = 0.15, LONG = 60;      // s. COUNT: when the points begin to count, and for how long. PRESS: when the stamp comes down, and DOWN how long it falls: it must not fall before the 100 stands there. LONG: so long a card stays for somebody who stands before it
 export class Slip {
   constructor(o) { Object.assign(this, o); this.page(); this.clear(); }
-  clear() { this.S.briefT = 0; this.card = this.due = this.slip = null; $('brief').className = 'card'; this.box.className = ''; this.soon = null; }
+  clear() { this.S.briefT = 0; this.card = this.due = this.slip = null; $('brief').className = 'card'; this.box.className = ''; }
   get on() { return !!this.slip; }
   /** Something to read stands or waits there. */
   brief(q) { q.need = Math.max(9, reads(q.text)); this.S.briefT = q.need; if (this.slip) { this.due = q; $('brief').classList.remove('on'); this.card = null; } else this.open(q); }
   open(q) { const p = $('bText'); this.due = null; this.card = Object.assign(q, { age: 0, met: false }); $('bTask').textContent = q.no; $('bName').textContent = q.name; p.replaceChildren(...q.nodes); p.style.maxHeight = ''; $('brief').className = 'card on'; this.S.briefT = q.need; }
-  /** after: seconds it waits before it slides in, for a polaroid that has the first word. next: said once it has been read. */
+  /** after: seconds it waits before it slides in, for a polaroid that has the first word. next: said once it has been read, a text or a function that makes one, so that the metres in it are true by then. */
   result(q) {
     this.S.briefT = 0; this.card = null; $('brief').classList.remove('on'); const e = this.box, [no, name, points, , time, tale] = this.part; e.className = q.star ? 'starred' : '';      // starred: room for the stamp beside the name, from the beginning, or the lines would jump when it comes
     no.textContent = q.no; name.textContent = q.name; points.textContent = '0'; points.style.minWidth = `${0.6 * String(q.points).length}em`; time.textContent = q.time || ''; tale.textContent = q.tale || ''; void e.offsetWidth; this.slip = { ...q, t: -(q.after || 0), shown: -1, read: Math.min(STAY, COUNT[0] + COUNT[1] + 0.9 + (q.tale ? reads(q.tale) : 0)) };
   }
   step(dt, run) {
-    const { S, slip: q, card: c } = this; if (q) this.count(q, dt, run); if (this.soon && (this.soon.t -= dt) <= 0) { const n = this.soon; this.soon = null; this.say(n.text, n.secs); }
+    const { S, slip: q, card: c } = this; if (q) this.count(q, dt, run);
     if (this.due) { if (S.briefT <= 0) this.due = null; else if (!this.slip) this.open(this.due); return; } if (!c) { if (S.briefT > 0) S.briefT -= dt; return; }
     c.age += dt; if (S.briefT <= 0) { this.card = null; $('brief').classList.remove('on'); return; }
     if (run && run === c.id && !c.met) { c.met = true; if (c.age > 1.2) { const p = $('bText'); p.style.maxHeight = p.offsetHeight + 'px'; void p.offsetWidth; p.style.maxHeight = 0; $('brief').classList.add('short'); S.briefT = Math.min(S.briefT, 2.2); } } if (run || c.age > LONG || !this.stand()) S.briefT -= dt;      // met: she has crossed the flags
@@ -26,7 +26,7 @@ export class Slip {
   count(q, dt, run) {
     const was = q.t, at = (s) => was < s && q.t >= s; q.t += dt; if (q.t < 0) return; if (was <= 0) { this.box.classList.add('on'); this.noise('done', q.points / 100, null, { g: 1 }); }
     const u = Math.min(1, Math.max(0, (q.t - COUNT[0]) / COUNT[1])), n = Math.round(q.points * (1 - (1 - u) ** 3)); if (n !== q.shown) { q.shown = n; this.part[2].textContent = n; }
-    if (q.star) { if (at(PRESS)) this.box.classList.add('star'); if (at(PRESS + DOWN - 0.02)) { this.noise('star', 1, null, { g: 1 }); this.glad?.(); } } if (at(q.read) && q.next) this.soon = { text: q.next, secs: Math.max(4, reads(q.next)), t: 0 };
+    if (q.star) { if (at(PRESS)) this.box.classList.add('star'); if (at(PRESS + DOWN - 0.02)) { this.noise('star', 1, null, { g: 1 }); this.glad?.(); } } if (at(1.2) && q.word) this.say(q.word, 3.5); if (at(q.read) && q.next) { const text = typeof q.next === 'function' ? q.next() : q.next; if (text) this.say(text, Math.max(4, reads(text))); }
     if (q.t > (run && run !== q.id ? Math.min(STAY, q.read) : STAY)) { this.slip = null; this.box.classList.remove('on'); }      // the next one has begun: then it stands no longer than it takes to read
   }
   page() {

@@ -67,7 +67,7 @@
   #hud { position: fixed; inset: 0; pointer-events: none; padding: clamp(.8rem, 2.4vw, 1.7rem); text-shadow: 0 1px 3px rgb(0 0 0 / .8); }
   /* one look for all chapters: a plate for the clock, for the trial and for the arrow, and no boxes behind the instruments and the keys, but a soft shade in each of the two corners. Every shade is a shadow of something far outside the page: that has no edge, costs nothing while nothing changes, and needs no blur over the picture. --tone: what they are made of; over snow it is as blue as the shadows there, or it would look like dirt */
   .top { display: flex; justify-content: space-between; align-items: flex-start; font-variant-numeric: tabular-nums; }
-  #time, .top > #task, .top .right { padding: .55rem .9rem; border-radius: 8px; background: rgb(var(--tone) / .62); } #task:empty { display: none; }
+  #time, .top > #task, .top .right { padding: .55rem .9rem; border-radius: 8px; background: rgb(var(--tone) / .62); } #task.none { display: none; }
   #time { font: 700 1.5rem/1 var(--slab); }
   #task { font-weight: 600; } #task b { margin-left: .9rem; font: 700 1.08em/1 var(--slab); color: var(--sand); } #task b:first-child { margin-left: 0; } #task i, #time i { display: inline-block; width: .6em; text-align: center; font-style: normal; }      /* every figure in a place of its own width: they do not dance, whatever the font */
   #dash::before, .help::before { content: ""; position: absolute; z-index: -1; pointer-events: none; opacity: var(--shade, .8); transition: opacity .6s; border-radius: 3rem; }

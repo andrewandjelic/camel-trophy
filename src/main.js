@@ -541,11 +541,12 @@ function points(t) { return Math.round(clamp((t.stage.points || usual)(t), 10, 1
  *   star    whether it was perfect. Else the trial says so itself, stage.shines(task), or 100 points do
  *   tale    what the trial has to tell of it, in a few words: 'a wheel in the gully twice'. Without it the slip says what the points were taken for: fine() and the clock know that (points.js)
  *   why     one short line in place of all that
- *   next    what comes next, said at the bottom edge once the slip has been read
+ *   word    what your co-driver has to say to it, a second after the slip has come: 'They will have rebuilt by Thursday.'
+ *   next    what comes next, said at the bottom edge once the slip has been read: a text, or a function that makes one then, so that its metres are true
  *   of      a trial that never ran as a task, such as four pictures: its points are 100. after: so many seconds until its slip comes */
-function finishTask({ star, tale, why, next = '', of = null, after = 0 } = {}) {
+function finishTask({ star, tale, why, word = '', next = '', of = null, after = 0 } = {}) {
   const t = of ? { stage: of, t: 0, pen: 0 } : S.task, q = t.stage, p = of ? 100 : points(t), full = star ?? (q.shines ? !!q.shines(t) : p === 100), close = q.star && p === 100 && !full && Math.abs(t.t - q.star) < 3; S.score[q.id] = p; if (full) (S.star ||= {})[q.id] = true; if (!of) S.task = null;      // close: tenths of a second then show by how much
-  cards.result({ id: q.id, no: nth(q), name: q.name, points: p, star: full, time: of || q.clock === false ? '' : timed(t.t, close), tale: why ?? verdict(t, points, full || !!of, tale), next: next.trim(), after }); return p;
+  cards.result({ id: q.id, no: nth(q), name: q.name, points: p, star: full, time: of || q.clock === false ? '' : timed(t.t, close), tale: why ?? verdict(t, points, full || !!of, tale), word, next, after }); return p;
 }
 const mmss = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 /** The small line over the name of a trial. On the plain, where the order is free, its number is only a name, and what counts is how many are done. */
@@ -636,7 +637,7 @@ addEventListener('resize', () => { roomT = 0; });
 const figures = (e, t) => { if (e.dataset.t === t) return; e.dataset.t = t; e.replaceChildren(...[...t].map((c) => { if (!/\d/.test(c)) return c; const i = document.createElement('i'); i.textContent = c; return i; })); };
 /** Top right: what counts just now, and after it the clock of the trial, always last and always at the same place. */
 const TASK = [document.createTextNode(''), document.createElement('b')]; $('task').replaceChildren(...TASK);
-const count = (what, time = '') => { if (TASK[0].data !== what) TASK[0].data = what; figures(TASK[1], time); TASK[1].hidden = !time; $('task').hidden = !what && !time; };
+const count = (what, time = '') => { if (TASK[0].data !== what) TASK[0].data = what; figures(TASK[1], time); TASK[1].hidden = !time; $('task').classList.toggle('none', !what && !time); };      // hidden is for the lap in the yard, which has a clock of its own there (race.js)
 if (ANDES) document.documentElement.style.setProperty('--tone', '14 21 40');
 /** Every key stays on the screen, but quietly: while she rolls along steadily the list steps back, and it is there again at once when she slows down, when a key is pressed that is not for driving, or when the mouse moves. Never in the practice drive, and not while the cable is out or somebody works. rolls: for how long nothing has called for it, s. mouse: how much longer the slider for the hour is shown */
 const QUIET = 4, seen = { rolls: 0, mouse: 0, lever: 0 }, wake = () => { seen.rolls = 0; $('hud').classList.remove('rolling'); };
@@ -652,7 +653,10 @@ const AIR = { left: 0, slip: 0, was: [] };
 function soft(L) { const T = truck; if (T.flats) return L; AIR.slip = T.wheelSlip > 1 ? AIR.slip + 0.1 : 0; AIR.left -= 0.1; if (L.length && (Math.abs(T.speed) < 0.85 || AIR.slip > 2)) { if (AIR.left <= 0) AIR.left = 4; AIR.was = L; return L; } return AIR.left > 0 ? AIR.was : []; }
 /** Something stands right before her bumper, and he has pushed against it: backing out comes first, until that has failed for three seconds. */
 const WALL = { push: 0, back: 0 };
-function butts() { const T = truck, f = Math.max(...T.S.boxes.map((b) => b[4])), at = Math.abs(T.speed) < 0.5 && T.up > 0.6 && world.near2.some((t) => { if (t.low) return false; const q = T.toBody([t.x - T.p[0], 0, t.z - T.p[2]]); return Math.abs(q[0]) < t.r + 0.95 && q[2] > 0 && q[2] - f - t.r < 1.2; }); if (!at) { WALL.push = WALL.back = 0; return false; } if (I.throttle > 0.2) WALL[T.gear < 0 ? 'back' : 'push'] += 0.1; return WALL.push > 0.4 && WALL.back < 3; }
+function butts() {
+  const T = truck, f = Math.max(...T.S.boxes.map((b) => b[4])); let gap = 9; if (Math.abs(T.speed) < 0.6 && T.up > 0.6) for (const t of world.near2) { if (t.low) continue; const q = T.toBody([t.x - T.p[0], 0, t.z - T.p[2]]); if (Math.abs(q[0]) < t.r + 0.95 && q[2] > 0) gap = Math.min(gap, q[2] - f - t.r); }
+  if (gap > 1.3) { WALL.push = WALL.back = 0; return false; } if (I.throttle > 0.2 && Math.abs(T.speed) < 0.3) { if (T.gear < 0) WALL.back += 0.1; else if (gap < 0.45) WALL.push += 0.1; } return WALL.push > 0.25 && WALL.back < 3;
+}
 function hud(dt) {
   if ($('hud').hidden) { roomT = hudT = 0; return; }      // behind a menu nothing is worked out, and the first picture after it has everything in its place already
   $('horizon').style.transform = `rotate(${-truck.rollDeg.toFixed(1)}deg)`; $('needleP').style.transform = `rotate(${truck.pitchDeg.toFixed(1)}deg)`; $('rpm').style.transform = `scaleX(${clamp(truck.rpm / truck.S.revs.dial, 0, 1).toFixed(3)})`;
@@ -711,7 +715,7 @@ function felled(L) {
 // ---------- the loop ----------
 let last = 0, nearT = 0; const calm = [];      // trucks of the convoy that have been put somewhere ahead and are still settling on their springs: some steps at a time, or that picture would come late
 function sim(dt) {
-  S.falls = truck.up < 0.5 && Math.hypot(...truck.v) > 3 ? 0.4 : Math.max(0, (S.falls || 0) - dt); talk.hold = S.falls > 0; talk.step(dt); cards.step(dt, S.task && S.task.stage.id);      // what is there to be read runs by the time of the game: it waits while one pauses. falls: she tumbles down somewhere, and nobody reads then
+  S.falls = truck.up < 0.5 && Math.hypot(...truck.v) > 3 ? 0.4 : Math.max(0, (S.falls || 0) - dt); talk.hold = S.falls > 0; if (S.mode !== 'cut') { talk.step(dt); cards.step(dt, S.task && S.task.stage.id); }      // what is there to be read runs by the time of the game: it waits while one pauses, and while the picture is black. falls: she tumbles down somewhere, and nobody reads then
   for (let i = calm.length; i--;) { const q = calm[i]; for (let k = 0; k < 12; k++) q[0].step(H); if ((q[2] -= 12) <= 0) { settle(q[0], 1); calm.splice(i, 1); q[0].still = true; q[1].update(q[0], 0.4); } }
   drive(dt); right?.step(dt); air?.step(dt); rhino?.think(dt); feel.step(dt, cam.position); const rescue = !S.saved && nedOff() < 60, n = Math.max(1, Math.ceil(dt / H - 0.05));
   if (column?.think(dt, S.mode === 'drive' || S.mode === 'foot', truck.lineSet?.target.truck)) { if (pos.s < 480 && !mute()) chat('The convoy is moving. They drive a round over the plain, and leave a lot of dust.', 6); } if (column && column.blocked > 4 && !(S.asked > S.play)) { S.asked = S.play + 45; say(world.ground(truck.p[0], truck.p[2], truck.p[1], {}).sand > 0.4 ? 'The convoy waits at the top of the bank until you are out of the river.' : 'The convoy wants to get past, and there is no room. Pull over a little.', 6); } if (column) { S.kiss = S.mode === 'drive' && Math.abs(truck.speed) < 0.6 && convoy.some(({ t }) => { const f = truck.toBody([t.p[0] - truck.p[0], 0, t.p[2] - truck.p[2]]); return f[2] > 0 && f[2] < 6.6 && Math.abs(f[0]) < 1.9 && t.R[2] * truck.R[2] + t.R[8] * truck.R[8] < -0.3; }) ? (S.kiss || 0) + dt : 0; if (S.kiss > 7) { S.kiss = -20; S.asked = S.play + 20; say('Nose to nose. Back up a little, and go round them.', 6); } } S.play = (S.play || 0) + dt;
