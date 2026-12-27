@@ -6,7 +6,7 @@
  *
  * A take begins with the truck standing on the middle of the way, its middle 7.4 m before the first metre of the trial, and ends rolling, on the middle of the way again, behind the last one. Twelve times a second: metre and side of her rear axle, heading against the way, and how far height, pitch, roll and the four hubs are off what the ground alone would give (lies() in rails.js), so that in the game she always stands on the ground of the moment; steering, the four wheels, revs, load, brake.
  * marks: [[second, what, ...], ...]. 'stuck': she sits there and her wheels turn. 'push': five men lean on her (an outside force of 1.5 to 2.5 kN at her tail). 'free': out she comes. 'back': she goes back for a run. 'cable', metre, side: the cable of her winch goes to there; the truck before her stands so that its tail is at that place. 'loose': it is off again. 'wave': somebody waves her on.
- * What helps the drivers along and is not real: where a script says so the mud is a little firmer than hers (the trucks before have packed it down), a hole is dug under the wheels, or something holds the truck where it is to get stuck (snag). */
+ * What helps the drivers along and is not real: where a script says so the mud is a little firmer than hers (the trucks before have packed it down), a hole is dug under the wheels, a hand pushes along a hill that no truck gets up alone (help), or something holds the truck where it is to get stuck (snag). */
 import fs from 'fs'; import vm from 'vm'; import zlib from 'zlib';
 const [, , WHERE = 'sabah', ...rest] = process.argv, ROOT = new URL('../', import.meta.url), I = (f) => import(new URL('src/' + f, ROOT)); process.argv = [process.argv[0], process.argv[1], WHERE, 'none']; const { make, W } = await import('./test_caravan.mjs');
 const { clamp, lerp, smooth, rng } = await I('world.js'), { Truck, KINDS } = await I('vehicle.js'), { watch } = await I('steady.js'), { gears } = await import('./bench_slow.mjs'), { lies, floorOf, box, apart, Takes, TAKE } = await I('rails.js'), { CAR } = await I('caravan.js'), ctx = vm.createContext({ console }); vm.runInContext(fs.readFileSync(new URL('vendor/sim.js', ROOT), 'utf8'), ctx); const VESim = vm.runInContext('VESim', ctx), H = 1 / 240, DT = 1 / 60, round = (x, n = 1) => +x.toFixed(n);
@@ -19,8 +19,10 @@ const h0 = W.h.slice(), s0 = W.soft.slice(), wet0 = W.wet, trunks = W.trunks, cl
 class Drive {
   constructor(c, q, kind, seed, o) {
     Object.assign(this, { c, q, kind, way: q.ch.ways[q.way], seed, o, R: rng(seed * 7717 + 5), t: 0, marks: [], rows: [], bits: 0, line: () => 0, near: {}, a: {}, top: 0, low: 1, side: 0, snagged: null, pushed: 0, heave: 0, sway: 0 }); const S = KINDS[kind], z = -S.zR; this.S = S; this.u0 = q.from - 7.4 - z; this.u = this.u0; fresh(); if (o.wet !== undefined) W.wet = o.wet; if (o.rain && Soil) { W.rained = o.rain; Soil.soak(W, 1, 0, 0, true); W.top = Math.min(o.rain, 15); Soil.law(o.rain, W.top); }
-    if (o.firm !== undefined) this.soften(q.from - 4, q.to + 4, o.firm); const T = this.T = new Truck(W, VESim, kind); T.S = { ...T.S, winch: { ...T.S.winch, speed: 0.85, load: 0.42, pull: 46000 }, ...(thin && { revs: thin.revs(T.S) }) }; T.others = []; this.way.at(this.u0 + z, 0, this.a); T.placeAt(this.a.x, this.a.z, this.a.h); T.v.fill(0); T.om.fill(0); T.let = o.let || 0; Object.assign(T, { low: o.low !== 0, lock: o.lock !== 0, dog: o.lock !== 0, gear: 0, wantGear: 0, shiftT: 0, rpm: 760, stalled: false }); T.input.hand = 1; this.trees(); for (let i = 0; i < 300; i++) T.step(H); T.damage = 0; this.T.input.hand = 0; this.T.input.hold = 1; this.see(); this.note();      // winch: half as fast again as hers, for nobody wants to watch a drum for a minute and a half
+    if (o.planks) this.planks(q); if (o.firm !== undefined) this.soften(q.from - 4, q.to + 4, o.firm); const T = this.T = new Truck(W, VESim, kind); T.S = { ...T.S, winch: { ...T.S.winch, speed: 0.85, load: 0.42, pull: 46000 }, ...(thin && { revs: thin.revs(T.S) }) }; T.others = []; this.way.at(this.u0 + z, 0, this.a); T.placeAt(this.a.x, this.a.z, this.a.h); T.v.fill(0); T.om.fill(0); T.let = o.let || 0; Object.assign(T, { low: o.low !== 0, lock: o.lock !== 0, dog: o.lock !== 0, gear: 0, wantGear: 0, shiftT: 0, rpm: 760, stalled: false }); T.input.hand = 1; this.trees(); for (let i = 0; i < 300; i++) T.step(H); T.damage = 0; this.T.input.hand = 0; this.T.input.hold = 1; this.see(); this.note();      // winch: half as fast again as hers, for nobody wants to watch a drum for a minute and a half
   }
+  /** Sand ladders over every crack of the split rock, two of them, a wheel's track apart. */
+  planks(q) { for (let u = q.from; u < q.to; u += 0.05) for (const e of [1, -1]) { const p = this.way.at(u, 0.743 * e, {}), k = gulf.crack(p.x, -p.z), n = this.way.at(u + 0.05, 0.743 * e, {}), m = gulf.crack(n.x, -n.z), b = this.way.at(u - 0.05, 0.743 * e, {}), l = gulf.crack(b.x, -b.z); if (k && k[0] < 1 && (!m || m[0] >= k[0]) && (!l || l[0] > k[0])) W.items.push(W.lay({ x: p.x, z: p.z, fx: Math.sin(p.h), fz: Math.cos(p.h), k: 1, side: e })); } }
   /** Makes the mud between two metres of the way so many times as deep as it is, 3 m to either side. */
   soften(a, b, k) { const q = {}; for (let u = a; u < b; u += 0.1) for (let v = -3; v <= 3; v += 0.08) { this.way.at(u, v, this.a ||= {}); W.locate(this.a.x, this.a.z, q); if (q.far) continue; const i = this.cell(q.s, q.d); if (i >= 0 && !(this.did ||= new Set()).has(i)) { this.did.add(i); W.soft[i] *= k; } } this.did = null; }
   cell(s, d) { if (typeof W.cell === 'function') return W.cell(s, d); const j = Math.round(d / 0.16 + 80); return j < 0 || j > 160 ? -1 : Math.round(s / 0.2) * 161 + j; }
@@ -35,7 +37,7 @@ class Drive {
   mark(what, ...more) { this.marks.push([round(this.t, 2), what, ...more]); }
   /** A sixtieth of a second. */
   tick() {
-    const { T } = this, h = T.input.hold; if (T.stalled) { T.stalled = false; T.rpm = 760; } gears(T); for (let k = 0; k < 4; k++) { if (helps) helps(T); if (this.pushed) { const f = this.pushed, R = T.R; (T.extra ||= []).push({ f: [R[2] * f, 0.1 * f, R[8] * f], r: [0, -0.1, this.S.zR - 0.9] }); } if (this.heave || this.sway) { const f = this.heave, g = this.sway, R = T.R; (T.extra ||= []).push({ f: [R[2] * f, 0, R[8] * f], r: [0, -0.3, 0] }, { f: [R[0] * g, 0, R[6] * g], r: [0, -0.3, this.S.zR] }); } if (this.snagged) { const s = this.snagged, e = this.u - s.u; if (e > 0) { const f = -Math.min(s.f, 60000 * e) * (T.speed > -0.05 ? 1 : 0.2), R = T.R; (T.extra ||= []).push({ f: [R[2] * f, 0, R[8] * f], r: [0, -0.4, 0] }); } } watch(T); T.step(H); } T.input.hold = h;
+    const { T } = this, h = T.input.hold; if (T.stalled) { T.stalled = false; T.rpm = 760; } gears(T); for (let k = 0; k < 4; k++) { if (helps) helps(T); if (this.o.help && T.input.throttle > 0.1 && T.gear > 0) { const f = this.o.help * smooth(this.q.from - 2, this.q.from + 12, this.u), R = T.R; (T.extra ||= []).push({ f: [R[2] * f, 0, R[8] * f], r: [0, -0.4, 0] }); } if (this.pushed) { const f = this.pushed, R = T.R; (T.extra ||= []).push({ f: [R[2] * f, 0.1 * f, R[8] * f], r: [0, -0.1, this.S.zR - 0.9] }); } if (this.heave || this.sway) { const f = this.heave, g = this.sway, R = T.R; (T.extra ||= []).push({ f: [R[2] * f, 0, R[8] * f], r: [0, -0.3, 0] }, { f: [R[0] * g, 0, R[6] * g], r: [0, -0.3, this.S.zR] }); } if (this.snagged) { const s = this.snagged, e = this.u - s.u; if (e > 0) { const f = -Math.min(s.f, 60000 * e) * (T.speed > -0.05 ? 1 : 0.2), R = T.R; (T.extra ||= []).push({ f: [R[2] * f, 0, R[8] * f], r: [0, -0.4, 0] }); } } watch(T); T.step(H); } T.input.hold = h;
     this.t += DT; this.n = (this.n || 0) + 1; this.see(); if (this.n % 5 === 0) this.note(); if (this.n % 18 === 0) this.trees(); this.top = Math.max(this.top, Math.abs(T.speed)); this.low = Math.min(this.low, T.up); this.side = Math.max(this.side, Math.abs(this.v)); if (this.out?.length) for (const f of this.out) f(this);
   }
   /** Steers for the line, so many metres ahead of her rear axle (or behind it, backwards). */
@@ -97,22 +99,22 @@ const SCRIPTS = {
     bridge: { slow: clean(5), quick: clean(8.5) },
     side: { slow: clean(8.5, () => 0.3), quick: fast(14, () => 0.2), dug: stuck(9, 0.55, () => 0.1, { deep: 0.10 }), run: again(9, 0.35, 10, 13, () => 0.2) },
     river: { slow: clean(8, () => 0.7), quick: fast(13, () => 0.6), run: again(9, 0.80, 15, 14, () => 0.6), dug: stuck(9, 0.84, () => 0.5) },
-    climb: { wire: cable(15, 31, () => 0, { let: 1, firm: 0.4, wet: 0.3 }), run: again(14, 0.2, 14, 22, () => 0, { let: 1, firm: 0.45, after: 0.3, wet: 0.3 }), dug: stuck(14, 0.3, () => 0, { let: 1, firm: 0.4, after: 0.3, wet: 0.3 }) } },
+    climb: { wire: cable(13, 31, () => 0, { let: 1, firm: 0.5, wet: 0.35, help: 7000 }), run: again(13, 0.3, 14, 19, () => 0, { let: 1, firm: 0.5, wet: 0.35, help: 7000 }), dug: stuck(13, 0.42, () => 0, { let: 1, firm: 0.5, wet: 0.35, help: 7500 }) } },
   plain: {
     third: { slow: clean(18, () => 0, { rain: 60 }), quick: fast(29, () => 0, { rain: 90, low: 0 }), dug: stuck(16, 0.5, () => 0, { rain: 110, after: 0.4, then: 24 }), run: again(16, 0.35, 11, 26, () => 0, { rain: 60, after: 0.6 }) },
     ford: { slow: clean(8.5), quick: fast(14), run: again(9, 0.80, 14, 14), dug: stuck(9, 0.82) },
-    wall: { wire: ledge(9), slow: ledge(11) },
+    wall: { wire: ledge(10.5), slow: ledge(12) },
     pan: { slow: clean(6.5), run: again(6, 0.55, 5, 9), dug: stuck(6, 0.45, () => 0, { deep: 0.08, soft: 0.12 }) } },
   andes: {
     bowl: { slow: clean(15), quick: fast(24), dug: stuck(14, 0.45), run: again(14, 0.6, 16, 22) },
     train: { slow: clean(34, () => 0, { low: 0 }), quick: fast(48, () => 0, { low: 0 }), dug: stuck(30, 0.4, () => 0, { low: 0, then: 34 }) } },
   gulf: {
-    hill: { slow: clean(9.5, (u) => gulf.rutAt(gulf.place(u).s)), dug: stuck(9, 0.62, (u) => gulf.rutAt(gulf.place(u).s) * 0.4 + 0.3), run: again(10, 0.32, 14, 15, (u) => gulf.rutAt(gulf.place(u).s)) },
+    hill: { slow: clean(9.5, (u) => gulf.rutAt(gulf.place(u).s)), dug: stuck(9, 0.62, (u) => gulf.rutAt(gulf.place(u).s) * 0.4 + 0.3), run: again(10, 0.32, 14, 13, (u) => gulf.rutAt(gulf.place(u).s) * 0.8, { help: 2500 }) },
     hat: { slow: clean(7), quick: fast(11), run: again(8, 0.80, 12, 13), dug: stuck(8, 0.84) },
-    sand: { slow: clean(15, () => 0, { let: 1 }), dug: stuck(14, 0.5, () => 0, { deep: 0.16, let: 0.2, after: 0.5 }), run: again(14, 0.45, 9, 21, () => 0, { let: 0.8, after: 0.6 }) },
+    sand: { slow: clean(15, () => 0, { let: 1 }), dug: stuck(14, 0.5, () => 0, { deep: 0.14, let: 0.6, after: 0.4, help: 3500 }), run: again(14, 0.45, 9, 21, () => 0, { let: 0.8, after: 0.6 }) },
     needle: { slow: clean(20, () => 0, { low: 0 }), quick: fast(28, () => 0, { low: 0 }) },
     split: { slow: clean(7, () => 0, { planks: 1 }) },
-    last: { wire: cable(9, 30), run: again(9, 0.6, 15, 16), dug: stuck(9, 0.35) } },
+    last: { wire: cable(9, 30), pull: cable(7, 26, () => 0, { deep: 0.06 }) } },
 };
 
 // ---------- the work ----------
