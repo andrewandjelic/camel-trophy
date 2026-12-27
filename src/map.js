@@ -52,9 +52,9 @@ let known = null; try { const k = JSON.parse(localStorage.getItem(KEY) || 'null'
 /** Where the bar is: on its way from one share to another, which it should reach in so many seconds. The longer it takes the slower it goes on, so it does not stand still, never jumps, and never says that a step is over before it is. */
 let way = { from: 0, to: 0, t: 0, secs: 1 }; const ease = (x) => 1 - Math.exp(-1.9 * x), share = () => way.from + (way.to - way.from) * ease((now() - way.t) / way.secs), bar = $('loadbar'), LONG = 5;
 const go = (to, secs) => { way = { from: share(), to, t: now(), secs }; for (const q of bar.getAnimations()) q.cancel(); bar.animate(Array.from({ length: 25 }, (_, i) => ({ offset: (i / 24) ** 2, transform: `scaleX(${(way.from + (to - way.from) * ease(LONG * (i / 24) ** 2)).toFixed(4)})` })), { duration: 1000 * LONG * secs, fill: 'forwards' }); };      // an animation of the browser's own: it goes on while the script is busy, for seconds at a time
-/** A step of the loading begins: what is said about it. Nothing: it is ready. */
+/** A step of the loading begins: what is said about it. One that is not in the table is only said. Nothing: it is ready. */
 export function loaded(what) {
-  const i = STEPS.indexOf(what.split(' ')[0]); $('what').textContent = what || 'Ready'; if (i >= 0) { L[i] = now(); const to = at[i + 1] ?? 1; return go(to, Math.max(0.5, all * (to - at[i]))); }
+  const i = STEPS.indexOf(what.split(' ')[0]); $('what').textContent = what || 'Ready'; if (i >= 0) { L[i] = now(); const to = at[i + 1] ?? 1; return go(to, Math.max(0.5, all * (to - at[i]))); } if (what) return;
   go(1, 0.12); const end = now(); try { if (!document.hidden) localStorage.setItem(KEY, JSON.stringify({ all: +end.toFixed(1), at: STEPS.map((_, k) => +((L[k] ?? end) / end).toFixed(3)) })); } catch { /* private window */ }
 }
 /** The loading page goes: the living picture lies behind it and looks the same, so only the still seems to come into focus. Whoever does not want things to move sees it go at once. */
