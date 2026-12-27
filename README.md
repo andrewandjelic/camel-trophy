@@ -1,6 +1,6 @@
 # Trophy Years
 
-![Trophy Years: Tanzania '91, Sabah '93, Andes '94](docs/banner.jpg)
+![Trophy Years: Tanzania '91, Sabah '93, Andes '94, Australia '86](docs/banner.jpg)
 
 A driving game that runs in the browser, about the years of the Camel Trophy. Four old expeditions, one Land Rover, and ground that keeps
 every mark you leave in it. You choose the truck: Defender 110, Defender 90 or Discovery. You get a winch, four sand ladders and a co-driver.
@@ -97,6 +97,17 @@ boats and steer it over the Mitchell with a tiller. Winch yourself up a beach wi
 termites, find four posts at night with a compass, and leave the new lawn at the roadhouse alone. Look up before dawn: Halley's comet is where
 it was in March 1986.
 
+<p>
+  <img src="docs/raft.jpg" width="49%" alt="A Land Rover Ninety on a raft of two rubber boats in the middle of a brown river, its ramps standing up like ears, trucks queueing on the bank behind">
+  <img src="docs/torn-hill.jpg" width="49%" alt="The Ninety leaning over a deep gully in a red road, one wheel hanging, palm trees and the sea behind it">
+  <img src="docs/hat.jpg" width="49%" alt="A man with a hat wading ahead of the Ninety through black water, both of them mirrored in it">
+  <img src="docs/wheel.jpg" width="49%" alt="A spare wheel buried in a beach at sunrise, a red strap and the winch cable leading from it to the Ninety in the river">
+  <img src="docs/termites.jpg" width="49%" alt="The Ninety driving into the last sun among termite mounds as high as itself, wallabies leaping away">
+  <img src="docs/comet.jpg" width="49%" alt="Halley’s comet and the Milky Way over a dark plain, a compass and a slip of paper with four directions in the corner">
+  <img src="docs/lawn.jpg" width="49%" alt="Two tyre tracks across a new lawn beside a roadhouse and a sign that says please keep off, the owner aiming a garden hose at the Ninety">
+  <img src="docs/creek.jpg" width="49%" alt="The Ninety hanging nose down on a steep bank of clay above dark water">
+</p>
+
 ## Controls
 
 New to it? **Learn to drive**, on the start screen, teaches the most important keys in the mud in about five minutes.
@@ -134,8 +145,9 @@ touch on the screen.
 
 - **The ground.** In Sabah its shape is real elevation data from the foot of the Maliau escarpment, and the mountains round
   the pass in the Andes are the real ones, out to fifty kilometres. The tracks are made up, and so are their ruts, bridges
-  and rivers. The plain of Tanzania is made up after photographs of the event.
-- **The sky.** The stars, the planets and the new moon stand where they stood in those years.
+  and rivers. The plain of Tanzania and the road to Darwin are made up after
+  photographs of the events; what is known about each year and what is a guess is written down in [docs](docs).
+- **The sky.** The stars, the planets, the new moon and Halley's comet stand where they stood in those years.
 - **The event.** Team USA, Tim Hensley and Michael Hussey, won in Sabah in 1993, the only American win
   ([Camel Trophy Club](https://www.cameltrophyclub.com/history/sabah-malaysia-1993),
   [Wikipedia](https://en.wikipedia.org/wiki/Camel_Trophy)). The teams drove Discoverys that year and the
