@@ -1,6 +1,6 @@
 /* The land of 1991 with trucks on it, without a browser: what tools/test_road.mjs drives with, and whoever builds a trial of the road. world() makes the land, truck() a vehicle, go() drives it along a way as a steady driver would. SOFT=1 in front of a check: with the air let out of her tyres. */
 import fs from 'fs'; import vm from 'vm'; globalThis.location = { hash: '#plain' }; const R = new URL('../', import.meta.url);
-export const M = await import(new URL('src/savannah.js', R)), Wd = await import(new URL('src/world.js', R)), { Truck, KINDS } = await import(new URL('src/vehicle.js', R)), Soil = await import(new URL('src/soil.js', R)), Road = await import(new URL('src/road/plan.js', R)); export const { clamp, lerp, smooth, ND, DS, DD, HALF, noise } = Wd, H = 1 / 240;
+export const M = await import(new URL('src/savannah.js', R)), Wd = await import(new URL('src/world.js', R)), { Truck, KINDS } = await import(new URL('src/vehicle.js', R)), Soil = await import(new URL('src/soil.js', R)), Road = await import(new URL('src/road/plan.js', R)), { watch } = await import(new URL('src/steady.js', R)); export const { clamp, lerp, smooth, ND, DS, DD, HALF, noise } = Wd, H = 1 / 240;
 const ctx = vm.createContext({ console }); vm.runInContext(fs.readFileSync(new URL('vendor/sim.js', R), 'utf8'), ctx); export const VESim = vm.runInContext('VESim', ctx);
 export const truck = (W, kind = 'disco') => { const t = new Truck(W, VESim, kind); t.others = []; if (!t.track) t.let = +(process.env.SOFT || 0); return t; };
 export const world = () => { const W = new M.Savannah(); W.items = []; W.trunks = []; W.near2 = []; W.wet = 0; return W; };
@@ -18,6 +18,6 @@ export function go(W, L, t, u0, u1, { pace = 36, grip = 3, most = 400, each = nu
     const o = each?.(u, t, time) || {}; if (o.want) want = Math.min(want, o.want / 3.6); if (o.low !== undefined && o.low !== t.low) { t.low = o.low; t.gear = t.wantGear = 1; t.shiftT = 0; }
     t.input.throttle = clamp((want - v) * 0.7 + 0.15, 0, 1); t.input.brake = clamp((v - want - 0.5) * 0.4, 0, 0.8); if (t.stalled) { t.stalled = false; t.rpm = 750; }
     if (!(t.shiftT > 0)) { if (t.gear < 1) t.shift(1); else if (t.rpm > 3100 && t.gear < 5 && t.wheelSlip < 1.5) t.shift(t.gear + 1); else if (t.rpm < 1250 && t.gear > 1) t.shift(t.gear - 1); }
-    for (let s = 0; s < 4; s++) { if (thorns) Road.hold(t); t.step(H); } time += 1 / 60; worst = Math.min(worst, t.up); top = Math.max(top, v); still = Math.abs(v) < 0.2 ? still + 1 / 60 : 0; if (still > 5) { stuck = 'stands at ' + u.toFixed(0); break; } if (t.up < 0.4) { stuck = 'OVER at ' + u.toFixed(0); break; }
+    for (let s = 0; s < 4; s++) { if (thorns) Road.hold(t); watch(t); t.step(H); } time += 1 / 60; worst = Math.min(worst, t.up); top = Math.max(top, v); still = Math.abs(v) < 0.2 ? still + 1 / 60 : 0; if (still > 5) { stuck = 'stands at ' + u.toFixed(0); break; } if (t.up < 0.4) { stuck = 'OVER at ' + u.toFixed(0); break; }
   } return { u: Math.round(u), time: +time.toFixed(1), stuck, lean: +(Math.acos(clamp(worst, -1, 1)) * 57.3).toFixed(0), top: Math.round(top * 3.6), off: +far.toFixed(1), damage: +t.damage.toFixed(1) };
 }

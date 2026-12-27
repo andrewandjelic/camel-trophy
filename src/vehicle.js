@@ -11,7 +11,7 @@
  *
  * Body axes: x left, y up, z forward. Wheels: 0 front left, 1 front right, 2 rear left, 3 rear right.
  */
-import { clamp, lerp, smooth, ROUTE, YEAR } from './world.js'; import { left, foot, SLIP } from './thin.js'; import { Tracks } from './tracks.js'; import { heave, run } from './right.js'; import { brink, edge, crags, strike } from './crag.js'; import { DEEP, Raft } from './afloat.js'; import { rubber, answer, fold, knead, HUG, BITE } from './flat.js';
+import { clamp, lerp, smooth, ROUTE, YEAR } from './world.js'; import { left, foot, SLIP } from './thin.js'; import { Tracks } from './tracks.js'; import { heave, run } from './right.js'; import { brink, edge, crags, strike } from './crag.js'; import { DEEP, Raft } from './afloat.js'; import { rubber, answer, fold, knead, HUG, BITE } from './flat.js'; import { drag, CLAW, FEED } from './drum.js';
 const G = 9.81, MAN = 85, SWAY = 4.4, ROCK = 0.22, LOOSE = 0.6;           // the co-driver, kg; how he rocks her: rad/s, and how far out and in of his middle, m; and how much less the mud holds her wheels while he does (ASSUMED)
 export const SPEC = {
   mass: 2520, axleMass: 229,                       // kg: loaded 110 less its axles; each axle with its wheels (oleo: 114.5 a corner)
@@ -144,6 +144,8 @@ const diesel = (S, rpm, pedal, dt, boost, thin) => {
 /** A petrol engine, as simple as it can be: what it pulls with the throttle open (motor.pull, over rpm), its own friction and pumping, a governor for idling, and a limiter that cuts the sparks. There is no turbo and no smoke. */
 const petrol = (S, rpm, pedal, t, air = 1) => { const { pull, drag, cut } = S.motor, full = line(pull)(Math.max(rpm, pull[0][0])), loss = drag[0] + drag[1] * rpm / 1000, open = Math.max(pedal ** 0.85, clamp((S.revs.idle - rpm) / 260 + loss / (full + loss) * 0.9, 0, 1) * (rpm < S.revs.idle * 1.4 ? 1 : 0)); return rpm > cut && Math.sin(t * 95) > -0.4 ? -loss : open * (full + loss) * air - loss; };
 
+/** s from the pedal to the first gear in it, or the reverse, when she stands. */
+const AWAY = 0.30;
 export class Truck {
   constructor(world, VESim, kind = '110') {
     this.w = world; this.p = v3(); this.v = v3(); this.om = v3(); this.q = [0, 0, 0, 1]; this.R = new Float64Array(9);
@@ -198,7 +200,11 @@ export class Truck {
   /** How hard she would push in gear g at v m/s, foot right down, N. */
   push(g, v = Math.abs(this.speed)) { const S = this.S, q = S.gears[g - 1] * (this.low ? S.low : S.high) * S.axle, r = S.tracks?.r || S.R; const n = clamp(v / r * q * 9.55, S.revs.low, S.revs.top), thin = this.w.high; return line(S.motor?.pull || S.pull)(n) * (thin ? lerp(1, S.motor ? (S.motor.turbo ? 0.86 : thin.air) : left(n), thin.up(this.p[1])) : 1) * q * S.eff / r; }
 
-  shift(g) { if (g !== this.gear && this.shiftT <= 0) { this.wantGear = g; this.shiftT = this.S.change; if (!(this.S.hot && this.gear > 0 && g > 0)) this.gear = 0; } }
+  /** From a stand the lever is through the gate in half the time: nobody waits for that. On the move a change takes what it takes. */
+  shift(g) { if (g !== this.gear && this.shiftT <= 0) { this.quickly = (g < 1 || this.gear < 1) && Math.abs(this.speed) < 0.6; this.wantGear = g; this.shiftT = this.quickly ? Math.min(this.S.change, AWAY) : this.S.change; if (!(this.S.hot && this.gear > 0 && g > 0)) this.gear = 0; } }
+
+  /** Where the clutch will bite when she pulls away, rad/s (driveline()). */
+  wants() { const thin = this.w.high && !this.S.motor, [slow, more] = thin ? SLIP : this.S.revs.launch; return slow + more * clamp((this.input.throttle - 0.1) / 0.9, 0, 1) * (this.low && !thin ? 0.35 : 1); }
 
   // ---------- engine: the pump bench's model at 100 Hz, between which torque is held ----------
   engine(dt) {
@@ -209,7 +215,8 @@ export class Truck {
       // the crawl lever asks for an engine speed, and the pump finds the fuel to hold it: the all-speed governor of the bench. The foot can always give more
       const set = I.lever ? clamp((leverRpm(I.lever, this.S) - this.rpm) / ((this.S.revs.band || 250) * (1 + I.lever)), 0, 1) : 0;
       // the lever holds the engine speed while the gears change as well. puff: high up he has put his foot down (thin.js)
-      this.pedal = this.shiftT > 0 && !this.gear ? set : Math.max(set, I.throttle, this.gas); const high = this.w.high, up = high ? high.up(this.p[1]) : 0; if (high && !this.S.motor) { this.sky.altitude = lerp(high.low, high.model, up); if (I.throttle > (this.trod || 0) + 0.3) this.puff = up; this.trod = I.throttle; this.puff = (this.puff || 0) * Math.exp(-this.engT / 0.8); this.pedal = Math.min(this.pedal, lerp(1, foot(this.rpm), up)); } this.rig.gear = 0; const o = this.S.motor?.turbo ? diesel(this.S, this.rpm, this.pedal, this.engT, this.eng.boost || 0, up > 0.4 ? high : null) : this.S.motor ? { torque: petrol(this.S, this.rpm, this.pedal, this.t, high ? lerp(1, high.air, up) : undefined), boost: 0, opacity: 0 } : this.rig.step(this.pedal, this.engT, clamp(this.rpm, 420, 5200)); this.engT = 0;
+      const revs = this.quickly && this.shiftT > 0 && !this.gear ? Math.min(I.throttle, clamp((this.wants() * 30 / Math.PI - this.rpm) / 160, 0, 1)) : 0;      // pulling away, he brings her up to the speed at which the clutch will bite while the gear goes in: one hears the foot in the first picture
+      this.pedal = this.shiftT > 0 && !this.gear ? Math.max(set, revs) : Math.max(set, I.throttle, this.gas); const high = this.w.high, up = high ? high.up(this.p[1]) : 0; if (high && !this.S.motor) { this.sky.altitude = lerp(high.low, high.model, up); if (I.throttle > (this.trod || 0) + 0.3) this.puff = up; this.trod = I.throttle; this.puff = (this.puff || 0) * Math.exp(-this.engT / 0.8); this.pedal = Math.min(this.pedal, lerp(1, foot(this.rpm), up)); } this.rig.gear = 0; const o = this.S.motor?.turbo ? diesel(this.S, this.rpm, this.pedal, this.engT, this.eng.boost || 0, up > 0.4 ? high : null) : this.S.motor ? { torque: petrol(this.S, this.rpm, this.pedal, this.t, high ? lerp(1, high.air, up) : undefined), boost: 0, opacity: 0 } : this.rig.step(this.pedal, this.engT, clamp(this.rpm, 420, 5200)); this.engT = 0;
       this.eng.torque = o.torque - (this.swamp > 0.25 ? Math.max(0, o.torque) * Math.min(0.9, this.swamp * (0.55 + 0.45 * Math.sin(this.t * 23) * Math.sin(this.t * 7.3))) : 0); if (this.boil > 0 && this.eng.torque > 0) this.eng.torque *= 1 - 0.6 * this.boil; this.eng.fuel = o.fuelLph; this.eng.boost = o.boost; this.eng.opacity = this.S.motor ? o.opacity : Math.max(o.opacity / 100, this.w.high ? 0.95 * (this.puff || 0) : 0);      // the bench counts its smoke in percent
     }
   }
@@ -248,7 +255,7 @@ export class Truck {
 
     // ----- tyres on the ground -----
     const rest = (S.mass + 2 * S.axleMass) * G / 4; let crawl = 0; this.scrape *= Math.exp(-dt * 6); this.knock *= Math.exp(-dt * 8);
-    const wet = w.wet, delta = answer(this, dt), swing = this.man?.swing || 0, free = 1 - LOOSE * swing, slump = 0.8 * swing * smooth(4, 10, this.man?.stood || 0) * (1 - smooth(6, 12, Math.abs(R[3]) * 57.3) * smooth(0.1, 0.4, delta / S.steer * Math.sign(R[3]))), side = lerp(1.45, S.side, smooth(0.35, 0.65, R[4])); let onGround = 0;      // side: tipped far over she stands on the shoulders of her tyres, and those dig in instead of sliding (ASSUMED). Without it the Dutch truck would slide along on the cable, and never come up
+    const wet = w.wet, delta = answer(this, dt), swing = this.man?.swing || 0, free = 1 - Math.max(LOOSE * swing, CLAW * (this.claw || 0)), slump = 0.8 * swing * smooth(4, 10, this.man?.stood || 0) * (1 - smooth(6, 12, Math.abs(R[3]) * 57.3) * smooth(0.1, 0.4, delta / S.steer * Math.sign(R[3]))), side = lerp(1.45, S.side, smooth(0.35, 0.65, R[4])); let onGround = 0;      // side: tipped far over she stands on the shoulders of her tyres, and those dig in instead of sliding (ASSUMED). Without it the Dutch truck would slide along on the cable, and never come up
     const rocks = beams && w.arid ? crags(this, w.near2 || w.trunks) : FEW;      // boulders within reach (crag.js)
     for (const W of tyres) {
       const air = rubber(W, this.lineSet && !this.lineSet.own ? 0 : this.let || 0), TK = S.tyreK * air.K, a = this.axle[W.ax], sx = W.side * S.track / 2, cx = sx * Math.cos(a.a), cy = y0 + a.y + sx * Math.sin(a.a), r = RB; r[0] = cx; r[1] = cy; r[2] = a.z;
@@ -603,15 +610,15 @@ export class Truck {
     if (this.lineSet?.own) return heave(this, dt, addW);                      // out to a block and back to herself, when she lies on her side: right.js
     const W = this.winch, S = this.S.winch; W.motor = 0; W.heat = Math.max(0, W.heat - dt * 0.012);
     if (!this.lineSet) { W.tension = 0; return; }
-    const n = this.lineSet.parts, L = this.lineLen(), stretch = L * n - W.out;
-    let f = stretch > 0 ? Math.min(stretch * 26000 / n * 2, 62000) : 0;            // pull in one part of the cable
+    const n = this.lineSet.parts, L = this.lineLen(); let soft = 0; if (W.free) { const was = W.out; W.out = Math.min(S.max, Math.max(was, L * n)); soft = drag(S.max - W.out, (W.out - was) / dt); }      // the drum runs free (drum.js)
+    const stretch = L * n - W.out; let f = stretch > 0 ? Math.min(stretch * 26000 / n * 2, 62000) : 0;            // pull in one part of the cable
     if (W.power > 0 && W.heat < 1) {
-      const load = clamp(f / S.pull, 0, 1); if (f < S.pull) { W.out = Math.max(1.2 * n, W.out - dt * lerp(S.speed, S.load, Math.sqrt(load))); W.motor = 1; W.heat += dt * (0.004 + 0.05 * load * load); }
+      const load = clamp(f / S.pull, 0, 1); if (f < S.pull) { W.out = Math.max(1.2 * n, W.out - dt * lerp(S.speed, S.load, Math.sqrt(load)) * (1 + FEED * (this.claw || 0))); W.motor = 1; W.heat += dt * (0.004 + 0.05 * load * load); }
     } else if (W.power < 0) { W.out = Math.min(S.max, W.out + dt * 0.5); W.motor = -1; }
     if (f > S.pull * 1.25) { W.out += dt * 0.6; }                                 // the drum brake slips before the cable parts
     const a = this.fairlead(), b = this.anchor(), l = Math.max(L, 0.01), d = [(b[0] - a[0]) / l, (b[1] - a[1]) / l, (b[2] - a[2]) / l], r = this.S.lead, v = this.velAt(r);
     if (f > 0) { const c = -(v[0] * d[0] + v[1] * d[1] + v[2] * d[2]); f = Math.max(0, f + 2200 * clamp(c, -1.5, 1.5)); }
-    W.tension = lerp(W.tension, f, 0.15);
+    W.tension = lerp(W.tension, Math.max(f, soft / n), 0.15); if (soft > 0) addW([d[0] * soft, 0, d[2] * soft], MIDDLE);      // at her middle, and not at her nose: it is to hold her, not to throw her round
     if (f > 0) {
       const F = f * n; addW([d[0] * F, d[1] * F, d[2] * F], r);
       const t = this.lineSet.target; if (t.hold && F > t.hold) { const c = dt * Math.min(0.9, 0.12 + 0.9 * (F / t.hold - 1)); t.x -= d[0] * c; t.z -= d[2] * c; t.give = (t.give || 0) + c; }      // a ground anchor holds so much and no more: then it ploughs through the ground
@@ -620,7 +627,7 @@ export class Truck {
   }
 }
 
-const ROUTE_RIVER = ROUTE.river, TB = v3(), RB = v3(), GT = {}, RUNG = {}, LIP = {}, LQ = {}, LOGS = [], TOUCH = [], FEW = [], FAST = [0, 0, 0], RIM = 0.09;
+const ROUTE_RIVER = ROUTE.river, TB = v3(), RB = v3(), GT = {}, RUNG = {}, LIP = {}, LQ = {}, LOGS = [], TOUCH = [], FEW = [], FAST = [0, 0, 0], MIDDLE = [0, 0, 0], RIM = 0.09;
 /** Where a tyre and a log touch. The tyre: a disc round the hub c that turns about ax, R high, its edge rounded by RIM. The distance from a place on the log's middle line to the disc first falls and then rises again along the log: halving finds the nearest one.
  * Returns how deep it is, n: away from the log, t: the way the tread would run over it there, y: how high that is. */
 function touch(B, c, ax, R) {
