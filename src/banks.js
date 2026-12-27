@@ -1,7 +1,7 @@
 /* Two trials of 1986 that are made of nothing but ground (gulf.js): the red hill that the rains have torn open, near the beginning, and the last creek before Darwin with its high banks, near the end. The first teaches where her wheels are; the second asks for everything one has learned since (docs/1986.md). */
 import { clamp } from './world.js'; import { metre, place, RUTS, rutAt, GULCH, CRACKS, GAPS } from './gulf.js'; const { abs, max, round } = Math;
 export const HILL = {
-  id: 'hill', n: 1, name: 'The torn hill', par: 48, gate: 119, wide: 6, lift: 100, to: 246, board: -4.6,
+  id: 'hill', n: 1, name: 'The torn hill', at: 'the torn hill', par: 48, gate: 119, wide: 6, lift: 100, to: 246, board: -4.6,
   brief: 'The rains have eaten the road. A gully as deep as your knee runs up the middle of it, wanders, and goes on down the other side, wider. Keep it between your wheels. Whoever drops one in hangs there, and climbs out crooked.',
   points: (t) => clamp(60 + 40 * clamp((110 - t.t) / (110 - HILL.par), 0, 1) - 8 * t.drops, 10, 100),
   begin(tour, r) { r.rest = 0; tour.S.task.drops = 0; },
@@ -15,10 +15,10 @@ export const HILL = {
   tells: (t) => (t.drops ? `a wheel in the gully ${t.drops === 1 ? 'once' : `${t.drops} times`}` : 'not a wheel in it'),
 };
 export const SPLIT = {
-  id: 'split', n: 8, name: 'Split rock', par: 175, gate: 1283, wide: 7, lift: 1266, to: 1397,
-  brief: 'Six cracks run across bare rock, and none of them has a bottom. Go through the gap in the blocks, stop with her front wheels just before the crack, and [B] lays the ladders across it. Four of them have a second gap, further round, where the crack is no wider than your hand is long. Two have not.',
-  tank: 'Six cracks in bare rock. Belts do not care much about that.',
-  points: (t) => clamp(55 + 45 * clamp((430 - t.t) / (430 - SPLIT.par), 0, 1) - 8 * t.drops, 10, 100),
+  id: 'split', n: 8, name: 'Split rock', at: 'the split rock', par: 115, gate: 1269, wide: 7, lift: 1254, to: 1397,
+  brief: 'Four cracks run across bare rock, and none of them has a bottom. Go through the gap in the blocks, stop with her front wheels just before the crack, and [B] lays the ladders across. Two of the four have a second gap further round, where the crack is no wider than your hand is long.',
+  tank: 'Four cracks in bare rock. Belts do not care much about that.',
+  points: (t) => clamp(55 + 45 * clamp((330 - t.t) / (330 - SPLIT.par), 0, 1) - 8 * t.drops, 10, 100),
   begin(tour, r) { r.rest = 0; r.over = 0; tour.S.task.drops = 0; },
   step(tour, r, dt) {
     const { S, truck: T, world: W } = tour, s = T.p[0], d = -T.p[2]; if (s > this.to && T.up > 0.5) { if (W.items.length) { if (!r.told) { r.told = 1; tour.say('The ladders! [B], and your co-driver collects them. They are needed again.', 5); } return; } return 'over'; } if (s < this.gate - 14 || abs(d) > 60) return 'off';
@@ -32,7 +32,7 @@ export const SPLIT = {
   tells: (t) => (t.drops ? `a wheel down ${t.drops === 1 ? 'once' : `${t.drops} times`}` : 'not a wheel in one of them'),
 };
 export const LAST = {
-  id: 'last', n: 9, name: 'The last creek', par: 95, gate: 1518, wide: 7, lift: 1496, to: 1566,
+  id: 'last', n: 9, name: 'The last creek', at: 'the last creek', par: 95, gate: 1518, wide: 7, lift: 1496, to: 1566,
   brief: 'The last obstacle before Darwin. Nose first down five metres of clay, through brown water up to the bonnet, and out between the roots on the other side. No wheel climbs that bank. Low range, diff lock, and the cable to a paperbark: [Q].',
   points: (t) => clamp(100 - 40 * max(0, t.t / LAST.par - 1) - t.pen, 15, 100),
   begin(tour, r) { r.wet = 0; },

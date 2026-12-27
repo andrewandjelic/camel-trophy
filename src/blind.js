@@ -2,7 +2,7 @@
  * "LISTEN TO MY CALLS!" The owner's words, and here it is meant. The small map is off, or one would drive by that. */
 import { place, metre, ROADS } from './gulf.js'; import { clamp } from './world.js'; const { atan2, abs, hypot, round } = Math;
 export const BLIND = {
-  id: 'blind', n: 4, name: 'Listen to my calls', par: 30, gate: 337, wide: 5, lift: 322, to: 446,
+  id: 'blind', n: 4, name: 'Listen to my calls', at: 'the tall grass', par: 30, gate: 337, wide: 5, lift: 322, to: 446,
   brief: 'The grass is higher than you are. Somewhere in there runs the old road, with trunks and holes on both sides of it. Your co-driver is on the roof and sees where it goes. You do not. Do what is called, at once, and no faster than you can hear.',
   points: (t) => clamp(60 + 40 * clamp((70 - t.t) / (70 - BLIND.par), 0, 1) - 12 * t.hits, 10, 100),
   begin(tour, r) { r.call = ''; r.wait = 0; r.hit = 0; r.same = 0; tour.S.task.hits = 0; document.getElementById('hud').classList.add('blind'); this.end = ROADS.at(this.to); },

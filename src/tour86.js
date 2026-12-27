@@ -1,8 +1,10 @@
 /* The trials between Cooktown and Darwin, 1986 (gulf.js), and what holds them together: which one begins where, the clock, the points, the list in the pause page. What each of them is stands in a file of its own; docs/1986.md tells what is behind them, docs/DESIGN.md how they were chosen.
- * It takes the place of Climb (climb.js) and answers to the same names. A trial: { id, n, name, par, brief, gate: metre s at which the yellow flags stand across the road, wide: how far from it they count, lift: where the support crew sets one down for it, points(task), begin(tour, run), step(tour, run, dt): 'over' when it is done, 'off' when he has left it, line(tour): what the corner says, tells(task), build(tour) }. */
-import { place, metre, FROM, END } from './gulf.js'; import { sign } from './standing.js'; import { Crossing, RAFT } from './crossing.js'; import { Spare, SAND } from './spare.js'; import { NEEDLE } from './needle.js'; import { BLIND } from './blind.js'; import { HILL, LAST, SPLIT } from './banks.js';
+ * It takes the place of Climb (climb.js) and answers to the same names. A trial: { id, n, name, par, brief, at: how one speaks of the place, gate: metre s at which the yellow flags stand across the road, wide: how far from it they count, lift: where the support crew sets one down for it, points(task), begin(tour, run), step(tour, run, dt): 'over' when it is done, 'off' when he has left it, line(tour): what the corner says, tells(task), build(tour) }. */
+import { place, metre, FROM, END } from './gulf.js'; import { sign } from './standing.js'; import { Crossing, RAFT } from './crossing.js'; import { Spare, SAND } from './spare.js'; import { NEEDLE } from './needle.js'; import { BLIND } from './blind.js'; import { HILL, LAST, SPLIT } from './banks.js'; import { HAT } from './hat.js'; import { CITY } from './city.js';
 const BEST = 'ct-best-86', PI = Math.PI;
-export const TRIALS = [HILL, BLIND, RAFT, SAND, NEEDLE, SPLIT, LAST]; TRIALS.forEach((q, i) => { q.n = i + 1; });      // in the order in which the road comes to them
+/** Between some places lay a whole day's drive. There one sees it go by: from here, to here (metres s), what time it is then, and what your co-driver says. */
+const DAYS = [[642, 698, 17.3, 'West again. All day, straight on.'], [1217, 1256, 11.4, ''], [1408, 1500, 16.3, 'Another day on the road.'], [1570, 1622, 19.9, 'Lamps ahead. That is Darwin!']];
+export const TRIALS = [HILL, HAT, BLIND, RAFT, SAND, CITY, NEEDLE, SPLIT, LAST]; TRIALS.forEach((q, i) => { q.n = i + 1; });      // in the order in which the road comes to them
 export class Tour {
   constructor(o) { Object.assign(this, o); this.list = TRIALS; this.crossing = new Crossing(o); this.spare = new Spare(o); this.build(); this.page(); this.reset(); }
   get best() { return +this.store(BEST) || 0; }
@@ -11,14 +13,17 @@ export class Tour {
   update(dt) {
     const { S, truck: T } = this, s = T.p[0], d = -T.p[2], drive = S.mode === 'drive' || S.mode === 'foot'; this.crossing.update(dt); this.spare.update(dt); for (const q of TRIALS) q.live?.(this, dt); if (!drive) return; const u = this.u = metre(s, d), was = this.was ?? u; this.was = u;
     if (!this.run && S.mode === 'drive') for (const q of TRIALS) { const g = q.u ??= metre(q.gate, place(q.gate).d); if (was < g && u >= g && u - was < 4 && Math.abs(d - place(g).d) < q.wide) { this.begin(q); break; } }
+    this.pass(dt, s, T);
     if (this.later && !(S.sayT > 0.4)) { this.say(...this.later); this.later = null; }
     if (this.run) { S.task.t += S.job?.uses === 'cut' ? 0 : dt; const r = this.run, what = r.q.step(this, r, dt); if (what === 'over') this.over(r.q); else if (what === 'off') { this.again = r.q; this.run = null; S.task = null; this.say('The clock is stopped. It starts again when you cross the yellow flags.', 4); } }
   }
+  /** The hours run as fast as she does, so that it is the right time when she gets there: only forwards, not in a trial, and not for somebody who has stopped the clock. */
+  pass(dt, s, T) { const { S } = this, q = DAYS.find(([a, b]) => s > a && s < b); if (!q || this.run || !S.flow || S.grab || S.mode !== 'drive' || S.hour > q[2] - 0.05 || S.hour < 4) return; const v = T.v[0]; if (v < 0.5) return; if (q[3] && !S.said.has(q[3])) { S.said.add(q[3]); this.say(q[3], 4); } S.hour = Math.min(q[2], S.hour + (q[2] - S.hour) * Math.min(1, v * dt / Math.max(0.5, q[1] - s))); }
   begin(q) { const { S } = this; this.run = { q }; S.task = { stage: q, t: 0, pen: 0 }; this.stand.again(q.id); if (!S.said.has('b' + q.id)) { S.said.add('b' + q.id); this.brief(q); } q.begin?.(this, this.run); }
   over(p) { const { S } = this, best = S.score[p.id] || 0; this.run = null; const L = TRIALS.filter((k) => !(k.id in S.score) && k !== p), on = L.find((k) => k.n > p.n) || L[0], tale = p.tells?.(S.task); this.done(`${tale ? ` ${tale[0].toUpperCase()}${tale.slice(1)}.` : ''}${on ? ` Next: ${on.name}.` : ''}`); if (best > S.score[p.id]) S.score[p.id] = best; this.sum(); this.mark(); }
   sum() { const { S } = this; if (this.said || !TRIALS.every((q) => q.id in S.score)) return; this.said = true; const n = TRIALS.reduce((a, q) => a + S.score[q.id], 0), was = +this.store(BEST) || 0; if (n > was) this.store(BEST, n); }
   task(clock) { const t = this.S.task, q = t.stage, l = q.line?.(this); return `${q.name}${l ? `: ${l}` : ''}  ${clock(t.t)}`; }
-  title() { const u = this.u ?? FROM, l = this.S.helm && RAFT.line(this); if (l) return l; const next = TRIALS.find((q) => (q.u ??= metre(q.gate, place(q.gate).d)) > u + 6 && !(q.id in this.S.score)); return next ? `${Math.max(10, Math.round((next.u - u) / 10) * 10)} m to ${next.name.toLowerCase().replace(/^across the mitchell$/, 'the Mitchell')}` : `${Math.max(0, Math.round((END - u) / 10) * 10)} m to Darwin`; }
+  title() { const u = this.u ?? FROM, l = this.S.helm && RAFT.line(this); if (l) return l; const next = TRIALS.find((q) => (q.u ??= metre(q.gate, place(q.gate).d)) > u + 6 && !(q.id in this.S.score)); return next ? `${Math.max(10, Math.round((next.u - u) / 10) * 10)} m to ${next.at}` : `${Math.max(0, Math.round((END - u) / 10) * 10)} m to Darwin`; }
   helm(y, x, dt) { this.crossing.helm(y, x, dt); }
   key(code) { return this.crossing.key(code) || TRIALS.some((q) => q.key?.(this, code)); }
   offer() { return this.crossing.offer() || TRIALS.reduce((a, q) => a || q.offer?.(this) || null, null); }

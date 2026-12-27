@@ -10,8 +10,8 @@ export class Spare {
   reset() { this.at = 'bonnet'; this.deep = 0; this.x = this.z = 0; this.yaw = 0; this.roll = 0; this.target = null; this.tip = 0; this.pulled = 0; if (this.S.carry === 'wheel') this.S.carry = null; this.show(); this.model().setSpare?.(true); }
   /** The wheel by itself: a copy of one of those she stands on. */
   show() { const on = this.at !== 'bonnet'; if (on && !this.wheel) { const w = this.model().wheels?.[3]; this.wheel = w ? w.spin.clone(true) : new THREE.Mesh(new THREE.TorusGeometry(0.30, 0.10, 12, 28), new THREE.MeshLambertMaterial({ color: '#1b1b1a' })); this.wheel.position.set(0, 0, 0); this.group.add(this.wheel); } this.group.visible = on; this.strap.visible = this.at === 'buried'; }
-  /** Beside the bonnet, where one can reach the wheel on it: left or right. */
-  bonnet() { const T = this.truck, f = this.foot; return [1, -1].some((e) => { const p = T.point([e * 1.15, 0, T.S.zF - 0.1]); return hypot(f.x - p[0], f.z - p[2]) < 1.15; }); }
+  /** Beside the bonnet, where one can reach the wheel on it: left or right. Not at the door: whoever stands there wants to get in. */
+  bonnet() { const T = this.truck, f = this.foot, far = (x, z) => { const p = T.point([x, 0, z]); return hypot(f.x - p[0], f.z - p[2]); }; return [1, -1].some((e) => { const l = far(e * 1.15, T.S.zF + 0.05); return l < 1.15 && l < far(e * abs(T.S.exit[0]), T.S.exit[1]) - 0.15; }); }
   sandy(x, z) { const W = this.world; return abs(z) < 74 && x > 2 && x < W.len - 2 && W.sand[W.cell(x, -z)] > 110 && W.waterY(x, z) < W.gridH(x, -z) - 0.05; }
   far(x, z) { const a = this.truck.fairlead(); return hypot(a[0] - x, a[2] - z); }
   /** What one can do with it on foot: [key, text, what happens]. */
@@ -47,7 +47,7 @@ export class Spare {
 /** The trial. */
 const L = LANDS[1], SPOT = { s: L.s - 9.5, d: L.d + 13 }, GRIP = 17000, FREE = 1.7;      // where she stands in the river, clear of the raft; with how much force the sand holds her, N, and after how many metres it has let go
 export const SAND = {
-  id: 'sand', n: 2, name: 'Nothing to hold on to', par: 200, gate: 632, wide: 16, lift: 600, board: 5,
+  id: 'sand', n: 2, name: 'Nothing to hold on to', at: 'the beach', par: 200, gate: 632, wide: 16, lift: 600, board: 5,
   brief: 'Next morning. The organisers have driven the trucks back into the river. Run down to yours and get her up here again, wheels, spare and all. There is no tree on this beach. But there is a wheel on your bonnet, and a spade.',
   tank: 'Next morning. The organisers have driven everything back into the river. Bring her up here again.',
   points: (t) => clamp(100 - 45 * max(0, t.t / SAND.par - 1) - 8 * t.pen, 20, 100),
