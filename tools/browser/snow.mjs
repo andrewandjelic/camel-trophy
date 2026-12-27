@@ -14,7 +14,7 @@ if (!only || only === 'tracks') {
   ok('fresh snow is untouched', a.before[1] < 0.05, show(a)); ok('a tyre presses its track into it', a.near[0] < -1.5 && a.near[1] > 0.9, show(a.near)); ok('eighty metres on and back again, it is still there', a.back[0] < -1.5 && a.back[1] > 0.9, show(a.back)); await end(c);
 }
 if (!only || only === 'coat') {
-  const c = await start(), a = await J(c, async () => { const C = () => { const m = G.model.coat; let sum = 0; for (const v of m.S) sum += v; return { most: +m.white.toFixed(2), all: Math.round(sum), tread: +(m.rime.reduce((x, y) => x + y) / 4).toFixed(2) }; }, out = {}; await put(775); out.clean = C(); await along(775, 40, (u) => u > 1030); out.bowl = C(); await put(200); dry(); G.S.hour = 13; await along(200, 26, (u) => u > 330, 60); out.road = C(); return out; });
+  const c = await start(), a = await J(c, async () => { const C = () => { const m = G.model.coat; let sum = 0; for (const v of m.S) sum += v; return { most: +m.white.toFixed(2), all: Math.round(sum), tread: +(m.rime.reduce((x, y) => x + y) / 4).toFixed(2) }; }, out = {}; await put(775); out.clean = C(); await along(775, 40, (u) => u > 1030); out.bowl = C(); dry(); await put(200); G.S.hour = 13; await along(200, 26, (u) => u > 330, 60); out.road = C(); return out; });
   ok('she starts without snow on her', a.clean.all < 3, show(a.clean)); ok('through the bowl it packs the treads and cakes on her', a.bowl.tread > 0.9 && a.bowl.most > 0.5 && a.bowl.all > 30, show(a.bowl)); ok('on the dry road the treads are soon black again, and the rest thaws', a.road.tread < 0.1 && a.road.all < a.bowl.all, show(a.road)); await end(c);
 }
 if (!only || only === 'fall') {
