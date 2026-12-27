@@ -82,25 +82,28 @@ export class Savannah extends World {
   deck() { return -1e9; }
 
   /** The plain is built exactly as it always was, on a grid that ends with it; then the arrays grow longer and the road is laid on behind it. slick and churn stay as short as they are: nobody asks for them out there. */
-  buildGrid() {
-    const all = this.ns, len = this.len; this.ns = Math.round(PART / DS) + 1; this.len = PART; this.rows = new Set(); this.trod = new Set(); this.plates = []; const t0 = performance.now(); this.plainGrid(); const t1 = performance.now(); this.churn = new Float32Array(0); this.h0 = this.soft0 = null;
-    for (const k of ['h', 'soft', 'tread', 'sand', 'black', 'rock', 'road', 'grass', 'line', 'clay', 'burnt', 'green', 'shake']) { const a = this[k], b = this[k] = new a.constructor(all * ND); b.set(a); } this.ns = all; this.len = len; ROAD.raise(this, land); settled(this); this.h0 = this.h.slice(); this.soft0 = this.soft.slice(); forget(); this.took = [t1 - t0, performance.now() - t1];      // took: ms for the plain, and for the road
+  buildGrid() { for (const q of this.grid()) void q; }
+  *grid() {
+    const all = this.ns, len = this.len; this.ns = Math.round(PART / DS) + 1; this.len = PART; this.rows = new Set(); this.trod = new Set(); this.plates = []; const t0 = performance.now(); yield* this.plainGrid(); const t1 = performance.now(); this.churn = new Float32Array(0); this.h0 = this.soft0 = null;
+    for (const k of ['h', 'soft', 'tread', 'sand', 'black', 'rock', 'road', 'grass', 'line', 'clay', 'burnt', 'green', 'shake']) { const a = this[k], b = this[k] = new a.constructor(all * ND); b.set(a); } this.ns = all; this.len = len; yield* ROAD.raise(this, land); settled(this); this.h0 = this.h.slice(); this.soft0 = this.soft.slice(); forget(); this.took = [t1 - t0, performance.now() - t1];      // took: ms for the plain, and for the road
   }
   /** Rows a to b of the grid have changed: rows, for the picture, trod, for the next start. */
   mark(a, b) { for (let i = Math.max(0, a); i <= Math.min(this.ns - 1, b); i++) { this.rows.add(i); this.trod.add(i); } }
   /** Everything as it was built. Only what has been touched is put back. */
   reset() { const { h, soft, tread, h0, soft0 } = this; for (const i of this.trod) { const a = i * ND, b = a + ND; h.set(h0.subarray(a, b), a); soft.set(soft0.subarray(a, b), a); tread.fill(0, a, b); this.rows.add(i); } this.trod.clear(); if (this.glue) for (const k of this.glue.at) soft[k] = soft0[k]; dry(this); }
-  plainGrid() {
+  *plainGrid() {
     const n = this.ns * ND, N = this.ns, h = this.h = new Float32Array(n), G = { ns: N, nd: ND, ds: DS, dd: DD, d0: -HALF }; this.soft = new Float32Array(n); this.slick = new Float32Array(n); this.churn = new Float32Array(n); this.tread = new Float32Array(n); for (const k of ['sand', 'black', 'rock', 'road', 'grass', 'line', 'clay', 'burnt', 'green', 'shake']) this[k] = new Uint8Array(n);
     // coarse first, every fourth square, then drawn out smoothly: the shapes are larger than that, and it saves two seconds
-    const Q = 3, cn = Math.floor((N - 1) / Q) + 4, cd = Math.floor((ND - 1) / Q) + 4, C = new Float32Array(cn * cd), R = new Float32Array(cn * cd), cub = (t) => [((-t + 2) * t - 1) * t / 2, ((3 * t - 5) * t * t + 2) / 2, ((-3 * t + 4) * t + 1) * t / 2, (t - 1) * t * t / 2]; for (let i = 0; i < cn; i++) for (let j = 0; j < cd; j++) { const s = (i - 1) * Q * DS, d = (j - 1) * Q * DD - HALF; C[i * cd + j] = land(s, d); }
+    const Q = 3, cn = Math.floor((N - 1) / Q) + 4, cd = Math.floor((ND - 1) / Q) + 4, C = new Float32Array(cn * cd), R = new Float32Array(cn * cd), cub = (t) => [((-t + 2) * t - 1) * t / 2, ((3 * t - 5) * t * t + 2) / 2, ((-3 * t + 4) * t + 1) * t / 2, (t - 1) * t * t / 2]; for (let i = 0; i < cn; i++) if (!this.skip(i)) for (let j = 0; j < cd; j++) { const s = (i - 1) * Q * DS, d = (j - 1) * Q * DD - HALF; C[i * cd + j] = land(s, d); }
+    yield { of: [[C, cd]], from: 0, to: cn };
     const W = Array.from({ length: ND }, (_, j) => [Math.floor(j / Q), cub(j / Q - Math.floor(j / Q))]), row = new Float32Array(cn * ND); for (let i = 0; i < cn; i++) for (let j = 0; j < ND; j++) { const [b, c] = W[j], k = i * cd + b; row[i * ND + j] = C[k] * c[0] + C[k + 1] * c[1] + C[k + 2] * c[2] + C[k + 3] * c[3]; } void R;
     for (let i = 0; i < N; i++) { const a = Math.floor(i / Q), c = cub(i / Q - a), r = a * ND; for (let j = 0; j < ND; j++) h[i * ND + j] = row[r + j] * c[0] + row[r + ND + j] * c[1] + row[r + 2 * ND + j] * c[2] + row[r + 3 * ND + j] * c[3]; }
     // the river is too steep for that at its banks, and too fine in its bed: it is worked out point by point
     const FOOT = Array.from({ length: ND }, (_, j) => section(j * DD - HALF)), beside = (s, j) => Math.max(FOOT[j].near - s, s - FOOT[j].far), B = {};      // beside: how far a place is outside of its bed
-    for (let j = 0; j < ND; j++) { const d = j * DD - HALF, q = FOOT[j]; for (let i = Math.floor((q.near - 26) / DS); i <= (q.far + 26) / DS; i++) { const k = i * ND + j, s = i * DS, t = beside(s, j); h[k] = t <= 0 ? floor(s, d, q) : lerp(h[k], land(s, d), smooth(26, 24, t)); } }
+    for (let j = 0; j < ND; j++) { const d = j * DD - HALF, q = FOOT[j]; for (let i = Math.floor((q.near - 26) / DS); i <= (q.far + 26) / DS; i++) { if (this.skip(i)) continue; const k = i * ND + j, s = i * DS, t = beside(s, j); h[k] = t <= 0 ? floor(s, d, q) : lerp(h[k], land(s, d), smooth(26, 24, t)); } }
     // the rock stands out of it. Where a way runs over it, it is the rock that is driven on
-    for (let i = Math.floor(336 / DS); i < 462 / DS; i++) for (let j = Math.floor((6 + HALF) / DD); j < ND - 2; j++) { const k = i * ND + j, s = i * DS, d = j * DD - HALF, g = granite(s, d), y = h[k]; if (g < y - 0.6) continue; const t = smooth(-0.10, 0.10, g - y - 0.05); h[k] = lerp(y, g, t); this.rock[k] = 255 * t; }
+    for (let i = Math.floor(336 / DS); i < 462 / DS; i++) if (!this.skip(i)) for (let j = Math.floor((6 + HALF) / DD); j < ND - 2; j++) { const k = i * ND + j, s = i * DS, d = j * DD - HALF, g = granite(s, d), y = h[k]; if (g < y - 0.6) continue; const t = smooth(-0.10, 0.10, g - y - 0.05); h[k] = lerp(y, g, t); this.rock[k] = 255 * t; }
+    yield { of: [[h, ND], [this.rock, ND]], from: 0, to: N };
     // the ways, the least important first. Each is levelled along its line, then the land beside it is cut down or filled up to it
     this.lines = {}; const lane = new Uint8Array(n), U = new Float32Array(n), V = new Float32Array(n), ids = Object.keys(WAYS); for (const name of ids) this.lines[name] = Object.assign(trace(WAYS[name]), { w: WAYS[name].w });
     for (const [q, name] of [...ids.entries()].reverse()) {
@@ -111,7 +114,7 @@ export class Savannah extends World {
     }
     // what is finer than that, what it is made of, and how it drives
     const soft = this.soft, slick = this.slick, churn = this.churn, [ROAD, FLATW, BED] = [1, 2, 3];
-    for (let i = 0, k = 0; i < N; i++) { const s = i * DS; for (let j = 0; j < ND; j++, k++) {
+    for (let i = 0, k = 0; i < N; i++) { if (this.skip(i)) { k += ND; continue; } const s = i * DS; for (let j = 0; j < ND; j++, k++) {
       const d = j * DD - HALF, l = lane[k], v = V[k], u = U[k], e = l ? Math.abs(v) - WAYS[ids[l - 1]].w : 9, on = l ? 1 - smooth(-0.5, 0.5, e + 0.35 * noise(s / 1.9, d / 1.9)) : 0, n1 = noise(s * 1.7, d * 1.7), n2 = noise(s * 3.9, d * 3.9), n3 = noise(s / 2.3, d / 2.3), patch = clamp(0.5 + 0.5 * noise(s / 5.5, d / 5.5) + 0.25 * n3, 0, 1);
       const t = beside(s, j), rock = this.rock[k] / 255, low = smooth(0.7, -0.5, t + 0.5 * n3), f = flatAt(s, d), black = smooth(-0.02, 0.12, f) * (1 - rock) * (1 - low), wash = low > 0 ? bed(s, d, FOOT[j], B) : null, sand = low ? low * wash.sand * (1 - rock) * smooth(-DEEP + 1.15, -DEEP + 0.55, h[k]) : 0;
       let y = 0, lump = lerp(0.050, 0.014, on), way = l ? WAYS[ids[l - 1]] : null;
@@ -125,6 +128,7 @@ export class Savannah extends World {
       this.grass[k] = 255 * clamp(clump * (1 - 0.72 * black) * (1 - path), 0, 1) * (1 - smooth(-0.55, 0.45, -e) * (way && Math.abs(v) < 0.35 && l === FLATW ? 0.45 : 1)) * (1 - smooth(0.25, -0.05, t) * (1 - (wash ? wash.tuft : 0))) * (1 - smooth(0.12, 0.45, rock)) * (1 - heap) * (1 - 0.93 * fire);
       soft[k] = lerp(lerp(0.012 + 0.012 * patch, 0.018 + 0.030 * patch, on), 0.004, black) * (1 - sand) * (1 - rock) + (sand && sand * wash.soft); slick[k] = clamp(0.10 + 0.10 * patch * on, 0, 1) * (1 - rock); churn[k] = clamp(on * (0.35 + 0.5 * patch), 0, 1) * (1 - rock);
     } }
+    yield { of: [h, soft, slick, churn, this.sand, this.black, this.rock, this.road, this.grass, this.line, this.clay, this.burnt, this.green, this.shake].map((A) => [A, ND]), from: 0, to: N };
     // soil gathers in the hollows of the rock, at the foot of its steps and where two domes meet, in flat pans, and where the plain runs up to it; a few tufts live on that
     for (let i = Math.ceil(336 / DS); i < 462 / DS; i++) for (let j = Math.ceil((6 + HALF) / DD); j < (74 + HALF) / DD; j++) { const k = i * ND + j, s = i * DS, d = j * DD - HALF; if (this.rock[k] < 128 || lane[k]) continue; const pan = smooth(0.15, 0.5, noise(s / 4.1, d / 4.1 + 80)); this.grass[k] = 255 * Math.max(smooth(0.04, 0.08, (h[k - 3 * ND] + h[k + 3 * ND] + h[k - 4] + h[k + 4]) / 4 - h[k]) * smooth(-0.05, 0.4, noise(s / 2.3, d / 2.3 + 60)), pan && pan * smooth(0.4, 0.1, granite(s, d)), 0.8 * (1 - rim(s, d))); }
     // the heap and the bank of the special task

@@ -59,12 +59,14 @@ export class World {
     this.bridge = { laid: 0 };             // how many of the cross ladders are on the logs
     this.bridges = [this.bridge]; this.beams = []; this.cells = new Map();      // beams: logs that lie in the ground, and in which squares of 4 m to look for them
     this.dirty = new Set();                // chunks of the grid whose drawing is out of date
-    this.buildPath(); this.buildGrid();
+    this.buildPath(); if (!World.apart) this.buildGrid();
   }
 
   again() {}
   /** What the plans have worked out besides, for afar.js. */
   aside() { return {}; }
+  /** The larger lands can be worked out by several threads at once (afar.js), each doing its own rows of the long loops: skip(i) says that row i is somebody else's. Their grid() stops after such a loop and says what was filled there, { of: [[numbers, how many to a row], ...], from, to, last }, so that the rows can be exchanged. last: from there on one of them goes on alone. Whoever works alone skips nothing and has nothing to exchange. */
+  skip() { return false; }
 
   /** A thin tree goes over towards x, z, pushed at v m/s. From now on it is in nobody's way, and it lies there until the next start. */
   fell(t, x, z, v) { this.trunks = this.trunks.filter((q) => q !== t); if (this.near2) this.near2 = this.near2.filter((q) => q !== t); this.leant.delete(t); this.down.push(Object.assign(t, { fall: [x, z, v] })); }
