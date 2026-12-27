@@ -324,6 +324,7 @@ function restock() { S.ladders = Math.min(4, S.ladders + world.items.length); wo
 const FETCH = 30;                                                             // m: how far he goes for them. Beyond that he would be away for minutes
 const behind = () => world.items.some((q) => Math.hypot(q.x - truck.p[0], q.z - truck.p[2]) > FETCH), unbuilt = () => pos.s > 575 && pos.s < 596 && world.bridge.laid < 6;
 function ladders() {
+  if (climb?.ladders?.()) return;                                             // on the split rock of 1986 they go across the cracks, and from there on along with her (banks.js)
   if (Math.abs(truck.speed) > 0.5) return soon('KeyB') || say('Stop first.', 2);
   if (world.bridge.laid < 6 && spans(0) && onBridge()) return;
   if (unbuilt()) return cut(() => { S.clock += 150; if (S.task) S.task.t += 150; world.bridge.laid = 6; S.poles = 0; if (S.carry === 'ladder') model.setLadders(++S.ladders); S.carry = null; ground.setBridge(6, 0); }, 'The convoy crew carries the poles. It takes them two and a half minutes.');

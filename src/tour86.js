@@ -43,6 +43,8 @@ export class Tour {
   eye(cam, look, dt) { return this.crossing.eye(cam, look, dt); } berth(q, to, k) { this.crossing.berth(q, to, k); }
   /** What there is to do on foot; what [Q] finds where no tree is; and when that comes out of the ground. */
   actions() { return this.spare.actions(); }
+  /** [B]: whether the trial does something of its own with the ladders. */
+  ladders() { return SPLIT.ladders(this); }
   anchor() { const q = this.spare.target; return q && this.spare.far(q.x, q.z) < this.line ? q : null; }      // the buried wheel, as long as the cable reaches it
   torn(q) { return q.wheel ? this.spare.torn() : false; }
   fetched() { this.crossing.fetched(); this.was = undefined; this.run?.q.fetched?.(this, this.run); }

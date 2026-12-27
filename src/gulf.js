@@ -48,8 +48,10 @@ export const bare = (s, d) => smooth(1279, 1284, s + 3 * noise(d / 13, 4)) * (1 
 export const CRACKS = [[1296, 0.80, 19, 0.26], [1324, 0.92, 999, 0.9], [1352, 1.12, -20, 0.30], [1381, 1.06, 999, 0.9]];
 /** Before each of them lies a row of fallen blocks (litter/north.js). Where there are gaps in it, m to the left of nought: one near the road, now on this side and now on that, and one where the crack is narrow, if it is that anywhere. */
 export const GAPS = [[7, 19], [3], [-6, -20], [5]];
+/** Crack i where it runs d metres to the left: [s of its middle, half its width]. */
+export const rift = (i, d) => { const [s0, w, p, n] = CRACKS[i]; return [s0 + 1.7 * noise(d / 8.5, i * 7 + 3) - 1.7 * noise(crackD[i] / 8.5, i * 7 + 3) + 0.30 * noise(d / 1.9, i * 5 + 1), 0.5 * lerp(w * (0.92 + 0.26 * noise(d / 2.6, i + 40)), n, smooth(9, 1.5, abs(d - p)))]; };
 /** The nearest of them: [how far from its middle, m, half its width there], or null. */
-export function crack(s, d) { let b = null; for (const [i, [s0, w, p, n]] of CRACKS.entries()) { if (abs(s - s0) > 5) continue; const mid = s0 + 1.7 * noise(d / 8.5, i * 7 + 3) - 1.7 * noise(crackD[i] / 8.5, i * 7 + 3) + 0.30 * noise(d / 1.9, i * 5 + 1), e = abs(s - mid), k = smooth(9, 1.5, abs(d - p)), half = 0.5 * lerp(w * (0.92 + 0.26 * noise(d / 2.6, i + 40)), n, k); if (!b || e < b[0]) b = [e, half]; } return b; }
+export function crack(s, d) { let b = null; for (let i = 0; i < CRACKS.length; i++) { if (abs(s - CRACKS[i][0]) > 5) continue; const [mid, half] = rift(i, d), e = abs(s - mid); if (!b || e < b[0]) b = [e, half]; } return b; }
 const crackD = CRACKS.map(([s]) => { let a = LINE2[0]; for (const q of LINE2) { if (q[0] > s) return lerp(a[1], q[1], (s - a[0]) / (q[0] - a[0])); a = q; } return 0; });      // where the road crosses each
 /** Good for any place, also far outside the grid. */
 export function land(s, d) {
