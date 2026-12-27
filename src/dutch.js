@@ -81,10 +81,11 @@ class Man extends Crew {
     const { m, walk: W } = this, by = (q) => { q.x += dx; q.z += dz; }; m.x += dx; m.z += dz; const all = new Set(m.foot); if (W) { for (const p of W.path.p) { p[0] += dx; p[1] += dz; } for (const q of W.steps) { all.add(q); if (q.a) all.add(q.a); } W.G = { ...W.G, x: W.G.x + dx, z: W.G.z + dz }; } all.forEach(by); for (const P of [this.row, this.was, this.out]) for (const i of [0, FOOT, FOOT + 8, ARM, ARM + 9]) { P[i] += dx; P[i + 2] += dz; }
   }
   update(dt) {
-    const L = this.pair.moving; if (this.seat < 1 && this.pair.phase !== 'saved' && dt > 0) { this.calm -= dt; if ((this.fear -= dt) < 0) { this.fear = 0.12; if (this.danger(L)) { if (this.calm <= 0) this.jobs = [this.flight()]; this.calm = 1.1; this.escape(L); } } } super.update(dt);
+    const L = this.pair.moving; if (this.seat < 1 && this.pair.phase !== 'saved' && dt > 0) { this.calm -= dt; if ((this.fear -= dt) < 0) { this.fear = 0.12; if (this.danger(L)) { if (this.calm <= 0) this.jobs = [this.flight()]; this.calm = 1.1; this.escape(L); } } }
+    this.drowsy = this.pair.phase === 'alone' && this.now === 'alone' && this.calm <= 0 && (this.lazy = (this.lazy || 0) + 1) % 3 > 0; if (this.drowsy) return; super.update(dt);      // drowsy: with nobody within sixty metres they are worked out in every third picture only. They move three times as slowly then, and nobody can see that from there
     if (this.seat < 1) for (let k = 0; k < 4; k++) for (const t of k & 1 ? this.pair.moving : this.pair.all) { const [x, z] = this.place; if (abs(t.p[0] - x) > 7 || abs(t.p[2] - z) > 7 || (t === this.truck && this.pair.phase === 'saved')) continue; const e = off(outline(t, 0), x, z, AWAY); if (e < KEEP) { const m = KEEP - e, s = k > 1 ? 0.5 * m : 0; this.shift(AWAY[0] * m - AWAY[1] * s, AWAY[1] * m + AWAY[0] * s); } }      // several times over, and then a little to the side as well: he may stand between two of them
   }
-  draw() { const on = this.seat < 1 && this.pair.on, { eye } = this.S; if (!on || hypot(this.out[0] - eye.x, this.out[2] - eye.z) > NEAR || !this.pair.seen(this.out)) { this.fig.mesh.visible = false; if (!on) return; } else super.draw(); }
+  draw() { const on = this.seat < 1 && this.pair.on, { eye } = this.S; if (!on || hypot(this.out[0] - eye.x, this.out[2] - eye.z) > NEAR || !this.pair.seen(this.out)) { this.fig.mesh.visible = false; if (!on) return; } else { if (!this.drowsy || !this.fig.mesh.visible) super.draw(); this.fig.mesh.castShadow = hypot(this.out[0] - eye.x, this.out[2] - eye.z) < 50; } }      // 50: the square with real shadows (SHADE in main.js) does not reach further
 }
 const AWAY = [0, 0];
 

@@ -24,6 +24,8 @@ export function outline(t, tau) { const R = t.R, l = Math.hypot(R[2], R[8]) || 1
 export function off(o, x, z, way) { const dx = x - o.x, dz = z - o.z, u = dx * o.fx + dz * o.fz, v = dx * o.fz - dz * o.fx, a = Math.max(o.a - u, u - o.b), b = Math.abs(v) - o.w, e = a > 0 || b > 0 ? Math.hypot(Math.max(a, 0), Math.max(b, 0)) : Math.max(a, b); if (way) { let p = a > 0 ? Math.sign(u - (o.a + o.b) / 2) * a : 0, q = b > 0 ? Math.sign(v) * b : 0; if (a <= 0 && b <= 0) { if (a > b) p = Math.sign(u - (o.a + o.b) / 2) || 1; else q = Math.sign(v) || 1; } const l = Math.hypot(p, q) || 1; p /= l; q /= l; way[0] = p * o.fx + q * o.fz; way[1] = p * o.fz - q * o.fx; } return e; }
 const AWAY = [0, 0];
 
+/** Everybody by the place they belong to: its middle, and how far any of them can be from there, thirty metres added for those who run away. */
+const gather = (L) => { const M = new Map(); for (const f of L) { if (!M.has(f.q)) M.set(f.q, []); M.get(f.q).push(f); } return [...M.values()].map((list) => { const n = list.length, x = list.reduce((a, f) => a + f.hx, 0) / n, z = list.reduce((a, f) => a + f.hz, 0) / n; return { list, x, z, r: Math.max(...list.map((f) => { const [s, d] = f.does === 'carry' ? f.q.at(...f.more) : [f.hx, -f.hz]; return Math.max(Math.hypot(f.hx - x, f.hz - z), Math.hypot(s - x, d + z)); })) + 30 }; }); };
 export class Folk {
   constructor(W, { seed = 1991, much = 1 } = {}) {
     this.w = W; this.R = rng(seed); this.list = []; this.news = [[], []]; this.t = 0; this.fields = new Map(); const R = rng(seed + 1), L = Object.values(W.lines || {});
@@ -56,8 +58,9 @@ export class Folk {
   /** trucks: with p, v, om, R and S as in vehicle.js. walker: whoever plays, on foot, { x, z }, or null. eye: { x, z } of the camera. */
   update(dt, { trucks = [], walker = null, hour = 12, rain = 0, eye = null } = {}) {
     dt = Math.min(dt, 0.1); this.t += dt; this.stirred = 0; this.hour = hour; if (dt <= 0) return; const night = hour > 20.6 || hour < 5.5, wet = rain > 0.35; let far = 1e9;
-    for (const f of this.list) { const e = eye ? Math.hypot(f.x - eye.x, f.z - eye.z) : 0; f.eye = e; let n = 1e9, T = null; for (const t of trucks) { const c = Math.hypot(t.p[0] - f.x, t.p[2] - f.z); if (c < n) { n = c; T = t; } } f.near = n; if (e < far) far = e; if (e > 260 && n > 60) continue;      // nobody sees them and no truck is about: they stay as they are
-      if (((this.tick || 0) + f.id) % (n > 70 && f.mode === 'ease' ? 3 : 1)) { f.lag = (f.lag || 0) + dt; continue; } const h = dt + (f.lag || 0); f.lag = 0; this.live(f, h, T, trucks, walker, night, wet); this.move(f, h, trucks, walker); if (f.stir) { this.stirred++; f.stir = false; f.dirty = true; } } this.tick = (this.tick || 0) + 1; this.far = far;
+    for (const g of (this.groups ||= gather(this.list))) { if (eye) { const e = Math.hypot(g.x - eye.x, g.z - eye.z) - g.r; if (e > 260 && trucks.every((t) => Math.hypot(t.p[0] - g.x, t.p[2] - g.z) - g.r > 60)) { if (e < far) far = e; continue; } }      // a whole village out of sight, and no truck about: one look at it is enough
+    for (const f of g.list) { const e = eye ? Math.hypot(f.x - eye.x, f.z - eye.z) : 0; f.eye = e; let n = 1e9, T = null; for (const t of trucks) { const c = Math.hypot(t.p[0] - f.x, t.p[2] - f.z); if (c < n) { n = c; T = t; } } f.near = n; if (e < far) far = e; if (e > 260 && n > 60) continue;      // nobody sees them and no truck is about: they stay as they are
+      if (((this.tick || 0) + f.id) % (n > 70 && f.mode === 'ease' ? 3 : 1)) { f.lag = (f.lag || 0) + dt; continue; } const h = dt + (f.lag || 0); f.lag = 0; this.live(f, h, T, trucks, walker, night, wet); this.move(f, h, trucks, walker); if (f.stir) { this.stirred++; f.stir = false; f.dirty = true; } } } this.tick = (this.tick || 0) + 1; this.far = far;
   }
   /** What to do next: sets where to go (tx, tz, go: how fast), which way to look and what the arms do. */
   live(f, dt, T, trucks, walker, night, wet) {
