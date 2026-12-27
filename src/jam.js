@@ -4,14 +4,14 @@
 import { noise } from './noise.js'; import { WAITS, RAMP, jam } from './waits.js';
 const { abs, min, max, round, floor, ceil } = Math, clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, dice = (a) => () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 export const AXLE = 0.76; const FREE = 2.3, LONG = 2.79;      // FREE: so far from the middle everything stays as it was. AXLE: from the middle of a truck to its wheels, LONG: from its front to its rear axle, m
-const PLACES = WAITS.sabah.filter((q) => q.add).map((q, n) => ({ q, n, a: q.wide[0], b: q.wide[1], f: q.wide[0] + RAMP, t: q.wide[1] - RAMP, near: min(...q.lanes.map(abs)), far: max(...q.lanes.map(abs)) }));      // between f and t it is as wide as it gets
+const PLACES = WAITS.sabah.filter((q) => q.add).map((q, n) => ({ q, n, a: q.wide[0], b: q.wide[1], f: q.wide[0] + RAMP, t: q.wide[1] - RAMP, near: min(...q.lanes.map(abs)), far: max(...q.lanes.map(abs)), firm: q.wide[0] > 905 ? 0.62 : 1 }));      // between f and t it is as wide as it gets. firm: from metre 905 on it rains, and wet clay carries so much less that she would never get out again
 export { jam };
 /** The wide place at metre s, or undefined. */
 export const place = (s) => PLACES.find((p) => s > p.a && s < p.b && p.q.add);
 /** jam() once more, for the shader of the ground: so much further off stand the trees there that the water mirrors. */
 export const WIDER = `float wider(float s){ float w = 0.; ${PLACES.map((p) => `w = max(w, ${p.q.add.toFixed(2)}*smoothstep(0., ${RAMP}., min(s-${p.a}., ${p.b}.-s)));`).join(' ')} return w; }`;
 /** How far from the middle the bank begins, to the left (e = 1) or to the right (-1): nobody has drawn it with a ruler. */
-export const foot = (s, e) => { const j = jam(s); return 2.7 + 0.35 * noise(s / 9, 3.1) + j + min(1, j / 1.6) * (0.52 * noise(s / 6.3, 11 * e + 2) + 0.30 * noise(s / 2.1, 23 * e)); };
+export const foot = (s, e) => { const j = jam(s); return 2.7 + 0.35 * noise(s / 9, 3.1) + j + min(1, j / 1.6) * (0.38 + 0.44 * noise(s / 6.3, 11 * e + 2) + 0.28 * noise(s / 2.1, 23 * e)); };
 /** How far bare clay reaches there: over the earth that has been pushed aside. [left, right], or null where the trail is as it was (Ground.row). */
 export const clay = (s) => { const j = jam(s); return j ? [1, -1].map((e) => foot(s, e) + min(1, j / 1.6) * (1.0 + 0.55 * noise(s / 3.3, 31 * e))) : null; };
 /** Beside the log bridge people have dug for poles and stood about: bare, trodden earth on both banks, away from the way of the trial. 0 to 1. */
@@ -57,14 +57,15 @@ export function mess(W, { DS, DD, ND }) {
     const { L, holes } = tracks(p); for (let i = ceil(p.a / DS); i * DS < p.b; i++) {
       const s = i * DS, wide = jam(s), k0 = smooth(0, 1.3, wide); if (k0 <= 0) continue; M.fill(0); P.fill(0); for (const l of L) wear(l, s, M, P, DD);
       for (const [a, d, deep] of holes) { const u = abs(s - a) / 0.72; if (u > 1.7) continue; const j0 = round(d / DD); for (let j = max(-MID, j0 - 4); j <= min(MID, j0 + 4); j++) { const v = abs(j * DD - d) / 0.42, r = Math.hypot(u, v); if (r < 1) { const k = 1 - smooth(0.2, 1, r); M[MID + j] += k * (min(M[MID + j], -deep) - M[MID + j]); P[MID + j] *= 1 - 0.7 * k; } else if (v < 1.2) M[MID + j] += 0.45 * deep * max(0, 1 - abs(u - 1.25) / 0.45) * (1 - 0.6 * v); } }      // what was in the hole lies behind it and before it
+      for (let j = 0; j < ND; j++) if (M[j] > 0.07) M[j] = 0.07 + 0.3 * (M[j] - 0.07);      // no ridge so high that she falls over it
       { const c = 0.34 * noise(s / 13, 0.5) + 0.12 * noise(s / 4, 9.5); for (let j = 1 - c0; j < c0; j++) { const d = j * DD, x = min(abs(d - c - AXLE), abs(d - c + AXLE)), J = i * ND + MID + j; churn[J] = max(was.churn[J], k0 * lerp(0.24, 0.42 + 0.40 * (0.5 + 0.5 * noise(s / 2.7, d / 1.6 + 50)), smooth(0.14, 0.42, x))); } }      // the middle only looks as torn as the rest: churn is for the eye alone. c: where the two old ruts run (World.buildGrid)
       for (const e of [1, -1]) {
-        const E = foot(s, e), dip = 0.22 * ditch(p, s, e), n1 = noise(s / 3.9, 40 + 7 * e) + 0.4 * noise(s / 1.4, 44 + 7 * e), heap = k0 * (0.13 + 0.40 * smooth(-0.35, 0.75, n1)), broad = 1.5 + 0.5 * noise(s / 5.1, 48 + e);
+        const E = foot(s, e), dip = 0.22 * ditch(p, s, e), n1 = noise(s / 3.9, 40 + 7 * e) + 0.4 * noise(s / 1.4, 44 + 7 * e), heap = k0 * (0.10 + 0.30 * smooth(-0.35, 0.75, n1)), broad = 1.5 + 0.5 * noise(s / 5.1, 48 + e);
         for (let c = c0; c <= MID - 2; c++) {
           const d = c * DD, t = d - E; if (t > 2.75) break; const J = MID + e * c, k = i * ND + J, x = W.px[i] + W.tz[i] * e * d, z = W.pz[i] - W.tx[i] * e * d, a = noise(x / 2.1, z / 2.1), b = noise(x * 1.25, z * 1.25), f = noise(x * 2.7, z * 2.7), in_ = smooth(FREE, 3.1, d) * k0, up = smooth(-0.15, 2.6, t), far = smooth(2.6, max(3.2, E - 0.2), d);
-          const ridge = t < 0.5 ? smooth(-0.22, 0.5, t) : 1 - smooth(0.5, broad + 0.7, t), on = 1 - smooth(-0.3, 0.6, t), lumps = on * (1 - 0.6 * P[J]) * (0.030 + 0.022 * far) * (a + b + 0.5 * f) + ridge * k0 * (0.10 * b + 0.06 * f), low = dip * max(0, 1 - ((t + 0.42) / 0.80) ** 2);
-          const y = lerp(level(W, i, d) + M[J] * on - low + lumps, was.h[k], up) + heap * ridge; h[k] = lerp(was.h[k], y, in_);
-          const patch = 0.5 + 0.5 * noise(s / 3.1, d / 2.2 + 50), D = lerp((0.055 + 0.07 * patch + 0.07 * far + 0.13 * far * far + 0.25 * low) * (1 - 0.22 * P[J]), 0.09 + 0.10 * patch, smooth(-0.1, 0.8, t)); soft[k] = lerp(was.soft[k], lerp(D, was.soft[k], smooth(1.3, 2.7, t)), in_);
+          const ridge = t < 0.7 ? smooth(-0.2, 0.7, t) : 1 - smooth(0.7, broad + 0.8, t), on = 1 - smooth(-0.3, 0.6, t), lumps = on * (1 - 0.6 * P[J]) * (0.030 + 0.022 * far) * (a + b + 0.5 * f) + ridge * k0 * (0.10 * b + 0.06 * f), low = dip * max(0, 1 - ((t + 0.42) / 0.80) ** 2);
+          const y = lerp(level(W, i, d) + (0.35 + 0.65 * p.firm) * M[J] * on * (1 - 2.4 * low) - low + lumps, was.h[k], up) + heap * ridge; h[k] = lerp(was.h[k], y, in_);
+          const patch = 0.5 + 0.5 * noise(s / 3.1, d / 2.2 + 50), D = p.firm * lerp((0.05 + 0.06 * patch + 0.05 * far + 0.15 * smooth(-1.7, -0.3, t)) * (1 - 0.45 * P[J]), 0.08 + 0.08 * patch, smooth(-0.1, 0.8, t)); soft[k] = lerp(was.soft[k], lerp(D, was.soft[k], smooth(1.3, 2.7, t)), in_);
           slick[k] = lerp(slick[k], lerp(0.90 + 0.08 * far, slick[k], smooth(0.4, 2.6, t)), in_); const torn = clamp(lerp(0.52 + 0.42 * patch + 0.22 * max(0, M[J]) / 0.05, 0.20, 0.9 * P[J]), 0, 1); churn[k] = lerp(was.churn[k], lerp(lerp(torn, 0.72 + 0.25 * patch, smooth(-0.2, 0.5, t)), was.churn[k], smooth(0.9 + 0.3 * a, 2.4, t)), in_);
         }
       }
