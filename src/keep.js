@@ -4,7 +4,7 @@
 const V = 1, NAME = 'trophy-years', fair = (v, a, b, or) => (Number.isFinite(v) && v >= a && v <= b ? v : or), table = (q) => !!q && typeof q === 'object' && !Array.isArray(q);      // V: what the entries look like today. Whoever changes that counts it up, and what has been written until then is not read any more
 const read = (store, year) => { try { const k = JSON.parse(store(`ct-${year}-day`) || 'null'); return table(k) && table(k.score) ? k : null; } catch { return null; } };
 /** How many trials have been driven in a day that is not over yet, for the small line below the year on the first page. */
-export const glance = (store, year) => Object.values(read(store, year)?.score || {}).filter(Number.isFinite).length;
+export const glance = (store, year) => { const k = read(store, year); return k && (year === 91 ? k.v <= 3 : k.v === V) ? Object.values(k.score).filter((p) => fair(p, 0, 100) !== undefined).length : 0; };      // the days of 1991 count their editions by themselves (trials.js)
 /** The cellar for what is large: one table, one entry for each chapter. Null where there is none. */
 let cellar = null; const down = () => (cellar ||= new Promise((ok) => { try { const q = window.indexedDB.open(NAME, 1); q.onupgradeneeded = () => q.result.createObjectStore('day'); q.onsuccess = () => ok(q.result); q.onerror = q.onblocked = () => ok(null); } catch { ok(null); } }));
 const ask = async (how, f) => { try { const db = await down(); if (!db) return null; return await new Promise((ok) => { const q = f(db.transaction('day', how).objectStore('day')); q.onsuccess = () => ok(q.result ?? null); q.onerror = () => ok(null); q.transaction.onabort = () => ok(null); }); } catch { return null; } };

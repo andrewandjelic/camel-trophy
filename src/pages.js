@@ -19,7 +19,7 @@ export const known = (store) => YEARS.some((y) => y.best(store));
 /** Fills in the four small pictures: assets/stills/<id>-s.jpg, and below the year what one has reached. go: what a click does. The large picture of the loading page begins to load as soon as somebody points at one of them. */
 export function years(store, go) {
   for (const y of YEARS) {
-    const b = $(y.id), here = b.hasAttribute('aria-current'); if (!b.firstElementChild?.matches('img')) { const i = mk('img'); i.alt = ''; i.decoding = 'async'; i.src = `assets/stills/${y.id}-s.jpg`; b.prepend(i); const fetch = () => { if (!here) new Image().src = `assets/stills/${y.id}.jpg`; }; for (const n of ['pointerenter', 'focus']) b.addEventListener(n, fetch, { once: true }); b.onclick = () => { if (!here) go(y.to); }; }
+    const b = $(y.id), here = b.hasAttribute('aria-current'); if (!b.firstElementChild?.matches('img')) { const i = mk('img'); i.alt = ''; i.decoding = 'async'; i.fetchPriority = 'low'; i.src = `assets/stills/${y.id}-s.jpg`; b.prepend(i); const fetch = () => { if (!here) new Image().src = `assets/stills/${y.id}.jpg`; }; for (const n of ['pointerenter', 'focus']) b.addEventListener(n, fetch, { once: true }); b.onclick = () => { if (!here) go(y.to); }; }
     const best = y.best(store), day = glance(store, y.year), s = b.querySelector('small'); s.textContent = best ? `${num(best)} of ${num(y.of)}` : day ? `${day} of ${y.n} done` : y.small; s.classList.toggle('got', !!best);
   }
 }
