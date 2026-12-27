@@ -4,7 +4,7 @@
  *   tour.job(text, crew.start('wheel', { ... }), done)           // the spare wheel out of the sand, rolled home and strapped on
  *   crew.jobs = [crew.tend({ over, next, state })]             // out of her way; once she is over he picks them up and goes along beside her. state: { is: 'lie', 'pick', 'carry' } tells the trial what he is about */
 import { Crew } from './crew.js'; import { clamp } from './world.js';
-const P = Crew.prototype, { hypot, max, abs, sin, cos, PI } = Math, SIDE = -1.95, AHEAD = 1.25, RUN = 4.6;      // SIDE, AHEAD: where he goes beside her, m to her left and ahead of her middle: by her right front wheel, where one sees him from behind her. RUN: as fast as he runs with two ladders of 14 kg, m/s
+const P = Crew.prototype, { hypot, max, abs, sin, cos, PI } = Math, SIDE = -1.95, AHEAD = 1.25, RUN = 4.6;      // SIDE, AHEAD: where he goes beside her, m to her left and ahead of her middle: by her right front wheel, where one sees him from behind her. RUN: as fast as he runs with two ladders under his arm, m/s (ASSUMED)
 /** beds: [{ x, z, fx, fz, half, side, ... }] as world.lay() makes them. He stands on this side of the crack, and not in it. */
 P.bridge = function* ({ beds }) {
   yield* this.leave(); const put = beds.map(({ side, half, ...q }) => ({ q, c: 1, at: this.beside0(q, side, 0.60, -Math.min(0.55, half + 0.12)) }));

@@ -1598,11 +1598,32 @@ A critic had played the chapter as somebody who has never seen it. Hardly a tria
 
 **The first gully** is narrower on the way up (52 cm, was 66), shallower (27 cm, was 33) and winds less; on the way down it begins in the middle of the road and is as wide and deep as before. When less than 12 cm are left beside a wheel somebody says "A little left."
 
-CHART
+**The beats, before and now.** Seconds of the game, the Ninety, the same scripted driver who does what the screen says, on 27 December (before: the version this branch was begun from; he is quicker than a person). One run each, in three pieces, so a few seconds more or less mean nothing. The time over the river is left out, for before he fell off the ramp. Tension 0 to 10 is a judgement.
+
+| | Before | Now | Tension now |
+|---|---|---|---|
+| Road to the hill, card | card and clock together at the flags | card 28 m before them, gone 1 s after them | 1, 3 |
+| 1 The torn hill | 52 s, first word when a wheel is in | 48 s, "A little right." before it is | 6 |
+| 2 Follow the hat | 38 s | 38 s | 6 |
+| 3 Listen to my calls | card of 50 words for 14 s over the first eight calls | card gone with the first call; 37 s | 7 |
+| 4 Across the Mitchell | crocodile 54 to 68 m from the raft | 10 to 15 m from it, in the picture for more than three seconds, and named | 7, 8 |
+| 5 Nothing to hold on to | from "She comes!" to the flags 119 s, some 40 of them the script's own fault, and the wheel still lay down there: the critic needed another 60 for it | 79 s, wheel and all | 9, 4 |
+| 6 The city of termites | "Stop, and pump" 6 s before "Go!" | on hard tyres, nothing to do but race | 8 |
+| 7 By the needle | comet announced, not seen | the eye rests on it for four seconds | 4, 6 |
+| 8 The lawn | 42 s | 46 s | 5 |
+| 9 Split rock | 196 s, some 110 of them waiting for the ladders, and two wheels down without a word | 93 s, 21 of them waiting, no wheel down | 6, 7, 6, 7 |
+| 10 The last creek | 80 s | 80 s | 8, 9 |
+| Darwin | 20:16 to 22:00, black | 18:44, a burning sky, lamps lit | 7 |
 
 **Checks:** `node B/care86.mjs 8093`, or one part of it: `back`, `cards`, `cracks`, `stern`, `night`, `light`; in the suite `care86-*`. The trials themselves stay in `gulf.mjs`.
 
-KNOWN
+**Known:**
+
+- Nobody has listened to it: nothing here makes a new sound, but what is called (`tick` at each crack, `dig`, `strap`, `ladder`) was only seen to be called.
+- `gulf-road` says BAD for "from 640 to 702": set down on hard tyres in the soft sand of the beach she does not pull away. It did so before this branch as well (tried with the version it was begun from), and nobody gets there on hard tyres.
+- Beside the gaps of the split rock lie blocks as high as her axles. Whoever crosses a crack at thirty degrees may climb one and go over; the ladders are not to blame.
+- A rear wheel that is down in a crack comes out with [W] in 30 of 48 tries, a front wheel with [S] in 46 of 48 (Ninety and Discovery, without a browser). For the rest there is [R], offered after four seconds.
+- Whoever drives away from your co-driver faster than he runs finds the ladders on the rack: he has jumped on behind, as everywhere.
 
 ## 4. What the owner wants
 
