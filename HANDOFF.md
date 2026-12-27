@@ -1316,7 +1316,7 @@ What was wrong: the best second of a trial looked like small talk, messages wipe
 - **The practice drive** begins with [W] [S], [A] [D] and [P] in the corners; every lesson brings its own (`keys` in LESSONS, `unfold()`).
 - **What is offered can be done**: while she tumbles everything fades but the gauge that tumbles with her; no ladders for a truck that leans at 60 degrees; [S] Back out when something stands before her bumper and pushing did not help; at the tiller of the raft only four keys are left; the hint for the tyres comes when she stands or has slipped for two seconds, and stays for four.
 
-Tried and left: a radial shade over a third of the picture (on snow it looked like smoke), prompts that wake the keys (they were quiet for 5 of 75 s then), silence of one second before small talk (it ran into the line one had only just read).
+Tried and left: a radial shade over a third of the picture, as in the first mock-up (on snow it looked like smoke), and one of plain dark brown (over snow it looked like dirt). Prompts that wake the keys had been tried on the mock-up: the keys were quiet for 5 of 75 s then. How long small talk waits (2.6 s) is a guess.
 
 What it costs, measured on the salt at 34 km/h in turns with the version before: style and layout 0.31 ms a picture against 0.34, script 7.6 against 7.9; it is no more than it was.
 

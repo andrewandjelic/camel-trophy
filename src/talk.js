@@ -8,7 +8,7 @@
  * A line that begins with a shout, 'Stop! She goes over', is a call, whoever says it.
  *   const talk = new Talk(S, { show(text, kind), hide(), mute() }); talk.step(dt) with every step of the game
  * In S it keeps, for whoever looks there: sayT, how long the line still stands, s (set to 0 from outside, it takes the line away and the one that waits behind it); big; chat, the small talk that waits, { t, len, left }. hold: true while nobody could read anything, and then only calls come. */
-export const HUSH = 2.6, LATE = 6, SAME = 4, WORDS = 3.5;      // HUSH: with less the small talk runs into the end of a line one has only just read
+export const HUSH = 2.6, LATE = 6, SAME = 4, WORDS = 3.5;      // HUSH, ASSUMED: with less the small talk would run into the end of a line one has only just read
 const count = (t) => t.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
 /** How long somebody needs to read it, s. */
 export const reads = (t) => Math.max(1.8, count(t) / WORDS);
