@@ -33,7 +33,7 @@ async function lead() {
   const cores = globalThis.navigator?.hardwareConcurrency || 2, n = globalThis.Worker ? Math.max(1, Math.min(4, (cores >> 1) - 1)) : 1; if (n > 1) { const team = []; try { return await crew(n, team); } catch (e) { console.warn('the land is worked out by one thread:', e.message); } finally { for (const w of team) w.terminate(); } } const W = await plan(); await together(W, 0, 1); return W;      // as many as half the cores, less one: the page itself and the driver, which translates shaders at the same time, need theirs
 }
 async function crew(n, team) {
-  const mail = box(), lost = new Promise((_, no) => { for (let i = 1; i < n; i++) { const u = new URL(import.meta.url); u.search = `?${i}of${n}`; u.hash = location.hash; const w = new globalThis.Worker(u, { type: 'module' }); team.push(w); w.onmessage = (e) => mail.put(e.data); w.onerror = w.onmessageerror = (e) => { e.preventDefault?.(); no(new Error(e.message || 'a helper is gone')); }; } });
+  const mail = box(), lost = new Promise((_, no) => { for (let i = 1; i < n; i++) { const u = new URL(import.meta.url); u.search = `?${i}of${n}&for=${location.hash.slice(1)}`; u.hash = location.hash; const w = new globalThis.Worker(u, { type: 'module' }); team.push(w); w.onmessage = (e) => mail.put(e.data); w.onerror = w.onmessageerror = (e) => { e.preventDefault?.(); no(new Error(e.message || 'a helper is gone')); }; } });
   const W = await Promise.race([plan(), lost]); await Promise.race([together(W, 0, n, (to, ...m) => team[to - 1].postMessage(...m), mail.take), lost]); return W;
 }
 async function help(me, n) { const mail = box(); globalThis.onmessage = (e) => mail.put(e.data); await together(await plan(), me, n, (to, ...m) => say(...m), mail.take); globalThis.close(); }
@@ -44,4 +44,6 @@ export function parcel(W) {
   const out = { ...W, kept: W.aside() }, bufs = new Set(), seen = new Set(), go = (v) => { if (!v || typeof v !== 'object' || seen.has(v)) return; seen.add(v); if (ArrayBuffer.isView(v)) return bufs.add(v.buffer); if (v instanceof Map || v instanceof Set) return v.forEach(go); for (const k of Object.keys(v)) if (typeof v[k] === 'function') delete v[k]; else go(v[k]); };
   go(out); return [out, [...bufs]];
 }
-const part = location.search.match(/^\?(\d)of(\d)$/); if (part) help(+part[1], +part[2]); else { say('here'); lead().then((W) => (W ? say(...parcel(W)) : say(null)), (e) => { console.warn('the land is worked out by the page itself:', e.message); say(null); }); }
+/** In a browser that hides from its threads what stands behind the #, they would work out another country. So the page says it once more in front of it (for=), and where the two differ it does the work itself. */
+export const astray = () => { const f = new URLSearchParams(location.search).get('for'); return f !== null && f !== location.hash.slice(1); };
+const part = location.search.match(/^\?(\d)of(\d)/); if (part) { if (astray()) throw new Error('a helper does not know which country it is'); help(+part[1], +part[2]); } else if (astray()) say(null); else { say('here'); lead().then((W) => (W ? say(...parcel(W)) : say(null)), (e) => { console.warn('the land is worked out by the page itself:', e.message); say(null); }); }

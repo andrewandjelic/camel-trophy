@@ -1302,6 +1302,47 @@ Not done yet: the train has no people in its windows; nobody comes out of the ho
 - Before believing that something got faster, measure both ways in turns. Thinner leaf shadows looked like a gain of a quarter in Tanzania; it was another program that had stopped. Nothing of it is in the game.
 - The archive of the club, to which docs/1991.md and docs/1994.md link so often, went offline. Keep names and numbers of pictures, not only addresses.
 
+### Ready in half the time, and no waiting after Drive (`polish-start`, 27 December 2026)
+
+A stranger waited 12 to 20 seconds for the first page, on a fast PC. Everything was done one after the other on one core, and a third of that was waiting for others. Where the time went, and what is done about it:
+
+| What it was | Where the remedy is |
+|---|---|
+| The land, 25 to 40 % of it (Sabah 10 %), on the page's own core | `src/afar.js`: a thread that `index.html` starts with its first line. It takes up to three helpers along (four threads on 16 cores, one on four), each lays its own blocks of 16 rows, and wherever a step looks at its neighbours they exchange what they have (`*grid()` in `savannah.js`, `gulf.js`, `andes.js` and `raise` in `road/plan.js` stop there: `yield`). Tanzania alone takes 5.0 s, with four threads 2.9 |
+| Pictures that are nothing but sums: sand, foam, dust, stones, tufts, the shadows of the clouds, mud and cloth of the villages, thorn leaves, the wet clay of Sabah | `src/dots.js`, `litter/skins.js`, `road/skins.js`, painted by a second thread, `src/painter.js` |
+| What needs the page itself (faces, gum leaves) | `src/jobs.js`: done while the page waits for the land, one thing after the other. `src/ahead.js` keeps all of it: `ready(name, make)` hands a thing out if it is there, and makes it if it is not |
+| The script waited for shaders at their first use, 3 to 4.6 s | `ask()`, `blank()`, `shades()` in `early.js`: every shader is asked for early, shadows and the pictures of trees and animals as well. `all()` waits for the lot without holding the script |
+| Canvases painted by the graphics card held up everything else that wants something from it | `canvas()` in `defender.js` has them painted by the processor (`willReadFrequently`). Letters have softer or harder edges by a shade, nothing else |
+| The gloss of a paint stood in the text of its shader, so the driver translated eight long ones that differed in a number | `uGloss`, a uniform |
+| Files found one after the other, five trips to the server deep | The list of all 190 files in `index.html`, written by `node tools/preload.cjs`. **Lint says when it is old**: run it after every new file or import |
+
+**It is the same world, to the last bit.** `tools/test_afar.mjs` lays every land with one to four threads and compares every number with the old way; `tools/browser/afar.mjs` does it in a browser, for the pictures too, and first loads the page with a browser that refuses threads: then the page does all of it itself, as it does in the one-file version (`pack.py` takes the lines with the threads out). Whatever a land keeps outside its lists (heights of hedges, the height of the yard, the grid of the shore) has to travel as well: `aside()` gives it, `again()` takes it. A new thing of that kind that is forgotten there shows in `test_afar.mjs`.
+
+**After Drive** single pictures took 200 ms to several seconds. Three kinds: shaders asked for at first use (see above); whole textures sent again at every new day, 17 MB of trodden grass (`Press.clear()`) and 8 MB of mud (`Ground.refresh()`), now only the rows that something has touched; and vertex shaders that Direct3D makes a second time when bytes come in as fractions, at the first drawing and with everything standing, half a second for the people of Tanzania. So: **whole numbers for a shader are `uvec4` with `whole()` (`road/kit91.js`), or they are floats**. What the drive shows and the first page does not goes to the card while nobody has pressed Drive yet, one picture every fourth frame (`errands()`). When a branch tears something off her, her doubles are cleared of it in 5 ms instead of 45 (`Lean.sift()`).
+
+Until `window.ready`, with an empty browser, on this PC (16 threads, RTX 2080 Super). The middle columns were measured while nearly nothing else ran, the right ones while nine other builders used every core, old and new in turns; there the seconds say little, but the work of the page's own thread does:
+
+| | before | now | work before | work now |
+|---|---|---|---|---|
+| Tanzania | 18.0 to 20.5 s | 10.1 s | 27.4 s | 13.2 s |
+| Sabah | 11.6 to 13.2 s | 7.5 s, before the clay went to the thread as well (another 0.9) | 13.4 s | 8.8 s |
+| Andes | 19.8 s | 10.1 s | 23.8 s | 10.1 s |
+| Australia | 14.8 s | 8.3 s | 19.3 s | 8.4 s |
+
+On the weak chip every chapter gets ready and keeps its card. The steps now begin at these shares of the time (Tanzania, Sabah, Andes, Australia): the truck at 9, 11, 10, 12 %; the ground at 37, 35, 40, 39 (most of that is waiting for the land); the track, Sabah only, 52; grass or forest 60, 56, 64, 55; the crew 71, 72, 76, 66; the glow plugs 86, 84, 83, 81.
+
+- **The click on Drive** used to lay everything out once more, though the first page had just done it: the Dutch truck fell on her side in 700 steps, the trucks settled, the soil was taken anew. Now `reset()` asks whether one of the two trucks has moved since (`S.laid`, `lie()`), and leaves that out if not. A day begun in any other way is laid out in full. That one picture is still the longest of the drive: 195 ms of work for the processor in Tanzania on the full PC, 380 before.
+- **Left alone:** in Australia and the Andes that fall is for nothing (she is parked elsewhere right after), 0.12 s of loading. But she keeps its dents, so without it she would look different.
+- **Seen once, not understood:** on the weak chip, while nine other browsers had left the PC two gigabytes of memory, everything that `standing.js` paints (banner, boards, drums) stood there black in the Andes. Four more loads were right, three of them read back from the card dot by dot. If it comes again: the picture of 2048 dots width had not reached the card.
+- The engine recording is 4.5 MB of the 10.8 MB of a first visit. Nothing waits for it but the sound.
+
+**Learned here:**
+
+- `renderer.compile()` leaves out the shaders of the shadows and of everything that is drawn by the way (skies, photographs of trees). Those are the ones the script then waits for.
+- A thread that hands work to another through a third waits for the busiest of the three. The helpers send their rows to the leader only, and he hands them all out at once.
+- `section()` in `korongo.js` remembers a value for each millimetre, so what it says depends a little on who asked first. The threads draw the map first, as the page does (`sketch()`), or the land would differ in the last digit.
+- On a busy PC look at the time a thread really worked (`tdur` in a trace, `Performance.getMetrics` with `threadTicks`), not at the clock.
+
 ## 4. What the owner wants
 
 - As real as possible: the event, the truck, the mud. Fun counts as much. The last climb should stay hard.

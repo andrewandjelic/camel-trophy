@@ -6,7 +6,7 @@
  *   grove.shade.texture and grove.shadeBox go into uShade and uShadeBox of the grass and the rocks; grove.casters may be given other things that throw a shadow far off
  *   kinds: another list of trees instead of those here, for another country (gums.js). It brings along how they grow, their leaves, their bark and what a crown does with the light. With `forms` in it, it is drawn by the book: a few calls for all kinds together */
 import * as THREE from 'three';
-import { rng, Look } from './grass.js'; import { NOW } from './grade.js'; import { BOW, SHOVED } from './brush.js'; import { ready, job } from './ahead.js';
+import { rng, Look } from './grass.js'; import { NOW } from './grade.js'; import { BOW, SHOVED } from './brush.js'; import { ready, job } from './ahead.js'; import { sprays } from './dots.js';
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, V = (x, y, z) => new THREE.Vector3(x, y, z);
 // H: height, R: half the width of the crown, T: half its thickness, fork: where the trunk divides, stems: how many limbs, ends: tufts of leaves, dome: how much lower its edge is, lop: how far it leans to one side
 const KINDS = [
@@ -19,17 +19,8 @@ const KINDS = [
 ], SIDES = 12, NEAR = 42, FAR = 95, BARE = 260, CELL = [224, 160];      // all of it for a tree as tall as drawn here, the smaller ones sooner. NEAR: up to here every twig, FAR: from here on the crown is a picture, BARE: and from here on the limbs as well. A picture has some 15 pixels to the metre, which is what a tree 95 m away gets on a screen 1200 pixels high
 
 // ---------- leaves ----------
-/** Sprays of tiny feathered leaves, painted once: two seen from below (512 square), four from the side (512 x 256). Only light and dark and a little hue; the tree brings the colour. */
-function sprays() {
-  const N = 1024, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d', { willReadFrequently: true }), R = rng(77), any = (k) => (R() - 0.5) * k; g.lineCap = 'round';
-  const leaf = (x, y, a, s, l) => { g.save(); g.translate(x, y); g.rotate(a); g.lineWidth = 1.5 * s; for (let k = 0; k < 7; k++) for (const e of [1, -1]) { const u = (k - 1) * 2.9 * s, w = 5.2 * s * (1 - 0.12 * Math.abs(k - 3)); g.strokeStyle = `hsl(${68 + any(26)} ${26 + any(14)}% ${l + any(20)}%)`; g.beginPath(); g.moveTo(u, 0); g.lineTo(u + w * 0.45, e * w); g.stroke(); } g.restore(); };      // a feathered leaf 6 to 8 cm long: seven pairs of thin leaflets with light between them
-  const twig = (x, y, a, len, bend, w, l, every) => { g.strokeStyle = `hsl(30 16% ${26 + any(8)}%)`; g.lineWidth = w; const n = Math.ceil(len / 7), P = [[x, y, a]]; g.beginPath(); g.moveTo(x, y); for (let i = 0; i < n; i++) { a += bend / n + any(0.26); x += Math.cos(a) * 7; y += Math.sin(a) * 7; g.lineTo(x, y); P.push([x, y, a]); } g.stroke(); P.forEach(([p, q, b], i) => { if (i < 2) return; for (const e of [1, -1]) if (R() < every) leaf(p + any(8), q + any(8), b + e * (0.8 + any(0.8)), 0.9 + 0.5 * R(), l); }); return P; };
-  const clip = (x, y, w, h, f) => { g.save(); g.beginPath(); g.rect(x + 3, y + 3, w - 6, h - 6); g.clip(); f(); g.restore(); };
-  for (let v = 0; v < 2; v++) clip(v * 512, 0, 512, 512, () => { const X = v * 512 + 256, Y = 256; for (let k = 0; k < 11; k++) { const a = k / 11 * TAU + any(0.5), P = twig(X + any(50), Y + any(50), a, 120 + 110 * R(), any(1.0), 2.4, 38, 0.46); for (let q = 3; q < P.length - 2; q += 3) twig(P[q][0], P[q][1], P[q][2] + (R() < 0.5 ? 1 : -1) * (0.6 + 0.6 * R()), 34 + 60 * R(), any(0.9), 1.2, 46, 0.62); } });
-  for (let v = 0; v < 4; v++) clip((v & 1) * 512, 512 + (v >> 1) * 256, 512, 256, () => { const X = (v & 1) * 512 + 256, Y = 512 + (v >> 1) * 256 + 240; for (let k = 0; k < 14; k++) { const u = (k + 0.5) / 14 * 2 - 1 + any(0.14), P = twig(X + any(150), Y - 30 * R(), -Math.PI / 2 + u * 1.25, (120 + 95 * R()) * (0.8 + 0.25 * Math.abs(u)), u * 0.4, 2.2, lerp(30, 42, R()), 0.42); for (let q = 4; q < P.length - 2; q += 3) twig(P[q][0], P[q][1], P[q][2] + (R() < 0.5 ? 1 : -1) * (0.5 + 0.6 * R()), 30 + 52 * R(), -u * 0.3, 1.2, 48, 0.62); } });
-  const I = g.getImageData(0, 0, N, N), D = I.data, m = [0, 0, 0, 0]; for (let i = 0; i < D.length; i += 4) if (D[i + 3] > 200) { m[0] += D[i]; m[1] += D[i + 1]; m[2] += D[i + 2]; m[3]++; } for (let i = 0; i < D.length; i += 4) { const a = D[i + 3] / 255; for (let k = 0; k < 3; k++) D[i + k] = lerp(m[k] / m[3], D[i + k], a > 0.6 ? 1 : a / 0.6); }      // what is empty takes the mean colour, or small copies would get dark rims
-  const t = new THREE.DataTexture(new Uint8Array(D.buffer), N, N); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
-}
+/** Sprays of tiny feathered leaves (dots.js). */
+function sprayed() { const N = 1024, t = new THREE.DataTexture(ready('sprays', sprays), N, N); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t; }
 const SPRAY = [[0, 0, 0.5, 0.5], [0.5, 0, 0.5, 0.5], [0, 0.5, 0.5, 0.25], [0.5, 0.5, 0.5, 0.25], [0, 0.75, 0.5, 0.25], [0.5, 0.75, 0.5, 0.25]];      // where each lies in the picture; its rows run from the top down
 
 // ---------- the tree ----------
@@ -117,7 +108,7 @@ const READ = (sunny, n) => PLACE.replace('attribute vec4 w, i0, i1;', `attribute
 export const LAMPS = (chunk) => chunk.replace('#if ( NUM_SUN_LIGHTS > 0 )', '{ vec3 d = reflectedLight.directDiffuse; reflectedLight.directDiffuse = d*pow(1. + max(d.r, max(d.g, d.b))/.15, -.74); }\n#if ( NUM_SUN_LIGHTS > 0 )');
 
 /** What a grove has to know of a country: how its trees grow, the picture of their leaves, bark and leaves for a pixel, what a crown lets through, and how large one side of a photograph is and how many of them there are. */
-export const THORNS = Object.assign(KINDS, { grow, paint: () => ({ uSpray: { value: ready('sprays', sprays) } }), skin: SKIN, sunny: SUNNY, cell: [...CELL, SIDES], key: 'thorn' });
+export const THORNS = Object.assign(KINDS, { grow, paint: () => ({ uSpray: { value: sprayed() } }), skin: SKIN, sunny: SUNNY, cell: [...CELL, SIDES], key: 'thorn' });
 /** Draws a picture out of one that is larger than it is to be. */
 const halve = (t = null) => new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, blending: THREE.NoBlending, uniforms: { t: { value: t }, root: { value: 0 }, part: { value: 1 } }, vertexShader: 'varying vec2 v; uniform float part; void main(){ v = uv*vec2(1., part); gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'varying vec2 v; uniform sampler2D t; uniform float root; void main(){ gl_FragColor = textureLod(t, v, 2.); if (root > .5) gl_FragColor.rgb = sqrt(gl_FragColor.rgb/max(gl_FragColor.a, .001))*gl_FragColor.a; }' }));
 /** Stand-ins for what the pictures of the trees are taken with, so that its shaders can be asked for long before anything grows (ask() in early.js). K: what kinds of trees, THORNS or those of another country. */

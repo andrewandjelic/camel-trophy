@@ -47,9 +47,11 @@ export const panes = (L) => (L || []).map((g) => { g.computeBoundingBox(); const
 
 /** Where something pointed has gone through the sheet, four at most: place and half the width; the way it went in. */
 export const holes = () => ({ value: Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, 0, 0)) });
+/** No dent and no scratch anywhere: 128, 128, 128, 0 in every cell, four numbers at a stroke. */
+const even = (D) => { new Uint32Array(D.buffer).fill(0x00808080); return D; };
 export class Dents {
   constructor(U) { this.U = U; U.hole ||= holes(); this.holes = 0; this.n = 0; this.panes = []; this.out = new Set(); }
-  clear() { if (this.n) { for (let i = 0; i < this.D.length; i++) this.D[i] = (i & 3) === 3 ? 0 : 128; this.tex.needsUpdate = true; } this.n = this.U.hurt.value = 0; this.out.clear(); if (this.holes) for (const h of this.U.hole.value) h.set(0, 0, 0, 0); this.holes = 0; }
+  clear() { if (this.n) { even(this.D); this.tex.needsUpdate = true; } this.n = this.U.hurt.value = 0; this.out.clear(); if (this.holes) for (const h of this.U.hole.value) h.set(0, 0, 0, 0); this.holes = 0; }
   /** Something as thick as r goes in at x, y, z in the direction dx, dy, dz, through every sheet that is in its way. */
   pierce([x, y, z, r, dx, dy, dz]) { const H = this.U.hole.value, k = 2 * (this.holes++ % 4); H[k].set(x, y, z, r); H[k + 1].set(dx, dy, dz, 0); }
   dispose() { this.tex?.dispose(); }
@@ -61,7 +63,7 @@ export class Dents {
   shards() { return this.n && this.panes.length > this.out.size ? this.panes.filter(([x, z], i) => !this.out.has(i) && Math.max(this.at(x, 1.5, z), 0.6 * this.at(x, 1.8, z)) > 0.11 && this.out.add(i)) : []; }
   /** x, y, z: where. dent: how hard, 0 to 1. rub: how much it scraped along, 0 to 1. tall: by a trunk, so upright. dx, dy, dz: which way the blow pushed (length 1). What lies behind the place that was hit is pushed as well, less and less: a bumper takes the wings behind it along. */
   add([x, y, z, dent, rub, tall, dx = 0, dy = 0, dz = 0]) {
-    if (!this.tex) { this.D = new Uint8Array(4 * N[0] * N[1] * N[2]); for (let i = 0; i < this.D.length; i += 4) this.D[i] = this.D[i + 1] = this.D[i + 2] = 128; const t = this.tex = new THREE.Data3DTexture(this.D, ...N); t.minFilter = t.magFilter = THREE.LinearFilter; this.U.dent.value = t; }
+    if (!this.tex) { this.D = even(new Uint8Array(4 * N[0] * N[1] * N[2])); const t = this.tex = new THREE.Data3DTexture(this.D, ...N); t.minFilter = t.magFilter = THREE.LinearFilter; this.U.dent.value = t; }
     const D = this.D, way = dent > 0.01, c = [x, y, z], d = [dx, dy, dz], R = way ? 0.18 + 0.34 * dent : 0.19, len = way ? 0.40 + 0.75 * dent : 0, ky = tall ? 0.42 : 1.1, far = [R, R / ky, R];
     const a = c.map((v, i) => Math.max(1, Math.floor((v + Math.min(0, d[i] * len) - far[i] - LO[i]) / CELL))), b = c.map((v, i) => Math.min(N[i] - 2, Math.ceil((v + Math.max(0, d[i] * len) + far[i] - LO[i]) / CELL)));      // the outermost cells stay empty: parts drawn in their own axes look up there
     for (let k = a[2]; k <= b[2]; k++) for (let j = a[1]; j <= b[1]; j++) for (let i = a[0]; i <= b[0]; i++) {

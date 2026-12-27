@@ -40,4 +40,4 @@ const PAINT = {
 };
 /** All of them one after the other, four numbers a texel. */
 export const paint = () => ready('litter', painted), covers = job('litter', painted);
-function painted() { const D = new Uint8Array(SQ * 4 * SKINS.length); SKINS.forEach((k, i) => { const S = new Sheet(90 + i); PAINT[k](S); S.write(D, i, k === 'stone' || k === 'wood' ? 0.8 : 1); }); return D; }
+export function painted() { const D = new Uint8Array(SQ * 4 * SKINS.length); SKINS.forEach((k, i) => { const S = new Sheet(90 + i); PAINT[k](S); S.write(D, i, k === 'stone' || k === 'wood' ? 0.8 : 1); }); return D; }

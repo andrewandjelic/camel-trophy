@@ -1,7 +1,7 @@
 /* What everything in the villages is put together with. Kit collects corners and triangles: sheets that are bent into walls, roofs and limbs, boxes, rods, cards of leaves. Stock keeps many pieces, each in a fine and a coarse shape, in one long list, and every time the camera has moved it says which of their triangles are drawn: so all of it is one drawing call, however many pieces there are.
  * stuff(): the one material for all of it, lit like everything else in the game, with the pictures of skins.js on it. */
 import * as THREE from 'three';
-import { clamp } from '../world.js'; import { Look } from '../grass.js'; import { SKIN, skins } from './skins.js';
+import { clamp } from '../world.js'; import { Look } from '../grass.js'; import { SKIN, COUNT, skins } from './skins.js'; import { ready } from '../ahead.js';
 const TAU = Math.PI * 2, MEMO = new Map();
 /** A colour as the graphics card gets it, the root of how much light it throws back, in a byte: the dark ones need the finer steps. */
 const pale = (h) => { let v = MEMO.get(h); if (!v) { const c = new THREE.Color(h); MEMO.set(h, v = [c.r, c.g, c.b].map((q) => Math.sqrt(q) * 255)); } return v; };
@@ -49,15 +49,17 @@ export class Kit {
 }
 
 // ---------- the material ----------
+/** The pictures of skins.js as one texture. After a lost WebGL context three.js sends it up again by itself, so it is kept. */
+let TEX = null; const pictures = () => { if (TEX) return TEX; const t = TEX = new THREE.DataArrayTexture(ready('skins', skins), 256, 256, COUNT); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t; };
 /** The uniforms that everything shares: the pictures, the hour, how wet it is, the wind, and where the eye is. */
-export const uniforms = () => ({ uSkins: { value: skins() }, uDamp: { value: 0 }, uHour: { value: 12 }, uEye: { value: new THREE.Vector3() }, uNear: { value: 25 }, uT: { value: 0 }, uGust: { value: 0.3 } });
+export const uniforms = () => ({ uSkins: { value: pictures() }, uDamp: { value: 0 }, uHour: { value: 12 }, uEye: { value: new THREE.Vector3() }, uNear: { value: 25 }, uT: { value: 0 }, uGust: { value: 0.3 } });
 /** Whether the lamps of a house burn: from dusk on one after the other, each at a time of its own, until people go to bed; some before sunrise. uHour: the hour, c: where the house stands. */
 export const LAMPS = `uniform float uHour; float vlLamp(vec2 c){ float q = fract(sin(dot(floor(c), vec2(12.99,78.23)))*43758.5), a = 17.02 + .62*q, b = 21.4 + 1.6*fract(q*7.3); return max(smoothstep(a, a + .10, uHour)*(1.-smoothstep(b, b + .1, uHour)), step(.55, q)*smoothstep(4.9, 5.0, uHour)*(1.-smoothstep(5.9, 6.1, uHour))); }`;
 /** head, body: GLSL that puts a corner where it belongs: body has to declare vec3 objectNormal and vec3 transformed, and vKo.x for what is fading. tail: more for the pixels, after their colour is known. U: uniforms besides the common ones. */
 export function stuff(name, U, { head = '', body, tail = '', frag = '', defines = {} }) {
   const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, alphaToCoverage: true }); m.defines = { ...defines }; m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-      attribute vec4 nv, ca, cb, k; varying vec4 vCa, vCb; varying vec3 vKo; varying vec2 vPic; varying float vLamp; ${LAMPS} ${head}`).replace('#include <beginnormal_vertex>', `vCa = ca; vCb = cb; vKo = vec3(1., k.xy); vPic = uv; vLamp = 0.; ${body}`).replace('#include <begin_vertex>', '');
+      attribute vec4 nv, ca, cb; attribute uvec4 k; varying vec4 vCa, vCb; varying vec3 vKo; varying vec2 vPic; varying float vLamp; ${LAMPS} ${head}`).replace('#include <beginnormal_vertex>', `vec4 k = vec4(k); vCa = ca; vCb = cb; vKo = vec3(1., k.xy); vPic = uv; vLamp = 0.; ${body}`).replace('#include <begin_vertex>', '');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       precision highp sampler2DArray; uniform sampler2DArray uSkins; uniform float uDamp; varying vec4 vCa, vCb; varying vec3 vKo; varying vec2 vPic; varying float vLamp; vec4 vlS; ${frag}`)
       .replace('#include <map_fragment>', `vlS = texture(uSkins, vec3(vPic, floor(vKo.y + .5))); { vec2 a = dFdx(vPic)*256., b = dFdy(vPic)*256.; float small = max(0., .5*log2(max(dot(a,a), dot(b,b)))), al = vlS.a*(1. + step(.5, vKo.z)*step(vKo.z, 1.5)*small*.22), f = fwidth(al); al = mix(smoothstep(.5-f, .5+f, al), min(1., al*1.1), min(1., small))*vKo.x; if (al < .04) discard; diffuseColor = vec4(mix(vCa.rgb*vCa.rgb, vCb.rgb*vCb.rgb, vlS.g)*vlS.r*2., al); }
@@ -71,10 +73,12 @@ export function stuff(name, U, { head = '', body, tail = '', frag = '', defines 
 }
 /** The same corners, seen from the sun. */
 export function shadow(name, U, { head = '', body }) {
-  const m = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide }); m.onBeforeCompile = (s) => { Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 nv, ca, cb, k; varying vec3 vKo; varying vec2 vPic; varying float vLamp; ${LAMPS} ${head}`).replace('#include <begin_vertex>', `vKo = vec3(1., k.xy); vPic = uv; ${body}`); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nprecision highp sampler2DArray; uniform sampler2DArray uSkins; varying vec3 vKo; varying vec2 vPic;').replace('#include <alphatest_fragment>', 'if (texture(uSkins, vec3(vPic, floor(vKo.y + .5))).a < .5) discard;'); }; m.customProgramCacheKey = () => 'villageshadow' + name; return m;
+  const m = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide }); m.onBeforeCompile = (s) => { Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 nv, ca, cb; attribute uvec4 k; varying vec3 vKo; varying vec2 vPic; varying float vLamp; ${LAMPS} ${head}`).replace('#include <begin_vertex>', `vec4 k = vec4(k); vKo = vec3(1., k.xy); vPic = uv; ${body}`); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nprecision highp sampler2DArray; uniform sampler2DArray uSkins; varying vec3 vKo; varying vec2 vPic;').replace('#include <alphatest_fragment>', 'if (texture(uSkins, vec3(vPic, floor(vKo.y + .5))).a < .5) discard;'); }; m.customProgramCacheKey = () => 'villageshadow' + name; return m;
 }
+/** Four small whole numbers for every corner, which the shader takes as such (uvec4). Taken as fractions, Direct3D needs a vertex shader of its own for them, and the browser only has that made when the first of these things comes into view: half a second in which everything stands. */
+export const whole = (a) => Object.assign(new THREE.BufferAttribute(a, 4), { gpuType: THREE.IntType });
 /** The corners of a Kit as the graphics card takes them. nv: the way a corner faces, and how much the wind moves it; under the name normal as well, or three.js would light every triangle by itself. */
-export function buffers(q, g = new THREE.BufferGeometry()) { const A = (T, l, n, norm) => new THREE.BufferAttribute(new T(l), n, norm); g.setAttribute('position', A(Float32Array, q.P, 3)); const nv = A(Int8Array, q.N, 4, true); g.setAttribute('normal', nv); g.setAttribute('nv', nv); g.setAttribute('uv', A(Float32Array, q.U, 2)); g.setAttribute('ca', A(Uint8Array, q.A, 4, true)); g.setAttribute('cb', A(Uint8Array, q.B, 4, true)); g.setAttribute('k', A(Uint8Array, q.K, 4, false)); if (q.C.length) g.setAttribute('c', A(Float32Array, q.C, 2)); return g; }
+export function buffers(q, g = new THREE.BufferGeometry()) { const A = (T, l, n, norm) => new THREE.BufferAttribute(new T(l), n, norm); g.setAttribute('position', A(Float32Array, q.P, 3)); const nv = A(Int8Array, q.N, 4, true); g.setAttribute('normal', nv); g.setAttribute('nv', nv); g.setAttribute('uv', A(Float32Array, q.U, 2)); g.setAttribute('ca', A(Uint8Array, q.A, 4, true)); g.setAttribute('cb', A(Uint8Array, q.B, 4, true)); g.setAttribute('k', whole(new Uint8Array(q.K))); if (q.C.length) g.setAttribute('c', A(Float32Array, q.C, 2)); return g; }
 
 // ---------- many pieces, one call ----------
 const NEAR = 25, BALL = new THREE.Sphere();

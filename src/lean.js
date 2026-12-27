@@ -5,7 +5,7 @@ const INSIDE = new Set(['trim', 'belt', 'inner', 'dash', 'lining', 'seat', 'gaug
 const DYES = Object.values(CLOTH).map((c) => { const k = new THREE.Color(c[1]); return [k.r, k.g, k.b, 0.9]; });      // cloth has its colours in a picture, a row for each kind (crumpled() in defender.js): the middle one of the three will do
 const REAL = new Set(['mesh', 'mirror', 'dirt', 'crew']);      // never poured, not even for a slow computer: 'dirt' is a film on the glass, white and see-through, and would be a sheet of paper in the window; who sits in the cab changes, and the colours are in a picture
 const CABIN = new Set(['trim', 'belt', 'inner', 'dash', 'lining', 'seat', 'gauges', 'crew']);      // light gets to these through the windows only (cabin() in defender.js)
-const picture = (q) => (q.material.alphaTest && q.material.map) || ['names', 'flag', 'defender', 'number', 'banner', 'plate', 'plate2'].includes(q.name), poured = new Map(), MAT = new THREE.Matrix4();
+const picture = (q) => (q.material.alphaTest && q.material.map) || ['names', 'flag', 'defender', 'number', 'banner', 'plate', 'plate2'].includes(q.name), poured = new Map(), MAT = new THREE.Matrix4(), OFF = new Uint8Array(256);      // OFF: whose parts are gone, while sift() goes through the triangles
 
 /** Pours meshes into one, seen from `base`: L: [mesh, whose part it is as a whole, or 0]. cell: corners within one such cube and of the same colour become one, with ways only those that are turned the same way, which keeps edges sharp (without, nothing may shine much, or the rounded corners would sparkle). Returns { P, N, C, T, W }: places, directions, colours with the roughness as fourth, triangles, and whose part each of them is. */
 function pour(L, base, cell, ways) {
@@ -43,7 +43,10 @@ export class Lean {
   drop(ids) { for (const i of ids) this.gone.add(i + 1); this.sift(); }
   whole() { if (!this.gone.size) return; this.gone.clear(); this.sift(); }
   /** Only the triangles of parts that are still on her. */
-  sift() { const off = (w) => this.gone.has(w) || (w >= LADDER && w - LADDER >= this.rack); for (const { s, g } of [this.mid, this.lump, this.far, this.dot]) { const L = [], D = []; for (let i = 0; i < s.W.length; i++) if (!off(s.W[i])) (s.door?.[i] ? D : L).push(s.T[3 * i], s.T[3 * i + 1], s.T[3 * i + 2]); g.index.array.set(L); g.index.array.set(D, L.length); g.userData.shut = L.length + D.length; g.userData.open = L.length; g.setDrawRange(0, this.ajar ? L.length : L.length + D.length); g.index.needsUpdate = true; } }
+  sift() {
+    for (let w = 0; w < 256; w++) OFF[w] = this.gone.has(w) || (w >= LADDER && w - LADDER >= this.rack) ? 1 : 0;      // it happens in the middle of a drive, when a branch has torn something off her: 200,000 triangles have to be gone through in no time, without making lists of them
+    for (const { s: { T, W, door }, g } of [this.mid, this.lump, this.far, this.dot]) { const A = g.index.array, n = W.length; let k = 0, open = 0; for (let last = 0; last < (door ? 2 : 1); last++) { for (let i = 0; i < n; i++) if (!OFF[W[i]] && (!door || door[i] === last)) { A[k] = T[3 * i]; A[k + 1] = T[3 * i + 1]; A[k + 2] = T[3 * i + 2]; k += 3; } if (!last) open = k; } g.userData.shut = k; g.userData.open = open; g.setDrawRange(0, this.ajar ? open : k); g.index.needsUpdate = true; }
+  }
   /** His door swings (hinge() in crew.js cuts it out of the body): the doubles leave out theirs as long as it is not shut, or there would be two. In the list of triangles they come last, so that opening it costs nothing. */
   doorway() {
     const { doorway: at } = this.m; for (const { s } of [this.mid, this.lump]) s.door ??= Uint8Array.from(s.W, (w, i) => { let x = 0, y = 0, z = 0; for (let k = 0; k < 3; k++) { const q = 3 * s.T[3 * i + k]; x += s.P[q] / 3; y += s.P[q + 1] / 3; z += s.P[q + 2] / 3; } return at(x, y, z, w) ? 1 : 0; }); this.split = true; this.sift();

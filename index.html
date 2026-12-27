@@ -128,13 +128,213 @@
   @media (max-width: 860px) { #dash { transform: scale(.8); transform-origin: left bottom; } .help { display: none; } #winch { bottom: 20rem; } }
   @media (prefers-reduced-motion: reduce) { .card, #say, #fade { transition: none; } .btn.new, .mate.new { animation: none; } }
 </style>
-<script>      /* src/afar.js works out the land in a thread of its own, from this first moment on. land: what it hands over, or null where it cannot start. here: it has begun */
-window.afar = { here: false, stop() {} }; afar.land = new Promise((ok) => { let w; const end = (v) => { afar.stop(); ok(v); }; afar.stop = () => w?.terminate(); try { w = new Worker('src/afar.js' + location.hash, { type: 'module' }); w.onmessage = (e) => { if (e.data === 'here') afar.here = true; else end(e.data); }; w.onerror = w.onmessageerror = (e) => { e.preventDefault(); end(null); }; } catch { end(null); } });
-</script>
 <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/jsm/" } }</script>
+<!-- threads -->
+<script>      /* Two threads that work beside the page from this first moment on. land: the ground, from src/afar.js, or null where no thread can start; here: it has begun. got: pictures from src/painter.js, each as it is done */
+window.afar = { here: false, got: {}, stop() {} }; afar.land = new Promise((ok) => {
+  const start = (file, on, lost) => { const w = new Worker(`src/${file}.js?for=${location.hash.slice(1)}${location.hash}`, { type: 'module' }); w.onmessage = (e) => on(e.data, w); w.onerror = w.onmessageerror = (e) => { e.preventDefault(); lost?.(null); }; return w; }, end = (v) => { afar.stop(); ok(v); };
+  try { const w = start('afar', (d) => { if (d === 'here') afar.here = true; else end(d); }, end); afar.stop = () => w.terminate(); if (navigator.hardwareConcurrency >= 4) start('painter', ([name, v]) => { afar.got[name] = v; }); } catch { end(null); }
+});
+</script>
+<!-- /threads -->
+<!-- ahead: every file the game consists of, written by tools/preload.cjs -->
+<link rel="modulepreload" href="src/map.js">
+<link rel="modulepreload" href="src/main.js">
+<link rel="modulepreload" href="src/world.js">
+<link rel="modulepreload" href="src/yard.js">
+<link rel="modulepreload" href="src/chart91.js">
+<link rel="modulepreload" href="vendor/three/three.module.js">
+<link rel="modulepreload" href="vendor/three/jsm/loaders/HDRLoader.js">
+<link rel="modulepreload" href="vendor/three/jsm/postprocessing/Pass.js">
+<link rel="modulepreload" href="src/savannah.js">
+<link rel="modulepreload" href="src/plain.js">
+<link rel="modulepreload" href="src/andes.js">
+<link rel="modulepreload" href="src/puna.js">
+<link rel="modulepreload" href="src/ichu.js">
+<link rel="modulepreload" href="src/gulf.js">
+<link rel="modulepreload" href="src/gulfland.js">
+<link rel="modulepreload" href="src/scrub.js">
+<link rel="modulepreload" href="src/tour86.js">
+<link rel="modulepreload" href="src/chart86.js">
+<link rel="modulepreload" href="src/early.js">
+<link rel="modulepreload" href="src/herd.js">
+<link rel="modulepreload" href="src/acacia.js">
+<link rel="modulepreload" href="src/jungle.js">
+<link rel="modulepreload" href="src/gums.js">
+<link rel="modulepreload" href="src/ahead.js">
+<link rel="modulepreload" href="src/jobs.js">
+<link rel="modulepreload" href="src/bush.js">
+<link rel="modulepreload" href="src/dust.js">
+<link rel="modulepreload" href="src/soil.js">
+<link rel="modulepreload" href="src/convoy.js">
+<link rel="modulepreload" href="src/trials.js">
+<link rel="modulepreload" href="src/road/plan.js">
+<link rel="modulepreload" href="src/photo.js">
+<link rel="modulepreload" href="src/air.js">
+<link rel="modulepreload" href="src/steps.js">
+<link rel="modulepreload" href="src/road/people.js">
+<link rel="modulepreload" href="src/places/places.js">
+<link rel="modulepreload" href="src/vehicle.js">
+<link rel="modulepreload" href="src/scimitar.js">
+<link rel="modulepreload" href="src/defender.js">
+<link rel="modulepreload" href="src/lean.js">
+<link rel="modulepreload" href="src/send.js">
+<link rel="modulepreload" href="src/grade.js">
+<link rel="modulepreload" href="src/dents.js">
+<link rel="modulepreload" href="src/mud.js">
+<link rel="modulepreload" href="src/pad.js">
+<link rel="modulepreload" href="src/deck.js">
+<link rel="modulepreload" href="src/ground.js">
+<link rel="modulepreload" href="src/flakes.js">
+<link rel="modulepreload" href="src/stars.js">
+<link rel="modulepreload" href="src/fx.js">
+<link rel="modulepreload" href="src/swarm.js">
+<link rel="modulepreload" href="src/hands.js">
+<link rel="modulepreload" href="src/sound.js">
+<link rel="modulepreload" href="src/hear.js">
+<link rel="modulepreload" href="src/ear86.js">
+<link rel="modulepreload" href="src/crew.js">
+<link rel="modulepreload" href="src/loose.js">
+<link rel="modulepreload" href="src/gun.js">
+<link rel="modulepreload" href="src/nerves.js">
+<link rel="modulepreload" href="src/race.js">
+<link rel="modulepreload" href="src/hours.js">
+<link rel="modulepreload" href="src/pane.js">
+<link rel="modulepreload" href="src/trackside.js">
+<link rel="modulepreload" href="src/standing.js">
+<link rel="modulepreload" href="src/feel.js">
+<link rel="modulepreload" href="src/pilot.js">
+<link rel="modulepreload" href="src/rhino.js">
+<link rel="modulepreload" href="src/splash.js">
+<link rel="modulepreload" href="src/litter.js">
+<link rel="modulepreload" href="src/shingle.js">
+<link rel="modulepreload" href="src/thin.js">
+<link rel="modulepreload" href="src/climb.js">
+<link rel="modulepreload" href="src/chart94.js">
+<link rel="modulepreload" href="src/depot.js">
+<link rel="modulepreload" href="src/right.js">
+<link rel="modulepreload" href="src/sling.js">
+<link rel="modulepreload" href="src/weather.js">
+<link rel="modulepreload" href="src/dusk.js">
+<link rel="modulepreload" href="src/bolt.js">
+<link rel="modulepreload" href="src/noise.js">
+<link rel="modulepreload" href="src/rough.js">
+<link rel="modulepreload" href="src/road/shore.js">
+<link rel="modulepreload" href="src/korongo.js">
+<link rel="modulepreload" href="vendor/three/three.core.js">
+<link rel="modulepreload" href="src/slow91.js">
+<link rel="modulepreload" href="src/road/plots.js">
+<link rel="modulepreload" href="src/road/water.js">
+<link rel="modulepreload" href="src/road/strand.js">
+<link rel="modulepreload" href="src/clouds.js">
+<link rel="modulepreload" href="src/granite.js">
+<link rel="modulepreload" href="src/logs.js">
+<link rel="modulepreload" href="src/descent.js">
+<link rel="modulepreload" href="src/strata.js">
+<link rel="modulepreload" href="src/cliff.js">
+<link rel="modulepreload" href="src/gorge.js">
+<link rel="modulepreload" href="src/salar.js">
+<link rel="modulepreload" href="src/shade94.js">
+<link rel="modulepreload" href="src/prints.js">
+<link rel="modulepreload" href="src/carve.js">
+<link rel="modulepreload" href="src/timber.js">
+<link rel="modulepreload" href="src/press.js">
+<link rel="modulepreload" href="src/towers.js">
+<link rel="modulepreload" href="src/places/plan.js">
+<link rel="modulepreload" href="src/brown.js">
+<link rel="modulepreload" href="src/places/paint.js">
+<link rel="modulepreload" href="src/wood86.js">
+<link rel="modulepreload" href="src/grass.js">
+<link rel="modulepreload" href="src/mounds.js">
+<link rel="modulepreload" href="src/fauna.js">
+<link rel="modulepreload" href="src/crossing.js">
+<link rel="modulepreload" href="src/spare.js">
+<link rel="modulepreload" href="src/needle.js">
+<link rel="modulepreload" href="src/blind.js">
+<link rel="modulepreload" href="src/banks.js">
+<link rel="modulepreload" href="src/hat.js">
+<link rel="modulepreload" href="src/city.js">
+<link rel="modulepreload" href="src/lawn.js">
+<link rel="modulepreload" href="src/roam.js">
+<link rel="modulepreload" href="src/hyena.js">
+<link rel="modulepreload" href="src/roo.js">
+<link rel="modulepreload" href="src/brush.js">
+<link rel="modulepreload" href="src/dots.js">
+<link rel="modulepreload" href="vendor/three/jsm/loaders/GLTFLoader.js">
+<link rel="modulepreload" href="src/figure.js">
+<link rel="modulepreload" href="src/sand.js">
+<link rel="modulepreload" href="src/billow.js">
+<link rel="modulepreload" href="src/litter/skins.js">
+<link rel="modulepreload" href="src/brink.js">
+<link rel="modulepreload" href="src/rocks.js">
+<link rel="modulepreload" href="src/perch.js">
+<link rel="modulepreload" href="src/powder.js">
+<link rel="modulepreload" href="src/bits.js">
+<link rel="modulepreload" href="src/shallows.js">
+<link rel="modulepreload" href="src/flat.js">
+<link rel="modulepreload" href="src/road/day.js">
+<link rel="modulepreload" href="src/road/end.js">
+<link rel="modulepreload" href="src/guide.js">
+<link rel="modulepreload" href="src/signs.js">
+<link rel="modulepreload" href="src/road/third.js">
+<link rel="modulepreload" href="src/road/river.js">
+<link rel="modulepreload" href="src/road/roof.js">
+<link rel="modulepreload" href="src/road/wall.js">
+<link rel="modulepreload" href="src/road/red.js">
+<link rel="modulepreload" href="src/road/lap.js">
+<link rel="modulepreload" href="src/squall.js">
+<link rel="modulepreload" href="src/steady.js">
+<link rel="modulepreload" href="src/limbs.js">
+<link rel="modulepreload" href="src/road/kit91.js">
+<link rel="modulepreload" href="src/road/village.js">
+<link rel="modulepreload" href="src/road/folk.js">
+<link rel="modulepreload" href="src/road/bodies.js">
+<link rel="modulepreload" href="src/road/glow.js">
+<link rel="modulepreload" href="src/places/skins.js">
+<link rel="modulepreload" href="src/places/house.js">
+<link rel="modulepreload" href="src/places/town.js">
+<link rel="modulepreload" href="src/places/crowd.js">
+<link rel="modulepreload" href="src/places/air.js">
+<link rel="modulepreload" href="src/tracks.js">
+<link rel="modulepreload" href="src/crag.js">
+<link rel="modulepreload" href="src/afloat.js">
+<link rel="modulepreload" href="src/windows.js">
+<link rel="modulepreload" href="src/kit.js">
+<link rel="modulepreload" href="src/body.js">
+<link rel="modulepreload" href="src/disco.js">
+<link rel="modulepreload" href="src/wildcat.js">
+<link rel="modulepreload" href="src/under.js">
+<link rel="modulepreload" href="src/ninety.js">
+<link rel="modulepreload" href="src/tally.js">
+<link rel="modulepreload" href="src/almanac.js">
+<link rel="modulepreload" href="vendor/three/jsm/utils/BufferGeometryUtils.js">
+<link rel="modulepreload" href="vendor/three/jsm/geometries/RoundedBoxGeometry.js">
+<link rel="modulepreload" href="src/mini.js">
+<link rel="modulepreload" href="src/warden.js">
+<link rel="modulepreload" href="src/elder.js">
+<link rel="modulepreload" href="src/litter/where.js">
+<link rel="modulepreload" href="src/litter/shapes.js">
+<link rel="modulepreload" href="src/downhill.js">
+<link rel="modulepreload" href="src/road/give.js">
+<link rel="modulepreload" href="src/drift.js">
+<link rel="modulepreload" href="src/legs.js">
+<link rel="modulepreload" href="src/croc.js">
+<link rel="modulepreload" href="src/wings.js">
+<link rel="modulepreload" href="src/ferry.js">
+<link rel="modulepreload" href="src/ferrying.js">
+<link rel="modulepreload" href="vendor/three/jsm/utils/SkeletonUtils.js">
+<link rel="modulepreload" href="src/her.js">
+<link rel="modulepreload" href="src/blond.js">
+<link rel="modulepreload" href="src/road/skins.js">
+<link rel="modulepreload" href="src/litter/north.js">
+<link rel="modulepreload" href="src/ink.js">
+<!-- /ahead -->
 </head>
 <body>
 <canvas id="view" tabindex="0" aria-label="The view of the truck and the track"></canvas>
+<script>      /* wakes the graphics card while the game is still on its way, but not before this page has been seen once: that takes a moment. three.js gets this same context later on, so it has to ask for the same things (renderer in src/main.js) */
+requestAnimationFrame(() => setTimeout(() => { try { document.getElementById('view').getContext('webgl2', { alpha: true, depth: true, stencil: false, antialias: false, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: false }); } catch { /* then main.js says so */ } }));
+</script>
 
 <div id="hud" hidden>
   <i id="aim" hidden></i>
