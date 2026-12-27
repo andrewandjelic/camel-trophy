@@ -33,7 +33,7 @@ const foot = (d) => { const ad = Math.abs(d); return 692 - 60 * smooth(34, 60, a
 export const before = (s, d) => s - (856.6 + 5 * noise(d / 15, 2.2) - 8 * Math.max(0, noise(d / 31, 5.1)));
 const block = (s, d) => smin(smin(front(s, d), -52 + bank(s - foot(d) + 10.7, 9, 1.5), 6), top(s, d), 10);      // its floor lies well below the plain, or the plain would begin with a step where the mountain is first asked for
 /** The same mountain for whoever stands on one side of it, as if it went on behind its crest: seen from the zigzag, and from the plain. */
-export const beyondIt = [(s, d) => smin(front(s, d), top(s, d), 10), (s, d) => { const x = s - 800; if (x <= 0) return top(s, d); const r = 1 - Math.abs(noise(s / 430 + 3, d / 330)), q = 1 - Math.abs(noise(s / 170, d / 150 + 6)); return top(s, d) + 420 * (1 - Math.exp(-x / 800)) * (0.62 + 0.5 * r * r) + smooth(0, 160, x) * (46 * r * q * q + 12 * noise(s / 90, d / 70)); }];
+export const beyondIt = [(s, d) => smin(front(s, d), top(s, d), 10), (s, d) => { const x = s - 800; if (x <= 0) return lerp(block(s, d), top(s, d), smooth(753, 788, s)); const r = 1 - Math.abs(noise(s / 430 + 3, d / 330)), q = 1 - Math.abs(noise(s / 170, d / 150 + 6)); return top(s, d) + 420 * (1 - Math.exp(-x / 800)) * (0.62 + 0.5 * r * r) + smooth(0, 160, x) * (46 * r * q * q + 12 * noise(s / 90, d / 70)); }];
 /** What closes the cleft for whoever stands outside of it and could look over its rim: from s = a on its bottom climbs up to the top of the mountain, behind the bend where nobody sees it from close by. room: as above. */
 export const lid = (room, s, d) => { const y = beyondIt[room](s, d), t = room ? smooth(800, 756, s) : smooth(742, 788, s); return t <= 0 ? y : lerp(y, Math.min(y, cutting(s, d, y)), t); };
 /** Rock that was laid down in beds: y, a slope that rises evenly, becomes steep faces with narrow ledges between them, every BED metres one, and the whole leans a little. much: 0 to 1, how upright the faces are. */
@@ -42,8 +42,10 @@ const BED = 11, TURN = 2 * Math.PI; export const beds = (y, s, d, much = 0.8) =>
 const slot = (x, k, s, d) => (x <= 0 ? 0 : x < 2.4 ? 5.1 * x - 0.1 * x * x : x < 4.6 ? 11.7 + 0.5 * (x - 2.4) : 12.8 + Math.max(0.3 * (x - 4.6), beds((x - 4.6) * k, s, d) - beds(0, s, d)));
 /** The plain: a fan of gravel before the cleft, then nothing but salt. On the left, behind the railway, a bluff of banded clay. */
 function plain(s, d) { const y = axis(s), ad = Math.abs(d), fan = 1.6 * smooth(560, 660, s) * smooth(60, 8, ad), hills = bank(d - 77, 9, 0.62) * smooth(-60, 40, s); return y + fan + (hills > 0 ? smin(hills, 9 + 4 * noise(s / 46, 5) + 0.02 * (d - 77), 5) : 0) + (0.16 * noise(s / 21, d / 21 + 5) + 0.05 * noise(s / 5.3, d / 5.3)) * smooth(520, 590, s + 0.4 * Math.max(0, d - 40)); }
+/** Under each end of the viaduct a buttress of rock comes out of the mountain, for its gate to stand on. */
+const pier = (s, d) => BRIDGE.y - 5.6 + 0.9 * noise(s / 3.1, d / 3.7) - 1.9 * Math.max(0, Math.abs(s - BRIDGE.s) - 5.2) - 2.1 * Math.max(0, 51.2 - Math.abs(d));
 /** Height of the land of the way down, for any place, without the cut of the cleft and without the lip. */
-export function fall(s, d) { if (s > 862) return valley(s, d); const b = s > 590 ? block(s, d) : -99, o = smooth(850, 700, s), y = o >= 1 ? plain(s, d) : lerp(valley(s, d), plain(Math.min(s, 700), d) - axis(Math.min(s, 700)) + axis(s), o); const k = lerp(6, 1.3, smooth(765, 800, s)); return b > y - k ? smax(y, b, k) : y; }
+export function fall(s, d) { if (s > 862) return valley(s, d); const b = s > 590 ? block(s, d) : -99, o = smooth(850, 700, s), y = o >= 1 ? plain(s, d) : lerp(valley(s, d), plain(Math.min(s, 700), d) - axis(Math.min(s, 700)) + axis(s), o); const k = lerp(6, 1.3, smooth(765, 800, s)); return Math.max(b > y - k ? smax(y, b, k) : y, s > 648 && s < 688 ? pier(s, d) : -99); }
 /** Outside of its two bends, straight ahead for somebody who comes over the ice too fast, the brook has washed a hollow into the wall, and it is full of snow that has blown in: [s, d, r]. */
 export const HOLLOWS = [[800, 26, 8], [704, -22.5, 7.5]];
 /** How far into one of the hollows a place lies, m. */
