@@ -13,7 +13,7 @@ export const STAGES = [
   { id: 'side', n: 4, from: 684, to: 800, at: 660, par: 95, calls: true, name: 'The side slope', spot: 'the side slope', brief: 'Six gates across a bank that leans fifteen degrees. She slides downhill, so aim a little above the middle. A pole you touch costs ten points. Stop, and [J] hangs your co-driver out on the high side.', tank: 'Six gates across a bank that leans fifteen degrees. She slides downhill, so aim a little above the middle. A pole you touch costs ten points.' },
   { id: 'river', n: 5, from: 866, to: 934, at: 842, par: 95, name: 'The river crossing', spot: 'the river', brief: 'Walk it first if you want to know the depth. Low range, walking pace, and keep the bow wave in front of you. The current pushes to the right: steer against it.', tank: 'Walk it first if you want to know the depth. Then at walking pace, and keep the bow wave in front of you. The current pushes to the right: steer against it.',
     shines: (t) => !t.pen && t.t <= 95 && !t.wave, tells: (t) => (t.wave ? 'The river came over the bonnet' : '') },
-  { id: 'rescue', spirit: 1, from: 984, to: 1034, at: 960, lead: 22, par: 210, name: 'Truck over', brief: 'The Dutch are on their side across the track. Stop two lengths short of them. [Q] takes your cable to their roof cage, and [T] pulls them back on to their wheels.' },
+  { id: 'rescue', spirit: 1, from: 984, to: 1034, at: 960, lead: 22, par: 210, name: 'Truck over', brief: 'The Dutch are on their side across the track. Stop two lengths short of them. [Q] takes your cable to their roof cage, and [T] pulls them back on to their wheels.', tells: (t) => (t.pulls === 1 && !t.pen ? 'One pull, and they stood' : '') },
   { id: 'climb', n: 6, from: 1088, to: 1198, at: 1064, par: 390, name: 'The escarpment', spot: 'the escarpment', brief: 'Twenty-three degrees of wet clay with two steps in it. Take a run, then winch what is left. No brake holds her up there: ladders under her wheels ([B]) do, while the cable goes on to the next tree.', tank: 'Twenty-three degrees of wet clay with two steps in it. Take a run, then winch what is left.' },
   { id: 'camp', from: 1198, to: 1e9, at: 1208, name: 'The last mile', brief: 'Camp is over the rise. Bring her in.' },
 ];
@@ -66,16 +66,16 @@ export class Sabah {
   early(q) { return q.id === 'bridge' && this.pos.s > q.from - 16 && (this.S.carry === 'poles' || this.hands > 0 || this.crew); }
 
   // ---------- the Dutch ----------
-  /** Before them: how far off to stop. While she still rolls up to them it says so too, and [Q] never means a tree there (far()). */
+  /** Before them: how far off to stop. While she still rolls up to them it says so too, and [Q] never means a tree there (no()). */
   offer(still) {
-    const { S, truck: T } = this, off = this.off(); if (S.saved || off > 46 || !this.before() || this.v > 11 || T.lineSet || T.up < 0.6) return null; if (this.astray()) return still ? [['Q', 'Have them dragged back the way they lay'], ['E', 'Get out']] : null;
+    const { S, truck: T } = this, off = this.off(); if (S.saved || off > 46 || !this.before() || this.v > 11 || T.lineSet || T.up < 0.6) return null; if (this.ned.up > 0.84) return []; if (this.astray()) return still ? [['Q', 'Have them dragged back the way they lay'], ['E', 'Get out']] : null;
     return off > REACH ? [['', 'Drive up to two lengths from them']] : off < T.S.clear ? [['S', 'Too close for the cable: back up']] : [['Q', 'Send the cable across'], ...(still ? [['E', 'Get out']] : [])];
   }
-  /** She stands before them, and too far off for the cable. */
-  far() { const off = this.off(); return !this.S.saved && off < 60 && off >= REACH && this.before(); }
+  /** She stands before them, and [Q] cannot reach them: what your co-driver says instead of going to a tree. */
+  no() { const off = this.off(); return this.S.saved || off > 60 || !this.before() ? '' : this.ned.up > 0.84 ? 'They stand. Give them a moment.' : off >= REACH ? 'Too far for the cable. Drive up to two lengths from them.' : ''; }
   /** Once in a while they only slide along on their side, and nobody can see why (seen once in seven tries): after ten seconds of that the crew turns them, and it costs nothing. */
   drags(dt) {
-    const T = this.truck, N = this.ned; if (T.lineSet?.target.truck !== N) { this.pull = null; return; } const p = this.pull ||= { x: N.p[0], z: N.p[2], t: 0 }; if (T.winch.power > 0) p.t += dt; if (p.t < 10 || N.up > 0.3 || Math.hypot(N.p[0] - p.x, N.p[2] - p.z) < 1.5) return; this.pull = null; this.free(); this.turn();
+    const T = this.truck, N = this.ned; if (T.lineSet?.target.truck !== N) { this.pull = null; return; } if (!this.pull && this.S.task) this.S.task.pulls = (this.S.task.pulls || 0) + 1; const p = this.pull ||= { x: N.p[0], z: N.p[2], t: 0 }; if (T.winch.power > 0) p.t += dt; if (p.t < 10 || N.up > 0.3 || Math.hypot(N.p[0] - p.x, N.p[2] - p.z) < 1.5) return; this.pull = null; this.free(); this.turn();
   }
   /** On her wheels again: she rocks on her springs, the engine catches, the lamps come on (seconds after she has come over). Aside later, she flashes them at whoever comes past. */
   friends(dt) {
