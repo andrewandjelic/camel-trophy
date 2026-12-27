@@ -5,7 +5,7 @@
  *   brook: white ice holds, black ice is thin. Whoever is quick is over it before it breaks (Ice).
  *   train: be at the second crossing before it is. It keeps its speed, whatever happens (Train).
  *   salt: once round, flat out. */
-import { clamp, smooth, noise, DS, DD, ND, HALF } from './world.js'; import { BENDS, END, metre, RAILWAY } from './andes.js'; import { trace } from './yard.js'; import { axis, LAP, LIP, SALT, THIN, mid } from './descent.js'; import { steady } from './steady.js'; export { RAILWAY };
+import { clamp, smooth, noise, DS, DD, ND, HALF } from './world.js'; import { BENDS, END, metre, RAILWAY } from './andes.js'; import { trace } from './yard.js'; import { axis, LAP, LIP, SALT, THIN, mid } from './descent.js'; import { steady, level } from './steady.js'; export { RAILWAY };
 const G = (o) => Object.assign(o, { pays: true });
 /** The gates in the bowl: metre of the strip, how far beside its middle, and where that is. */
 export const GATES = [[1264, 1], [1240, 8], [1215, -9], [1190, 9], [1166, -7]].map(([s, e]) => [s, mid(s) + e]);
@@ -97,4 +97,4 @@ export class Train {
   }
 }
 /** Where there is snow and ice to play in, from the bowl down to the mouth of the cleft, a hand steadies her when she leans too far, or every third slide into a drift would end on her side. */
-export const hand = (T) => { if (T.p[0] > 690 && T.p[0] < 1290) steady(T); };
+export const hand = (T) => { if (T.p[0] > 690 && T.p[0] < 1290) { steady(T); level(T); } };
