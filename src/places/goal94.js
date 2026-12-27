@@ -31,8 +31,6 @@ export class Goal94 {
     k.C.length = 0; const g = buffers(k); g.setAttribute('j', new THREE.BufferAttribute(new Float32Array(k.J), 4)); g.setAttribute('e', whole(new Uint8Array(k.E))); g.setIndex(k.I); const N = folk.list.length, S = this.state = new Float32Array(TEXELS * N * 4), t = this.tex = new THREE.DataTexture(S, TEXELS, N, THREE.RGBAFormat, THREE.FloatType); for (const f of folk.list) numbers(S, f); t.needsUpdate = true; yield;
     this.U = { uSkins: { value: patterns() }, uFolk: { value: t }, uDamp: { value: 0 }, uEye: { value: new THREE.Vector3() }, uNear: { value: 1e5 }, uT: { value: 0 }, uGust: { value: 0.3 }, uOn: { value: 0 }, uBulb: { value: Array.from({ length: BULBS }, () => new THREE.Vector4(0, -1e4, 0, 1)) } }; const o = this.mesh = new THREE.Mesh(g, cloth('goal94', this.U, MOVE)); o.matrixAutoUpdate = false; o.receiveShadow = true; this.group.add(o);
   }
-  /** The last picture, with the points beside it on the left: from behind her, as main.js has it, but turned a little to the right, so that those who cheer are in it. Returns how wide the lens is, degrees. */
-  view(cam) { if (this.step < 1000) return 0; cam.rotateY(-0.13); return 52; }
   /** She is through under the banner. */
   won() { this.glee = 14; }
   update(cam, dt, hour, { gust = 0.2 } = {}) {
