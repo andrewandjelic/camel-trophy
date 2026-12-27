@@ -1607,7 +1607,7 @@ The owner about a photograph of fourteen trucks jammed on red mud in Borneo: "lo
 
 **Checks:** `node tools/test_jam.mjs` (land, trees, people: 10 s; `drive`: a minute and more), `node tools/test_trod.mjs` and `node tools/test_trod.mjs gulf`, in the suite as `node-jam*` and `node-trod*`.
 
-**Known faults:** the first place begins at the very flag that ends the ruts (metre 300), for there is no more room between the two trials. Whoever turns round in the rain and drives back to one of the four other places finds it softer than it is meant to be: at 12 or 13 of 156 spots only the cable helped there, and nobody went over. `feel.mjs forest` is red, but it was before: the plant it picks (metre 100) grows beside a trunk. Whoever puts a lane elsewhere in the table has to look at the pictures again: the land follows `lanes`, `wide` and `add` by itself, the plants do too, the places for people do not.
+**Known faults:** there is room for 128 people along the trail (50 before), but thirty at once only at the log bridge (32); bog 17, side slope 18, river 21, the Dutch 13, the climb 19, the ruts 8. The first place begins at the very flag that ends the ruts (metre 300), for there is no more room between the two trials. Whoever turns round in the rain and drives back to one of the four other places finds it softer than it is meant to be: at 12 or 13 of 156 spots only the cable helped there, and nobody went over. `feel.mjs forest` is red, but it was before: the plant it picks (metre 100) grows beside a trunk. Whoever puts a lane elsewhere in the table has to look at the pictures again: the land follows `lanes`, `wide` and `add` by itself, the plants do too, the places for people do not.
 
 ## 4. What the owner wants
 
