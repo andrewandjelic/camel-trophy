@@ -1288,6 +1288,9 @@ Not done yet: the train has no people in its windows; nobody comes out of the ho
 - **Checks:** `tools/test_gulf.mjs` (the land, in Node), `tools/test_ferry.mjs`, `tools/test_north.mjs`, `tools/browser/gulf.mjs` (plays every trial with keys, KIND= for another vehicle), `tools/browser/places.mjs`. All in `suite.mjs`: `gulf*`, `places*`.
 - **Speed:** the weak chip needs 29 to 37 ms on medium at 1600 x 1000, and 41 at the ramp of the Mitchell, where the river forest stands. A tree of 1986 costs about a third less than an acacia, its shadow a quarter.
 
+- **State on the morning of 27 December 2026:** all 331 checks were run on this version or, for the other chapters, on the one five small changes before it. What does not pass is old and known: `sand-out-90` (14 of 16 places), `node-village-disco` (a walker 21 cm from the bodywork), `guide-arrow` and `road-lap` (they run out of time). Checks with real keys (`learn-*`, `deckplay-*`, `finish`) want the PC for themselves.
+- **Open:** nobody has listened to the new sounds, they are only measured; no person has driven the chapter from end to end; the Mitchell itself makes no sound; people look plain from close by; the bank of the Mitchell is the most expensive view.
+
 **Learned here:**
 
 - Let somebody play it who has never seen it, from the first page to the last, and write down what happens. In an hour that found what forty checks had not: a trial one could win with one key, ladders nobody could see, no end at the end, and an arrow that led past a trial.
