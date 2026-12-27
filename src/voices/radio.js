@@ -1,8 +1,8 @@
 /* The radio: what the crews say to each other, read by voices that were made for this game and played through a small loudspeaker. The recordings lie in assets/radio; without them it is silent (sound.js, radio()). Who says what and when: src/lines.js and src/shouts.js.
  * load(team, x, sr): all recordings of one team, one after another, Int16Array, every one of them as loud as the others (tools/make_radio.mjs).
- * hit('radio', loudness, { team, from, to, chat, g, pan, far }): from, to: samples of that recording. A call that matters comes out of her own set, or the one he carries: 300 to 3,300 Hz, only gently pressed together so that a warm voice stays warm, a little driven, with a click before it and a rush of noise after it. The owner chose this sound by ear (27 December 2026). There is never more than one of them.
- *   chat: 1: a bad set, soft and torn, 520 to 2,300 Hz: small talk, out of a truck that stands open (g, pan, far), or low out of her own (without g).
- * p.hush: 0..1, how far it has to step back because your co-driver says something, or something is dangerous. hit('radio', 0): it is switched off in the middle of a word. */
+ * hit('radio', loudness, { team, from, to, chat, own, g, pan, far }): from, to: samples of that recording. A call that matters comes out of her own set, or the one he carries: 300 to 3,300 Hz, only gently pressed together so that a warm voice stays warm, a little driven, with a click before it and a rush of noise after it. The owner chose this sound by ear (27 December 2026). There is never more than one of them.
+ *   chat: 1: a bad set, soft and torn, 520 to 2,300 Hz: small talk, out of a truck that stands open (g, pan, far), or low out of her own (own: 1).
+ * p.duck: 0..1, how far it has to step back because your co-driver says something, or something is dangerous. hit('radio', 0): it is switched off in the middle of a word. */
 const TAU = 2 * Math.PI, clip = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
 /** Second order: a low pass or a high pass at f, q sharp. */
 const lp = (f, q, sr) => { const w = TAU * f / sr, al = Math.sin(w) / 2 / q, c = Math.cos(w), a = 1 + al; return [(1 - c) / 2 / a, (1 - c) / a, (1 - c) / 2 / a, -2 * c / a, (1 - al) / a]; }, hp = (f, q, sr) => { const w = TAU * f / sr, al = Math.sin(w) / 2 / q, c = Math.cos(w), a = 1 + al; return [(1 + c) / 2 / a, -(1 + c) / a, (1 + c) / 2 / a, -2 * c / a, (1 - al) / a]; };
@@ -28,9 +28,9 @@ export default class Radio {
   constructor(sr, rnd) { this.sr = sr; this.T = {}; this.set = new Speaker(sr, rnd, 0); this.poor = [0, 1].map(() => new Speaker(sr, rnd, 1)); }
   load({ team, x, sr }) { this.T[team] = { x, sr }; }
   hit(name, a = 1, o = {}) {
-    if (name !== 'radio') return; if (!a) { for (const s of [this.set, ...this.poor]) if (s.on && !s.cut) s.cut = s.t || 1e-6; return; } const C = this.T[o.team]; if (!C || !(o.to > o.from)) return; const own = !o.chat || o.g === undefined, s = o.chat ? this.poor.find((q) => !q.on) : this.set; if (!s || s.on) return;      // whoever comes second is not heard: that is how a radio works
+    if (name !== 'radio') return; if (!a) { for (const s of [this.set, ...this.poor]) if (s.on && !s.cut) s.cut = s.t || 1e-6; return; } const C = this.T[o.team]; if (!C || !(o.to > o.from)) return; const own = !o.chat || !!o.own, s = o.chat ? this.poor.find((q) => !q.on) : this.set; if (!s || s.on) return;      // whoever comes second is not heard: that is how a radio works
     const p = own ? 0 : o.pan || 0, g = own ? a : a * Math.min(1.6, o.g) ** 0.8; s.play({ x: C.x, sr: C.sr, from: Math.max(0, o.from | 0), to: Math.min(C.x.length - 2, o.to | 0), l: g * Math.min(1, 1 - p), r: g * Math.min(1, 1 + p), low: own ? 1 : clip(0.8 - 0.5 * (o.far || 0) / 60, 0.2, 0.8), own });
   }
   /** It belongs to nobody's place in the world: whoever sits in the cab hears her own set as clearly as anybody. The others are out there, and in a menu none of them talks. */
-  render(o, c, n, p) { const { set, poor } = this; if (!set.on && !poor[0].on && !poor[1].on) return; const soft = p.rest ? 0 : 1 - 0.72 * clip(p.hush || 0); const A = p.cab ? c : o; set.render(A[0], A[1], n, soft, 0); for (const s of poor) if (s.on) { const B = s.on.own ? A : o; s.render(B[0], B[1], n, soft, 1); } }
+  render(o, c, n, p) { const { set, poor } = this; if (!set.on && !poor[0].on && !poor[1].on) return; const soft = p.rest ? 0 : 1 - 0.72 * clip(p.duck || 0); const A = p.cab ? c : o; set.render(A[0], A[1], n, soft, 0); for (const s of poor) if (s.on) { const B = s.on.own ? A : o; s.render(B[0], B[1], n, soft, 1); } }
 }
