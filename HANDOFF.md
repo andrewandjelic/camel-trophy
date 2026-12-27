@@ -1601,7 +1601,7 @@ Known: the people of `person.js` still look plain from two metres. In deep night
 
 ### Snow with a body (`polish-cap`, 27 December 2026)
 
-"also, the truck looks painted with frost, not snow." He was right: snow on her was a white film in the shader of her paint. It had no thickness, no edge and no weight. Some thirty photographs of Land Rovers, loaded roof racks and cars after a night in the snow were looked at, none was copied. What they have in common stands as ten points at the top of `src/drape.js`; the ones that count:
+"also, the truck looks painted with frost, not snow." He was right: snow on her was a white film in the shader of her paint. It had no thickness, no edge and no weight. Five photographs of Defenders in snow were looked at in full size and some dozens more as the small pictures of an image search (snow on racks and tails, packed arches, slabs sliding off); none was copied. Ten points stand at the top of `src/drape.js`. Thickness in centimetres, the grain that sparkles, light through thin edges, the wind and the warm engine are general knowledge and by eye (ASSUMED), not measured in a picture. The points that count:
 
 | In the photographs | In the game now |
 |---|---|

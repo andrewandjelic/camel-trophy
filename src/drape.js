@@ -1,5 +1,5 @@
 /* The shape of the snow on a truck, worked out from her own triangles: plain arithmetic without three.js, so that a thread of its own can do it while the page loads (cap.js starts it; where no thread can start, the page does it itself).
- * After photographs of Land Rovers and loaded cars in snow. What they have in common:
+ * After photographs of Land Rovers and loaded cars in snow (3 to 8), and what one knows of snow (the rest; all numbers ASSUMED, by eye):
  *  1 thickest where it lies flat and nothing shakes or warms it: load and rack first, then roof and bonnet, then every small ledge, the upper edge of the spare wheel, a lamp, the bumper
  *  2 its top is one smooth sheet that has forgotten the small things under it; gaps between boxes are bridged with a dip, large things stay as soft humps
  *  3 at an edge it ends in a round shoulder as wide as it is thick, hangs over by two to five centimetres, in lobes, never in a straight line; where a piece has broken off the bite has a steep face
