@@ -1699,6 +1699,30 @@ What it costs: one drawing call and 22,000 to 25,000 triangles for her, a second
 Known: the blanket throws no shadow of its own, and a dent under it does not dent it. The wipers do not push: what they reach is always clear. The flaps swing and the cakes on them do not. No icicles: at the size they have one took them for flaws. All rates are ASSUMED, by eye.
 
 **Check:** `node B/snow.mjs 8093 cap` and `shed`.
+### Sand and sea: the last dune of 1994 (branch `andes-coast`, 27 December 2026)
+
+The land at the end of the way: the back of a dune, its edge, a face of sand 65 m high, a beach and the Pacific at five past seven in the evening. How one gets there and what happens there is in `leap94.js`.
+
+| File | What it does |
+|---|---|
+| `src/coast.js` | The land as arithmetic: `place(a, b)`, a metres beyond the edge, b to the left. No rows in the grid, so it costs no memory. `hands()` and `sea()` for every step of the physics: her nose follows the ground while she flies, the sand takes the blow, the water takes her speed at her middle and not at her nose |
+| `src/coastland.js` | The sand. One mesh for the rectangle she can reach (`IN`, `OUT`, `WIDE`), 63,000 triangles, one row of it exactly on the edge along all its bends (`wander`); one of 6,000 for what lies beyond (`far()`: dunes, gravel, the brown wall of the mountains); the sea; five gulls. Paint: `SAND`, on the material of `puna.js` as `cliff.js` has it. Lanes: a picture of 640 x 816 bytes, a metre by 17 cm, in which wheels leave their mark (`tread`, `dot`), so one sees her two lines on the face from out in the water |
+| `src/ocean.js` | One sheet from the sand to the horizon, a child of the lake (`road/water.js`). When a wave gets to a place is written in every corner (`how`): 4.4 s from one to the next, as `voices/surf.js` has it. The large ones break where the shelf begins, some 90 m out, and run in smaller (`most`). For the physics the sea is flat |
+| `src/puna.js` | `away(on)`: only the sky is left of the mountain, and nothing of it is worked out. `SEAAIR`: the air and the light there |
+| `prints.js`, `dust.js`, `ear94.js` | Tyres and boots leave prints in sand (`SANDY`), two fifths as deep as in snow; pale dust, less of it on the beach; the roar of the sea behind the dune, in step with the waves one sees (`world.swell`) |
+
+- **Ripples.** With the sun low ahead the back of the dune lies in its own shade, and only the crests of the ripples catch the light. Where they are too fine for the eye their mean brightness is worked out (`mean`), or a dark ring would go round whoever looks, and the pattern goes on twice as large, and twice again (`lod`). Photographs of dunes in low sun show it out to a hundred metres; without that the sand looked blurred.
+- **The light.** The sky of the Andes is made for 4,900 m: round a low sun it was white. `SEAAIR` darkens the clear sky, adds red round the sun, closes the lens and gives the land the light back. Whoever turns his back to the sun sees the other half of the sky as it is (`looks()`, `facing`), a second later, after a cut at once.
+- **Nothing gets late.** `raise()` makes all of it in some 190 pieces, one with each picture. What throws sand and water is asked for as well, for nobody has used it up there before.
+- **The sand one sees is the sand one drives on**: at most 1 cm apart on the way, 2 cm beside it (`B/coast.mjs meet`).
+
+**Numbers.** Weak chip, Medium, 1280 x 720, in turns with the salt in one page: the salt 45.6 ms a picture, the way in 28.0, the face 34.9, in the sea 31.8 (the PC was full; the order counts, not the figures). While it is made: 14 ms a picture before, 27 at the latest piece (strong chip, one reading). The sea at the edge of the water -21 LUFS, on the back of the dune -36 to -41, the wind there -35 to -40; measured, not heard. In Node: straight over the edge 14 m of air for the One Ten, 21 the Ninety, 23 the Discovery, over the higher horn 18, 25, 29; water after 11 to 12 s; damage 0. Wild hands: 22 of 24 in the water on their wheels, the other two had turned round and driven off inland.
+
+Changed in `coast.js` after the plan: three metres beyond the edge the ground had a step, 40 cm down on the straight way and up or down elsewhere, because the bumps of the face began all at once (the flights are as long without it); and the horn on the left has softer shoulders, for it stood on the horizon like a table.
+
+**Checks:** `node tools/test_coast.mjs` (land, three trucks, wild hands; `wildcat scimitar` for the other two), `node B/coast.mjs 8093`, parts `grow`, `meet`, `look`, `lane`, `cost`.
+
+Known: ASSUMED is nearly all of it, colours and waves by eye. Few photographs of a dune right above a sea were looked at: two, and some dozens of dunes and beaches as the small pictures of a search. The face is smooth, as a real one is, so from the cab one feels the speed there less than on the ripples. A wave goes through her as a flat sheet; there is no splash where it meets her.
 ### The noise of the convoy, and what it says on the radio (branch `convoy-din`, 27 December 2026)
 
 "Imagine the noise! Motors, yelling", "trucks left running", "so many languages too", said the owner; then he heard samples and decided: read voices only over the radio, never as shouting, warm and full of feeling, clear for calls that matter, a bad soft set for chatter.
