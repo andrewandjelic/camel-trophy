@@ -5,9 +5,9 @@ import * as THREE from 'three'; import { place, reach, drop, APEX, PASS, SLIDE, 
 const BEST = 'ct-best-94', V = new THREE.Vector3(), RAD = Math.PI / 180;
 export const TRIALS = [
   { id: 'thin', n: 1, name: 'Thin air', from: 72, to: 200, par: 22, brief: 'Uphill, on half the air. She has lost a good part of her pull up here, so way is worth gold: foot down, and do not lift in the bends.' },
-  { id: 'edge', n: 2, name: 'The broken edge', from: SLIDE[0] - 10, to: SLIDE[1] + 10, par: 20, slow: 10, brief: 'Ten metres of the outer edge have slipped away, and there are rocks on the inner side. Creep past, 10 km/h at most, left wheels just on the road. Every wheel over the edge costs twenty points.' },
+  { id: 'edge', n: 2, name: 'The broken edge', from: SLIDE[0] - 10, to: SLIDE[1] + 10, par: 20, slow: 10, brief: 'Ten metres of the outer edge have slipped away, and there are rocks on the inner side. Care pays here: creep past, 10 km/h at most, with the left wheels just on the road.' },
   { id: 'short', n: 3, name: 'Up on the winch', line: [[SHORT.s, 0.9], [SHORT.s, -27.9]], foot: SHORT.low, par: 150, brief: 'Off the road, to the right and straight up. Half way the rock is too loose for any wheel: this one is made for the winch. Low range ([L]) and diff lock ([K]), drive until she digs in, then [Q] for the ground anchor and [T] to wind her up.', tank: 'Off the road, to the right and straight up through loose rock. Slowly, and straight.' },
-  { id: 'bend', n: 4, name: 'The hairpin', from: APEX - 20, to: APEX + 20, par: 14, back: true, brief: 'Tighter than she likes to turn, and straight ahead there is nothing but air. Come in wide on the right, turn late. Reversing costs ten points, a wheel over the edge twenty.' },
+  { id: 'bend', n: 4, name: 'The hairpin', from: APEX - 20, to: APEX + 20, par: 14, back: true, brief: 'Tighter than she likes to turn, and straight ahead there is nothing but air. Come in wide on the right and turn late. Round in one go pays best, with all four wheels on the road.' },
   { id: 'ice', n: 5, name: 'Snow and ice', from: SNOW[0] - 6, to: SNOW[1] + 6, par: 26, brief: 'The snow has stayed in the shade, and a spring has frozen across the road. Keep her rolling, and steer softly: on ice the wheels answer late. The gravel on the right holds best.' },
   { id: 'peaks', n: 6, name: 'Four mountains', at: PASS, par: 1, brief: 'The pass, 4,895 metres. Stop, get out with [E], and take four pictures: Nevado de Acay, San Miguel, Quewar and Tuzgle. Look at each until the camera clicks.' },
   ...LOWER,
@@ -43,13 +43,13 @@ export class Climb {
   climbs(dt, r, s, d) { const { S } = this, [m, side, l] = this.along(r.q, s, d); this.last = m; if (m > l && Math.abs(side) < 6) this.over(r.q); else if (m < -9 || Math.abs(side) > 10) { this.again = r.q; this.run = null; S.task = null; this.say('That is off the course. The clock is stopped: begin again at the yellow flags.', 4.5); } }
   /** One of them has been driven. The best counts. */
   over(p) { const { S } = this, best = S.score[p.id] || 0; this.run = null; const L = TRIALS.filter((k) => !(k.id in S.score) && k !== p), on_ = L.find((k) => (k.at ?? k.foot ?? k.from) > this.u - 1), n = on_ && Math.max(0, Math.round(((on_.at ?? on_.foot ?? on_.from) - this.u) / 10) * 10); const tale = p.tells?.(S.task); this.done(`${tale ? ` ${tale[0].toUpperCase()}${tale.slice(1)}.` : ''}${on_ ? ` Next: ${on_.name}${n > 15 ? `, ${n} m on` : ''}.` : L.length > 4 ? ` ${L.length} are still open, back up the road.` : L.length ? ` Still open: ${L.map((k) => k.name).join(', ')}, back up the road.` : ''}`); if (best > S.score[p.id]) S.score[p.id] = best; this.sum(); this.mark(); }
-  /** What costs points, and where it ends. */
+  /** What takes something off, and where it ends. Nobody is told a fine (docs/DESIGN.md, rule 3): the card says what pays, and the voice only what happens. */
   rules(dt, r, q) {
     const { S, truck: T } = this, p = r.q, u = this.u, fine = (n, text) => { S.task.pen += n; this.say(text, 2.6); }; for (const k of ['calm', 'over']) r[k] = (r[k] || 0) - dt;
     if (!q) { if ((r.off += dt) > 2.5) { this.again = p; this.run = null; S.task = null; this.say('That is off the road. The clock is stopped: go back to the yellow flags and try it again.', 5); } return; } r.off = 0;
-    if (p.slow && T.speed * 3.6 > p.slow + 1 && r.calm < 0) { r.calm = 1.8; const n = 10 * Math.min(5, Math.ceil((T.speed * 3.6 - p.slow) / 6)); fine(n, `Faster than ${p.slow} km/h: the ground shakes loose. ${['Ten', 'Twenty', 'Thirty', 'Forty', 'Fifty'][n / 10 - 1]} points.`); }
-    if (p.back) { const b = T.gear < 0 && T.speed < -0.15; if (b && !r.back) fine(10, 'Back and forth: ten points.'); r.back = b; }
-    if (p.id !== 'thin' && r.over < 0 && this.wheels().some((W) => W.v * drop(W.u) > reach(W.u)[0] + 0.12)) { r.over = 2.2; fine(20, 'A wheel over the edge! Twenty points.'); }
+    if (p.slow && T.speed * 3.6 > p.slow + 1 && r.calm < 0) { r.calm = 1.8; const n = 10 * Math.min(5, Math.ceil((T.speed * 3.6 - p.slow) / 6)); fine(n, 'Gently! The ground shakes loose.'); }
+    if (p.back) { const b = T.gear < 0 && T.speed < -0.15; if (b && !r.back) fine(10, 'Back a little, and once more.'); r.back = b; }
+    if (p.id !== 'thin' && r.over < 0 && this.wheels().some((W) => W.v * drop(W.u) > reach(W.u)[0] + 0.12)) { r.over = 2.2; fine(20, 'A wheel over the edge!'); }
     if (u > p.to && this.was <= p.to + 3) this.over(p); else if (u < p.from - 12) { this.again = p; this.run = null; S.task = null; this.say('Back at the flags. The clock starts again when you cross them.', 3.5); }
   }
   /** Where each wheel stands: metre of the road, how far to the left of its middle, and the square of the ground. */

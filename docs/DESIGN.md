@@ -85,7 +85,6 @@ Checked on 26 December 2026, worst first. Whoever repairs one takes it off the l
 
 | Where | What | Rule |
 |---|---|---|
-| Andes, the broken edge and the hairpin | Twenty points for a wheel over the edge, ten for every bit of speed: fines, where the drop itself says enough | 3 |
 | Tanzania, last lap | One who steers late gets stuck at metre 1,656 now and then, and nothing explains it | 4 |
 
 ## The Andes: over the pass and down the other side

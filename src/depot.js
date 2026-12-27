@@ -56,7 +56,8 @@ export class Depot {
     }
     for (const e of [-0.85, 0.85]) { g.box([s + e, y - 0.80, 0], [0.32, 1.10, 2 * half], STEEL); g.beam([s + e * 2.1, y + 0.62, half], [s + e * 2.1, y + 0.62, -half], 0.05, 0.05, STEEL); for (let d = -half; d <= half; d += 3) g.beam([s + e * 2.1, y - 0.3, -d], [s + e * 2.1, y + 0.62, -d], 0.05, 0.05, STEEL); } for (let d = -half; d <= half; d += 0.75) g.box([s, y - 0.18, -d], [3.7, 0.14, 0.24], TIE); for (const e of [-0.52, 0.52]) g.box([s + e, y - 0.05, 0], [0.075, 0.14, 2 * half + 10], RUST);
     // where the line comes out of the mountain, on either side: a mouth of dressed stone
-    for (const e of [1, -1]) { let d = 40; while (d < 76 && W.height(s, -e * d) < y + 1.2) d += 0.5; const z = -e * (d - 1.6), k = [0.300, 0.255, 0.215]; for (const a of [-1, 1]) g.box([s + a * 2.75, y - 0.4, z - e * 5], [1.1, 8.4, 12.4], k); g.box([s, y + 4.35, z - e * 5], [6.6, 1.3, 12.4], k); g.box([s, y - 2.5, z - e * 5], [6.6, 3.6, 12.2], k); g.box([s, y + 1.4, z - e * 1.6], [4.6, 5.0, 0.3], [0.012, 0.011, 0.010]); this.mouths = [...(this.mouths || []), d - 2.2]; }
+    for (const e of [1, -1]) { let d = 40; while (d < 74 && W.height(s - 3.4, -e * d) < y + 4.2) d += 0.5;      // the slope falls towards the plain as well
+      const z = -e * (d - 1.6), k = [0.300, 0.255, 0.215]; for (const a of [-1, 1]) g.box([s + a * 2.75, y - 0.4, z - e * 5], [1.1, 8.4, 12.4], k); g.box([s, y + 4.35, z - e * 5], [6.6, 1.3, 12.4], k); g.box([s, y - 2.5, z - e * 5], [6.6, 3.6, 12.2], k); g.box([s, y + 1.4, z - e * 1.6], [4.6, 5.0, 0.3], [0.012, 0.011, 0.010]); this.mouths = [...(this.mouths || []), d - 2.2]; }
     this.add(g);
   }
   /** Low walls of round stones, a flat roof of mud and straw, an oven like a beehive, and three pens. */
