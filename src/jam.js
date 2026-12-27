@@ -23,7 +23,8 @@ export const person = (W, p) => { const [s, d, , ls, ld, seat = 0] = Array.isArr
 const HEADS = [[583.6, 7.1, 5.6, 3.0], [582.4, -6.2, 4.6, 2.2], [608.0, 6.7, 4.4, 2.5], [607.6, -6.5, 4.6, 2.3]];      // the middle of each, and how far it goes along the trail and across it
 export const bridgehead = (s, d) => { if (s < 576 || s > 614) return 0; let k = 0; for (const [a, b, u, v] of HEADS) k = max(k, 1 - smooth(0.66, 1.02, hypot((s - a) / u, (d - b) / v) + 0.16 * noise(s / 1.3, d / 1.3))); return k * smooth(4.1, 4.9, abs(d)); };
 /** What boots have worn bare of the floor of the forest at metre s: null, or how much of it d metres to the left, 0 to 1. For the eye only. */
-export const worn = (s) => { const L = FOLK.filter((p) => abs(p.s - s) < 1.7); return L.length || (s > 576 && s < 614) ? (d) => { let k = bridgehead(s, d); for (const p of L) if (abs(p.d - d) < 1.7) k = max(k, 0.8 * (1 - smooth(0.45, 1.45, hypot(p.s - s, p.d - d) + 0.35 * noise(s / 0.8, d / 0.8)))); return k; } : null; };
+const TREAD = new Uint8Array(1500); for (const p of FOLK) TREAD.fill(1, floor(p.s) - 2, floor(p.s) + 3); TREAD.fill(1, 576, 614);      // the metres of the trail where there is any of it
+export const worn = (s) => { if (!TREAD[floor(s)]) return null; const L = FOLK.filter((p) => abs(p.s - s) < 1.7); return L.length || (s > 576 && s < 614) ? (d) => { let k = bridgehead(s, d); for (const p of L) if (abs(p.d - d) < 1.7) k = max(k, 0.8 * (1 - smooth(0.45, 1.45, hypot(p.s - s, p.d - d) + 0.35 * noise(s / 0.8, d / 0.8)))); return k; } : null; };
 
 // ---------- the lines trucks have taken ----------
 /** The oldest first: { a, b: from where to where it can be seen, K: [[s, d], ...], in between it runs in easy curves, deep: m, w: half as wide as one of its ruts, k: its dice, stop: it ends there, for somebody has pulled out and backed in again }. And the holes dug by wheels that spun: [s, d, deep]. */

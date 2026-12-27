@@ -8,12 +8,12 @@ const turned = (pitch, yaw, roll) => { const a = sin(pitch / 2), b = cos(pitch /
 
 // ---------- who stands there wants to see, and to be seen ----------
 /** How far a place is from the clearing round everybody who may stand there, m: less than nothing inside. It opens like a fan from him towards the trail, wide on the side she comes from: whoever sits at the wheel is to see him from twenty metres off. Its edge is not drawn with a ruler. */
-const cleared = (s, d, near) => { let m = 9; const a = abs(d); for (const p of near) { const u = s - p.s, P = abs(p.d); if (u > 6 || u < -13 || p.d * d < 0 || a > P + 3) continue; m = min(m, a > P ? hypot(u, a - P) - 1.05 : u < 0 ? (-u - 1.05 - 2.7 * (P - a)) * 0.35 : u - 1.05 - 0.8 * (P - a)); } return m + 0.35 * noise(s / 1.3, d / 1.3 + 9); };
+const cleared = (s, d, near) => { let m = 9; const a = abs(d); for (const p of near) { const u = s - p.s, P = abs(p.d); if (u > 6 || u < -13 || p.d * d < 0 || a > P + 3) continue; m = min(m, a > P ? hypot(u, a - P) - 1.05 : u < 0 ? (-u - 1.05 - 2.7 * (P - a)) * 0.35 : u - 1.05 - 0.8 * (P - a)); } return m > 3.2 ? m : m + 0.35 * noise(s / 1.3, d / 1.3 + 9); };
 /** Those of them who matter for a row of the forest (10 m each), and whether anything is cleared away in it: for them, or beside the log bridge. */
 const near_ = (i) => FOLK.filter((p) => p.s - 10 * i > -8 && p.s - 10 * i < 25);
 export const tidied = (i) => near_(i).length > 0 || (i > 55 && i < 63);
 function clear(J) {
-  let near = []; const w = J.w, q = {}, off = (x, z) => { w.locate(x, z, q); return q.far || abs(q.d) > 12 ? 9 : cleared(q.s, q.d, near); }, bare = () => bridgehead(q.s, q.d), hides = new Map(), goes = (t) => { if (!t.tf) return false; if (!hides.has(t)) { near = near_(floor(t.s / 10)); hides.set(t, off(t.x, t.z) < 0.7 || bare() > 0.1); } return hides.get(t); }, low = (p) => p.k.h * p.sc < 0.35;
+  let near = []; const w = J.w, q = {}, off = (x, z) => { w.locate(x, z, q); return q.far || abs(q.d) > 12 || abs(q.d) < 2.2 ? 9 : cleared(q.s, q.d, near); }, bare = () => bridgehead(q.s, q.d), hides = new Map(), goes = (t) => { if (!t.tf) return false; if (!hides.has(t)) { near = near_(floor(t.s / 10)); hides.set(t, off(t.x, t.z) < 0.7 || bare() > 0.1); } return hides.get(t); }, low = (p) => p.k.h * p.sc < 0.35;
   J.trees = J.trees.filter((t) => !goes(t)); J.ferns = J.ferns.map((L) => L?.filter((t) => !goes(t)));      // tree ferns only: tf
   J.rows.forEach((r, i) => {
     if (!tidied(i)) return; near = near_(i); const kept = new Set(); r.plants = r.plants.filter((p) => { const m = off(p.x, p.z), yes = !(bare() > 0.25 || m < -0.5 || (m < 0.25 && !low(p))); if (yes) kept.add(`${p.x} ${p.z}`); return yes; });
@@ -51,7 +51,7 @@ export function shoulder(J) {
     for (let k = 0; k < 6; k++) { const s = i * 10 + R() * 10, a = R(), b = R(), c = R(), f = R(), g = R(), kind = a < 0.7 ? pick(fern) : pick(leaf); if (jam(s) < 0.7) continue; const o = e * (foot(s, e) + 0.95 + 1.5 * b), p = w.at(s, o), y = H(s, o) - 0.06, sc = 0.65 + 0.6 * c, out = 0.25 + 0.4 * g; J.rows[i].plants.push({ k: kind, x: p.x, y, z: p.z, r: f * 6.28, sc, tilt: 0.2, sh: 0.9 + 0.2 * c, bx: -e * p.tz * out, bz: e * p.tx * out }); J.rows[i].cards.push([p.x, y, p.z, sc, kind.pic, 1, 0, 1, g]); }
     for (let k = 0; k < 9; k++) { const s = i * 10 + R() * 10, a = R(), b = R(), c = R(), f = R(), pic = pick(sprig), u = any(1.6), v = any(0.5), o = any(1.1); if (jam(s) < 0.7) continue; const d = e * (foot(s, e) + 0.8 + 1.3 * a), p = w.at(s, d); fix(i, p.x, H(s, d) + 0.12 + 0.75 * b, p.z, 0.65 + 0.5 * c, pic, 1, 70 + 30 * f, 0.35, atan2(-e * p.tz, e * p.tx) + u, 0.75 + v, o); }
   }
-  clear(J); block(w); delete w.was;
+  clear(J); block(w); w.was = null;      // not deleted: that would make every look into the world slower for the rest of the day
 }
 
 // ---------- the clods ----------

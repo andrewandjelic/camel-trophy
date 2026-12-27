@@ -210,8 +210,8 @@ export class Jungle {
   wide(s, sd) { if (TRIAL) return edge(s, sd); return 2.4 * (1 - smooth(60, 150, s)) + 2.6 * smooth(1296, 1312, s) + 1.8 * (1 - smooth(8, 16, Math.abs(s - ROUTE.rescue - 4))) + 1.2 * (1 - smooth(8, 16, Math.abs(s - ROUTE.bridge + 8))); }
   /** How far from the middle of the river. */
   river(s, d) { return Math.abs(across(s, d)); }
-  /** The part of the sky the leaves leave free: less over the soil of the verge, little in the forest. Beyond the forest that is planted it is all free again. */
-  open(s, d) { const a = Math.abs(d), j = TRIAL ? 0 : jam(s), e = this.wide(s, Math.sign(d)) + j, x = a + 0.6 * noise(s / 3, d / 3); return Math.max(lerp(1, 0.3, Math.max(0.6 * smooth(2, 4.2, TRIAL ? x - e : x - j), smooth(3 + e, 8.5 + e, x), smooth(-2, -9, s))), lerp(1, 0.3, smooth(12, 22, this.river(s, d))), smooth(95, 125, a)); }
+  /** The part of the sky the leaves leave free: less over the soil of the verge, little in the forest. Beyond the forest that is planted it is all free again. Most places are deep in the forest, and there no soft noise has to be asked. */
+  open(s, d) { const a = Math.abs(d); if (!TRIAL && a > 30) return Math.max(lerp(1, 0.3, 1), lerp(1, 0.3, smooth(12, 22, this.river(s, d))), smooth(95, 125, a)); const j = TRIAL ? 0 : jam(s), e = this.wide(s, Math.sign(d)) + j, x = a + 0.6 * noise(s / 3, d / 3); return Math.max(lerp(1, 0.3, Math.max(0.6 * smooth(2, 4.2, TRIAL ? x - e : x - j), smooth(3 + e, 8.5 + e, x), smooth(-2, -9, s))), lerp(1, 0.3, smooth(12, 22, this.river(s, d))), smooth(95, 125, a)); }
 
   // ---------- where everything grows ----------
   sow() {
