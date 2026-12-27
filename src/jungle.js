@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
-import { clamp, lerp, smooth, noise, rng, ROUTE, TRIAL, PLAIN, ROAM, ND, DD, across, ANDES, GULF } from './world.js'; import { TREES, edge, creek } from './yard.js'; import { CLOUD, SUNLIT } from './ground.js'; import { Timber, clump } from './timber.js'; import { SHOVE, SHOVED } from './brush.js'; import { LAID, MOVERS, Press } from './press.js'; import { clear } from './places/clearing.js';
+import { clamp, lerp, smooth, noise, rng, ROUTE, TRIAL, PLAIN, ROAM, ND, DD, across, ANDES, GULF } from './world.js'; import { TREES, edge, creek } from './yard.js'; import { CLOUD, SUNLIT } from './ground.js'; import { Timber, clump } from './timber.js'; import { SHOVE, SHOVED } from './brush.js'; import { LAID, MOVERS, Press } from './press.js'; import { clear } from './places/clearing.js'; import { jam } from './jam.js'; import { shoulder } from './shoulder.js';
 
 const NEAR = 26, ATLAS = 4096;
 // name, node letters, how much bigger than the potted specimen it grows here
@@ -145,7 +145,7 @@ export class Jungle {
       if (!parts.length) throw new Error('no plant called ' + node);
       this.kinds.push({ node, kind, parts, h, r });
     }
-    this.photograph(renderer); this.canopy(); this.sow(); this.fringe(); if (!TRIAL) clear(this); this.build();
+    this.photograph(renderer); this.canopy(); this.sow(); this.fringe(); if (!TRIAL) { clear(this); shoulder(this); } this.build();
   }
 
   // ---------- pictures of every plant, and of tufts, boughs, thickets, crowns and rows of trees made of them ----------
@@ -211,7 +211,7 @@ export class Jungle {
   /** How far from the middle of the river. */
   river(s, d) { return Math.abs(across(s, d)); }
   /** The part of the sky the leaves leave free: less over the soil of the verge, little in the forest. Beyond the forest that is planted it is all free again. */
-  open(s, d) { const a = Math.abs(d), e = this.wide(s, Math.sign(d)), x = a + 0.6 * noise(s / 3, d / 3); return Math.max(lerp(1, 0.3, Math.max(0.6 * smooth(2, 4.2, TRIAL ? x - e : x), smooth(3 + e, 8.5 + e, x), smooth(-2, -9, s))), lerp(1, 0.3, smooth(12, 22, this.river(s, d))), smooth(95, 125, a)); }
+  open(s, d) { const a = Math.abs(d), j = TRIAL ? 0 : jam(s), e = this.wide(s, Math.sign(d)) + j, x = a + 0.6 * noise(s / 3, d / 3); return Math.max(lerp(1, 0.3, Math.max(0.6 * smooth(2, 4.2, TRIAL ? x - e : x - j), smooth(3 + e, 8.5 + e, x), smooth(-2, -9, s))), lerp(1, 0.3, smooth(12, 22, this.river(s, d))), smooth(95, 125, a)); }
 
   // ---------- where everything grows ----------
   sow() {
@@ -267,7 +267,7 @@ export class Jungle {
       const wild = i < 0, e = wild ? 1 : 3.5 + this.wide(i * 10 + 5, sd), S = () => i * 10 + R() * 10;
       // tufts: a closed carpet with a wavy edge half a metre to a metre and a half outside the ruts, none in churned mud, a few small ones in front of it
       for (let k = 0, m = wild ? 150 : TRIAL ? 1900 : 56 * (e + 0.45); k < m; k++) {
-        const s = S(), a = lerp(wild ? 0 : 1.95, e + (wild ? 11 : 2.4), R() ** 0.7), d = sd * a, bare = R(), far = 24 + 40 * R(), yaw = R() * 6.28, edge = 2.45 + 0.7 * noise(s * 0.4, sd * 20) + 0.25 * noise(s * 1.7, sd * 31), out = !wild && a < edge; if (s > L || (wild && s > -3) || taken(s, d) || (TRIAL && w.bare[Math.round(clamp(s / 0.2, 0, w.ns - 1)) * ND + Math.round(clamp(d / DD + (ND - 1) / 2, 0, ND - 1))] > 90) || (out && bare < 0.9) || (!wild && bare < smooth(0.12, 0.55, w.bil(w.churn, s, d)) + 2 * w.bil(w.soft, s, d) - 0.1)) continue;
+        const s = S(), a = lerp(wild ? 0 : 1.95, e + (wild ? 11 : 2.4), R() ** 0.7), d = sd * a, bare = R(), far = 24 + 40 * R(), yaw = R() * 6.28, edge = 2.45 + 0.7 * noise(s * 0.4, sd * 20) + 0.25 * noise(s * 1.7, sd * 31), out = !wild && a < edge; if (s > L || (wild && s > -3) || taken(s, d) || (TRIAL && w.bare[Math.round(clamp(s / 0.2, 0, w.ns - 1)) * ND + Math.round(clamp(d / DD + (ND - 1) / 2, 0, ND - 1))] > 90) || (out && bare < 0.9) || (!wild && bare < smooth(0.12, 0.55, w.bil((w.was || w).churn, s, d)) + 2 * w.bil((w.was || w).soft, s, d) - 0.1)) continue;
         const p = at(s, d), sc = (out ? 0.35 : lerp(0.55, 1, smooth(0, 1.6, a - edge))) * (0.7 + 0.6 * R()), pic = R() < 0.2 ? pick(this.creep) : pick(this.tuft), y = w.height(p.x, p.z) - 0.04, gx = (w.height(p.x + 0.3, p.z) - w.height(p.x - 0.3, p.z)) / 0.6, gz = (w.height(p.x, p.z + 0.3) - w.height(p.x, p.z - 0.3)) / 0.6;
         for (const t of [yaw, yaw + 1.4]) fix(s, p.x, y, p.z, sc, pic, 0.6 + 0.3 * R(), far, 1, t, any(0.3), Math.atan(gx * Math.cos(t) - gz * Math.sin(t)));      // its foot lies along the slope
       }

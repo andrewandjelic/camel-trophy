@@ -8,7 +8,7 @@
  * h    height of the surface            soft  thickness of soft mud on top of the firm ground (firm = h - soft)
  * slick 0..1, how greasy the clay gets  churn 0..1, freshly worked mud (drawn wetter and darker)
  */
-import { noise } from './noise.js'; import { SIZE, creek, raise, WATER, BOG, SPAN } from './yard.js'; import { CAMP, level } from './places/clearing.js';
+import { noise } from './noise.js'; import { SIZE, creek, raise, WATER, BOG, SPAN } from './yard.js'; import { CAMP, level } from './places/clearing.js'; import { mess } from './jam.js';
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -233,6 +233,7 @@ export class World {
         this.churn[k] = clamp(on * (0.9 * bog + (L + Rr) * (0.45 * ruts + 0.3 * (1 - road) + 0.35 * climb) + (0.55 * ruts + 0.4 * climb + 0.12 * (1 - road)) * (0.45 + 0.9 * patch) * (1 - 0.7 * riverNear)), 0, 1);
       }
     }
+    if (!TRIAL) mess(this, { DS, DD, ND });                                 // where the convoy waits it is wide and torn; W.was: what the trail was like before that, until the page has loaded
     // the log bridge, its ends bedded flush into either lip
     const b = this.bridge, s0 = R.bridge - GULLY.half - 1.5, s1 = R.bridge + GULLY.half + 1.5;
     Object.assign(b, { s0, s1, y0: this.gridH(s0, 0) - 0.26, y1: this.gridH(s1, 0) - 0.26, r: 0.27, logs: [-1.14, -0.36, 0.36, 1.14], x: this.at(R.bridge, 0).x, z: this.at(R.bridge, 0).z });

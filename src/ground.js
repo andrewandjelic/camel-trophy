@@ -1,6 +1,6 @@
 /* Everything underfoot: the deformable track, the land around it, the far escarpment, the river, the log bridge, the sky. */
 import * as THREE from 'three';
-import { clamp, lerp, smooth, noise, rng, DS, DD, ND, HALF, CHUNK, ROUTE, mire, RIVER, TRIAL, ROAM, DRY, across } from './world.js'; import { sendRows } from './send.js'; import { ready } from './ahead.js'; import { clay } from './dots.js'; import { bogAt, creek } from './yard.js'; import { lumber } from './logs.js'; import { WALL } from './weather.js'; import { WAY, BAND } from './stars.js'; import { TWI, TWILIGHT } from './dusk.js'; import { BREATH } from './hours.js'; import { STAND, STAND_GLSL, stand } from './stand.js'; import { BEAMS } from './halo.js';
+import { clamp, lerp, smooth, noise, rng, DS, DD, ND, HALF, CHUNK, ROUTE, mire, RIVER, TRIAL, ROAM, DRY, across } from './world.js'; import { sendRows } from './send.js'; import { ready } from './ahead.js'; import { clay } from './dots.js'; import { bogAt, creek } from './yard.js'; import { lumber } from './logs.js'; import { WALL } from './weather.js'; import { WAY, BAND } from './stars.js'; import { TWI, TWILIGHT } from './dusk.js'; import { BREATH } from './hours.js'; import { STAND, STAND_GLSL, stand } from './stand.js'; import { BEAMS } from './halo.js'; import { clay as bared, still } from './jam.js';
 
 /** Sun this weak is behind cloud: an even light, no shadows, no flecks. Above the second figure it casts both in full. */
 export const CLOUD = [0.45, 1.2], SUNLIT = 0.36;      // SUNLIT: how much of the sun's figure in DAY (main.js) falls on things
@@ -239,7 +239,7 @@ export class Ground {
   }
   /** Where water stands: along the bottom of the ruts, in pools with dry places between, less of it where the road is steep, next to none on the side slope; and all over the bog. */
   pools() {
-    const w = this.w, W = new Float32Array(w.h.length), n = w.ns, h = w.h; for (let k = 0; k < W.length; k++) W[k] = h[k] - 0.2;
+    const w = this.w, W = new Float32Array(w.h.length), n = w.ns, h = w.was?.h || w.h; for (let k = 0; k < W.length; k++) W[k] = h[k] - 0.2;
     if (TRIAL) {                                                            // the yard: in every hollow that is lower than the ground around it, where the soil is bare and not steep; and in the bog
       const m = ND + 1, A = new Float64Array((n + 1) * m), M = (i, j, p, q) => { const a = Math.max(0, i - p), b = Math.min(n, i + p + 1), c = Math.max(0, j - q), d = Math.min(ND, j + q + 1); return (A[b * m + d] - A[a * m + d] - A[b * m + c] + A[a * m + c]) / (b - a) / (d - c); }; for (let i = 0; i < n; i++) { let r = 0; for (let j = 0; j < ND; j++) { r += h[i * ND + j]; A[(i + 1) * m + j + 1] = A[i * m + j + 1] + r; } }
       for (let i = 4; i < n - 4; i++) for (let j = 5; j < ND - 5; j++) { const k = i * ND + j, s = i * DS, d = (j - MID) * DD, b = bogAt(s, d); if (b > -0.2) { W[k] = Math.max(W[k], M(i, j, 5, 5) - 0.035 + 0.09 * noise(s / 3.1, d / 2.4) - 0.085 * (1 - smooth(0, 0.5, b)) - 0.3 * smooth(0.05, -0.2, b)); continue; } if (w.bare[k] < 120) continue;
@@ -250,14 +250,14 @@ export class Ground {
       for (let i = 9; i < n - 9; i++) { let m = 0; for (let b = -9; b <= 9; b++) m += low[i + b] / 19; const s = i * DS, g = Math.abs(w.py[i + 6] - w.py[i - 6]) / (12 * DS), L = m + lerp(-0.07, 0.075, smooth(-0.35, 0.45, noise(s / 2.9, q * 7 + 0.5) + 0.35 * noise(s / 1.1, q * 5 + 40))) - 0.02 * old - 0.045 * (1 - smooth(100, 165, s)) - 0.075 * smooth(ROUTE.side[0], ROUTE.side[0] + 14, s) * (1 - smooth(ROUTE.side[1] - 14, ROUTE.side[1], s)) - 0.7 * Math.max(0, g - 0.125), c0 = col(i), j0 = Math.round(c0); for (let j = j0 - 7; j <= j0 + 7; j++) W[i * ND + j] = Math.max(W[i * ND + j], L - 0.11 * smooth(1.5, 7, Math.abs(j - c0)) + 0.02 * noise(s / 0.7, j * DD / 0.5 + q * 9)); }
     });
     for (let i = Math.round(348 / DS); i < 406 / DS; i++) for (let j = MID - 37; j <= MID + 37; j++) { let m = 0; for (let a = -5; a <= 5; a++) for (let b = -4; b <= 4; b++) m += h[(i + a) * ND + j + b] / 99; const s = i * DS, d = (j - MID) * DD; W[i * ND + j] = Math.max(W[i * ND + j], m - 0.25 * (1 - smooth(348, 358, s) * (1 - smooth(396, 406, s))) - 0.2 * smooth(4.2, 5.6, Math.abs(d)) + 0.05 * noise(s / 2.3, d / 1.5) - 0.035 - 0.085 * (1 - mire(s))); }      // the deeper it gets, the less of the clay looks out of the water
-    return W;
+    if (w.was) still(w, W, { DS, DD, ND }); return W;
   }
   /** One row of the textures, from what the world says now. */
   row(i) {
     const w = this.w, H = this.H, S = this.S, r = i - EXT, X = this.ex; let k = i * ND;
     if (r < 0) { const l = -r, m = l * DS, hw = lerp(4.6, 3, smooth(0, 25, m)); for (let j = 0; j < ND; j++, k++) { const y = X.h[k], ad = Math.abs((j - MID) * DD); H[2 * k] = y; H[2 * k + 1] = y - 0.2; S[4 * k] = w.churn[l * ND + j] * 235 + 20; S[4 * k + 1] = 20; S[4 * k + 2] = 128; S[4 * k + 3] = (1 - smooth(hw + 0.1, hw + 1.5, ad)) * (1 - smooth(46, 60, m)) * 255; } return; }
-    const s = r * DS, wide = Math.max(1 - smooth(110, 165, s), smooth(1282, 1296, s)), hw = lerp(2.7, 4.6, wide) + 0.35 * noise(s / 9, 3.1);
-    for (let j = 0, q = r * ND; j < ND; j++, k++, q++) { const y = w.h[q], hol = (w.h[q - Math.min(j, 4)] + w.h[q + Math.min(ND - 1 - j, 4)]) / 2 - y; H[2 * k] = y; H[2 * k + 1] = this.level[q]; S[4 * k] = w.churn[q] * 255; S[4 * k + 1] = Math.min(255, w.soft[q] * 510); S[4 * k + 2] = clamp(hol * 2.5 + 0.5, 0, 1) * 255; S[4 * k + 3] = (1 - smooth(hw + 0.1, hw + 1.5, Math.abs((j - MID) * DD))) * 255; if (TRIAL) S[4 * k + 3] = w.bare[q]; }
+    const s = r * DS, wide = Math.max(1 - smooth(110, 165, s), smooth(1282, 1296, s)), hw = lerp(2.7, 4.6, wide) + 0.35 * noise(s / 9, 3.1), J = bared(s);
+    for (let j = 0, q = r * ND; j < ND; j++, k++, q++) { const y = w.h[q], hol = (w.h[q - Math.min(j, 4)] + w.h[q + Math.min(ND - 1 - j, 4)]) / 2 - y; H[2 * k] = y; H[2 * k + 1] = this.level[q]; S[4 * k] = w.churn[q] * 255; S[4 * k + 1] = Math.min(255, w.soft[q] * 510); S[4 * k + 2] = clamp(hol * 2.5 + 0.5, 0, 1) * 255; { const f = J ? J[j > MID ? 0 : 1] : hw; S[4 * k + 3] = (1 - smooth(f + 0.1, f + 1.5, Math.abs((j - MID) * DD))) * 255; } if (TRIAL) S[4 * k + 3] = w.bare[q]; }
   }
   /** Of the wheel tracks across a row the two last ones are kept, the right one first, so the print follows the tyre and not the squares of the grid. deep: 1 in mud, less on hard ground. */
   mark(s, d, deep = 1) {
@@ -294,9 +294,9 @@ export class Ground {
     const w = this.w, R = rng(12), g = new THREE.IcosahedronGeometry(1, 1), p = g.attributes.position, v = new THREE.Vector3(), cut = Array.from({ length: 9 }, () => [new THREE.Vector3(R() - 0.5, (R() - 0.5) * 0.8, R() - 0.5).normalize(), 0.62 + 0.4 * R()]);
     for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).normalize(); let r = 1.08; for (const [n, o] of cut) r = Math.min(r, o / Math.max(0.05, v.dot(n))); r *= 0.9 + 0.22 * noise(v.x * 2.6 + 9, v.y * 2.6 + v.z * 1.7); p.setXYZ(i, v.x * r, v.y * r * 0.8, v.z * r); } g.computeVertexNormals();
     { const n = g.attributes.normal, u = new THREE.Vector3(); for (let i = 0; i < p.count; i++) { u.fromBufferAttribute(p, i).normalize(); v.fromBufferAttribute(n, i).addScaledVector(u, 0.9).normalize(); n.setXYZ(i, v.x, v.y, v.z); } }      // wet clay has faces, but no edges like a cut stone
-    this.clodRows = []; for (let r = 0; r * 10 < w.len; r++) {
+    const was = w.was || w; this.clodRows = []; for (let r = 0; r * 10 < w.len; r++) {
       const row = []; this.clodRows.push(row); for (let k = 0; k < (TRIAL ? 4200 : 420); k++) {
-        const s = (r + R()) * 10, lip = !TRIAL && R() < 0.55, d = TRIAL ? (R() - 0.5) * (2 * HALF - 14) : lip ? wander(s) + (R() < 0.5 ? 1 : -1) * (AXLE + (R() < 0.5 ? 1 : -1) * (0.30 + 0.34 * R())) : (R() + R() - 1) * 3.9, i = Math.round(s / DS), j = Math.round(d / DD + (ND - 1) / 2), q = i * ND + j, sz = R() ** 3; if (i >= w.ns || w.churn[q] * (lip ? 1.1 : 0.75) < R() || w.h[q - 4] + w.h[q + 4] > 2 * w.h[q] + 0.05) continue;
+        const s = (r + R()) * 10, lip = !TRIAL && R() < 0.55, d = TRIAL ? (R() - 0.5) * (2 * HALF - 14) : lip ? wander(s) + (R() < 0.5 ? 1 : -1) * (AXLE + (R() < 0.5 ? 1 : -1) * (0.30 + 0.34 * R())) : (R() + R() - 1) * 3.9, i = Math.round(s / DS), j = Math.round(d / DD + (ND - 1) / 2), q = i * ND + j, sz = R() ** 3; if (i >= w.ns || was.churn[q] * (lip ? 1.1 : 0.75) < R() || was.h[q - 4] + was.h[q + 4] > 2 * was.h[q] + 0.05) continue;
         const a = w.at(s, d); row.push({ x: a.x, z: a.z, y: w.h[q], r: 0.016 + 0.085 * sz, ry: R() * 6.28, rx: (R() - 0.5) * 1.4, flat: 0 }); } }
     this.clod = new THREE.InstancedMesh(g, this.material('CLOD'), 900); this.clod.frustumCulled = false; this.clod.castShadow = this.clod.receiveShadow = true; this.clod.count = 0; this.group.add(this.clod); this.o = new THREE.Object3D();
   }
