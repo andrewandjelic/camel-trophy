@@ -1259,7 +1259,7 @@ Not done yet: the train has no people in its windows; nobody comes out of the ho
 
 | What | Where |
 |---|---|
-| Paint of the ground, all waters | `gulfland.js`, `brown.js`: a pixel of water knows how deep it is and which way it runs; the wood on the banks stands in it upside down; `part()` for what stands in the current, `boat()` for the raft |
+| Paint of the ground, all waters | `gulfland.js`, `brown.js`: a pixel of water knows how deep it is and which way it runs; the wood on the banks stands in it upside down, and so do she, the raft and whoever wades (`mirrored()`, a ray against a few boxes); froth closes where there is much of it and breaks up into threads (`froth()`); `part()` for what stands in the current, `boat()` for the raft |
 | Trees, termite mounds, grass over the bonnet | `gums.js` (nine kinds for the `Grove` of `acacia.js`), `mounds.js`, `scrub.js` |
 | What lives there | `fauna.js` (mobs of wallabies), `roo.js`, `croc.js` (a log that is sometimes no log), `wings.js`; insects at dusk and in the lamps: `swarm.js` |
 | The trucks | `ninety.js`: Ninety and One Ten as in the photographs, with an upright winch, a flat rack and plates of Queensland. `model.setSpare(false)` takes the wheel off the bonnet |
@@ -1272,21 +1272,26 @@ Not done yet: the train has no people in its windows; nobody comes out of the ho
 |---|---|---|
 | 1 The torn hill, 9 Split rock, 10 The last creek | `banks.js` | A gully between the wheels (`RUTS`), cracks (`CRACKS`, `GAPS`; `lay()` puts a ladder across one) |
 | 2 Follow the hat | `hat.js` | Your co-driver wades ahead while she follows: `crew.lead()`, and `job.pace` lets a job run faster or slower |
-| 3 Listen to my calls | `blind.js` | Calls from the roof, timed by speed |
+| 3 Listen to my calls | `blind.js` | Calls from the roof, timed by speed. Your co-driver kneels up there and points (`lookout()` in `crew.js`, told by `crew.scout`) |
 | 4 Across the Mitchell | `ferry.js` (physics), `ferrying.js` (model), `crossing.js` (hand signs, tiller, camera) | Ground that moves: `g.mv` in `vehicle.js`. The raft sinks, tips and swings under every wheel |
-| 5 Nothing to hold on to | `spare.js` | The spare wheel: on the bonnet, in the hands, in a hole, buried as an anchor. Works on every beach, trial or not |
+| 5 Nothing to hold on to | `spare.js` | The spare wheel: on the bonnet or the back door, in the hands, in a hole, buried as an anchor. Works on every beach, trial or not |
 | 6 The city of termites | `city.js` | A race; small mounds burst |
-| 7 By the needle | `needle.js` | Compass and slip of paper on the page; true stars, moon and Halley's comet (`comet()` in `stars.js`) |
+| 7 By the needle | `needle.js` | Compass and slip of paper on the page; true stars, moon and Halley's comet (`comet()` in `stars.js`). The four lines are in `legs.js`, and nothing stands on them |
 | 8 The lawn | `lawn.js` | The owner waters whoever drives on it |
 
 - **Days that go by.** Between four pairs of places the hours run as fast as she drives (`DAYS` in `tour86.js`), so the termites come at dusk, the roadhouse at sunrise, the rock at noon and Darwin after dark. Only while the clock runs, only forwards.
 - **Colours come from slides**, by the ratio of red, green and blue in the sun; the table is in docs/1986.md. Dust and mud follow the ground (`under()` in `dust.js`).
 - **What was taken out of the way for it:** bushes bend and break in Australia too (`brush.js`), the hints about air know this land (`BEACH` in `air.js`), and the start page fits on 640 lines again.
+- **The end** is under the banner in Darwin: `arrive()` in `places/places.js`, nine seconds later the page with the ten results (`arrived()` in `main.js`, `sheet()` in `tour86.js`). The world stands still behind it, and one can drive on.
+- **[R]** never puts her into the Mitchell or over to its other side (`bank()`, `safe()`, `home()` in `gulf.js`): under the raft `waterY` says there is no water, so the river is asked by its plan. A trial may have a place of its own to begin again at (`rescue()` in the trial, as the beach has), and whatever a trial remembers about the way it forgets in `fetched()`.
+- **A crack taken at speed** cuts a tyre (`cut()` in `air.js`), with a call before it. The Wildcat may jump; that is what she is for.
 - **Checks:** `tools/test_gulf.mjs` (the land, in Node), `tools/test_ferry.mjs`, `tools/test_north.mjs`, `tools/browser/gulf.mjs` (plays every trial with keys, KIND= for another vehicle), `tools/browser/places.mjs`. All in `suite.mjs`: `gulf*`, `places*`.
-- **Speed:** the weak chip needs 30 to 36 ms on medium at 1600 x 1000, as in the Andes. A tree of 1986 costs about a third less than an acacia, its shadow a quarter.
+- **Speed:** the weak chip needs 29 to 37 ms on medium at 1600 x 1000, and 41 at the ramp of the Mitchell, where the river forest stands. A tree of 1986 costs about a third less than an acacia, its shadow a quarter.
 
 **Learned here:**
 
+- Let somebody play it who has never seen it, from the first page to the last, and write down what happens. In an hour that found what forty checks had not: a trial one could win with one key, ladders nobody could see, no end at the end, and an arrow that led past a trial.
+- Then let somebody read the code who asks only "and what if he presses [R] here?". Twelve faults, most of them about what a trial leaves behind when it is left in some other way than through its end.
 - A river needs a depth in every pixel, not a colour. As soon as it had one, the same shader made the brown Mitchell and the black creek.
 - A check that plays a trial finds what no look at the code does: the [E] beside the door that took the wheel off the bonnet, a tree in front of the flags, towers in the track, a tank that nobody had told what to do with a raft.
 - Before believing that something got faster, measure both ways in turns. Thinner leaf shadows looked like a gain of a quarter in Tanzania; it was another program that had stopped. Nothing of it is in the game.
@@ -1318,7 +1323,7 @@ Not done yet: the train has no people in its windows; nobody comes out of the ho
 Start `serve.py` first. The scripts in `tools/browser/` open a hidden Chrome and put pictures into `tools/browser/out/`, which Git ignores.
 Each stops after 110 s (300 s on Windows) unless `LIMIT` says otherwise. Run one or two at a time: on the Mac, seven at once brought everything to a stop.
 
-**All of them before a release:** `node tools/suite.mjs 8093 3` runs the whole list (283 on the evening of 26 December, about an hour), three at a time, and says at the end what to look at; `node tools/suite.mjs 8093 2 'plain-*' day` runs only some. On the Windows PC two runners side by side (`HALF=1` and `HALF=2` before the command) take about 40 minutes. What fails there runs again alone before anybody looks for a mistake: checks in real time (`padplay`, `deckplay`, `mates`, `teachbreak`) lose their way on a busy PC. A check that asks whether she moves looks at `G.truck.p`: `G.pos` is refreshed only every half second, and two checks failed over that for days. Known, and left as they are: `road-lap` (one player who steers late in real time gets round in most runs, not in all, the same in build 2026.12.26.1), `guide-arrow` (the Discovery and trial 9), `sand-out-90` (the short Defender in 14 of 16 places), `node-village-disco` (somebody in the village stands 21 cm from the bodywork). A new check goes into the list in that file.
+**All of them before a release:** `node tools/suite.mjs 8093 3` runs the whole list (331 on 27 December, about an hour), three at a time, and says at the end what to look at; `node tools/suite.mjs 8093 2 'plain-*' day` runs only some. On the Windows PC two runners side by side (`HALF=1` and `HALF=2` before the command) take about 40 minutes. What fails there runs again alone before anybody looks for a mistake: checks in real time (`padplay`, `deckplay`, `mates`, `teachbreak`) lose their way on a busy PC. A check that asks whether she moves looks at `G.truck.p`: `G.pos` is refreshed only every half second, and two checks failed over that for days. Known, and left as they are: `road-lap` (one player who steers late in real time gets round in most runs, not in all, the same in build 2026.12.26.1), `guide-arrow` (the Discovery and trial 9), `sand-out-90` (the short Defender in 14 of 16 places), `node-village-disco` (somebody in the village stands 21 cm from the bodywork). A new check goes into the list in that file.
 
 | Command (`B` = `tools/browser`) | What it looks at | Good is |
 |---|---|---|

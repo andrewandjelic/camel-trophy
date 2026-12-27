@@ -120,7 +120,7 @@ Built with the rules above on 26 and 27 December 2026 (HANDOFF 3.39, the facts i
 |---|---|---|---|---|---|
 | Cooktown | Off we go | Drive through a banner | | Rest | 15 |
 | 1 The torn hill | Leaning over, but holding | Keep a gully between her wheels | Straddle it, or creep along its edge | Placing the wheels, taught | 57 |
-| 2 Follow the hat | Blind trust | Follow a man through black water | Close behind him, or the straight way, which is deep | Trust, taught | 32 |
+| 2 Follow the hat | Blind trust | Follow a hat through black water | Close behind him, or the straight way, which is deep | Trust, taught | 32 |
 | 3 Listen to my calls | Blind trust, faster | Steer by words, in grass higher than she is | How fast can one listen? | Trust, built on: now without seeing him | 38 |
 | 4 Across the Mitchell | Two tonnes on rubber boats | Back up two ramps by hand signs, then steer with a tiller | Against the current, or with it into the drowned trees | Trust, turned round: now she floats | 65 |
 | 5 Nothing to hold on to | Alone on a beach | Run, roll a wheel, dig, winch | How deep: every spadeful costs time and holds more | Winching without a tree | 120 |
@@ -138,6 +138,11 @@ What the building taught:
 - **A guide has to wait for you.** The man in the water first walked at his own pace, and one drove through him. Now he wades faster when one pushes and slower when one falls back.
 - **Whoever has to listen must have nothing else to look at.** In the tall grass the map is off; with it on, nobody listened.
 - **One key, one meaning, at one place.** Beside the door [E] took the wheel off the bonnet instead of opening the door. Now whichever is nearer wins.
+- **What one key can win is no trial.** Whoever only held [W] flew over all four cracks in eleven seconds and got a hundred points. No wall was put there: the far edge now cuts a tyre, after a warning, and the points and the wheel change do the rest.
+- **What a card promises must be there to be seen.** "Your co-driver is on the roof", said the card, and nobody was. Now somebody kneels up there and points, and whoever plays without sound can follow as well.
+- **In the dark, whoever does it right must have a free way.** Scrub that stops one ten times in two hundred metres is not hard, only unfair. On the lines of the slip nothing stands any more, and what is ahead beside them is called out before the bumper finds it.
+- **The end needs an end.** Under the banner there was a flash, two nice sentences, and then nothing. A page that adds up what one has done is worth more than another trial.
+- **Say what the points were taken for.** "60 of 100, never off the ridge" makes nobody better. "The clock took 32: 0:46 is good" does.
 - **Colours cannot be guessed.** The red earth looked right to us and was far too orange; the slide says 157, 96, 57.
 
 ## Read on 26 December 2026
