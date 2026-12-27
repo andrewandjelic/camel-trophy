@@ -84,6 +84,9 @@ export default class Mud {
       if (m < 0.95) { this.crunch(0.004, a * 0.036 * (1 - m), 45, 0.002, w); this.crunch(0.16 + 0.05 * rnd(), a * 0.024 * (1 - m), 30, 0.0025, w); }                    // grit under the heel, then under the toe
       if (m > 0.05) { this.squelch(0.012, a * m * 0.1, 0.45 + 0.3 * m, 0, w); this.squelch(0.33, a * m * 0.11, 0.45 + 0.35 * m, 1, w); this.patter(0.5, a * m * 0.03, 1 + 4 * (o.wet ?? 0.5) * rnd() | 0, w); }
     } else if (name === 'shell') { if (!o?.wood) this.slap(0, a * 0.5, 0.2, 9, 70, w); this.patter(0.35, a * (o?.wood ? 0.05 : 0.09), 22, w);      // what a shot threw up comes down again
+    } else if (name === 'dig' && o?.sand) {      // wet sand: the blade goes in with one crisp slice, the spadeful holds together, and it lands beside the hole with a soft flop and falls apart
+      const cut = this.ev(0, a * 0.030, w); this.hiss(cut, 6); cut.left = 340; cut.ampK = 0.9955; this.slap(0.015, a * 0.06, 0.04, 2.5, 150, w).nz = 0.4;
+      const fly = this.ev(0.24, a * 0.006, w, 0, 0.3); this.hiss(fly, 3); fly.left = 200; this.slap(0.44, a * 0.20, 0.13, 3.2, 84, w).nz = 1.1; const fall = this.ev(0.45, a * 0.034, w, 0, 0.25); this.hiss(fall, 4); fall.left = 420; fall.ampK = 0.9925;
     } else if (name === 'dig') {
       this.crunch(0, a * 0.037, 75, 0.0028, w); this.slap(0.02, a * 0.1, 0.05, 2, 105, w); this.squelch(0.36, a * 0.1, 0.75, 1, w);                                     // the blade slices in, the clay is torn loose
       this.slap(1.02, a * 0.22, 0.16, 4, 72, w).nz = 1.4; this.squelch(1.03, a * 0.1, 0.6, 0, w); this.patter(1.08, a * 0.06, 6, w);                                   // and lands beside the hole

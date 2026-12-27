@@ -67,7 +67,7 @@ const CAST = [
 ];
 
 /** An animal out in the open. Air eats 31 dB a kilometre at 4 kHz at noon and 23 at night (ISO 9613-1, 32 degrees and 30 % damp, 17 and 80 %), and more with the square of the pitch: two soft edges at 72 kHz / sqrt(metres) do the same within 2 dB. */
-class Far extends Animal {
+export class Far extends Animal {
   gap = 0; land = null;
   hear(dt, v, R) {
     const A = this.land; this.x += (this.vx - v) * dt; this.y += this.vy * dt; const d = this.d = Math.hypot(this.x, this.y, this.sp.near), k = Math.min(1, dt * 9); this.w1 += (R(-22, 22) - this.w1) * k; this.wob += (this.w1 - this.wob) * k;
@@ -87,8 +87,9 @@ class Kopjes {
 }
 
 export default class Plains extends Wild {
-  constructor(sr, rnd) {
-    super(sr, rnd, CAST, Far); const { R } = this; this.trunks = new Kopjes(sr); this.land = { reach: 500, stir: 0.4 }; for (const a of this.all) a.land = this.land;
+  /** cast, Kind: who else sings in an open country (north.js). */
+  constructor(sr, rnd, cast = CAST, Kind = Far) {
+    super(sr, rnd, cast, Kind); const { R } = this; this.trunks = new Kopjes(sr); this.land = { reach: 500, stir: 0.4 }; for (const a of this.all) a.land = this.land;
     // dry stalks knock and rub: many faint hits, a few loud ones, with silence between them, so it rustles and does not hiss. None more than nine times the average, or it crackles like an old record
     const H = this.hay = new Float32Array(32768 + 128); let v = 0; for (let i = 0; i < H.length; i++) { H[i] = 0.22 * R(-1, 1) + (rnd() < 0.07 ? (rnd() < 0.5 ? -1 : 1) / Math.sqrt(rnd() + 0.06) : 0); v += H[i] * H[i]; } v = Math.sqrt(H.length / v); for (let i = 0; i < H.length; i++) H[i] *= v;
     // four stretches of grass: metres to the left or right, where it is heard, Hz, loudness. Then the gusts on their way: metres from you, m/s, strength, length, how much from the side
