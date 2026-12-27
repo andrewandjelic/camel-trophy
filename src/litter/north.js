@@ -2,7 +2,7 @@
  * It gives the class Strew (where.js) its methods for that year; the tools it uses are described there. Colours by eye from photographs of that country (ASSUMED), linear. */
 import { noise } from '../noise.js'; import { clamp, lerp, smooth, rng, HALF } from '../world.js'; import { wet, RIVER, CREEK, GULCH, CRACKS, GAPS, scarp, bare, torn, zone } from '../gulf.js';
 const { sin, cos, abs, hypot, floor, round, max, min, PI } = Math, TAU = 2 * PI, mul = (a, k) => a.map((v, i) => v * (k.length ? k[i] : k)), mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), pick = (L, r) => L[floor(r() * L.length)];
-const BEIGE = [0.335, 0.228, 0.124], RUST = [0.285, 0.100, 0.040], PALE = [0.470, 0.345, 0.205], BRICK = [0.435, 0.185, 0.082], SAND = [0.480, 0.400, 0.270], MUD = [0.055, 0.041, 0.028], STONE = [0.345, 0.200, 0.125], RIND = [0.165, 0.112, 0.084], IRON = [0.165, 0.070, 0.042], QUARTZ = [0.40, 0.325, 0.235];
+const BEIGE = [0.335, 0.228, 0.124], RUST = [0.240, 0.110, 0.050], PALE = [0.470, 0.345, 0.205], BRICK = [0.370, 0.205, 0.100], SAND = [0.480, 0.400, 0.270], MUD = [0.055, 0.041, 0.028], STONE = [0.345, 0.200, 0.125], RIND = [0.165, 0.112, 0.084], IRON = [0.170, 0.095, 0.055], QUARTZ = [0.40, 0.325, 0.235];
 const LITTER = [[0.300, 0.215, 0.135], [0.235, 0.165, 0.105], [0.345, 0.225, 0.125]], WOOD = [0.300, 0.270, 0.230], BARK = [0.120, 0.092, 0.070], CURL = [0.440, 0.360, 0.275], PAPER = [0.560, 0.505, 0.430], DRIFT = [0.420, 0.370, 0.305], STRAW = [0.420, 0.315, 0.140], GREEN = [0.165, 0.180, 0.060], SPINIFEX = [0.330, 0.315, 0.150], LEAF = [0.120, 0.140, 0.055];
 export function north(P, dice) {
   const soil = P.soil, sort = P.sort, hard = P.hardOk; void soil; void sort; void hard;
