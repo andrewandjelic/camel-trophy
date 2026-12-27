@@ -13,6 +13,8 @@ const SAND = { ahead: (s) => (s < 480 ? 'Sixty metres of sand. Let some air out 
 export const SNOW = { places: [], ahead: () => 'Deep snow ahead. She gets through on hard tyres, but on soft ones she floats: stop, and [U] lets some air out.', not: 'Not in the deep snow: on hard tyres she would sink at once. Pump them up on firm ground.', out: 'She floats on deep snow now, and holds better on ice and rock.', loose: (w, s, d) => { const k = w.cell(s, d); return w.white[k] > 128 && w.soft[k] > 0.09; }, in: (W) => W.g.white > 0.4 && W.g.soft > 0.08 };
 /** The beach of the Mitchell, Australia 1986 (gulf.js). */
 export const BEACH = { ...SAND, places: [], ahead: () => 'A hundred metres of soft sand. Stop, and [U] lets some air out: then she stays on top of it.', loose: (w, s, d) => { const k = w.cell(s, d); return w.sand[k] > 110 && w.soft[k] > 0.07; }, in: (W) => W.g.sand > 0.35 && W.g.soft > 0.06 };
+/** The mud of Sabah, 1993, and of the practice drive and the yard, which lie in it: a longer print sinks in a little less. There is nothing to dig her out of here: for that there are cable, ladders and your co-driver's weight. */
+export const MUD = { places: [], ahead: () => '', not: '', out: 'She sinks in less now, and holds better in the ruts. But not above 35 with them: they get hot.', loose: () => false, in: () => false };
 export const bar = (k) => `${lerp(HARD, SOFT, k).toFixed(1)} bar`;
 
 /** The round of your co-driver: rear right, rear left, front left, front right, which is beside the door. valve(i) is called as each valve is opened, dug(axle) when both wheels of an axle stand free. stay: s with a hand on it. k: which way she means to drive, 1 or -1. */
