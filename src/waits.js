@@ -50,7 +50,7 @@ export const WAITS = {
     { id: 'creek', from: 250, to: 258, lanes: [0], before: 'hat', file: 1, people: [...row([[273, 4.6], [276, -4.8], [313, 4.8]], 'stand', [288, 0]), [316, -5.0, 'photo', 292, 0]] },
     { id: 'grass', from: 316, to: 332, lanes: [3.6, -3.6], before: 'blind' },
     { id: 'mitchell', from: 440, to: 488, lanes: [3.6, -3.6], before: 'raft', people: [...row([[501, 11], [504, 13], [502, -5.4], [506, 12]], 'stand', [512, 4]), [507, -5.8, 'photo', 512, 4]] },      // nobody drives over the Mitchell: some are over already, the others wait here
-    { id: 'split', from: 1210, to: 1262, lanes: [3.8, -3.8], before: 'split', people: [...row([[1296, 5], [1302, -6], [1340, 6]], 'stand', [1312, 0]), [1318, 7, 'photo', 1312, 0]] },
+    { id: 'split', from: 1210, to: 1262, lanes: [3.8, -3.8], before: 'split', people: [...row([[1296, 11.5], [1302, -6], [1340, 6]], 'stand', [1312, 0]), [1318, 7, 'photo', 1312, 0]] },
     { id: 'last', from: 1471, to: 1510, lanes: [3.8, -3.8], before: 'last', people: [...row([[1526, 6], [1528, -6], [1555, 6]], 'stand', [1540, 0]), [1529, 7.4, 'photo', 1540, 0], [1557, -5.6, 'guide', 1544, 0]] } ] };
 
 /** Sabah: by how much further out the banks and the forest stand at metre s. Nought within the trials behind the places, and within 2.3 m of the middle nothing changes at all. */
