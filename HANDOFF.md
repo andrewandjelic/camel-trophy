@@ -1483,6 +1483,57 @@ What an art director had written down after 1,250 pictures, repaired in the orde
 - A hole is easier to count than to see: paint the sky magenta, take away everything that stands on the land, and fill from the upper edge.
 
 **Known faults:** a hairline of light where the beach of the lake falls away, one pixel high, seen from the pass 440 m off; small notches in the outline of the gorge against the sky; close to the bottom of the picture painted stones on the slopes of the Andes are still drawn out a little. Where the thin haze comes from is by eye (ASSUMED), so are the greens and the snow.
+### How she answers (`polish-hands`, 27 December 2026)
+
+What nine critics found about the hands: a cable that threw her into a tree, a winch one could only watch, a pause of half a second before every start, slides nobody could catch, orders that were refused and forgotten.
+
+| File | What it does |
+|---|---|
+| `src/drum.js` | The cable while it is on, pure arithmetic: how much her wheels help the winch (`help()`, `truck.claw`), what the driver's foot does for [W] meanwhile (`foot()`), when a double line is laid (`heavy()`), how the weight comes off before the hook does (`ease()`), whether her brakes would hold her without it (`rolls()`), and what happens when she drives off with it (`loose()`, `drag()`, `winch.free`) |
+| `src/steady.js` | `watch()`: the hand that is there in every step of the physics, on every land, for whoever drives a truck (not the tank). `gather()` takes out what is too much of her swing back after a slide; `evens()` says how level the ground is; on level ground she does not go over in a slide or in a bend above 20 km/h |
+| `main.js` | `slack()`, `letting()`: [Q] and [E] pay out what is needed by themselves; `hauling()`; `soon()`, `waiting()`: an order that comes while she still rolls; `lying()`: the engine dies in a roll; `rush()`: he hurries home |
+| `right.js` | `choose()`, `ringed()`: the best ring stays the best one, and the ring on the ground is one that works |
+
+- **The cable that threw her** (the worst fault of the game). On a double line the drum counts what goes there and what comes back, so `winch.out` is `lineLen()` times `parts`. `slack()` forgot that, and half of the cable was gone at one blow: 36 to 42 km/h into the tree, at the very moment the game said "[Q] brings the cable in". Now the drum pays out until there is no weight on the cable any more (0.5 m/s, a second or two), at every tree and at every load, and then he goes for it: 0.7 km/h at most. If she comes along with the cable, her brakes do not hold her there, and he says so. On a slope steeper than what her tyres hold he says it before, once ("Sand ladders under the wheels first, or [Q] all the same").
+- **The winch in hand.** Whoever pushes with the wheels while it winds comes nearly twice as fast; whoever leaves the foot down digs, throws mud and gains nothing ("Less gas, she only digs. Short pushes!"). [W] has no half way, so the foot is clever for `PATIENCE` = 2.6 s: it keeps the wheels at 1.25 m/s more than she moves, or on firm ground at the pace of the cable. Then it goes down. A third of a second off the key, and it begins afresh. [Shift] with [W] and half a trigger never get too much. The engine stays cool in the Andes that way (95 degrees; with the foot down it used to reach 116).
+- **One line, or two.** He used to lay it double wherever it reached, and she came half as fast for it. Now only before the two walls, up the steps of wet clay on the last climb (a single line was so fast there that she went over more often), where it takes more than 62 % of what the winch can pull, and where a single one has just stood still for three seconds.
+- **All of the cable is in** 2.9 m before the tree now (`NIGH` in `main.js`), not 1.5: her nose stood against the trunk, and on the last climb the next cable, to a tree on the other side, pulled her over it (the short one and the Discovery went over there with nothing but [T]). It takes one cable more for that.
+- **"Now, on the gas!"** comes once, when the rear wheels get to the wall. That was measured: a push there saves a quarter of the time, at the front wheels a tenth.
+- **"THE CABLE!"** and a fist on the roof: she is faster than 8 km/h with the hook still on, and six metres from the tree or already leaving it. The drum runs free then, holds her with 1.5 t over the last six metres, at her middle and not at her nose, and only then comes the jerk. Whoever stops within six seconds has it taken off without asking.
+- **The first answer.** Pulling away, the lever goes into first or reverse in 0.30 s instead of 0.55 (`AWAY`), and the engine follows the pedal meanwhile. Who stands and presses [S] does not wait before that any more. Whoever has braked to a stand with a key has 0.75 s to let go of it before she runs the other way (it was 0.9): with less, somebody who only wanted to stop rolled backwards. Changes on the move take what they took.
+- **Slides.** A slide builds up as before; the way back is held. The hand only counts for 0.9 s after a slide. In holes and on slopes nothing has changed: at 15 to 25 km/h the waterhole throws her over in 12 of 36 runs, before 14 (`TWIST`; with a kinder number it was 9, and speed would have paid).
+- **Careful drivers need the same time as before**: rain 0:13, palm flat 0:10, slalom 0:25, zigzag 1:04 (straight down it still pays 60), the bowl 83 points, the salt 1:05 (1:08), the river, the rock and the arrow from trial to trial to the second. What has changed is what happens to those who steer late: on the last lap 4 of 6 got round it, now 12 of 12, in 58 to 125 s and for 10 to 75 points; a careful one needs 45 to 49.
+- **One bend.** The driver takes the wheel back later and less when a tyre lifts (`hands.js`), because the hand above holds her meanwhile. Do both or neither: with the hands alone she went over.
+- **Righting her**: the place that is named when one takes the hook stays the best one. The ring on the ground lies square to her, [E] digs the wheel in there, and elsewhere it is [F].
+- **After a roll** the engine coughs and dies, it is quiet, and only after 3.4 s your co-driver finds words. [E] and [R] work at once. Back on her wheels, with somebody at the wheel, she starts by herself.
+
+Measured in the game, before and now (110 / 90 / Discovery):
+
+| | [T] alone, before | now | [T] and [W] held, before | [T] and pushes with [W], now |
+|---|---|---|---|---|
+| The bog, the first 14 m | 75 / 70 / 73 s | 43 / 40 / 42 | 75 / 70 / 73 | 30 / 28 / 30 |
+| The step | 52 / 49 / 51 s | 50 / 44 / 48 | 38 / 36 / stands | 30 / 29 / 29 |
+| The high ledge of the wall | 52 / 50 / 51 s | 49 / 46 / 47 | 39 / 37 / 37 | 33 / 31 / 31 |
+| Up on the winch | 67 / 58 / 62 s | 68 / 58 / 63 | 69 / 45 / 47, up to 116 degrees | 36 / 31 / 34, 95 degrees |
+| The beach, wheel 75 cm deep | pulls it out | pulls it out | 60 / - / 60 s | 41 / 40 / 40 |
+| The last climb, all of it | stuck / over / over | 507 / 491 / 492 s, 6 cables | 459 / 447 / 451 s, 5 cables | - / 405 / 405 s, 6 cables |
+
+| | Before | Now |
+|---|---|---|
+| [W] from a stand: the revs move, she moves | 0.57 s, 0.68 s (1.15 at the pass) | 0.03 s, 0.32 to 0.37 s (0.32) |
+| [S] from a stand: reverse is in, she moves | 1.00 s, 1.05 s and more | 0.32 s, 0.37 to 0.55 s |
+| Handbrake turns on salt and snow, a driver who steers against them well (Discovery): caught, spun | 5 of 12, 4 | 11 of 12, none |
+| Handbrake turns on level grass and red earth, three trucks: on her side | 16 of 189 | none |
+| [A] held at 36 km/h off the road: dips in a bend | 1.1 / 1.8 / 1.4 | 0.8 / 1.1 / 0.9 |
+| Sand ladders collected; 13 m of cable brought in | 22.9 s; 10.9 s | 15.5 s; 8.1 s |
+
+The last climb with the driver of `B/climbs.mjs`, seven run-ups each: everybody up, nobody over. One Ten 397 to 422 s, five cables, 96 to 100 points; Discovery 469 to 494 s, six cables, 87 to 90 points (before 542 to 560 s, six cables, 79 to 81). On slopes of 15 to 27 degrees as many go over in a handbrake turn as before (12 of 36, before 13).
+
+What it costs: 0.001 ms of script a picture.
+
+Checks: `node tools/test_cable.mjs` (`bring`, `help`, `run`, and `hill` for a table), `node tools/test_slide.mjs plain|andes|gulf` (OLD=1: without the hand), `node B/cable.mjs 8093` (`up`, `bog`, `cry`, `soon`, `far`). The drivers of `bench_slow.mjs`, `bench91.mjs`, `test_flat`, `test_road`, `test_guide` and `test_yard` drive with the same hand as the game.
+
+Known: a driver who steers against her turning for as long as she turns, a quarter of a second late, still weaves by some 10 degrees to either side on salt, but never spins; your co-driver runs at 5.4 m/s on the way home; the fist on the roof borrows the sounds of wing and door; on the beach of 1986 whoever keeps [W] down runs ahead of the cable once the sand has let go, and is told so.
 
 ## 4. What the owner wants
 
