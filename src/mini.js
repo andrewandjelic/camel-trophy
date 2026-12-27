@@ -44,6 +44,7 @@ export class Mini {
     this.sea(s);
     const leap = Math.hypot(s - this.was[0], d - this.was[1]) > 12; this.box.classList.toggle('leap', leap); this.was = [s, d]; const t = yaw - Math.PI / 2; this.a += Math.atan2(Math.sin(t - this.a), Math.cos(t - this.a));      // counted on, or it would spin right round where the angle begins again
     this.land.style.transform = `translate(${MID[0]}rem,${MID[1].toFixed(2)}rem) rotate(${this.a.toFixed(3)}rad) translate(${(-s * K).toFixed(3)}rem,${(d * K).toFixed(3)}rem)`; for (const q of this.sheets) { const on = s > q.s0 - 90 && s < q.s1 + 90; if (on !== q.shown) { q.shown = on; q.svg.style.display = on ? '' : 'none'; } }
+    if (Math.abs(this.a - (this.held ?? 1e9)) > 0.12) { this.held = this.a; for (const q of this.sheets) for (const [g, p] of q.all || []) g.setAttribute('transform', this.stand(p)); }      // the numbers stay upright, or a nine is a six on the way back
     const g = this.goal; if (!g) return; const x = g[0] - s, y = g[1] - d, c = Math.cos(yaw), n = Math.sin(yaw); let u = MID[0] - (y * c - x * n) * K, v = MID[1] - (x * c + y * n) * K; const r = Math.hypot(u - SIZE / 2, v - SIZE / 2), k = Math.min(1, (SIZE / 2 - 0.95) / (r || 1)); u = SIZE / 2 + (u - SIZE / 2) * k; v = SIZE / 2 + (v - SIZE / 2) * k; this.to.style.transform = `translate(${u.toFixed(2)}rem,${v.toFixed(2)}rem)`;      // off the edge it stays at the rim, on the side where it lies
   }
   /** What she is driving to: a number, or a flag without one, and where. Null: nothing. */
@@ -53,7 +54,8 @@ export class Mini {
   /** The other goals: [{ n, s, d, done }], small, with a number that stands upright when she drives along the road the way the stage goes. */
   /** Out on the open lake, where the sheet ends, there is water and not sand. */
   sea(s) { const on = ANDES ? s < 620 : s > 1600; if (on !== this.wet) { this.wet = on; this.box.style.background = !on ? '' : ANDES ? '#f3f0e6' : '#8fb4c6'; } }
-  pins(L) { for (const q of this.sheets) { q.pins.replaceChildren(); for (const p of L) { if (p.s < q.s0 || p.s >= q.s1 || p.todo) continue; const g = el('g', { transform: `translate(${q1(p.s)} ${q1(-p.d)}) rotate(90)`, opacity: p.done ? 0.65 : 1 }, q.pins); el('circle', { r: 6.4, fill: p.done ? '#5f8a3c' : INK, stroke: PAPER, 'stroke-width': 1.4 }, g); el('text', { y: 3.3, 'text-anchor': 'middle', style: `font: 700 9.5px var(--slab); fill: ${PAPER}; text-shadow: none` }, g).textContent = p.done ? '✓' : p.n; } } }
+  stand(p) { return `translate(${q1(p.s)} ${q1(-p.d)}) rotate(${(-(this.held ??= this.a) * 57.29578).toFixed(0)})`; }
+  pins(L) { for (const q of this.sheets) { q.pins.replaceChildren(); q.all = []; for (const p of L) { if (p.s < q.s0 || p.s >= q.s1 || p.todo) continue; const g = el('g', { transform: this.stand(p), opacity: p.done ? 0.65 : 1 }, q.pins); (q.all ||= []).push([g, p]); el('circle', { r: 6.4, fill: p.done ? '#5f8a3c' : INK, stroke: PAPER, 'stroke-width': 1.4 }, g); el('text', { y: 3.3, 'text-anchor': 'middle', style: `font: 700 9.5px var(--slab); fill: ${PAPER}; text-shadow: none` }, g).textContent = p.done ? '✓' : p.n; } } }
   /** k: how light it is outside, 0 to 1. */
   light(k) { const o = (0.6 * (1 - clamp(k, 0, 1))).toFixed(2); if (o !== this.o) { this.o = o; this.dark.style.opacity = o; } }
 }

@@ -18,7 +18,7 @@ export const CROSS = [at(556, 62), at(113, 59)], SPEED = 15.2, CARS = [11.6, ...
 const said = (n, a, b) => (n === 1 ? a : b);
 
 export const LOWER = [
-  G({ id: 'bowl', n: 7, name: 'The bowl', from: metre(1264, -55), sill: 1266, brief: 'A bowl full of snow, and nothing in it that could hurt her. Five gates pay fourteen points each, and the lip at its lower end two and a half for every metre you fly. No clock. The stakes show the road, for whoever does not want to play.',
+  G({ id: 'bowl', n: 7, name: 'The bowl', from: metre(1264, -55), sill: 1266, clock: false, brief: 'A bowl full of snow, and nothing in it that could hurt her. Five gates pay fourteen points each, and the lip at its lower end two and a half for every metre you fly. No clock. The stakes show the road, for whoever does not want to play.',
     points: (t) => (t.gates || 0) * 14 + Math.min(30, 2.5 * (t.leap || 0)),
     begin(C, r) { r.done = new Set(); r.fly = null; C.S.task.gates = C.S.task.leap = 0; r.x = [C.truck.p[0] + 1, -C.truck.p[2]]; this.step(C, r, 0); },
     step(C, r, dt) {
@@ -54,14 +54,14 @@ export const LOWER = [
     points: (t) => 100 - 1.4 * Math.max(0, t.t - t.stage.par),
     begin(C, r) { r.next = 0; r.x = null; },
     step(C, r) {
-      const T = C.truck, s = T.p[0], d = -T.p[2], was = r.x || [s, d]; r.x = [s, d]; if (r.next < 4) { const [p, q, w, turn] = POSTS[r.next], hit = turn ? (was[1] - q) * (d - q) <= 0 && Math.abs(s - p) < w : (was[0] - p) * (s - p) <= 0 && Math.abs(d - q) < w; if (hit) { r.next++; C.noise('gate', 0.7, null, { n: r.next }); } } else if (was[0] < 144 && s >= 144 && Math.abs(d + 48) < 12) { const k = 'ct-lap-94', best = +C.store(k) || 0, t = C.S.task.t; r.best = best; if (!best || t < best) C.store(k, t.toFixed(2)); C.S.task.old = best; return 'over'; }
+      const T = C.truck, s = T.p[0], d = -T.p[2], was = r.x || [s, d]; r.x = [s, d]; if (r.next < 4) { const [p, q, w, turn] = POSTS[r.next], hit = turn ? (was[1] - q) * (d - q) <= 0 && Math.abs(s - p) < w : (was[0] - p) * (s - p) <= 0 && Math.abs(d - q) < w; if (hit) { r.next++; r.lost = 0; C.noise('gate', 0.7, null, { n: r.next }); } if (was[0] < 144 && s >= 144 && Math.abs(d + 48) < 12 && C.S.task.t > 8) { r.next = 0; C.S.task.t = 0; C.say('You have left a gate out. The lap begins again here.', 4); } } else if (was[0] < 144 && s >= 144 && Math.abs(d + 48) < 12) { const k = 'ct-lap-94', best = +C.store(k) || 0, t = C.S.task.t; r.best = best; if (!best || t < best) C.store(k, t.toFixed(2)); C.S.task.old = best; return 'over'; }
       return s > 560 || d > 56 || s < -300 || d < -330 ? 'off' : 0;
     },
     tells: (t) => (t.old ? (t.t < t.old ? `your best so far, it was ${t.old.toFixed(1)} s` : `your best is ${t.old.toFixed(1)} s`) : '') }),
 ];
 
 // ---------- the ice ----------
-/** Black ice: the brook runs under it, and it holds for a moment only. Where a wheel has stood on it for four tenths of a second it breaks, a hole a metre and more wide and a foot deep. */
+/** Black ice: the brook runs under it, and it holds for a moment only. Where wheels have stood on it for a quarter of a second it breaks, a hole a metre and more wide and a foot deep: the front one cracks it and the back one goes through, but for whoever drives at 26 km/h or faster. */
 export class Ice {
   constructor({ world, noise, splash }) { Object.assign(this, { w: world, noise, splash }); this.load = new Map(); this.list = []; this.holes = 0; world.waterY = (x, z) => (this.list.length && x > THIN.s0 - 8 && x < THIN.s1 + 8 && this.list.some((q) => Math.hypot(q.x - x, q.z - z) < q.r + 0.4) ? axis(x) - 0.13 : -1e9); }
   reset() { for (const q of this.list) for (const [k, g, b] of q.was) { this.w.glass[k] = g; this.w.black[k] = b; } this.list.length = 0; this.load.clear(); this.holes = 0; }
@@ -70,7 +70,7 @@ export class Ice {
     if (T.p[0] < THIN.s0 - 9 || T.p[0] > THIN.s1 + 9) return; const W = this.w, heavy = T.S.mass > 4000 ? 3 : 1; for (const q of T.track ? T.track.side.flatMap((s) => s.wheels) : T.wheel) { if (!q.contact) continue; const s = q.c[0], d = -q.c[2], k = W.cell(s, d); if (W.glass[k] < 110) { if (this.list.length && Math.abs(T.speed) < 3 && T.input.throttle > 0.2) { const g = T.gear < 0 ? -0.75 : 0.75, a = s + T.R[2] * g, b = d - T.R[8] * g, n = W.cell(a, b); if (W.glass[n] > 110) this.press(a, b, dt * heavy, q); } continue; } if (W.black[k] < 110) continue;      // in a hole already: whoever drives on breaks his way through, edge by edge
       this.press(s, d, dt * heavy, q); }
   }
-  press(s, d, dt, q) { const id = Math.round(s / 0.9) * 1000 + Math.round(d / 0.9), l = (this.load.get(id) || 0) + dt; this.load.set(id, l); if (l > 0.12 && l - dt <= 0.12) this.noise('crack', 0.6, [...q.c], {}); if (l > 0.40) this.gives(s, -d); }
+  press(s, d, dt, q) { const id = Math.round(s / 0.9) * 1000 + Math.round(d / 0.9), l = (this.load.get(id) || 0) + dt; this.load.set(id, l); if (l > 0.07 && l - dt <= 0.07) this.noise('crack', 0.6, [...q.c], {}); if (l > 0.28) this.gives(s, -d); }
   gives(x, z) {
     const W = this.w, r = 0.95 + 0.35 * Math.abs(noise(x * 1.7, z * 1.7)), was = [], i0 = Math.round((x - r - 0.3) / DS), i1 = Math.round((x + r + 0.3) / DS); for (let i = i0; i <= i1; i++) for (let j = Math.round((-z - r - 0.3 + HALF) / DD); j <= (-z + r + 0.3 + HALF) / DD; j++) { const e = Math.hypot(i * DS - x, j * DD - HALF + z) + 0.10 * noise(i * 0.9, j * 0.9), k = i * ND + j; if (e > r || !W.glass[k]) continue; was.push([k, W.glass[k], W.black[k]]); W.h[k] = Math.min(W.h[k], axis(i * DS) - (0.32 + 0.05 * noise(i * 0.4, j * 0.4)) * smooth(r, r - 0.6, e)); W.glass[k] = W.black[k] = 0; W.soft[k] = 0.02; } if (!was.length) return;
     W.mark(i0 - 1, i1 + 1); this.list.push({ x, z, r, was }); this.holes++; for (const k of [...this.load.keys()]) if (Math.hypot(Math.floor(k / 1000 + 0.5) * 0.9 - x, 0) < r) this.load.delete(k); this.noise('break', 1, [x, axis(x), z], {}); this.splash?.(x, axis(x) - 0.1, z);
@@ -83,6 +83,8 @@ export class Train {
   reset() { this.on = false; this.u = 0; this.hit = 0; }
   /** It is as far behind the first crossing as somebody needs who has just driven over it. */
   start() { this.on = true; this.u = CROSS[0] - 34; this.hit = 0; this.horn = 0.2; }
+  /** How far its nose is behind the truck, m; below zero once it has overtaken her. */
+  gap() { return at(this.truck.p[0], 59) - this.u; }
   at(u) { const q = clamp(u / RAILWAY.step, 0, RAILWAY.n), i = Math.round(q); return { s: RAILWAY.S[i], d: RAILWAY.D[i], yaw: Math.atan2(RAILWAY.TD[i], RAILWAY.TS[i]) }; }
   step(dt) {
     if (!this.on) return; const was = this.u; this.u += SPEED * dt; if (this.u - LONG > RAILWAY.len - 2) { this.on = false; return; } this.hit -= dt; if ((this.horn -= dt) < 0) { this.horn = 1e9; const n = this.at(this.u); this.noise('horn', 1, [n.s, SALT + 3, -n.d], {}); } if (was < CROSS[1] - 95 && this.u >= CROSS[1] - 95) this.horn = 0;      // before every crossing it blows its horn
