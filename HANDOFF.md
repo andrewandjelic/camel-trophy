@@ -1346,6 +1346,8 @@ Measured in the game, before and now (110 / 90 / Discovery):
 | [A] held at 36 km/h off the road: dips in a bend | 1.1 / 1.8 / 1.4 | 0.7 / 1.1 / 0.9 |
 | Sand ladders collected; 13 m of cable brought in | 22.9 s; 10.9 s | 15.5 s; 8.1 s |
 
+The last climb with the driver of `B/climbs.mjs`, seven run-ups each: everybody up, nobody over. One Ten 397 to 422 s, five cables, 96 to 100 points; Discovery 469 to 494 s, six cables, 87 to 90 points (before 542 to 560 s, six cables, 79 to 81). On slopes of 15 to 27 degrees as many go over in a handbrake turn as before (12 of 36, before 13).
+
 What it costs: 0.001 ms of script a picture.
 
 Checks: `node tools/test_cable.mjs` (`bring`, `help`, `run`, and `hill` for a table), `node tools/test_slide.mjs plain|andes|gulf` (OLD=1: without the hand), `node B/cable.mjs 8093` (`up`, `bog`, `cry`, `soon`, `far`). The drivers of `bench_slow.mjs`, `bench91.mjs`, `test_flat`, `test_road`, `test_guide` and `test_yard` drive with the same hand as the game.
