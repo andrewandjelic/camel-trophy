@@ -4,7 +4,7 @@
 const TAU = 2 * Math.PI;
 export default class Air {
   constructor(sr, rnd) { Object.assign(this, { sr, rnd, t: 0, T: 0, up: 0, a: 0, on: 0, ph: 0, l: 0, h: 0, gl: 0, gr: 0, z1: 0, z2: 0, tap: 0, B: null, F: [] }); }
-  hit(name, a = 1, o = {}) { if (name === 'burst' || name === 'flap') { const p = o.pan || 0, q = { t: 0, a, rim: o.rim ? 1 : 0, l: 0, h: 0, m: 0, gl: (o.g ?? 1) * Math.min(1, 1 + p), gr: (o.g ?? 1) * Math.min(1, 1 - p) }; if (name === 'burst') this.B = q; else { this.F.push(q); if (this.F.length > 3) this.F.shift(); } return; } if (name !== 'air') return; if (!a) { this.T = Math.min(this.T, this.t); return; } const p = o.pan || 0; this.t = 0; this.T = o.s || 1; this.up = o.up ? 1 : 0; this.a = a; this.tap = 1; this.gl = (o.g ?? 1) * Math.min(1, 1 + p); this.gr = (o.g ?? 1) * Math.min(1, 1 - p); }
+  hit(name, a = 1, o = {}) { if (name === 'burst' || name === 'flap') { const p = o.pan || 0, q = { t: 0, a, rim: o.rim ? 1 : 0, l: 0, h: 0, m: 0, gl: (o.g ?? 1) * Math.min(1, 1 - p), gr: (o.g ?? 1) * Math.min(1, 1 + p) }; if (name === 'burst') this.B = q; else { this.F.push(q); if (this.F.length > 3) this.F.shift(); } return; } if (name !== 'air') return; if (!a) { this.T = Math.min(this.T, this.t); return; } const p = o.pan || 0; this.t = 0; this.T = o.s || 1; this.up = o.up ? 1 : 0; this.a = a; this.tap = 1; this.gl = (o.g ?? 1) * Math.min(1, 1 - p); this.gr = (o.g ?? 1) * Math.min(1, 1 + p); }
   render(o, c, n) {
     if (this.B) this.bang(o, n); if (this.F.length) this.slap(o, n);
     if (this.t >= this.T && this.on < 1e-4) return; const dt = 1 / this.sr, L = o[0], R = o[1];

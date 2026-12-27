@@ -9,7 +9,7 @@ export default class Beasts {
     const kind = { hooves: 1, bark: 2, snort: 3, gnu: 4, thump: 5 }[name]; if (!kind) return; if (kind === 1) { for (let i = Math.round(2 + 9 * Math.min(1, a)); i > 0; i--) this.one(1, a ** 0.6 * (0.35 + 0.65 * this.rnd()), o, 0.26 * this.rnd()); } else this.one(kind, a, o, 0); }
   one(kind, a, o, late) {
     const R = this.rnd; let q = this.v.find((x) => !x.on); if (!q) { q = this.v.reduce((x, y) => (y.a * (1 - y.t / y.T) < x.a * (1 - x.t / x.T) ? y : x)); if (q.a * (1 - q.t / q.T) > a) return; }
-    const p = o.pan || 0, g = o.g ?? 1; Object.assign(q, { on: kind, t: -late, ph: 0, a, gl: g * Math.min(1, 1 + p), gr: g * Math.min(1, 1 - p), T: kind === 5 ? 0.24 : kind === 1 ? 0.13 : kind === 2 ? 0.62 + 0.5 * Math.floor(3 * R()) : kind === 3 ? 0.42 + 0.2 * R() : 0.26 + 0.24 * R(), f: kind === 5 ? 56 + 18 * R() : kind === 1 ? 78 + 60 * R() : kind === 2 ? 560 + 160 * R() : kind === 4 ? 104 + 40 * R() : 24 + 8 * R(), k: R(), low: 0.55 - 0.35 * Math.min(1, (o.far || 0) / 180) }); q.y.fill(0); this.n++;
+    const p = o.pan || 0, g = o.g ?? 1; Object.assign(q, { on: kind, t: -late, ph: 0, a, gl: g * Math.min(1, 1 - p), gr: g * Math.min(1, 1 + p), T: kind === 5 ? 0.24 : kind === 1 ? 0.13 : kind === 2 ? 0.62 + 0.5 * Math.floor(3 * R()) : kind === 3 ? 0.42 + 0.2 * R() : 0.26 + 0.24 * R(), f: kind === 5 ? 56 + 18 * R() : kind === 1 ? 78 + 60 * R() : kind === 2 ? 560 + 160 * R() : kind === 4 ? 104 + 40 * R() : 24 + 8 * R(), k: R(), low: 0.55 - 0.35 * Math.min(1, (o.far || 0) / 180) }); q.y.fill(0); this.n++;
   }
   render(o, c, n) {
     const dt = 1 / this.sr, L = o[0], R = o[1], { rnd } = this;

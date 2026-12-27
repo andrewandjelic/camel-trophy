@@ -3,7 +3,7 @@
 const TAU = 2 * Math.PI, KNOCKS = [[0, 1, 900], [0.011, 0.55, 2300], [0.075, 0.85, 760], [0.090, 0.35, 1900]], WIND = [0.105, 0.36], AGAIN = 0.62;
 export default class Shutter {
   constructor(sr, rnd) { Object.assign(this, { sr, rnd, t: 9, a: 0, gl: 0, gr: 0, ph: 0, l: 0, h: 0, ring: [] }); }
-  hit(name, a = 1, o = {}) { if (name !== 'shutter') return; const p = o.pan || 0; this.t = 0; this.a = a; this.gl = (o.g ?? 1) * Math.min(1, 1 + p); this.gr = (o.g ?? 1) * Math.min(1, 1 - p); this.ring = []; for (const s of [0, AGAIN]) for (const [t, k, f] of KNOCKS) this.ring.push({ t: s + t, k: k * (0.92 + 0.16 * this.rnd()), f: f * (0.98 + 0.04 * this.rnd()) }); }
+  hit(name, a = 1, o = {}) { if (name !== 'shutter') return; const p = o.pan || 0; this.t = 0; this.a = a; this.gl = (o.g ?? 1) * Math.min(1, 1 - p); this.gr = (o.g ?? 1) * Math.min(1, 1 + p); this.ring = []; for (const s of [0, AGAIN]) for (const [t, k, f] of KNOCKS) this.ring.push({ t: s + t, k: k * (0.92 + 0.16 * this.rnd()), f: f * (0.98 + 0.04 * this.rnd()) }); }
   render(o, c, n) {
     if (this.t > AGAIN + 0.7) return; const dt = 1 / this.sr, L = o[0], R = o[1];
     for (let i = 0; i < n; i++) {

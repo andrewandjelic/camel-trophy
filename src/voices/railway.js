@@ -5,7 +5,7 @@
 const TAU = 2 * Math.PI, HORN = [277, 349, 415], SCALE = [523.3, 587.3, 659.3, 784, 880, 1046.5], CLANG = [[83, 0.9, 1.1], [131, 0.8, 0.9], [207, 0.7, 0.7], [338, 0.55, 0.5], [521, 0.45, 0.4], [806, 0.35, 0.28], [1240, 0.25, 0.2], [1930, 0.18, 0.12]];
 export default class Railway {
   constructor(sr, rnd) { this.sr = sr; this.rnd = rnd; this.L = []; this.g = this.l = this.r = 0; this.v = 0; this.far = 99; this.ph = this.way = this.fan = this.beat = 0; this.z = new Float64Array(10); }
-  hit(name, a, o) { if (!['horn', 'crack', 'break', 'gate', 'land', 'ram'].includes(name)) return; const g = o?.g ?? 1, pan = o?.pan ?? 0; if (this.L.length > 14) this.L.shift(); this.L.push({ name, a, t: 0, l: g * Math.min(1, 1 + pan), r: g * Math.min(1, 1 - pan), n: o?.n ?? 0, z: [0, 0, 0, 0], ph: [0, 0, 0, 0, 0, 0, 0, 0], c: 0.9 + 0.2 * this.rnd() }); }
+  hit(name, a, o) { if (!['horn', 'crack', 'break', 'gate', 'land', 'ram'].includes(name)) return; const g = o?.g ?? 1, pan = o?.pan ?? 0; if (this.L.length > 14) this.L.shift(); this.L.push({ name, a, t: 0, l: g * Math.min(1, 1 - pan), r: g * Math.min(1, 1 + pan), n: o?.n ?? 0, z: [0, 0, 0, 0], ph: [0, 0, 0, 0, 0, 0, 0, 0], c: 0.9 + 0.2 * this.rnd() }); }
   /** One of them, at time t: its loudness, or null when it is over. */
   one(q, dt) {
     const t = (q.t += dt), { z, ph, rnd = this.rnd } = q, w = rnd() * 2 - 1;
@@ -17,7 +17,7 @@ export default class Railway {
   }
   render(o, c, n, p) {
     const dt = 1 / this.sr, L = o[0], R = o[1]; if (this.L.length) { for (const q of this.L) { for (let i = 0; i < n; i++) { const y = this.one(q, dt); if (y === null) { q.gone = true; break; } L[i] += y * q.l; R[i] += y * q.r; } } if (this.L.some((q) => q.gone)) this.L = this.L.filter((q) => !q.gone); }
-    const s = p.train; if (!s && this.g < 1e-4) return; const { z, rnd } = this, k = 1 - Math.exp(-n * dt / 0.12), l0 = this.l, r0 = this.r; this.g += ((s ? s.g : 0) - this.g) * k; if (s) { this.v += (s.v - this.v) * k; this.far += (s.far - this.far) * k; this.pan = s.pan; } const pan = this.pan || 0; this.l = this.g * Math.min(1, 1 + pan); this.r = this.g * Math.min(1, 1 - pan);
+    const s = p.train; if (!s && this.g < 1e-4) return; const { z, rnd } = this, k = 1 - Math.exp(-n * dt / 0.12), l0 = this.l, r0 = this.r; this.g += ((s ? s.g : 0) - this.g) * k; if (s) { this.v += (s.v - this.v) * k; this.far += (s.far - this.far) * k; this.pan = s.pan; } const pan = this.pan || 0; this.l = this.g * Math.min(1, 1 - pan); this.r = this.g * Math.min(1, 1 + pan);
     const air = Math.exp(-this.far / 70), f = 88 + 1.2 * this.v; for (let i = 0; i < n; i++) {
       const w = rnd() * 2 - 1; this.ph += f * dt; if (this.ph >= 1) { this.ph -= 1; this.shot = 0.75 + 0.5 * rnd(); } const x = this.ph, fire = Math.exp(-x * 5) * Math.sin(TAU * x) * (this.shot || 1), slow = 1 + 0.25 * Math.sin(TAU * (this.fan += 7.3 * dt));
       z[0] += (w - z[0]) * 0.16; z[1] += (z[0] - z[1]) * 0.02; z[2] += (w - z[2]) * 0.035; z[3] += (z[2] - z[3]) * 0.006; const rush = (z[0] - z[1]) * 0.30 * air + (z[2] - z[3]) * 1.5;

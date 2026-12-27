@@ -6,7 +6,7 @@ export default class Passing {
   render(o, c, n, p) {
     const S = p.others || [], dt = 1 / this.sr, L = o[0], R = o[1], { rnd } = this, k = 1 - Math.exp(-n * dt / 0.12);
     for (let j = 0; j < MOST; j++) {
-      const q = this.v[j], s = S[j]; if (!s && q.g < 1e-4) continue; const { z } = q, g0 = q.l, h0 = q.r, to = s ? s.g : 0; q.g += (to - q.g) * k; if (s) { q.rpm += (s.rpm - q.rpm) * k; q.load += (s.load - q.load) * k; q.v += (s.v - q.v) * k; q.far += (s.far - q.far) * k; } const pan = s ? s.pan : 0; q.l = q.g * Math.min(1, 1 + pan); q.r = q.g * Math.min(1, 1 - pan);
+      const q = this.v[j], s = S[j]; if (!s && q.g < 1e-4) continue; const { z } = q, g0 = q.l, h0 = q.r, to = s ? s.g : 0; q.g += (to - q.g) * k; if (s) { q.rpm += (s.rpm - q.rpm) * k; q.load += (s.load - q.load) * k; q.v += (s.v - q.v) * k; q.far += (s.far - q.far) * k; } const pan = s ? s.pan : 0; q.l = q.g * Math.min(1, 1 - pan); q.r = q.g * Math.min(1, 1 + pan);
       const f = q.rpm / 30, air = Math.exp(-q.far / 90), kn = 0.10 + 0.34 * air, tyre = Math.min(1.4, q.v / 11) ** 1.8;
       for (let i = 0; i < n; i++) {
         q.ph += f * dt; if (q.ph >= 1) { q.ph -= 1; q.shot = 0.72 + 0.5 * rnd(); } const x = q.ph, w = rnd() * 2 - 1, fire = Math.exp(-x * 9) * Math.min(1, x * 40);

@@ -46,7 +46,7 @@ export default class Engine {
     this.sr = sr; this.rnd = rnd; this.rec = rec; this.k = rec.sr / sr; for (const g of 'LPO') this[g] = new Stock(rec.runs.filter((r) => r[0] === g).map((r) => r[1]), rec.x, rec.sr);
     this.th = 0; this.rpm = 750; this.on = 0; this.lv = 0; this.lo = 0; this.lo2 = 0; this.gm = [0, 0]; this.gt = [0, 0]; this.turbo = 0; this.ph = 0; this.fm = 0; this.was = 0; this.crank = 0; this.gr = [{ p: 0, t: 0 }, { p: 0, t: 0.5 }]; this.stroke = 0; this.fire = -1; this.play = -1; this.end = 0; this.amp = 0;
   }
-  hit(k, a, o) { const s = k === 'door' ? this.rec.door : k === 'latch' ? this.rec.latch : 0; if (s) { this.play = s[0]; this.from = s[0]; this.end = s[1] - 2; let m = 1e-6; for (let i = s[0]; i < s[1]; i++) m = Math.max(m, Math.abs(this.rec.x[i])); this.amp = a * 0.2 / m * (o?.g ?? 1); } }
+  hit(k, a, o) { const s = k === 'door' ? this.rec.door : k === 'latch' ? this.rec.latch : 0; if (s) { this.play = s[0]; this.from = s[0]; this.end = s[1] - 2; let m = 1e-6; for (let i = s[0]; i < s[1]; i++) m = Math.max(m, Math.abs(this.rec.x[i])); this.amp = a * 0.2 / m * (o?.g ?? 1); const p = o?.pan || 0; this.sL = Math.min(1, 1 - p); this.sR = Math.min(1, 1 + p); } }
   raw(p) { const x = this.rec.x, k = p | 0, f = p - k; return x[k] + (x[k + 1] - x[k]) * f; }
   /** e: what goes to the bulkhead while somebody sits in the cab (cab.js), one channel, with nothing taken off for distance */
   render(o, c, n, p, e) {
@@ -77,7 +77,7 @@ export default class Engine {
       }
       // below about 320 Hz it is mostly exhaust and comes from the tailpipe, above it is mostly the engine itself
       this.lo += (v - this.lo) * kS; const hi = v - this.lo + t, lo = this.lo * low; let l = lo * this.gt[0] + hi * this.gm[0], r = lo * this.gt[1] + hi * this.gm[1];
-      if (this.play >= 0) { const q = this.raw(this.play) * this.amp * Math.min(1, (this.play - this.from) / 60, (this.end - this.play) / 2500); if (e) { c[0][i] += 0.55 * q; c[1][i] += 0.8 * q; } else { l += q; r += q; } this.play += this.k; if (this.play >= this.end) this.play = -1; }
+      if (this.play >= 0) { const q = this.raw(this.play) * this.amp * Math.min(1, (this.play - this.from) / 60, (this.end - this.play) / 2500); if (e) { c[0][i] += 0.55 * q; c[1][i] += 0.8 * q; } else { l += q * this.sL; r += q * this.sR; } this.play += this.k; if (this.play >= this.end) this.play = -1; }
       o[0][i] += l; o[1][i] += r; if (seat) { seat.lo[i] = lo; e[i] = hi + 2.6 * t; if (live) seat.fires(i, this.th, rnd); }
     }
     if (Math.abs(this.lo) < 1e-15) this.lo = 0;
