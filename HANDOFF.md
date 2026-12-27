@@ -1330,7 +1330,7 @@ A critic had measured a hundred scenes: the messages a page sends to its sound t
 | One's own step (lake -33, forest -38) | -43 | -39 |
 | On foot on the pass, by day | -52 | -38 |
 
-- The last creek reached -6 LUFS and 0 dB; now -8, and all water goes through a soft knee of its own at 0.35 (`water.js`). The river of Sabah is 1.5 dB lower at its loudest.
+- Driving into the last creek the water alone reached -7.5 LUFS over 0.4 s, with peaks of 1.4 that the limiter had to take; now -11.5 and 0.6. Two things did it: where a steep bank brings the eye within three metres of her rear axle, the wheels count as near as from behind her elsewhere (`W.g`), and all water goes through a soft knee of its own at 0.4 (`water.js`). The river of Sabah is as loud as it was (-14).
 - A 110 or a Ninety is 2 to 3 LU louder in the cab than behind her, not 3 to 4.5 (`loud`, `floor`, `gears` in `CABS`; the shape of the spectrum is the same).
 - `REST` in `main.js`, how loud the land is while a menu is open: all four first pages between -31 and -32.5 LUFS.
 - In the Andes only ice answers to 'crack' (`Mixer.hit()`), and llamas hum (`Llamas` in `beasts.js`) where a zebra would bark.
