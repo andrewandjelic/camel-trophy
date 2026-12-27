@@ -60,7 +60,7 @@ function bark() {
 
 // ---------- the shape ----------
 /** What a tree is put together from: nothing but quads. w of a corner: what it is made of, how much open sky it sees, how far the wind moves it, and for wood how thick it is, for leaves their tone. */
-class Quads {
+export class Quads {
   constructor() { this.P = []; this.N = []; this.U = []; this.W = []; this.n = this.wood = 0; }
   corner(p, n, u, v, what, sky, wind, tone) { this.P.push(p.x, p.y, p.z); this.N.push(n.x, n.y, n.z); this.U.push(u, v); this.W.push(what, sky, wind, tone); }
   /** A round limb along the places P, thick as r says at each of them. way: how far it is from there to the ground, for the bark, which goes round it a whole number of times. */
