@@ -7,7 +7,7 @@
 import { clamp, lerp, smooth, noise as wind } from './world.js'; import * as K from './coast.js'; import { END } from './andes.js'; import { LIE } from './jungle.js'; import { Tug, way } from './tug.js'; import { ROW, SPRINGS, pose, lend } from './rails.js'; import { FLAG } from './caravan.js'; import { KINDS } from './vehicle.js'; import { sign } from './standing.js'; import { Coastland } from './coastland.js';
 /** false: the banner stands on the salt, as it did before, and nothing of all this is loaded. */
 export const COAST = true;
-const { hypot, abs, sin, cos, min, max, sqrt, atan2 } = Math, HOUR = 19.05, IN = 4 - K.RUN, AGAIN = -84, GATE = { s: 340, d: -78, yaw: -0.15, half: 8.2 }, OCHRE = [0.62, 0.43, 0.235];      // HOUR: five past seven, the sun four degrees over the sea. IN: where she is set down on the way in, m before the edge; AGAIN: for another go, rolling already
+const { hypot, abs, sin, cos, min, max, sqrt, atan2 } = Math, HOUR = 19.05, IN = 4 - K.RUN, AGAIN = -84, ROLLS = [7, 11.4], GATE = { s: 340, d: -78, yaw: -0.15, half: 8.2 }, OCHRE = [0.62, 0.43, 0.235];      // HOUR: five past seven, the sun four degrees over the sea. IN: where she is set down on the way in, m before the edge; AGAIN: for another go, in line with where she went over the last time. ROLLS: how fast she is already then, m/s: nothing begins with standing about
 /** How far each of them can fly, m (the best of many tries in Node, over the higher edge): that is a hundred points. The tank does not fly. */
 const BEST = { 110: 17, 90: 25, disco: 28, wildcat: 80 }, FLAT = 80, MID = 8, LINE = K.SHORE + 8;      // MID: how far left of the way the middle of the finish lies, between the straight way and the one over the horn. LINE: how far beyond the edge the water is as deep as a hand
 /** The way under the last banner, as goal() in climb.js makes it for the salt. free: nobody steers or brakes her there, the sea does. */
@@ -34,12 +34,13 @@ class Rower {
     const [x, z] = K.back(this.a + S.zR, b), r = this.r; Object.assign(this.P, { x, z, v: this.v, h: HEAD }); pose(this.P, K.height, this.sp, 0, rows, r, dt, D); for (let i = 12; i < 16; i++) rows[r + i] = this.roll; rows[r + 16] = this.v; rows[r + 17] = 800 + 95 * this.v; rows[r + 18] = this.v > 1 ? 0.3 : 0; rows[r + 19] = 2 + (this.v > 1 && left < 40 ? 4 : 0); rows[r + 23] = 0.22; rows[r + 24] = 0.85; rows[r + 25] = 0; rows[r + 26] = 0; rows[r + 31] = FLAG.here;
   }
 }
+const FLIES = { yaw: 0, up: -0.10, far: 4.2, secs: 0.45 };
 const HEAD = atan2(K.back(1)[0] - K.back(0)[0], K.back(1)[1] - K.back(0)[1]);      // the way to the sea as a heading: (sin, cos) ahead
 
 export class Leap94 {
   constructor(C) { Object.assign(this, { C, on: false, thick: 0, up: 0, far: 0, was: {}, fleet: null, rows: null, line: null, tug: null, land: null, left: 0 }); if (COAST) this.land = new Coastland({ scene: C.scene, ground: C.ground, renderer: C.renderer, cam: C.cam, world: C.world }); }
   /** A new day: whatever of the coast is there goes. */
-  reset() { this.leave(); this.thick = 0; this.said = new Set(); this.gone = 0; this.side = 0; this.begun = false; }
+  reset() { this.leave(); this.thick = 0; this.said = new Set(); this.gone = 0; this.side = 0; this.begun = false; this.edge = 0; this.kick = 0; }
   /** She has been set down, behind a black screen: at the coast, or somewhere up on the road again. */
   at() { if (!COAST) return; if (K.here(this.C.truck.p[0])) this.enter(); else this.leave(); }
 
@@ -47,7 +48,7 @@ export class Leap94 {
   /** All that stands there and at the coast and gives way: put up before the game begins (build() in climb.js). */
   flags(st) {
     const g = GATE, c = cos(g.yaw), n = sin(g.yaw), at = (a, e) => [g.s + a * c - e * n, g.d + a * n + e * c]; st.paint('red', 160, 104, (q, w, h) => { q.fillStyle = '#c22a1c'; q.fillRect(0, 0, w, h); q.fillStyle = 'rgba(60,8,4,.22)'; for (let i = 0; i < 9; i++) q.fillRect(0, h * i / 9, w, 1.5); }); st.paint('coast', 512, 256, sign('PACIFIC', 'Antofagasta, 4 days'));
-    for (const e of [1, -1]) { const [s, d] = at(0, e * g.half); st.flag(s, d, { h: 7.4, yaw: g.yaw + (e > 0 ? Math.PI / 2 : -Math.PI / 2), size: 4.4, tone: 0, r: 0.6, of: 'gate' }); } { const [s, d] = at(-1.5, -g.half - 2.2); st.board('coast', s, d, { yaw: g.yaw - Math.PI / 2 + 0.3, size: 1.7, of: 'gate' }); }
+    for (const e of [1, -1]) { const [s, d] = at(0, e * g.half); st.flag(s, d, { h: 9.2, yaw: g.yaw + (e > 0 ? Math.PI / 2 : -Math.PI / 2), size: 7, tone: 0, r: 0.6, of: 'gate' }); } { const [s, d] = at(-1.5, -g.half - 2.2); st.board('coast', s, d, { yaw: g.yaw - Math.PI / 2 + 0.3, size: 1.7, of: 'gate' }); }
     const [m, w] = K.HORN; for (const e of [1, -1]) { const p = K.place(-1.6, m + e * (w + 0.4)); st.flag(p.s, p.d, { h: 3.4, yaw: p.yaw + (e > 0 ? Math.PI / 2 : -Math.PI / 2), size: 2.2, tone: 'red', of: 'sea' }); }
     const G = shore, [l, r] = [9.5, -9.5].map((v) => G.place(-33, v)); st.banner('YOU MADE IT', [l.x, l.z], [r.x, r.z]); for (const e of [1, -1]) for (const [u, v] of [[-38, 11.2], [-28, 11.2]]) { const p = G.place(u, e * v); st.flag(p.x, -p.z, { h: 4.2, yaw: G.yaw + (e > 0 ? Math.PI / 2 : -Math.PI / 2), size: 2.2, tone: 1, of: 'goal' }); }
   }
@@ -56,35 +57,37 @@ export class Leap94 {
   /** Through the big flags: the dust closes, and four days later it opens again. */
   crosses() { const { C } = this; if (this.gone) return; this.gone = 1e-6; C.run = C.again = C.due = null; C.S.task = null; }
   travels(dt) {
-    const { C } = this, T = C.truck; this.gone += dt; this.thick = max(this.thick, smooth(0, 0.95, this.gone)); this.clouds(dt, 1); if (this.gone < 0.95 || C.S.mode !== 'drive') return; this.gone = 0; C.cut(() => { C.wipe?.(); C.put(SEA.stands(C)); C.at(C.u); C.show = SEA; void T; }, ...['Four days later', 'drive', SEA.over(C)[1]]);
+    const { C } = this, T = C.truck; this.gone += dt; this.thick = max(this.thick, smooth(0, 0.95, this.gone)); this.clouds(dt, 1); if (this.gone < 0.85 || C.S.mode !== 'drive') return; this.gone = 0; C.cut(() => { C.wipe?.(); C.put(SEA.stands(C)); C.at(C.u); C.show = SEA; void T; }, ...['Four days later', 'drive', SEA.over(C)[1]]);
   }
   /** Her own dust, thicker than it ever was: rolls of it from behind and from both sides. */
   clouds(dt, k) { const { C } = this, T = C.truck, D = C.dust, R = Math.random, y = C.world.height(T.p[0], T.p[2]); if (!D) return; this.puffs = min(6, (this.puffs || 0) + 150 * k * dt); while (this.puffs >= 1) { this.puffs--; const a = (R() - 0.5) * 9, b = 5 + 9 * R() - 11 * this.thick * R(), x = T.p[0] + T.R[2] * -b + T.R[0] * a, z = T.p[2] + T.R[8] * -b + T.R[6] * a; D.add(x, y + 0.3 + 1.6 * R(), z, 0.9 * T.v[0] + 2 * (R() - 0.5), 0.4 + R(), 0.9 * T.v[2] + 2 * (R() - 0.5), 2.2, OCHRE, 0.8, y, 1.3 + R(), 4.5); } }
-  /** The haze goes ochre and closes: called by weather() in main.js with the light of the hour. */
-  tints(D) { const k = this.thick; if (k <= 0) return; const q = k * k; D.d = lerp(D.d, 0.21, q); const l = clamp(0.16 + 0.06 * D.I + 0.35 * D.A, 0.2, 1); D.fog = D.fog.map((v, i) => lerp(v, OCHRE[i] * l, smooth(0, 0.55, k))); D.haze = lerp(D.haze ?? 0, 1, q); }
+  /** The haze closes and goes ochre: called by weather() in main.js with the light of the hour, once before the sky has given the haze its colour, and once after that (tone). */
+  tints(D, tone = false) { const k = this.thick; if (k <= 0) return; const q = k * k; if (!tone) { D.d = lerp(D.d, 0.21, q); D.haze = lerp(D.haze ?? 0, 1, q); D.veil = lerp(D.veil ?? 0, 1, smooth(0.1, 0.7, k)); return; } const l = clamp(0.30 + 0.045 * D.I + 0.35 * D.A, 0.3, 1.05), m = smooth(0.05, 0.6, k); D.fog = D.fog.map((v, i) => lerp(v, OCHRE[i] * l, m)); }
 
   // ---------- at the coast ----------
   enter() {
-    const { C } = this, { S } = C, [ned, model] = C.dutch(); if (!this.on) { this.hour = S.hour; this.held = C.holds; } this.on = true; S.hour = HOUR; C.holds = true; LIE.x = 0; S.pour = false; S.weather.clear(); this.land.show(true); C.ground.away?.(true); C.veil(true); C.lead.give(); C.lead.mode = '';
-    this.line ||= way(Array.from({ length: 2 * (K.SHORE + 230) }, (_, i) => { const a = -150 + i / 2, p = K.place(a, -9 * smooth(60, 250, a)); return [p.s, p.d]; }), -150); const N = this.tug = new Tug(C.world, this.line, ned, K.height); N.flies = true; ned.still = false; ned.engineOn = true; ned.rpm = 800; ned.input.hand = 0; N.put(K.own(C.truck.p[0], C.truck.p[2])[0] + 18.4, 0); model.update(ned, 0); this.lit = null; this.lamps(1);
-    this.was = {}; this.begun = false; this.flew = this.up = this.far = this.deep = 0; this.from = null; this.over = false; this.kick = 0; this.wetT = 0; this.told = {}; this.lens = null; this.off(); this.thick = 0.75;
+    const { C } = this, { S } = C, [ned, model] = C.dutch(); if (!this.on) { this.hour = S.hour; this.held = C.holds; } this.on = true; S.hour = HOUR; C.holds = true; LIE.x = 0; S.pour = false; S.weather.clear(); this.land.show(true); C.ground.away?.(true); C.veil(true); C.lead.give(); C.lead.mode = ''; const [a0, b0] = K.own(C.truck.p[0], C.truck.p[2]);
+    const line = way(Array.from({ length: 2 * (K.SHORE + 230) }, (_, i) => { const a = -150 + i / 2, p = K.place(a, lerp(b0, -9, smooth(60, 250, a))); return [p.s, p.d]; }), -150), N = this.tug = new Tug(C.world, line, ned, K.height); N.flies = true; ned.still = false; ned.engineOn = true; ned.rpm = 800; ned.input.hand = 0; N.put(a0 + 18.4, 0); model.update(ned, 0); this.lit = null; this.lamps(1);
+    this.was = {}; this.begun = false; this.flew = this.up = this.far = this.deep = 0; this.from = null; this.over = false; this.kick ||= ROLLS[0]; this.time = 0; this.wetT = 0; this.told = {}; this.lens = null; this.off(); this.thick = 0.75;
   }
   leave() {
     if (!this.on) return; const { C } = this, { S } = C; this.on = false; this.off(); this.land.show(false); C.ground.away?.(false); C.veil(false); C.holds = false; S.hour = this.hour ?? S.hour; this.tug = null; this.thick = 0; C.lead.mode ||= ''; if (!C.lead.mode) C.park();
   }
   lamps(on, brake = false) { const k = `${on}${brake}`; if (k === this.lit) return; this.lit = k; this.C.dutch()[1].lights(on, brake); }
-  /** Another go: she stands before the edge again, rolling already, and the Dutch in front of her. */
-  again() { this.kick = 1; return K.place(AGAIN); }
+  /** Another go: she is before the edge again, and rolls already, and the Dutch in front of her. */
+  again() { this.kick = ROLLS[1]; return K.place(AGAIN, clamp(this.edge ?? 0, -45, 45)); }
   /** Every step of the physics, before hers. */
   tick(h) {
-    if (!this.on) return; const { C } = this, T = C.truck, W = C.world; if (!K.here(T.p[0])) return; if (C.S.mode !== 'cut') { K.hands(T, W); this.deep = K.sea(T, this.was); } const N = this.tug, [a] = K.own(T.p[0], T.p[2]);
+    if (!this.on) return; const { C } = this, T = C.truck, W = C.world; if (!K.here(T.p[0])) return; if (C.S.mode !== 'cut') { K.hands(T, W); this.deep = K.sea(T, this.was); } const N = this.tug, [a, b] = K.own(T.p[0], T.p[2]); if (a < 0) this.edge = b;
     { const u = N.u, gap = u - a; let want, quick; if (u < -34 && !this.over) { want = clamp(max(T.speed, 0) + 0.9 * (18.4 - gap), 0, 27); if (C.S.mode === 'cut') want = 0; quick = 4.5; this.brakes = want < N.v - 0.6; } else { this.over = true; want = u < 0 ? max(14.5, T.speed + 1.5) : u < K.SHORE - 4 ? 34 : u < K.SHORE + 34 ? 13 * (1 - (u - K.SHORE) / 36) : 0; quick = u < 0 ? 2.6 : u < K.FOOT ? 3.6 : 1; this.brakes = false; } N.step(h, { want, quick }); if (u > K.SHORE && N.v > 1) N.v -= min(12, 0.02 * N.v * N.v + 2) * h; }
-    const up = !T.track && !T.wheel.some((w) => w.contact); if (up) { this.from ||= [...T.p]; this.up += h; this.far = hypot(T.p[0] - this.from[0], T.p[1] - this.from[1], T.p[2] - this.from[2]); } else { if (this.up > 0.25 && this.far > this.flew) this.flew = this.far; this.from = null; this.up = 0; }
+    const up = !T.track && !T.wheel.some((w) => w.contact); if (up) { this.from ||= [...T.p]; this.up += h; this.far = hypot(T.p[0] - this.from[0], T.p[1] - this.from[1], T.p[2] - this.from[2]); } else { if (this.up > 0.25) { this.lands = this.far; if (this.far > this.flew) this.flew = this.far; } this.from = null; this.up = 0; }
   }
   /** Once a picture, whatever goes on. */
   step(dt) {
     if (!COAST) return; const { C } = this, { S, truck: T } = C; this.builds(); if (!this.on) { this.nears(dt); return; } this.thick = max(0, this.thick - dt / 1.9); const N = this.tug, [ned, model] = C.dutch(); N.look(dt); this.lamps(1, this.brakes); for (const W of ned.wheel) C.world.ground(W.c[0], W.c[2], W.c[1] - ned.S.R, W.g); if (dt > 0 && !N.air && N.u < K.SHORE) C.dust?.truck(ned, dt, 1, 0); model.root.visible = true; this.fleets(dt);
-    if (this.kick && S.mode === 'drive') { this.kick = 0; this.rolls(10.5); } void T;
+    if (this.lands) { C.noise('land', clamp(this.lands / 22, 0.35, 1), null); this.lands = 0; } if (this.up > 0.08 && S.mode === 'drive' && !T.track) S.wish = FLIES;      // in the air the eye lets go of her a little, or nobody would see how high she is
+    if (S.mode !== 'drive') return; if (this.kick) { this.rolls(this.kick); this.kick = 0; } const was = this.time, at = (t) => was < t && this.time >= t, once = (id, fn) => { if (!this.said.has(id)) { this.said.add(id); fn(); } }; this.time += dt;      // what is said there, each only the first time
+    if (at(0.9)) once('way', () => C.radio('ned-way')); if (at(5.2)) once('again', () => C.say('After the lamps. Again.', 3)); if (N.air && !this.told.bye) { this.told.bye = 1; once('bye', () => C.radio('ned-bye')); this.honk(ned, 0.8, 1, 0.9); } if (N.u > K.SHORE + 20 && !this.told.wet) { this.told.wet = 1; if (this.wetT) this.honk(ned, 0.8, 1, 0.4); else once('wet', () => C.radio('ned-wet')); } if (this.wetT && (this.wetT += dt) > 2.6) once('land', () => C.say('No more land.', 3.5)); void T;
   }
   /** She rolls already, in second gear: whoever wants it once more does not want to start all over again. */
   rolls(v) { const T = this.C.truck; for (let k = 0; k < 3; k++) T.v[k] = T.R[[2, 5, 8][k]] * v; for (const w of T.wheel) w.om = v / T.S.R; if (!T.track) { T.gear = T.wantGear = 2; T.shiftT = 0; T.rpm = 1900; } T.input.hand = 0; this.C.S.held = 0; T.still = false; this.tug.v = v; }
@@ -96,7 +99,7 @@ export class Leap94 {
   // ---------- the trial ----------
   /** From main.js by way of climb.js, once a picture while she drives: whether it has begun, and when she is through. */
   runs(C, r) {
-    const T = C.truck, t = C.S.task, [a] = K.own(T.p[0], T.p[2]), say = (id, fn) => { if (!this.told[id]) { this.told[id] = 1; fn(); } }; t.air = max(this.flew, this.up > 0.25 ? this.far : 0); if (this.tug.air || this.tug.u > 0) say('gone', () => { if (a < -2) C.call('This time we follow.', 2.2); });
+    const T = C.truck, t = C.S.task, [a] = K.own(T.p[0], T.p[2]), say = (id, fn) => { if (!this.told[id]) { this.told[id] = 1; fn(); } }; t.air = max(this.flew, this.up > 0.25 ? this.far : 0); if (this.tug.u > 9) say('gone', () => { if (a < -2) C.call('This time we follow.', 2.2); });      // said while she is still up there
     if (T.input.brake > 0.2 && a > -46 && a < K.SHORE - 30) say('brake', () => C.call('Off the brake! Let her run!', 2.4));
     const deep = K.SEA - (T.track ? T.p[1] - 0.9 : min(T.wheel[0].c[1], T.wheel[1].c[1]) - T.S.R); if ((a > K.SHORE - 2 && deep > 0.10) || a > LINE + 6) { this.wet(); return 'over'; } void r; return 0;
   }

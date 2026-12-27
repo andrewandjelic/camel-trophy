@@ -19,6 +19,7 @@ const HOW = {
 const END = 'Spontaneous talk among friends, full of feeling; not reading aloud, not an announcement, not military.';
 /** Lines in languages the program does not speak, as the neighbour it is set to would read them aloud. */
 const SAY = {
+  'ned-way': 'Follich ons mahr. Wäi wehten de wech.', 'ned-bye': 'Dahaahch!', 'ned-wet': 'Natt. Hehl natt. Komm er-inn!',      // the coast of 1994 (leap94.js)
   'ned-side': 'Ja, hallo. We lichen wehr op onse kant. Neh, niet lachen!', 'ned-hi': 'Heu! Mett Nehderland. We stahn noch oh-wer-eint. Fohr-loh-pich.', 'ned-mud': 'Modder? Bäi ons heht datt chewohn en wäi-land.', 'ned-blunt': 'Ehrlick? Datt was de slechtste läin fann fandahch. Op die fann ons nah.', 'ned-thru': 'Käik nau! We säin erdohr! En rechtop! Rechtop!', 'ned-food': 'Wie will er en bohterham mett kahs? Chewohn kahs. Chuje kahs.', 'ned-home': 'Fandahch mahr ehn kehr omchefallen. Topdach!',
   'fle-hi': 'Dach allemahl, hier Belchië! Alles chutt?', 'fle-lang': 'Chisteren was et ohk all Frans!', 'fle-mayo': 'Mett majonähse.',
   'gre-hi': '¡Éla, pediá, kalós tus! Kazíste, ¿pu tréjete?', 'gre-wait': '¿Ti viasómaste? O drómos den févyi.', 'gre-stuck': '¡Oj, oj, oj! Kolísame. Den pirási. ¿Kafé?', 'gre-thru': '¡Perásame! ¡Ópa! ¡Ópa, pediá!', 'gre-home': 'Sigá, sigá. Tóra arjísi i méra.',

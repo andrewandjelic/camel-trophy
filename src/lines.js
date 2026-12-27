@@ -166,6 +166,9 @@ export const LINES = [
   // ---------- on the long one (chain94.js)
 
   // ---------- the last dune and the sea (leap94.js)
+  ['ned-way', 'NED', 'ned', 'cue', 'a', 'dry', 'Volg ons maar. Wij weten de weg.', 'Just follow us. We know the way.'],
+  ['ned-bye', 'NED', 'ned', 'cue', 'a', 'overjoyed', 'Daaaag!', 'Byeeee!'],
+  ['ned-wet', 'NED', 'ned', 'cue', 'a', 'dry', 'Nat. Heel nat. Kom erin!', 'Wet. Very wet. Come on in!'],
 
   // ---------- (end of the story of 1994)
 ];
