@@ -72,7 +72,7 @@ export class Brown {
   /** What stands in the current: [x, z, r, how strongly it parts the water]. */
   part(L) { this.U.uStake.value.forEach((v, i) => { const q = L[i]; if (q) v.set(...q); else v.set(1e6, 0, 0, 0); }); }
   /** Where she drives through the water. t: x, z, and the sine and cosine of the way she points. */
-  wake(t, dt) { const q = this.U.uHull.value, v = dt > 0 ? Math.hypot(t.x - q.x, t.y - q.y) / dt : 0, y = this.w.waterY(t.x, t.y), deep = y > -1e8 && !this.w.raft?.carries ? clamp((y - this.w.height(t.x, t.y)) * 4, 0, 1) : 0, to = v < 40 ? deep * smooth(0.6, 6, v) : 0; q.w += (to - q.w) * Math.min(1, dt * 4); if (q.w < 0.005) q.w = 0; q.x = t.x; q.y = t.y; q.z = Math.atan2(t.z, t.w); }
+  wake(t, dt) { const q = this.U.uHull.value, v = dt > 0 ? Math.hypot(t.x - q.x, t.y - q.y) / dt : 0, y = this.w.waterY(t.x, t.y), deep = y > -1e8 && !this.w.ferry?.inside(t.x, t.y) ? clamp((y - this.w.height(t.x, t.y)) * 4, 0, 1) : 0, to = v < 40 ? deep * smooth(0.6, 6, v) : 0; q.w += (to - q.w) * Math.min(1, dt * 4); if (q.w < 0.005) q.w = 0; q.x = t.x; q.y = t.y; q.z = Math.atan2(t.z, t.w); }
   /** The hour's light and sky in the water: D is the record of the hour, heaven the sky (clouds.js). */
   draw(D, heaven) {
     const u = this.U, g = heaven.u.uGrey.value; u.uSunC.value.setRGB(...D.sun).multiplyScalar(D.I * SUNLIT); u.uSkyC.value.setRGB(...D.sky).multiplyScalar(D.A * 2.5); u.uFogC.value.setRGB(...D.fog); u.uFogD.value = D.d; u.uOwn.value = D.beam ?? 1;

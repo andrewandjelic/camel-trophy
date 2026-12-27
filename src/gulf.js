@@ -1,7 +1,7 @@
 /* 1986: from Cooktown to Darwin (#australia), two thousand miles as one drive of 1,760 metres. s runs along it, d to the left, in metres; x = s, z = -d, so nothing has to be bent. x points west and z north: in the evening one drives into the sun.
  *
  * This file is the plan and the ground. Order of the stretches: the lawn by the sea, a red hill torn open by the rains, a black creek between paperbarks, grass higher than the bonnet, the Mitchell and its beach, the plain of the termites, scrub, the roadhouse below the gap, bare rock with cracks, the last creek, the lamps of Darwin. What is known about each: docs/1986.md.
- * Pure arithmetic, no three.js: tools/test_gulf.mjs drives on it in Node. How it looks is in gulfland.js, what grows in scrub.js, the water in brown.js, the raft in raft86.js. The world is that of the savannah (savannah.js) on another plan, so ruts, sand and soils do what they do there. */
+ * Pure arithmetic, no three.js: tools/test_gulf.mjs drives on it in Node. How it looks is in gulfland.js, what grows in scrub.js, the water in brown.js, the raft in ferry.js. The world is that of the savannah (savannah.js) on another plan, so ruts, sand and soils do what they do there. */
 import { noise } from './noise.js'; import { ND, DS, DD, HALF, clamp, lerp, smooth, rng } from './world.js'; import { trace, around, forget } from './yard.js'; import { Savannah } from './savannah.js'; import { curve } from './road/plan.js'; import { under, strand, dry } from './soil.js';
 const hump = (x, c, w) => { const t = Math.abs(x - c) / w; return t >= 1 ? 0 : (1 - t * t) * (1 - t * t); }, PI = Math.PI, { abs, max, min, hypot, sin, cos, round, floor, sign } = Math;
 export const SIZE = { len: 1760, half: 76, cell: 0.4 };
@@ -20,8 +20,8 @@ export const bed = (e, d) => { const channel = 3.0 * smooth(0, 11, e) * (1 - smo
 /** [s, d, how high, where that is fixed]. Between the two landings of the raft there is none. */
 export const LINE = [[-8, 1], [14, 0], [36, 0], [58, 0], [84, 3], [108, 9], [130, 11], [152, 6], [172, -4], [192, -10], [212, -9], [232, -1], [252, 6], [270, 8], [291, 4], [311, -2], [334, -5], [356, 4], [376, 15], [398, 17], [420, 8], [444, -1], [466, -2], [486, 2], [503, 4], [514, 4]];
 export const LINE2 = [[575, -5], [590, -6], [610, -7], [632, -3], [654, 4], [676, 6], [700, 1], [724, -7], [752, -10], [782, 1], [812, 13], [842, 10], [872, -4], [902, -9], [930, -1], [960, 8], [1000, 5], [1040, -4], [1080, -6], [1120, 0], [1150, 7], [1180, 9], [1210, 3], [1234, -2], [1252, -3], [1268, -1], [1292, 5], [1322, -3], [1352, -6], [1382, 3], [1412, 10], [1440, 6], [1470, -2], [1498, -5], [1518, -3], [1541, 0], [1564, 2], [1592, 4], [1622, 0], [1654, -5], [1690, 0], [1726, 0], [1768, 0]];
-/** The two landings: where the bow of the raft lies, and which way the road goes there. */
-export const LANDS = [{ s: 508.5, d: 4, yaw: 0 }, { s: 576.5, d: -5, yaw: PI }];
+/** The two landings: the edge of the water on either side of the river, where the road comes down to it. */
+export const LANDS = [[4, -1], [-5, 1]].map(([d, e]) => ({ s: RIVER.at(d) + e * RIVER.half, d, e }));
 
 /** What country it is at s, 0 to 1 each. green: how green what grows is, red: red earth, tall: grass higher than the bonnet, wood: the forest along the river. ZONE says the same to the graphics card. */
 export const zone = (s) => ({ green: 0.95 * (1 - smooth(560, 760, s)) + 0.12 * smooth(560, 760, s) + 0.5 * smooth(1420, 1470, s) * (1 - smooth(1570, 1600, s)) + 0.8 * smooth(1610, 1640, s), red: smooth(96, 124, s) * (1 - smooth(252, 268, s)) + smooth(1195, 1232, s) * (1 - smooth(1590, 1625, s)), tall: smooth(330, 342, s) * (1 - smooth(440, 454, s)), wood: smooth(446, 458, s) * (1 - smooth(500, 510, s)) });
@@ -99,10 +99,10 @@ export class Gulf extends Savannah {
   /** The waters: how high each stands at a place, and which way and how fast it runs there, [x, y, z] m/s. */
   pool() {
     const which = (s, d) => (s > 470 && s < 612 && wet(s, d) > -3 ? RIVER : abs(s - 291) < 34 && abs(s - CREEK.at(clamp(d, -400, 400))) < CREEK.half + 5 ? CREEK : abs(s - 1541) < 30 && abs(s - GULCH.at(clamp(d, -400, 400))) < GULCH.half + 5 ? GULCH : null), none = null;
-    this.water = { y: (x, z) => { const q = which(x, -z); if (q) return q.level; return x < -30 ? -2.4 : -1e9; }, flow: () => 0, drift: (x, z) => { const q = which(x, -z); if (q !== RIVER) return none; const e = wet(x, -z) / RIVER.half; return e <= 0 ? none : [0.12 * cos(z / 61), 0, RIVER.run * (1 - (1 - clamp(e, 0, 1)) ** 2)]; } };      // it runs to the right, that is towards z: north
+    this.water = { y: (x, z) => { const q = which(x, -z); if (q) return q === RIVER && this.ferry?.dry?.(x, z) ? -1e9 : q.level; return x < -30 ? -2.4 : -1e9; }, flow: () => 0, drift: (x, z) => { const q = which(x, -z); if (q !== RIVER) return none; const e = wet(x, -z) / RIVER.half; return e <= 0 ? none : [0.12 * cos(z / 61), 0, RIVER.run * (1 - (1 - clamp(e, 0, 1)) ** 2)]; } };      // it runs to the right, that is towards z: north
   }
-  /** What a wheel finds. Wet sand by the water carries like that of the lake. A raft that lies here is asked first (raft86.js). */
-  ground(x, z, y, o, soil) { super.ground(x, z, y, o, soil); if (o.sand > 0.5 && !o.on && o.h < RIVER.level + 0.10) o.earth = strand; o.slick = 0.15; o.mv = o.bed = null; this.raft?.under(x, z, y, o); return o; }
+  /** What a wheel finds. Wet sand by the water carries like that of the lake. The raft, where it lies, takes the place of the river bed (ferry.js). */
+  ground(x, z, y, o, soil) { super.ground(x, z, y, o, soil); if (o.sand > 0.5 && !o.on && o.h < RIVER.level + 0.10) o.earth = strand; o.slick = 0.15; o.mv = o.bed = null; this.ferry?.under(x, z, y, o); return o; }
   /** Where a place lies along the road: { u: metres of the way, v: m to its left }. The second half counts on from where the first one ends. */
   on(s, d, near = 90) { const first = s < 540, T = first ? this.lines.road : this.lines.road2; let e = near, k = -1; const look = (a, b, st) => { for (let i = max(0, a); i <= min(T.n, b); i += st) { const r = hypot(T.S[i] - s, T.D[i] - d); if (r < e) { e = r; k = i; } } }; look(0, T.n, 8); if (k < 0) return null; look(k - 8, k + 8, 1); return { u: k * T.step + (first ? 0 : this.lines.road.len + 62), v: (d - T.D[k]) * T.TS[k] - (s - T.S[k]) * T.TD[k] }; }
   thorns() { return 0; }
