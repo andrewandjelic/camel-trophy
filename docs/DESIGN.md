@@ -106,8 +106,11 @@ What the building taught:
 - **The toy first** was right. The lip was wrong three times on paper and right after ten minutes of jumping: a ramp has to go on rising to its very edge, and the ground behind it has to fall.
 - **Dark, then light.** The narrow cleft is there for the moment one comes out of it.
 - **A choice needs a straight.** "Fast over the black ice" was no choice as long as the ice lay in a bend.
+- **A choice needs teeth, and a sure way out.** Black ice that broke after 0.4 s let everybody through at an ordinary pace, so nobody looked at it. With 0.28 s one has to choose; and only then did it show that the white path was too narrow for whoever chose it.
+- **An opponent has to be in sight.** The train was behind one all the way, so there was no race until the corner of the screen said how far.
 - **A place to fail softly** costs less than any warning: a hollow full of snow where somebody too fast goes straight on.
 - **Give something back.** She has pulled badly all the way up; on the way down her breath comes back, and the last thing she does is the fastest.
+- **Look at the real thing before inventing.** The snow was cotton wool until it was laid beside photographs. What they had and we had not was not more snow in the air, but tracks that stay and a truck that carries it with her: both say "you were here", and neither costs anybody anything.
 
 ## Read on 26 December 2026
 
