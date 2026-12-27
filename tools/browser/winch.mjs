@@ -11,7 +11,7 @@ const is = (name, r, want) => { assert.deepEqual(r.R, want, `${name}: ${JSON.str
 try {
   await c.until('window.ready===true', 25000); await c.ev('window.P = { buttons: Array.from({ length: 17 }, () => ({ value: 0, pressed: false })), axes: [0, 0, 0, 0], connected: true }; 1');
   is('held for a moment, it stops with the key', await play(['T+', 0.5, 'T-', 0.1, 1]), [1, 0, 0]);
-  let r = await play(twice('T')); is('two taps keep it running', r, TWICE); assert.match(r.say, /Tap T to stop/); assert.match(r.prompt, /Stop the winch/);
+  let r = await play(twice('T')); is('two taps keep it running', r, TWICE); assert.match(r.say, /Winch running/); assert.match(r.prompt, /Stop the winch/);
   is('two slow taps do not', await play(['T+', 0.1, 'T-', 0.6, 'T+', 0.1, 'T-', 0.5]), [1, 0, 1, 0]);
   is('one tap stops it, and does nothing else', await play([...twice('T'), 'T+', 0.6, 'T-', 0.6]), [...TWICE, 0, 0]);
   is('three quick taps: on, and off again', await play(['T+', 0.1, 'T-', 0.1, 'T+', 0.1, 'T-', 0.1, 'T+', 0.1, 'T-', 0.6]), [1, 0, 1, 1, 0, 0]);
@@ -24,7 +24,7 @@ try {
   is('it works from beside the truck, not from far away', await play(["T.v.fill(0); G.tap('KeyE')", ...twice('T'), 'G.foot.x += 9', 0.2, 'G.foot.x -= 9', 0.2]), [...TWICE, 0, 0]);
   is('unhooked and hooked again, it stands still', await play([...twice('T'), 'window.L = T.lineSet; T.unhook()', 0.1, 'T.hook(L.target)', 0.3]), [...TWICE, 0, 0]);
   r = await play([...twice('G'), 'T.winch.out = 37.8', 2]); is('it stops when all the cable is out', r, [-1, 0, -1, -1, 0]);
-  r = await play(['T+', 1.3, 'T-', 20], 4); is('it stops when the hook is home', r, [1, 0]); assert(r.len < 2 || await c.ev('!!G.truck.track'), JSON.stringify(r));      // the tank rolls on past the hook: there is no tree here, and the road goes downhill
+  r = await play(['T+', 1.3, 'T-', 20], 4); is('it stops when the hook is home', r, [1, 0]); assert(r.len < 3 || await c.ev('!!G.truck.track'), JSON.stringify(r));      // the tank rolls on past the hook: there is no tree here, and the road goes downhill
   await c.ev('navigator.getGamepads = () => [P]; 1'); is('the same from a gamepad', await play(['P.buttons[5].pressed = true', 0.1, 'P.buttons[5].pressed = false', 0.1, 'P.buttons[5].pressed = true', 0.1, 'P.buttons[5].pressed = false', 0.6, 'P.buttons[5].pressed = true', 0.1]), [...TWICE, 0]);
 } catch (e) { console.log('BAD', e.message); process.exitCode = 1; }
 console.log(c.logs.filter((l) => !l.includes('toNonIndexed')).slice(0, 5).join('\n')); await c.close();

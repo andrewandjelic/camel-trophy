@@ -1302,6 +1302,34 @@ Not done yet: the train has no people in its windows; nobody comes out of the ho
 - Before believing that something got faster, measure both ways in turns. Thinner leaf shadows looked like a gain of a quarter in Tanzania; it was another program that had stopped. Nothing of it is in the game.
 - The archive of the club, to which docs/1991.md and docs/1994.md link so often, went offline. Keep names and numbers of pictures, not only addresses.
 
+### How she answers (`polish-hands`, 27 December 2026)
+
+What nine critics found about the hands: a cable that threw her into a tree, a winch one could only watch, a pause of half a second before every start, slides nobody could catch, orders that were refused and forgotten.
+
+| File | What it does |
+|---|---|
+| `src/drum.js` | The cable while it is on, pure arithmetic: how much her wheels help the winch (`help()`, `truck.claw`), what the driver's foot does for [W] meanwhile (`foot()`), when a double line is laid (`heavy()`), how the weight comes off before the hook does (`ease()`), whether her brakes would hold her without it (`rolls()`), and what happens when she drives off with it (`loose()`, `drag()`, `winch.free`) |
+| `src/steady.js` | `watch()`: the hand that is there in every step of the physics, on every land, for whoever drives a truck (not the tank). `gather()` takes out what is too much of her swing back after a slide; `evens()` says how level the ground is; on level ground she does not go over in a slide or in a bend above 20 km/h |
+| `main.js` | `slack()`, `letting()`: [Q] and [E] pay out what is needed by themselves; `hauling()`; `soon()`, `waiting()`: an order that comes while she still rolls; `lying()`: the engine dies in a roll; `rush()`: he hurries home |
+| `right.js` | `choose()`, `ringed()`: the best ring stays the best one, and the ring on the ground is one that works |
+
+- **The cable that threw her** (the worst fault of the game). On a double line the drum counts what goes there and what comes back, so `winch.out` is `lineLen()` times `parts`. `slack()` forgot that, and half of the cable was gone at one blow: 36 to 42 km/h into the tree, at the very moment the game said "[Q] brings the cable in". Now the drum pays out until there is no weight on the cable any more (0.5 m/s, a second or two), at every tree and at every load, and then he goes for it: 0.7 km/h at most. If she comes along with the cable, her brakes do not hold her there, and he says so. On a slope steeper than what her tyres hold he says it before, once ("Sand ladders under the wheels first, or [Q] all the same").
+- **The winch in hand.** Whoever pushes with the wheels while it winds comes nearly twice as fast; whoever leaves the foot down digs, throws mud and gains nothing ("Less gas, she only digs. Short pushes!"). [W] has no half way, so the foot is clever for `PATIENCE` = 2.6 s: it keeps the wheels at 1.25 m/s more than she moves, or on firm ground at the pace of the cable. Then it goes down. A third of a second off the key, and it begins afresh. [Shift] with [W] and half a trigger never get too much. The engine stays cool in the Andes that way (95 degrees; with the foot down it used to reach 116).
+- **One line, or two.** He used to lay it double wherever it reached, and she came half as fast for it. Now only before the two walls, up the steps of wet clay on the last climb (a single line was so fast there that she went over more often), where it takes more than 62 % of what the winch can pull, and where a single one has just stood still for three seconds.
+- **"Now, on the gas!"** comes once, when the rear wheels get to the wall. That was measured: a push there saves a quarter of the time, at the front wheels a tenth.
+- **"THE CABLE!"** and a fist on the roof: she is faster than 8 km/h with the hook still on, and six metres from the tree or already leaving it. The drum runs free then, holds her with 1.5 t over the last six metres, at her middle and not at her nose, and only then comes the jerk. Whoever stops within six seconds has it taken off without asking.
+- **The first answer.** Pulling away, the lever goes into first or reverse in 0.30 s instead of 0.55 (`AWAY`), and the engine follows the pedal meanwhile. Who stands and presses [S] does not wait before that any more. Changes on the move take what they took.
+- **Slides.** A slide builds up as before; the way back is held. The hand only counts for 0.9 s after a slide. In holes and on slopes nothing has changed (the waterhole at speed still throws her over: `TWIST`).
+- **One bend.** The driver takes the wheel back later and less when a tyre lifts (`hands.js`), because the hand above holds her meanwhile. Do both or neither: with the hands alone she went over.
+- **Righting her**: the place that is named when one takes the hook stays the best one. The ring on the ground lies square to her, [E] digs the wheel in there, and elsewhere it is [F].
+- **After a roll** the engine coughs and dies, it is quiet, and only after 3.4 s your co-driver finds words. [E] and [R] work at once. Back on her wheels, with somebody at the wheel, she starts by herself.
+
+@@NUMBERS@@
+
+Checks: `node tools/test_cable.mjs` (`bring`, `help`, `run`, and `hill` for a table), `node tools/test_slide.mjs plain|andes|gulf` (OLD=1: without the hand), `node B/cable.mjs 8093` (`up`, `bog`, `cry`, `soon`, `far`). The drivers of `bench_slow.mjs`, `bench91.mjs`, `test_flat`, `test_road`, `test_guide` and `test_yard` drive with the same hand as the game.
+
+Known: up the last climb a truck that is only winched, wheels still, may go over at metre 1,140, as before (he shouts at 26 degrees of lean); a driver who steers against her turning for as long as she turns, a quarter of a second late, still weaves by some 10 degrees to either side on salt, but never spins; the co-driver runs at 5.4 m/s on his way home; the fist on the roof uses the sounds of wing and door.
+
 ## 4. What the owner wants
 
 - As real as possible: the event, the truck, the mud. Fun counts as much. The last climb should stay hard.
