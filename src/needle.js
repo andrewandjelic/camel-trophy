@@ -10,7 +10,7 @@ const NEAR = 5, STEEL = 5.5;      // m: so close one has to stop at a post; so f
 const css = `#needle { position: absolute; left: clamp(1rem, 3vw, 2.4rem); bottom: clamp(1rem, 3vh, 2rem); width: 11rem; height: 11rem; filter: drop-shadow(0 4px 9px rgb(0 0 0 / .6)); } #needle[hidden], #slip[hidden] { display: none; } #hud.blind #mini { visibility: hidden; }
   #slip { position: absolute; left: clamp(.8rem, 2.4vw, 1.7rem); top: 6.6rem; width: 15rem; padding: .8rem 1rem .9rem 1.1rem; background: #efe5c8; color: #2c2a24; font: 500 1rem/1.5 var(--slab); transform: rotate(-1.4deg); box-shadow: 0 3px 12px rgb(0 0 0 / .5); text-shadow: none; } #slip b { display: block; font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; opacity: .65; } #slip span { display: block; } #slip .done { text-decoration: line-through; opacity: .45; } #slip .now { font-weight: 700; } #brief.on ~ #slip, #hud:has(#brief.on) #slip { top: auto; bottom: 15rem; } @media (max-width: 760px) { #slip { font-size: .85rem; width: 12rem; } #needle { width: 8rem; height: 8rem; } }`;
 export const NEEDLE = {
-  id: 'needle', n: 3, name: 'By the needle', par: 260, gate: 906, wide: 7, lift: 884,
+  id: 'needle', n: 3, name: 'By the needle', at: 'the night camp', par: 260, gate: 906, wide: 7, lift: 884,
   brief: 'Half past three at night. No map: only a slip of paper with four directions and four distances, and at the end of each a post. The compass is no good beside the truck, her steel pulls it. Get out, walk a few steps, read it, and remember a star in that direction. The metres she counts herself.',
   points: (t) => clamp(20 * t.found + 20 * clamp(2 - t.t / NEEDLE.par, 0, 1), 10, 100),
   build(tour) {

@@ -50,7 +50,7 @@ export class Crossing {
 }
 /** The trial. */
 export const RAFT = {
-  id: 'raft', n: 1, name: 'Across the Mitchell', par: 130, gate: 474, wide: 6, lift: 456, points: (t) => t.sum ?? 10,
+  id: 'raft', n: 1, name: 'Across the Mitchell', at: 'the Mitchell', par: 130, gate: 474, wide: 6, lift: 456, points: (t) => t.sum ?? 10,
   brief: 'No bridge, and crocodiles. Two rubber boats and a few planks have to do. Turn her round at the water and back her on to the planks, gently: the raft sinks and tips under every wheel. Stop in the middle.',
   tank: 'Two rubber boats, a few planks, and you. Turn her round at the water and back her on to the planks. Gently!',
   begin(tour, r) { r.c = tour.crossing; r.c.trees = 0; r.c.best = 0; r.c.dry = true; if (r.c.side() !== 0) r.c.reset(0); },

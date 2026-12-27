@@ -2,7 +2,7 @@
  *
  * This file is the plan and the ground. Order of the stretches: the lawn by the sea, a red hill torn open by the rains, a black creek between paperbarks, grass higher than the bonnet, the Mitchell and its beach, the plain of the termites, scrub, the roadhouse below the gap, bare rock with cracks, the last creek, the lamps of Darwin. What is known about each: docs/1986.md.
  * Pure arithmetic, no three.js: tools/test_gulf.mjs drives on it in Node. How it looks is in gulfland.js, what grows in scrub.js, the water in brown.js, the raft in ferry.js. The world is that of the savannah (savannah.js) on another plan, so ruts, sand and soils do what they do there. */
-import { noise } from './noise.js'; import { ND, DS, DD, HALF, clamp, lerp, smooth, rng } from './world.js'; import { trace, around, forget } from './yard.js'; import { Savannah } from './savannah.js'; import { curve } from './road/plan.js'; import { under, strand, dry } from './soil.js';
+import { noise } from './noise.js'; import { ND, DS, DD, HALF, clamp, lerp, smooth, rng } from './world.js'; import { trace, around, forget } from './yard.js'; import { Savannah } from './savannah.js'; import { curve } from './road/plan.js'; import { WEAVE, towers } from './towers.js'; import { under, strand, dry } from './soil.js';
 const hump = (x, c, w) => { const t = Math.abs(x - c) / w; return t >= 1 ? 0 : (1 - t * t) * (1 - t * t); }, PI = Math.PI, { abs, max, min, hypot, sin, cos, round, floor, sign } = Math;
 export const SIZE = { len: 1760, half: 76, cell: 0.4 };
 
@@ -19,7 +19,7 @@ export const bed = (e, d) => { const channel = 3.0 * smooth(0, 11, e) * (1 - smo
 // ---------- the road ----------
 /** [s, d, how high, where that is fixed]. Between the two landings of the raft there is none. */
 export const LINE = [[-8, 1], [14, 0], [36, 0], [58, 0], [84, 3], [108, 9], [130, 11], [152, 6], [172, -4], [192, -10], [212, -9], [232, -1], [252, 6], [268, 8.5], [280, 8.5], [286, 11], [292, 8.5], [297, 2], [303, -1.8], [312, -3], [334, -5], [356, 4], [376, 15], [398, 17], [420, 8], [444, -1], [466, -2], [486, 2], [503, 4], [514, 4]];
-export const LINE2 = [[575, -5], [590, -6], [610, -7], [632, -3], [654, 4], [676, 6], [700, 1], [724, -7], [752, -10], [782, 1], [812, 13], [842, 10], [872, -4], [902, -9], [930, -1], [960, 8], [1000, 5], [1040, -4], [1080, -6], [1120, 0], [1150, 7], [1180, 9], [1210, 3], [1234, -2], [1252, -3], [1268, -1], [1292, 5], [1322, -3], [1352, -6], [1382, 3], [1412, 10], [1440, 6], [1470, -2], [1498, -5], [1518, -3], [1541, 0], [1564, 2], [1592, 4], [1622, 0], [1654, -5], [1690, 0], [1726, 0], [1768, 0]];
+export const LINE2 = [[575, -5], [590, -6], [610, -7], [632, -3], [654, 3], [674, 3], ...WEAVE, [902, -9], [930, -1], [960, 8], [1000, 5], [1040, -4], [1080, -6], [1120, 0], [1150, 7], [1180, 9], [1210, 3], [1234, -2], [1252, -3], [1268, -1], [1292, 5], [1322, -3], [1352, -6], [1382, 3], [1412, 10], [1440, 6], [1470, -2], [1498, -5], [1518, -3], [1541, 0], [1564, 2], [1592, 4], [1622, 0], [1654, -5], [1690, 0], [1726, 0], [1768, 0]];
 /** The two landings: the edge of the water on either side of the river, where the road comes down to it. */
 export const LANDS = [[4, -1], [-5, 1]].map(([d, e]) => ({ s: RIVER.at(d) + e * RIVER.half, d, e }));
 
@@ -105,8 +105,12 @@ export class Gulf extends Savannah {
         soft[k] = sand > 0.3 ? sand * (s < 540 ? 0.05 : lerp(0.26, 0.10, shore)) : mud > 0.3 ? 0.03 + 0.16 * mud * patch : rock > 0.4 ? 0.002 : lerp(0.012 + 0.012 * patch, 0.016 + 0.024 * patch, on); slick[k] = 0.12 * (1 - rock);
       }
     }
-    this.lines.west = this.lines.road2; this.level = RIVER.level; this.bridge = Object.assign(this.bridge, { s0: 1e6, s1: 1e6 + 1, y0: -1e3, y1: -1e3, r: 0.2, logs: [], x: 1e6, z: 1e6, bars: [] }); this.bridges = []; this.steps = []; this.waters(); this.hide();
+    this.lines.west = this.lines.road2; this.level = RIVER.level; this.bridge = Object.assign(this.bridge, { s0: 1e6, s1: 1e6 + 1, y0: -1e3, y1: -1e3, r: 0.2, logs: [], x: 1e6, z: 1e6, bars: [] }); this.bridges = []; this.steps = []; this.waters(); this.hide(); this.bald();
     this.h0 = h.slice(); this.soft0 = soft.slice(); forget(); this.took = [performance.now() - t0]; dry(this);
+  }
+  /** Round the hills of the termites the earth is bare: they carry off what grows there (towers.js). */
+  bald() {
+    for (const q of towers()) { const r = q.kind === 2 ? 1.45 : 1.55 * q.size + 0.55, i0 = max(0, round((q.s - r) / DS)), i1 = min(this.ns - 1, round((q.s + r) / DS)), j0 = max(0, round((q.d - r + HALF) / DD)), j1 = min(ND - 1, round((q.d + r + HALF) / DD)); for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const k = i * ND + j, x = i * DS - q.s, y = j * DD - HALF - q.d, e = hypot(x, y) / r + 0.16 * noise(i * DS / 0.9, j * DD / 0.9); if (e < 1) this.grass[k] *= 0.10 + 0.90 * smooth(0.45, 1, e); } }
   }
   /** What lies hidden in the tall grass on either side of the old road: fallen trunks, and holes where trees have stood. [metre of the road, m to its left where it begins, m to its left where it ends, m further on, thickness], and holes [metre, m to the left, how deep]. */
   hide() {
