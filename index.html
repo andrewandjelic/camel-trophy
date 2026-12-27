@@ -8,7 +8,7 @@
 <style>
   :root { --sand: #e2aa52; --ink: #17224a; --paper: #f4e9d2; --dim: rgb(244 233 210 / .72); --red: #d4482c; --slab: "Rockwell", "Superclarendon", "Roboto Slab", Cambria, Georgia, serif; --text: "Avenir Next", "Segoe UI", system-ui, sans-serif; }
   * { box-sizing: border-box; margin: 0; }
-  html, body { height: 100%; overflow: hidden; background: #14120d; color: var(--paper); font: 500 16px/1.45 var(--text); }
+  html, body { height: 100%; overflow: hidden; background: #14120d; color: var(--paper); font: 500 1rem/1.45 var(--text); } html { font-size: clamp(16px, min(1.7vh, 1.15vw), 30px); }      /* up to 940 px of height as it always was; on a large screen the letters grow with it: everything else is measured in rem */
   #view { position: fixed; inset: 0; width: 100%; height: 100%; outline: none; touch-action: none; }
   [hidden] { display: none !important; }
   button, select { font: inherit; color: inherit; }
