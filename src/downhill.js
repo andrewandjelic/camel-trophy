@@ -3,22 +3,24 @@
  *   bowl: five gates, fourteen points each, and two and a half for every metre in the air off the lip. No clock.
  *   zigzag: eight points for each bend that is driven round, and sixty for the time. Straight down through the snow is quicker and leaves the bends out.
  *   brook: white ice holds, black ice is thin. Whoever is quick is over it before it breaks (Ice).
- *   train: be at the second crossing before it is. It keeps its speed, whatever happens (Train).
+ *   train: be at the second crossing before it is. It runs as it runs, whatever happens (Train).
  *   salt: once round, flat out. */
-import { clamp, smooth, noise, DS, DD, ND, HALF } from './world.js'; import { BENDS, END, metre, RAILWAY } from './andes.js'; import { trace } from './yard.js'; import { axis, LAP, LIP, SALT, THIN, mid } from './descent.js'; import { steady, level } from './steady.js'; export { RAILWAY };
+import { clamp, lerp, smooth, noise, DS, DD, ND, HALF } from './world.js'; import { BENDS, END, metre, RAILWAY } from './andes.js'; import { trace } from './yard.js'; import { axis, LAP, LIP, SALT, THIN, mid } from './descent.js'; import { steady, level } from './steady.js'; export { RAILWAY }; import { clock } from './points.js';
 const G = (o) => Object.assign(o, { pays: true });
 /** The gates in the bowl: metre of the strip, how far beside its middle, and where that is. */
 export const GATES = [[1264, 1], [1240, 8], [1215, -9], [1190, 9], [1166, -7]].map(([s, e]) => [s, mid(s) + e]);
 export const LINE = trace(LAP);
 /** Where one has to come past on the lap, in this order: [s, d, half its width along d or s, 1 when it lies across the short side]. */
 export const POSTS = [[330, -48, 9, 0], [510, -6, 11, 1], [300, 36, 8, 0], [70, -6, 11, 1]];
-/** Metres of the railway where the two crossings lie, and the train's speed, m/s, and its cars, m. */
+/** Metres of the railway where the two crossings lie, and the cars of the train, m. PACE: how fast it runs, m/s, first and then, from metre EASES of its line on, with steam shut off for the crossing. So its engine is beside somebody who holds [W] from the fifth second to the thirteenth, and he is over the crossing by a hair before it: at an even speed it was either behind him all the way or not to be beaten. */
 const at = (s, d) => { let e = 1e9, k = 0; for (let i = 0; i <= RAILWAY.n; i++) { const r = (RAILWAY.S[i] - s) ** 2 + (RAILWAY.D[i] - d) ** 2; if (r < e) { e = r; k = i; } } return k * RAILWAY.step; };
-export const CROSS = [at(556, 62), at(113, 59)], SPEED = 15.2, CARS = [11.6, ...Array(7).fill(11.2)], LONG = CARS.reduce((a, b) => a + b + 0.7, 0);
+export const CROSS = [at(556, 62), at(113, 59)], PACE = [17.5, 15.4], EASES = [300, 340], BACK = 20, CARS = [11.6, ...Array(7).fill(11.2)], LONG = CARS.reduce((a, b) => a + b + 0.7, 0);
 const said = (n, a, b) => (n === 1 ? a : b);
+/** What your co-driver says at each gate of the lap: which one it was, and where the next one is. */
+const GATE = [['One', 'Now the long bend to the left.'], ['Two', 'And back along the rails.'], ['Three', 'Left again, at the far end.'], ['Four', 'And home!']];
 
 export const LOWER = [
-  G({ id: 'bowl', n: 7, name: 'The bowl', from: metre(1264, -55), sill: 1266, clock: false, brief: 'A bowl full of snow, and nothing in it that could hurt her. Five gates pay fourteen points each, and the lip at its lower end two and a half for every metre you fly. No clock. The stakes show the road, for whoever does not want to play.',
+  G({ id: 'bowl', n: 7, name: 'The bowl', from: metre(1264, -55), sill: 1266, clock: false, after: 0.8, brief: 'Nothing in this bowl can hurt her. Through the five gates, then over the lip at the bottom: the further you fly, the better. No clock. The stakes show the road, for whoever does not want to play.', word: (t) => (t.leap > 10 ? 'Do that again, and I walk.' : ''),
     points: (t) => (t.gates || 0) * 14 + Math.min(30, 2.5 * (t.leap || 0)),
     begin(C, r) { r.done = new Set(); r.fly = null; C.S.task.gates = C.S.task.leap = 0; r.x = [C.truck.p[0] + 1, -C.truck.p[2]]; this.step(C, r, 0); },
     step(C, r, dt) {
@@ -28,36 +30,40 @@ export const LOWER = [
       if (s > 1292) return 'off'; return s < LIP - 27 && !r.fly && Math.abs(d) < 80 ? 'over' : 0;
     },
     tells: (t) => `${t.gates} ${said(t.gates, 'gate', 'gates')}${t.leap > 1 ? `, and ${t.leap.toFixed(1)} metres through the air` : ''}` }),
-  G({ id: 'zigzag', n: 8, name: 'The zigzag', from: metre(1112, 25), sill: 1112, par: 66, brief: 'Five hairpins down to the cleft, and banks of snow that catch you if you come in too fast. Every bend you drive round pays eight points, and the clock pays sixty. Straight down through the snow is quicker, but the bends you leave out pay nothing.',
+  G({ id: 'zigzag', n: 8, name: 'The zigzag', from: metre(1096, 41), sill: 1096, par: 60, brief: 'Five hairpins down to the cleft, against the clock. The snow banks catch you. Straight down is quicker, but a bend you leave out pays nothing.',
     points: (t) => 8 * (t.bends || 0) + clamp(60 - 1.1 * Math.max(0, t.t - t.stage.par), 0, 60),
     begin(C, r) { r.done = new Set(); C.S.task.bends = 0; },
     step(C, r) {
       const T = C.truck, t = C.S.task, s = T.p[0], d = -T.p[2]; BENDS.forEach((b, i) => { if (!r.done.has(i) && Math.hypot(s - b.s, d - (b.d + 10.5 * b.side)) < 5.5) { r.done.add(i); t.bends = r.done.size; C.noise('gate', 0.6, null, { n: i }); } });
-      if (s > 1140) return 'off'; return s < 868 ? 'over' : 0;
+      if (s > 1140) return 'off'; return s < 886 ? 'over' : 0;      // behind its last bend, some way before the cleft: there one looks at the crack in the mountain, and not at a slip of paper
     },
     tells: (t) => `${t.bends} of 5 bends` }),
   G({ id: 'brook', n: 9, name: 'The frozen brook', from: metre(856, 4), par: 75, brief: 'The sun never gets down here, and the brook has frozen from wall to wall. White ice holds. Black ice is thin, and the water runs under it: slowly along the white, or fast over the black, and hope.',
     points: (t) => 40 + 60 * Math.max(0, 1 - (t.holes || 0) / 7) - 0.4 * Math.max(0, t.t - t.stage.par),
     begin(C) { C.S.task.holes = 0; },
     step(C, r) { const s = C.truck.p[0]; C.S.task.holes = Math.max(C.S.task.holes, C.ice.holes); if (s > 872) return 'off'; return s < 690 ? 'over' : 0; },
-    tells: (t) => (t.holes ? `${t.holes} ${said(t.holes, 'hole', 'holes')} in the ice` : 'and dry feet') }),
-  G({ id: 'train', n: 10, name: 'Beside the train', from: metre(541, 67), par: 40, brief: 'The railway to the clouds, and today’s train is behind you. Its line is in the way of ours: there is one more crossing, a third of a mile on. Be there first, or wait until all of it has gone by. It does not stop for anybody.',
-    points: (t) => (t.won ? 60 + 40 * clamp(t.lead / 5, 0, 1) : t.lost ? 40 : 20),
+    tells: (t) => (t.holes ? `${t.holes} ${said(t.holes, 'hole', 'holes')} in the ice` : 'and dry feet'), word: (t) => (t.holes > 3 ? 'Now my feet are wet.' : '') }),
+  G({ id: 'train', n: 10, name: 'Beside the train', from: metre(541, 67), par: 40, brief: 'The train is behind you, and its rails cross our road once more, 420 metres on. Be there first, or wait until all of it has gone by. It does not stop for anybody.',
+    points: (t) => (t.won ? 70 + 30 * clamp(t.lead / 1.2, 0, 1) : t.lost ? 40 : 20), word: (t) => (t.won ? 'He is still blowing that horn.' : t.lost ? 'He has waved to us. He wins every day.' : ''),
     begin(C, r) { C.train.start(); Object.assign(C.S.task, { won: false, lost: false, lead: 0 }); r.told = 0; },
     step(C, r, dt) {
-      const T = C.truck, t = C.S.task, s = T.p[0], d = -T.p[2], N = C.train; if (!t.won && !t.lost) { if (N.u > CROSS[1] - 1) { t.lost = true; C.say('The train was first. Now it takes its time.', 3.5); } else if (s < 128 && d < 60.5) { t.won = true; t.lead = (CROSS[1] - N.u) / SPEED; C.call(`There first, by ${t.lead.toFixed(1)} seconds!`, 3); } else if (!r.told && t.t > 6 && N.u + 9 > at(s, 59)) { r.told = 1; C.call('It is beside us. Come on, come on!', 3); } }
-      if (N.on && r.told !== 2 && s < 200 && s > 124 && d > 60 && T.speed > 3) { const e = (s - 118) / T.speed, a = (CROSS[1] - N.u) / SPEED; if (e > a - 1.2 && e < a + LONG / SPEED + 0.8) { r.told = 2; C.say('Stop! Wait for it, let it go by!', 3); } }      // both would be there at once
-      void dt; if (s > 585) return 'off'; return (t.won || t.lost) && d < 48 ? 'over' : d < 47 && s < 520 ? 'off' : 0;
+      const T = C.truck, t = C.S.task, s = T.p[0], d = -T.p[2], N = C.train; if (!t.won && !t.lost) { if (N.u > CROSS[1] - 1) { t.lost = true; C.say('The train was first. Now it takes its time.', 3.5); } else if (s < 128 && d < 60.5) { t.won = true; t.lead = N.eta(); C.call(`There first, by ${t.lead.toFixed(1)} seconds!`, 3); } else if (!r.told && t.t > 6 && N.u + 9 > at(s, 59)) { r.told = 1; C.call('It is beside us. Come on, come on!', 3); } }
+      if (N.on && r.told !== 2 && s < 200 && s > 124 && d > 60 && T.speed > 3) { const e = (s - 118) / T.speed, a = N.eta(); if (e > a - 1.2 && e < a + LONG / PACE[1] + 0.8) { r.told = 2; C.say('Stop! Wait for it, let it go by!', 3); } }      // both would be there at once
+      { const f = this.beside(C, N, s, d); if (f) C.S.wish = f; } void dt; if (s > 585) return 'off'; return (t.won || t.lost) && d < 48 ? 'over' : d < 47 && s < 520 ? 'off' : 0;
     },
+    /** While the engine runs beside her the eye swings round a little, so that one sees it: until then it was only a number in the corner. */
+    beside(C, N, s, d) { const g = N.gap(), W = this.look ||= { yaw: 0, up: 0.02, far: 1.6, secs: 1.8 }; if (!N.on || d < 63 || s < 190 || g < -34 || g > 26) return null; W.yaw = 0.34 * smooth(26, 14, g) * smooth(-34, -20, g); return W; },
     tells: (t) => (t.won ? `first by ${t.lead.toFixed(1)} s` : 'the train was first') }),
   G({ id: 'salt', n: 11, name: 'The salt', from: END - 9, par: 62, brief: 'Eleven miles of salt, as flat as a table and as hard as a road. Once round the flags, as fast as she goes. She slides here, but slowly, and there is nothing to run into. Only the dark patches are wet, and hold her back.', tank: 'Eleven miles of salt, as flat as a table. Once round the flags, as fast as she goes.',
     points: (t) => 100 - 1.4 * Math.max(0, t.t - t.stage.par),
-    begin(C, r) { r.next = 0; r.x = null; },
+    begin(C, r) { r.next = 0; r.x = null; C.S.task.top = 0; },
     step(C, r) {
-      const T = C.truck, s = T.p[0], d = -T.p[2], was = r.x || [s, d]; r.x = [s, d]; if (r.next < 4) { const [p, q, w, turn] = POSTS[r.next], hit = turn ? (was[1] - q) * (d - q) <= 0 && Math.abs(s - p) < w : (was[0] - p) * (s - p) <= 0 && Math.abs(d - q) < w; if (hit) { r.next++; r.lost = 0; C.noise('gate', 0.7, null, { n: r.next }); } if (was[0] < 144 && s >= 144 && Math.abs(d + 48) < 12 && C.S.task.t > 8) { r.next = 0; C.S.task.t = 0; C.say('You have left a gate out. The lap begins again here.', 4); } } else if (was[0] < 144 && s >= 144 && Math.abs(d + 48) < 12) { const k = 'ct-lap-94', best = +C.store(k) || 0, t = C.S.task.t; r.best = best; if (!best || t < best) C.store(k, t.toFixed(2)); C.S.task.old = best; return 'over'; }
+      const T = C.truck, t = C.S.task, s = T.p[0], d = -T.p[2], was = r.x || [s, d], line = was[0] < 144 && s >= 144 && Math.abs(d + 48) < 12; r.x = [s, d]; t.top = Math.max(t.top, T.speed * 3.6);
+      if (r.next < 4) { const [p, q, w, turn] = POSTS[r.next], hit = turn ? (was[1] - q) * (d - q) <= 0 && Math.abs(s - p) < w : (was[0] - p) * (s - p) <= 0 && Math.abs(d - q) < w; if (hit) { C.noise('gate', 0.7, null, { n: ++r.next }); C.call(`${GATE[r.next - 1][0]}, ${clock(t.t)}. ${GATE[r.next - 1][1]}`, 3); } if (line && t.t > 8) { r.next = 0; t.t = t.top = 0; C.say('You have left a gate out. The lap begins again here.', 4); } }
+      else if (line) { const k = 'ct-lap-94', best = +C.store(k) || 0; r.best = best; if (!best || t.t < best) C.store(k, t.t.toFixed(2)); t.old = best; return 'over'; }
       return s > 560 || d > 56 || s < -300 || d < -330 ? 'off' : 0;
     },
-    tells: (t) => (t.old ? (t.t < t.old ? `your best so far, it was ${t.old.toFixed(1)} s` : `your best is ${t.old.toFixed(1)} s`) : '') }),
+    tells: (t) => `${Math.round(t.top)} km/h at the most${t.old ? (t.t < t.old ? `, and your best lap so far, it was ${clock(t.old, true)}` : `. Your best lap is ${clock(t.old, true)}`) : ''}` }),
 ];
 
 // ---------- the ice ----------
@@ -82,19 +88,23 @@ export class Train {
   constructor({ world, truck, noise }) { Object.assign(this, { w: world, truck, noise }); this.on = false; this.u = 0; this.hit = 0; }
   reset() { this.on = false; this.u = 0; this.hit = 0; }
   /** It is as far behind the first crossing as somebody needs who has just driven over it. */
-  start() { this.on = true; this.u = CROSS[0] - 34; this.hit = 0; this.horn = 0.2; }
+  start() { this.on = true; this.u = CROSS[0] - BACK; this.hit = 0; this.horn = 0.2; }
+  /** How fast it runs with its nose at metre u of the line, m/s. */
+  pace(u = this.u) { return lerp(PACE[0], PACE[1], smooth(EASES[0], EASES[1], u)); }
+  /** How long it needs to the second crossing, s; below zero once it is there. */
+  eta() { const l = CROSS[1] - this.u; if (l <= 0) return l / PACE[1]; let t = 0; for (let i = 0; i < 12; i++) t += l / 12 / this.pace(this.u + l * (i + 0.5) / 12); return t; }
   /** How far its nose is behind the truck, m; below zero once it has overtaken her. */
   gap() { return at(this.truck.p[0], 59) - this.u; }
   at(u) { const q = clamp(u / RAILWAY.step, 0, RAILWAY.n), i = Math.round(q); return { s: RAILWAY.S[i], d: RAILWAY.D[i], yaw: Math.atan2(RAILWAY.TD[i], RAILWAY.TS[i]) }; }
   step(dt) {
-    if (!this.on) return; const was = this.u; this.u += SPEED * dt; if (this.u - LONG > RAILWAY.len - 2) { this.on = false; return; } this.hit -= dt; if ((this.horn -= dt) < 0) { this.horn = 1e9; const n = this.at(this.u); this.noise('horn', 1, [n.s, SALT + 3, -n.d], {}); } if (was < CROSS[1] - 95 && this.u >= CROSS[1] - 95) this.horn = 0;      // before every crossing it blows its horn
+    if (!this.on) return; const was = this.u; this.u += this.pace() * dt; if (this.u - LONG > RAILWAY.len - 2) { this.on = false; return; } this.hit -= dt; if ((this.horn -= dt) < 0) { this.horn = 1e9; const n = this.at(this.u); this.noise('horn', 1, [n.s, SALT + 3, -n.d], {}); } if (was < CROSS[1] - 95 && this.u >= CROSS[1] - 95) this.horn = 0;      // before every crossing it blows its horn
   }
   /** Every step of the physics, before the truck takes it. */
   tick() {
     if (!this.on) return; const T = this.truck, s = T.p[0], d = -T.p[2]; if (Math.abs(d - 59) > 9 && s < 520) return; let far = 1e9, k = 0; const i0 = Math.max(0, Math.round((this.u - LONG) / RAILWAY.step)), i1 = Math.min(RAILWAY.n, Math.round(this.u / RAILWAY.step)); for (let i = i0; i <= i1; i += 4) { const e = Math.hypot(RAILWAY.S[i] - s, RAILWAY.D[i] - d); if (e < far) { far = e; k = i; } } if (far > 5.5) return;
     // the corners of the truck against a box three metres wide that comes along the rails
     const c = [RAILWAY.TS[k], RAILWAY.TD[k]], n = [-c[1], c[0]], x0 = RAILWAY.S[k], y0 = RAILWAY.D[k], M = T.S.mass, side = Math.sign((s - x0) * n[0] + (d - y0) * n[1]) || 1; let deep = 0, spot = null; for (const [a, b] of [[0.9, 2.2], [-0.9, 2.2], [0.9, -2.2], [-0.9, -2.2], [0.9, 0], [-0.9, 0], [0, 2.3], [0, -2.3]]) { const p = T.point([a, 0, b]), v = (p[0] - x0) * n[0] + (-p[2] - y0) * n[1], along = (p[0] - RAILWAY.S[i1]) * RAILWAY.TS[i1] + (-p[2] - RAILWAY.D[i1]) * RAILWAY.TD[i1], in_ = 1.5 - side * v; if (in_ > deep && along < 0.4) { deep = in_; spot = [a, 0, b]; } } if (!spot) return;
-    const v = T.velAt(spot), out = v[0] * n[0] * side - v[2] * n[1] * side, go = v[0] * c[0] - v[2] * c[1], push = clamp(M * (16 * deep - 3 * out), 0, 15 * M), drag = clamp(M * 2 * (SPEED - go), -2 * M, 6 * M); (T.extra ||= []).push({ f: [n[0] * side * push + c[0] * drag, 0.10 * push, -(n[1] * side * push + c[1] * drag)], r: spot });
+    const v = T.velAt(spot), out = v[0] * n[0] * side - v[2] * n[1] * side, go = v[0] * c[0] - v[2] * c[1], push = clamp(M * (16 * deep - 3 * out), 0, 15 * M), drag = clamp(M * 2 * (this.pace() - go), -2 * M, 6 * M); (T.extra ||= []).push({ f: [n[0] * side * push + c[0] * drag, 0.10 * push, -(n[1] * side * push + c[1] * drag)], r: spot });
     if (this.hit < 0) { T.bump?.('body', 1, spot); T.mark?.(spot, 0.7, 0.8, 1, [n[0] * side, 0.1, -n[1] * side]); T.hurt(6); T.knock = 1; this.noise('ram', 1, T.point(spot), {}); this.hit = 0.6; this.struck = true; } T.still = false;
   }
 }
