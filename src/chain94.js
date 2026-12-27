@@ -148,12 +148,13 @@ export class Chain94 {
   /** All lamps go with the horn, hers as well and those of the line behind: whoever has the sound off sees the beat. */
   lamps(dt) {
     const { C, tug, now } = this, K = of(C.caravan); this.hornT += dt; const on = this.hornT < this.horn && (now === 'pulls' || this.t < 0.1) ? 1 : 0; this.beat = lerp(this.beat, on, 1 - exp(-dt * 24)); if (tug && !this.given) { const [, m] = C.dutch(), long = on && this.horn === LONG; this.nspin = lerp(this.nspin, now === 'pulls' && long ? -4 : now === 'falls' && tug.u > RIM ? -3 : 0, 1 - exp(-dt * 8)); this.works(tug.T, tug, this.nspin, now === 'pulls' && long ? 1 : 0, dt); m?.lights?.(1, on || (now === 'falls' && tug.u > RIM - 2.4) || (now === 'home' && this.t < 3.2) ? 1 : 0); m?.update?.(tug.T, 0.2); }
+    if (on && now === 'pulls' && (this.glowT = (this.glowT || 0) - dt) < 0) { this.glowT = 0.10; for (const t of [C.truck, ...(this.friends || []).map((f) => f.t)]) this.look?.glow(t); } if (!on) this.glowT = 0;
     for (const f of this.friends || []) f.m.lights?.(on ? 2 : 1, on); if (this.lit !== null && now === 'pulls') C.S.lights = on ? 2 : 1; if (on && K?.on) for (let i = 0; i < K.n; i++) { const r = i * 32; if (K.rows[r + 31] & 64 && hypot(K.rows[r] - C.truck.p[0], K.rows[r + 2] - C.truck.p[2]) < 95) K.rows[r + 19] = 6; }
   }
   /** What one sees of it. When they have gone over, past her at the two lamps; then from the side of the mountain: the rim and the Dutch on the right, she in the middle, the others behind her, and beyond them nothing but white. Whoever moves the mouse has his own view (eye.js). */
   view() {
     const { C, now, t } = this, W = this.eye ||= {}, look = (yaw, up, far, u, over, share, secs) => { const p = this.spot(u); p[1] += over; Object.assign(W, { yaw, up, far, at: p, share, secs }); C.S.wish = W; }; if (C.S.mode !== 'drive') return;
-    if ((now === 'falls' && this.told.has('stop')) || now === 'hangs') look(0.62, 0.10, 3.5, this.tug.u, 0.4, 0.42, 1.5); else if (now === 'slips' || now === 'pulls' || (now === 'home' && t < 2.6 && this.friends)) look(1.32, 0.10, 14, this.her + 13.5, -1.4, 0.40, 1.7);
+    if ((now === 'falls' && this.told.has('stop')) || now === 'hangs') look(0.62, 0.10, 3.5, this.tug.u, 0.4, 0.42, 1.5); else if (now === 'slips' || now === 'pulls' || (now === 'home' && t < 2.6 && this.friends)) look(1.30, 0.12, 14.5, this.her + 15, -2.2, 0.52, 1.7);
   }
 
   // ---------- keys ----------

@@ -32,6 +32,8 @@ export class Rim {
   over(quiet) { const { C, chain } = this; this.live = true; if (quiet) { this.lean = 1; this.hit = true; return; } for (let i = 0; i < 26; i++) { const p = chain.spot(chain.tug.u + 1.2 * Math.random(), (Math.random() - 0.5) * 2.6); this.powder(p, 0.5 + 0.5 * Math.random(), 2.6); } C.noise('land', 0.7, chain.spot(chain.tug.u)); C.noise('dig', 0.9, chain.spot(chain.tug.u)); }
   /** A handful of snow at p, thrown down the line at v m/s. */
   powder(p, a, v = 0) { const D = typeof this.C.dust === 'function' ? this.C.dust() : this.C.dust, { c, n } = this.chain.o; if (D?.powder) D.powder.burst(D.T, p[0] + 0.7 * (Math.random() - 0.5), p[1] + 0.1, p[2] + 0.7 * (Math.random() - 0.5), c * v, -n * v, 0.25 + 0.5 * a); }
+  /** The snow before the lamps of a truck lights up as they flash: one sees the beat from every side. */
+  glow(t) { const e = this.C.cam?.position; if (!this.fx || !e) return; const p = t.point([0, 1.15 - t.S.cg, 3.1]); if (hypot(p[0] - e.x, p[2] - e.z) > 70) return; const q = Math.random; for (const k of [0, 1]) this.fx.puff.add({ x: p[0] + t.R[2] * 1.6 * k + 0.5 * (q() - 0.5), y: p[1] + 0.2 * (q() - 0.5) - 0.12 * k, z: p[2] + t.R[8] * 1.6 * k + 0.5 * (q() - 0.5), vx: 0.4, vy: 0, vz: 0, sz: 1.5 + 0.9 * k, gr: 0.6, life: 0.24, r: 2.5, g: 2.1, b: 1.45, al: 0.13 }); }
   /** The bush takes a jolt. */
   gives(a = 1) { this.shake = max(this.shake, a); this.C.noise('timber', 0.35 * a, this.chain.spot(AT)); this.C.noise('cane', 0.5 * a, this.chain.spot(AT)); for (let k = 0; k < 5; k++) this.powder(this.chain.spot(AT - 0.5 + Math.random()), 0.4); }
   /** Root n is out, 1 to 6; the last one takes the bush with it. */
