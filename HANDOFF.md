@@ -1224,6 +1224,8 @@ Not done yet: the train has no people in its windows; nobody comes out of the ho
 - On ice there is a breath of rime and nothing else; what splashes out of a hole is clear water, not brown.
 - Beside the hairpins the snow bears (6 to 8 cm): whoever slides up the bank comes down again.
 - No tuft of grass and no loose stone holds on to a rock wall any more: 1,750 of them did, and it took a snowstorm to see it.
+- In the cleft snow and ice climbed the walls in teeth as high as a man, because one square of an upright wall is two metres high and a hand wide, and the mask of the snow is painted from above. Now they end two hands' breadths before the foot of the wall and the rock begins there (`gaps()` in `puna.js`), as snow melts away from warm rock, and whatever is steep and above the brook is rock in any case.
+- Looking back up from inside the cleft one saw the closed mountain that is only meant for the view from the salt, as a wall forty metres high with its paint drawn out in stripes. It is left out as long as the eye is in the cleft (`behind`).
 - Weak chip, medium: start 36 ms, bowl 34, zigzag 35, house 38; in a snowstorm 41, 36 and 44. There the picture of the tracks has half the points and 8,000 flakes fall instead of 15,000.
 - Checks: `B/snow.mjs`, parts `tracks`, `coat`, `fall`, `bank`.
 
