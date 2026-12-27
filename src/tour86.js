@@ -1,8 +1,8 @@
 /* The trials between Cooktown and Darwin, 1986 (gulf.js), and what holds them together: which one begins where, the clock, the points, the list in the pause page. What each of them is stands in a file of its own; docs/1986.md tells what is behind them, docs/DESIGN.md how they were chosen.
  * It takes the place of Climb (climb.js) and answers to the same names. A trial: { id, n, name, par, brief, gate: metre s at which the yellow flags stand across the road, wide: how far from it they count, lift: where the support crew sets one down for it, points(task), begin(tour, run), step(tour, run, dt): 'over' when it is done, 'off' when he has left it, line(tour): what the corner says, tells(task), build(tour) }. */
-import { place, metre, FROM, END } from './gulf.js'; import { sign } from './standing.js'; import { Crossing, RAFT } from './crossing.js'; import { Spare, SAND } from './spare.js'; import { NEEDLE } from './needle.js'; import { BLIND } from './blind.js'; import { HILL, LAST, SPLIT } from './banks.js';
+import { place, metre, FROM, END } from './gulf.js'; import { sign } from './standing.js'; import { Crossing, RAFT } from './crossing.js'; import { Spare, SAND } from './spare.js'; import { NEEDLE } from './needle.js'; import { BLIND } from './blind.js'; import { HILL, LAST, SPLIT } from './banks.js'; import { HAT } from './hat.js';
 const BEST = 'ct-best-86', PI = Math.PI;
-export const TRIALS = [HILL, BLIND, RAFT, SAND, NEEDLE, SPLIT, LAST]; TRIALS.forEach((q, i) => { q.n = i + 1; });      // in the order in which the road comes to them
+export const TRIALS = [HILL, HAT, BLIND, RAFT, SAND, NEEDLE, SPLIT, LAST]; TRIALS.forEach((q, i) => { q.n = i + 1; });      // in the order in which the road comes to them
 export class Tour {
   constructor(o) { Object.assign(this, o); this.list = TRIALS; this.crossing = new Crossing(o); this.spare = new Spare(o); this.build(); this.page(); this.reset(); }
   get best() { return +this.store(BEST) || 0; }
