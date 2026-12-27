@@ -165,7 +165,7 @@ And what the polish round of 27 December taught, when somebody had played it who
 - **A sentence has to be true in the picture one has at that moment.** "The current goes to the right" was true for whoever looks at the far bank, and one looks back at the near one.
 - **What one waits for four times is a queue.** The first time it is a pleasure to see the ladders laid. So from the second crack on your co-driver comes along with them, and the time in which nothing happened has become the best picture of the trial.
 - **After a peak nothing may be left to fetch.** She comes, she is free: then nobody walks back for a wheel.
-- **Give the advice a try yourself.** "Back out of it with [S]" got her out in 11 of 24 runs only, and [W] did not get a raft off the sand at all. Words are the easy half; then the thing itself has to follow.
+- **Give the advice a try yourself.** "Back out of it with [S]" got her out in 11 of 24 runs only, and [W] did not get a raft off the sand within a minute. Words are the easy half; then the thing itself has to follow.
 - **A clock can wait.** Only for the light: who needs three tries at the creek still sees Darwin under a burning sky.
 
 ## Read on 26 December 2026
