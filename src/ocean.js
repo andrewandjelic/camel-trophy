@@ -25,7 +25,7 @@ const FRAG = `
   vec3 hazed(vec3 V){ float q = max(-dot(V, uSun), 0.), low = 1.-smoothstep(.06, .45, uSun.y); return uFogC + uSunC*(1.+1.5*low)*(.045*pow(q, 8.) + .10*pow(q, 64.)); }      // the haze of ground.js (K.fog_fragment there)
   vec3 sky(vec3 r, float lod){ return textureLod(tSky, vec2(atan(r.z, r.x)*.15915494, sqrt(asin(clamp(r.y, 0., 1.))*.63661977)), lod).rgb; }
   /** The froth at p, 1 on the walls between the bubbles, 0 in the holes: three sizes of them, pulled out of shape, so that no hole is like the next. */
-  float froth(vec2 p, float D){ vec2 w = p + (vec2(gn(p*.83), gn(p*.83+31.))-.5)*1.5 + (vec2(gn(p*2.9+7.), gn(p*2.9+43.))-.5)*.42; return textureLod(tWav, w*.31, max(0., log2(D*.19))).a*.40 + textureLod(tWav, w*.83+.3, max(0., log2(D*.5))).a*.35 + textureLod(tWav, w.yx*2.1+.6, max(0., log2(D*1.3))).a*.25 + (gn(p*.41+3.)-.5)*.50; }
+  float froth(vec2 p, float D){ vec2 w = p + (vec2(gn(p*.83), gn(p*.83+31.))-.5)*.80 + (vec2(gn(p*2.9+7.), gn(p*2.9+43.))-.5)*.26; return textureLod(tWav, w*.31, max(0., log2(D*.19))).a*.40 + textureLod(tWav, w*.83+.3, max(0., log2(D*.5))).a*.35 + textureLod(tWav, w.yx*2.1+.6, max(0., log2(D*1.3))).a*.25 + (gn(p*.41+3.)-.5)*.50; }
   void main(){ ${HOLDS}
     vec3 E = cameraPosition - vW; float D = length(E); vec3 V = E/D; vec2 p = vW.xz; float bed = vK.x, much = vK.z, dep = -bed, lev = 0., foam = 0., sheen = 0., glow = 0.; vec2 g = vec2(0.);
     // the swell: where the water gets as shallow as the wave is high it breaks, and runs on as a white front; on the sand it runs up, stands still for a moment and runs back
