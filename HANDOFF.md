@@ -1320,7 +1320,7 @@ What nine critics found about the hands: a cable that threw her into a tree, a w
 - **"Now, on the gas!"** comes once, when the rear wheels get to the wall. That was measured: a push there saves a quarter of the time, at the front wheels a tenth.
 - **"THE CABLE!"** and a fist on the roof: she is faster than 8 km/h with the hook still on, and six metres from the tree or already leaving it. The drum runs free then, holds her with 1.5 t over the last six metres, at her middle and not at her nose, and only then comes the jerk. Whoever stops within six seconds has it taken off without asking.
 - **The first answer.** Pulling away, the lever goes into first or reverse in 0.30 s instead of 0.55 (`AWAY`), and the engine follows the pedal meanwhile. Who stands and presses [S] does not wait before that any more. Whoever has braked to a stand with a key has 0.75 s to let go of it before she runs the other way (it was 0.9): with less, somebody who only wanted to stop rolled backwards. Changes on the move take what they took.
-- **Slides.** A slide builds up as before; the way back is held. The hand only counts for 0.9 s after a slide. In holes and on slopes nothing has changed (the waterhole at speed still throws her over: `TWIST`).
+- **Slides.** A slide builds up as before; the way back is held. The hand only counts for 0.9 s after a slide. In holes and on slopes nothing has changed: at 15 to 25 km/h the waterhole throws her over in 12 of 36 runs, before 14 (`TWIST`; with a kinder number it was 9, and speed would have paid).
 - **Careful drivers need the same time as before**: rain 0:13, palm flat 0:10, slalom 0:25, zigzag 1:04 (straight down it still pays 60), the bowl 83 points, the salt 1:05 (1:08), the river, the rock and the arrow from trial to trial to the second. What has changed is what happens to those who steer late: on the last lap 4 of 6 got round it, now 12 of 12, in 58 to 125 s and for 10 to 75 points; a careful one needs 45 to 49.
 - **One bend.** The driver takes the wheel back later and less when a tyre lifts (`hands.js`), because the hand above holds her meanwhile. Do both or neither: with the hands alone she went over.
 - **Righting her**: the place that is named when one takes the hook stays the best one. The ring on the ground lies square to her, [E] digs the wheel in there, and elsewhere it is [F].
@@ -1343,7 +1343,7 @@ Measured in the game, before and now (110 / 90 / Discovery):
 | [S] from a stand: reverse is in, she moves | 1.00 s, 1.05 s and more | 0.32 s, 0.37 to 0.55 s |
 | Handbrake turns on salt and snow, a driver who steers against them well (Discovery): caught, spun | 5 of 12, 4 | 11 of 12, none |
 | Handbrake turns on level grass and red earth, three trucks: on her side | 16 of 189 | none |
-| [A] held at 36 km/h off the road: dips in a bend | 1.1 / 1.8 / 1.4 | 0.7 / 1.1 / 0.9 |
+| [A] held at 36 km/h off the road: dips in a bend | 1.1 / 1.8 / 1.4 | 0.8 / 1.1 / 0.9 |
 | Sand ladders collected; 13 m of cable brought in | 22.9 s; 10.9 s | 15.5 s; 8.1 s |
 
 The last climb with the driver of `B/climbs.mjs`, seven run-ups each: everybody up, nobody over. One Ten 397 to 422 s, five cables, 96 to 100 points; Discovery 469 to 494 s, six cables, 87 to 90 points (before 542 to 560 s, six cables, 79 to 81). On slopes of 15 to 27 degrees as many go over in a handbrake turn as before (12 of 36, before 13).
