@@ -362,15 +362,16 @@ export function materials(team, kind = '110') {
   for (const k of ['under', 'link']) m[k] = shade(M('#121315', 0.55), 'mix(.42, .95, uTip)');      // on her side, the light gets in
   m.alloy.color.set('#8f8f86'); m.alloy.roughness = 0.55; shade(m.crew, '0.55');
   // Inside the cab light comes only through the windows: greyer than the red ground outside, strongest on what lies flat below them, and mirrored by smooth black plastic, most of all along its upper edges. It does not fade with the weather, as an eye gets used to it: the exposure, which rises as the day darkens, is divided out. Only at dusk and at night it does: DIM. A little dust lies on everything flat.
-  const cabin = (m) => { m.onBeforeCompile = (s) => { s.uniforms.uDim = DIM; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vIn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvIn = position;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-    varying vec3 vIn; uniform float uDim;
+  const foot = { value: Q.zF - 0.80 - (Q.sit?.[1] || 0) }, cabin = (m) => { m.onBeforeCompile = (s) => { s.uniforms.uDim = DIM; s.uniforms.uLies = U.dust; s.uniforms.uDusty = U.dusty; s.uniforms.uFoot = foot; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vIn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvIn = position;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+    varying vec3 vIn; uniform float uDim, uLies, uFoot; uniform vec3 uDusty;      // uLies: how dusty she is (Truck.dust), uFoot: how far forward the foot of the windscreen is
     #ifndef TONE_MAPPING
     uniform float toneMappingExposure;
     #endif
     float speck(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7)))*43758.5453); }
     float dust(vec2 p) { vec2 i = floor(p), f = fract(p); f *= f*(3. - 2.*f); return mix(mix(speck(i), speck(i + vec2(1., 0.)), f.x), mix(speck(i + vec2(0., 1.)), speck(i + 1.), f.x), f.y); }`).replace('#include <opaque_fragment>', `{ vec3 N = inverseTransformDirection(normal, viewMatrix), E = inverseTransformDirection(geometryViewDir, viewMatrix), I = reflectedLight.indirectDiffuse + reflectedLight.indirectSpecular;
     float up = smoothstep(0., .8, reflect(-E, N).y), level = max(N.y, 0.)*(1. - smoothstep(1.5, 1.8, vIn.y + ${low.toFixed(3)})), deep = vIn.y < .5 ? 1. : mix(.30, 1., smoothstep(.82, 1.38, vIn.y + ${low.toFixed(3)}));      // deep: darker down to the floor, 0.78 m up; the steering wheel counts from its own middle
-    vec3 C = mix(diffuseColor.rgb, vec3(.26, .17, .11), smoothstep(.3, .9, N.y)*level*dust(vIn.xz*27.)*dust(vIn.xz*85.));
+    float fine = 1. - smoothstep(.0008, .0030, length(fwidth(vIn))), grain = mix(.5, .5*dust(vIn.xz*230.) + .5*dust(vIn.zx*610.), fine), lies = smoothstep(.35, .95, N.y)*level*(.10 + .62*uLies)*(.42 + .58*smoothstep(uFoot - .22, uFoot + .01, vIn.z))*(.62 + .76*grain);      // dust lies evenly on what faces up, thickest right behind the windscreen where nobody wipes, and is as fine as flour
+    vec3 C = mix(diffuseColor.rgb*(.95 + .10*grain), uDusty*.72, clamp(lies, 0., .75));
     outgoingLight = reflectedLight.directDiffuse + reflectedLight.directSpecular + totalEmissiveRadiance + deep*(0.4*mix(vec3(dot(I, vec3(.2126,.7152,.0722))), I, .35) + (C*(.20 + .03*N.y + .20*level) + .16*(1. - roughnessFactor)*(.45 + .35*up + .8*up*pow(max(0., 1. - abs(dot(N, E))), 3.)))*uDim / toneMappingExposure); }
     #include <opaque_fragment>`); }; m.customProgramCacheKey = () => 'cabin' + low; return m; };
   for (const k of ['trim', 'lining', 'inner', 'dash', 'seat', 'belt', 'gauges']) cabin(m[k]);
