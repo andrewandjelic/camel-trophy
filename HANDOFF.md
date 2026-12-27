@@ -1718,6 +1718,35 @@ Known: the blanket throws no shadow of its own, and a dent under it does not den
 **Traps.** `EACH` and `GROUP` stand twice, in din.js for the page and in the voices for the thread; `test_din.mjs ear` holds them together. A number in `p.convoy` always belongs to the same truck, or it jumps from ear to ear. `p.hush` belongs to the cicadas; the radio listens to `p.duck`. What falls on another truck's roof is called 'tool' and not 'ladder': the bodies of `metal.js` rattle in her own cab.
 **Open.** Nobody has heard it yet, everything was measured. Until there are recorded drives nobody ever gets stuck. The spellings of `SAY` are guesses of somebody who reads these languages and does not speak them all; Greek, Turkish and Malay need an ear. There is no echo of the radio in the forest, on purpose.
 
+### The wide places, where thirty trucks wait (`polish-wide`, 27 December 2026)
+
+The owner about a photograph of fourteen trucks jammed on red mud in Borneo: "look how the track is wide here", "just look at this mess!". The trail of Sabah was 5.4 m wide everywhere. Now it is up to 14 m wide in five places **between** the trials, and beside the road to Burundi and between Cooktown and Darwin the ground is worn where the convoy waits (`src/waits.js`; the trucks and the people themselves come from somebody else).
+
+| What | Where |
+|---|---|
+| The numbers: where, how wide (`add`, 4.2 m on each side, 2.4 before the bridge), from where to where (`wide`), who stands where and how high he sits (`people`) | `src/waits.js`, `jam(s)` |
+| The land of Sabah: 5 to 9 ruts beside each other that fan out and cross (`tracks()`), holes of wheels that spun, water along the edges and in the deepest ruts (`still()`), the bank pushed aside, bare and trodden earth beside the log bridge (`bridgehead()`) | `src/jam.js`, pure arithmetic, called at the end of `World.buildGrid()` and of `Ground.pools()` |
+| What stands and lies there: the forest steps back by `jam(s)`, a new verge that hangs over the bank, clods, roots, twigs, now and then a plank or four poles in a rut, a clear view from the wheel to every place for people, planks and trunks to sit on | `src/shoulder.js`, called in the constructor of `Jungle`, `Ground.loose()` and `Strew.trail()` |
+| 1991: bare earth with ruts that fan out, black mud in them that shines after rain, the lanes worn 60 % less askew, shrubs beside the lanes instead of in them; 1986: worn grass and dust, two crooked gums a step further out | `src/trod.js`, called at the end of the land in `savannah.js` and `gulf.js`, and at the end of the lists of trees in `road/plan.js` and `wood86.js` |
+
+**How it keeps everything else as it was.** The trail, the forest and the clods are first made exactly as before, from the old land (`W.was`, as long as the page loads), and only then changed inside the wide places. So all dice fall as they always did: no tree, no tuft and no stone anywhere else has moved, and within 2.3 m of the middle, in every trial and from 12 m outwards not one height or softness is different. `add: 0` in the table takes a place away again. On the plain and in Australia the same: every stone lies where it lay but for the squares of 16 m with a waiting place in them, and nothing before metre 480 changes.
+
+**How it drives out there** (110, 90 and Discovery, in Node): inner lane 12 to 13 km/h in low range, sinking 6 to 9 cm; outer lane 11 to 12.5, up to 23 cm; along the edge 9 to 13, down to the rims, 21 to 27 cm. From a standstill at 96 places all three came out by themselves, 5 or 6 times only after rocking back and on, and nobody went over. At the foot of the climb it always rains (`wet` 1), so that place is firmer (`firm` in `jam.js`), and all came out there too.
+
+**The water** mirrors trees that stand further off there (`vJam` in `ground.js`: the farther they are, the more sky), and its pattern of leaves is blurred with distance, or it drew contour lines. The clay is a quarter less red there: the photographs are browner than our trail.
+
+**What it costs.** Drawing: nothing that can be measured (weak chip, Medium, 1280 x 720, old and new in turns: by the clock of the chip at six places 36 to 43 ms before and 36 to 41 after; rolling through three of them 27.8 ms in the middle both times, and rather fewer slow pictures; as many drawing calls as before, 50,000 to 170,000 triangles more at the fullest moment). Loading: the page itself 749 ms where it was 775 (the light under the leaves no longer asks for noise deep in the forest, which paid for the rest), the thread that lays the land about 0.1 s more, and nobody waits for that one. 1991: 93 ms in the thread and 9 on the page, 1986: 54 and 5 (what is new, timed alone, the least of 15 to 25 tries). By the clock of the browser this could not be confirmed for those two: with the PC at 100 % the old and the new version both took anything from 17 s to well over a minute.
+
+**Learned here:**
+
+- `delete w.was` made every later look into the world a third slower: an object that has lost a field is looked up like a dictionary for the rest of the day. Set it to null.
+- Ruts beside a road are not enough for a parked truck: beside a road worn into the land the ground leans 7 to 8 degrees. The convoy's own test (`fits()` in caravan.js) refuses 10. Level the lanes first, then cut ruts.
+- The large things of the plain look for their places one after the other with the same dice: take one square away from them and all that come later lie somewhere else, even the tree the elephants felled was gone. Whoever takes ground away from the litter does it after `found()`.
+
+**Checks:** `node tools/test_jam.mjs` (land, trees, people: 10 s; `drive`: a minute and more), `node tools/test_trod.mjs` and `node tools/test_trod.mjs gulf`, in the suite as `node-jam*` and `node-trod*`.
+
+**Known faults:** there is room for 128 people along the trail (50 before), but thirty at once only at the log bridge (32); bog 17, side slope 18, river 21, the Dutch 13, the climb 19, the ruts 8. The first place begins at the very flag that ends the ruts (metre 300), for there is no more room between the two trials. Whoever turns round in the rain and drives back to one of the four other places finds it softer than it is meant to be: at 12 or 13 of 156 spots only the cable helped there, and nobody went over. `feel.mjs forest` is red, but it was before: the plant it picks (metre 100) grows beside a trunk. Whoever puts a lane elsewhere in the table has to look at the pictures again: the land follows `lanes`, `wide` and `add` by itself, the plants do too, the places for people do not.
+
 ## 4. What the owner wants
 
 - As real as possible: the event, the truck, the mud. Fun counts as much. The last climb should stay hard.
