@@ -2,7 +2,7 @@
  * Two things for the hands: go where the hat has gone, and keep her rolling. Whoever stands still in there, or creeps, lets the creek in; whoever hurries pushes it over his bonnet, and over the man in front. */
 import { clamp } from './world.js'; import { place, metre, CREEK, ROADS } from './gulf.js'; const { abs, max, round, atan2 } = Math;
 export const HAT = {
-  id: 'hat', n: 2, name: 'Follow the hat', par: 46, gate: 262, wide: 6, lift: 246, to: 313,
+  id: 'hat', n: 2, name: 'Follow the hat', at: 'the black creek', par: 46, gate: 262, wide: 6, lift: 246, to: 313,
   brief: 'Black water, and nobody knows how deep. Stop at its edge. Your co-driver wades ahead and feels for the ground: where the hat goes, it is firm, and nowhere else. Stay behind it, and keep her rolling. Low range, walking pace.',
   points: (t) => clamp(60 + 40 * clamp((120 - t.t) / (120 - HAT.par), 0, 1) - 12 * t.off - 6 * t.near - (t.drowned ? 25 : 0), 10, 100),
   begin(tour, r) { r.rest = r.still = 0; r.man = null; tour.S.task.off = tour.S.task.near = 0; document.getElementById('hud').classList.add('blind'); },

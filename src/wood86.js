@@ -1,5 +1,5 @@
 /* Which tree stands where between Cooktown and Darwin (gulf.js). kind is a row of GUMS (gums.js): 0 gum of the open wood, 1 tall pale gum, 2 small crooked one, 3 shrub, 4 paperbark, 5 tree of the river forest, 6 dead tree, 7 coconut palm, 8 pandanus. The same every time. Pure arithmetic. */
-import { noise } from './noise.js'; import { HALF, clamp, lerp, smooth, rng } from './world.js'; import { SIZE, RIVER, CREEK, GULCH, LANDS, wet, bare, scarp, zone, torn } from './gulf.js';
+import { noise } from './noise.js'; import { HALF, clamp, lerp, smooth, rng } from './world.js'; import { SIZE, RIVER, CREEK, GULCH, LANDS, wet, bare, scarp, zone, torn } from './gulf.js'; import { clear } from './towers.js';
 const { abs, hypot, floor, max, min, PI } = Math;
 /** Drowned trees in the Mitchell: how far out from its near bank, how far to the left of our way, how high they stand. The current runs to the right, so most of them wait there for a raft that lets itself be carried. */
 export const SNAGS = [[19, -13, 6.5], [27, -20, 8], [33, -11, 5], [41, -24, 7], [47, -33, 6], [16, -29, 7.5], [30, -40, 6], [13, 34, 7], [25, 47, 6.5], [45, -52, 8], [22, -58, 6]].map(([e, d, h]) => ({ s: RIVER.at(d) - RIVER.half + e, d, h, r: 0.24 }));
@@ -33,7 +33,7 @@ export function wood(W) {
   for (const [s, d] of [[6, 9], [15, -10], [27, 12], [40, -13], [52, 13], [64, -12], [-9, 17], [-12, -8], [-14, 6], [-8, -22]]) put(7, s, d, lerp(0.85, 1.15, R())); for (const [s, d] of [[497, 22], [499, -13], [489, 24], [485, -17]]) put(1, s, d, 1.05); for (const [s, d] of [[1176, 20], [1207, 17], [1198, 44]]) put(1, s, d, 1.1); for (const [s, d] of [[1566, 5.4], [1569, -5.2], [1574, 7.2], [1576, -6.4]]) put(4, s, d, 0.92);      // the last ones are for the cable
   const S = 8; for (let a = -420; a < SIZE.len + 420; a += S) for (let b = -620; b < 620; b += S) {
     const off = hypot(max(0, -a, a - SIZE.len), max(0, abs(b) - HALF)), thin = off <= 0 ? 1 : 0.80 * Math.exp(-off / 90) + 0.16 * Math.exp(-off / 260); if (off > 430 && !(abs(wet(a, b)) < 70)) { if (R() > 0.25) continue; } const q0 = stand(a + S / 2, b + S / 2); if (!q0) { R(); continue; } let many = q0[0] * max(thin, wet(a, b) > -40 && a < 520 ? 0.5 : 0) * S * S / 1e4;
-    for (let n = floor(many + R()); n > 0; n--) { const s = a + S * R(), d = b + S * R(), q = stand(s, d); if (!q) continue; let t = R(), kind = q.at(-1)[0]; for (let i = 1; i < q.length; i++) { if (t < q[i][1]) { kind = q[i][0]; break; } t -= q[i][1]; } if (near(s, d, ROOM[kind]) || !ok(s, d, PATH[kind])) continue; put(kind, s, d, lerp(...SIZES[kind], R())); }
+    for (let n = floor(many + R()); n > 0; n--) { const s = a + S * R(), d = b + S * R(), q = stand(s, d); if (!q) continue; let t = R(), kind = q.at(-1)[0]; for (let i = 1; i < q.length; i++) { if (t < q[i][1]) { kind = q[i][0]; break; } t -= q[i][1]; } if (near(s, d, ROOM[kind]) || !ok(s, d, PATH[kind]) || !clear(s, d)) continue; put(kind, s, d, lerp(...SIZES[kind], R())); }
   }
   return out;
 }
