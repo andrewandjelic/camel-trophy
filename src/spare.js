@@ -52,8 +52,8 @@ export class Spare {
 /** The trial. */
 const L = LANDS[1], SPOT = { s: L.s - 9.5, d: L.d + 13 }, GRIP = 17000, FREE = 1.7;      // where she stands in the river, clear of the raft; with how much force the sand holds her, N, and after how many metres it has let go
 export const SAND = {
-  id: 'sand', n: 2, name: 'Nothing to hold on to', at: 'the beach', par: 200, gate: 632, wide: 16, lift: 624, soft: 1, board: 5,
-  brief: 'Next morning. The organisers have driven the trucks back into the river. Run down to yours and get her up here again, wheels, spare and all. There is no tree on this beach. But she carries a spare wheel, and there is a spade.',
+  id: 'sand', n: 2, name: 'Nothing to hold on to', at: 'the beach', par: 200, gate: 632, wide: 16, lift: 624, lead: 0, soft: 1, board: 5,
+  brief: 'The trucks are back in the river. Run down, and bring yours up here again. No tree on this beach. But she carries a spare wheel, and a spade.',
   tank: 'Next morning. The organisers have driven everything back into the river. Bring her up here again.',
   points: (t) => clamp(100 - 45 * max(0, t.t / SAND.par - 1) - 8 * (t.torn || 0) - 12 * (t.fetched || 0), 20, 100),
   begin(tour, r) {

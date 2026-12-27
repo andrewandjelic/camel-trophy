@@ -653,7 +653,7 @@ const mmss = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart
 /** The small line over the name of a trial. On the plain, where the order is free, its number is only a name, and what counts is how many are done. */
 const nth = (q) => (PLAIN ? (q.road ? `Trial ${q.n} of ${trials.list.length}` : `No. ${q.n}, ${trials.count()} of 9 done`) : climb ? `Trial ${q.n} of ${climb.list.length}` : q.n ? `Special task ${q.n} of 6` : q.spirit ? 'Team spirit' : 'Transit');
 /** The card of a trial comes up, or waits until the slip of the last one has gone. */
-function brief(q) { const text = (truck.track && q.tank) || q.brief; cards.brief({ id: q.id, no: nth(q), name: q.name, text, nodes: keyed(text) }); }
+function brief(q) { const text = (truck.track && q.tank) || q.brief; cards.brief({ id: q.id, no: nth(q), name: q.name, text, nodes: keyed(text), calls: q.calls }); }
 /** Card and slip: slip.js. stand: she stands before the flags, so that somebody can read. glad: people who are near cheer when a trial was perfect. */
 const cards = new Slip({ S, noise: (...a) => noise(...a), say: (t, secs) => say(t, secs), stand: () => S.mode === 'drive' && Math.abs(truck.speed) < 1 && truck.up > 0.6 && !S.job && !S.own && !truck.lineSet, glad: () => people?.cheer?.(truck.p) });
 /** Over the line. The points are counted here and now; then she rolls on in slow motion, and the sheet comes up over that. */

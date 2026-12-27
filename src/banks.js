@@ -2,7 +2,7 @@
 import { clamp } from './world.js'; import { metre, place, RUTS, rutAt, GULCH, CRACKS, GAPS, crack } from './gulf.js'; const { abs, max, round } = Math, JUMP = 3.9;      // JUMP: whoever crosses a crack faster than that, m/s, leaves a tyre on its far edge
 export const HILL = {
   id: 'hill', n: 1, name: 'The torn hill', at: 'the torn hill', par: 48, gate: 119, wide: 6, lift: 100, to: 246, board: -4.6,
-  brief: 'The rains have eaten the road. A gully as deep as your knee runs up the middle of it, wanders, and goes on down the other side, wider. Keep it between your wheels. Whoever drops one in hangs there, and climbs out crooked.',
+  brief: 'The rains have eaten the road. Keep the gully between your wheels, up and down the other side. Whoever drops one in climbs out crooked.',
   points: (t) => clamp(60 + 40 * clamp((110 - t.t) / (110 - HILL.par), 0, 1) - 8 * t.drops, 10, 100),
   begin(tour, r) { r.rest = 0; tour.S.task.drops = 0; },
   step(tour, r, dt) {
@@ -16,7 +16,7 @@ export const HILL = {
 };
 export const SPLIT = {
   id: 'split', n: 8, name: 'Split rock', at: 'the split rock', par: 115, gate: 1269, wide: 7, lift: 1254, to: 1397,
-  brief: 'Four cracks run across bare rock, and none of them has a bottom. Stop with her front wheels just before one, and [B] lays the ladders across. Whoever jumps them leaves a tyre on the far edge. Two of the four have a second gap further round, where the crack is no wider than your hand is long.',
+  brief: 'Four cracks without a bottom. Stop with her front wheels just before one, and [B] lays the ladders across. Two of them are narrow further round.',
   tank: 'Four cracks in bare rock. Belts do not care much about that.',
   points: (t) => clamp(55 + 45 * clamp((330 - t.t) / (330 - SPLIT.par), 0, 1) - 8 * t.drops - 20 * t.burst - (t.left ? 12 : 0), 10, 100),
   begin(tour, r) { r.rest = 0; r.over = 0; tour.S.task.drops = tour.S.task.burst = 0; },
@@ -43,7 +43,7 @@ export const SPLIT = {
 };
 export const LAST = {
   id: 'last', n: 9, name: 'The last creek', at: 'the last creek', par: 95, gate: 1518, wide: 7, lift: 1496, to: 1566,
-  brief: 'The last obstacle before Darwin. Nose first down five metres of clay, through brown water up to the bonnet, and out between the roots on the other side. No wheel climbs that bank. Low range, diff lock, and the cable to a paperbark: [Q].',
+  brief: 'The last obstacle before Darwin. Low range, nose first into it, through, and up on the cable: [Q]. No wheel climbs that bank.',
   points: (t) => clamp(100 - 40 * max(0, t.t / LAST.par - 1) - t.pen, 15, 100),
   begin(tour, r) { r.wet = 0; },
   step(tour, r) { const { S, truck: T } = tour, s = T.p[0], d = -T.p[2]; if (s > this.to && T.up > 0.6 && !T.lineSet) return 'over'; if (s > this.to && T.lineSet && !r.told) { r.told = 1; tour.say('Up! Bring the cable in, and that was it.', 4); } if (s < this.gate - 16 || abs(d) > 40) return 'off'; if (!r.in && abs(s - GULCH.at(d)) < 4) { r.in = 1; tour.call('Through, and keep her rolling. Then nose to the bank, and [Q].', 4); } void S; },
