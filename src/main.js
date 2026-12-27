@@ -360,7 +360,8 @@ const byHer = () => S.mode !== 'foot' || !!truck.lineSet?.own || near(truck.p[0]
 function winding(dt, brake) {
   const W = S.wind, T = truck, was = W.run, on = T.lineSet && (S.mode === 'drive' || S.mode === 'foot'), can = on && byHer(), keyed = key.has('KeyT') ? 1 : key.has('KeyG') ? -1 : 0;
   if (on && !can && keyed) { if (!W.far) say('The winch is worked from beside her, or at the wheel. Back to her.', 4); W.far = true; } else W.far = false;
-  const hand = can ? keyed : 0; W.t += dt; if (!hand) W.off = false; if (S.ease) { if (hand > 0) S.ease = null; else { W.hand = hand; return letting(dt); } }
+  const hand = can ? keyed : 0; W.t += dt; if (!hand) W.off = false; if (W.cry && !T.winch.free) { W.cry = false; if (hand > 0) { W.off = false; S.fetch = 0; } }      // cry: the drum has run free. Whoever still holds [T] when she stands goes on winding
+  if (S.ease) { if (hand > 0) S.ease = null; else { W.hand = hand; return letting(dt); } }
   if (hand && hand !== W.hand) { const twice = !W.run && hand === W.last && W.t < 0.4; W.off = hand === W.run; W.last = W.off ? 0 : hand; W.run = twice ? hand : 0; W.t = 0; }
   else if (hand && !W.off && W.t > 1) W.run = hand;
   const home = T.lineSet && T.lineLen() < (T.lineSet.target.truck || T.lineSet.own ? 1.5 : NIGH); if (home && W.run > 0 && !T.lineSet.own && S.near !== T.lineSet.target) { S.near = T.lineSet.target; say('That is all of the cable. [Q] brings it in.', 4); }
@@ -374,7 +375,7 @@ function hauling(dt, pull, go, an, back) {
   const T = truck, L = T.lineSet; if (L?.target.wheel && S.mode === 'drive' && !S.job && S.both !== L) { S.both = L; say(BOTH, 5.5); } S.push = pull && go && !back ? (S.push || 0) + dt : Math.max(0, Math.min(S.push || 0, 3) - 9 * dt); if (pull && go && !an && !back && !T.track && !L.own) I.throttle = T.input.throttle = Math.min(I.throttle, feather(T, S.push)); const claw = help(T, pull, dt);
   if (pull && go && claw < 0.2 && T.speed < 0.6 && !T.track && !L.own && S.push > 3.6 && !(S.dig > S.clock)) { S.dig = S.clock + 25; say('Less gas, she only digs. Short pushes!', 3.5); }
   if (pull && L.parts === 1 && !L.own && Math.abs(T.speed) < 0.05 && T.winch.tension > 0.9 * T.S.winch.pull && !steps?.before(T)?.q.bars) { if ((S.hung = (S.hung || 0) + dt) > 3) { S.hung = -9; S.slim = S.tree || L.target; say('One line is too weak here. [Q] brings it in, and [Q] again lays it double.', 6); } } else S.hung = Math.max(0, (S.hung || 0) - dt);
-  if (!runaway(T, go && S.mode === 'drive', dt)) return; S.wind.run = 0; S.wind.off = true; T.winch.power = 0; S.fetch = 6; say('THE CABLE!', 3); const roof = T.point([0.25, T.S.tall[4] - T.S.cg, T.S.boxes[1][3] + 0.9]); noise('wing', 1.6, roof); noise('door', 0.6, roof);      // a fist on the roof. Whoever stops now gets it taken off without asking (fetch)
+  if (!runaway(T, go && S.mode === 'drive', dt)) return; S.wind.run = 0; S.wind.off = S.wind.cry = true; T.winch.power = 0; S.fetch = 6; say('THE CABLE!', 3); const roof = T.point([0.25, T.S.tall[4] - T.S.cg, T.S.boxes[1][3] + 0.9]); noise('wing', 1.6, roof); noise('door', 0.6, roof);      // a fist on the roof. Whoever stops now gets it taken off without asking (fetch)
 }
 /** On her side or her roof the engine coughs and dies: that is the moment of silence after the crash. The keys work at once, and two seconds later your co-driver finds words for it (trouble(), QUIET). */
 const QUIET = 3.4, DIES = 1.5;                                              // s after she has come to lie there

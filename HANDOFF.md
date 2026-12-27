@@ -1324,7 +1324,27 @@ What nine critics found about the hands: a cable that threw her into a tree, a w
 - **Righting her**: the place that is named when one takes the hook stays the best one. The ring on the ground lies square to her, [E] digs the wheel in there, and elsewhere it is [F].
 - **After a roll** the engine coughs and dies, it is quiet, and only after 3.4 s your co-driver finds words. [E] and [R] work at once. Back on her wheels, with somebody at the wheel, she starts by herself.
 
-@@NUMBERS@@
+Measured in the game, before and now (110 / 90 / Discovery):
+
+| | [T] alone, before | now | [T] and [W] held, before | [T] and pushes with [W], now |
+|---|---|---|---|---|
+| The bog, the first 14 m | 75 / 70 / 73 s | 43 / 40 / 42 | 75 / 70 / 73 | 30 / 28 / 30 |
+| The step | 52 / 49 / 51 s | 50 / 44 / 48 | 38 / 36 / stands | 30 / 29 / 29 |
+| The high ledge of the wall | 52 / 50 / 51 s | 49 / 46 / 47 | 39 / 37 / 37 | 33 / 31 / 31 |
+| Up on the winch | 67 / 58 / 62 s | 68 / 58 / 63 | 69 / 45 / 47, up to 116 degrees | 36 / 31 / 34, 95 degrees |
+| The beach, wheel 75 cm deep | pulls it out | pulls it out | 60 / - / 60 s | 41 / 40 / 40 |
+| The last climb, all of it | stuck / over / over | 507 / 491 / 492 s, 6 cables | 459 / 447 / 451 s, 5 cables | - / 405 / 405 s, 6 cables |
+
+| | Before | Now |
+|---|---|---|
+| [W] from a stand: the revs move, she moves | 0.57 s, 0.68 s (1.15 at the pass) | 0.03 s, 0.32 to 0.37 s (0.32) |
+| [S] from a stand: reverse is in, she moves | 1.00 s, 1.05 s and more | 0.32 s, 0.37 to 0.55 s |
+| Handbrake turns on salt and snow, a driver who steers against them well (Discovery): caught, spun | 5 of 12, 4 | 11 of 12, none |
+| Handbrake turns on level grass and red earth, three trucks: on her side | 16 of 189 | none |
+| [A] held at 36 km/h off the road: dips in a bend | 1.1 / 1.8 / 1.4 | 0.7 / 1.1 / 0.9 |
+| Sand ladders collected; 13 m of cable brought in | 22.9 s; 10.9 s | 15.5 s; 8.1 s |
+
+What it costs: 0.001 ms of script a picture.
 
 Checks: `node tools/test_cable.mjs` (`bring`, `help`, `run`, and `hill` for a table), `node tools/test_slide.mjs plain|andes|gulf` (OLD=1: without the hand), `node B/cable.mjs 8093` (`up`, `bog`, `cry`, `soon`, `far`). The drivers of `bench_slow.mjs`, `bench91.mjs`, `test_flat`, `test_road`, `test_guide` and `test_yard` drive with the same hand as the game.
 
