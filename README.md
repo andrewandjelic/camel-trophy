@@ -2,10 +2,10 @@
 
 ![Trophy Years: Tanzania '91, Sabah '93, Andes '94](docs/banner.jpg)
 
-A driving game that runs in the browser, about the years of the Camel Trophy. Three old expeditions, one Land Rover, and ground that keeps
+A driving game that runs in the browser, about the years of the Camel Trophy. Four old expeditions, one Land Rover, and ground that keeps
 every mark you leave in it. You choose the truck: Defender 110, Defender 90 or Discovery. You get a winch, four sand ladders and a co-driver.
 
-**Status: playable, with three routes, three trucks and an old log yard to roam in. Still being worked on.**
+**Status: playable, with four routes, three trucks and an old log yard to roam in. Still being worked on.**
 Play it in the browser: <https://andjel-games.itch.io/trophy-years>
 
 ## Play it
@@ -89,6 +89,14 @@ The snow keeps your tracks, packs into the treads and builds up on the truck. Le
   <img src="docs/train.jpg" width="49%" alt="A Defender 90 racing a white train along the railway, dust behind it, banded cliffs in the background">
 </p>
 
+## Australia '86: over the river on a raft
+
+From the sea at Cooktown west to Darwin, at the end of the rains, with ten trials that each ask for something new. Keep a gully between your
+wheels. Follow a man through black water, and then nothing but his voice through grass higher than the truck. Back on to a raft of two rubber
+boats and steer it over the Mitchell with a tiller. Winch yourself up a beach without a tree, on your own spare wheel. Race through a city of
+termites, find four posts at night with a compass, and leave the new lawn at the roadhouse alone. Look up before dawn: Halley's comet is where
+it was in March 1986.
+
 ## Controls
 
 New to it? **Learn to drive**, on the start screen, teaches the most important keys in the mud in about five minutes.
@@ -107,11 +115,11 @@ The keys also stay on screen while you drive; `Tab` hides them.
 | `B` | Co-driver lays or collects the sand ladders |
 | `J` | Co-driver climbs out and hangs on her high side. Stuck in the mud, stay on the throttle, and your co-driver rocks her |
 | `U` | Tanzania and the Andes: at a stop, some air out of the tyres for deep sand or snow, or back in. Dug in, the wheels are shovelled free as well |
-| `E` | Get out or in, and use what is in front of you |
+| `E` | Get out or in, and use what is in front of you: the tiller of the raft, the spare wheel, the spade |
 | Hold `R` | The support crew puts you back on the track, for points. Whoever fails the bog, the bridge or the river tries it again from the front |
 | `C`, mouse | Camera, look around |
 | `H` / `M` / `P` | Lights / sound / pause |
-| `N` | Small map on or off (free roam, 1991 and 1994). On the big one, behind `P`, a click on a number leads the arrow there; in the Andes the crew takes you there |
+| `N` | Small map on or off (free roam, 1986, 1991 and 1994). On the big one, behind `P`, a click on a number leads the arrow there; in the Andes and in Australia the crew takes you there |
 | `Tab` | Show or hide the keys on screen |
 
 **Gamepad.** Press any button on it, and the game shows its controls instead of the keys. The triggers drive and
@@ -163,6 +171,7 @@ Like my other projects, this is built by directing AI coding agents. It is plain
 | `src/vehicle.js` | The truck as a moving thing: body, axles, tyres, gears, winch, 240 steps a second |
 | `src/main.js` | The day: sections, scoring, cameras, keys |
 | `src/plain.js`, `src/road/` | The dry plain of 1991 and the road to Burundi |
+| `src/gulf.js`, `tour86.js` | Australia 1986: the land from Cooktown to Darwin, and what holds its ten trials together |
 | `src/andes.js`, `descent.js`, `downhill.js` | The Andes of 1994: up to the pass, down the other side, and the trials on the way |
 | `src/strata.js`, `gorge.js`, `tools/make_gorge.mjs` | Rock: the beds it is made of, the broken walls of the gorge, and the rain that has worn the mountain |
 | `src/prints.js`, `powder.js`, `flakes.js` | Snow: tracks that stay, powder off the wheels, snowfall |
