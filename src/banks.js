@@ -81,5 +81,5 @@ export const LAST = {
   begin(tour, r) { r.wet = 0; },
   step(tour, r) { const { S, truck: T } = tour, s = T.p[0], d = -T.p[2]; if (s > this.to && T.up > 0.6 && !T.lineSet) return 'over'; if (s > this.to && T.lineSet && !r.told) { r.told = 1; tour.say('Up! Bring the cable in, and that was it.', 4); } if (s < this.gate - 16 || abs(d) > 40) return 'off'; if (!r.in && abs(s - GULCH.at(d)) < 4) { r.in = 1; tour.call('Through, and keep her rolling. Then nose to the bank, and [Q].', 4); } void S; },
   line(tour) { const T = tour.truck; return T.lineSet ? `${round(T.lineLen())} m of cable out` : null; },
-  tells: () => 'and the road ahead is dry',
+  tells: () => 'the road ahead is dry',
 };
