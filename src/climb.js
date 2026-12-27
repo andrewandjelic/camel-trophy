@@ -36,7 +36,7 @@ export class Climb {
     if (!this.run && drive) for (const p of TRIALS) if (p.line) { const [m, side] = this.along(p, s, d), w = this.last ?? 9; this.last = m; if (w <= 0 && m > 0 && m < 3 && Math.abs(side) < SHORT.wide + 0.5) this.begin(p); }
     if (this.run?.q.pays) this.pays(dt, this.run); else if (this.run?.q.line) this.climbs(dt, this.run, s, d); else if (this.run) this.rules(dt, this.run, q);
     if (q && !this.top && Math.abs(u - PASS) < 9) { this.top = true; if (!this.run) this.say('Abra del Acay, 4,895 metres above the sea. You have made it up. Stop, and look round.', 6); }
-    this.photo(dt); if (this.wait > 0 && !this.run && !this.album.left && (this.wait -= dt) <= 0) this.arrive();
+    this.photo(dt); if (this.wait > 0 && !this.run && !this.album.left && !S.job && !S.own && (this.wait -= dt) <= 0) this.arrive();
   }
   begin(q) { const { S } = this; this.run = { q, calm: 0, off: 0, back: 0, over: 0 }; S.task = { stage: q, t: 0, pen: 0 }; this.stand.again(q.id); if (!S.said.has('b' + q.id)) { S.said.add('b' + q.id); this.brief(q); } if (!(S.big && S.sayT > 0.8)) this.say('Go!', 1.6); q.begin?.(this, this.run); }      // the result of the one before stays on the screen, and whoever has come flying over the road without seeing the card gets it now
   /** One of those that pay (downhill.js). Whoever goes back up out of it has broken off, and may try again. */

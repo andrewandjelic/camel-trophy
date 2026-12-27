@@ -5,11 +5,11 @@ const $ = (id) => document.getElementById(id), mk = (t, c = '', text) => { const
 export const num = (n) => Math.round(n).toLocaleString('en-US');
 
 // ---------- the four years ----------
-/** In the order in which they stand on the first page. id: that of the button, to: the address behind the #, small: what stands below the year until there is a result, line: what the end of another chapter says about it, n: how many trials, of: how many points can be had, best: the best ever driven in this browser. */
+/** In the order in which they stand on the first page. id: that of the button, to: the address behind the #, small: what stands below the year until there is a result, line: what the end of another chapter says about it (on: with another name), n: how many trials, of: how many points can be had, best: the best ever driven in this browser. */
 export const YEARS = [
   { id: 'plain', to: '', year: 91, name: 'Tanzania ’91', small: 'Start here', line: 'Black soil, deep sand and a lake', n: 15, of: 1600, best: (store) => +store('ct-best-91-day-3') || Math.round((+store('ct-best-91-day-2') || 0) * 16 / 17) || Math.round((+store('ct-best-91-day') || 0) * 16 / 15) },
   { id: 'sabah', to: 'sabah', year: 93, name: 'Sabah ’93', small: 'Deep mud', line: 'The jungle, and deep mud', n: 7, of: 800, best: (store) => +store('ct-best') || 0 },
-  { id: 'andes', to: 'andes', year: 94, name: 'Andes ’94', small: '4,900 m up', line: 'Over a pass 4,895 metres high', n: 11, of: 1100, best: (store) => +store('ct-best-94') || 0 },
+  { id: 'andes', to: 'andes', year: 94, name: 'Andes ’94', on: 'the Andes ’94', small: '4,900 m up', line: 'Over a pass 4,895 metres high', n: 11, of: 1100, best: (store) => +store('ct-best-94') || 0 },
   { id: 'australia', to: 'australia', year: 86, name: 'Australia ’86', small: 'Mind the crocs', line: 'Over a river on two rubber boats', n: 10, of: 1000, best: (store) => +store('ct-best-86') || 0 },
 ];
 /** Which one comes next after this one: the next in the row where nothing has been reached yet, and once there is a result everywhere, the one in which most is still to be had. */
@@ -25,11 +25,11 @@ export function years(store, go) {
 }
 
 // ---------- the list of the pause page ----------
-/** rows: [{ n, name, p: points or undefined, star, no: a word in place of the points, now: she is in it, go: what a click does, title }]. What comes behind them is the sum, and one line that says what a click does. two: in two columns, left and right in turns, and null where one of them has ended. keep: what else stands in the box (the maps) and stays. */
-export function list(box, rows, { of, hint = '', two = false, keep = () => false } = {}) {
+/** rows: [{ n, name, p: points or undefined, star, no: a word in place of the points, now: she is in it, go: what a click does, title }]. What comes behind them is the sum, and one line that says what a click does. part: a gap before it, for another part of the road begins. keep: what else stands in the box (the maps) and stays. */
+export function list(box, rows, { of, hint = '', keep = () => false } = {}) {
   const was = document.activeElement?.closest?.('.go') && box.contains(document.activeElement) ? document.activeElement.textContent : null; for (const e of [...box.children]) if (!keep(e)) e.remove(); const L = [];
-  for (const [i, q] of rows.entries()) { if (two && i % 2) L.push(mk('i')); if (!q) { L.push(mk('i'), mk('i'), mk('i')); continue; } const b = mk(q.go ? 'button' : 'span', `${q.go ? 'go' : ''}${q.now ? ' now' : ''}`, q.name); if (q.go) { b.type = 'button'; b.title = q.title || ''; b.onclick = q.go; } const p = mk('em', q.p === undefined ? 'no' : '', q.p === undefined ? q.no || 'open' : q.p); if (q.star) p.prepend(mk('i', 'star', '★')); L.push(mk('b', '', q.n), b, p); }
-  const R = rows.filter(Boolean), done = R.filter((q) => q.p !== undefined), sum = mk('div', 'sum'); sum.append(mk('span', '', `${done.length} of ${R.length} driven`), mk('span', '', `${num(done.reduce((a, q) => a + q.p, 0))} of ${num(of || 100 * R.length)}`)); L.push(sum); if (hint) L.push(mk('span', 'hint', hint)); box.prepend(...L); if (was) [...box.querySelectorAll('.go')].find((b) => b.textContent === was)?.focus();
+  for (const q of rows) { const b = mk(q.go ? 'button' : 'span', `${q.go ? 'go' : ''}${q.now ? ' now' : ''}`, q.name); if (q.go) { b.type = 'button'; b.title = q.title || ''; b.onclick = q.go; } const p = mk('em', q.p === undefined ? 'no' : '', q.p === undefined ? q.no || 'open' : q.p); if (q.star) p.prepend(mk('i', 'star', '★')); L.push(mk('b', '', q.n), b, p); if (q.part) for (const e of L.slice(-3)) e.classList.add('part'); }
+  const R = rows, done = R.filter((q) => q.p !== undefined), sum = mk('div', 'sum'); sum.append(mk('span', '', `${done.length} of ${R.length} driven`), mk('span', '', `${num(done.reduce((a, q) => a + q.p, 0))} of ${num(of || 100 * R.length)}`)); L.push(sum); if (hint) L.push(mk('span', 'hint', hint)); box.prepend(...L); if (was) [...box.querySelectorAll('.go')].find((b) => b.textContent === was)?.focus();
 }
 
 // ---------- the end ----------
@@ -43,7 +43,7 @@ export function ending({ place, rows, more = [], sum, of, verdict, crews, tale =
   $('camp').textContent = place; $('total').replaceChildren(num(sum), mk('small', '', `of ${num(of)}`)); const tb = $('sheet'); tb.replaceChildren(); $('end').classList.toggle('long', rows.length > 12);
   const line = (n, name, p, star, click) => { const r = tb.insertRow(), [a, b, c] = [0, 1, 2].map(() => r.insertCell()); r.style.setProperty('--p', p ?? 0); a.textContent = n; if (click) { const e = mk('button', 'go', name); e.type = 'button'; e.title = 'The support crew takes you there once more'; e.onclick = click; b.append(e); } else b.textContent = name; if (star) c.append(mk('i', 'star', '★')); c.append(String(p ?? 'not driven')); if (p === undefined) r.className = 'faint'; };
   for (const q of rows) line(q.n, q.name, q.p, q.star, q.go); for (const [t, p] of more) line('', t, p);
-  $('verdict').textContent = verdict; $('crews').hidden = !crews; if (crews) $('crews').replaceChildren(...crews.flatMap(([n, c, ours]) => [mk(ours ? 'b' : 'span', '', `${n} ${c}${ours ? ', that is you' : ''}`), ' '])); $('note').textContent = note; $('tale').textContent = tale; $('next').firstElementChild.textContent = `On to ${next.name}`; $('next').lastElementChild.textContent = next.line; $('next').onclick = () => go(next.to); new Image().src = `assets/stills/${next.id}.jpg`;
+  $('verdict').textContent = verdict; $('crews').hidden = !crews; if (crews) $('crews').replaceChildren(...crews.flatMap(([n, c, ours]) => [mk(ours ? 'b' : 'span', '', `${n} ${c}${ours ? ', that is you' : ''}`), ' '])); $('note').textContent = note; $('tale').textContent = tale; $('next').firstElementChild.textContent = `On to ${next.on || next.name}`; $('next').lastElementChild.textContent = next.line; $('next').onclick = () => go(next.to); new Image().src = `assets/stills/${next.id}.jpg`;
 }
 
 // ---------- the button that asks ----------

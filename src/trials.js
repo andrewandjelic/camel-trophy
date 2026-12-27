@@ -220,12 +220,12 @@ export class Trials {
       #way.run { position: fixed; top: clamp(.8rem, 2.4vw, 1.7rem); left: 50%; transform: translateX(-50%); padding: .55rem 1.1rem .55rem .9rem; border-radius: 8px; background: rgb(16 14 9 / .62); font-size: 1.3rem; } #way.run i { width: 2.3rem; height: 2.3rem; }      /* on a course it moves to the middle, where one looks anyway */
      
 `; document.head.append(css);
-    const task = document.getElementById('task'), box = mk('div', 'right'); task.before(box); box.append(task); const w = mk('span', '', box); w.id = 'way'; this.line = { box: w, a: mk('i', '', w), t: mk('span', '', w) }; this.table = mk('div', 'trials list two', document.getElementById('pause')); this.mark();
+    const task = document.getElementById('task'), box = mk('div', 'right'); task.before(box); box.append(task); const w = mk('span', '', box); w.id = 'way'; this.line = { box: w, a: mk('i', '', w), t: mk('span', '', w) }; this.table = mk('div', 'trials list below', document.getElementById('pause')); this.mark();
   }
   /** The results, on the pause page and on the map: the plain on the left, the road on the right. */
   mark() {
     if (!this.table) return; const pin = (n) => this.chart?.svg?.querySelector(`.pin[data-n="${n}"]`), S = this.S;
-    list(this.table, FIELD.flatMap((q, i) => [q, TRIALS[i + FIELD.length]]).map((q) => q && { n: q.n, name: q.name, p: S.score[q.id], star: !!S.star?.[q.id], no: q.todo ? 'to come' : this.open(q) ? 'open' : 'left out', now: this.pick === q, title: 'The arrow leads you there', go: () => { const e = pin(q.n); if (e) e.dispatchEvent(new MouseEvent('click', { bubbles: true })); else this.choose(q.n); } }), { two: true, hint: 'Click one, and the arrow leads there.' });      // the plain on the left, the road on the right. A click does what one on the number on the map does (pilot.js)
+    list(this.table, TRIALS.map((q, i) => ({ part: i === FIELD.length, n: q.n, name: q.name, p: S.score[q.id], star: !!S.star?.[q.id], no: q.todo ? 'to come' : this.open(q) ? 'open' : 'left out', now: this.pick === q, title: 'The arrow leads you there', go: () => { const e = pin(q.n); if (e) e.dispatchEvent(new MouseEvent('click', { bubbles: true })); else this.choose(q.n); } })), { hint: 'Click one, and the arrow leads there.' });      // a click does what one on the number on the map does (pilot.js)
     const herd = this.S.mode === 'pause' && this.may(TRIALS[6]) && this.animals(...this.at());      // the photographer waits wherever the nearest animals are that he still wants
     this.chart?.pins?.(TRIALS.map((q) => (q === TRIALS[6] && herd ? { ...q, at: herd.aim.at, was: q } : q)).filter((q) => q.at).map((q) => ({ n: q.n, s: q.at[0], d: q.at[1], done: q.id in this.S.score, road: q.road, todo: q.todo, name: q.name, on: (q.was || q) === this.pick, no: !this.may(q) })), TRIALS[5].P);
   }

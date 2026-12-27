@@ -30,7 +30,7 @@ export class Tour {
   left() { return TRIALS.filter((q) => !(q.id in this.S.score)); }
   rows() { const { S } = this; return TRIALS.map((q) => ({ n: q.n, name: q.name, p: S.score?.[q.id], star: S.score?.[q.id] === 100, now: this.run?.q === q, go: () => this.lift(q), title: 'The support crew takes you there' })); }
   /** A day that was kept goes on: what has been driven, and she stands in front of the next one. set: puts her there. */
-  pickup(from, set) { this.shown = from.shown === 1 ? 1 : 0; if (from.next) { const h = from.hour; this.lift(from.next, set); if (HOURS[from.next.id] > h || this.S.flow === false) from.hour = HOURS[from.next.id]; } else { const u = metre(GOAL, 0) - 90; set(place(u)); this.u = this.was = u; } this.mark(); }
+  pickup(from, set) { this.shown = from.shown === 1 ? 1 : 0; if (from.next) this.lift(from.next, set); else { const u = metre(GOAL, 0) - 90; set(place(u)); this.u = this.was = u; } this.mark(); }
   task(clock) { const t = this.S.task, q = t.stage, l = q.line?.(this); return `${q.name}${l ? `: ${l}` : ''}  ${clock(t.t)}`; }
   title() { const u = this.u ?? FROM, l = this.S.helm && RAFT.line(this); if (l) return l; const next = TRIALS.find((q) => (q.u ??= metre(q.gate, place(q.gate).d)) > u - 0.5 && !(q.id in this.S.score)); return next ? `${Math.max(10, Math.round((next.u - u) / 10) * 10)} m to ${next.at}` : this.S.said.has('darwin') ? 'Darwin' : `${Math.max(10, Math.round(((this.goal ??= metre(GOAL, place(END - 60).d)) - u) / 10) * 10)} m to Darwin`; }
   helm(y, x, dt) { this.crossing.helm(y, x, dt); }

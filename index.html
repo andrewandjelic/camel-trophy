@@ -42,6 +42,7 @@
   #load { z-index: 3; width: 100%; background: #14120d; overflow: hidden; transition: opacity .6s ease-in-out; } #load.off { opacity: 0; pointer-events: none; }
   #still { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .5s; } #still.on { opacity: 1; } #load::before { content: ""; position: absolute; inset: 0 auto 0 0; z-index: -1; width: min(38rem, 100%); background: var(--shade); }
   #teach { display: flex; flex-wrap: wrap; gap: .55rem 1.25rem; max-width: 26.5rem; font-weight: 600; font-size: .95rem; } #teach kbd { margin-right: .22em; } #teach kbd:last-of-type { margin-right: .5em; }
+  #load.map .track { display: none; } #load .chart { animation: lay .5s ease-out; } @keyframes lay { from { opacity: 0; transform: translateY(1.2rem); } }
   #load .track { width: min(26.5rem, 100%); margin-top: .5rem; } #loadbar { transition: none; will-change: transform; } #what { font-size: .92rem; margin-top: -.35rem; }
 
   /* the first page */
@@ -68,15 +69,15 @@
   .list { position: fixed; right: 1.4rem; top: 1.4rem; width: min(26rem, 100vw - 40rem); display: grid; grid-template-columns: auto 1fr auto; gap: .2rem .8rem; padding: .7rem 1.1rem .8rem; border-radius: 8px; background: rgb(16 15 11 / .66); pointer-events: none; } .list b { color: var(--sand); text-align: right; font-variant-numeric: tabular-nums; } .list em { font-style: normal; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; } .list .no { opacity: .55; font-weight: 400; } .list .now { color: var(--sand); }
   .go { all: unset; cursor: pointer; pointer-events: auto; border-radius: 4px; } .go:hover, .go:focus-visible { color: var(--sand); text-decoration: underline; text-underline-offset: .2em; } .list .go:focus-visible { outline: 2px solid var(--paper); outline-offset: 3px; }
   .list .sum { grid-column: 1 / -1; display: flex; justify-content: space-between; margin-top: .2rem; padding-top: .3rem; border-top: 1px solid rgb(244 233 210 / .2); font: 700 1.12rem/1.3 var(--slab); color: var(--sand); } .list .hint { grid-column: 1 / -1; font-size: .88rem; opacity: .8; }
-  .list.two { top: calc(1.4rem + min(44rem, 100vw - 40rem) * .405 + .7rem); width: min(44rem, 100vw - 40rem); grid-template-columns: auto 1fr auto 1.2rem auto 1fr auto; gap: .24rem .7rem; font-size: .95rem; } .list.two > i:not(.star) { min-height: 0; }
-  .list .maps { grid-column: 1 / -1; display: grid; gap: .3rem; margin-top: .3rem; } .maps svg { display: block; width: 100%; border-radius: 5px; box-shadow: 0 0 0 1px rgb(23 34 74 / .5); } .maps .pin { pointer-events: auto; cursor: pointer; outline: none; } .maps .pin:hover circle, .maps .pin:focus-visible circle { stroke: #e9ab18; stroke-width: 3.4; }
+  .list.below { top: calc(1.4rem + min(44rem, 100vw - 40rem) * .396 + .7rem); gap: .04rem .8rem; padding-block: .5rem .6rem; font-size: .93rem; } .list.below .part { margin-top: .4rem; }      /* below the map of Tanzania. part: the first one on the road */
+  .maps text { font: 700 14px var(--slab); fill: var(--ink); stroke: var(--paper); stroke-width: 3px; stroke-linejoin: round; paint-order: stroke; text-anchor: middle; text-shadow: none; } .list .maps { grid-column: 1 / -1; display: grid; gap: .3rem; margin-top: .3rem; } .maps svg { display: block; width: 100%; border-radius: 5px; box-shadow: 0 0 0 1px rgb(23 34 74 / .5); } .maps .pin { pointer-events: auto; cursor: pointer; outline: none; } .maps .pin:hover circle, .maps .pin:focus-visible circle { stroke: #e9ab18; stroke-width: 3.4; }
   @media (max-width: 960px), (max-height: 420px) { .list { display: none; } } @media (max-height: 43rem) { .list .maps { display: none; } }
 
   /* the end: what the way has brought, and the way on */
   #end { gap: .7rem; } .head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; } .head h2 { font-size: 1.55rem; } #total { font: 700 2.7rem/1 var(--slab); color: var(--sand); font-variant-numeric: tabular-nums; white-space: nowrap; } #total small { font: 600 1rem/1 var(--text); color: var(--dim); margin-left: .4rem; }
   #end table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; } #sheet tr { background: linear-gradient(rgb(226 170 82 / .8), rgb(226 170 82 / .8)) 0 100% / calc(var(--p, 0) * 1%) 2px no-repeat, linear-gradient(rgb(244 233 210 / .16), rgb(244 233 210 / .16)) 0 100% / 100% 1px no-repeat; } #sheet td { padding: .2rem 0 .27rem; font-size: .95rem; line-height: 1.35; } #sheet td:first-child { width: 1.9rem; color: var(--sand); font-weight: 700; } #sheet td:last-child { text-align: right; font-weight: 600; } #sheet .faint td { color: rgb(244 233 210 / .55); font-weight: 500; }
-  #end.long { gap: .5rem; } #end.long #sheet td { padding: .08rem 0 .14rem; font-size: .9rem; line-height: 1.3; }
-  #end p { max-width: none; } #verdict { margin-top: .1rem; font-size: 1.05rem !important; } #note, #tale { font-size: .92rem; margin-top: -.3rem; } #crews { font-size: .84rem; line-height: 1.5; } #crews span, #crews b { display: inline-block; margin-right: .8em; } #crews b { color: var(--sand); }
+  #end.long { --top: max(1.1rem, calc(50vh - 21.6rem)); width: min(42rem, 100%); gap: .5rem; } #end.long #sheet td { padding: .05rem 0 .12rem; font-size: .9rem; line-height: 1.27; }
+  #end p { max-width: none; } #verdict { margin-top: .1rem; font-size: 1.05rem !important; } #note, #tale { font-size: .92rem; margin-top: -.3rem; } #crews { font-size: .82rem; line-height: 1.45; } #crews span, #crews b { display: inline-block; margin-right: .8em; } #crews b { color: var(--sand); }
   #end .btn { padding: .6rem 1.05rem; } #next { display: grid; text-align: left; line-height: 1.2; padding-block: .5rem; } #next small { font-weight: 500; font-size: .8rem; opacity: .85; }
 
   .pad #pause { gap: .7rem; }
@@ -150,7 +151,7 @@
   @media (max-width: 1800px) { #hud:has(#helpF:not([hidden])) .mid { width: 92vw; bottom: 11.6rem; } }      /* the list of keys for walking is wider than the other one, and what one has to read there is long */
   @media (max-width: 1360px) { .mid, #hud:has(#helpF:not([hidden])) .mid { width: 92vw; bottom: 12.4rem; } #winch { bottom: 16rem; } }
   @media (max-width: 860px) { #dash { transform: scale(.8); transform-origin: left bottom; } .help { display: none; } #winch { bottom: 20rem; } }
-  @media (prefers-reduced-motion: reduce) { .card, #say, #fade { transition: none; } .btn.new, .mate.new { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .card, #say, #fade { transition: none; } .btn.new, .mate.new, #load .chart { animation: none; } }
 </style>
 <script>      /* src/afar.js works out the land in a thread of its own, from this first moment on. land: what it hands over, or null where it cannot start. here: it has begun */
 window.afar = { here: false, stop() {} }; afar.land = new Promise((ok) => { let w; const end = (v) => { afar.stop(); ok(v); }; afar.stop = () => w?.terminate(); try { w = new Worker('src/afar.js' + location.hash, { type: 'module' }); w.onmessage = (e) => { if (e.data === 'here') afar.here = true; else end(e.data); }; w.onerror = w.onmessageerror = (e) => { e.preventDefault(); end(null); }; } catch { end(null); } });
@@ -214,7 +215,7 @@ window.afar = { here: false, stop() {} }; afar.land = new Promise((ok) => { let 
   '#sabah': ['sabah', 'Sabah ’93', 'An old logging road, graded last year and rained on ever since. Whoever gets stuck here has done nothing wrong: that is what the winch is for.', drive, ['L K', 'For the mud'], winch, ['B', 'Sand ladders'], ['R', 'Hold for help']],
   '#andes': ['andes', 'Andes ’94', 'The sign at the pass says 4,895 metres. Up there an engine gets little more than half its air, and so does your co-driver.', drive, ['L', 'Low range'], winch, ['E', 'Get out'], ['P', 'The list of trials']],
   '#australia': ['australia', 'Australia ’86', 'The Mitchell has no bridge. It has crocodiles. Two rubber boats and a few planks have to do.', drive, winch, ['U', 'Air out of the tyres'], ['E', 'Get out'], ['P', 'The list of trials']] };
-  const [pic, year, text, ...keys] = L[location.hash] || L[''], $ = (id) => document.getElementById(id); $('still').src = `assets/stills/${pic}.jpg`; document.querySelector('#load .year').textContent = year; document.title = `${year}, Trophy Years`; $('intro').textContent = text;
+  const [pic, year, text, ...keys] = L[location.hash] || L[''], $ = (id) => document.getElementById(id); $('still').src = `assets/stills/${pic}.jpg`; document.querySelector('#load .year').textContent = year; document.title = `${year}, Trophy Years`; $('intro').textContent = text; if (!keys.length) $('load').classList.add('map');
   let hands = ''; try { hands = sessionStorage.getItem('ct-hands') || ''; } catch { /* then it is a keyboard */ } if (!hands) for (const [k, t] of keys) { const e = document.createElement('span'); for (const c of k.split(' ')) { const q = document.createElement('kbd'); q.textContent = c; e.append(q); } e.append(t); $('teach').append(e); } }      /* hands: whoever came here with a gamepad or a Steam Deck knows other names for them */
 </script>
 

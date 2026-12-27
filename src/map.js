@@ -6,7 +6,7 @@ const NS = 'http://www.w3.org/2000/svg', INK = '#17224a', PAPER = '#f4e9d2', YEL
 /** s, d: the middle of the name, metres in the yard. They keep clear of every way (tools/browser/laps.mjs looks). */
 const NAMES = [['Start', 74, -45], ['Jump', 124, -53], ['Ford', 264, -62], ['Log bridge', 401, -34], ['Whoops', 180, 67], ['Ford', 257, 68], ['Hill climbs', 291, 42], ['Ruts', 160, 8], ['Twister', 146, 23.5], ['Bog', 160, -20]];
 const STYLE = `.chart { display: block; border-radius: 8px; background: #cdcd9d; box-shadow: 0 0 0 1px rgb(23 34 74 / .5), 0 6px 22px rgb(0 0 0 / .45); } .chart text { font: 700 8px var(--slab); fill: ${INK}; stroke: ${PAPER}; stroke-width: 2px; stroke-linejoin: round; paint-order: stroke; text-anchor: middle; text-shadow: none; }
-  #load .chart { width: min(62rem, 100%, 190vh); margin-top: .4rem; } #load > .track { display: none; } #pause .chart { position: fixed; right: 1.4rem; top: 1.4rem; width: min(44rem, 100vw - 40rem); pointer-events: none; } @media (max-width: 960px) { #pause .chart { display: none; } }`;
+  #load .chart { width: min(62rem, 100%, 190vh); margin-top: .4rem; } #pause .chart { position: fixed; right: 1.4rem; top: 1.4rem; width: min(44rem, 100vw - 40rem); pointer-events: none; } @media (max-width: 960px) { #pause .chart { display: none; } }`;
 
 function draw() {
   const el = (n, a = {}, to = svg) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); to?.append(e); return e; }, q = (v) => v.toFixed(1), line = (P) => 'M' + P.map(([s, d]) => `${q(s)} ${q(-d)}`).join('L');
