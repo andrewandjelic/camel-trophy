@@ -127,7 +127,7 @@ function reset(i, from) { caravan?.off();                                     //
   if (laid) S.saved = past('rescue'); else if (past('rescue') || from?.saved) park(); if (column) column.off = false; for (const c of convoy) c.lamp = false; const back = trials?.reset(from); album?.clear(); if (back) { truck.damage = from.damage; truck.place(back.s, back.d, back.yaw); settle(truck, 150); world.locate(truck.p[0], truck.p[2], pos); }
   litter?.clear(); thin?.clear(); climb?.reset(); depot?.reset(); greet?.reset(); right?.clear(); S.righted = 0;
   lineUp(from);
-  steps?.reset(); loose.clear(); nedModel.update(ned, 0.4); S.far = STAGES[i].at; envS = -1e9; weather(0, true); foot.yaw = 0; camYaw.v = heading(); look.x = look.y = 0; gun?.clear(); side?.clear(); rhino?.reset(); crew.reset(); nerves?.reset(); buddy?.reset(); dutch?.reset(); people?.reset(); S.dug = null; pane.clear(truck.mud, dew()); pilot?.reset();
+  steps?.reset(); loose.clear(); nedModel.update(ned, 0.4); S.far = STAGES[i].at; envS = -1e9; weather(0, true); foot.yaw = 0; camYaw.v = heading(); look.x = look.y = 0; gun?.clear(); side?.clear(); rhino?.reset(); crew.reset(); nerves?.reset(); buddy?.reset(); dutch?.reset(); people?.reset(); shouts?.reset(); S.dug = null; pane.clear(truck.mud, dew()); pilot?.reset();
 }
 /** How wet the windscreen is at the start: dew in the early morning, or rain. */
 const dew = () => Math.max(ROAM ? (PLAIN ? 0.35 : 1) * smooth(4.6, 5.6, S.hour) * smooth(8.4, 7.4, S.hour) : S.far < 60 ? 1 : 0, smooth(0.1, 0.4, S.day.rain));
