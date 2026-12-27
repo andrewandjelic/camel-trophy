@@ -4,11 +4,13 @@
 import * as THREE from 'three'; import { clamp, lerp, smooth, ANDES } from './world.js'; import { CLOD } from './bits.js';
 const FLY = 0.32, GRIT = 3.6, POWDER = 5, CLEAR = 8;      // how fast she takes on what she drives through (ASSUMED all, by eye, after photographs of the event). FLY: how much mud a full tyre throws. GRIT: how fast dust settles on her, before that on sills and tail. POWDER: on rough old mud it collects so many times faster than on smooth paint, and lies on top of it: after 150 m that has the colour of the ground she is on. CLEAR: a tyre has lost most of what it carried after twice so many metres of dry ground
 const N = [12, 13, 28], LO = [-1.2, 0, -2.9], CELL = [0.2, 0.19, 0.2], ALL = N[0] * N[1] * N[2], PARTS = 10, WAYS = 10, MORE = 9;      // cells across, up and along; where they begin; how large they are, m. PARTS: so many rounds until every cell has had its turn. WAYS: what each wheel throws slowly and fast, and what comes down from above on her left and right. MORE: what else is added up between two turns, see add()
+/** Where the map lies on her, for whoever looks something up in it by himself (cap.js). */
+export const MAP = { lo: `vec3(${LO.map((v) => v.toFixed(2))})`, size: `vec3(${N.map((n, i) => (n * CELL[i]).toFixed(3))})` };
 /** Colours are kept as two numbers: how bright (the root of the red), and how red, from the grey of river mud (0) over sand (0.3) and earth (0.7) to laterite (1). Every soil of the game lies close to that surface. */
 export const COAT_GLSL = `
   uniform highp sampler3D uCoat; uniform vec4 uTyre[4]; uniform vec3 uDusty; varying float vNo; float damp = 0.;      // uTyre: how much is on each wheel, its colour, how wet. vNo: which wheel this is, below 0 for all the rest
   vec3 soil(vec2 c) { return c.x*c.x*vec3(1., .88-.52*c.y, .76-c.y+.41*c.y*c.y); }
-  ${ANDES ? `uniform highp sampler3D uSnow; uniform vec4 uRime; uniform float uWhite;      // the snow on her: how thick in each cell, in the tread of each wheel, and the most there is anywhere
+  ${ANDES ? `uniform highp sampler3D uSnow; uniform vec4 uRime; uniform float uWhite;      // the snow on her: how white in each cell (red; how much of the blanket lies there, green, and where a piece of it has broken off, blue, are for cap.js), in the tread of each wheel, and the most there is anywhere
   float snowAt(vec3 p) { return textureLod(uSnow, clamp((p-vec3(${LO.map((v) => v.toFixed(2))}))/vec3(${N.map((n, i) => (n * CELL[i]).toFixed(3))}), 0., 1.), 0.).r; }` : ''}
   void coatAt(vec3 p, out vec4 top, out vec4 old) { vec3 q = clamp((p-vec3(${LO.map((v) => v.toFixed(2))}))/vec3(${N.map((n, i) => (n * CELL[i]).toFixed(3))}), vec3(${N.map((n) => (0.5 / n).toFixed(5))}), vec3(${N.map((n) => (1 - 0.5 / n).toFixed(5))})); q.z *= .5; top = textureLod(uCoat, q, 0.); q.z += .5; old = textureLod(uCoat, q, 0.); }`;
 /** The mud of the land one drives in, dark and light: red clay, as long as nobody says otherwise (linear). A truck that comes from somewhere else has this on her; how much darker its hollows are holds for all mud. */
@@ -70,7 +72,7 @@ export class Coat {
   /** Everything from the numbers of the truck alone, as it was before there was a map: for a new start, and whenever somebody sets them by hand. */
   fill(t) {
     const m = this.m, G = (this.G ||= shape(m)), { n } = G; if (!this.Q) { this.Q = new Float32Array((n + N[0]) * 8); this.spot = new Float32Array(n); const D = new Uint8Array(ALL * 8); this.pair = [0, 1].map(() => Object.assign(new THREE.Data3DTexture(D, N[0], N[1], 2 * N[2]), { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter })); }
-    if (ANDES) { this.S ||= new Float32Array(n + N[0]); this.S.fill(0); this.rime.fill(0); this.white = 0; for (const J of this.sJ) J.set(this.sI); if (!this.ice) { const D = new Uint8Array(ALL); this.ice = [0, 1].map(() => Object.assign(new THREE.Data3DTexture(D, N[0], N[1], N[2]), { format: THREE.RedFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, unpackAlignment: 1 })); } } const { Q } = this, mud = t.mud || 0, fresh = t.fresh || 0, dust = t.dust || 0, [l, r] = code(SOIL[1].value.toArray()), line = lerp(0.35, 1.28, mud), some = Math.min(1, mud * 2.2); this.spot.fill(0); this.live = fresh > 0.02;
+    if (ANDES) { this.S ||= new Float32Array(n + N[0]); this.S.fill(0); this.rime.fill(0); this.white = 0; for (const J of this.sJ) J.set(this.sI); if (!this.ice) { const D = new Uint8Array(ALL * 4); this.ice = [0, 1].map(() => Object.assign(new THREE.Data3DTexture(D, N[0], N[1], N[2]), { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter })); } m.cap?.lay(this, m.cap.deep()); } const { Q } = this, mud = t.mud || 0, fresh = t.fresh || 0, dust = t.dust || 0, [l, r] = code(SOIL[1].value.toArray()), line = lerp(0.35, 1.28, mud), some = Math.min(1, mud * 2.2); this.spot.fill(0); this.live = fresh > 0.02;
     for (let q = 0; q < n; q++) { const y = G.Y[q], [arch, fan, tail, up] = G.old.subarray(4 * q, 4 * q + 4), coat = (line - y) / 0.75 + some * (0.95 * arch * some + 0.65 * fan + tail) + 0.5 * up * smooth(1, 0.6, y) - (1 - some) * 1.7; Q.set([clamp((0.75 + 0.55 * coat) / 1.3, 0, 1), l, r, clamp((lerp(0.1, 1.2, fresh) - y) * 2 + 0.9 * arch, 0, 1) * smooth(0, 0.25, fresh), clamp(mud * (0.95 * smooth(line + 0.9, line - 0.4, y) + 0.5 * up + 0.6 * tail + 0.4 * fan), 0, 1), l, r, dust], 8 * q); }
     for (const w of this.tyre) Object.assign(w, { k: Math.max(mud, fresh * 0.75), l, r, w: fresh }); this.now = [l, r, 1]; for (const J of this.J) J.set(this.I); this.mud = mud; this.dust = dust; this.t = t.t; m.U.dusty.value.set(0.365, 0.285, 0.200); m.U.soilA.value.copy(SOIL[0].value); m.U.soilB.value.copy(SOIL[1].value); this.paint();
   }
@@ -79,7 +81,7 @@ export class Coat {
   /** Into the texture, 35 KB. There are two, taken in turn: the one that is written has not been read for ten pictures, or some drivers would let the script wait for the card (send.js). */
   paint() {
     const { G, Q } = this, tex = this.pair[this.odd = 1 - (this.odd || 0)], D = tex.image.data, { n, from } = G; for (let i = 0; i < N[0]; i++) { const L = G.hubs[i], a = 8 * (n + i); for (let k = 0; k < 8; k++) { let s = 0; for (const q of L) s += Q[8 * q + k]; Q[a + k] = L.length ? s / L.length : 0; } }
-    for (let c = 0, e = 4 * ALL; c < 4 * ALL; c += 4, e += 4) { const q = 8 * from[c >> 2]; if (q < 0) continue; for (let k = 0; k < 4; k++) { D[c + k] = Q[q + k] * 255 + 0.5; D[e + k] = Q[q + k + 4] * 255 + 0.5; } } tex.needsUpdate = true; this.m.U.coat.value = tex; if (this.S) { const { S } = this, ice = this.ice[this.odd], E = ice.image.data; let most = 0; for (let i = 0; i < N[0]; i++) { const L = G.hubs[i]; let s = 0; for (const q of L) s += S[q]; S[n + i] = L.length ? 0.6 * s / L.length : 0; } for (let c = 0; c < ALL; c++) { const q = from[c], v = q < 0 ? 0 : S[q]; E[c] = v * 255; if (v > most) most = v; } ice.needsUpdate = true; this.m.U.snow.value = ice; this.m.U.rime.value.fromArray(this.rime); this.white = Math.max(most, ...this.rime); this.m.U.white.value = this.white; }
+    for (let c = 0, e = 4 * ALL; c < 4 * ALL; c += 4, e += 4) { const q = 8 * from[c >> 2]; if (q < 0) continue; for (let k = 0; k < 4; k++) { D[c + k] = Q[q + k] * 255 + 0.5; D[e + k] = Q[q + k + 4] * 255 + 0.5; } } tex.needsUpdate = true; this.m.U.coat.value = tex; if (this.S) { const { S } = this, ice = this.ice[this.odd], E = ice.image.data; let most = 0; for (let i = 0; i < N[0]; i++) { const L = G.hubs[i]; let s = 0; for (const q of L) s += S[q]; S[n + i] = L.length ? 0.6 * s / L.length : 0; } for (let c = 0; c < ALL; c++) { const q = from[c], v = q < 0 ? 0 : S[q]; E[4 * c] = v * 255; if (v > most) most = v; } this.m.cap?.write(this, E); ice.needsUpdate = true; this.m.U.snow.value = ice; this.m.U.rime.value.fromArray(this.rime); this.white = Math.max(most, ...this.rime); this.m.U.white.value = this.white; }
     G.roof ||= Array.from({ length: n }, (_, c) => c).filter((c) => G.Y[c] > 1.75); let sum = 0; for (const c of G.roof) sum += Q[8 * c]; this.roof = G.roof.length ? sum / G.roof.length : 0;      // how much has come down on her load: the ladders up there take it from here
     this.m.U.tyre.value.forEach((v, i) => { const w = this.tyre[i]; v.set(w.k, w.l, w.r, w.w); });
   }
@@ -112,13 +114,13 @@ export class Coat {
   }
   /** Snow: a tyre packs its tread with it within a few metres and carries it on for a while; what it throws cakes in the arches, on flaps and sills; the powder behind the tail settles on her back. SNOWS: how fast (ASSUMED, by eye, after photographs of Land Rovers in snow). It thaws in the sun, slowly while she is in it, and shaking and water take it off. */
   snow(dt, t, air, v) {
-    const Z = this.sI, SNOWS = 0.045, { rime } = this; let any = false, among = 0; for (let i = 0; i < 4; i++) {
+    const Z = this.sI, SNOWS = 0.045, { rime } = this; this.sky = air; if (this.m.cap) this.m.cap.clock += dt; let any = false, among = 0; for (let i = 0; i < 4; i++) {
       const W = t.wheel[i], g = W.g, white = W.contact && !(g?.on || g?.deck) && ((g?.white || 0) > 0.45 || air.lies > 0.5), u = Math.abs(W.om) * 0.405, go = u * dt; if (white) { rime[i] += (1 - rime[i]) * (1 - Math.exp(-go / 2.2)); among++; } else rime[i] *= Math.exp(-go / (W.wade > 0.02 ? 1.2 : W.contact ? 16 : 400) - dt * (0.004 + 0.010 * air.sun)); if (rime[i] < 0.01) rime[i] = 0;
       if (rime[i] > 0.12 && u > 0.8) { const f = smooth(2.5, 10, u), fly = (white ? 1 : 0.25) * rime[i] * smooth(0.8, 8, u) * dt * SNOWS * (1 + 1.8 * smooth(0.02, 0.09, W.sink)); Z[2 * i] += fly * (1 - f); Z[2 * i + 1] += fly * f; any = true; } }
     if (among) Z[8] += dt * smooth(3, 13, v) * among / 4 * 0.020; Z[9] += dt * (0.0010 + 0.0042 * air.sun) * (among > 2 ? 0.25 : 1); Z[10] += dt * (0.006 * v + 1.6 * Math.max(0, (t.gForce || 1) - 1.5)); Z[11] += dt * (air.snow || 0) * lerp(1, 0.35, smooth(6, 16, v)); return any || this.white > 0.01 || (air.snow || 0) > 0; }
   /** One tenth of the cells of it. */
-  drift(t, w, air, a0, a1, c, y0, high) {
-    const { G, S, Q, sI, spotS } = this, J = this.sJ[c], d = this.sD ||= new Float64Array(12), R = t.R; for (let k = 0; k < 12; k++) { d[k] = sI[k] - J[k]; J[k] = sI[k]; }
+  drift(t, w, air, a0, a1, c, y0, high, sky) {
+    this.m.cap?.grow(this, c, a0, a1, t, sky); const { G, S, Q, sI, spotS } = this, J = this.sJ[c], d = this.sD ||= new Float64Array(12), R = t.R; for (let k = 0; k < 12; k++) { d[k] = sI[k] - J[k]; J[k] = sI[k]; }
     for (let q = a0; q < a1; q++) {
       const u = q * WAYS, r = G.rnd[(q * 11 + 3) % G.n]; let a = d[8] * Math.max(0, G.dust[q] - 0.75) * 1.25 + d[11] * G.top[q]; for (let k = 0; k < 8; k++) a += d[k] * G.W[u + k]; if (a > 1e-6) S[q] += a * (0.55 + 0.9 * r) * Math.max(0, 1 - S[q] / G.hold[q]); if (spotS && spotS[q]) { S[q] += spotS[q] * 0.55 * Math.max(0, 1 - S[q] / 0.62); spotS[q] = 0; } if (S[q] <= 0) continue;
       const m = Math.min(S[q], d[9] * (0.5 + r) * (0.4 + 0.6 * G.air[q])); S[q] -= m; if (m > 1e-6) Q[8 * q + 3] = Math.min(1, Math.max(Q[8 * q + 3], 40 * m)); if (y0 < 1 && y0 + R[3] * G.X[q] + R[4] * G.Y[q] + R[5] * G.Z[q] < high * 0.5) S[q] *= 0.4;
@@ -151,7 +153,7 @@ export class Coat {
       if (shake > 0 && Q[o] > 0.45 && Q[o + 3] < 0.3) { Q[o] -= (Q[o] - 0.45) * Math.min(0.3, 0.004 * shake); if (Math.random() < 0.006 * shake) { const x = Q[o] * (0.25 + 0.4 * Math.random()); if (air && G.air[q] === 1) this.crumbs(t, q, air.dust); this.sink(o, x, 0.35); Q[o] -= x; } }      // dry crusts: they crumble, and now and then a piece drops off and leaves its stain
       if (Q[o + 3] > this.wet) this.wet = Q[o + 3];
     }
-    if (this.S && (this.white > 0 || sD_(this))) this.drift(t, w, air, a0, a1, c, y0, high); if (c === PARTS - 1) this.paint();
+    if (this.S && (this.white > 0 || sD_(this))) this.drift(t, w, air, a0, a1, c, y0, high, this.sky); if (c === PARTS - 1) this.paint();
   }
   /** What one sees of it: three or four crumbs that fall beside her. */
   crumbs(t, q, dust, white) { const { G, Q } = this, R = () => Math.random() - 0.5, p = t.point([G.X[q], G.Y[q] - t.S.cg, G.Z[q]]), col = white || plain(Q[8 * q + 1], Q[8 * q + 2]).map((v) => 0.85 * v); for (let j = 0; j < 4; j++) dust.bits.add(dust.T, p[0] + 0.16 * R(), p[1] + 0.12 * R(), p[2] + 0.16 * R(), 0.92 * t.v[0] + 0.8 * R(), t.v[1] + 0.3, 0.92 * t.v[2] + 0.8 * R(), 0.007 + 0.016 * Math.random() ** 2, CLOD, col); }
@@ -171,7 +173,7 @@ export class Grime {
   step(dt, D) {
     if (!(dt > 0)) return; const A = this.air, L = this.cars(); A.rain = D.rain || 0; A.snow = 0.0085 * (D.snow || 0); A.lies = D.lies || 0; A.sun = clamp(D.I / 12, 0, 1); this.n++;
     L.forEach(([t, m], i) => {
-      const c = m.coat; if (!c) return; c.look(t); if (i && (this.n + i) % 10) { c.owes = (c.owes || 0) + dt; return; } const all = i ? (c.owes || 0) + dt : dt; c.owes = 0; if (i && t.still && A.rain < 0.02 && !c.live) return;
+      const c = m.coat; if (!c) return; c.look(t); if (i && (this.n + i) % 10) { c.owes = (c.owes || 0) + dt; return; } const all = i ? (c.owes || 0) + dt : dt; c.owes = 0; if (i && t.still && A.rain < 0.02 && !A.snow && !c.live) return;
       const busy = c.add(all, t, A) || (this.w.waterY(t.p[0], t.p[2]) > t.p[1] - t.S.cg + 0.1); if (busy) c.live = true; if (!c.live) return; c.some(t, this.w, i ? null : A); if (!busy && c.part === PARTS - 1 && c.wet < 0.01) c.live = false; });
   }
 }
