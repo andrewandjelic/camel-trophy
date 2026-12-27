@@ -27,11 +27,11 @@ export const LEARN = where === '#learn';
 export const TRIAL = where === '#trial';
 /** The road over the Andes, for 1994 (andes.js). */
 export const ANDES = where === '#andes';
-/** The way from Cooktown to Darwin, for 1986. So far it stands on the plain of 1991. */
+/** The way from Cooktown to Darwin, for 1986 (gulf.js). */
 export const GULF = where === '#australia';
-/** Dry savannah, for 1991 (savannah.js). OPEN: dry country without a forest, there and in the Andes. ROAM: any of those in which one drives about as one likes. */
-export const PLAIN = !TRIAL && !LEARN && !ANDES && where !== '#sabah', OPEN = PLAIN || ANDES, ROAM = TRIAL || OPEN, YEAR = GULF ? 1986 : PLAIN ? 1991 : ANDES ? 1994 : 1993;      // YEAR: which year's trucks stand here. They were painted and fitted out differently
-export const ROUTE = ANDES ? { start: 14, finish: 1e9, ruts: [1e6, 1e6], bog: [1e6, 1e6], bridge: -1e6, side: [1e6, 1e6], river: 1e6, rescue: 1e6, climb: [1e6, 1e6] } : PLAIN ? { start: 52, finish: 1e9, ruts: [1e6, 1e6], bog: [1e6, 1e6], bridge: -1e6, side: [1e6, 1e6], river: 790, rescue: 148, aside: 46, climb: [1e6, 1e6] } : TRIAL ? { start: 78, finish: 1e9, ruts: [1e6, 1e6], bog: [BOG.s - BOG.a, BOG.s + BOG.a], bridge: creek(0), side: [1e6, 1e6], river: creek(0), rescue: 62, climb: [1e6, 1e6] } : {
+/** Dry savannah, for 1991 (savannah.js). DRY: grass and trees like that one, there and in Australia. OPEN: any country without a jungle. ROAM: any of those in which one drives about as one likes. */
+export const PLAIN = !TRIAL && !LEARN && !ANDES && !GULF && where !== '#sabah', DRY = PLAIN || GULF, OPEN = DRY || ANDES, ROAM = TRIAL || OPEN, YEAR = GULF ? 1986 : PLAIN ? 1991 : ANDES ? 1994 : 1993;      // YEAR: which year's trucks stand here. They were painted and fitted out differently
+export const ROUTE = ANDES || GULF ? { start: 14, finish: 1e9, ruts: [1e6, 1e6], bog: [1e6, 1e6], bridge: -1e6, side: [1e6, 1e6], river: 1e6, rescue: 1e6, climb: [1e6, 1e6] } : PLAIN ? { start: 52, finish: 1e9, ruts: [1e6, 1e6], bog: [1e6, 1e6], bridge: -1e6, side: [1e6, 1e6], river: 790, rescue: 148, aside: 46, climb: [1e6, 1e6] } : TRIAL ? { start: 78, finish: 1e9, ruts: [1e6, 1e6], bog: [BOG.s - BOG.a, BOG.s + BOG.a], bridge: creek(0), side: [1e6, 1e6], river: creek(0), rescue: 62, climb: [1e6, 1e6] } : {
   start: 34, finish: 1322,
   ruts: [150, 292], bog: [352, 402], bridge: 596, side: [690, 790], river: 900, rescue: 1010, climb: [1096, 1188],
 };

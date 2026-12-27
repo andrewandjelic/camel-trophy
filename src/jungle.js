@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
-import { clamp, lerp, smooth, noise, rng, ROUTE, TRIAL, PLAIN, ROAM, ND, DD, across, ANDES } from './world.js'; import { TREES, edge, creek } from './yard.js'; import { CLOUD, SUNLIT } from './ground.js'; import { Timber, clump } from './timber.js'; import { SHOVE, SHOVED } from './brush.js'; import { LAID, MOVERS, Press } from './press.js';
+import { clamp, lerp, smooth, noise, rng, ROUTE, TRIAL, PLAIN, ROAM, ND, DD, across, ANDES, GULF } from './world.js'; import { TREES, edge, creek } from './yard.js'; import { CLOUD, SUNLIT } from './ground.js'; import { Timber, clump } from './timber.js'; import { SHOVE, SHOVED } from './brush.js'; import { LAID, MOVERS, Press } from './press.js';
 
 const NEAR = 26, ATLAS = 4096;
 // name, node letters, how much bigger than the potted specimen it grows here
@@ -25,7 +25,7 @@ const map = (n) => { const t = share(new THREE.DataTexture(new Uint8Array(n * n)
 const pair = (n, m) => { const t = share(new THREE.DataTexture(new Uint8Array(n * m * 4).fill(255), n, m, THREE.RGBAFormat)); t.magFilter = t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true; return t; };
 const SUNS = map(512), OPEN = ANDES ? pair(256, 512) : map(1024), BOX = share(new THREE.Vector4(0, 0, 1, 1)); SUNS.wrapS = SUNS.wrapT = THREE.RepeatWrapping;
 /** On the savannah and in the Andes (HEAVEN) there are no leaves overhead, but clouds: SUNS is then the pattern of their shadows (clouds.js), and this is how far the wind has carried it, how wide it is, and how many of them have melted away (0 to 1). */
-const HEAVEN = PLAIN || ANDES, DRIFT = share(new THREE.Vector4(0, 0, 6000, 0)); /** x: how much fresh snow lies on the land, 0 to 1 (flakes.js). y: from where on a lid lies over the cleft that knows nothing of the shade in it: beyond that metre, or below it where the number is negative; 0: there is none (Puna.enter). */
+const HEAVEN = PLAIN || ANDES || GULF, DRIFT = share(new THREE.Vector4(0, 0, 6000, 0)); /** x: how much fresh snow lies on the land, 0 to 1 (flakes.js). y: from where on a lid lies over the cleft that knows nothing of the shade in it: beyond that metre, or below it where the number is negative; 0: there is none (Puna.enter). */
 const LIE = share(new THREE.Vector4(0, 0, 0, 0)); export { SUNS, OPEN, BOX, DRIFT, LIE };
 for (const id of ['physical', 'lambert']) Object.assign(THREE.ShaderLib[id].uniforms, { uSuns: { value: SUNS }, uOpen: { value: OPEN }, uBox: { value: BOX }, ...(HEAVEN && { uDrift: { value: DRIFT } }), ...(ANDES && { uLie: { value: LIE } }) });
 K.lights_pars_begin = K.lights_pars_begin.replace('float dapple(', 'float dappleSlow(') + (HEAVEN ? `

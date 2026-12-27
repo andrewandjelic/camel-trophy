@@ -8,8 +8,8 @@
  *   material.onBeforeCompile = (s) => sward.onGround(s);      // the ground under it and far behind it (any lit material of three.js)
  *   sward.update(cam, dt, { gust, sun: directionalLight, high: canvas.height });      // every frame, before the picture */
 import * as THREE from 'three';
-import { SUNS, DRIFT } from './jungle.js'; import { ZONE, zone } from './road/plan.js'; import { NOW } from './grade.js'; import { LAID, MOVERS } from './press.js';
-const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+import { SUNS, DRIFT } from './jungle.js'; import * as ROAD91 from './road/plan.js'; import * as ROAD86 from './gulf.js'; import { GULF } from './world.js'; import { NOW } from './grade.js'; import { LAID, MOVERS } from './press.js';
+const { ZONE, zone } = GULF ? ROAD86 : ROAD91, TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
 // ---------- what grows where: two seamless pictures that the graphics card and JavaScript both read ----------

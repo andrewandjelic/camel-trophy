@@ -1,6 +1,6 @@
 /* What reaches the ear: every sound source of the truck, the ground and the weather as plain numbers.
  * The game sends this to the sound thread each frame; tools/test_sound.mjs plays it in Node. */
-import { ROUTE, RIVER, PLAIN, OPEN, clamp } from './world.js';
+import { ROUTE, RIVER, PLAIN, OPEN, GULF, clamp } from './world.js';
 
 /** How loud (1 at 6.5 m) and where between left and right a point of the world is for this ear. */
 export const from = (ear, p) => { const dx = p[0] - ear.x, dy = p[1] - ear.y, dz = p[2] - ear.z, d = Math.max(1, Math.hypot(dx, dy, dz)); return { g: Math.min(2.5, 6.5 / d), pan: clamp((dx * ear.rx + dz * ear.rz) / d, -1, 1) * 0.8 }; };
@@ -14,7 +14,7 @@ export function hear(T, W, ear, sky, crank = 0) {
   const yW = W.waterY(T.p[0], T.p[2]), S = T.S, pipe = T.on(...S.pipe), full = S.motor?.peak || 255;
   return {
     cab: ear.cab ? 1 : 0, foot: ear.foot ? 1 : 0, hatch: ear.hatch ? 1 : 0, ajar: ear.ajar || 0, kind: S.kind,
-    on: T.engineOn && !T.stalled ? 1 : 0, crank, rpm: T.rpm, motor: S.motor?.voice, load: clamp((T.eng?.torque || 0) / full, -1, 1), throttle: T.pedal, boost: T.eng?.boost || 0, brake: T.input.brake,
+    on: T.engineOn && !T.stalled ? 1 : 0, crank, rpm: T.rpm, motor: S.motor?.voice, load: clamp((T.eng?.torque || 0) / full, -1, 1), throttle: T.pedal, boost: GULF && !T.S.secret && T.S.kind !== 'disco' ? 0 : T.eng?.boost || 0, brake: T.input.brake,
     gear: T.gear, low: T.low ? 1 : 0, lock: T.dog ? 1 : 0, tq: clamp((T.tq || 0) / full, -1.5, 1.5), v: T.speed, prop: T.wheel.reduce((s, w) => s + w.om, 0) / 4 * S.axle,
     w: T.wheel.map((w, i) => ({ om: w.om, vf: w.vf || 0, slip: w.slip, N: w.N, sink: w.sink, soft: w.soft, wade: w.wade, clog: w.clog, kind: w.g.deck === 1 ? 1 : w.g.fixed ? 2 : 0, air: w.contact ? 0 : 1, ...dry(w), comp: T.axle[i >> 1].comp[i & 1], ...from(ear, T.point([(i & 1 ? -1 : 1) * S.track / 2, 0.4 - S.cg, i > 1 ? S.zR : S.zF])) })),
     track: T.track ? { l: T.track.side[0].u, r: T.track.side[1].u, turret: T.gun?.turned || 0 } : 0, jolt: T.accUp, scrape: T.scrape, depth: T.depth, wash: T.wash || 0, pipe: Math.max(-1, yW - pipe[1]), flow: Math.hypot(T.v[0], T.v[2]),
