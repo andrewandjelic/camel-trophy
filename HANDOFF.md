@@ -1302,6 +1302,36 @@ Not done yet: the train has no people in its windows; nobody comes out of the ho
 - Before believing that something got faster, measure both ways in turns. Thinner leaf shadows looked like a gain of a quarter in Tanzania; it was another program that had stopped. Nothing of it is in the game.
 - The archive of the club, to which docs/1991.md and docs/1994.md link so often, went offline. Keep names and numbers of pictures, not only addresses.
 
+### Polish: the land, the sky and the light (27 December 2026)
+
+What an art director had written down after 1,250 pictures, repaired in the order of its weight. Nothing here adds a picture, a pass over the whole screen or a shader of its own; the only new drawing call is the trough under the gorge.
+
+| What was wrong | Why | What is done, and where |
+|---|---|---|
+| The sky shone through the rock of the Andes: 228 holes in 136 of 786 pictures along the whole road | Far off the ground is evened out (`plain.js`) and lay lower than the sheets beside it, whose rims hung down 1.5 m. In the gorge the ground is not drawn where the broken rock stands (`discard` in `puna.js`), but the rock cut the corners | Rims of 12 m, the far ones of 45 (40 in the other two chapters: 199 and 237 pictures there had slits on the horizon). In `gorge.js` the wall looks for the ground from 1.6 m before its foot on, and `under()` lays a floor (`OUT`) under the ground before it and a trough of rock behind every gap, one mesh, drawn last. The free edge of the lid hangs down (`cover()`). None is left. **Check: `holes-andes`, `holes-australia`, `holes-plain`** (sky painted magenta, everything that stands on the ground taken away) |
+| By day one drove under a white sky | The camera shows the lowest nine degrees, and there every sky is palest | `LIFT` in `clouds.js`: a direction gets the colour of one that lies higher. Deep in the Andes, gentle elsewhere, nothing when the sun is low (`LOW`): dusk is as it was, and the first page nearly |
+| Clouds against the sun were grey paper | Before a white sky no edge is bright | `rim`, `SEAM` and a little less white round the sun, same place. Their shapes are untouched |
+| A burning sky over grey sand | The light from the sky stayed blue | `ember()` in `hours.js`, one word in `weather()` of `main.js`. Half as much in Australia, where the earth is red by itself |
+| The road under the wheels was felt | Its stones were only read for the middle of the road | The same picture for the lines of the wheels as well, within 16 m (`n_` in `plain.js` and `gulfland.js`): free |
+| Green hills like a golf course | One green | `svGreen()` in `grass.js`, three of them by two numbers that are read anyway, blades and ground alike; and more mottle far off where it is green |
+| The first minutes of the Andes | An even brown slope ahead, stones painted flat that one sees from the side, a white ribbon of ice | `HEAD_` in `puna.js`: on the head of the valley the gullies of `carve.js` twice as deep, and the last snow in them. `low_`: painted stones step back at a flat angle. `trickle()` in `andes.js`: ice of changing width with holes in it; **on the road itself it is to the last bit what it was** |
+| The hill at the lake was sawn off, a strip of land hung in the air | Two steps in the heights of the far land: 80 m within 36 m, and the wall of the rift that ended at x = 1650 | `west()` in `road/plan.js` (only beyond 180 m to the left), `hills()` in `savannah.js` |
+| Popcorn, paving on beaches, boulders on their tips | Leaves had one colour everywhere; dried mud was laid on sand; blocks stood on the ground | `layer()` in `litter/where.js` mixes in the soil, the edge of a layer is three times as soft, no `clay` where there is sand, and `sunk` in `stone()`: a block goes into the ground by so much and grows by as much, so a wheel finds the same height |
+| Rock of trial 13 | One texel of the map of another hill, and an edge as sharp as the grid | `soften()` in `plain.js` (only for the picture), and in `granite.js` streaks, a warmer grey, and the earth it lies in on its rim |
+| The wall beside the road in the Andes | The shadow it throws fell on its own front as a comb | `shadowSide` and more joints in `cliff.js` |
+| Reeds as a fence, pale ghost leaves round the mango, lilac earth in the rain, streaks instead of leaves, a flat horizon | | `reeds()` in `road/shore.js` (stands and gaps), the leaves of a coarse crown come out of the fine one (`STILL` in `road/kit91.js`), less mirror and less blue in damp soil (`damp` in `plain.js`), sprays seen from their edge go (`acacia.js`), `BREATH` in `hours.js`: a thin haze that begins at once |
+
+**Speed** on the weak chip, medium, 1280 x 720, the old and the new shaders of ground and sky changed every four pictures in the same page, by the clock of the chip itself (`EXT_disjoint_timer_query_webgl2`): Tanzania 28.27 to 28.24 ms (five places), Australia 25.55 to 25.43 (four), the Andes between -1.1 and +1.1 at five places, +0.1 in the middle. Flicker while the camera glides, counted in both versions at six places: the same within three per cent.
+
+**Learned here:**
+
+- **Direct3D works out a branch for every pixel, wherever it lies**, if nothing in it asks for a slope. Eight looks into the soft noise behind `if (vW.x > 1735.)` cost 1.3 ms on the salt, four hundred metres from the nearest place it was meant for. Better to draw something out of what is read there already.
+- **Two frames in one page are not a fair race.** The second was 4 to 9 ms slower than the first with the same files in both. Changing the shader within one page is one, and a clock on the chip does not mind who else is using the processor.
+- What hangs over a gap must be drawn after what hides it. The floor of the gorge cost 2 ms as long as it came before the ground.
+- A hole is easier to count than to see: paint the sky magenta, take away everything that stands on the land, and fill from the upper edge.
+
+**Known faults:** a hairline of light where the beach of the lake falls away, one pixel high, seen from the pass 440 m off; small notches in the outline of the gorge against the sky; close to the bottom of the picture painted stones on the slopes of the Andes are still drawn out a little. Where the thin haze comes from is by eye (ASSUMED), so are the greens and the snow.
+
 ## 4. What the owner wants
 
 - As real as possible: the event, the truck, the mud. Fun counts as much. The last climb should stay hard.
