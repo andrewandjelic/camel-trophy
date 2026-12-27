@@ -50,13 +50,13 @@ export class Crossing {
 }
 /** The trial. */
 export const RAFT = {
-  id: 'raft', n: 1, name: 'Across the Mitchell', par: 130, gate: 474, wide: 6, lift: 456, points: (t) => t.sum ?? 10,
+  id: 'raft', n: 1, name: 'Across the Mitchell', at: 'the Mitchell', par: 130, gate: 474, wide: 6, lift: 456, points: (t) => t.sum ?? 10,
   brief: 'No bridge, and crocodiles. Two rubber boats and a few planks have to do. Turn her round at the water and back her on to the planks, gently: the raft sinks and tips under every wheel. Stop in the middle.',
-  tank: 'Two rubber boats, a few planks, and you. Turn her round at the water and back her on to the planks. Gently!',
+  tank: 'No bridge, and crocodiles. Two rubber boats and a few planks are waiting here, but not for eight tonnes. She can swim. Straight in, and steer against the current until the tracks feel sand.',
   begin(tour, r) { r.c = tour.crossing; r.c.trees = 0; r.c.best = 0; r.c.dry = true; if (r.c.side() !== 0) r.c.reset(0); },
-  step(tour, r) { const c = r.c, T = tour.truck, F = c.ferry; if (T.p[0] < 470 && !tour.S.helm && !c.aboard) return 'off'; const over = F.rope && c.side() === 1 && !c.aboard && F.wheels === 0 && F.local(T.p[0], T.p[2])[1] > DECK.half + RAMP + 1.2 && T.up > 0.7; if (!over) return; const t = tour.S.task; t.trees = c.trees; t.sum = Math.round(clamp(40 * clamp(this.par / max(t.t, 1), 0.3, 1) + 30 * lerp(0.4, 1, c.best) * (c.dry ? 1 : 0.3) + max(0, 30 - 10 * c.trees), 10, 100)); return 'over'; },
+  step(tour, r) { const c = r.c, T = tour.truck, F = c.ferry; if (T.track) { if (T.p[0] < 462) return 'off'; if (T.p[0] < LANDS[1].s + 4 || T.up < 0.7) return; const t = tour.S.task; t.swam = 1; t.sum = Math.round(100 - 45 * clamp(t.t / 60 - 1, 0, 1)); return 'over'; } if (T.p[0] < 470 && !tour.S.helm && !c.aboard) return 'off'; const over = F.rope && c.side() === 1 && !c.aboard && F.wheels === 0 && F.local(T.p[0], T.p[2])[1] > DECK.half + RAMP + 1.2 && T.up > 0.7; if (!over) return; const t = tour.S.task; t.trees = c.trees; t.sum = Math.round(clamp(40 * clamp(this.par / max(t.t, 1), 0.3, 1) + 30 * lerp(0.4, 1, c.best) * (c.dry ? 1 : 0.3) + max(0, 30 - 10 * c.trees), 10, 100)); return 'over'; },
   aim: (tour) => LANDS[tour.crossing.side(tour.truck.p[0])],
-  tells: (t) => (t.trees ? `the raft has touched ${t.trees === 1 ? 'a tree' : `${t.trees} trees`}` : 'dry feet, and not a tree touched'),
+  tells: (t) => (t.swam ? 'who needs a raft' : t.trees ? `the raft has touched ${t.trees === 1 ? 'a tree' : `${t.trees} trees`}` : 'dry feet, and not a tree touched'),
   line(tour) { const c = tour.crossing, S = tour.S, F = c.ferry; if (S.helm) { const e = c.side() === 1 || abs(F.x - RIVER.at(0)) < 60 ? Math.max(0, wetTo(F)) : 0; return `${Math.round(e)} m to the far bank`; } return null; },
 };
 /** How far it still is to the far bank from the raft's bow, m. */

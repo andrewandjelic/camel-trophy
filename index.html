@@ -38,6 +38,7 @@
   .mate:focus-visible, .btn:focus-visible, select:focus-visible, summary:focus-visible, .pad .panel :focus { outline: 3px solid var(--paper); outline-offset: 2px; }
   .pad #pause { padding-block: 1rem .8rem; gap: .7rem; } .pad #pause .keys { gap: .22rem .9rem; font-size: .9rem; } .pad #pause .keys h3 { margin-top: .3rem; }
   @media (max-width: 1360px) and (min-height: 760px) { html:has(.pad, .touch), .pad, .touch { font-size: 17.5px; } }      /* the whole screen of a Steam Deck: seven inches wide */
+  @media (max-height: 830px) { #menu { gap: .8rem; padding-block: 1.4rem 1.1rem; } } @media (max-height: 690px) { #menu { gap: .5rem; padding-block: .8rem .6rem; } }      /* the start page has to fit: on a small screen it stands closer */
   @media (max-height: 760px) { .pad #pause { padding-block: .9rem .7rem; gap: .6rem; } .pad #pause > p { display: none; } .pad #pause .keys { gap: .1rem .9rem; } }
   .gp, .dk, .pad .kb, .deck .kb { display: none; } .pad .gp, .deck .dk { display: revert; }      /* for the gamepad, for a Steam Deck that sends keys, for the keyboard */
   #tip { max-width: 29rem; } #tip ol { margin: .5rem 0; padding-left: 1.2rem; color: var(--dim); font-size: .95rem; } #tip li { margin: .3rem 0; } #tip b { color: var(--paper); font-weight: 600; } #tip code { display: block; margin: .35rem 0; padding: .4rem .6rem; border-radius: 6px; background: rgb(0 0 0 / .45); color: var(--paper); font: 500 .82rem/1.4 ui-monospace, monospace; user-select: all; -webkit-user-select: all; overflow-wrap: anywhere; }

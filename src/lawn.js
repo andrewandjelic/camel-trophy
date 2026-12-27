@@ -8,7 +8,7 @@ const CAP = { 90: [-0.80, 0.94, -0.575], 110: [-0.80, 0.94, -2.05], disco: [-0.9
 /** What the owner has to say, one after the other. */
 const SAYS = ['“That was a lawn.”', '“A week, that took.”', '“You missed a bit.”', '“I know every one of those by name.”', '“There were going to be chairs on it.”', '“Take the rest as well, why don’t you.”'];
 export const LAWN = {
-  id: 'lawn', n: 6, name: 'The lawn', at: 'the pump', par: 62, gate: 1137, wide: 7, lift: 1118, board: -4.6,
+  id: 'lawn', n: 6, name: 'The lawn', at: 'the roadhouse', par: 62, gate: 1137, wide: 7, lift: 1118, board: -4.6,
   brief: 'She needs fuel. The pump stands past the end of the new lawn, right before the verandah, and her cap is on the right-hand side. Stop where the hose reaches, then out again at the far end. That lawn was sown a week ago: each time a wheel gets on it costs ten points, and the owner is holding a hose.',
   points: (t) => clamp(60 + 40 * clamp((150 - t.t) / (150 - LAWN.par), 0, 1) - t.pen, 10, 100),
   build(tour) { tour.world.places?.furnish(tour.stand); },
