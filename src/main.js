@@ -404,8 +404,8 @@ function drive(dt) {
   if (!on) return;
   // the driver's left foot and left hand
   const r = T.rpm, first = T.low && !S.lever && !pull ? 2 : 1, R = thin ? revs(T.S) : T.S.revs, high = T.S.gears, lug = S.lever ? Math.min(R.down, 0.8 * leverRpm(S.lever, T.S)) : R.down, still = Math.abs(T.speed) < 0.5; if (T.shiftT > 0) return;
-  if (dn && !S.dn) S.rest = still; S.dn = dn; if (dn && !up && still && T.gear >= 0 && (I.brake > 0.25 || (S.rest && !an)) && !pull) { S.rev = (S.rev || 0) + dt; if (S.rev > (S.rest ? 0.02 : 0.15)) T.shift(-1); } else S.rev = 0;      // rest: she stood already when he pressed it, so there is nothing to wait for. Braked to a stand with it, there is a moment to let go
-  if ((up || S.lever) && !dn && T.gear < 1 && T.speed > -0.5) T.shift(first);
+  if (dn && !S.dn) S.rest = still; S.dn = dn; if (dn && !up && still && T.gear >= 0 && (I.brake > 0.25 || (S.rest && !an)) && !pull) { S.rev = (S.rev || 0) + dt; if (S.rev > (S.rest ? 0.02 : 0.45)) T.shift(-1); } else S.rev = 0;      // rest: she stood already when he pressed it, so there is nothing to wait for. Whoever has braked to a stand with it gets the time to let go: she must not run backwards from somebody who only wanted to stop
+  if (up && !S.up) S.rise = still; S.up = up; if ((up || S.lever) && !dn && T.gear < 1 && T.speed > -0.5) T.shift(first, T.gear < 0 && !S.rise);      // the same the other way round: braked out of reverse with [W], on to a raft for instance
   // changing down on the brakes: straight into the gear that fits, not one after the other
   // The automatic goes by the revs. Stuck in the mud with her wheels spinning she stays in the gear she is in; but where the next one would pull at the speed she really has, he lets her hang on the limiter for a moment, for the noise and the mud, and takes it. That was a whole launch in first
   const loose = T.wheelSlip > 1.1, q = (T.low ? T.S.low : T.S.high) * T.S.axle, rim = T.S.tracks?.r || T.S.R, F = T.tq * T.ratio() * T.S.eff / rim; S.bang = r > R.up ? (S.bang || 0) + dt : 0;

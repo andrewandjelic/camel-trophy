@@ -200,8 +200,8 @@ export class Truck {
   /** How hard she would push in gear g at v m/s, foot right down, N. */
   push(g, v = Math.abs(this.speed)) { const S = this.S, q = S.gears[g - 1] * (this.low ? S.low : S.high) * S.axle, r = S.tracks?.r || S.R; const n = clamp(v / r * q * 9.55, S.revs.low, S.revs.top), thin = this.w.high; return line(S.motor?.pull || S.pull)(n) * (thin ? lerp(1, S.motor ? (S.motor.turbo ? 0.86 : thin.air) : left(n), thin.up(this.p[1])) : 1) * q * S.eff / r; }
 
-  /** From a stand the lever is through the gate in half the time: nobody waits for that. On the move a change takes what it takes. */
-  shift(g) { if (g !== this.gear && this.shiftT <= 0) { this.quickly = (g < 1 || this.gear < 1) && Math.abs(this.speed) < 0.6; this.wantGear = g; this.shiftT = this.quickly ? Math.min(this.S.change, AWAY) : this.S.change; if (!(this.S.hot && this.gear > 0 && g > 0)) this.gear = 0; } }
+  /** From a stand the lever is through the gate in half the time: nobody waits for that. On the move a change takes what it takes, and after braking to a stand as well (slow). */
+  shift(g, slow = false) { if (g !== this.gear && this.shiftT <= 0) { this.quickly = !slow && (g < 1 || this.gear < 1) && Math.abs(this.speed) < 0.6; this.wantGear = g; this.shiftT = this.quickly ? Math.min(this.S.change, AWAY) : this.S.change; if (!(this.S.hot && this.gear > 0 && g > 0)) this.gear = 0; } }
 
   /** Where the clutch will bite when she pulls away, rad/s (driveline()). */
   wants() { const thin = this.w.high && !this.S.motor, [slow, more] = thin ? SLIP : this.S.revs.launch; return slow + more * clamp((this.input.throttle - 0.1) / 0.9, 0, 1) * (this.low && !thin ? 0.35 : 1); }
