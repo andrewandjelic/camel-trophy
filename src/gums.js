@@ -160,6 +160,8 @@ const SUNNY = `
 
 /** What of a leaf throws a shadow. The sun is no point: six metres under a crown its shadows are soft over five centimetres, wider than a leaf. So the picture is read two sizes smaller, where leaves have run together, or the ground under a gum is strewn with hard little squares. */
 const SHADY = 'if (vW.x > .5 && texture2D(uSpray, vSk, 2.).a < .42) discard;';
+/** And only every second card of leaves throws one: up to ten lie over each other in a crown, and in the map of shadows each of them has to be filled. Not so the fronds of palms, which are made of several pieces. */
+const SPARSE = `if (w.x > .25 && abs(acO.w - ${FEATHER.toFixed(2)}) > .01 && abs(acO.w - ${BLADE.toFixed(2)}) > .01 && (int(position.x + .5) & 4) != 0) { acP = vec3(0., -1., 0.); w = vec4(0.); }`;
 let FORMS = null;
 /** Every shape of every kind, with what has to be known before a tree of it can stand: made when it is first asked for. crown: half its width, how high its middle is, half its height, what a metre of it takes of the light; off: how far that middle is from the foot, and what its leaves are made of; out: how far the leaves reach; boles: its trunks at the height of a strop, 85 cm: x, z and how thick; frame: half the width and the height of its photograph; tall: how high the photograph is, pixels: as many as such a tree has on the screen when it becomes one; dark: how dark its shadow is far off, if nothing is said a crown with holes in it. */
 function forms() {
@@ -170,7 +172,7 @@ function forms() {
     f.T = (f.H - lo) / 2; f.crown.set(f.R, f.H - f.T, f.T, f.thick); f.out = wide; { const P = (f.grown || gum)(f, 1).P; let top = 0; for (let i = 0; i < P.length; i += 3) { top = Math.max(top, P[i + 1]); wide = Math.max(wide, Math.hypot(P[i], P[i + 2])); } f.frame = [wide + 0.1, top + 0.15]; } f.tall = Math.min(208, 8 * Math.round((f.H + 1) * (f.H < 6 ? 2.2 : 1.65))); f.dark = K.dark ?? 0.62; } }); return FORMS;
 }
 Object.assign(GUMS, {
-  key: 'gum', deep: '.7', glow: 'vec3(.78,.80,.42)', skin: SKIN, relief: RELIEF, shady: SHADY, sunny: SUNNY, cell: [144, 208, 12], paint: () => ({ uSpray: { value: leaves() }, uBark: { value: bark() } }),      // cell: one side of a photograph, pixels, and how many sides there are
+  key: 'gum', deep: '.7', glow: 'vec3(.78,.80,.42)', skin: SKIN, relief: RELIEF, shady: SHADY, sparse: SPARSE, sunny: SUNNY, cell: [144, 208, 12], paint: () => ({ uSpray: { value: leaves() }, uBark: { value: bark() } }),      // cell: one side of a photograph, pixels, and how many sides there are
   /** Which shape stands at a place: always the same one there. */
   pick(kind, x, z) { forms(); const K = GUMS[kind], h = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return K.first + Math.floor((h - Math.floor(h)) * K.shapes.length); },
   grow(f, fine) { const q = forms()[f]; return (q.grown || gum)(q, fine).geometry(); },
