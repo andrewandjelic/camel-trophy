@@ -10,7 +10,7 @@ export const turns = (T) => { let u = 0; for (const W of T.wheel) u += W.om; ret
 /** Once a picture. pull: the winch is winding in. Returns truck.claw: how much her wheels help it. Only as long as it is the cable that pulls: whoever runs ahead of it (SLACK, m) is alone with the mud, and in the sand of a beach on hard tyres she would have driven off on her own. */
 const SLACK = [0.25, 0.7];
 export function help(T, pull, dt) {
-  const on = pull && T.lineSet && !T.lineSet.own && !T.track && T.gear > 0 && !T.stalled && T.input.throttle > 0.08, to = on ? (1 - smooth(RACE[0], RACE[1], turns(T))) * (1 - smooth(SLACK[0], SLACK[1], T.winch.out / T.lineSet.parts - T.lineLen())) : 0, c = T.claw || 0;
+  const on = pull && T.lineSet && !T.lineSet.own && !T.lineSet.target.truck && !T.track && T.gear > 0 && !T.stalled && T.input.throttle > 0.08, to = on ? (1 - smooth(RACE[0], RACE[1], turns(T))) * (1 - smooth(SLACK[0], SLACK[1], T.winch.out / T.lineSet.parts - T.lineLen())) : 0, c = T.claw || 0;
   T.claw = Math.abs(to - c) < 0.01 ? to : c + (to - c) * (1 - Math.exp(-dt / 0.2)); return T.claw;
 }
 /** How far down the driver's foot goes for the key [W] while the winch pulls, held: s for which the key has been down. Enough for wheels that claw, and where they grip no more than it takes to keep up with the cable: on the level before a step she would drive off and leave it behind. Both only as long as his PATIENCE lasts. */
