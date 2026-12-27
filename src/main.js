@@ -806,7 +806,7 @@ const REST = PLAIN ? 1.15 : ANDES ? 1.9 : GULF ? 1 : 2.8;
 let din = null, shouts = null;
 /** The convoy by ear (din.js), and what it says on the radio (shouts.js). The recordings are asked for once she drives. */
 function talkers(p, dt, rest) {
-  if (!caravan) return; din ||= new Din({ world, caravan, noise, wood: !OPEN }); if (rest) { din.hush(); shouts?.stop(); return; } din.listen(p, ear, dt, { trucks: column ? column.moving.map((q) => q.t) : sabah?.hum() ? [{ p: ned.p, engineOn: true, rpm: 760, input: { throttle: 0 }, speed: 0 }] : [], v: truck.speed, calls: !!S.task?.stage.calls });
+  if (!caravan) return; din ||= new Din({ world, caravan, noise, wood: !OPEN }); if (rest) { din.hush(); shouts?.stop(); return; } din.listen(p, ear, dt, { trucks: column ? column.moving.map((q) => q.t) : sabah?.hum() ? [{ p: ned.p, engineOn: true, rpm: 760, input: { throttle: 0 }, speed: 0 }] : [], v: truck.speed, calls: !!S.task?.stage.calls, says: shouts?.duck });
   if (!shouts) { const c = new Caption($('hud')); shouts = new Shouts({ caravan, S, talk, noise, show: (team, text) => c.show(NAMES[team], text), hide: () => c.hide(), letter: () => (PLAIN ? (S.road ? 'r' : 'p') : ANDES ? 'a' : GULF ? 'g' : 's') }); sound.radio([...new Set([...caravan.teams, 'NED'].map(speaks))]).then((T) => T && shouts.learn(T)); }
   shouts.step(dt, { on: S.mode === 'drive' || S.mode === 'foot', v: truck.speed, up: truck.up, stuck: sticks(), calls: !!S.task?.stage.calls, mute: mute(), dutch: S.saved || S.lesson ? 0 : nedOff(), ear }); p.duck = shouts.duck;
 }
