@@ -21,7 +21,8 @@ export function towers() {
   for (let i = 0; i < 1100; i++) { const s = CITY.from + 2 + 162 * R(), d = 60 * (R() - 0.5) * (1 + 0.6 * R()); if (noise(s / 6, d / 6 + 40) > 0.05) small(s, d); }
   const doors = [[706, -6], ...WALLS.map(([w, , g]) => [w, g]), [874, -5]]; for (let i = 1; i < doors.length; i++) for (let n = 0; n < 15; n++) { const f = R(), [a, p] = doors[i - 1], [b, q] = doors[i]; small(a + (b - a) * f, p + (q - p) * f + 4.4 * (R() - 0.5), true); }
   // single ones in the country round it, on both sides of the fence, and the blades before Darwin
-  for (let i = 0; i < 260; i++) { const s = 640 + 560 * R(), d = (R() - 0.5) * 420; if (abs(d) < 9 || (s > CITY.from - 6 && s < CITY.to + 8 && abs(d) < 62)) continue; if (noise(s / 40, d / 40 + 70) < -0.15 || !room(s, d, 3)) continue; put(s, d, R() < 0.7 ? 0 : 1, 0.55 + 0.6 * R(), { lone: 1 }); }
+  for (let i = 0; i < 260; i++) { const s = 640 + 560 * R(), d = (R() - 0.5) * 420; if (abs(d) < 19 || (s > CITY.from - 6 && s < CITY.to + 8 && abs(d) < 62) || (s > 1150 && s < 1225 && abs(d) < 60)) continue;      // the road, the city, the roadhouse
+    if (noise(s / 40, d / 40 + 70) < -0.15 || !room(s, d, 3)) continue; put(s, d, R() < 0.7 ? 0 : 1, 0.55 + 0.6 * R(), { lone: 1 }); }
   for (let i = 0; i < 240; i++) { const s = 1583 + 34 * R(), d = (R() - 0.5) * 260; if (abs(d) < 7 || !room(s, d, 2.4)) continue; put(s, d, 3, 0.7 + 0.5 * R(), { lone: 1 }); }
   return (all = out);
 }
