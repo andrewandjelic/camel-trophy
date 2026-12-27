@@ -74,3 +74,35 @@ export function sprays() {
   const I = g.getImageData(0, 0, N, N), D = I.data, m = [0, 0, 0, 0]; for (let i = 0; i < D.length; i += 4) if (D[i + 3] > 200) { m[0] += D[i]; m[1] += D[i + 1]; m[2] += D[i + 2]; m[3]++; } for (let i = 0; i < D.length; i += 4) { const a = D[i + 3] / 255; for (let k = 0; k < 3; k++) D[i + k] = lerp(m[k] / m[3], D[i + k], a > 0.6 ? 1 : a / 0.6); }      // what is empty takes the mean colour, or small copies would get dark rims
   return new Uint8Array(D.buffer);
 }
+/** Two sorts of wet clay, made here because no photo in assets/ shows it: torn up by wheels, and smeared flat by them. 2.4 m square, seamless. For each point: slope along x and y, height, tone (dark in the cracks, pale on the backs); first all of the torn one, then the smeared one. For the ground of Sabah (arrays() in ground.js), size dots wide and high. */
+export function clay(size = 1024) {
+  const out = new Uint8Array(8 * size * size), N = size, m = N - 1, n2 = N * N, PX = 2.4 / N, F = () => new Float32Array(n2);
+  // seamless noise, -1 to 1, a by b cells, bent by the fields X and Y. half: worked out on every second point only, enough for what is large
+  const field = (R, a, b, X, Y, half) => {
+    const A = F(), G = Float32Array.from({ length: a * b }, () => R() * 2 - 1), q = half ? 2 : 1;
+    for (let y = 0; y < N; y += q) for (let x = 0; x < N; x += q) { const o = y * N + x; let u = x / N * a, v = y / N * b; if (X) { u += X[o] * a; v += Y[o] * b; } const i = Math.floor(u), j = Math.floor(v), f = u - i, g = v - j, s = f * f * (3 - 2 * f), t = g * g * (3 - 2 * g), i0 = i & (a - 1), i1 = (i + 1) & (a - 1), j0 = (j & (b - 1)) * a, j1 = ((j + 1) & (b - 1)) * a, c = G[j0 + i0] + (G[j0 + i1] - G[j0 + i0]) * s, d = G[j1 + i0] + (G[j1 + i1] - G[j1 + i0]) * s; A[o] = c + (d - c) * t; }
+    if (half) { for (let y = 0; y < N; y += 2) for (let x = 1; x < N; x += 2) A[y * N + x] = (A[y * N + x - 1] + A[y * N + ((x + 1) & m)]) / 2; for (let y = 1; y < N; y += 2) for (let x = 0; x < N; x++) A[y * N + x] = (A[(y - 1) * N + x] + A[((y + 1) & m) * N + x]) / 2; }
+    return A;
+  };
+  const blur = (A, r) => {
+    const B = F(), C = F(), k = 1 / (2 * r + 1), S = new Float32Array(N); for (let y = 0; y < N; y++) { const o = y * N; let s = 0; for (let x = -r; x <= r; x++) s += A[o + (x & m)]; for (let x = 0; x < N; x++) { B[o + x] = s * k; s += A[o + ((x + r + 1) & m)] - A[o + ((x - r) & m)]; } }
+    for (let y = -r; y <= r; y++) for (let x = 0; x < N; x++) S[x] += B[(y & m) * N + x]; for (let y = 0; y < N; y++) { const a = ((y + r + 1) & m) * N, b = ((y - r) & m) * N, o = y * N; for (let x = 0; x < N; x++) { C[o + x] = S[x] * k; S[x] += B[a + x] - B[b + x]; } } return C;
+  };
+  let at = 0; for (const torn of [1, 0]) {
+    const R = rng(torn ? 5 : 9), H = F(), tone = F(), X = F(), Y = F(), rough = field(R, 128, 128);
+    { const p = [4, 4, 16, 16].map((c) => field(R, c, c, 0, 0, 1)), k = torn ? 0.055 : 0.050; for (let i = 0; i < n2; i++) { X[i] = p[0][i] * k + p[2][i] * 0.012; Y[i] = p[1][i] * k * (torn ? 1 : 0.7) + p[3][i] * 0.012; } }
+    // folds of kneaded clay, sharp in the valleys and round on the backs; in the smeared one soft swells, and scrapes along x, the way the wheels go
+    for (const [a, b, h, half] of torn ? [[8, 8, 0.030, 1], [16, 16, 0.022, 1], [32, 32, 0.010, 1], [64, 64, 0.0030]] : [[4, 8, 0.0120, 1], [8, 16, 0.0060, 1], [8, 64, 0.0012, 1], [16, 128, 0.0006]]) { const A = field(R, a, b, X, Y, half); for (let i = 0; i < n2; i++) { const v = !torn && b < 64 ? 0.5 + 0.5 * A[i] : Math.abs(A[i]) * 2.3; H[i] += h * (v < 1 ? v * (2 - v) : 1); } } { const fine = field(R, 256, 256); for (let i = 0; i < n2; i++) H[i] += torn ? rough[i] * 0.0022 + fine[i] * 0.0012 : rough[i] * 0.0005; }
+    const where = field(R, 4, 8, X, Y, 1); if (!torn) { const c = field(R, 4, 8, X, Y, 1); for (let i = 0; i < n2; i++) { const v = Math.abs(c[i] + rough[i] * 0.02); if (v < 0.055) H[i] -= 0.008 * smooth(0.055, 0, v) * smooth(0.05, 0.35, where[i]); } }      // a few long cracks
+    // lumps thrown on top: stumps with crooked sides
+    for (const [n, r0, r1, p] of torn ? [[90, 0.045, 0.095, 1.5], [420, 0.022, 0.045, 1.2], [1700, 0.010, 0.022, 1.1], [3600, 0.005, 0.010, 1]] : [[90, 0.014, 0.036, 1.5], [1300, 0.005, 0.014, 1.4]]) for (let q = 0; q < n; q++) {
+      const cx = R() * N | 0, cy = R() * N | 0, r = r0 + (r1 - r0) * R() ** p, c = cy * N + cx, shade = (R() - 0.5) * 0.11; if (!torn && smooth(-0.1, 0.45, where[c]) < R()) continue;
+      const P = [], a0 = R() * 6.28, S = 5 + (R() * 3 | 0), el = 1 + R() * 0.8, ea = R() * 3.14, ce = Math.cos(ea), se = Math.sin(ea), top = r * (0.55 + 0.55 * R()), tx = (R() - 0.5) * 0.7, ty = (R() - 0.5) * 0.7, z0 = H[c] - (0.2 + 0.4 * R()) * top, w = Math.ceil(r * 2 / PX), jag = r * (0.12 + 0.14 * R());
+      for (let k = 0; k < S; k++) { const a = a0 + (k + 0.6 * (R() - 0.5)) * 6.283 / S, s = 0.8 + 1.5 * R(); P.push(Math.cos(a) * s, Math.sin(a) * s, r * (0.75 + 0.35 * R()) * s); }
+      for (let y = -w; y <= w; y++) for (let x = -w; x <= w; x++) { if (x * x + y * y > w * w) continue; const i = ((cy + y) & m) * N + ((cx + x) & m), dx = x * PX + X[i] * 0.9, dy = y * PX + Y[i] * 0.9, u = (dx * ce + dy * se) / el, v = dy * ce - dx * se; let h = top + tx * u + ty * v; for (let k = 0; k < P.length; k += 3) { const s = P[k + 2] - P[k] * u - P[k + 1] * v; if (s < h) h = s; } h += rough[i] * jag; if (h > 0 && z0 + h > H[i]) { H[i] = z0 + h; tone[i] = shade; } }
+    }
+    const Q = blur(H, 1), b1 = blur(Q, 3), b2 = blur(Q, 10), b3 = blur(Q, 32), g = N / 4.8 * 255 * (torn ? 0.2 : 0.5), [e1, e2, e3, z0, z1] = torn ? [28, 17, 9, 0.01, 0.12] : [60, 26, 13, -0.01, 0.04], u8 = (v) => (v < 0 ? 0 : v > 255 ? 255 : v);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++, at += 4) { const i = y * N + x, h = Q[i]; out[at] = u8(128 + (Q[y * N + ((x + 1) & m)] - Q[y * N + ((x - 1) & m)]) * g); out[at + 1] = u8(128 + (Q[((y + 1) & m) * N + x] - Q[((y - 1) & m) * N + x]) * g); out[at + 2] = u8((h - z0) / z1 * 255); out[at + 3] = u8((0.5 + (h - b1[i]) * e1 + (h - b2[i]) * e2 + (h - b3[i]) * e3 + tone[i]) * 255); }
+  }
+  return out;
+}
