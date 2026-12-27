@@ -12,6 +12,9 @@ const TRIALS = { ruts: [146, 300], bog: [346, 428], bridge: [584, 612], side: [6
 /** The same land with and without: the numbers in the table are the only switch. */
 const add = WIDE.map((q) => q.add), build = (yes) => { WIDE.forEach((q, i) => { q.add = yes ? add[i] : 0; }); const w = new World(dem.slice(0), false); WIDE.forEach((q, i) => { q.add = add[i]; }); return w; }, A = build(false), B = build(true);
 
+/** The forest as jungle.js sows it, without a picture of anything: all kinds are one metre high here. */
+function grown(Jungle, w) { const g = Object.create(Jungle.prototype); Object.assign(g, { w, trees: [], rows: [], ferns: [], thicket: [0, 1, 2, 3, 4, 5], frond: [0, 1], crown: [0, 1, 2, 3, 4, 5], tuft: [0, 1, 2, 3, 4, 5, 6, 7], creep: [0, 1], bough: [0, 1, 2, 3, 4, 5, 6, 7], branch: [0, 1, 2], climb: [0, 1, 2], wall: [0, 1, 2], kinds: ['fern', 'fern', 'low', 'low', 'big', 'big', 'big', 'big', 'leaf', 'leaf', 'low', 'leaf', 'low', 'low', 'low', 'low'].map((kind, i) => ({ kind, pic: i, h: 1, r: 1 })) }); w.trunks = []; g.sow(); g.fringe(); return g; }
+
 if (on('land')) {
   const off = { middle: 0, trials: 0, edge: 0, else: 0 }, L = ['h', 'soft', 'slick', 'churn'];      // churn is only for the eye, and in the middle it may differ
   let deep = 0, high = 0, cells = 0; for (let i = 0; i < B.ns; i++) { const s = i * DS, run = Object.values(TRIALS).some(([a, b]) => s >= a && s <= b), j0 = jam(s); for (let j = 0; j < ND; j++) { const k = i * ND + j, d = Math.abs(j - MID) * DD; let n = 0; for (const q of L) if (A[q][k] !== B[q][k] && (q !== 'churn' || d > 2.3)) n = 1; if (!n) continue; cells++; if (d <= 2.3) off.middle++; if (run && !J.bridgehead(s, (j - MID) * DD)) off.trials++; if (d > 12) off.edge++; if (!j0 && !J.bridgehead(s, (j - MID) * DD)) off.else++; deep = Math.min(deep, B.h[k] - A.h[k]); high = Math.max(high, B.h[k] - A.h[k]); } }
@@ -21,12 +24,20 @@ if (on('land')) {
 }
 
 if (on('trees')) {
-  const { Jungle } = await src('jungle.js'), S = await src('shoulder.js'), grow = (w) => { const g = Object.create(Jungle.prototype); Object.assign(g, { w, trees: [], rows: [], ferns: [], thicket: [0, 1, 2, 3, 4, 5], frond: [0, 1], crown: [0, 1, 2, 3, 4, 5], tuft: [0, 1, 2, 3, 4, 5, 6, 7], creep: [0, 1], bough: [0, 1, 2, 3, 4, 5, 6, 7], branch: [0, 1, 2], climb: [0, 1, 2], wall: [0, 1, 2], kinds: ['fern', 'fern', 'low', 'low', 'big', 'big', 'big', 'big', 'leaf', 'leaf', 'low', 'leaf', 'low', 'low', 'low', 'low'].map((kind, i) => ({ kind, pic: i, h: 1, r: 1 })) }); w.trunks = []; g.sow(); g.fringe(); S.shoulder(g); return g; }, off = add.map(() => 0);
+  const { Jungle } = await src('jungle.js'), S = await src('shoulder.js'), grow = (w) => { const g = grown(Jungle, w); S.shoulder(g); return g; }, off = add.map(() => 0);
   WIDE.forEach((q, i) => { q.add = off[i]; }); const a = grow(A); WIDE.forEach((q, i) => { q.add = add[i]; }); const b = grow(B), key = (t) => `${t.x.toFixed(4)} ${t.z.toFixed(4)} ${t.r.toFixed(4)}`, was = new Set(A.trunks.map(key)), near = (s, m) => WIDE.some((q) => s > q.wide[0] - m && s < q.wide[1] + m);
-  ok('as many trunks as before', A.trunks.length === B.trunks.length, `${A.trunks.length} and ${B.trunks.length}`); const moved = B.trunks.filter((t) => !was.has(key(t))); ok('outside the wide places every trunk stands where it stood', moved.every((t) => near(t.s, 1)), `${moved.length} moved`);
+  ok('as many trunks as before', A.trunks.length === B.trunks.length, `${A.trunks.length} and ${B.trunks.length}`); const moved = B.trunks.filter((t) => !t.seat && !was.has(key(t))); ok('outside the wide places every trunk stands where it stood', moved.every((t) => near(t.s, 1)), `${moved.length} moved`);
   const in_ = []; for (const q of WIDE) { const o = Math.max(...q.lanes.map(Math.abs)) + 0.95 + 0.35; for (const t of B.trunks) if (t.s > q.wide[0] + 10 && t.s < q.wide[1] - 10 && Math.abs(t.d) < o + t.r) in_.push(`${q.id} ${t.s.toFixed(0)}/${t.d.toFixed(1)}`); } ok('no trunk stands in a lane', !in_.length, in_.join(', ')); const on_ = SET.filter((s) => B.trunks.some((t) => Math.abs(t.s - s) < 3.2 && Math.abs(t.d) < 1.6 + t.r)); ok('where she is set down there is room', !on_.length, on_.join(', '));
-  const same = (p, q) => p.rows.length === q.rows.length && p.rows.every((r, i) => near(i * 10 + 5, 24) || S.cleared(i) || ['plants', 'cards', 'fixed'].every((k) => r[k].length === q.rows[i][k].length && r[k].every((v, n) => JSON.stringify(k === 'plants' ? [v.x, v.y, v.z, v.r, v.sc] : v.slice(0, 9)) === JSON.stringify(k === 'plants' ? [q.rows[i][k][n].x, q.rows[i][k][n].y, q.rows[i][k][n].z, q.rows[i][k][n].r, q.rows[i][k][n].sc] : q.rows[i][k][n].slice(0, 9))))); ok('every plant and every tuft of grass outside of them as well', same(a, b));
+  const same = (p, q) => p.rows.length === q.rows.length && p.rows.every((r, i) => near(i * 10 + 5, 24) || S.tidied(i) || ['plants', 'cards', 'fixed'].every((k) => r[k].length === q.rows[i][k].length && r[k].every((v, n) => JSON.stringify(k === 'plants' ? [v.x, v.y, v.z, v.r, v.sc] : v.slice(0, 9)) === JSON.stringify(k === 'plants' ? [q.rows[i][k][n].x, q.rows[i][k][n].y, q.rows[i][k][n].z, q.rows[i][k][n].r, q.rows[i][k][n].sc] : q.rows[i][k][n].slice(0, 9))))); ok('every plant and every tuft of grass outside of them as well', same(a, b));
+}
+
+if (on('people')) {
+  const { Jungle } = await src('jungle.js'), S = await src('shoulder.js'); if (!B.trunks.length) { const g = grown(Jungle, B); S.shoulder(g); }
+  const lanes = (s) => { const q = WAITS.sabah.find((p) => p.lanes.length > 1 && s > p.from - 3.4 && s < p.to + 3.4); return q ? Math.max(...q.lanes.map(Math.abs)) + 1.0 : 1.9; }, wrong = []; for (const [n, p] of J.FOLK.entries()) {
+    const at = J.person(B, p), where = `${p.what} ${p.s}/${p.d}`, wet = B.waterY(at.x, at.z) > at.y, tree = B.trunks.find((t) => !t.seat && Math.hypot(t.x - at.x, t.z - at.z) < t.r * (t.r > 0.4 ? 1.7 : 1) + 0.35), slope = Math.hypot(B.gridH(p.s + 0.3, p.d) - B.gridH(p.s - 0.3, p.d), B.gridH(p.s, p.d + 0.3) - B.gridH(p.s, p.d - 0.3)) / 0.6;
+    if (wet) wrong.push(where + ' in the river'); if (tree) wrong.push(where + ` in the tree at ${tree.s.toFixed(1)}/${tree.d.toFixed(1)}`); if (slope > 0.7) wrong.push(where + ` on a slope of ${(Math.atan(slope) * 57.3).toFixed(0)} degrees`); if (Math.abs(p.d) < lanes(p.s)) wrong.push(where + ' in a lane'); if (p.what === 'sit' && !(p.seat > 0)) wrong.push(where + ' without a seat'); for (const o of J.FOLK.slice(n + 1)) if (Math.hypot(o.s - p.s, o.d - p.d) < (p.seat && o.seat ? 0.7 : 1.3)) wrong.push(`${where} on the feet of ${o.s}/${o.d}`);
+  }
+  ok(`${J.FOLK.length} people have a place that is dry, free and not too steep`, !wrong.length, wrong.join('; '));
 }
 
 console.log(bad ? `${bad} BAD` : 'all good'); process.exitCode = bad ? 1 : 0;
-void vm; void HALF; void noise;
