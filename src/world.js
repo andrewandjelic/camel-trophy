@@ -48,7 +48,9 @@ export const DS = 0.2, DD = 0.16, ND = ROAM ? 2 * Math.round(SIZE.half / 0.16) +
 
 const NONE = [];
 export class World {
-  constructor(demBuffer, yard) {
+  /** ready: this very land as another thread has worked it out (afar.js). Then nothing is left to do but to put back what cannot travel: functions, and what the plans keep beside it (again). */
+  constructor(demBuffer, yard, ready) {
+    if (ready) { const { kept, ...all } = ready; Object.assign(this, all); this.again(kept); return; }
     this.dem = new Uint16Array(demBuffer); this.bin = yard;
     this.flow = RIVER.flow; this.wet = 0.35;                       // 0 dry .. 1 pouring rain
     this.items = [];                       // sand ladders lying on the ground
@@ -59,6 +61,10 @@ export class World {
     this.dirty = new Set();                // chunks of the grid whose drawing is out of date
     this.buildPath(); this.buildGrid();
   }
+
+  again() {}
+  /** What the plans have worked out besides, for afar.js. */
+  aside() { return {}; }
 
   /** A thin tree goes over towards x, z, pushed at v m/s. From now on it is in nobody's way, and it lies there until the next start. */
   fell(t, x, z, v) { this.trunks = this.trunks.filter((q) => q !== t); if (this.near2) this.near2 = this.near2.filter((q) => q !== t); this.leant.delete(t); this.down.push(Object.assign(t, { fall: [x, z, v] })); }

@@ -105,7 +105,8 @@ export const SHEET = (() => { const row = (a, b, st) => Array.from({ length: Mat
 
 // ---------- the strip ----------
 export class Andes extends World {
-  constructor() { super(new ArrayBuffer(2), null); this.swept = Array.from({ length: 12 }, (_, i) => [SHORT.s, 1.5 - 2.7 * i, 3.6]); }      // swept: where no block may lie (litter/where.js), all the way up the short cut
+  constructor(ready) { super(new ArrayBuffer(2), null, ready); this.swept = Array.from({ length: 12 }, (_, i) => [SHORT.s, 1.5 - 2.7 * i, 3.6]); }      // swept: where no block may lie (litter/where.js), all the way up the short cut
+  again() { this.high = HIGH; }
   buildPath() { const n = this.ns = Math.round(SIZE.len / DS) + 1; this.len = (n - 1) * DS; this.px = Float64Array.from({ length: n }, (_, i) => i * DS); this.pz = new Float64Array(n); this.tx = new Float64Array(n).fill(1); this.tz = new Float64Array(n); this.py = new Float64Array(n); this.base = new Float64Array(n); this.riverY = -1e9; this.flow = 0; this.riverAt = this.at(-1e6); this.soaked = 0; this.arid = true; this.high = HIGH; }
   locate(x, z, o) { o.s = x; o.d = -z; o.far = x < (z > -50 ? -640 : -130) || x > this.len + 130 || -z > 130 || z > (x < 560 ? 640 : 130);      // on the salt she may drive out for half a mile
     if (o.far) { o.s = 0; o.d = 1e3; } return o; }

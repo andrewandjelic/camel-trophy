@@ -41,10 +41,13 @@ const LINE = (P, step = 0.4) => { const L = []; for (let i = 1; i < P.length; i+
 export const lane = LINE(LANE), hose = LINE(HOSE, 0.3);
 /** Whether a place lies on the new lawn: how many metres inside its edge, less than nothing outside. */
 export const onGrass = (s, d) => { const [a, b] = YARD.own(s, d); return min(GRASS.a - abs(a), GRASS.b - abs(b)); };
+/** The plane the yard is levelled to: how high it lies in its middle, and how it leans. It comes out of the land, worked out here or by another thread (afar.js). */
+let plane = null;
+export const kept = (P) => { if (P) { const [y0, gs, gd] = plane = P; YARD.y = (a, b) => y0 + gs * a + gd * b; } return plane; };
 export function lay(W) {
   const { h, soft, sand, black, rock, road, grass, line, clay, green, shake } = W, H = (a, b) => W.gridH(...YARD.at(a, b)), each = (s0, s1, d0, d1, f) => { for (let i = max(1, ceil(s0 / DS)); i <= min(W.ns - 2, floor(s1 / DS)); i++) for (let j = max(1, ceil((d0 + HALF) / DD)); j <= min(ND - 2, floor((d1 + HALF) / DD)); j++) f(i * ND + j, i * DS, j * DD - HALF); };
   // the yard is levelled: a plane that leans as the land does, but only half as much
-  let y0 = 0; const gs = [-6, 2, 10, 18].reduce((m, b) => m + (H(12, b) - H(-12, b)) / 24, 0) / 8, gd = [-10, -3, 4, 11].reduce((m, a) => m + (H(a, 18) - H(a, -5)) / 23, 0) / 8; for (const a of [-12, -4, 4, 12]) for (const b of [-4, 4, 12, 20]) y0 += (H(a, b) - gs * a - gd * b) / 16; YARD.y = (a, b) => y0 + gs * a + gd * b;
+  let y0 = 0; const gs = [-6, 2, 10, 18].reduce((m, b) => m + (H(12, b) - H(-12, b)) / 24, 0) / 8, gd = [-10, -3, 4, 11].reduce((m, a) => m + (H(a, 18) - H(a, -5)) / 23, 0) / 8; for (const a of [-12, -4, 4, 12]) for (const b of [-4, 4, 12, 20]) y0 += (H(a, b) - gs * a - gd * b) / 16; kept([y0, gs, gd]);
   each(YARD.s - 27, YARD.s + 29, YARD.d - 17, YARD.d + 34, (k, s, d) => {
     const [a, b] = YARD.own(s, d), r = min(a + 17, 21 - a, b + 6.8, 27 - b); if (r < -4.2) return; const n = noise(s / 2.7, d / 2.7), in_ = r + (r > 6 ? 0 : 1.3 * noise(s / 5, d / 5 + 3)), flat = smooth(-3.0, 1.2, in_); if (flat <= 0 || (road[k] > 150 && in_ < 0.5)) return;
     h[k] = lerp(h[k], YARD.y(a, b) + 0.010 * n + 0.006 * noise(s * 1.7, d * 1.7), flat); const bare = smooth(-1.6, 1.6, in_ + 0.9 * n); grass[k] *= 1 - bare; road[k] = max(road[k], bare * 255 * clamp(0.42 + 0.22 * n, 0, 1)); soft[k] = lerp(soft[k], 0.012, bare);

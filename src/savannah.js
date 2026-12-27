@@ -4,7 +4,7 @@
  * Pure arithmetic, no three.js: tools/test_plains.mjs drives on it in Node. How it looks is in plain.js and bush.js.
  *
  * What the ground is made of, for every square of the grid, 0..255: sand, black (cotton soil), rock, road (driven bare, dust on it), grass (how thick it stands). */
-import { noise } from './noise.js'; import { World, ND, DS, DD, HALF, clamp, lerp, smooth, rng } from './world.js'; import { trace, around, forget } from './yard.js'; import { under, slump, heap, dry, strand } from './soil.js'; import * as ROAD from './road/plan.js'; import { inland } from './road/shore.js'; import { DEEP, old, section, beyond, ford, carve, floor, bed, trample, stranded, riverside } from './korongo.js'; export { korongo, half, DEEP } from './korongo.js'; import { PATHS, lay, aside, fallen } from './slow91.js'; import { lay as settled } from './road/plots.js';
+import { noise } from './noise.js'; import { World, ND, DS, DD, HALF, clamp, lerp, smooth, rng } from './world.js'; import { trace, around, forget } from './yard.js'; import { under, slump, heap, dry, strand } from './soil.js'; import * as ROAD from './road/plan.js'; import { inland, kept as shore } from './road/shore.js'; import { DEEP, old, section, beyond, ford, carve, floor, bed, trample, stranded, riverside, kept as fords } from './korongo.js'; export { korongo, half, DEEP } from './korongo.js'; import { PATHS, lay, aside, fallen } from './slow91.js'; import { lay as settled, worn, kept as hedges } from './road/plots.js';
 const hump = (x, c, w) => { const t = Math.abs(x - c) / w; return t >= 1 ? 0 : (1 - t * t) * (1 - t * t); }, PI = Math.PI;
 /** The grid: how long it is, half its width, and the squares it is drawn out from. PART: so long is the plain, where the seven trials lie and the herds graze. */
 export const SIZE = { len: ROAD.LEN, half: 76, cell: 0.4 }, PART = ROAD.FROM;
@@ -65,7 +65,9 @@ export function hills(x, z) {
 }
 
 export class Savannah extends World {
-  constructor() { super(new ArrayBuffer(2), null); }
+  constructor(ready) { super(new ArrayBuffer(2), null, ready); }
+  again(kept) { ROAD.again(this); hedges(kept.hedges); fords(kept.fords); shore(kept.shore); this.worn = worn; }
+  aside() { return { hedges: hedges(), fords: fords(), shore: shore() }; }
   buildPath() {
     const n = this.ns = Math.round(SIZE.len / DS) + 1; this.len = (n - 1) * DS; this.px = Float64Array.from({ length: n }, (_, i) => i * DS); this.pz = new Float64Array(n); this.tx = new Float64Array(n).fill(1); this.tz = new Float64Array(n); this.py = new Float64Array(n); this.base = new Float64Array(n); this.riverY = -1e9; this.flow = 0; this.riverAt = this.at(-1e6); this.soaked = 0; this.arid = true;
   }

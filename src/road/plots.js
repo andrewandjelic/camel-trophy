@@ -94,6 +94,8 @@ export function lay(W) {
   for (const P of PATHS) for (let i = 0; i < P.length - 1; i++) { const [a, b] = [P[i], P[i + 1]], x = b[0] - a[0], y = b[1] - a[1], l = x * x + y * y; each(Math.min(a[0], b[0]) - 1.4, Math.max(a[0], b[0]) + 1.4, Math.min(a[1], b[1]) - 1.4, Math.max(a[1], b[1]) + 1.4, (k, s, d) => { const t = clamp(((s - a[0]) * x + (d - a[1]) * y) / l, 0, 1), e = Math.hypot(s - a[0] - x * t, d - a[1] - y * t) + 0.22 * noise(s / 1.3, d / 1.3); if (e < 0.75) { const on = smooth(0.75, 0.30, e); grass[k] *= 1 - on; if (s > 480) h[k] -= 0.02 * on; } }); }
 }
 
+/** How high the hedges stand on their banks: that comes out of the finished land and is kept with the plan. Without L: what it is, with L: what another thread has found (afar.js). */
+export const kept = (L) => { if (L) RUGOS.forEach((q, i) => q.h.set(L[i])); return RUGOS.map((q) => q.h); };
 /** How much of the grass is left round the houses of the fishing village, 0 to 1, also outside of the grid. */
 export const worn = (s, d) => { if (Math.abs(s - SHORE.s) > 80 || Math.abs(d - SHORE.d) > 60) return 1; let e = 9; for (const t of THINGS) if (t.q === SHORE) e = Math.min(e, Math.hypot(t.s - s, t.d - d) - 5.5); return 1 - smooth(1.5, -2, e + 1.6 * noise(s / 3.1, d / 3.1)); };
 

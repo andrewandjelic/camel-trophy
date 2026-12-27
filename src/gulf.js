@@ -2,7 +2,7 @@
  *
  * This file is the plan and the ground. Order of the stretches: the lawn by the sea, a red hill torn open by the rains, a black creek between paperbarks, grass higher than the bonnet, the Mitchell and its beach, the plain of the termites, scrub, the roadhouse below the gap, bare rock with cracks, the last creek, the lamps of Darwin. What is known about each: docs/1986.md.
  * Pure arithmetic, no three.js: tools/test_gulf.mjs drives on it in Node. How it looks is in gulfland.js, what grows in scrub.js, the water in brown.js, the raft in ferry.js. The world is that of the savannah (savannah.js) on another plan, so ruts, sand and soils do what they do there. */
-import { noise } from './noise.js'; import { ND, DS, DD, HALF, clamp, lerp, smooth, rng } from './world.js'; import { trace, around, forget } from './yard.js'; import { Savannah } from './savannah.js'; import { curve } from './road/plan.js'; import { WEAVE, towers } from './towers.js'; import { under, strand, dry } from './soil.js'; import { lay } from './places/plan.js';
+import { noise } from './noise.js'; import { ND, DS, DD, HALF, clamp, lerp, smooth, rng } from './world.js'; import { trace, around, forget } from './yard.js'; import { Savannah } from './savannah.js'; import { curve } from './road/plan.js'; import { WEAVE, towers } from './towers.js'; import { under, strand, dry } from './soil.js'; import { lay, kept as plane } from './places/plan.js';
 const hump = (x, c, w) => { const t = Math.abs(x - c) / w; return t >= 1 ? 0 : (1 - t * t) * (1 - t * t); }, PI = Math.PI, { abs, max, min, hypot, sin, cos, round, floor, sign } = Math;
 export const SIZE = { len: 1760, half: 76, cell: 0.4 };
 
@@ -71,6 +71,8 @@ export const country = (s, d) => land(s, d);
 export const turf = (s, d, clump = 1) => { const z = zone(s), e = wet(s, d), sandy = s > RIVER.at(clamp(d, -1500, 1500)) ? smooth(-52, -66, e) : smooth(-13, -19, e) * (1 - 0.75 * z.wood); return clamp(0.60 + (clump && 0.55 * noise(s / 3.3, d / 3.3) + 0.35 * noise(s / 11, d / 11 + 40)) + 0.25 * z.green + z.tall, 0, 1) * (1 - 0.55 * z.red) * (e > -80 ? sandy : 1) * smooth(CREEK.half + 1, CREEK.half + 5, abs(s - CREEK.at(clamp(d, -400, 400)))) * smooth(GULCH.half + 2, GULCH.half + 7, abs(s - GULCH.at(clamp(d, -400, 400)))) * (1 - bare(s, d)) * smooth(-28, -10, s) * (1 - smooth(1.2, 3.2, scarp(s, d)) * (1 - smooth(1262, 1275, s))); };
 
 export class Gulf extends Savannah {
+  again(kept) { this.waters(); plane(kept.plane); }
+  aside() { return { plane: plane() }; }
   buildPath() { const n = this.ns = round(SIZE.len / DS) + 1; this.len = (n - 1) * DS; this.px = Float64Array.from({ length: n }, (_, i) => i * DS); this.pz = new Float64Array(n); this.tx = new Float64Array(n).fill(1); this.tz = new Float64Array(n); this.py = new Float64Array(n); this.base = new Float64Array(n); this.riverY = -1e9; this.flow = 0; this.riverAt = this.at(-1e6); this.soaked = 0; this.arid = true; }
   demAt(x, z) { return land(x, -z) + hills(x, z); }
   shape(s, d) { return land(s, d); }

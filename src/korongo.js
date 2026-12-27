@@ -9,6 +9,8 @@ const FORDS = [[[204, -3.8], [212, -5.4], [224, -6.8], [240, -7], [254, -6.1], [
 /** How far a place is from the nearest of these, m, 10 if further than that. Asked for hundreds of thousands of places, so it is worked out once for every half metre. */
 const F0 = 196, FW = 232, FD = 76, FN = 305; let NEAR = null;
 const fords = () => { const A = new Float32Array(FW * FN); for (let i = 0; i < FW; i++) for (let j = 0; j < FN; j++) { const s = F0 + i / 2, d = j / 2 - FD; let e = 100; for (const P of FORDS) for (let n = 1; n < P.length; n++) { const [a, b] = P[n - 1], [c, f] = P[n], x = c - a, y = f - b, t = clamp(((s - a) * x + (d - b) * y) / (x * x + y * y), 0, 1); e = Math.min(e, (s - a - x * t) ** 2 + (d - b - y * t) ** 2); } A[i * FN + j] = Math.sqrt(e); } return A; };
+/** These distances, worked out here or taken over from another thread (afar.js). */
+export const kept = (A) => (A ? NEAR = A : NEAR);
 export function ford(s, d) { const u = (s - F0) * 2, v = (d + FD) * 2; if (u < 0 || v < 0 || u >= FW - 1 || v >= FN - 1) return 10; NEAR ||= fords(); const i = u | 0, j = v | 0, a = u - i, b = v - j, k = i * FN + j; return (NEAR[k] * (1 - b) + NEAR[k + 1] * b) * (1 - a) + (NEAR[k + FN] * (1 - b) + NEAR[k + FN + 1] * b) * a; }
 /** The island: s, d, half its length across the river and along it, how high it stands over the channels. */
 export const ISLAND = { s: 260, d: 10, a: 6.4, b: 11.5, up: 1.05 };

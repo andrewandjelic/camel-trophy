@@ -21,6 +21,8 @@ const off = (T, s, d) => { const { S, D, TS, TD, n } = T; let e = 1e12, k = 0; f
 // both distances are worked out once for squares of two metres and read from there: three hundred thousand places ask for them
 const CELL = 2, S0 = 1430, D0 = -170, GS = 191, GD = 171; let GRID = null;
 const grid = () => { if (GRID) return GRID; const a = new Float32Array(GS * GD), b = new Float32Array(GS * GD); for (let i = 0, k = 0; i < GS; i++) for (let j = 0; j < GD; j++, k++) { const s = S0 + i * CELL, d = D0 + j * CELL; a[k] = off(EDGE, s, d); b[k] = off(POND, s, d); } return GRID = [a, b]; };
+/** Those distances, worked out here or taken over from another thread (afar.js). */
+export const kept = (G) => (G ? GRID = G : GRID);
 const read = (q, T, s, d) => { const u = (s - S0) / CELL, v = (d - D0) / CELL; if (u < 0 || v < 0 || u >= GS - 1 || v >= GD - 1) return q ? -99 : off(T, s, d); const G = grid()[q], i = u | 0, j = v | 0, a = u - i, b = v - j, k = i * GD + j; return (G[k] * (1 - b) + G[k + 1] * b) * (1 - a) + (G[k + GD] * (1 - b) + G[k + GD + 1] * b) * a; };
 /** How far inland a place lies, m; minus: so far out in the lake. */
 export const inland = (s, d) => read(0, WIDE, s, d);
