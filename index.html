@@ -28,7 +28,7 @@
   @keyframes found { from { background: var(--sand); color: #221a0c; transform: scale(1.12); } }
   .btn.main { background: var(--sand); color: #221a0c; text-shadow: none; }
   .btn.main:hover { background: #f0bd6a; }
-  .btn.sure { background: var(--red); color: #fff8e6; text-shadow: none; }      /* it has asked, and waits for the second click */
+  .btn.sure { padding: 0 .4rem !important; background: var(--red); color: #fff8e6; font-size: .88rem; line-height: 1.2; text-align: center; white-space: pre-line; text-shadow: none; }      /* it has asked, and waits for the second click */
   .btn.link { padding-inline: .3rem; background: none; color: var(--dim); text-decoration: underline; text-decoration-color: rgb(244 233 210 / .35); text-underline-offset: .28em; } .btn.link:hover { color: var(--paper); }
   .panel button:focus-visible, select:focus-visible, summary:focus-visible, .panel input:focus-visible, .pad .panel :focus { outline: 3px solid var(--paper); outline-offset: 2px; }
   select { padding: .68rem .8rem; border: 0; border-radius: 6px; background: rgb(244 233 210 / .14); max-width: 14rem; }
@@ -42,7 +42,7 @@
   #load { z-index: 3; width: 100%; background: #14120d; overflow: hidden; transition: opacity .6s ease-in-out; } #load.off { opacity: 0; pointer-events: none; }
   #still { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .5s; } #still.on { opacity: 1; } #load::before { content: ""; position: absolute; inset: 0 auto 0 0; z-index: -1; width: min(38rem, 100%); background: var(--shade); }
   #teach { display: flex; flex-wrap: wrap; gap: .55rem 1.25rem; max-width: 26.5rem; font-weight: 600; font-size: .95rem; } #teach kbd { margin-right: .22em; } #teach kbd:last-of-type { margin-right: .5em; }
-  #load.map .track { display: none; } #load .chart { animation: lay .5s ease-out; } @keyframes lay { from { opacity: 0; transform: translateY(1.2rem); } }
+  #load.map .track { display: none; } #load .chart { animation: lay .5s ease-out; } @keyframes lay { from { opacity: 0; transform: translateY(1.2rem); } } @media (prefers-reduced-motion: reduce) { #load .chart { animation: none; } }
   #load .track { width: min(26.5rem, 100%); margin-top: .5rem; } #loadbar { transition: none; will-change: transform; } #what { font-size: .92rem; margin-top: -.35rem; }
 
   /* the first page */
@@ -151,7 +151,7 @@
   @media (max-width: 1800px) { #hud:has(#helpF:not([hidden])) .mid { width: 92vw; bottom: 11.6rem; } }      /* the list of keys for walking is wider than the other one, and what one has to read there is long */
   @media (max-width: 1360px) { .mid, #hud:has(#helpF:not([hidden])) .mid { width: 92vw; bottom: 12.4rem; } #winch { bottom: 16rem; } }
   @media (max-width: 860px) { #dash { transform: scale(.8); transform-origin: left bottom; } .help { display: none; } #winch { bottom: 20rem; } }
-  @media (prefers-reduced-motion: reduce) { .card, #say, #fade { transition: none; } .btn.new, .mate.new, #load .chart { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .card, #say, #fade { transition: none; } .btn.new, .mate.new { animation: none; } }
 </style>
 <script>      /* src/afar.js works out the land in a thread of its own, from this first moment on. land: what it hands over, or null where it cannot start. here: it has begun */
 window.afar = { here: false, stop() {} }; afar.land = new Promise((ok) => { let w; const end = (v) => { afar.stop(); ok(v); }; afar.stop = () => w?.terminate(); try { w = new Worker('src/afar.js' + location.hash, { type: 'module' }); w.onmessage = (e) => { if (e.data === 'here') afar.here = true; else end(e.data); }; w.onerror = w.onmessageerror = (e) => { e.preventDefault(); end(null); }; } catch { end(null); } });

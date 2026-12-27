@@ -47,5 +47,5 @@ export function ending({ place, rows, more = [], sum, of, verdict, crews, tale =
 }
 
 // ---------- the button that asks ----------
-/** A click on something that throws points away changes its own words for three seconds; only the next click does it. words: () => what it asks, or '' if there is nothing to lose. */
-export function twice(b, words, act) { let t = 0, own = ''; const back = () => { clearTimeout(t); t = 0; if (own) b.textContent = own; own = ''; b.classList.remove('sure'); }; b.addEventListener('blur', back); b.onclick = () => { const w = t ? '' : words(); if (!w) { back(); return act(); } own = b.textContent; b.style.minWidth = `${b.offsetWidth}px`; b.textContent = w; b.classList.add('sure'); t = setTimeout(back, 3000); }; return back; }
+/** A click on something that throws points away changes its own words for three seconds; only the next click does it. words: () => what it asks, in two lines, or '' if there is nothing to lose. It keeps its size meanwhile, so nothing round it moves. */
+export function twice(b, words, act) { let t = 0, own = ''; const back = () => { clearTimeout(t); t = 0; if (own) b.textContent = own; own = b.style.width = b.style.height = ''; b.classList.remove('sure'); }; b.addEventListener('blur', back); b.onclick = () => { const w = t ? '' : words(); if (!w) { back(); return act(); } own = b.textContent; const { offsetWidth: x, offsetHeight: y } = b; b.style.width = `${x}px`; b.style.height = `${y}px`; b.textContent = w; b.classList.add('sure'); t = setTimeout(back, 3000); }; return back; }
