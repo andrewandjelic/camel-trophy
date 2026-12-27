@@ -14,8 +14,8 @@ export class Day {
   reset(u = 0) { this.over = SHOWERS.map((q) => u > q[1]); this.was = false; }
   /** What the clock says at that metre, if one keeps to the times. */
   hour(u) { return this.H[clamp(Math.round(u), 0, this.H.length - 1)]; }
-  /** One step of the clock on the road. If it is earlier than it should be at that metre, for somebody who is ahead of the times or has a night behind him, it runs faster, up to the pace of the plain, so that hardly anybody comes to the lake at noon. It never waits. At night it goes as fast as everywhere. */
-  clock(h, u, dt) { const night = smooth(18.0, 18.7, h) + smooth(6.3, 5.7, h); return (h + dt * PACE(h) * lerp(this.rate, 1, Math.max(night, smooth(0.2, 4, this.hour(u) - h)))) % 24; }
+  /** One step of the clock on the road. If it is earlier than it should be at that metre, for somebody who is ahead of the times or has a night behind him, it runs faster, up to the pace of the plain, so that hardly anybody comes to the lake at noon. If it is later than it should be, it goes slower, down to a quarter, so that whoever has dug himself out twice or looked at the view still meets the evening there and not the middle of the night: up to some two minutes behind the times are made good that way. It never stands. At night it goes as fast as everywhere. */
+  clock(h, u, dt) { const night = smooth(18.0, 18.7, h) + smooth(6.3, 5.7, h), late = h - this.hour(u), wait = h > 6.5 && h < 18.4 ? smooth(0.05, 0.7, late) * smooth(18.4, 18.2, h) : 0; return (h + dt * PACE(h) * lerp(lerp(this.rate, 1, Math.max(night * (1 - wait), smooth(0.2, 4, -late))), 0.25 * this.rate, wait)) % 24; }
   /** Whether it is to rain at that metre. Each shower comes once. W: the weather, which learns how long this one takes. */
   rain(u, W) { let on = null; SHOWERS.forEach((q, i) => { if (u > q[1]) this.over[i] = true; else if (!this.over[i] && u > q[0]) on = q; }); if (on !== this.was) { this.was = on; if (on) W.course(on[2], on[3], WEST); } return !!on; }
   /** Before the gate one sees the clouds that lie over the road: they stand in the west and do not come nearer. */

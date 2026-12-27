@@ -106,7 +106,7 @@ export class Air {
   /** What is ahead of her, three seconds away: sand, black soil and rock are better on soft tyres, a fast stretch on hard ones. One short line for each place, once, and never two in a row. */
   ahead(dt, v) {
     const { S, truck: t } = this; this.calm -= dt; if ((this.look -= dt) > 0) return; this.look = 0.2; const s = t.p[0], d = -t.p[2], fs = t.R[2], fd = -t.R[8], soft = t.let > 0.5; this.spot = null;
-    for (const q of this.spots) { if (q.id === 'mud1' && !S.free) continue; const x = q.s - s, y = q.d - d, far = Math.hypot(x, y); if (far > q.lead + (/Stop/.test(q.text) ? 4.5 : 1.5) * v || soft === (q.to > 0) || (!S.free && OF[q.id] in S.score) || (x * fs + y * fd) < 0.7 * far) continue; this.spot = q; if (far > Math.max(9, 1.2 * v) && v > 1.5 && q.text && this.calm < 0 && !S.gaze && !S.task && !S.job && !(S.sayT > 0) && !S.said.has('air' + q.id)) { S.said.add('air' + q.id); this.calm = 15; this.say(q.text, 6); } }
+    for (const q of this.spots) { if (q.id === 'mud1' && !S.free) continue; const x = q.s - s, y = q.d - d, far = Math.hypot(x, y); if (q.id === 'pass' && far > 17) continue; if (far > q.lead + (/Stop/.test(q.text) ? 4.5 : 1.5) * v || soft === (q.to > 0) || (!S.free && OF[q.id] in S.score) || (x * fs + y * fd) < 0.7 * far) continue; this.spot = q; if (far > Math.max(9, 1.2 * v) && v > 1.5 && q.text && this.calm < 0 && !S.gaze && !S.task && !S.job && !(S.sayT > 0) && !S.said.has('air' + q.id)) { S.said.add('air' + q.id); this.calm = 15; this.say(q.text, 6); } }
   }
   /** Soft tyres knead themselves hot on firm ground, the faster the more. Your co-driver says so long before one goes. */
   warm(dt, v) {

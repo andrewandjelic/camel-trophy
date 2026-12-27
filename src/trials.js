@@ -129,8 +129,8 @@ export class Trials {
 
   /** The first sight of Lake Tanganyika, for which one has come all that way: eight seconds in which there is no card, no number and no arrow, only one line after a moment of silence, and the eye looks up a little, over her roof. Whoever drives on ends it at the next flags but one. Once a day. */
   gaze(dt) {
-    const { S, go } = this, q = wall, [from, to, text] = q.view, u = this.u; if (this.awe) { const t = this.awe += dt; if (t > 1.5 && t - dt <= 1.5) go.say(text, 4); S.chat = null; S.wish = GAZE; if (t > 9.5 || u > to || u < from - 8 || this.near > 30) this.awe = 0; S.gaze = !!this.awe; return; }
-    if (this.near > 30 || u < from || u > to || this.run || S.said.has('gaze') || S.mode !== 'drive') { if (S.gaze) S.gaze = false; return; } S.gaze = true; if (go.busy()) return; S.said.add('gaze'); S.sayT = 0; this.awe = 0.001;
+    const { S, go } = this, q = wall, [from, to, text] = q.view, u = this.u; if (this.awe) { const t = this.awe += dt; if (!this.told && (t > 1.5 || u > from + 12)) { this.told = true; go.say(text, 4); } S.chat = null; S.wish = GAZE; if (t > 9.5 || u > to || u < from - 8 || this.near > 30) this.awe = 0; S.gaze = !!this.awe; return; }
+    if (this.near > 30 || u < from || u > to || this.run || S.said.has('gaze') || S.mode !== 'drive') { if (S.gaze) S.gaze = false; return; } S.gaze = true; if (go.busy()) return; S.said.add('gaze'); S.sayT = 0; this.told = false; this.awe = 0.001;
   }
   /** Every picture while one drives or walks. s, d: where the truck is; dt in seconds. */
   update(dt, s, d) {
