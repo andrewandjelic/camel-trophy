@@ -7,7 +7,7 @@
  *   litter.clear();      // everything lies where it lay in the beginning
  *   litter.sweep(s, d, r);      // nothing within r metres of that place: for whoever builds a house there. Before the first picture, or world.swept = [[s, d, r], ...] before all this is made */
 import * as THREE from 'three';
-import { clamp, DS, DD, ND, HALF, PLAIN, TRIAL, ANDES, GULF, ROAM, ROUTE } from './world.js'; import { Look, grows, land } from './grass.js'; import { LAID } from './press.js'; import { SUNS, OPEN, BOX, DRIFT } from './jungle.js'; import { CLOUD, SUNLIT } from './ground.js'; import { trace } from './yard.js'; import { Strew, lanes, CELL, NUM, NAKED } from './litter/where.js'; import { hardTable, leafyTable, wrap, quads, leafy, SIDES, RINGS, LOW, QUADS, FEW } from './litter/shapes.js'; import { paint, N as PIC, SKINS } from './litter/skins.js'; import { TRIALS } from './trials.js'; import { STAND, STAND_GLSL } from './stand.js';
+import { clamp, DS, DD, ND, HALF, PLAIN, TRIAL, ANDES, GULF, ROAM, ROUTE } from './world.js'; import { Look, grows, land } from './grass.js'; import { LAID } from './press.js'; import { SUNS, OPEN, BOX, DRIFT } from './jungle.js'; import { CLOUD, SUNLIT } from './ground.js'; import { trace } from './yard.js'; import { Strew, lanes, CELL, NUM, NAKED } from './litter/where.js'; import { hardTable, leafyTable, wrap, quads, leafy, SIDES, RINGS, LOW, QUADS, FEW } from './litter/shapes.js'; import { paint, N as PIC, SKINS } from './litter/skins.js'; import { TRIALS } from './trials.js'; import { STAND, STAND_GLSL } from './stand.js'; import { BEAMS } from './halo.js';
 const FAR = 132, GRID = [5, 3], CLOSE = [10, 24], MOST = { hard: 420, hardlow: 1500, leafy: 420, leafylow: 2400, layers: 440, layerslow: 900, shades: 1100 }, FINE = 25, SEEN = 3, { hypot, abs, min, max, floor, sqrt } = Math;      // FAR: so far out squares are kept, m. GRID: how finely a layer follows the ground, squares to a side: up to CLOSE[0] m it is cut into pieces of a metre, up to CLOSE[1] into larger ones, further off it is one piece. FINE: up to here a thing has its fine shape, if it is large enough. SEEN: pixels; what would be smaller is left out
 const KEY = (i, j) => (i + 64) * 256 + j + 64, V4 = (...v) => ({ value: new THREE.Vector4(...v) }), LOUD = new Set(['fern', 'bracken', 'reed', 'thatch', 'sisal', 'snake', 'bush', 'spray', 'twigs'].map((k) => leafy[k].row)), SNAPS = new Set([leafy.spray.row, leafy.twigs.row]), STANDS = new Set(['sisal', 'aloe', 'snake', 'herb', 'bush', 'bloom', 'fern', 'bracken', 'thorn', 'sedge', 'reed', 'thatch', 'redtop', 'finger', 'tussock', 'frond', 'spray'].map((k) => leafy[k].row));      // STANDS: those that get a shadow
 /** What lies where in this world: made once, before the animals choose their places, because they have to go round the large things. */
@@ -68,9 +68,10 @@ const AIR = `
       return vec3(.4);
     #endif
   }
+  ${BEAMS}
   vec3 lamps(vec3 mv, vec3 n){
     #if NUM_SPOT_LIGHTS > 0
-      vec3 l = spotLights[0].position - mv; float r = length(l); l /= r; return spotLights[0].color*smoothstep(spotLights[0].coneCos, spotLights[0].penumbraCos, dot(l, spotLights[0].direction))*max(dot(n, l), 0.)/max(pow(r, spotLights[0].decay), .01)*max(0., 1.-pow(r/max(spotLights[0].distance, 1.), 4.));
+      vec3 l = spotLights[0].position - mv; float r = length(l), k = spotLights[0].color.r > 0. ? beams(l, spotLights[0].direction, (viewMatrix*vec4(0.,1.,0.,0.)).xyz) : 0.; l /= r; return spotLights[0].color*k*max(dot(n, l), 0.)/max(pow(r, spotLights[0].decay), .01)*max(0., 1.-pow(r/max(spotLights[0].distance, 1.), 4.));
     #else
       return vec3(0.);
     #endif

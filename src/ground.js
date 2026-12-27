@@ -1,6 +1,6 @@
 /* Everything underfoot: the deformable track, the land around it, the far escarpment, the river, the log bridge, the sky. */
 import * as THREE from 'three';
-import { clamp, lerp, smooth, noise, rng, DS, DD, ND, HALF, CHUNK, ROUTE, mire, RIVER, TRIAL, ROAM, across } from './world.js'; import { sendRows } from './send.js'; import { bogAt, creek } from './yard.js'; import { lumber } from './logs.js'; import { WALL } from './weather.js'; import { WAY, BAND } from './stars.js'; import { TWI, TWILIGHT } from './dusk.js'; import { STAND, STAND_GLSL, stand } from './stand.js';
+import { clamp, lerp, smooth, noise, rng, DS, DD, ND, HALF, CHUNK, ROUTE, mire, RIVER, TRIAL, ROAM, across } from './world.js'; import { sendRows } from './send.js'; import { bogAt, creek } from './yard.js'; import { lumber } from './logs.js'; import { WALL } from './weather.js'; import { WAY, BAND } from './stars.js'; import { TWI, TWILIGHT } from './dusk.js'; import { STAND, STAND_GLSL, stand } from './stand.js'; import { BEAMS } from './halo.js';
 
 /** Sun this weak is behind cloud: an even light, no shadows, no flecks. Above the second figure it casts both in full. */
 export const CLOUD = [0.45, 1.2], SUNLIT = 0.36;      // SUNLIT: how much of the sun's figure in DAY (main.js) falls on things
@@ -16,6 +16,9 @@ K.lights_pars_begin += `
     float n = dN(q*.11)*.6 + dN(q*.55+7.)*.28 + dN(q*1.9+3.)*.12; return mix(.5, smoothstep(.40,.60,n), smoothstep(${CLOUD.map((v) => (v * SUNLIT).toFixed(3))}, max(c.r,c.b))); }`;
 K.lights_fragment_begin = K.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= dapple(vViewPosition, directLight.direction, directLight.color);\n#ifdef GROUND\ndirectLight.color *= gSun;\n#endif\n');
 K.lights_fragment_begin = K.lights_fragment_begin.replace(/(getSpotLightInfo\([\s\S]*?)(RE_Direct\()/, '$1if (directLight.visible) $2');      // no work for the headlights where they do not shine
+K.lights_pars_begin = K.lights_pars_begin.replace(/void getSpotLightInfo\([\s\S]*?light\.visible = false;\s*\}\s*\}/, `${BEAMS}
+  void getSpotLightInfo(const in SpotLight spotLight, const in vec3 geometryPosition, out IncidentLight light){ light.color = vec3(0.); light.visible = false; light.direction = vec3(0.,0.,1.); if (spotLight.color.r > 0.) { vec3 l = spotLight.position-geometryPosition; float r = length(l); light.direction = l/r; if (r < spotLight.distance && dot(l, spotLight.direction) > 0.) { light.color = spotLight.color*beams(l, spotLight.direction, (viewMatrix*vec4(0.,1.,0.,0.)).xyz)*getDistanceAttenuation(r, spotLight.distance, spotLight.decay); light.visible = light.color.r > 1e-4; } } }`);      // two lamps with a soft field instead of one cone with an edge, and by day nothing at all is worked out
+if (!K.lights_pars_begin.includes('beams(')) throw new Error('three.js has another getSpotLightInfo now');
 // The light from the sky leans towards the sun (weather() in main.js), and that shapes whatever is lit by it. What mirrors the sky must not lean with it, or a window would show sky where the forest stands.
 K.lights_pars_begin = K.lights_pars_begin.replace(/(vec3 getHemisphereLightRadiance\([\s\S]*?\n\s*\})/, (f) => f.replaceAll('hemiLight.direction', 'normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz)'));
 // Haze is brighter towards the sun: the drops in it throw the light on forwards. Low in the morning or the evening it turns golden there, and the forest stands dark before it.

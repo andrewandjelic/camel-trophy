@@ -8,7 +8,7 @@
  *   material.onBeforeCompile = (s) => sward.onGround(s);      // the ground under it and far behind it (any lit material of three.js)
  *   sward.update(cam, dt, { gust, sun: directionalLight, high: canvas.height });      // every frame, before the picture */
 import * as THREE from 'three';
-import { SUNS, DRIFT } from './jungle.js'; import * as ROAD91 from './road/plan.js'; import * as ROAD86 from './gulf.js'; import { GULF } from './world.js'; import { NOW } from './grade.js'; import { LAID, MOVERS } from './press.js';
+import { SUNS, DRIFT } from './jungle.js'; import * as ROAD91 from './road/plan.js'; import * as ROAD86 from './gulf.js'; import { GULF } from './world.js'; import { NOW } from './grade.js'; import { LAID, MOVERS } from './press.js'; import { BEAMS } from './halo.js';
 const { ZONE, zone } = GULF ? ROAD86 : ROAD91, TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
@@ -93,7 +93,7 @@ const VERTEX = `
   #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
     uniform mat4 directionalShadowMatrix[NUM_DIR_LIGHT_SHADOWS]; uniform sampler2DShadow directionalShadowMap[NUM_DIR_LIGHT_SHADOWS];
   #endif
-  ${STAND}${HAZE}${LAID}
+  ${STAND}${HAZE}${LAID}${BEAMS}
   void main(){
     vec3 eye = cameraPosition - a.xyz; float d = length(eye), l = d*uReach, t = position.x, side = position.y; eye /= d; float cs = cos(b.w*6.2832), sn = sin(b.w*6.2832); mat2 spin = mat2(cs, sn, -sn, cs);
     vec4 g = svGrows(a.xz); float thick = svThick(g), w, H = a.w*position.z*(1. + 2.*svTall), big = 1. + .8*svTall; vec2 way = spin*q.xy; vec3 up = normalize(vec3(b.y*2.-1., 1., b.z*2.-1.)), at;
@@ -136,7 +136,7 @@ const VERTEX = `
     if (flat_ > 0.) { c *= 1. + flat_*(.27 - .30*dot(lay, normalize(eye.xz + 1e-4))); tt = mix(tt, .92, flat_*.7); } vec3 N = normalize(vec3(way.x, .55 + bend*t + 3.*flat_, way.y)); float turn = mix(1., .62 + .62*abs(dot(N, uSunW)), 1.-far);
     vec3 L = svLight(up, eye, tt, sun*turn, S, A, G);
     #if NUM_SPOT_LIGHTS > 0
-      { vec3 l = spotLights[0].position - mv.xyz; float r = length(l), k = smoothstep(spotLights[0].coneCos, spotLights[0].penumbraCos, dot(l/r, spotLights[0].direction)); L += spotLights[0].color*k*.30*(.4+.6*t)/max(pow(r, spotLights[0].decay), .01)*max(0., 1.-pow(r/max(spotLights[0].distance, 1.), 4.)); }
+      { vec3 l = spotLights[0].position - mv.xyz; float r = length(l), k = beams(l, spotLights[0].direction, (viewMatrix*vec4(0.,1.,0.,0.)).xyz); L += spotLights[0].color*k*.30*(.4+.6*t)/max(pow(r, spotLights[0].decay), .01)*max(0., 1.-pow(r/max(spotLights[0].distance, 1.), 4.)); }
     #endif
     c *= L*svUnder*(1. + .16*(gust - .45*uAir.z))/PI;
     vC = svHaze(c, eye, -mv.z, S);
