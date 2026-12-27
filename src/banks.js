@@ -12,10 +12,15 @@ export const HILL = {
   id: 'hill', n: 1, name: 'The torn hill', at: 'the torn hill', par: 48, gate: 119, wide: 6, lift: 100, to: 246, board: -4.6,
   brief: 'The rains have eaten the road. Keep the gully between your wheels, up and down the other side. Whoever drops one in climbs out crooked.',
   points: (t) => clamp(60 + 40 * clamp((110 - t.t) / (110 - HILL.par), 0, 1) - 8 * t.drops, 10, 100),
-  begin(tour, r) { r.rest = 0; tour.S.task.drops = 0; },
+  begin(tour, r) { r.rest = r.top = r.hush = 0; tour.S.task.drops = 0; },
   step(tour, r, dt) {
     const { S, truck: T, world: W } = tour, s = T.p[0], d = -T.p[2]; if (s > this.to && T.up > 0.5) return 'over'; if (s < this.gate - 14 || abs(d - place(metre(s, d)).d) > 26) return 'off';
-    r.rest -= dt; const in_ = T.wheel.filter((w) => w.contact && W.bil(W.h0, w.c[0], -w.c[2]) < this.rim(W, w.c[0], -w.c[2]) - 0.17).length; if (in_ && r.rest < 0) { S.task.drops++; r.rest = 4.5; tour.say(S.task.drops === 1 ? 'A wheel is in! Keep the gully between them.' : in_ > 1 ? 'One side in the gully. Low range, and steer her up out of it.' : 'In again. More to the side.', 3); } if (in_) r.rest = max(r.rest, 1.6);
+    r.rest -= dt; const in_ = T.wheel.filter((w) => w.contact && W.bil(W.h0, w.c[0], -w.c[2]) < this.rim(W, w.c[0], -w.c[2]) - 0.17).length; if (in_ && r.rest < 0) { S.task.drops++; r.rest = 4.5; tour.say(S.task.drops === 1 ? 'A wheel is in! Keep the gully between them.' : in_ > 1 ? 'One side in the gully. Low range, and steer her up out of it.' : 'In again. More to the side.', 3); } if (in_) r.rest = max(r.rest, 1.6); else this.warns(tour, r, dt, s);
+  },
+  /** Before a wheel is in: a metre and a half ahead of her front wheels, how much ground is left between the one that is nearer to it and the edge. Her own load hides that piece of the gully from whoever drives. */
+  warns(tour, r, dt, s) {
+    const T = tour.truck, q = RUTS[s < 190 ? 0 : 1], v = T.speed; r.hush = (r.hush || 0) - dt; if (s > 186 && s < 199 && !r.top) { r.top = 1; r.hush = 2; tour.say('And down. The gully swings to the left first.', 3); } if (r.hush > 0 || r.rest > 0 || v < 0.4) return; const p = T.point([0, 0, T.S.zF + 0.6 + 0.35 * v]), x = p[0], d = -p[2]; if (x < q[0] + 1 || x > q[1] - 3) return;
+    const off = d - place(metre(x, d)).d - rutAt(x), room = 0.74 - q[2] - abs(off); if (room > 0.12 || abs(off) > 1.3) return; r.hush = 2.4; tour.call(`${room < -0.1 ? '' : 'A little '}${off > 0 ? 'right' : 'left'}.`.replace(/^./, (c) => c.toUpperCase()), 1.6);
   },
   /** How high the road would be there without its gully. */
   rim(W, s, d) { const q = RUTS[s < 190 ? 0 : 1]; if (s < q[0] || s > q[1]) return -1e9; const u = metre(s, d), p = place(u, rutAt(s) + 1.15), k = place(u, rutAt(s) - 1.15); return (W.gridH(p.s, p.d) + W.gridH(k.s, k.d)) / 2; },

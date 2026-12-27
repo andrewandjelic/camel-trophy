@@ -2,7 +2,7 @@
  * All other trials between here and Darwin are slow. This one is a race: the track winds round the ends of four walls, and through each wall there is a gap, a hand wider than she is. The small ones burst when she runs over them, which costs next to nothing and is worth a little; the big ones stop her dead. */
 import { clamp } from './world.js'; import { place, metre } from './gulf.js'; import { CITY as AREA, WALLS, CLEAR } from './towers.js'; const { abs, min, hypot, PI } = Math;
 export const CITY = {
-  id: 'city', name: 'The city of termites', at: 'the city of termites', par: 24, gate: AREA.from, wide: 6, lift: 686, to: AREA.to,
+  id: 'city', name: 'The city of termites', at: 'the city of termites', par: 24, gate: AREA.from, wide: 6, lift: 686, race: true, to: AREA.to,
   brief: 'The track winds round their walls. The gaps between two flags are shorter, and a hand wider than she is. The small ones burst. The big ones do not.',
   points: (t) => clamp(24 + 56 * clamp((64 - t.t) / (64 - CITY.par), 0, 1) + 4 * t.doors + min(4, t.burst / 4), 10, 100),
   build(tour) { for (const [w, , g] of WALLS) for (const k of [1, -1]) tour.stand.flag(w - 0.9, g + k * (CLEAR / 2 + 0.25), { h: 3.3, yaw: k > 0 ? PI / 2 : -PI / 2, size: 1.25, tone: 0, of: 'city' }); },
