@@ -15,7 +15,7 @@ export const shore = COAST ? { free: true, yaw: K.place(0).yaw, place: (u, v = 0
 
 export const SEA = COAST ? { id: 'sea', name: 'Into the sea', from: END, pays: true, clock: false, races: true, hush: true, once: true, ready: (C) => C.leap.on, over: (C) => ['Four days later', { until: () => C.leap.land.ready, tone: 'ochre' }],
   brief: 'The last dune, and under it the Pacific. Foot flat, nose straight, never brake. Between the red flags the edge throws further.',
-  stands: (C) => { C.u = C.was = END; return K.place(IN); },
+  stands: (C) => { C.u = C.was = END; C.leap.fresh = true; return K.place(IN); },
   points: (t) => 40 + (t.flat ? FLAT - 40 : 60 * clamp(((t.air || 0) / t.best - 0.5) / 0.5, 0, 1)),
   begin(C) { const T = C.truck; Object.assign(C.S.task, { air: 0, flat: !!T.track, best: BEST[T.S.kind] || BEST.disco }); C.leap.flew = 0; },
   step: (C, r) => C.leap.runs(C, r),
@@ -42,7 +42,7 @@ export class Leap94 {
   /** A new day: whatever of the coast is there goes. */
   reset() { this.leave(); this.thick = 0; this.said = new Set(); this.gone = 0; this.side = 0; this.begun = false; this.edge = 0; this.kick = 0; }
   /** She has been set down, behind a black screen: at the coast, or somewhere up on the road again. */
-  at() { if (!COAST) return; if (K.here(this.C.truck.p[0])) this.enter(); else this.leave(); }
+  at() { if (!COAST) return; if (!K.here(this.C.truck.p[0])) this.leave(); else if (!this.on || this.tug.u > -20 || this.fresh) this.enter(); }
 
   // ---------- the gate on the salt ----------
   /** All that stands there and at the coast and gives way: put up before the game begins (build() in climb.js). */
@@ -66,16 +66,18 @@ export class Leap94 {
 
   // ---------- at the coast ----------
   enter() {
-    const { C } = this, { S } = C, [ned, model] = C.dutch(); if (!this.on) { this.hour = S.hour; this.held = C.holds; } this.on = true; S.hour = HOUR; C.holds = true; LIE.x = 0; S.pour = false; S.weather.clear(); this.land.show(true); C.ground.away?.(true); C.veil(true); C.lead.give(); C.lead.mode = ''; const [a0, b0] = K.own(C.truck.p[0], C.truck.p[2]);
+    const { C } = this, { S } = C, [ned, model] = C.dutch(); if (!this.on) { this.hour = S.hour; this.held = C.holds; } this.on = true; S.hour = HOUR; C.holds = true; LIE.x = 0; S.pour = false; S.weather.clear(); this.land.show(true); C.ground.away?.(true); C.veil(true); C.lead.give(); this.fresh = false; const [a0, b0] = K.own(C.truck.p[0], C.truck.p[2]);
     const line = way(Array.from({ length: 2 * (K.SHORE + 230) }, (_, i) => { const a = -150 + i / 2, p = K.place(a, lerp(b0, -9, smooth(60, 250, a))); return [p.s, p.d]; }), -150), N = this.tug = new Tug(C.world, line, ned, K.height); N.flies = true; ned.still = false; ned.engineOn = true; ned.rpm = 800; ned.input.hand = 0; N.put(a0 + 18.4, 0); model.update(ned, 0); this.lit = null; this.lamps(1);
-    this.was = {}; this.begun = false; this.flew = this.up = this.far = this.deep = 0; this.from = null; this.over = false; this.kick ||= ROLLS[0]; this.time = 0; this.wetT = 0; this.told = {}; this.lens = null; this.off(); this.thick = 0.75;
+    this.was = {}; this.begun = false; this.flew = this.up = this.far = this.deep = 0; this.from = null; this.over = false; this.kick ||= ROLLS[0]; this.time = 0; this.wetT = 0; this.told = {}; this.lens = null; this.dusty(); this.off(); this.thick = 0.75;
   }
   leave() {
-    if (!this.on) return; const { C } = this, { S } = C; this.on = false; this.off(); this.land.show(false); C.ground.away?.(false); C.veil(false); C.holds = false; S.hour = this.hour ?? S.hour; this.tug = null; this.thick = 0; C.lead.mode ||= ''; if (!C.lead.mode) C.park();
+    if (!this.on) return; const { C } = this, { S } = C; this.on = false; this.off(); this.land.show(false); C.ground.away?.(false); C.veil(false); C.holds = false; S.hour = this.hour ?? S.hour; this.tug = null; this.thick = 0; if (!C.lead.mode) C.park();
   }
+  /** Four days of tracks and dust lie on all of them, over the red mud they have brought from Paraguay, and no snow any more. The sea takes the mud off again (mud.js). */
+  dusty() { const { C } = this; for (const [t, m] of [[C.truck, C.model()], C.dutch(), ...C.mates().map((c) => [c.t, c])]) { t.mud = 0.36; t.dust = 0.72; t.fresh = 0; m.coat?.fill(t); } }
   lamps(on, brake = false) { const k = `${on}${brake}`; if (k === this.lit) return; this.lit = k; this.C.dutch()[1].lights(on, brake); }
   /** Another go: she is before the edge again, and rolls already, and the Dutch in front of her. */
-  again() { this.kick = ROLLS[1]; return K.place(AGAIN, clamp(this.edge ?? 0, -45, 45)); }
+  again() { this.kick = ROLLS[1]; this.fresh = true; return K.place(AGAIN, clamp(this.edge ?? 0, -45, 45)); }
   /** Every step of the physics, before hers. */
   tick(h) {
     if (!this.on) return; const { C } = this, T = C.truck, W = C.world; if (!K.here(T.p[0])) return; if (C.S.mode !== 'cut') { K.hands(T, W); this.deep = K.sea(T, this.was); } const N = this.tug, [a, b] = K.own(T.p[0], T.p[2]); if (a < 0) this.edge = b;
@@ -87,7 +89,7 @@ export class Leap94 {
     if (!COAST) return; const { C } = this, { S, truck: T } = C; this.builds(); if (!this.on) { this.nears(dt); return; } this.thick = max(0, this.thick - dt / 1.9); const N = this.tug, [ned, model] = C.dutch(); N.look(dt); this.lamps(1, this.brakes); for (const W of ned.wheel) C.world.ground(W.c[0], W.c[2], W.c[1] - ned.S.R, W.g); if (dt > 0 && !N.air && N.u < K.SHORE) C.dust?.truck(ned, dt, 1, 0); model.root.visible = true; this.fleets(dt);
     if (this.lands) { C.noise('land', clamp(this.lands / 22, 0.35, 1), null); this.lands = 0; } if (this.up > 0.08 && S.mode === 'drive' && !T.track) S.wish = FLIES;      // in the air the eye lets go of her a little, or nobody would see how high she is
     if (S.mode !== 'drive') return; if (this.kick) { this.rolls(this.kick); this.kick = 0; } const was = this.time, at = (t) => was < t && this.time >= t, once = (id, fn) => { if (!this.said.has(id)) { this.said.add(id); fn(); } }; this.time += dt;      // what is said there, each only the first time
-    if (at(0.9)) once('way', () => C.radio('ned-way')); if (at(5.2)) once('again', () => C.say('After the lamps. Again.', 3)); if (N.air && !this.told.bye) { this.told.bye = 1; once('bye', () => C.radio('ned-bye')); this.honk(ned, 0.8, 1, 0.9); } if (N.u > K.SHORE + 20 && !this.told.wet) { this.told.wet = 1; if (this.wetT) this.honk(ned, 0.8, 1, 0.4); else once('wet', () => C.radio('ned-wet')); } if (this.wetT && (this.wetT += dt) > 2.6) once('land', () => C.say('No more land.', 3.5)); void T;
+    if (at(0.9)) once('way', () => C.radio('ned-way')); if (at(5.2)) once('again', () => C.say('After the lamps. Again.', 3)); if (N.air && !this.told.bye) { this.told.bye = 1; once('bye', () => C.radio('ned-bye')); this.honk(ned, 0.8, 1, 0.9); } if (N.u > K.SHORE + 20 && !this.told.wet) { this.told.wet = 1; if (this.wetT) this.honk(ned, 0.8, 1, 0.4); else once('wet', () => C.radio('ned-wet')); } if (this.wetT && (this.wetT += dt) > 2.6) once('land', () => C.say('No more land.', 3.5)); if (this.wetT > 9) once('mud', () => C.say('There goes Paraguay.', 3.5)); void T;
   }
   /** She rolls already, in second gear: whoever wants it once more does not want to start all over again. */
   rolls(v) { const T = this.C.truck; for (let k = 0; k < 3; k++) T.v[k] = T.R[[2, 5, 8][k]] * v; for (const w of T.wheel) w.om = v / T.S.R; if (!T.track) { T.gear = T.wantGear = 2; T.shiftT = 0; T.rpm = 1900; } T.input.hand = 0; this.C.S.held = 0; T.still = false; this.tug.v = v; }

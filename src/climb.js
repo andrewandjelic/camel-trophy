@@ -39,18 +39,21 @@ export class Climb {
   summit(q, eye) { const r = 5200; return V.set(eye.x + r * Math.cos(q.a), eye.y + r * Math.tan((q.h - 4957 - q.far * q.far / 12742000 * 0.87) / q.far), eye.z + r * Math.sin(q.a)); }
 
   /** Every step of the physics. */
-  tick(h) { this.train.tick(); for (const q of this.parts) q.tick(h); if (this.S.mode === 'drive') hand(this.truck); }
+  tick(h) { this.train.tick(); if (this.leap.on) return this.leap.tick(h); for (const q of this.parts) q.tick(h); if (this.S.mode === 'drive') hand(this.truck); }
   /** Once a picture, also while the screen is black and after the last banner: whatever has a part to play besides her (ned94.js, chain94.js, leap94.js). */
-  moves(dt) { for (const q of this.parts) q.step(dt); }
+  moves(dt) { if (this.leap.on) this.leap.step(dt); else for (const q of this.parts) q.step(dt); }      // at the coast there is nothing left for the others to do
   /** The day begins, behind a black screen: the storm, and the Dutch with their engine dead before her bumper. */
-  dawn() { this.storm.begin(); for (const q of this.parts) q.at(this.u); }
+  dawn() { this.storm.begin(); this.belong(this.u); }
+  belong(u) { this.leap.at(u); if (!this.leap.on) for (const q of [this.lead, this.chain]) q.at(u); }
+  /** The first page: she stands just below the pass, the storm has gone, and the Dutch are up there already. */
+  porch(u) { this.storm.porch(); this.lead.at(u); }
   /** She has been set down at metre u of the road, behind a black screen: everything is there as it would be if she had come by the road. */
-  at(u) { this.storm.at(u); for (const q of this.parts) q.at(u); }
+  at(u) { this.leap.at(u); this.storm.at(u); this.belong(u); }
   /** Whether one of them has swallowed that key, and what they have to offer in the middle of the screen: [[key, text], ...] or null. Whoever comes first in the list goes first. */
-  key(code) { return this.S.mode === 'drive' && this.parts.some((q) => q.key(code)); }
-  offer() { for (const q of this.parts) { const L = q.offer(); if (L) return L; } return this.more ? [['R', 'Hold: once more']] : null; }
+  key(code) { return this.S.mode === 'drive' && this.parts.some((q) => q.key?.(code)); }
+  offer() { for (const q of this.parts) { const L = q.offer?.(); if (L?.length) return L; } return this.more ? [['R', 'Hold: once more']] : null; }
   /** After [R], or wherever else the crew has set her down: the Dutch truck and the rest belong somewhere else now. */
-  fetched() { const q = this.world.on(this.truck.p[0], -this.truck.p[2], 30); if (q) { this.u = this.was = q.u; this.v = q.v; } for (const p of this.parts) p.at(this.u); }
+  fetched() { const q = this.world.on(this.truck.p[0], -this.truck.p[2], 30); if (q) { this.u = this.was = q.u; this.v = q.v; } this.belong(this.u); }
   /** Once more: for some seconds after the slip of a trial that is worth it (once), and at the coast at any time, [R] needs hardly to be held, and nothing is said. */
   get quick() { return !!this.more || this.leap.on; }
   /** Whether that trial may come up at all just now. */
