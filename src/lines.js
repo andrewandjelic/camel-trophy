@@ -3,6 +3,8 @@
  *   team    as in TEAMS (caravan.js). USA: the support trucks and her own team mates. URS speaks with the voice of RUS, BEL with two voices that cannot agree on a language
  *   who     whose voice it is: one person for each name, who always speaks the same way (tools/make_radio.mjs describes them all)
  *   when    hi: she comes to a place where they wait. first: they let her go first. wait, mud, cold, dust, food: small talk while they stand about. tease: at another team, which answers. stuck, strain, free, thru: a truck of theirs on a course: it does not move, they push, it moves, it is through. comfort: she herself is stuck or on her side. well: she has done it. poor: she has done it, and badly. side: the Dutch, before she reaches them. home: the end of the day. re: only as an answer. cue: only when the story calls for it (C.radio(id) in climb.js, calls.js); shouts.js never picks one of those by itself
+ *           rain, night, ford (deep water), lean, fast, torn: what has just happened to her, in or round her.
+ *           rhino, giraffe, croc, hyena, roo, zebra, llama: that animal is near and can be seen. beast: a rhino, a giraffe or a crocodile, whichever
  *   where   the chapters it fits, by letters: s Sabah, p the plain, r the road to Burundi, a the Andes, g Australia. '': all of them
  * A sentence stands here once, in the spelling of its own language. Whoever speaks one of them well may put it right. */
 export const LINES = [
@@ -195,6 +197,102 @@ export const LINES = [
   ['ned-wet', 'NED', 'ned', 'cue', 'a', 'dry', 'Nat. Heel nat. Kom erin!', 'Wet. Very wet. Come on in!'],
 
   // ---------- (end of the story of 1994)
+  // ---------- it begins to pour
+  ['tex-rain', 'USA', 'tex', 'rain', 'spr', 'dry', 'Nine years I prayed for rain. Forgot to mention Texas.'],
+  ['nyc-rain', 'USA', 'nyc', 'rain', '', 'moaning', "It's pourin'! No wonder I can't get a cab!"],
+  ['cal-rain', 'USA', 'cal', 'rain', '', 'stoked', "My fault, you guys! I said 'at least it's dry'!"],
+  ['gbr-rain', 'GBR', 'gbr', 'rain', '', 'warm', 'Ah, rain! Now it feels like a holiday.'],
+  ['fra-rain', 'FRA', 'fra', 'rain', '', 'teasing', 'Il pleut ! Merci, la Grande-Bretagne !', "It's raining! Thank you, Great Britain!", 'sco-rain'],
+  ['sco-rain', 'GBR', 'sco', 're', '', 'proud', "That's Scottish rain, pal. You're welcome."],
+  ['ger-rain', 'GER', 'ger', 'rain', '', 'dry', 'Im Wetterbericht stand: trocken. Ich schreibe denen jetzt einen Brief.', 'The forecast said dry. I am now writing them a letter.'],
+  ['ita-rain', 'ITA', 'ita', 'rain', '', 'furious', 'Piove nella pentola! Perfetto! Butta la pasta!', "It's raining into the pot! Perfect! In goes the pasta!"],
+  ['esp-rain', 'ESP', 'esp', 'rain', '', 'furious', '¡Que llueve! ¡Corred! ¡Que tengo la ropa tendida!', "It's raining! Run! I've got my washing out!"],
+  ['jpn-rain', 'JPN', 'jpn', 'rain', '', 'dry', '雨ですね。……テントは、日本にございます。', "It's raining, isn't it. The tent is in Japan."],
+  ['pol-rain', 'POL', 'pol', 'rain', '', 'dry', 'Pada. Wreszcie coś znajomego.', 'Rain. At last, something familiar.'],
+  ['aut-rain', 'AUT', 'aut', 'rain', 'spr', 'warm', "So a schöner Regen! Morgen gibt's Schwammerl!", "Such lovely rain! There'll be mushrooms tomorrow!"],
+  // ---------- it has just got dark
+  ['tex-night', 'USA', 'tex', 'night', 'prag', 'cosy', "I'd sing y'all to sleep. Last time, my cattle left."],
+  ['nyc-night', 'USA', 'nyc', 'night', 'pra', 'dry', "So many stars! In Brooklyn we got one. It's a helicopter."],
+  ['cal-night', 'USA', 'cal', 'night', '', 'comforting', "I'm not scared of the dark. Can I just keep talking?"],
+  ['gbr-night', 'GBR', 'gbr', 'night', 'spr', 'dry', "It's gone dark. I've just said sorry to a tree."],
+  ['ger-night', 'GER', 'ger', 'night', 'spra', 'dry', 'Es ist dunkel. Endlich läuft etwas nach Plan.', 'It is dark. At last, something is going to plan.'],
+  ['jpn-night', 'JPN', 'jpn', 'night', '', 'dry', '暗いですね。……今のは、どなたの声ですか?', "It's dark, isn't it. Whose voice was that?"],
+  ['rus-night', 'RUS', 'rus', 'night', '', 'dry', 'Темно. Хорошо. Дороги не видно.', "Dark. Good. Can't see the road."],
+  ['tur-night', 'TUR', 'tur', 'night', '', 'cosy', 'Hava karardı. Son bir çay daha! Yani... sondan bir önceki.', "It's dark. One last tea! I mean... the second to last."],
+  ['aus-night', 'AUS', 'aus', 'night', 'g', 'dry', "Don't worry about the noises, mate. Worry when they stop."],
+  ['mas-night', 'MAS', 'mas', 'night', 'g', 'comforting', 'Jangan takut! Itu cuma burung. Burung hantu.', "Don't be afraid! It's only a bird. A ghost bird."],
+  // ---------- she is in deep water, or has just come out of it
+  ['tex-ford', 'USA', 'tex', 'ford', 'srg', 'dry', "She ain't sinkin'. She's takin' a bath."],
+  ['nyc-ford', 'USA', 'nyc', 'ford', 'srg', 'furious', "My feet are wet! Why are my feet wet? I'm inside!"],
+  ['gbr-ford', 'GBR', 'gbr', 'ford', 'srg', 'dry', "Excuse me, love. The road's the dry bit."],
+  ['ned-ford', 'NED', 'ned', 'ford', 'srg', 'overjoyed', 'Water! Jongens, we zijn thuis!', "Water! Boys, we're home!"],
+  ['ita-ford', 'ITA', 'ita', 'ford', 'srg', 'warm', 'Il traghetto per Capri! Che romantico! Chi paga?', "The ferry to Capri! How romantic! Who's paying?"],
+  ['esp-ford', 'ESP', 'esp', 'ford', 'srg', 'moaning', '¿Alguien sabe nadar? ¡Porque el coche no!', "Can anybody swim? Because the car can't!"],
+  ['sui-ford', 'SUI', 'sui', 'ford', 'srg', 'dry', 'Wir haben daheim auch Flüsse. Aber mit Brücken.', 'We have rivers at home, too. But with bridges.'],
+  ['bra-ford', 'BRA', 'bra', 'ford', 'g', 'overjoyed', 'Gente, tem um peixe no meu sapato! Dois!', "Folks, there's a fish in my shoe! Two!"],
+  ['aus-ford', 'AUS', 'aus', 'ford', 'g', 'warm', "Water's lovely, mate! Keep your arms in."],
+  // ---------- an animal is near, and one can see it
+  ['cal-rhino', 'USA', 'cal', 'rhino', 'pr', 'stoked', "Aww, a rhino! She's running! She likes you!"],
+  ['rus-rhino', 'RUS', 'rus', 'rhino', 'pr', 'dry', 'Носорог. Большой. Я уступил.', 'Rhino. Big one. I gave way.'],
+  ['ger-giraffe', 'GER', 'ger', 'giraffe', 'p', 'dry', 'Eine Giraffe! Sie schaut auf uns herab. Völlig zu Recht.', 'A giraffe! She looks down on us. Quite rightly.'],
+  ['jpn-giraffe', 'JPN', 'jpn', 'giraffe', 'p', 'warm', 'キリンさん、こんにちは。……あっ、お辞儀してくれました!', 'Hello, Mr Giraffe. Oh! He bowed back!'],
+  ['aus-croc', 'AUS', 'aus', 'croc', 'g', 'dry', "He's only smiling, mate. That's the problem."],
+  ['fra-croc', 'FRA', 'fra', 'croc', 'g', 'furious', 'Un crocodile ! Il me prend pour une entrée. Moi ! Un plat principal !', 'A crocodile! He takes me for a starter. Me! A main course!'],
+  ['nyc-hyena', 'USA', 'nyc', 'hyena', 'p', 'moaning', "That ain't a dog. That ain't a dog! Nice doggy."],
+  ['bra-roo', 'BRA', 'bra', 'roo', 'g', 'overjoyed', 'Gente, que coelho enorme! E tem bolso!', "Folks, what a huge rabbit! And it's got a pocket!"],
+  ['gbr-beast', 'GBR', 'gbr', 'beast', 'prg', 'dry', "Something's watching you, love. I'm sure it's vegetarian."],
+  ['gbr-zebra', 'GBR', 'gbr', 'zebra', 'p', 'dry', "Would everybody stop, please? It's a zebra crossing."],
+  ['arg-llama', 'ARG', 'arg', 'llama', 'a', 'dry', 'Una llama. No la miren. Escupe.', "A llama. Don't look at her. She spits."],
+  // ---------- she nearly fell over, and has come back
+  ['nyc-lean', 'USA', 'nyc', 'lean', '', 'moaning', 'Whoa, whoa, whoa! What do I tell your mother?'],
+  ['cal-lean', 'USA', 'cal', 'lean', '', 'stoked', 'Okay, do not do that again! Okay... do it again!'],
+  ['gbr-lean', 'GBR', 'gbr', 'lean', '', 'proud', 'Blimey! Two wheels! What are the others for?'],
+  ['ned-lean', 'NED', 'ned', 'lean', 'spr', 'teasing', 'Hé! Omvallen doen wij wel!', 'Hey! Leave the falling over to us!'],
+  ['ita-lean', 'ITA', 'ita', 'lean', '', 'overjoyed', 'Mi è passata tutta la vita davanti! Era bellissima!', 'My whole life flashed before my eyes! It was beautiful!'],
+  ['fra-lean', 'FRA', 'fra', 'lean', '', 'moaning', "Mon cœur s'est arrêté ! Ah non. Continuez.", 'My heart has stopped! Ah, no. Carry on.'],
+  ['jpn-lean', 'JPN', 'jpn', 'lean', '', 'dry', 'すみません。……息をするのを、忘れておりました。', 'Excuse me. I had forgotten to breathe.'],
+  ['aut-lean', 'AUT', 'aut', 'lean', '', 'overjoyed', 'Hoppala! So schräg stehen bei uns nur die Kühe!', 'Whoops! Back home only the cows stand at that angle!'],
+  ['bra-lean', 'BRA', 'bra', 'lean', '', 'overjoyed', 'Não tombou! Sambou!', "She didn't tip over! She danced the samba!"],
+  ['wal-lean', 'BEL', 'wal', 'lean', '', 'moaning', 'À gauche ! À gauche !', 'Left! Left!', 'fle-right'],
+  ['fle-right', 'BEL', 'fle', 're', '', 'moaning', 'Rechts! Rechts!', 'Right! Right!'],
+  // ---------- she races past people
+  ['tex-fast', 'USA', 'tex', 'fast', '', 'dry', 'That was faster than my horse. Nobody tell her.'],
+  ['nyc-fast', 'USA', 'nyc', 'fast', '', 'furious', "Hey! I'm walkin' here! Okay, I'm parked."],
+  ['gbr-fast', 'GBR', 'gbr', 'fast', '', 'dry', "Somebody's left the oven on."],
+  ['sco-fast', 'GBR', 'sco', 'fast', '', 'dry', 'Was that you? I had a wee wave ready.'],
+  ['ger-fast', 'GER', 'ger', 'fast', '', 'moaning', 'Hallo? Hier gilt Schritttempo! Was war denn das für ein Schritt?', 'Hello? Walking pace here! What kind of walk was that?'],
+  ['fra-fast', 'FRA', 'fra', 'fast', '', 'moaning', 'Doucement ! Mon soufflé ! ... Ma crêpe.', 'Slow down! My soufflé! ... My pancake.'],
+  ['esp-fast', 'ESP', 'esp', 'fast', '', 'overjoyed', '¡Olé! ¡Mi gorra!', 'Olé! My cap!'],
+  ['pol-fast', 'POL', 'pol', 'fast', 'spr', 'dry', 'Spieszą się. Błoto poczeka.', "They're in a hurry. The mud will wait."],
+  // ---------- something has just come off her
+  ['nyc-torn', 'USA', 'nyc', 'torn', '', 'teasing', "Hey! You lost a piece! You want it? 'Cause I want it."],
+  ['cal-torn', 'USA', 'cal', 'torn', '', 'stoked', 'I got it! I got it! What is it?'],
+  ['sco-torn', 'GBR', 'sco', 'torn', '', 'teasing', "You've dropped something, pal! Only the expensive bit."],
+  ['ger-torn', 'GER', 'ger', 'torn', '', 'dry', 'Wir heben eure Teile für euch auf. Alphabetisch.', "We're keeping your parts for you. In alphabetical order."],
+  ['ita-torn', 'ITA', 'ita', 'torn', '', 'comforting', 'Non importa! Senza è più bella!', "Never mind! She's prettier without it!"],
+  ['gre-torn', 'GRE', 'gre', 'torn', '', 'dry', 'Κάτι έπεσε. Αν ήταν σοβαρό, θα έκανε πιο πολύ θόρυβο.', 'Something fell off. If it mattered, it would have been louder.'],
+  ['rus-torn', 'RUS', 'rus', 'torn', '', 'dry', 'Хорошая деталь. У нас тоже была.', 'Good part. We used to have one.'],
+  // ---------- more small talk, for the snow
+  ['sco-cold', 'GBR', 'sco', 'cold', 'a', 'dry', "Bit fresh. I've put my other sock on."],
+  ['rus-cold', 'RUS', 'rus', 'cold', 'a', 'dry', 'Минус двадцать. Весна.', 'Twenty below. Spring.'],
+  ['ita-cold', 'ITA', 'ita', 'cold', 'a', 'moaning', "Che meraviglia, la neve! Ecco, l'abbiamo vista. Andiamo a casa?", "What a marvel, snow! Good, now we've seen it. Shall we go home?"],
+  ['esp-cold', 'ESP', 'esp', 'cold', 'a', 'moaning', '¡No siento los pies! Ah... son los tuyos.', "I can't feel my feet! Oh. They're yours."],
+  ['ger-cold', 'GER', 'ger', 'cold', 'a', 'dry', 'Wer hat hier die Tür offen gelassen? Ach so. Wir sind draußen.', "Who left the door open? Oh, I see. We're outside."],
+  ['sui-cold', 'SUI', 'sui', 'cold', 'a', 'dry', 'Ein Pass mit Schnee! Wie daheim. Nur das Restaurant fehlt.', 'A pass with snow! Just like home. Only the restaurant is missing.'],
+  ['arg-cold', 'ARG', 'arg', 'cold', 'a', 'proud', '¡Miren qué linda es la Argentina! Normalmente se ve.', 'Look how beautiful Argentina is! Normally you can see it.'],
+  ['rsa-cold', 'RSA', 'rsa', 'cold', 'a', 'dry', 'Nobody say anything about the shorts.'],
+  // ---------- and for the dust
+  ['gbr-dust', 'GBR', 'gbr', 'dust', 'prg', 'dry', "I've found my sandwich. It's crunchy."],
+  ['ita-dust', 'ITA', 'ita', 'dust', 'prg', 'furious', 'Non vedo niente! Guido io?', "I can't see a thing! Am I driving?"],
+  ['ger-dust', 'GER', 'ger', 'dust', 'prg', 'proud', 'In dem Staub sieht mich keiner. Ich blinke trotzdem.', 'Nobody can see me in this dust. I still signal every turn.'],
+  ['fra-dust', 'FRA', 'fra', 'dust', 'pr', 'dry', 'Sec. Très sec. Avec une note de zèbre.', 'Dry. Very dry. With a hint of zebra.'],
+  ['aus-dust', 'AUS', 'aus', 'dust', 'g', 'proud', "That's not dust, mate. That's Queensland."],
+  // ---------- and one of theirs moves again
+  ['nyc-free', 'USA', 'nyc', 'free', '', 'overjoyed', "We're movin'! Nobody breathe! Nobody breathe!"],
+  ['gbr-free', 'GBR', 'gbr', 'free', '', 'overjoyed', "She's off! She's off! Oh. Without me."],
+  ['ita-free', 'ITA', 'ita', 'free', '', 'overjoyed', 'Si muove! Eppur si muove! Grazie, Galileo!', 'It moves! And yet it moves! Thank you, Galileo!'],
+  ['esp-free', 'ESP', 'esp', 'free', '', 'overjoyed', '¡Se mueve! ¡Se mueve! ¡No lo miréis, que se pone nervioso!', "She's moving! She's moving! Don't look at her, she gets nervous!"],
+  ['jpn-free', 'JPN', 'jpn', 'free', '', 'overjoyed', '動いた!動いたあ!……失礼しました。動きました。', 'She moved! She moved! ... I beg your pardon. She has moved.'],
 ];
 /** The names that stand over the captions. USA is she herself, in every chapter: whoever else speaks with an American voice sits in one of the support trucks, and to read 'USA, on the radio' one would think that somebody in one's own car had said it. */
 export const NAMES = { USA: 'Support crew', NED: 'Netherlands', FRA: 'France', ITA: 'Italy', CAN: 'Canary Islands', SUI: 'Switzerland', JPN: 'Japan', AUS: 'Australia', GBR: 'Great Britain', ESP: 'Spain', GER: 'Germany', BRA: 'Brazil', MAS: 'Malaysia', BEL: 'Belgium', TUR: 'Turkey', GRE: 'Greece', AUT: 'Austria', YUG: 'Yugoslavia', POL: 'Poland', URS: 'Soviet Union', RUS: 'Russia', RSA: 'South Africa', ARG: 'Argentina', POR: 'Portugal' };
