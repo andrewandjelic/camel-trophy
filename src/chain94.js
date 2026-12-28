@@ -100,14 +100,14 @@ export class Chain94 {
     if (now === 'falls') { if (this.tug.u > RIM - 1.7 && once('stop')) { C.call('STOP! STOP!', 2.2); this.look?.over(); } if (this.told.has('stop') && abs(this.tug.v) < 0.12 && this.tug.u > HANG - 1.5) this.set('hangs'); }
     else if (now === 'hangs') { if (S.task) S.task.hangs = true; this.comes(); if (this.t > 0.9 && once('hang')) C.radio?.('ned-hang', 3.4); if (this.t > 2.2 && once('card')) C.brief(CHAIN); } else if (now === 'ropes') { if (!S.job && !T.lineSet) this.set('hangs'); } else if (now === 'slips') this.slip(once); else if (now === 'pulls') this.heave(once); else if (now === 'home') this.after(once); else if (now === 'without') this.others(dt);
     if (this.caught && once('hand')) C.say('That was my hand. You are welcome.', 3); if (this.busy && this.now !== 'without' && C.u > PAST && this.her < RIM - 4) { this.set('without'); C.run = S.task = null; if (T.lineSet) C.off(); if (once('past')) C.say('Right. Somebody else stops. Of course they do.', 4); }
-    if ((this.now === 'slips' || this.now === 'pulls') && !T.lineSet) { this.set('hangs'); C.world.glaze = 0; this.slides = false; } if (!this.now) return; this.sounds(); this.follow(dt); this.lamps(dt); this.view();
+    if ((this.now === 'slips' || this.now === 'pulls') && !T.lineSet) { this.set('hangs'); C.world.glaze = 0; this.slides = false; } if (!this.now) return; this.sounds(); this.follow(dt); this.lamps(dt); this.view(dt);
   }
   /** Whether the cable gets there from where she stands. */
   reaches() { const { her } = this, T = this.C.truck, { c, n } = this.o; return her > FROM - 1.5 && her < RIM - 2.2 && abs(this.aside(T.p[0], T.p[2])) < 4.5 && T.R[2] * c - T.R[8] * n > 0.5; }
   /** [Q]: your co-driver runs to the rim with the hook and throws it down to them. */
   rope() {
     const { C, tug } = this, T = C.truck, crew = of(C.crew); if (abs(T.speed) > 0.5) return C.say('Stop first.', 2); if (!this.reaches()) return C.say(this.her > RIM - 3 ? 'Back a little. We are nearly over ourselves.' : 'Closer first. The cable is not that long.', 3.5);
-    const ned = tug.T, r = [0, 0.55 - ned.S.cg, ned.S.zR - 0.85]; let secs = 6; if (crew?.start) { crew.lower = lower; secs = crew.start('lower', { chain: this, ned, r }); } C.job('Your co-driver is throwing them the hook', secs, () => this.hooked(ned, r), 'hook'); this.set('ropes');
+    const ned = tug.T, r = [0, 0.55 - ned.S.cg, ned.S.zR - 0.85]; let secs = 6; if (T.lineSet) C.off(); if (crew?.start) { crew.lower = lower; secs = crew.start('lower', { chain: this, ned, r }); } C.job('Your co-driver is throwing them the hook', secs, () => this.hooked(ned, r), 'hook'); this.set('ropes');
   }
   hooked(ned, r) {
     const { C, tug } = this, T = C.truck, crew = of(C.crew); T.hook({ truck: ned, r }, 1); this.drum = T.winch.out; C.noise('clank', 1, ned.point(r)); this.kept = [T.low, T.lock]; T.lock = T.low = !T.track; C.S.lever = 0; if (C.S.wind) C.S.wind.run = 0; this.lit = C.S.lights; if (crew?.lower) crew.jobs = [conducts(crew, this)]; tug.best = tug.u; this.set('slips'); this.from = this.her; this.slides = false; this.comes();
@@ -151,24 +151,25 @@ export class Chain94 {
       if (q === 5) { const p = this.spot(HOME - 6); for (let k = 0; k < 3; k++) C.noise('cheer', 0.7, p, { f: 0.5 + 0.08 * k, size: 0.84 }); for (const [t, long] of TUNE) { F.forEach((f, i) => blow(i, LOUD, at(f), long, 0.55 + t * 0.36)); blow(2, 0.8 * LOUD, far, long, 0.55 + t * 0.36); } }
     }
   }
-  /** All lamps go with the horn, hers as well and those of the line behind: whoever has the sound off sees the beat. */
+  /** All lamps go with the horn, hers as well and those of the line behind: whoever has the sound off sees the beat. As long as they only hang there, the Dutch stand on their brakes, and that is what one sees of them in the white. */
   lamps(dt) {
-    const { C, tug, now } = this, K = of(C.caravan); const p = this.ph / this.len * SIX, s = SHORT / this.len * SIX, long = now === 'pulls' && this.n >= 0 && this.ph < LONG ? 1 : 0, on = long || (now === 'pulls' && ((p > 4 && p < 4 + s) || (p > 5 && p < 5 + s))) ? 1 : 0; this.beat = lerp(this.beat, on, 1 - exp(-dt * 24)); this.look?.hint(long ? 2 : on); if (tug && !this.given) { const [, m] = C.dutch(); this.nspin = lerp(this.nspin, long ? -4 : now === 'falls' && tug.u > RIM ? -3 : 0, 1 - exp(-dt * 8)); this.works(tug.T, tug, this.nspin, long, dt); m?.lights?.(1, on || (now === 'falls' && tug.u > RIM - 2.4) || (now === 'home' && this.t < 3.2) ? 1 : 0); m?.update?.(tug.T, 0.2); }
+    const { C, tug, now } = this, K = of(C.caravan); const p = this.ph / this.len * SIX, s = SHORT / this.len * SIX, long = now === 'pulls' && this.n >= 0 && this.ph < LONG ? 1 : 0, on = long || (now === 'pulls' && ((p > 4 && p < 4 + s) || (p > 5 && p < 5 + s))) ? 1 : 0; this.beat = lerp(this.beat, on, 1 - exp(-dt * 24)); this.look?.hint(long ? 2 : on); if (tug && !this.given) { const [, m] = C.dutch(); this.nspin = lerp(this.nspin, long ? -4 : now === 'falls' && tug.u > RIM ? -3 : 0, 1 - exp(-dt * 8)); this.works(tug.T, tug, this.nspin, long, dt); m?.lights?.(1, on || (now === 'falls' && tug.u > RIM - 2.4) || ['hangs', 'ropes', 'slips'].includes(now) || (now === 'home' && this.t < 3.2) ? 1 : 0); m?.update?.(tug.T, 0.2); }
     if (on && now === 'pulls' && (this.glowT = (this.glowT || 0) - dt) < 0) { this.glowT = 0.10; for (const t of [C.truck, ...(this.friends || []).map((f) => f.t)]) this.look?.glow(t); } if (!on) this.glowT = 0;
     for (const f of this.friends || []) f.m.lights?.(on ? 2 : 1, on); if (this.lit !== null && now === 'pulls') C.S.lights = on ? 2 : 1; if (on && K?.on) for (let i = 0; i < K.n; i++) { const r = i * 32; if (K.rows[r + 31] & 64 && hypot(K.rows[r] - C.truck.p[0], K.rows[r + 2] - C.truck.p[2]) < 95) K.rows[r + 19] = 6; }
   }
   /** What one sees of it. When they have gone over, past her at the two lamps; then from the side of the mountain: the rim and the Dutch on the right, she in the middle, the others behind her, and beyond them nothing but white. Whoever moves the mouse has his own view (eye.js). */
-  view() {
-    const { C, now, t } = this, W = this.eye ||= {}, look = (yaw, up, far, u, over, share, secs) => { const p = this.spot(u); p[1] += over; Object.assign(W, { yaw, up, far, at: p, share, secs }); C.S.wish = W; }; if (C.S.mode !== 'drive') return;
-    if ((now === 'falls' && this.told.has('stop')) || now === 'hangs' || now === 'ropes') look(0.62, 0.10, 3.5, this.tug.u, 0.4, 0.42, 1.5); else if (now === 'slips' || now === 'pulls' || (now === 'home' && t < 2.6 && this.friends)) look(1.30, 0.12, 14.5, this.her + 15, -2.2, 0.52, 1.7);
+  view(dt) {
+    const { C, now, t } = this, v = now === 'ropes' && of(C.crew)?.view; if (v) for (const k of ['a', 'up', 'x', 'z']) v[k] *= exp(-9 * dt);      // the crew would turn the eye to whoever works: here there is more to see than that
+    const W = this.eye ||= {}, look = (yaw, up, far, u, over, share, secs) => { const p = this.spot(u); p[1] += over; Object.assign(W, { yaw, up, far, at: p, share, secs }); C.S.wish = W; }; if (C.S.mode !== 'drive') return;
+    if ((now === 'falls' && this.told.has('stop')) || now === 'hangs' || now === 'ropes') look(0.62, 0.10, 3.5, this.tug.u, 0.4, 0.42, 1.5); else if (now === 'slips' || now === 'pulls' || (now === 'home' && t < 2.6 && this.friends)) look(1.25, 0.12, 13, this.her + 14, -4.2, 0.53, 1.7);
   }
 
   // ---------- keys ----------
   key(code) {
-    const { C, now } = this; if (!this.busy || now === 'without' || !['drive', 'foot'].includes(C.S.mode)) return false; if (code === 'KeyQ') { if (now === 'hangs') this.rope(); else if (now === 'pulls' || now === 'slips') C.say('It is on. [S], on the long one.', 2.5); return true; } if (now !== 'pulls' && now !== 'slips') return ['KeyB', 'KeyJ', 'KeyU'].includes(code);
+    const { C, now } = this, foot = C.S.mode === 'foot'; if (!this.busy || now === 'without' || (!foot && C.S.mode !== 'drive') || (foot && code !== 'KeyQ')) return false; if (code === 'KeyQ') { if (now === 'hangs') this.rope(); else if (now === 'pulls' || now === 'slips') C.say('It is on. [S], on the long one.', 2.5); return true; } if (now !== 'pulls' && now !== 'slips') return ['KeyB', 'KeyJ', 'KeyU'].includes(code);
     if (code === 'KeyT' || code === 'KeyG') C.say('The winch alone cannot hold them. [S], on the long one.', 3); return ['KeyT', 'KeyG', 'KeyL', 'KeyK', 'Period', 'Comma', 'KeyX', 'KeyB', 'KeyJ', 'KeyU', 'KeyE'].includes(code);
   }
-  offer() { const { now } = this; if (!this.busy || now === 'without') return null; if (now === 'falls') return this.told.has('stop') ? [['S', 'Stop']] : null; if (now === 'hangs') return this.reaches() ? [['Q', 'The cable to their tail']] : this.her > RIM - 3 ? [['S', 'Back a little']] : [['W', 'Closer']]; return now === 'pulls' ? [['S', 'On the long one']] : now === 'slips' ? [] : null; }
+  offer() { const { now } = this; if (!this.busy || now === 'without') return null; if (now === 'falls') return this.told.has('stop') ? [['S', 'Stop']] : null; if (now === 'hangs') return this.reaches() ? [['Q', 'The cable to their tail']] : this.her > RIM - 3 ? [['S', 'Back a little']] : [['W', 'Closer']]; return now === 'pulls' || now === 'slips' ? [['S', 'On the long one']] : null; }
 }
 
 // ---------- your co-driver at the rim ----------
