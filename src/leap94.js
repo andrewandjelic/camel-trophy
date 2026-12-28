@@ -42,7 +42,7 @@ const HEAD = atan2(K.back(1)[0] - K.back(0)[0], K.back(1)[1] - K.back(0)[1]);   
 export class Leap94 {
   constructor(C) { Object.assign(this, { C, on: false, thick: 0, up: 0, far: 0, was: {}, fleet: null, rows: null, line: null, tug: null, land: null, left: 0 }); this.marks = Object.fromEntries(['bowl', 'sea'].map((id) => [id, new Mark({ scene: C.scene, world: C.world, store: C.store, id })])); if (COAST) this.land = new Coastland({ scene: C.scene, ground: C.ground, renderer: C.renderer, cam: C.cam, world: C.world }); }
   /** The flags with her best metres: below the lip of the bowl (downhill.js says how far) and on the face of the dune. */
-  marked(id, far) { const T = this.C.truck, m = (this.marks ||= {})[id]; m?.flew(T.p[0] - 2.4 * T.R[0], T.p[2] - 2.4 * T.R[6], far, atan2(T.R[2], T.R[8]) + Math.PI); }
+  marked(id, far) { const T = this.C.truck, m = this.marks[id], had = m.best || m.next; if (m.flew(T.p[0] - 2.4 * T.R[0], T.p[2] - 2.4 * T.R[6], far, atan2(T.R[2], T.R[8]) + Math.PI) && had) this.C.call(`${far.toFixed(1)} metres through the air, your best so far.`, 2.8); }
   flown() { const { C } = this, T = C.truck; for (const id of ['bowl', 'sea']) { const m = this.marks[id]; m.of(T.S.kind); m.look(C.cam.position, T.p[0], T.p[2]); } }
   /** A new day: whatever of the coast is there goes. */
   reset() { this.hour = undefined; this.leave(); this.thick = 0; this.said = new Set(); this.gone = 0; this.side = 0; this.begun = false; this.edge = 0; this.kick = 0; this.muddy = true; }
@@ -75,7 +75,7 @@ export class Leap94 {
   enter() {
     const { C } = this, { S } = C, [ned, model] = C.dutch(); if (!this.on) { this.hour = S.hour; this.held = C.holds; } this.on = true; S.hour = HOUR; C.holds = true; LIE.x = 0; S.pour = false; S.weather.clear(); this.land.show(true); C.ground.away?.(true); C.veil(true); C.lead.give(); this.fresh = false; const [a0, b0] = K.own(C.truck.p[0], C.truck.p[2]);
     const line = way(Array.from({ length: 2 * (K.SHORE + 230) }, (_, i) => { const a = -150 + i / 2, p = K.place(a, lerp(b0, -9, smooth(60, 250, a))); return [p.s, p.d]; }), -150), N = this.tug = new Tug(C.world, line, ned, K.height); N.flies = true; ned.still = false; ned.engineOn = true; ned.rpm = 800; ned.input.hand = 0; N.put(a0 + 18.4, 0); model.update(ned, 0); this.lit = null; this.lamps(1);
-    this.was = {}; this.begun = false; this.flew = this.up = this.far = this.deep = 0; this.from = null; this.over = false; this.kick ||= ROLLS[0]; this.time = 0; this.wetT = 0; this.breath = 0; this.pace = 1; this.high = 0; this.told = {}; this.lens = null; this.red(0.40, 0.70); this.off(); this.thick = 0.75; if (!this.land.ready && S.mode !== 'cut') C.cut(() => {}, 'Four days later', 'drive', { ...SEA.over(C)[1], now: true });      // a day that goes on here: nobody has built the coast yet
+    this.was = {}; this.begun = false; this.flew = this.up = this.far = this.deep = 0; this.from = null; this.over = false; this.kick ||= ROLLS[0]; this.time = 0; this.wetT = 0; this.breath = 0; this.pace = 1; this.high = 0; this.hull = C.truck.damage + 3; this.told = {}; this.lens = null; this.red(0.40, 0.70); this.off(); this.thick = 0.75; if (!this.land.ready && S.mode !== 'cut') C.cut(() => {}, 'Four days later', 'drive', { ...SEA.over(C)[1], now: true });      // a day that goes on here: nobody has built the coast yet
   }
   leave() {
     if (!this.on) return; const { C } = this, { S } = C; this.on = false; this.off(); this.land.show(false); C.ground.away?.(false); C.veil(false); C.holds = false; S.hour = this.hour ?? S.hour; this.tug = null; this.thick = 0; if (!C.lead.mode) C.park();
@@ -87,7 +87,7 @@ export class Leap94 {
   again() { this.kick = ROLLS[1]; this.fresh = true; return K.place(AGAIN, clamp(this.edge ?? 0, -45, 45)); }
   /** Every step of the physics, before hers. */
   tick(h) {
-    if (!this.on) return; const { C } = this, T = C.truck, W = C.world; if (!K.here(T.p[0])) return; if (C.S.mode !== 'cut') { K.hands(T, W); this.deep = K.sea(T, this.was); } const N = this.tug, [a, b] = K.own(T.p[0], T.p[2]); if (a < 0) this.edge = b;
+    if (!this.on) return; const { C } = this, T = C.truck, W = C.world; if (!K.here(T.p[0])) return; if (C.S.mode !== 'cut') { K.hands(T, W); this.deep = K.sea(T, this.was); if (T.track) T.damage = min(T.damage, this.hull); } const N = this.tug, [a, b] = K.own(T.p[0], T.p[2]); if (a < 0) this.edge = b;
     { const u = N.u, gap = u - a; let want, quick; if (u < -34 && !this.over) { want = clamp(max(T.speed, 0) + 0.9 * (18.4 - gap), 0, 27); if (C.S.mode === 'cut') want = 0; quick = 4.5; this.brakes = want < N.v - 0.6; } else { this.over = true; want = u < 0 ? max(14.5, T.speed + 1.5) : u < K.SHORE - 4 ? 34 : u < K.SHORE + 34 ? 13 * (1 - (u - K.SHORE) / 36) : 0; quick = u < 0 ? 2.6 : u < K.FOOT ? 3.6 : 1; this.brakes = false; } N.step(h, { want, quick }); if (u > K.SHORE && N.v > 1) N.v -= min(12, 0.02 * N.v * N.v + 2) * h; }
     const up = !T.track && !T.wheel.some((w) => w.contact); if (up) { this.from ||= [...T.p]; this.up += h; this.far = hypot(T.p[0] - this.from[0], T.p[1] - this.from[1], T.p[2] - this.from[2]); } else { if (this.up > 0.25) { this.lands = this.far; if (this.far > this.flew) { this.flew = this.far; this.marked('sea', this.far); } } this.from = null; this.up = 0; }
   }
