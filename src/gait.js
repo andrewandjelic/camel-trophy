@@ -1,0 +1,75 @@
+/* How people walk and run: those of the convoy (crews.js) and everybody who thinks like the people of 1991 (road/folk.js). Each of them has two feet that stand somewhere in the world. While a foot carries him it stays where it is and he goes over it; then it swings to where he will be when it comes down. Hips, knees and boots follow from that, so nobody slides, neither uphill nor round a corner nor on the spot.
+ * What a step is like depends on how fast he goes. Walking there is always a foot on the ground, the knee is nearly straight and he is highest over the foot. Running there are moments with none, he lands on a bent knee and is lowest over the foot, the heel comes up behind, elbows are bent and he leans forward. Between two and two and a half metres a second one turns into the other within a step or two.
+ * Measured against real people: 118 steps a minute at 1.32 m/s and 141 at 1.86 (Lower trunk motion, J. NeuroEng. Rehab. 2009, and PMC1866234), when running some 2.7 to 3.1 a second between 2.8 and 5 m/s, each foot on the ground for 39 to 29 per cent of a stride (Patoz et al., Front. Physiol. 2020; PMC10690510), 62 when walking (Mann and Hagy 1980); a rise of 3 cm walking and a fall of 7 cm running over the foot (Lee and Farley 1998).
+ * Pure arithmetic, no three.js. Body axes as in road/bodies.js: x the way he faces, y up, z to his right; yaw y faces (cos y, -sin y). What comes out goes into the numbers for the shader (numbers() there). */
+import { clamp, lerp, smooth } from './world.js';
+const { sin, cos, abs, min, max, sqrt, atan2, acos, exp, round, PI } = Math, TAU = 2 * PI, turn = (a) => a - TAU * round(a / TAU), len = (a, b) => sqrt(a * a + b * b), dice = (a, b) => { const v = sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
+/** The boot of somebody 1.75 m tall, m: how far the heel is behind the ankle, how high the ankle is, where the toes bend, and where they press when the heel is up. The shader bends it in the same place. */
+const HEEL = 0.058, ANKLE = 0.08, BEND = [0.095, 0.02], TOE = 0.165;
+/** Steps a second. v: m/s for somebody of 1.75 m; r: how much of it is a run. */
+const beat = (v, r) => lerp(1.93 * (max(v, 0.25) / 1.3) ** 0.52, 2.70 + 0.16 * (v - 2.8), r);
+/** For which share of a stride a foot is on the ground. */
+const carry = (v, r) => lerp(clamp(0.62 - 0.05 * (v - 1.3), 0.55, 0.66), clamp(0.372 - 0.055 * (v - 2.8), 0.26, 0.42), r);
+const foot = () => ({ x: 0, y: 0, z: 0, yaw: 0, on: true, p: 0, u: 0, x0: 0, y0: 0, z0: 0, yaw0: 0, x1: 0, y1: 0, z1: 0, yaw1: 0, th: 0, rel: 0, tilt: 0, sink: 0, ax: 0, ay: 0, az: 0, T: 0.3, s: 0, toe: 0 }), OFF = [0, 0];
+/** Where the ankle is while the boot rolls. th: toes up (above nought, over the heel) or heel up (below); then the toes stay flat on the ground, bent by toe. */
+const roll = (th, toe, s) => { const c = cos(th), n = sin(th); if (th >= 0) { OFF[0] = (HEEL * (c - 1) - ANKLE * n) * s; OFF[1] = (HEEL * n + ANKLE * c) * s; } else { const a = cos(toe), b = sin(toe), l = TOE - BEND[0], x = BEND[0] + l * a + BEND[1] * b, y = BEND[1] + l * b - BEND[1] * a - ANKLE; OFF[0] = (TOE - x * c + y * n) * s; OFF[1] = -(x * n + y * c) * s; } return OFF; }, bent = (th) => min(0.9, 0.9 * max(0, -th));
+
+export class Gait {
+  constructor(f) {
+    const T = f.tall, s = this.s = T / 1.75, hip = this.hip = T * (f.who === 'boy' || f.who === 'girl' ? 0.505 : 0.53); this.l1 = 0.465 * hip; this.l2 = 0.535 * hip - ANKLE * s; this.hz = 0.086 * s * (f.look?.stout || 1); this.F = [foot(), foot()]; this.id = f.id || 0; this.home = [0, 0];
+    this.ph = 0; this.v = this.r = this.w = this.acc = 0; this.going = this.live = false; this.calm = true; this.swings = false; this.h = 0; this.low = this.y = this.x = this.z = this.yaw = this.steps = this.trip = this.g = this.soft = 0;
+    this.L = new Float32Array(4); this.pitch = new Float32Array(2); this.splay = new Float32Array(2); this.turn = new Float32Array(2); this.arm = new Float32Array(8); this.down = this.twist = this.sway = this.lean = this.tip = this.palm = 0;
+  }
+  /** Both feet under him, at once: whoever is set down somewhere stands there. */
+  place(f, H, up) { this.live = true; this.going = false; this.v = this.r = this.w = this.acc = this.low = this.trip = this.g = 0; this.x = f.x; this.z = f.z; this.yaw = f.yaw; this.y = f.y; for (let i = 0; i < 2; i++) { const q = this.F[i]; this.stands(q, i, f, f.yaw); q.x = q.x1; q.z = q.z1; q.yaw = q.yaw1; q.y = H.floor(q.x, q.z) + up; q.on = true; q.th = q.tilt = q.sink = q.u = 0; } }
+  /** Where foot i belongs as long as he stands there. */
+  stands(q, i, f, yaw) { const c = cos(yaw), n = sin(yaw), e = i ? -1 : 1, a = this.home[i]; q.x1 = f.x + c * a + n * e * this.hz; q.z1 = f.z - n * a + c * e * this.hz; q.yaw1 = yaw - 0.12 * e; }
+  /** A foot leaves the ground: from here it swings. */
+  lifts(q) { q.on = false; q.u = 0; q.x0 = q.ax; q.y0 = q.ay; q.z0 = q.az; q.yaw0 = q.yaw; q.rel = q.th - q.s; }
+  /** It comes down. */
+  lands(q, H, up) { q.on = true; q.x = q.x1; q.z = q.z1; q.y = H.floor(q.x, q.z) + up; q.yaw = q.yaw1; const c = 0.10 * this.s * cos(q.yaw), n = 0.10 * this.s * sin(q.yaw); q.tilt = clamp(atan2(H.floor(q.x + c, q.z - n) - H.floor(q.x - c, q.z + n), 0.20 * this.s), -0.6, 0.6); this.steps++; }
+  /** Where his boots are in a posture: l as in postures.js. */
+  stand(l, walks) { for (let i = 0; i < 2; i++) this.home[i] = walks ? 0 : this.l1 * sin(l[2 * i]) + this.l2 * sin(l[2 * i] - l[2 * i + 1]); }
+  /** Whether nothing about him has changed since the last picture. */
+  rests(f) { return this.calm && !this.going && f.x === this.x && f.z === this.z && f.yaw === this.yaw; }
+  /** As far as a posture says where his legs are (k), they are there, and the boots flat on whatever is under them. */
+  mix(k, l, down) { if (k <= 0) return; for (let i = 0; i < 2; i++) { const a = l[2 * i], b = l[2 * i + 1]; this.L[2 * i] = lerp(this.L[2 * i], a, k); this.L[2 * i + 1] = lerp(this.L[2 * i + 1], b, k); this.pitch[i] = lerp(this.pitch[i], a - b + clamp(b - a, -0.7, 0.7), k); this.splay[i] *= 1 - k; this.turn[i] *= 1 - k; } this.down = lerp(this.down, down, k); if (k >= 1) { this.twist = this.sway = this.lean = this.tip = this.palm = 0; this.swings = false; this.calm = true; } }
+  /** Puts the ankle of a foot that carries him where it is with the boot rolled by th, and says by how much, m2, the leg is too short for it. */
+  boot(q, th, f, cy, sy, e, hips) { roll(th, bent(th), this.s); const ct = cos(q.tilt), st = sin(q.tilt), x = OFF[0] * ct - OFF[1] * st; q.ax = q.x + cos(q.yaw) * x; q.az = q.z - sin(q.yaw) * x; q.ay = q.y + OFF[0] * st + OFF[1] * ct; const dx = q.ax - f.x, dz = q.az - f.z, X = cy * dx - sy * dz, Z = sy * dx + cy * dz - e * this.hz; return X * X + Z * Z + (q.ay - hips) ** 2 - (0.994 * (this.l1 + this.l2)) ** 2; }
+  /** One picture of it. vx, vz: how fast he goes, m/s; H: whoever knows the ground, floor(x, z); want: how fast he would like to go; down: how much lower the hips are in his posture, m; up: what he stands on is so much higher than the ground; level: 1 for whoever carries something on his head. */
+  step(f, dt, vx, vz, H, want = 0, down = 0, up = 0, level = 0) {
+    const { F, s, hip, l1, l2 } = this, size = sqrt(s); if (!this.live || len(f.x - this.x, f.z - this.z) > 0.5 + 9 * dt) this.place(f, H, up); if (dt <= 0) dt = 1e-6; const speed = min(6.5, len(vx, vz)), w = turn(f.yaw - this.yaw) / dt; this.x = f.x; this.z = f.z; this.yaw = f.yaw; const soon = 1 - exp(-12 * dt); this.w += (clamp(w, -12, 12) - this.w) * soon; this.acc += (clamp((speed - this.v) / dt, -12, 12) - this.acc) * soon; const v = this.v = speed;
+    const cy = cos(f.yaw), sy = sin(f.yaw), ux = v > 0.05 ? vx / v : cy, uz = v > 0.05 ? vz / v : -sy;
+    // the ground under him, as he feels it: not every rut
+    const d = 0.28 * s, a = H.floor(f.x + ux * d, f.z + uz * d) + up, b = H.floor(f.x - ux * d, f.z - uz * d) + up, g = this.g = clamp((a - b) / (2 * d), -0.8, 0.8); this.y += g * v * dt; this.y += ((a + b + f.y) / 3 - this.y) * (1 - exp(-10 * dt)); if (abs(this.y - f.y) > 0.5) this.y = f.y;
+    const q0 = v / size, run = smooth(1.95, 2.45, q0); this.r += clamp(run - this.r, -5 * dt, 5 * dt); const r = this.r, goes = this.going ? v > 0.10 : v > 0.22, V = max(q0, 0.55 * min(want / size, 5)), B = carry(V, r), n = beat(V, r) / size * (1 + 0.30 * abs(g)), T = 2 / n, S = v / n;      // S: how long a step is
+    if (goes && !this.going) { const s0 = (F[0].x - f.x) * ux + (F[0].z - f.z) * uz, s1 = (F[1].x - f.x) * ux + (F[1].z - f.z) * uz, first = !F[0].on ? 0 : !F[1].on ? 1 : abs(s0 - s1) > 0.05 ? (s0 < s1 ? 0 : 1) : (abs(this.w) > 0.4 ? this.w > 0 : dice(this.id, this.steps) < 0.5) ? 1 : 0; this.ph = (B + (first ? 0.5 : 0) + 1e-6) % 1; for (let i = 0; i < 2; i++) F[i].p = (this.ph + 0.5 * i) % 1; }      // the foot that is further behind goes first, else the one on the side he turns to
+    this.going = goes; if (goes) this.ph = (this.ph + dt / T) % 1;
+    const strike = lerp(0.30 * min(1.15, S / 0.7 / s), 0.08, r), push = lerp(0.95 * min(1.1, S / 0.7 / s), 1.10, r), from = lerp(0.56, 0.40, r); let busy = !F[0].on || !F[1].on;
+    for (let i = 0; i < 2; i++) {
+      const q = F[i], e = i ? -1 : 1; if (goes) {
+        const p = (this.ph + 0.5 * i) % 1, was = q.p; q.p = p; if (p < B) { if (!q.on || p < was - 0.5) this.lands(q, H, up); } else { if (q.on) this.lifts(q); q.u = (p - B) / (1 - B); const left = (1 - p) * T, yaw = f.yaw + clamp(this.w * left * 0.7, -0.6, 0.6), c = cos(yaw), m = sin(yaw), ahead = min(v * B * T * lerp(0.385, 0.37, r), 0.36 * s, lerp(1, 0.31 * s, r)); let x = vx * left + ux * ahead, z = vz * left + uz * ahead; const wide = e * lerp(this.hz, lerp(0.058, 0.032, r) * s, min(1, v)), side = m * x + c * z, k = e * max(0.03 * s, e * (side * 1 + wide)) - side; x += m * k; z += c * k; q.x1 = f.x + x; q.z1 = f.z + z; q.yaw1 = yaw - lerp(0.12, 0.05, r) * e; }
+      } else if (!q.on) { q.u += dt / q.T; this.stands(q, i, f, f.yaw + clamp(this.w * (1 - q.u) * q.T * 0.8, -0.5, 0.5)); if (q.u >= 1) { this.lands(q, H, up); q.p = 0; } }
+      else { this.stands(q, i, f, f.yaw); if (!busy) { const far = len(q.x1 - q.x, q.z1 - q.z), other = F[1 - i], ox = other.x, oz = other.z, bad = max(far / 0.055, abs(turn(q.yaw1 - q.yaw)) / 0.36); if (bad > 1) { let worse = false; if (!i) { this.stands(other, 1, f, f.yaw); worse = max(len(other.x1 - ox, other.z1 - oz) / 0.055, abs(turn(other.yaw1 - other.yaw)) / 0.36) > bad; } if (!worse) { this.lifts(q); q.T = 0.26 + 0.22 * min(1, far / 0.5); busy = true; } } } }
+    }
+    // the hips: how high he goes, and how much lower because a leg does not reach
+    const over = cos(2 * TAU * (this.ph - B / 2)), at = min(1, v / 0.9), h1 = 0.020 * min(1.5, (S / s / 0.68) ** 2), h2 = lerp(0.037, 0.030, smooth(2.8, 4.5, q0)), drop = goes ? s * lerp(lerp(down, 0.008 + h1, at) - h1 * over * (level ? 0.5 : 1) * at, 0.024 + 0.013 * max(0, q0 - 2.8) + h2 * over, r) + 0.10 * abs(min(0, g)) * at : down; let hips = this.y + hip - drop - this.low, need = 0;
+    for (let i = 0; i < 2; i++) {
+      const q = F[i], e = i ? -1 : 1; if (q.on) {
+        const o = goes ? min(1, q.p / B) : 0.3; let th = goes ? strike * (1 - smooth(0, 0.18, o)) - push * max(0, (o - from) / (1 - from)) ** 1.6 : 0; if (this.boot(q, th, f, cy, sy, e, hips) > 0 && o > 0.25 && cy * (q.ax - f.x) - sy * (q.az - f.z) < 0) { let lo = th, hi = -1.15; for (let k = 0; k < 6; k++) { th = (lo + hi) / 2; if (this.boot(q, th, f, cy, sy, e, hips) > 0) lo = th; else hi = th; } } q.th = th + q.tilt; q.toe = bent(th); }      // a leg that is too short lifts its heel, just as far as it has to
+      else {
+        const u = min(1, q.u), k = goes ? lerp(u, smooth(0, 1, u), lerp(0.85, 0.72, r)) : smooth(0, 1, u), th = goes ? strike : 0, c = cos(q.yaw1), m = sin(q.yaw1), y1 = H.floor(q.x1, q.z1) + up; roll(th, 0, s); q.toe *= exp(-25 * dt); const mx = lerp(q.x0, q.x1, 0.5), mz = lerp(q.z0, q.z1, 0.5), high = goes ? lerp(0.085, lerp(0.17, 0.32, smooth(2.2, 5, q0)), r) * (0.35 + 0.65 * at) * (1 - 1.2 * max(0, -g)) : 0.045, over_ = max(0, H.floor(mx, mz) + up + 0.02 - lerp(q.y0 - ANKLE * s, y1, 0.5));
+        q.ax = lerp(q.x0, q.x1 + c * OFF[0], k); q.az = lerp(q.z0, q.z1 - m * OFF[0], k); q.ay = lerp(q.y0, y1 + OFF[1], k) + (high * s + over_) * sin(PI * u ** lerp(goes ? 0.62 : 0.85, 0.72, r)) ** lerp(1.1, 1.4, r); q.yaw = q.yaw0 + turn(q.yaw1 - q.yaw0) * smooth(0, 1, u); q.on1 = th; }
+      const dx = q.ax - f.x, dz = q.az - f.z, X = cy * dx - sy * dz, Z = sy * dx + cy * dz - e * this.hz, L = 0.998 * (l1 + l2), top = q.ay + sqrt(max(0.04, L * L - X * X - Z * Z)); need = max(need, (hips + this.low - top) * (q.on ? 1 : smooth(0.6, 1, q.u)));
+    }
+    this.low += (need - this.low) * (1 - exp(-(need > this.low ? 45 : 9) * dt)); hips = this.y + hip - drop - this.low; this.down = f.y + hip - hips;
+    for (let i = 0; i < 2; i++) {
+      const q = F[i], e = i ? -1 : 1, dx = q.ax - f.x, dz = q.az - f.z, X = cy * dx - sy * dz, Z = sy * dx + cy * dz - e * this.hz, Y = hips - q.ay, D = sqrt(Z * Z + Y * Y), L = clamp(sqrt(X * X + D * D), 0.36 * (l1 + l2), 0.9985 * (l1 + l2)), knee = acos(clamp((L * L - l1 * l1 - l2 * l2) / (2 * l1 * l2), -1, 1)), thigh = atan2(X, D) + acos(clamp((l1 * l1 + L * L - l2 * l2) / (2 * l1 * L), -1, 1)); q.s = thigh - knee;
+      if (!q.on) { const u = min(1, q.u), k = smooth(0, lerp(0.45, 0.6, r), u); q.th = lerp(q.s + q.rel * (1 - k) - 0.12 * r * k, q.on1 + q.tilt, goes ? smooth(0.55, 1, u) : smooth(0, 0.5, u)); } this.L[2 * i] = thigh; this.L[2 * i + 1] = knee; this.pitch[i] = q.th; this.splay[i] = clamp(atan2(Z, Y), -0.9, 0.9); this.turn[i] = clamp(turn(q.yaw - f.yaw), -1.2, 1.2);
+    }
+    // the rest of him goes along: the shoulders against the hips, the weight over the foot, into the bend and up the hill
+    const c1 = -cos(TAU * (this.ph - 0.02)), on = goes ? smooth(0.1, 0.8, v) : 0, ease = (key, to, k) => { this[key] += (to - this[key]) * (1 - exp(-k * dt)); }, A = on * lerp(0.16 + 0.12 * q0, lerp(0.50, 0.68, smooth(2.5, 5, q0)), r); ease('twist', on * lerp(0.05 + 0.05 * q0, 0.20, r) * c1, 25); ease('sway', on * lerp(0.024, 0.010, r) * s * cos(TAU * (this.ph - B / 2)), 25); ease('lean', on * lerp(0.03, 0.06 + 0.032 * q0, r) + clamp(0.035 * this.acc, -0.10, 0.22) + (g > 0 ? 0.45 : 0.15) * g * on, 9); ease('tip', clamp(-0.05 * this.w * v, -0.20, 0.20), 9); ease('palm', on, 5);
+    this.swings = on > 0; const P = f.pose; if (on > 0) for (let j = 0; j < 8; j += 4) { const e = j ? -c1 : c1, free = P[j + 1] > 0.9 ? 0 : P[j + 3] < -0.005 ? 0.12 : 1, k = r * free * on; this.arm[j] = lerp(P[j], -0.26, k) + free * A * e; this.arm[j + 1] = lerp(P[j + 1], 0.17, k); this.arm[j + 2] = lerp(P[j + 2] + free * on * (0.06 + 0.16 * max(0, e)), 1.52 + 0.20 * e, k); this.arm[j + 3] = lerp(P[j + 3], 0, k); }
+    const h = this.L[0] + 3.1 * this.L[1] + 7.3 * this.L[2] + 11.7 * this.L[3] + 5 * this.down + this.twist + this.sway + this.lean + this.tip + this.turn[0] + this.turn[1]; this.calm = !goes && F[0].on && F[1].on && abs(h - this.h) < 1e-4; this.h = h;
+  }
+}
