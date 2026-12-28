@@ -136,6 +136,8 @@ export class Gulf extends Savannah {
   thorns() { return 0; }
   /** Nobody lays a ladder half into a crack. If there is one within reach it goes across it, as far on either side; if a wheel is down in it already, from under the wheel up to the far rim. */
   lay(m, wheels, R) { if (m.y === undefined && m.x > 1280 && m.x < 1400) { const k = m.k || 1; let b = null; for (let t = -0.75; t <= 1.3; t += 0.05) { const q = crack(m.x + m.fx * k * t, -(m.z + m.fz * k * t)); if (q && q[1] > 0.17 && (!b || q[0] < b[0])) b = [q[0], t]; } const sunk = wheels?.some((W) => hypot(W.c[0] - m.x, W.c[2] - m.z) < 1.35 && W.c[1] - (R || 0.405) < this.gridH(m.x - m.fx * k * 1.9, -(m.z - m.fz * k * 1.9)) - 0.16); if (b && b[0] < 0.12 && !sunk) { m.x += m.fx * k * b[1]; m.z += m.fz * k * b[1]; } } return super.lay(m, wheels, R); }
+  /** For whoever is on foot: how high the rock stands on both sides of the crack that lies there, null where there is none. He steps over it, and does not climb down into it and out again (crew.js). */
+  rim(x, z) { if (x < 1288 || x > 1390) return null; for (let i = 0; i < CRACKS.length; i++) { const [mid, half] = rift(i, -z), r = half + 0.18, t = (x - mid) / r; if (abs(t) < 1) return half < 0.1 ? null : lerp(this.gridH(mid - r - 0.1, -z), this.gridH(mid + r + 0.1, -z), 0.5 + 0.5 * t); } return null; }
   /** Which square of the grid a place lies in. */
   cell(s, d) { return clamp(round(s / DS), 0, this.ns - 1) * ND + clamp(round(d / DD + (ND - 1) / 2), 0, ND - 1); }
 }

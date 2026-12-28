@@ -8,6 +8,6 @@ export function hand(k, { wrist, z, e, s, b = s, fist = false }) {
     k.tube([[0.014 * s, up(0.030), z - e * 0.030 * s, 0.014 * s], [0.041 * s, up(0.062), z - e * 0.022 * s, 0.0135 * s], [0.047 * s, up(0.088), z + e * 0.006 * s, 0.011 * s]], 4); return;      // the thumb lies over the fingers
   }
   k.lathe([[up(0.108), 0.013, 0.036], [up(0.088), 0.0155, 0.0385], [up(0.052), 0.017, 0.034], [up(0.018), 0.019, 0.0255], [up(-0.006), 0.021, 0.026]].map(([y, x, w]) => [y, x * b, w * b, 0, z]), 6);
-  for (const [o, far, r] of [[-0.0175, 0.186, 0.0165], [0.0185, 0.176, 0.0160]]) k.lathe([[up(far), 0.004, 0.006], [up(far - 0.012), 0.009, r * 0.86], [up(0.128), 0.0115, r], [up(0.100), 0.013, r]].map(([y, x, w]) => [y, x * b, w * b, 0.003 * s, z + e * o * b]), 5);      // two and two fingers
+  for (const [o, far, r] of [[-0.0175, 0.186, 0.0165], [0.0185, 0.176, 0.0160]]) k.lathe([[up(far - 0.022), 0.004, 0.006, -0.042], [up(far - 0.030), 0.009, r * 0.86, -0.034], [up(0.130), 0.0115, r, -0.010], [up(0.100), 0.013, r, 0.002]].map(([y, x, w, c]) => [y, x * b, w * b, c * s, z + e * o * b]), 5);      // two and two fingers, a little bent towards the palm, which looks backwards while the arm hangs: stretched out flat they looked as if he carried a tray
   k.tube([[0.006 * s, up(0.030), z - e * 0.022 * b, 0.0125 * s], [0.012 * s, up(0.068), z - e * 0.050 * b, 0.0110 * s], [0.014 * s, up(0.104), z - e * 0.056 * b, 0.0060 * s]], 4);
 }

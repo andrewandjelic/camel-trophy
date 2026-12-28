@@ -4,7 +4,7 @@
  *   tour.job(text, crew.start('wheel', { ... }), done)           // the spare wheel out of the sand, rolled home and strapped on
  *   crew.jobs = [crew.tend({ over, next, state })]             // out of her way; once she is over he picks them up and goes along beside her. state: { is: 'lie', 'pick', 'carry' } tells the trial what he is about */
 import { Crew } from './crew.js'; import { clamp } from './world.js';
-const P = Crew.prototype, { hypot, max, abs, sin, cos, PI } = Math, SIDE = -1.95, AHEAD = 1.25, RUN = 4.6;      // SIDE, AHEAD: where he goes beside her, m to her left and ahead of her middle: by her right front wheel, where one sees him from behind her. RUN: as fast as he runs with two ladders under his arm, m/s (ASSUMED)
+const P = Crew.prototype, { hypot, max, abs, sin, cos, PI } = Math, SIDE = -1.95, AHEAD = 1.25, TAIL = -3.6, RUN = 4.6;      // SIDE, AHEAD: where he goes beside her, m to her left and ahead of her middle: by her right front wheel, where one sees him from behind her. TAIL: as long as he is not out to her right he makes for a place behind that corner of her, or he would run through her while she rolls on. RUN: as fast as he runs with two ladders under his arm, m/s (ASSUMED)
 /** beds: [{ x, z, fx, fz, half, side, ... }] as world.lay() makes them. He stands on this side of the crack, and not in it. */
 P.bridge = function* ({ beds }) {
   yield* this.leave(); const put = beds.map(({ side, half, ...q }) => ({ q, c: 1, at: this.beside0(q, side, 0.60, -Math.min(0.55, half + 0.12)) }));
@@ -19,7 +19,7 @@ P.tend = function* ({ over, next, state }) {
   for (const q of [...W.items].sort((a, b) => hypot(a.x - this.m.x, a.z - this.m.z) - hypot(b.x - this.m.x, b.z - this.m.z)).slice(0, 2)) { const e = (this.m.x - q.x) * q.fz - (this.m.z - q.z) * q.fx > 0 ? 1 : -1; yield* this.bring(this.beside0(q, this.load.length ? -e : e, 0.74, -0.62), 3.8); if (!W.items.includes(q)) continue; yield* this.pick(q); }
   if (!this.load.length) { state.is = ''; yield* this.home(); return; } state.is = 'carry'; const h = 1; this.sling(h); let t = 0, was = null;
   for (;;) {
-    const v = hypot(T.v[0], T.v[2]), more = next(), G = more ? this.spot(SIDE, AHEAD, 0) : null; if (T.up < 0.6) { yield; continue; }
+    const v = hypot(T.v[0], T.v[2]), more = next(), q = T.toBody([this.m.x - T.p[0], 0, this.m.z - T.p[2]]), G = more ? this.spot(SIDE, v > 0.4 && q[0] > -1.3 && q[2] < 1 ? TAIL : AHEAD, 0) : null; if (T.up < 0.6) { yield; continue; }
     if (!more && v < 0.4) { const n = this.load.length, r = this.racks((i) => !this.model.ladders[i].visible, true).sort((a, b) => b.c - a.c)[0]; this.one = false; if (r) { yield* this.bring(r.at, 3.6); if (hypot(T.v[0], T.v[2]) > 0.4) { this.sling(h); continue; } yield* this.rack(r.l.slice(0, n)); if (this.load.length) continue; } state.is = ''; yield* this.home(); return; }      // it was the last one: up on the rack with them
     const g = G || this.spot(SIDE, AHEAD - 1.2, 0), far = hypot(g.x - this.m.x, g.z - this.m.z), soon = clamp(far / max(0.8, RUN - v), 0.45, 5); g.x += T.v[0] * soon; g.z += T.v[2] * soon; const d = hypot(g.x - this.m.x, g.z - this.m.z), moved = was ? hypot(g.x - was.x, g.z - was.z) : 9; if (this.t > t && moved > max(0.25, 0.12 * d) && d > 0.35) { t = this.t + clamp(0.11 * far, 0.3, 1.3); was = g; this.go(g, { v: clamp(1.1 * far + v, 1.5, RUN) }); } yield;      // soon: when he will have caught up with her; so he runs to where she will be, and not after her tail
   }
