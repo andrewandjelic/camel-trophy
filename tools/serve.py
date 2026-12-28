@@ -78,7 +78,7 @@ class Files(http.server.SimpleHTTPRequestHandler):
         code, answer = 0, None
         if not self.ours(self.headers.get("Origin", "")) or self.headers.get_content_type() != "application/json":
             code, answer = 403, "only for the game itself, and as application/json"
-        elif "HeadlessChrome" in self.headers.get("User-Agent", "") and not pinbox.APART:
+        elif "Headless" in self.headers.get("User-Agent", "") and not pinbox.APART:
             code, answer = 403, "checks write into a folder of their own: start the server with PINS=<folder>"
         elif size < 0:
             code, answer = 411, "how long is it?"
@@ -96,7 +96,7 @@ class Files(http.server.SimpleHTTPRequestHandler):
             self.close_connection = True
             return
         try:
-            d = json.loads(body, parse_constant=lambda _: None)
+            d = json.loads(body, parse_constant=lambda _: None, parse_float=lambda s: v if abs(v := float(s)) < 1e300 else None)  # what JavaScript could not read again would hide the whole list from the game
             if m[1]:
                 self.send(200, pinbox.change(int(m[1]), dict(d), "owner"))
             else:

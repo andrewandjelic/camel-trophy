@@ -148,7 +148,7 @@ def picture(data):
 
 
 def words(text):
-    return text.strip()[:20000] if isinstance(text, str) else ""
+    return text.strip() if isinstance(text, str) else ""
 
 
 def keep(pin, pictures=None, version=None):
@@ -157,7 +157,8 @@ def keep(pin, pictures=None, version=None):
     with alone():
         for old in pins():
             if old.get("key") == key:
-                return change(old["id"], {"note": pin.get("note")}, "owner", True) if words(pin.get("note")) else old
+                more = {k: v for k, v in (("note", words(pin.get("note"))), ("status", pin.get("status"))) if v and v != old.get(k) and v != "open"}  # what he wrote or threw away since then. "open" is only what it was when it was dropped: meanwhile it may have been mended
+                return change(old["id"], more, "owner", True) if more else old
         n = max(numbers(), default=0) + 1
         while True:
             try:
@@ -210,7 +211,7 @@ def day(when):
 
 def index():
     """INDEX.md: all of them, the newest first. If it cannot be written, because somebody has it open, the pins are safe all the same, and the next change makes it."""
-    cell = lambda t: re.sub(r"\s*\n\s*", "<br>", str(t).strip()).replace("|", "\\|")
+    cell = lambda t: re.sub(r"\s*\n\s*", "<br>", str(t).strip()[:1500]).replace("|", "\\|")  # somebody may paste half a page into it: all of it stands in pin.json
     number = lambda v: isinstance(v, (int, float)) and v == v
     rows, count = [], dict.fromkeys(STATUS, 0)
     for p in reversed(pins()):
@@ -234,13 +235,17 @@ def index():
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")  # a Windows console does not know every letter he may write
     if len(sys.argv) < 2:
         with alone():
             index()
         print(BOX / "INDEX.md")
     elif sys.argv[1] == "take":
-        for q in json.loads(pathlib.Path(sys.argv[2]).read_bytes())["pins"]:
-            p = keep(q["pin"], q.get("pictures"), q["pin"].get("build"))
-            print(f"pin {p['id']}: {p['note'][:80] or '(no word)'}")
+        for i, q in enumerate(json.loads(pathlib.Path(sys.argv[2]).read_bytes())["pins"]):
+            try:
+                p = keep(q["pin"], q.get("pictures"), q["pin"].get("build"))
+                print(f"pin {p['id']}: {p['note'][:80] or '(no word)'}")
+            except (TypeError, KeyError, AttributeError) as e:
+                print(f"number {i + 1} in that file is not a pin: {e!r}")
     else:
         print(json.dumps(change(int(sys.argv[1]), json.loads(sys.stdin.buffer.read()), "builder")))
