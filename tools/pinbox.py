@@ -4,6 +4,7 @@ serve.py keeps in it what the game sends. pins.mjs reads it for whoever mends, a
 there is one place that knows how:
 
     python tools/pinbox.py 17 < change.json      { "status": "mended", "text": "what was done" }, said by the builder
+    python tools/pinbox.py take notes.json       what "Save my notes" gives where there is no server: { pins: [{ pin, pictures }] }
     python tools/pinbox.py                       only makes INDEX.md anew
 
 The folder lies beside the working copies, ../pins, so all of them share it: several servers may write at the same moment.
@@ -225,7 +226,7 @@ def index():
             rows[-1] += f"| {p.get('status')} | {cell(CHAPTERS.get(p.get('chapter'), p.get('chapter') or ''))} | {where} | {cell(what.get('name') or '')} | {cell(p.get('note') or '(no word)')}{said} | {day(p.get('when'))} | {b.get('commit', '')}{' and changes' if b.get('changed') else ''} |"
         except (TypeError, ValueError, AttributeError, KeyError) as e:  # written by hand, or by a game that is newer than this file
             rows.append(f"| {p.get('id')} | {p.get('status')} | | | | not readable here: {type(e).__name__} | | |")
-    head = "# Notes from the game\n\n" + ("There are none yet. In the game, on this PC, the key ` stops it, and a click drops a pin.\n" if not rows else
+    head = "# Notes from the game\n\n" + ("There are none yet. In the game, on this PC: the key left of the 1 stops it, and a click drops a pin.\n" if not rows else
         ", ".join(f"{c} {k}" for k, c in count.items() if c) + ". The newest first. `node tools/pins.mjs` in a working copy says more. This file is made anew with every change: write nothing in here.\n\n"
         "| Pin | Status | Chapter | Where | What | Note | When | Version |\n|---|---|---|---|---|---|---|---|\n")
     with contextlib.suppress(OSError):
@@ -237,5 +238,9 @@ if __name__ == "__main__":
         with alone():
             index()
         print(BOX / "INDEX.md")
+    elif sys.argv[1] == "take":
+        for q in json.loads(pathlib.Path(sys.argv[2]).read_bytes())["pins"]:
+            p = keep(q["pin"], q.get("pictures"), q["pin"].get("build"))
+            print(f"pin {p['id']}: {p['note'][:80] or '(no word)'}")
     else:
         print(json.dumps(change(int(sys.argv[1]), json.loads(sys.stdin.buffer.read()), "builder")))
