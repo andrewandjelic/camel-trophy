@@ -15,7 +15,8 @@ It also takes down the owner's notes from the game, into the folder pinbox.py lo
     POST /pins/17               { note?, status?, text? } gives the changed pin. text is what the owner says to it (talk)
 
 All of it only for pages of this very server: anybody else, and whoever sends something other than application/json, gets a 403.
-What goes wrong comes as { error }. No name of a file is ever taken from the page.
+What goes wrong comes as { error }: 400 (not a pin) and 413 (more than 60 MB) stay wrong however often it is sent, 500 or no answer at all
+may be better the next time. No name of a file is ever taken from the page.
 """
 import functools
 import http.server
