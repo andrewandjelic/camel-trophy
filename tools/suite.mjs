@@ -49,6 +49,7 @@ for (const c of ['sabah', 'plain', 'andes', 'gulf']) add('node-caravan-' + c, ['
 for (const c of ['sabah', 'plain', 'andes', 'gulf']) add('node-crews-' + c, ['tools/test_crews.mjs', c], {}, 900);
 X('crews', ['cost', 'back'], 300);      // its people
 add('node-gait', ['tools/test_gait.mjs'], {}, 300);      // how all of them walk and run
+add('pins-again', ['tools/test_pins.mjs', 'again'], {}, 900);      // a pin in each chapter and on the first page, and the same picture once more
 X('caravan', ['start', 'jam', 'reset', 'gate', 'raft', 'takes', 'cost']);
 X('sabah', ['flags', 'bridge', 'dutch', 'climb', 'edge', 'seen', 'light'], 420);
 add('node-mud', ['tools/test_mud.mjs'], {}, 600);

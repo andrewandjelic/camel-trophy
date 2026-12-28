@@ -91,7 +91,7 @@ def alone():
 def numbers():
     try:
         return sorted(int(d.name) for d in os.scandir(BOX) if re.fullmatch("[0-9]{4,6}", d.name))
-    except FileNotFoundError:
+    except (FileNotFoundError, NotADirectoryError):
         return []
 
 
