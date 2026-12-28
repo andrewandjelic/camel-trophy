@@ -2073,6 +2073,8 @@ The owner, on this PC, full screen at 2560 x 1440: "I noticed some really strang
 - **The pilot itself:** each of its steps gave the canvas a new size, 30 to 60 ms.
 - `Convoy.round()` went through every tree of the plain for each step of the way; now through those that can matter. Same decisions to the last digit.
 
+Driven again for two minutes each, on a PC as full as before (Andes, Tanzania, Sabah): no shader after Drive, not one late picture from the look round, and never under 1,224 lines, where the version before ended at 600 in all of them.
+
 **Numbers for a weak chip** (`WEAK=1`, Sabah near the start, its own clock, the least of sixteen pictures; two runs of the same thing differ by 2 ms):
 
 | | online, 28.12.1 | now |
