@@ -8,7 +8,7 @@ export class Calls {
   get on() { return this.left > 0 || !!this.next; }
   say(id, secs = 0) { const q = BY[id]; if (!q) return false; this.next = { q, secs, late: LATE }; this.step(0); return true; }
   play(q, secs) {
-    const T = this.shouts()?.T, cut = T?.cuts[q.id], heard = !!cut && T.have.has(q.team); let len = 1.1 + 0.055 * (q.text.length + q.en.length); this.voice = 0; if (heard) { this.noise('radio', 1, null, { team: q.team, from: cut[0], to: cut[1], why: 'the story' }); this.voice = (cut[1] - cut[0]) / T.sr + 0.3; len = this.voice + 0.1; }      // voice: s it still speaks
+    const T = this.shouts()?.T, cut = T?.cuts[q.id], heard = !!cut && T.have.has(q.team); let len = 1.1 + 0.055 * (q.text.length + q.en.length); this.voice = 0; if (heard) { this.noise('radio', 1, null, { team: q.team, from: cut[0], to: cut[1], why: 'the story' }); this.voice = (cut[1] - cut[0]) / T.sr + 0.36; len = this.voice + 0.04; }      // voice: s it still speaks
     this.left = Math.max(secs, len); this.plate().show(NAMES[q.team], !q.en ? q.text : heard ? q.en : `${q.text} (${q.en})`);
   }
   step(dt) { this.voice -= dt; if (this.left > 0 && (this.left -= dt) <= 0 && !this.next) this.plate().hide(); const n = this.next; if (!n) return; if (this.voice > 0 || this.shouts()?.busy) { if ((n.late -= dt) < 0) { this.next = null; if (this.left <= 0) this.plate().hide(); } return; } this.next = null; this.play(n.q, n.secs); }
