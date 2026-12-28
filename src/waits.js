@@ -1,7 +1,7 @@
 /* Where the convoy waits, and where its people stand: one table for each year. Whoever parks the trucks, widens the track, clears the forest, draws the crowd or checks all of it reads the same numbers. Constants only, no three.js: the threads that lay the land load this file as well.
  * Metres of the way (u) and metres to its left (v), as in world.at(s, d) for Sabah, trials.spot(u, v) for the road to Burundi, andes.place(u, v) and gulf.place(gulf.metre(s, d), v). In Australia the numbers are s and d, for its road has no metre of its own over the Mitchell; on the plain of Tanzania as well.
  *
- * A place: { id, from, to, lanes, spots, gaps, before, full, line, add, water, file, people }
+ * A place: { id, from, to, lanes, spots, gaps, before, full, line, over, tail, add, water, file, people }
  *   from, to   the front of the queue is `to`: the MIDDLE of the truck that stands furthest ahead. The others stand 6.8 m behind each other (gap), those of an outer lane half a length further back: so every door has the gap between two neighbours to open into
  *   lanes      metres to the left of the middle of the way, the nearest to it first. 4.6 m in the middle stay free: she drives through there, and people walk there
  *   spots      [[u, v], ...] instead of from, to and lanes, where no row fits; the first is the first to be taken
@@ -23,9 +23,9 @@ export const WAITS = {
   // ---------- 1993. Only 5.4 m between the banks; wide at the start and at the camp, and where jam() makes it so
   sabah: [
     { id: 'dawn', from: 16, to: 104, lanes: [3.3, -3.3], gaps: [[34, 45, 1]], before: 'ruts', people: [[108, 4.6, 'stand', 120, 0], [110, -4.4, 'photo', 100, 0]] },
-    { id: 'bog', from: 304, to: 334, lanes: [3.3, -3.3, 6.1, -6.1], before: 'bog', add: 3.8, people: [...row([[354, 6.4], [358, 7.2], [364, 6.6], [371, 7.4], [378, 6.8], [388, 7.6]], 'stand', [372, 0]), [367, 6.0, 'guide', 366, 0], [383, 6.3, 'photo', 376, 0], [396, 7.0, 'sit', 380, 0]] },
+    { id: 'bog', from: 304, to: 327, lanes: [3.3, -3.3, 6.1, -6.1], before: 'bog', add: 3.8, people: [...row([[354, 6.4], [358, 7.2], [364, 6.6], [371, 7.4], [378, 6.8], [388, 7.6]], 'stand', [372, 0]), [367, 6.0, 'guide', 366, 0], [383, 6.3, 'photo', 376, 0], [396, 7.0, 'sit', 380, 0]] },
     { id: 'dry', from: 443, to: 460, lanes: [-2.8], gap: 7.6, before: '', full: 3, tail: 1 },      // behind the bog: three who are through, a wheel on the bank. They fall in behind her as she passes, or the road to the bridge would be empty behind her
-    { id: 'bridge', from: 507, to: 572, lanes: [3.3, -3.3], before: 'bridge', add: 2.4, people: [...row([[582, 6.2], [584, 7.6], [586, 5.4], [588, 8.4]], 'stand', [595, 0]), ...row([[583, -5.6], [586, -7.0]], 'stand', [595, 0]), [604, 5.8, 'photo', 594, 0], [606, 7.0, 'stand', 595, 0], [605, -5.6, 'guide', 594, 0], [608, -6.8, 'sit', 595, 0], [609, 6.4, 'sit', 595, 0], [610, -5.2, 'photo', 596, 0]] },
+    { id: 'bridge', from: 507, to: 569, lanes: [3.3, -3.3], before: 'bridge', add: 2.4, people: [...row([[582, 6.2], [584, 7.6], [586, 5.4], [588, 8.4]], 'stand', [595, 0]), ...row([[583, -5.6], [586, -7.0]], 'stand', [595, 0]), [604, 5.8, 'photo', 594, 0], [606, 7.0, 'stand', 595, 0], [605, -5.6, 'guide', 594, 0], [608, -6.8, 'sit', 595, 0], [609, 6.4, 'sit', 595, 0], [610, -5.2, 'photo', 596, 0]] },
     { id: 'jam', from: 634, to: 672, lanes: [3.3, -3.3, 6.1, -6.1], before: 'side', full: 16, add: 3.8, water: 1, people: [...row([[704, 7.4], [718, 7.8], [736, 7.2], [752, 7.8], [770, 7.4]], 'stand', [740, 0]), [727, 7.2, 'photo', 716, 0], [744, 7.6, 'guide', 736, 0], [784, 7.6, 'sit', 760, 0]] },
     { id: 'river', from: 806, to: 848, lanes: [3.3, -3.3, 6.1, -6.1], before: 'river', add: 3.8, water: 1, people: [...row([[873, 7.2], [875, 8.8], [874, -7.4], [876, -9.0]], 'stand', [900, 0]), [872, 6.2, 'photo', 896, 0], [920, 6.0, 'guide', 906, 0], [924, -6.2, 'stand', 902, 0], [928, 7.2, 'photo', 904, 0]] },
     { id: 'dutch', from: 945, to: 975, lanes: [-2.9, 2.9, -6.1, 6.1], gap: 7.4, before: 'rescue', full: 3, people: [...row([[996, 6.4], [1002, 6.8], [1016, 6.6]], 'stand', [1010, 0]), [1007, 6.2, 'guide', 1010, 0]] },
