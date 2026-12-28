@@ -64,7 +64,7 @@ export class Air {
   /** Whether she is on her way to another trial than that one: the arrow leads somewhere else, and its card has not come up (meant() in trials.js). */
   elsewhere(id) { const { goal, said } = this.S; return !!goal && goal !== id && !said.has('b' + id); }
   /** Rock or mud ahead of her, for which soft tyres are better, and whose trial is still to be done; or the dry river near by, not crossed yet. */
-  soon(s, d) { if (this.land.in) return false; const { S, truck: t } = this, todo = (id) => S.free || (!(id in S.score) && !this.elsewhere(id)); return this.spots.some((q) => q.to > 0 && todo(OF[q.id]) && (q.s - s) * t.R[2] - (q.d - d) * t.R[8] > 0 && Math.hypot(q.s - s, q.d - d) < 90) || (todo('river') && !S.free && s < 300 && Math.hypot(s - 217, d + 6) < 85); }
+  soon(s, d) { if (this.land.in) return false; const { S, truck: t } = this, todo = (id) => S.free || !(id in S.score); return this.spots.some((q) => q.to > 0 && todo(OF[q.id]) && (q.s - s) * t.R[2] - (q.d - d) * t.R[8] > 0 && Math.hypot(q.s - s, q.d - d) < 90) || (todo('river') && !S.free && s < 300 && Math.hypot(s - 217, d + 6) < 85); }
   /** What [U] would do just now: 'wheel' (one is gone), 'out', 'in', 'dig' (on soft tyres already), or '' for nothing. */
   what() { const t = this.truck; return t.track ? '' : t.flats ? (this.spares ? 'wheel' : '') : t.let > 0.5 && this.wall?.() ? 'in' : this.bed() || this.sand() > 1 ? (t.let < 0.85 ? 'out' : this.hole() > 0.05 || this.still > 1 ? 'dig' : '') : t.let > 0.5 ? 'in' : 'out'; }
   /** For the screen: a key and what it does, when it helps. stuck: her wheels only spin. later: she stands before the dry river and the arrow leads somewhere else, as behind the flags of the first trial of 1991. */
