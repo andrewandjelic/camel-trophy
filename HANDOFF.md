@@ -2062,21 +2062,30 @@ The owner, on this PC, full screen at 2560 x 1440: "I noticed some really strang
 | What | Where | How it works now |
 |---|---|---|
 | **The canvas** | `resize()` in `main.js` | As many points as the screen has, counted by the browser itself where it does that (`device-pixel-content-box`). `out` in `GRADES` is where it ends: 2,160 lines on Fine, 1,440 on Medium, 1,080 on Fast. The scene (`rt`) has lines of its own: up to 1,440, 944 and 755. The pilot never touches the canvas, only `rt`: a canvas that changes its size is black until the next picture |
-| **The last pass** | `finish`, `drawn` | One point of the scene for each of the screen: `finish`, as it always was. Fewer: `drawn`, sharp (Catmull-Rom in five looks) plus what the picture loses on the way (the difference to the half-size picture that is there for the glow), less of it where there is a hard edge. Tried on raw pictures against the same moment with twice the lines: 80 of 100 lines have 1.03 to 1.18 times the edges of the truth, all of them 1.12 to 1.20, the browser's own stretching 0.79 to 0.86 |
+| **The last pass** | `finish`, `drawn` | One point of the scene for each of the screen: `finish`, as it was, but that a single point far brighter than all four beside it is held back (`hold`): a glint on wet metal, which the browser's stretching used to blur and which would now sparkle, 387 of them in one picture of the jam against 23. Not at night, in snow or while the insects of 1986 are about: those are such points by right. Fewer: `drawn`, sharp (Catmull-Rom in five looks) plus what the picture loses on the way (the difference to the half-size picture that is there for the glow), less of it where there is a hard edge. Tried on raw pictures against the same moment with twice the lines: 80 of 100 lines have 1.03 to 1.18 times the edges of the truth, all of them 1.12 to 1.20, the browser's own stretching 0.79 to 0.86. A filter that looks at all sixteen points one by one is no better and cost a small chip 12 ms at 1,080 lines |
 | **The pilot** | `Pace` in `grade.js` | Looks at three quarters of a second at a time, without the slowest fifth. Late (over 19.5 ms) for two seconds and more, and it asks who it is: the card's own clock (`Clock`, a timer query for one picture in twelve), the script, or somebody else. Only a late card costs lines, 6 to 10 of 100 at a time. A grade chosen by hand keeps 85 of 100 at the least; Auto goes to 80 and then, if it is late for a quarter of a minute, to the next grade with the same number of lines. Fewer lines and no faster: they come back at once. What the card's clock promises to fit is taken back after a second and a half. Without the clock (Safari) it tries, and more and more seldom |
 | **The truth** | `tells()`, under the button in the pause page | "72 pictures a second, with all 1,440 lines." or "38 pictures a second, with 1,224 of 1,440 lines. Turned down for now, because the graphics card is busy." The line at the bottom of the picture (`?ms`) has the card's time as well |
 
 **What let the picture stand**, found with `tools/browser/stutter.mjs`, which drives the untouched page in real time and gives every picture over 25 ms a cause:
 - **Andes, the first picture after Drive:** the falling snow (`flakes.js`) was made on the first page, where none falls, so its shader was wanted with the first picture of the storm, and the script waited for the driver: 0.8 to 1.6 s, on a full PC 11. It is made while the page loads now, and so are the insects of 1986. Then the people at the pass asked for the shader of their shadow without any lamps (`shades()` takes them from what it is given: `lit` says whose), a shader nobody ever used, and the browser stood for another one to seven seconds.
 - **The look round** that paint and mud mirror: six pictures of the land with six maps of shadows, and the blurring, every 110 m and with every change of the light, all in one picture of the game. In Tanzania 23 late pictures in two minutes. Now one side with each picture, with the shadows that are there, and the blurring in three (`around.js`): nine pictures, none much longer than the others.
+- **The click on Drive in the Andes:** the Dutch truck was laid on her side once more, 700 steps for a rescue that chapter does not have, four fifths of that picture. There and in Australia she falls once, while the page loads, and the dents of it are put back (`fall` in `layNed()`).
 - **The pilot itself:** each of its steps gave the canvas a new size, 30 to 60 ms.
 - `Convoy.round()` went through every tree of the plain for each step of the way; now through those that can matter. Same decisions to the last digit.
 
-**Numbers for a weak chip** (`WEAK=1`, its own clock, least of 16, old and new): NUMBERS_WEAK
+**Numbers for a weak chip** (`WEAK=1`, Sabah near the start, its own clock, the least of sixteen pictures; two runs of the same thing differ by 2 ms):
+
+| | online, 28.12.1 | now |
+|---|---|---|
+| MacBook Air, whole screen, Medium | 58.9 ms: 1,000 lines, stretched by the browser to 1,912 | 58.4 ms: 944 lines drawn out to 1,440 by the last pass (5.8 ms of it) |
+| An old laptop, 1920 x 1080, Fast | 36.9 ms: 800 lines, stretched | 38.6 ms: 755 lines drawn out to 1,080 (3.9 of it) |
+| The window on the game page, 1280 x 720, Medium | 41.0 ms | the same picture as before, 40.8 to 43.0 |
+
+On the RTX 2080 Super all 1,440 lines cost about what 1,200 did (the jam: least 5.8 to 6.5 ms against 6.7), for corners and shadows are the larger part there.
 
 **Mind:** whoever draws something into the scene goes by `rt.height`, never by the canvas (`high` in `frame()`). A shader that is not on the first page has to be asked for while loading: `node B/sharp.mjs 8093 shaders` finds the others. `ct-rung` is not read any more; `ct-pace` keeps the grade in which it ran well. A new grade or another `lines` changes what a weak chip has to do: measure.
 
-**Left open:** LEFT_OPEN
+**Left open:** the pictures a second of whole drives on a quiet PC, old against new: on this day six people were building at once, the processor was full, and what `stutter.mjs` found late was mostly somebody else's doing. Run it for all four chapters when nothing else runs, in this version and the one before. And whether Chrome on a Mac lends the card's clock nobody has seen yet; the pilot does without it, only more slowly.
 
 ## 4. What the owner wants
 
