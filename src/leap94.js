@@ -21,7 +21,7 @@ export const SEA = COAST ? { id: 'sea', name: 'Into the sea', from: END, pays: t
   step: (C, r) => C.leap.runs(C, r),
   count: (t, c, C) => [C.leap.up > 0.12 ? `${C.leap.far.toFixed(0)} m of air` : t.air > 1 ? `${t.air.toFixed(1)} m of air` : 'Into the sea'],
   tells: (t) => (t.flat ? 'She does not fly. She arrives' : `${t.air.toFixed(t.air < 10 ? 1 : 0)} metres through the air`),
-  word: (t) => (t.flat ? '' : t.air >= t.best ? 'The Dutch are jealous.' : 'The left side throws further.'),
+  word: (t) => (t.flat ? '' : t.air >= t.best ? 'The Dutch are jealous.' : t.left ? 'Nearly. Straighter, and foot flat.' : 'The left side throws further.'),
   sets: (C) => C.leap.flags(C.stand) } : null;
 
 /** One of the twenty who come over the ridge behind her: a place a, b, a speed, and its row of numbers for many.js. No physics: it stands on the ground, and flies where that falls away under it (as Tug in tug.js, but once a picture and without a truck of its own). */
@@ -112,7 +112,7 @@ export class Leap94 {
   // ---------- the trial ----------
   /** From main.js by way of climb.js, once a picture while she drives: whether it has begun, and when she is through. */
   runs(C, r) {
-    const T = C.truck, t = C.S.task, [a] = K.own(T.p[0], T.p[2]), say = (id, fn) => { if (!this.told[id]) { this.told[id] = 1; fn(); } }; t.air = max(this.flew, this.up > 0.25 ? this.far : 0); if (this.tug.u > 9) say('gone', () => { if (a < -2) C.call('This time we follow.', 2.2); });      // said while she is still up there
+    const T = C.truck, t = C.S.task, [a] = K.own(T.p[0], T.p[2]), say = (id, fn) => { if (!this.told[id]) { this.told[id] = 1; fn(); } }; t.air = max(this.flew, this.up > 0.25 ? this.far : 0); t.left = abs(this.edge - K.HORN[0]) < K.HORN[1]; if (this.tug.u > 9) say('gone', () => { if (a < -2) C.call('This time we follow.', 2.2); });      // said while she is still up there
     if (T.input.brake > 0.2 && a > -46 && a < K.SHORE - 30) say('brake', () => C.call('Off the brake! Let her run!', 2.4));
     const deep = K.SEA - (T.track ? T.p[1] - 0.9 : min(T.wheel[0].c[1], T.wheel[1].c[1]) - T.S.R); if ((a > K.SHORE - 2 && deep > 0.10) || a > LINE + 6) { this.wet(); return 'over'; } void r; return 0;
   }
