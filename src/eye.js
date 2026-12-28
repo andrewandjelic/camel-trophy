@@ -48,7 +48,7 @@ export class Eye {
     const sky = this.sky.to(q.open ? smooth(14, 40, kmh) : 0, 1.2, T) * mine * (1 - smooth(0.03, 0.14, fall));
     this.wish(q.wish, hand, T);
     // ----- what they make of the view
-    const a = q.yaw + q.look.x + c.a + bend + this.yaw.x + PI, sa = sin(a), ca = cos(a), want = BASE.D + WALK.D * walk + (BACK.D + 0.13 * max(0, -q.v)) * back + FAST.D * fast + 1.4 * wide + this.far.x;
+    const a = q.yaw + q.look.x + c.a + bend + this.yaw.x + PI, sa = sin(a), ca = cos(a), want = BASE.D + WALK.D * walk + (BACK.D + 0.13 * max(0, -q.v)) * back + FAST.D * fast + 1.4 * wide + 2 * (q.lift || 0) + this.far.x;
     let up = clamp(BASE.up + WALK.up * walk * flat + BACK.up * back + down - climb + q.look.y + c.up + 0.34 * wide + this.high.x, -0.14 - climb, 1.3);
     to.x = q.x + c.x; to.y = q.y + 0.62; to.z = q.z + c.z; up += this.rise.to(max(0, this.free(up, sa, ca, want) - up), 6, T);
     // a truck at her tail (of: whose post that trunk is): the eye goes up until it looks over the load on its roof, 3.5 m over the ground
@@ -59,8 +59,8 @@ export class Eye {
     { const l = (WALK.ahead * walk + BACK.ahead * back) * max(0, cos(a - PI - q.head)), h = q.head; to.x += sin(h) * l; to.z += cos(h) * l; to.y += l * tan(clamp(g, -0.45, 0.45)) * 0.8; }      // the point it looks at lies ahead of her, on the ground's own slope. Whoever looks at her from the side has her in the middle
     if (wide > 0.01) q.berth?.(N, to, wide); { const wet = w.waterY(N.x, N.z); N.y = max(N.y, w.height(N.x, N.z) + 0.35, wet + 0.45 + 2.6 * smooth(1.5, 4, q.deep)); }
     if (q.snap) { pos.x = N.x; pos.y = N.y; pos.z = N.z; } else { const k = 1 - exp(-dt * mix(7, 11, fast)); pos.x += (N.x - pos.x) * k; pos.y += (N.y - pos.y) * k; pos.z += (N.z - pos.z) * k; const over = w.height(pos.x, pos.z) + 0.22 - pos.y; if (over > 0) pos.y += over; }
-    to.y += 2.1 * (q.lift || 0); { const k = this.share.x; if (k > 1e-3) { to.x = mix(to.x, this.at.x, k); to.y = mix(to.y, this.at.y, k); to.z = mix(to.z, this.at.z, k); } }
-    this.lean = FAST.tilt * sky + this.tilt.x; this.fov = BASE.fov + FAST.fov * fast + BACK.fov * back;
+    to.y += 1.5 * (q.lift || 0); { const k = this.share.x; if (k > 1e-3) { to.x = mix(to.x, this.at.x, k); to.y = mix(to.y, this.at.y, k); to.z = mix(to.z, this.at.z, k); } }
+    this.lean = FAST.tilt * sky + this.tilt.x; this.fov = BASE.fov + FAST.fov * fast + BACK.fov * back + 6 * (q.lift || 0);
   }
   /** As much of that turn into the bend as there is room for: in a cleft the eye would stand in the rock. */
   clear(q, b) { if (abs(b) < 0.03) return b; const { w } = this, y = q.y + 1.6; for (const k of [1, 0.6, 0.3]) { const a = q.yaw + b * k + PI, x = sin(a), z = cos(a); if (w.height(q.x + x * 7.6, q.z + z * 7.6) < y && w.height(q.x + x * 5, q.z + z * 5) < y - 0.4) return b * k; } return 0; }

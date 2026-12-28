@@ -161,6 +161,7 @@
   #fade.on { opacity: 1; } #fade.ochre { background: #a87a42; color: #2b1b0a; }      /* four days of dust, before the coast of 1994 */
   .coast #mini, .coast #pour, .coast #pour2 { display: none; } .coast .small { visibility: hidden; }      /* at the coast of 1994 there is neither a map nor snow */
   @media (min-height: 43.01rem) and (max-height: 48.5rem) { #pause .climb .maps { width: 80%; justify-self: center; } }      /* thirteen names and three pieces of map: in a low window they have to fit all the same */
+  @media (min-height: 43.01rem) and (max-height: 52rem) { :is(.pad, .touch) #pause .climb .maps { width: 76%; justify-self: center; } }      /* the letters of a Steam Deck are larger: there the third piece went off the lower edge */
   @media (max-width: 1800px) { #hud:has(#helpF:not([hidden])) .mid { width: 92vw; bottom: 11.6rem; } }      /* the list of keys for walking is wider than the other one, and what one has to read there is long */
   @media (max-width: 1360px) { .mid, #hud:has(#helpF:not([hidden])) .mid { width: 92vw; bottom: 12.4rem; } #winch { bottom: 16rem; } }
   @media (max-width: 860px) { #dash { transform: scale(.8); transform-origin: left bottom; } .help { display: none; } #winch { bottom: 20rem; } }
