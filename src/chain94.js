@@ -39,7 +39,7 @@ export class Chain94 {
   set(now) { this.now = now; this.t = 0; }
   get busy() { return !!this.now && this.now !== 'home'; }
   /** Eighty metres before it nobody on the radio begins a sentence any more (shouts.js): it is to be quiet when they go over. */
-  get hush() { const { u } = this.C; return !this.done && !this.now && u > FROM - 80 && u < TO; }
+  get awaits() { const { u } = this.C; return !this.done && !this.now && u > FROM - 80 && u < TO; }
   get up() { return this.now === 'home'; }
   get clear() { return this.done || this.now === 'home'; }
   /** The trucks one has to hear, at most two: the one that hangs there, and the French. */

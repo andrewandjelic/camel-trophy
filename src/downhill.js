@@ -19,6 +19,9 @@ const said = (n, a, b) => (n === 1 ? a : b);
 /** What your co-driver says at each gate of the lap: which one it was, and where the next one is. */
 const GATE = [['One', 'Now the long bend to the left.'], ['Two', 'And back along the rails.'], ['Three', 'Left again, at the far end.'], ['Four', 'And home!']];
 
+/** What he calls before each of the five bends of the zigzag. The first one is a left-hander, and they take turns. */
+const TURN = ['Left, tight!', 'Right! Brake before it, not in it.', 'Left! Let her run out wide.', 'Right, snow on the inside!', 'Last one, left. Gently!'];
+
 export const LOWER = [
   G({ id: 'bowl', n: 7, name: 'The bowl', from: metre(1264, -55), sill: 1266, clock: false, after: 0.8, brief: 'Nothing in this bowl can hurt her. Through the five gates, then over the lip at the bottom: the further you fly, the better. No clock. The stakes show the road, for whoever does not want to play.', word: (t) => (t.leap > 10 ? 'Do that again, and I walk.' : ''),
     points: (t) => (t.gates || 0) * 14 + Math.min(30, 2.5 * (t.leap || 0)),
@@ -30,11 +33,12 @@ export const LOWER = [
       if (s > 1292) return 'off'; return s < LIP - 27 && !r.fly && Math.abs(d) < 80 ? 'over' : 0;
     },
     tells: (t) => `${t.gates} ${said(t.gates, 'gate', 'gates')}${t.leap > 1 ? `, and ${t.leap.toFixed(1)} metres through the air` : ''}` }),
-  G({ id: 'zigzag', n: 8, name: 'The zigzag', from: metre(1096, 41), sill: 1096, par: 60, brief: 'Five hairpins down to the cleft, against the clock. The snow banks catch you. Straight down is quicker, but a bend you leave out pays nothing.',
+  G({ id: 'zigzag', n: 8, name: 'The zigzag', from: metre(1096, 41), sill: 1096, par: 60, calls: true, brief: 'Five hairpins down to the cleft, against the clock. The snow banks catch you. Straight down is quicker, but a bend you leave out pays nothing.',
     points: (t) => 8 * (t.bends || 0) + clamp(60 - 1.1 * Math.max(0, t.t - t.stage.par), 0, 60),
-    begin(C, r) { r.done = new Set(); C.S.task.bends = 0; },
+    begin(C, r) { r.done = new Set(); r.told = new Set(); C.S.task.bends = 0; },
     step(C, r) {
-      const T = C.truck, t = C.S.task, s = T.p[0], d = -T.p[2]; BENDS.forEach((b, i) => { if (!r.done.has(i) && Math.hypot(s - b.s, d - (b.d + 10.5 * b.side)) < 5.5) { r.done.add(i); t.bends = r.done.size; C.noise('gate', 0.6, null, { n: i }); } });
+      const T = C.truck, t = C.S.task, s = T.p[0], d = -T.p[2]; { const i = BENDS.findIndex((b) => b.u > C.u + 4), far = i < 0 ? 1e9 : BENDS[i].u - C.u; if (C.near < 14 && T.speed > 2 && far < 10 + 2.2 * T.speed && !r.told.has(i)) { r.told.add(i); C.call(TURN[i], 1.8); } }      // one short call before each bend, as long as she is on the road
+      BENDS.forEach((b, i) => { if (!r.done.has(i) && Math.hypot(s - b.s, d - (b.d + 10.5 * b.side)) < 5.5) { r.done.add(i); t.bends = r.done.size; C.noise('gate', 0.6, null, { n: i }); } });
       if (s > 1140) return 'off'; return s < 886 ? 'over' : 0;      // behind its last bend, some way before the cleft: there one looks at the crack in the mountain, and not at a slip of paper
     },
     tells: (t) => `${t.bends} of 5 bends` }),

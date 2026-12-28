@@ -13,11 +13,12 @@ export const TRIALS = [
   CHAIN,
   { id: 'bend', ready: (C) => !C.chain.busy && C.chain.clear !== false, name: 'The hairpin', from: APEX - 20, to: APEX + 20, par: 14, back: true, lead: 36, brief: 'Tight, to the right, and straight ahead there is nothing but air. Stay out on the left, turn late, then all the way. Round in one go pays best.', word: (t) => (t.pen ? 'We are round. That will do.' : 'Round in one go. I had my eyes shut.') },
   PUSH,
-  { id: 'peaks', name: 'Four mountains', at: PASS, par: 1, brief: 'Stop, get out with [E], and take four pictures: Nevado de Acay, San Miguel, Quewar and Tuzgle. Look at each until the camera clicks.' },
+  { id: 'peaks', name: 'Four mountains', at: PASS, behind: -12, par: 1, brief: 'Stop, get out with [E], and take four pictures: Nevado de Acay, San Miguel, Quewar and Tuzgle. Look at each until the camera clicks.' },
   ...LOWER,
   SEA,
 ].filter(Boolean);      // whatever is null is not built yet, or switched off (COAST in leap94.js). ready(C): false, and neither its card nor its clock comes for now. behind: so many metres before its flags the crew sets her down
 TRIALS.forEach((q, i) => { q.n = i + 1; });
+const EDGE = 1764;      // metre of the road before the black ice of the brook. Whoever holds [R] in it is set down here: the places she came by lie in broken ice, and the crew put her back into the same hole
 const HUSHED = ['short', 'chain', 'ice'];      // never announced by name: the way one leaves out, and the two that are to surprise
 const LAST = TRIALS.at(-1).id;      // whoever has done that one has come to the end of the road
 Object.assign(YEARS.find((y) => y.id === 'andes'), { n: TRIALS.length, of: 100 * TRIALS.length });      // what the first page of every chapter says about this one: as many as there are
@@ -36,7 +37,7 @@ export class Climb {
   constructor(o) { Object.assign(this, o); this.goal = shore || goal(); this.list = TRIALS; this.shot = new Set(); this.ice = new Ice(this); this.train = new Train(this); this.lead = new Ned94(this); this.chain = new Chain94(this); this.leap = new Leap94(this); this.parts = [this.leap, this.lead, this.chain]; this.build(); this.page(); this.reset(); }
   /** The best climb ever driven in this browser. */
   get best() { return +this.store(BEST) || 0; }
-  reset() { this.holds = false; for (const q of this.parts) q.reset(); this.run = null; this.u = 14; this.was = 14; this.v = 0; this.near = 0; this.shot.clear(); this.due = null; this.rests = 0; this.show = null; this.warned = false; this.more = null; this.hold = 0; this.top = false; this.said = false; this.last = 9; this.s = undefined; this.ice.reset(); this.train.reset(); this.had = this.best; this.shown = this.wait = 0; this.mark(); }
+  reset() { this.holds = this.late = false; for (const q of this.parts) q.reset(); this.run = null; this.u = 14; this.was = 14; this.v = 0; this.near = 0; this.shot.clear(); this.due = null; this.rests = 0; this.show = null; this.warned = false; this.more = null; this.hold = 0; this.top = false; this.said = false; this.last = 9; this.s = undefined; this.ice.reset(); this.train.reset(); this.had = this.best; this.shown = this.wait = 0; this.mark(); }
   /** Where the summit stands in the world of the game: as far off as it is drawn (puna.js, peaks). */
   summit(q, eye) { const r = 5200; return V.set(eye.x + r * Math.cos(q.a), eye.y + r * Math.tan((q.h - 4957 - q.far * q.far / 12742000 * 0.87) / q.far), eye.z + r * Math.sin(q.a)); }
 
@@ -61,13 +62,16 @@ export class Climb {
   /** Whether that trial may come up at all just now. */
   may(p) { return this.chain.busy ? p.id === 'chain' : !p.ready || !!p.ready(this); }
   /** Every step of the game while one drives or walks. */
+  /** From the brook on the clock waits at sunset, as long as it runs by itself: whoever took long would see the salt by night, and a night there is over in a minute. Whoever sets the time himself gets what he sets. */
+  dusk() { const { S } = this, late = this.u > EDGE - 90 && !this.leap.on && S.flow && !S.grab && S.hour > 18.45 && S.hour < 18.9; if (late && !this.holds) { this.holds = true; this.late = true; } else if (this.late && !late) { this.late = false; if (!this.leap.on) this.holds = false; } }
   update(dt) {
-    const { S, truck: T } = this, s = T.p[0], d = -T.p[2], q = this.world.on(s, d, 12); this.was = this.u; if (S.task) S.task.t += dt; if (q) { this.u = q.u; this.v = q.v; this.near = Math.abs(q.v); } else this.near = 99; const u = this.u, drive = S.mode === 'drive'; if (drive || S.mode === 'foot') { this.train.step(dt); if (drive) this.ice.step(T, dt); } this.storm.step(dt, this.chain.now ? Math.max(u, 452) : u, drive, T.speed); this.rests -= dt; if (this.leap.on) this.leap.begins(); if (this.more && ((this.more.t -= dt) < 0 || this.run)) this.more = null;
+    this.dusk(); const { S, truck: T } = this, s = T.p[0], d = -T.p[2], q = this.world.on(s, d, 12); this.was = this.u; if (S.task) S.task.t += dt; if (q) { this.u = q.u; this.v = q.v; this.near = Math.abs(q.v); } else this.near = 99; const u = this.u, drive = S.mode === 'drive'; if (drive || S.mode === 'foot') { this.train.step(dt); if (drive) this.ice.step(T, dt); } this.storm.step(dt, this.chain.now ? Math.max(u, 452) : u, drive, T.speed); this.rests -= dt; if (this.leap.on) this.leap.begins(); if (this.more && ((this.more.t -= dt) < 0 || this.run)) this.more = null;
     if (this.show && drive) { const p = this.show; this.show = null; if (!S.said.has('b' + p.id)) { S.said.add('b' + p.id); this.brief(p); } }      // the crew has set her down before it: then its card is there at once
     if (!this.run) for (const p of TRIALS) if (this.comes(p, u, s, q)) { S.said.add('b' + p.id); this.brief(p); break; }
     if (!this.run && q && drive) for (const p of TRIALS) if (p.from && !p.sill && T.speed > 0.2 && this.was <= p.from && u > p.from && u < p.from + 3 && this.may(p) && this.starts(p)) break;
     if (!this.run && drive) for (const p of TRIALS) if (p.sill && (this.s ?? s) > p.sill && s <= p.sill && this.s - s < 3 && Math.abs(d) < 70 && this.starts(p)) break; this.s = s;      // sill: those can be begun anywhere across the slope
     if (!this.run && drive) for (const p of TRIALS) if (p.line) { const [m, side] = this.along(p, s, d), w = this.last ?? 9; this.last = m; if (w <= 0 && m > 0 && m < 3 && Math.abs(side) < SHORT.wide + 0.5 && !this.chain.busy) this.starts(p); }      // as long as she follows the lamps nobody speaks of that slope (ready); whoever turns off to it all the same has chosen it
+    if (q && drive && this.lead.mode === 'leads' && this.was < SHORT.low - 12 && u >= SHORT.low - 12 && !S.said.has('slope94')) { S.said.add('slope94'); this.say('That way is the winch slope. Another day: we follow the lamps.', 4); }
     if (this.due && !this.run && drive && this.rests <= 0) { const p = this.due; this.due = null; if (p.sill ? s < p.sill + 1 && s > p.sill - 60 : q && u > p.from - 1 && u < p.from + 30) this.begin(p); }
     if (this.run?.q.pays) this.pays(dt, this.run); else if (this.run?.q.line) this.climbs(dt, this.run, s, d); else if (this.run) this.rules(dt, this.run, q); if (drive && q) this.warns(u, q.v, T);
     if (q && !this.top && Math.abs(u - PASS) < 9) { this.top = true; if (!this.run) this.say('You have made it up. Look round.', 4); }
@@ -174,7 +178,7 @@ export class Climb {
   /** She stands so many metres before its flags, nothing runs, and its card comes up as soon as one sees again. */
   before(q, m) { const u = Math.max(FROM, (q.at ?? q.foot ?? q.from) - m); this.run = this.again = this.due = null; this.S.task = null; this.S.said.delete('b' + q.id); this.show = q; this.wait = this.rests = 0; this.warned = 0; this.u = this.was = u; this.s = this.last = undefined; return q.stands ? q.stands(this, m) : place(u); }      // stands: a trial that does not begin on the road says itself where she stands
   /** [R] in one of the trials of the way up, or a fall out of it: the support crew sets her down before its yellow flags, so that the next try counts. On the way down it pulls her out where she is, and the clock runs on. */
-  rescue() { const m = this.more; this.more = null; if (this.leap.on) return { text: '', go: () => { this.wipe?.(); this.run = this.again = this.due = this.show = null; this.S.task = null; return this.leap.again(); } }; if (m) return { text: '', go: () => { this.wipe?.(); const p = this.before(m.q, m.q.behind ?? 14); this.show = null; this.S.said.add('b' + m.q.id); return p; } }; const on = this.run?.q, q = on || this.again; return !q || (q.pays && !((q.from ?? 1e9) < PASS)) || (!on && Math.abs(this.u - (q.from ?? q.foot)) > 60) ? null : { text: 'The support crew sets you down before the flags. Once more.', go: () => this.before(q, q.behind ?? 14) }; }
+  rescue() { const m = this.more; this.more = null; if (this.leap.on) return { text: '', go: () => { this.wipe?.(); this.run = this.again = this.due = this.show = null; this.S.task = null; return this.leap.again(); } }; if (m) return { text: '', go: () => { this.wipe?.(); const p = this.before(m.q, m.q.behind ?? 14); this.show = null; this.S.said.add('b' + m.q.id); return p; } }; const on = this.run?.q, q = on || this.again; return !q || (q.pays && !((q.from ?? 1e9) < PASS)) || (!on && Math.abs(this.u - (q.from ?? q.foot)) > 60) ? (on?.id === 'brook' && this.u > EDGE - 6 ? { text: 'The support crew pulls her out, back to the edge of the ice.', go: () => { this.ice.reset?.(); return place(EDGE); } } : null) : { text: 'The support crew sets you down before the flags. Once more.', go: () => this.before(q, q.behind ?? 14) }; }
 
   // ---------- on the ground ----------
   build() {
