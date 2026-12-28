@@ -12,7 +12,7 @@ const SIX = 6, bar = (n) => SIX * lerp(0.425, 0.385, clamp(n / 7, 0, 1)); export
 /** How hard the others pull at her tail, N, from which note on: the French, then the One Ten as well, and in the end everybody; after note LAST harder with every note, by MORE: nobody hangs there for ever. EARLY: whoever pulls for so long in the pause, s, has jerked the strap slack, and the others come in SLACK seconds late. TRUE: whoever comes in within so many seconds of the note is in time, and the whole chain moves as one: STRONG. */
 const PULL = [[0, 12500], [3, 19000], [8, 25000]], LAST = 8, MORE = 2500, EARLY = 0.5, SLACK = 0.45, TRUE = 0.30, STRONG = 1.12;
 /** LOUD: all three of them together stay at some -20 LUFS from where the eye stands, no louder than her engine when she pulls away: one hears them for half a minute. SOON: s before its moment a horn is told, 15 ms of which the sound card needs. TUNE: what they blow when it is done, in quarters: [when, how long, s]; the last two notes are left to the Dutch. */
-const LOUD = 0.62, SOON = 0.06, TUNE = [[0, 0.26], [1, 0.13], [1.5, 0.13], [2, 0.26], [3, 0.28]];
+const LOUD = 0.9, SOON = 0.06, TUNE = [[0, 0.26], [1, 0.13], [1.5, 0.13], [2, 0.26], [3, 0.28]];
 /** RACE: s for which wheels may spin until the snow under them is polished, CALM: s until it is snow again. FREE: so many notes cost nothing, from then on a root goes with each. APART: m from the middle of one truck to that of the next on the strap, TOUCH: where bumper meets bumper. */
 const RACE = 1.0, CALM = 0.5, FREE = 8, ROOTS = 6, APART = 6.6, TOUCH = 4.98, said = ['no', 'one', 'two', 'three', 'four', 'five', 'six'], { min, max, abs, hypot, sin, cos, exp, sqrt } = Math, of = (q) => (typeof q === 'function' ? q() : q);
 export const CHAIN = {
@@ -38,6 +38,8 @@ export class Chain94 {
   /** now: '' nothing yet, or all over; 'falls': over the rim; 'hangs': they wait for a cable; 'ropes': your co-driver is on the way with it; 'slips': she slides as well; 'pulls': the beat; 'home': they are up and drive on; 'without': the others do it. */
   set(now) { this.now = now; this.t = 0; }
   get busy() { return !!this.now && this.now !== 'home'; }
+  /** Eighty metres before it nobody on the radio begins a sentence any more (shouts.js): it is to be quiet when they go over. */
+  get hush() { const { u } = this.C; return !this.done && !this.now && u > FROM - 80 && u < TO; }
   get up() { return this.now === 'home'; }
   get clear() { return this.done || this.now === 'home'; }
   /** The trucks one has to hear, at most two: the one that hangs there, and the French. */
