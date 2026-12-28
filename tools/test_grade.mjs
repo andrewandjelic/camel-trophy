@@ -32,5 +32,6 @@ for (const clock of [true, false]) { const w = clock ? 'with the clock of the ca
 see('another program holds everybody up, and neither card nor script is to blame: the lines stay', play(HIS, 9.5, { kept: FINE, hz: 143, other: (t) => (t > 20 && t < 60 ? 28 : 0) }), (r) => !r.moves);
 see('the same on Auto', play(HIS, 9.5, { kept: { 'ct-pace': 'fine' }, hz: 143, other: (t) => (t > 20 && t < 60 ? 28 : 0) }), (r) => !r.moves);
 see('the very first start on his PC, while something else keeps the card busy for ten seconds: a few lines less, no other grade', play(HIS, 9.5, { hz: 143, load: burst(0, 10, 4) }), (r) => r.low >= 0.8 * 1440 - 1 && r.back < 20 && r.name === 'fine');
+for (const hz of [60, 143]) for (const ms of [21, 22, 24]) see(`a script of ${ms} ms that has less to do on a lower grade, ${hz} Hz: no to and fro`, play(HIS, 8, { hz, kept: { 'ct-pace': 'fine' }, script: () => ms * { fine: 1, medium: 0.75, fast: 0.55 }[NOW.name], secs: 300 }), (r) => r.moves < 40);
 see('what the version before remembers counts for nothing', play(HIS, 9.5, { kept: { 'ct-rung': '7' }, secs: 20 }), (r) => !r.moves && r.lines === 1440);
 console.log(bad ? `${bad} BAD` : 'all good'); process.exit(bad ? 1 : 0);
