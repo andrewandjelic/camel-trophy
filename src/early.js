@@ -24,8 +24,9 @@ export function blank(renderer, pmrem, size) {
 }
 /** The shaders of the shadows. three.js asks for them while it draws the first one, and then waits for each. The same materials with the same traits as in its getDepthMaterial(). */
 const SHADE = { [THREE.FrontSide]: THREE.BackSide, [THREE.BackSide]: THREE.FrontSide, [THREE.DoubleSide]: THREE.DoubleSide }, plainDepth = new Map();
-export function shades(renderer, scene, cam) {
-  const L = [], air = { isScene: true, fog: null, environment: null, traverseVisible: (f) => scene.traverseVisible(f) };
+/** lit: whose lamps they are for, if what is drawn later on comes without any: how many lamps there are stands in the text of a shader, and one for another number of them is another one. */
+export function shades(renderer, scene, cam, lit = scene) {
+  const L = [], air = { isScene: true, fog: null, environment: null, traverseVisible: (f) => lit.traverseVisible(f) };
   scene.traverse((o) => { const m = o.material; if (!o.isMesh || !(o.castShadow || o.customDepthMaterial) || !m || Array.isArray(m)) return; const own = m.alphaTest > 0 || m.alphaToCoverage, side = m.shadowSide ?? SHADE[m.side]; let d = o.customDepthMaterial; if (!d) { const k = [side, !!own, own && !!m.map, own && !!m.alphaMap, o.isInstancedMesh, o.isSkinnedMesh].join(); d = plainDepth.get(k); if (!d) plainDepth.set(k, d = new THREE.MeshDepthMaterial()); }
     d.side = side; d.alphaMap = m.alphaMap; d.alphaTest = m.alphaToCoverage === true ? 0.5 : m.alphaTest; d.map = m.map; L.push(Object.create(o, { material: { value: d } })); });
   if (L.length) ask(renderer, { traverse: (f) => L.forEach(f), traverseVisible() {} }, cam, air);

@@ -65,9 +65,9 @@ export class Pace {
   /** Pictures a second over the last seconds of driving, 0: not known yet, and how long the longest of them took, s. */
   get rate() { const L = this.last, t = L.reduce((a, q) => a + q[1], 0); return t > 1.4 ? L.reduce((a, q) => a + q[0], 0) / t : 0; }
   get worst() { return this.last.reduce((a, q) => Math.max(a, q[2]), 0); }
-  /** The truth in plain words, for the pause page: how it ran, how many of the screen's lines are drawn, and whether that was turned down, and why. */
+  /** The truth in plain words, for the pause page: how it ran just now, how many lines are drawn of how many, and whether that was turned down, and why. */
   tells() {
-    const all = this.tall(), n = Math.round(this.lines() * this.share), k = (v) => v.toLocaleString('en-US'), r = Math.round(this.rate), s = NOW.name[0].toUpperCase() + NOW.name.slice(1), less = this.share < 1 || (this.mode === 'auto' && this.because);
-    return `${r ? `${r} pictures a second. ` : ''}${n >= all ? `All ${k(all)} lines of the screen are drawn.` : `${k(n)} of ${k(all)} lines are drawn${less ? '' : `, as many as ${s} has`}.`}${less ? ` Turned down for now, because the ${this.because === 'script' ? 'processor' : 'graphics card'} is busy.` : ''}${!less && r && this.why === 'script' ? ' The processor is busy: fewer lines would not help.' : !less && r && this.why === 'other' ? ' Something else on this computer holds it up: fewer lines would not help.' : ''}`;
+    const all = this.tall(), n = Math.round(this.lines() * this.share), k = (v) => v.toLocaleString('en-US'), r = Math.round(this.rate), less = this.share < 1 || (this.mode === 'auto' && this.because), what = n >= all ? `all ${k(all)} lines` : `${k(n)} of ${k(all)} lines`, grade = NOW.name[0].toUpperCase() + NOW.name.slice(1);
+    return `${r ? `${r} pictures a second, with ${what}` : `${what[0].toUpperCase() + what.slice(1)} are drawn`}${n >= all || less ? '' : `, as many as ${grade} has`}.${less ? ` Turned down for now, because the ${this.because === 'script' ? 'processor' : 'graphics card'} is busy.` : r && this.why === 'script' ? ' The processor is busy: fewer lines would not help.' : r && this.why === 'other' ? ' Something else on this computer holds it up: fewer lines would not help.' : ''}`;
   }
 }
