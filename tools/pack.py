@@ -15,7 +15,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 BASE = "https://pack.invalid/"  # stands in for the address of a file, where the code asks for its own
-FROM = re.compile(r"""((?:^|[;}])[ \t]*(?:import|export)\b[^'";]*?\bfrom\s*)(['"])([^'"]+)\2""", re.M)
+FROM = re.compile(r"""((?:^|[;}])[ \t]*(?:(?:import|export)\b[^'";]*?\bfrom|import)\s*)(['"])([^'"]+)\2""", re.M)  # also an import that takes nothing out of a file, such as that of porter.js
 LATER = re.compile(r"""\bimport\((["'])(\.[^"']+)\1\)""")  # what is only asked for later on, such as src/places/high.js
 TYPES = {".js": "text/javascript", ".gltf": "application/json"}
 KNOWN = mimetypes.MimeTypes()  # Python's own list, not what Windows happens to have in its registry
