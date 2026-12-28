@@ -3,14 +3,33 @@
 Not `python3 -m http.server`: that one lets only 5 connections wait, and drops some of the 130 files the game asks for at
 once, so now and then it would not start. This one also keeps the browser from holding on to old files: two copies of the game
 served one after the other on the same port would otherwise get mixed up.
+
+It also takes down the owner's notes from the game, into the folder pinbox.py looks after (../pins, or PINS=<folder>):
+
+    GET  /pins                  { pins: [each pin.json without last, convoy and people] }, the oldest first
+    GET  /pins/0017/shot.jpg    also marked, seen, strip, pair, again-<commit>.jpg and pin.json
+    POST /pins                  { pin, pictures: { shot, marked, seen, strip } }, each data:image/jpeg;base64,...
+                                gives { id, pictures: [those that could be read] }. A pin that comes twice, because the first
+                                answer got lost, keeps its number: by pin.key, if it has one, else by every letter of it
+    POST /pins/17               { note?, status?, text? } gives the changed pin. text is what the owner says to it (talk)
+
+All of it only for pages of this very server: anybody else, and whoever sends something other than application/json, gets a 403.
+What goes wrong comes as { error }. No name of a file is ever taken from the page.
 """
 import functools
 import http.server
+import io
+import json
 import mimetypes
 import pathlib
+import re
 import sys
+import threading
+
+import pinbox
 
 mimetypes.add_type("text/javascript", ".js")  # Windows may have .js down as plain text, and browsers refuse to run that
+MOST = 60_000_000  # bytes of one pin with its pictures: four of them at 4K are some 15 million
 
 
 class Server(http.server.ThreadingHTTPServer):
@@ -24,6 +43,7 @@ class Server(http.server.ThreadingHTTPServer):
 
 class Files(http.server.SimpleHTTPRequestHandler):
     protocol_version = "HTTP/1.1"  # connections stay open between files
+    version = None  # what the page was made of when it was last loaded: until he drops a pin, somebody may have gone on building here
 
     def end_headers(self):
         self.send_header("Cache-Control", "no-store")
@@ -31,6 +51,87 @@ class Files(http.server.SimpleHTTPRequestHandler):
 
     def log_message(self, *args):
         pass
+
+    def send_head(self):
+        path = self.path.split("?", 1)[0]
+        if path in ("/", "/index.html"):
+            threading.Thread(target=self.look, daemon=True).start()
+        if path != "/pins" and not path.startswith("/pins/"):
+            return super().send_head()
+        if not self.ours():
+            return self.say(403, {"error": "only for the game itself"})
+        if path == "/pins":
+            return self.say(200, {"pins": pinbox.pins()})
+        m = re.fullmatch(r"/pins/([0-9]{1,6})/((?:shot|marked|seen|strip|pair|again-[0-9a-f]{7,40})\.jpg|pin\.json)", path)  # these and no others: nothing else can be reached from here
+        try:
+            return self.say(200, pinbox.raw(int(m[1]), m[2]), "image/jpeg" if m[2].endswith(".jpg") else "application/json") if m else self.say(404, {"error": "no such picture"})
+        except OSError:
+            return self.say(404, {"error": "not there"})
+
+    def do_POST(self):
+        m = re.fullmatch(r"/pins(?:/([0-9]{1,6}))?", self.path)
+        if not m:
+            return self.send_error(501, "Unsupported method ('POST')")  # as before
+        size = self.headers.get("Content-Length") or ""
+        size = int(size) if re.fullmatch("[0-9]{1,15}", size) and not self.headers.get("Transfer-Encoding") else -1
+        code, answer = 0, None
+        if not self.ours(self.headers.get("Origin", "")) or self.headers.get_content_type() != "application/json":
+            code, answer = 403, "only for the game itself, and as application/json"
+        elif "HeadlessChrome" in self.headers.get("User-Agent", "") and not pinbox.APART:
+            code, answer = 403, "checks write into a folder of their own: start the server with PINS=<folder>"
+        elif size < 0:
+            code, answer = 411, "how long is it?"
+        elif size > MOST:
+            code, answer = 413, f"more than {MOST // 1_000_000} MB"
+        self.connection.settimeout(30)  # somebody who stops half way does not hold on to this for ever
+        if code:
+            self.send(code, {"error": answer}, True)
+            while 0 < size < 5 * MOST and (part := self.rfile.read(min(size, 1 << 20))):  # the rest is thrown away: hung up on in the middle of a word, the page would never see the answer
+                size -= len(part)
+            return
+        body = self.rfile.read(size)
+        self.connection.settimeout(None)
+        if len(body) < size:  # half a request, and nobody there any more
+            self.close_connection = True
+            return
+        try:
+            d = json.loads(body, parse_constant=lambda _: None)
+            if m[1]:
+                self.send(200, pinbox.change(int(m[1]), dict(d), "owner"))
+            else:
+                p = pinbox.keep(dict(d["pin"]), d.get("pictures"), Files.version or pinbox.build())
+                self.send(200, {"id": p["id"], "pictures": p.get("pictures")})
+        except FileNotFoundError:
+            self.send(404, {"error": "no such pin"})
+        except OSError as e:  # the disk is full, say: the page keeps the pin and sends it again
+            self.send(500, {"error": f"could not be written: {e.strerror}"})
+        except (ValueError, TypeError, KeyError, AttributeError, RecursionError):
+            self.send(400, {"error": "not a pin"})
+
+    def look(self):
+        Files.version = pinbox.build()
+
+    def ours(self, origin=None):
+        """Whether our own page asks. origin: a page always says where it is from when it sends something, so then it has to be there. The name in Host has to be ours as well: a stranger's name can be made to lead to this computer."""
+        here = [f"{name}:{self.server.server_port}" for name in ("localhost", "127.0.0.1")]
+        return self.headers.get("Host") in here and self.headers.get("Sec-Fetch-Site", "none") in ("same-origin", "none") and (origin is None or origin in [f"http://{h}" for h in here])
+
+    def say(self, code, what, kind="application/json"):
+        """The head of an answer; gives the body, as send_head() does."""
+        body = what if isinstance(what, bytes) else json.dumps(what, ensure_ascii=False).encode("utf-8", "replace")
+        self.send_response(code)
+        self.send_header("Content-Type", kind)
+        self.send_header("Content-Length", str(len(body)))
+        if self.close_connection:
+            self.send_header("Connection", "close")
+        self.end_headers()
+        return io.BytesIO(body)
+
+    def send(self, code, what, last=False):
+        if last:
+            self.close_connection = True
+        self.copyfile(self.say(code, what), self.wfile)
+        self.wfile.flush()
 
 
 if __name__ == "__main__":
