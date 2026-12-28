@@ -21,7 +21,7 @@ const bump = (f, q, g, sr) => { const A = 10 ** (g / 40), w = TAU * f / sr, al =
 export default class Cab {
   constructor(sr, rnd) {
     this.sr = sr; this.rnd = rnd; this.hiss = Float32Array.from({ length: SIZE + 256 }, () => 2 * rnd() - 1); this.room = new Float32Array(ROOM); this.w = 0; this.tap = [0.0031, 0.0067, 0.0043, 0.0081, 0.0113].map((t) => Math.round(t * sr));
-    this.e = new Float64Array(7); this.z = [new Float64Array(4), new Float64Array(4)]; this.fl = [new Float64Array(2), new Float64Array(2)]; this.air = [new Float64Array(5), new Float64Array(5)]; this.k = this.j = this.v = this.gust = this.U = this.slow = this.quick = 0; this.set('110');
+    this.e = new Float64Array(7); this.z = [new Float64Array(4), new Float64Array(4)]; this.fl = [new Float64Array(2), new Float64Array(2)]; this.air = [new Float64Array(5), new Float64Array(5)]; this.k = this.j = this.v = this.gust = this.U = this.slow = this.quick = 0; this.much = 1; this.set('110');
   }
   set(kind) { const { sr } = this, q = this.q = CABS[kind] || CABS[110]; this.kind = kind; this.kw = 1 - Math.exp(-TAU * 260 / sr); this.ke = 1 - Math.exp(-TAU * q.edge / sr); this.kf = 1 - Math.exp(-TAU * q.floor[0] / sr); this.b = bump(...q.boom, sr); this.fill = bump(272, 2, 7.5, sr); }
   /** Outside, and faded out: nothing in here plays on. */
@@ -34,7 +34,7 @@ export default class Cab {
       a0 += (e[i] * g - a0) * ke; a1 += (a0 - a1) * ke; let s = A * a1 + B * a0, t; if (own) { t = F[0] * s + b0; b0 = F[1] * s - F[3] * t + b1; b1 = F[2] * s - F[4] * t; s = t; } t = b[0] * s + c0; c0 = b[1] * s - b[3] * t + c1; c1 = b[2] * s - b[4] * t;
       d0 += (t - d0) * 0.05; room[w & 1023] = t - d0 + 0.30 * room[(w - T4) & 1023]; L[i] = 0.92 * t + 0.26 * room[(w - T0) & 1023] - 0.17 * room[(w - T1) & 1023]; R[i] = t + 0.24 * room[(w - T2) & 1023] - 0.18 * room[(w - T3) & 1023]; w++; }
     z[0] = a0; z[1] = a1; z[2] = b0; z[3] = b1; z[4] = c0; z[5] = c1; z[6] = d0; for (let i = 0; i < 7; i++) if (Math.abs(z[i]) < 1e-15) z[i] = 0; this.w = w & 1023; }
-    this.wind(n, p, q.wind);
+    this.wind(n, p, q.wind * this.much);      // much: the volume of the land
     let k = this.k, j = this.j; for (let h = 0; h < 2; h++) {
       const z = this.z[h], O = o[h], X = x[h], sink = q.sink || 0, F = f[h], Y = y[h], E = h ? this.R : this.L, d = out[h], [A, B, C] = q.wall, lf = q.floor[1]; let [a0, a1, c0, c1] = z, [l, u] = this.fl[h]; k = this.k; j = this.j;
       for (let i = 0; i < n; i++) {
