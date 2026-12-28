@@ -25,7 +25,7 @@ const STYLE = `#side { position: absolute; right: clamp(.8rem, 2.4vw, 1.7rem); t
 /** The three pieces for the pause page, in the order in which one drives: from where to where, and the names on each. */
 const ROWS = [[1240, 1750, [['La Poma', 1275, 44], ['Abra del Acay', 1455, -40], ['The winch slope', 1600, 34]]], [686, 1246, [['The bowl', 1200, 14], ['The zigzag', 985, -66], ['The cleft', 782, 44]]], [0, 690, [['Salar de Arizaro', 305, -8], ['The sea', 31, 48]]]];
 /** Where the number of a trial stands that does not begin at a metre of the road, [s, d]: where the Dutch hang (chain94.js), and the sea, which is four days away and has a corner of the last piece to itself. GATE: two big flags on the salt, through which one gets there (leap94.js). */
-const PINS = { chain: [1699, -11], sea: [27, 8] }, GATE = [340, -74];
+export const PINS = { chain: [1699, -11], sea: [27, 8] }, GATE = [340, -74];
 /** That corner: the shore, some waves, and the way from the two flags to it, with a break in it for the four days. */
 function coast(svg) {
   const g = el('g', {}, svg), draw = (d, a) => el('path', { d, fill: 'none', 'stroke-linecap': 'round', ...a }, g), shore = (x, w) => Array.from({ length: 20 }, (_, i) => `${i ? 'L' : 'M'}${(x + w * Math.sin(i * 1.3) + 0.6 * w * Math.sin(i * 2.9 + 1)).toFixed(1)} ${-76 + 8 * i}`).join(''); draw(`${shore(66, 1.6)}L0 76L0 -76Z`, { fill: '#e8d2a0', stroke: 'none' }); draw(`${shore(47, 2.6)}L0 76L0 -76Z`, { fill: '#7fa9bd', stroke: '#fffaf0', 'stroke-width': 2.2 }); draw(shore(68, 1.6), { stroke: INK, 'stroke-width': 1.4 }); draw(shore(71.5, 1.6), { stroke: INK, 'stroke-width': 1.4 });

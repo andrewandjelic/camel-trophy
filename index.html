@@ -41,9 +41,11 @@
   /* the loading page: a still of the picture that comes next, not yet in focus. When the game is ready it fades over the living one, which looks the same */
   #load { z-index: 3; width: 100%; background: #14120d; overflow: hidden; transition: opacity .6s ease-in-out; } #load.off { opacity: 0; pointer-events: none; transition: opacity .5s ease-in-out .16s; } #load > :not(#still):not(h1) { transition: opacity .15s; } #load.off > :not(#still):not(h1) { opacity: 0; }      /* its words go first: they stand where those of the first page stand, and nobody can read both at once */
   #still { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .5s; } #still.on { opacity: 1; } #load::before { content: ""; position: absolute; inset: 0 auto 0 0; z-index: -1; width: min(38rem, 100%); background: var(--shade); }
-  #teach { display: flex; flex-wrap: wrap; gap: .55rem 1.25rem; max-width: 26.5rem; font-weight: 600; font-size: .95rem; } #teach kbd { margin-right: .22em; } #teach kbd:last-of-type { margin-right: .5em; }
-  #load.map .track { display: none; } #load .chart { animation: lay .5s ease-out; } @keyframes lay { from { opacity: 0; transform: translateY(1.2rem); } } @media (prefers-reduced-motion: reduce) { #load .chart { animation: none; } }
-  #load .track { width: min(26.5rem, 100%); margin-top: .5rem; } #loadbar { transition: none; will-change: transform; } #what { font-size: .92rem; margin-top: -.35rem; } #firstgo { font-size: .92rem; margin-top: -.5rem; opacity: .9; text-wrap: balance; animation: lay .5s ease-out; } @media (prefers-reduced-motion: reduce) { #firstgo { animation: none; } }
+  #intro { min-height: 4.9rem; } .now { display: flex; align-items: baseline; gap: .7rem; margin-top: -.35rem; font-size: .92rem; } #firstgo { flex: none; max-width: none; margin: -.2rem 0; padding: .2rem .7rem; border-radius: 6px; background: rgb(var(--tone) / .72); animation: lay .5s ease-out; } @keyframes lay { from { opacity: 0; } }      /* three lines for what it says, and what comes later has its place beside what is there already: the map never moves */
+  /* a sheet of paper with the map of the chapter on it (map.js) and the first keys below: in the same place and as wide in all of them. It is there from the first picture on, then the lines come and the ground under them. --a: how much wider than high the map is; in a low window the sheet gets narrower, so that all of it is to be seen. Under the map lies the bar, for whoever waits for the map in vain */
+  #plan { --a: 2.974; width: min(62rem, 100%, (100vh - var(--top) - 16.5rem) * var(--a)); border-radius: 8px; overflow: hidden; background: var(--paper); color: var(--ink); text-shadow: none; box-shadow: 0 0 0 1px rgb(23 34 74 / .5), 0 6px 22px rgb(0 0 0 / .45); } #plan > div { position: relative; aspect-ratio: var(--a); } #plan svg, #plan img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; animation: lay .5s ease-out; } #plan img { opacity: 0; animation: none; transition: opacity .5s; } #plan img.on { opacity: 1; }
+  #plan .track { position: absolute; left: 1rem; right: 1rem; bottom: .8rem; width: auto; background: rgb(23 34 74 / .16); } #loadbar { transition: none; will-change: transform; } #plan .sheet text { font-family: var(--slab); font-weight: 700; fill: var(--ink); stroke: var(--paper); stroke-linejoin: round; paint-order: stroke; } #plan .dot { position: absolute; left: -.68rem; top: -.68rem; width: 1.36rem; height: 1.36rem; border: .18rem solid var(--paper); border-radius: 50%; background: var(--red); will-change: transform; } #load:has(#loadbar[hidden]) .dot { display: none; }
+  #teach { display: flex; gap: 1.15rem; padding: .34rem .8rem .38rem; font-weight: 600; font-size: .84rem; white-space: nowrap; } #teach:empty { display: none; } #teach kbd { margin-right: .2em; background: var(--ink); color: var(--paper); } #teach kbd:last-of-type { margin-right: .5em; }
 
   /* the first page */
   .years { display: grid; grid-template-columns: repeat(4, 1fr); gap: .62rem; max-width: 26.6rem; margin-top: -.1rem; } .years button { display: grid; justify-items: start; min-width: 0; padding: 0; border: 0; border-radius: 5px; background: none; font: 700 .98rem/1.3 var(--slab); color: rgb(244 233 210 / .82); text-align: left; text-shadow: inherit; white-space: nowrap; cursor: pointer; } .years button:hover, .years button:focus-visible, .years button[aria-current] { color: var(--paper); } .years button[aria-current] { cursor: default; }
@@ -165,6 +167,9 @@
 </style>
 <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/jsm/" } }</script>
 <!-- threads -->
+<script>      /* The map of this chapter comes before everything else (map.js asks for it, too, but not before a dozen other files are there). The yard has none of these, and whatever address nobody knows leads to Tanzania */
+{ const h = location.hash.slice(1), k = h === 'trial' ? '' : ['sabah', 'learn', 'andes', 'australia'].includes(h) ? h : 'plain', ask = (o) => document.head.append(Object.assign(document.createElement('link'), o)); if (k) ask({ rel: 'modulepreload', href: `src/sheets/${k}.js` }); if (k && k !== 'plain') ask({ rel: 'preload', as: 'image', href: `assets/maps/${k}.jpg` }); }
+</script>
 <script>      /* Two threads that work beside the page from this first moment on. land: the ground, from src/afar.js, or null where no thread can start; here: it has begun. got: pictures from src/painter.js, each as it is done */
 window.afar = { here: false, got: {}, stop() {} }; afar.land = new Promise((ok) => {
   const start = (file, on, lost) => { const w = new Worker(`src/${file}.js?for=${location.hash.slice(1)}${location.hash}`, { type: 'module' }); w.onmessage = (e) => on(e.data, w); w.onerror = w.onmessageerror = (e) => { e.preventDefault(); lost?.(null); }; return w; }, end = (v) => { afar.stop(); ok(v); };
@@ -178,6 +183,7 @@ window.afar = { here: false, got: {}, stop() {} }; afar.land = new Promise((ok) 
 <link rel="modulepreload" href="src/world.js">
 <link rel="modulepreload" href="src/yard.js">
 <link rel="modulepreload" href="src/chart91.js">
+<link rel="modulepreload" href="src/sheet.js">
 <link rel="modulepreload" href="vendor/three/three.module.js">
 <link rel="modulepreload" href="vendor/three/jsm/loaders/HDRLoader.js">
 <link rel="modulepreload" href="vendor/three/jsm/postprocessing/Pass.js">
@@ -467,16 +473,16 @@ requestAnimationFrame(() => setTimeout(() => { try { document.getElementById('vi
   <div id="winch">Winch<div class="track"><i id="pull"></i></div><span id="line"></span></div>
 </div>
 
-<section class="panel" id="load"><img id="still" alt="" fetchpriority="high" onload="this.className = 'on'"><h1>Trophy Years</h1><h2 class="year">Tanzania ’91</h2><p class="lead" id="intro"></p><div id="teach"></div><div class="track"><i id="loadbar"></i></div><p id="what" role="status">Starting</p></section>
+<section class="panel" id="load"><img id="still" alt="" fetchpriority="high" onload="this.className = 'on'"><h1>Trophy Years</h1><h2 class="year">Tanzania ’91</h2><p class="lead" id="intro"></p><div class="now"><p id="what" role="status">Starting</p></div><figure id="plan"><div><div class="track"><i id="loadbar"></i></div></div><figcaption id="teach"></figcaption></figure></section>
 <script>      /* what the loading page says and shows, from its very first picture on, long before the game itself is here: the still (tools/browser/stills.mjs takes them), the year, two or three short sentences, the first keys. Only what is known for sure (docs/1986.md, 1991.md, 1994.md) */
 { const drive = ['W A S D', 'Drive'], winch = ['Q', 'Winch cable'], L = {
-  '': ['plain', 'Tanzania ’91', 'In 1991 the first car got across the black soil. The second began to sink. From the third on, everybody got stuck.'],
-  '#trial': ['yard', 'Sabah ’93', 'An old log yard beside the trail. Nothing counts here, except on the circuit: there a clock runs.'],
+  '': ['plain', 'Tanzania ’91', 'In 1991 the first car got across the black soil. The second began to sink. From the third on, everybody got stuck.', drive, ['L', 'Low range'], winch, ['U', 'Air out of the tyres'], ['E', 'Get out'], ['P', 'The list of trials']],
+  '#trial': ['yard', 'Sabah ’93', 'An old log yard beside the trail. Nothing counts here, except on the circuit: there a clock runs.', drive, ['C', 'Camera'], ['R', 'Hold for rescue'], ['N', 'Small map'], ['P', 'The map']],
   '#learn': ['sabah', 'Learn to drive', 'A muddy track in Borneo, and fourteen short lessons. It takes five minutes, and nothing counts.', drive, ['C', 'Camera'], ['P', 'Pause'], ['N', 'Skip a lesson']],
   '#sabah': ['sabah', 'Sabah ’93', 'An old logging road, graded last year and rained on ever since. Whoever gets stuck here has done nothing wrong: that is what the winch is for.', drive, ['L K', 'For the mud'], winch, ['B', 'Sand ladders'], ['R', 'Hold for rescue']],
   '#andes': ['andes', 'Andes ’94', 'The sign at the pass says 4,895 metres. Up there an engine gets little more than half its air, and so does your co-driver.', drive, ['L', 'Low range'], winch, ['E', 'Get out'], ['P', 'The list of trials']],
   '#australia': ['australia', 'Australia ’86', 'The Mitchell has no bridge. It has crocodiles. Two rubber boats and a few planks have to do.', drive, winch, ['U', 'Air out of the tyres'], ['E', 'Get out'], ['P', 'The list of trials']] };
-  const [pic, year, text, ...keys] = L[location.hash] || L[''], $ = (id) => document.getElementById(id); $('still').src = `assets/stills/${pic}.jpg`; document.querySelector('#load .year').textContent = year; document.title = `${year}, Trophy Years`; $('intro').textContent = text; if (!keys.length) $('load').classList.add('map');
+  const [pic, year, text, ...keys] = L[location.hash] || L[''], $ = (id) => document.getElementById(id); $('still').src = `assets/stills/${pic}.jpg`; document.querySelector('#load .year').textContent = year; document.title = `${year}, Trophy Years`; $('intro').textContent = text; if (pic === 'plain') $('plan').style.setProperty('--a', 480 / 190);      // over its map lies the whole stage as a strip
   let hands = ''; try { hands = sessionStorage.getItem('ct-hands') || ''; } catch { /* then it is a keyboard */ } if (!hands) for (const [k, t] of keys) { const e = document.createElement('span'); for (const c of k.split(' ')) { const q = document.createElement('kbd'); q.textContent = c; e.append(q); } e.append(t); $('teach').append(e); } }      /* hands: whoever came here with a gamepad or a Steam Deck knows other names for them */
 </script>
 

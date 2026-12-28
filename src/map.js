@@ -1,12 +1,12 @@
-/* The map of the log yard, drawn from the plan (yard.js): on the loading screen of the free roam, where a dot drives along the circuit as the loading goes on, and in the pause menu, where an arrow shows the way she looks.
- * index.html asks for this file before the game itself, so that the map is there while everything else is still on its way. On the trail nothing here runs. */
+/* The loading page, and the map of the log yard, drawn from the plan (yard.js): there a dot drives along the circuit as the loading goes on, and in the pause menu an arrow shows the way she looks. Tanzania has a map of the same kind (chart91.js), every other chapter one that was made ahead of time from its land (sheet.js).
+ * index.html asks for this file before the game itself, so that the map is there while everything else is still on its way. */
 import { TRIAL, PLAIN, LEARN, ANDES, GULF, clamp } from './world.js';      // world.js first: the two files need each other, and the plan has to be read last
-import { WAYS, RIDGE, SPAN, BOG, WHOOPS, JUMPS, SIZE, trace, creek, edge, bogAt } from './yard.js'; import { plains } from './chart91.js';
+import { WAYS, RIDGE, SPAN, BOG, WHOOPS, JUMPS, SIZE, trace, creek, edge, bogAt } from './yard.js'; import { plains } from './chart91.js'; import { sheet } from './sheet.js';
 const NS = 'http://www.w3.org/2000/svg', INK = '#17224a', PAPER = '#f4e9d2', YELLOW = '#e9ab18';
 /** s, d: the middle of the name, metres in the yard. They keep clear of every way (tools/browser/laps.mjs looks). */
 const NAMES = [['Start', 74, -45], ['Jump', 124, -53], ['Ford', 264, -62], ['Log bridge', 401, -34], ['Whoops', 180, 67], ['Ford', 257, 68], ['Hill climbs', 291, 42], ['Ruts', 160, 8], ['Twister', 146, 23.5], ['Bog', 160, -20]];
 const STYLE = `.chart { display: block; border-radius: 8px; background: #cdcd9d; box-shadow: 0 0 0 1px rgb(23 34 74 / .5), 0 6px 22px rgb(0 0 0 / .45); } .chart text { font: 700 8px var(--slab); fill: ${INK}; stroke: ${PAPER}; stroke-width: 2px; stroke-linejoin: round; paint-order: stroke; text-anchor: middle; text-shadow: none; }
-  #load .chart { width: min(62rem, 100%, 190vh); margin-top: .4rem; } #pause .chart { position: fixed; right: 1.4rem; top: 1.4rem; width: min(44rem, 100vw - 40rem); pointer-events: none; } @media (max-width: 960px) { #pause .chart { display: none; } }`;
+  #plan .chart { border-radius: 0; box-shadow: none; } #plan .you { display: none; } #pause .chart { position: fixed; right: 1.4rem; top: 1.4rem; width: min(44rem, 100vw - 40rem); pointer-events: none; } @media (max-width: 960px) { #pause .chart { display: none; } }`;
 
 function draw() {
   const el = (n, a = {}, to = svg) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); to?.append(e); return e; }, q = (v) => v.toFixed(1), line = (P) => 'M' + P.map(([s, d]) => `${q(s)} ${q(-d)}`).join('L');
@@ -28,13 +28,13 @@ function draw() {
   for (const e of [-2.1, 2.1]) for (const [c, w] of [[INK, 3], ['#c98a45', 1.6]]) el('path', { d: line([[SPAN.s + e, SPAN.d + SPAN.half + 1.5], [SPAN.s + e, SPAN.d - SPAN.half - 1.5]]), stroke: c, 'stroke-width': w, 'stroke-linecap': 'round' });
   bar(0, 7.5, { 'stroke-width': 4.4 }); bar(0, 6.8, { stroke: PAPER, 'stroke-width': 3, 'stroke-dasharray': '2.27 2.27' });
   for (const [t, s, d] of NAMES) el('text', { x: s, y: -d + 2.8 }).textContent = t;
-  const you = el('g', { stroke: PAPER, 'stroke-width': 1.4, 'stroke-linejoin': 'round', fill: '#d4482c' }), dot = el('circle', { r: 4.6 }, you), arrow = el('path', { d: 'M9 0L-6.5 6L-3.2 0L-6.5 -6Z' }, you), put = (s, d, a = 0) => you.setAttribute('transform', `translate(${q(s)} ${q(-d)}) rotate(${a.toFixed(0)})`);
+  const you = el('g', { class: 'you', stroke: PAPER, 'stroke-width': 1.4, 'stroke-linejoin': 'round', fill: '#d4482c' }); el('path', { d: 'M9 0L-6.5 6L-3.2 0L-6.5 -6Z' }, you);
   /** How much of the circuit is behind her, 0 to 1. */
   const part = (k) => done.setAttribute('stroke-dasharray', `${clamp(k, 0, 1).toFixed(4)} 2`);
-  return { svg, part, along(k) { const j = Math.round(clamp(k, 0, 1) * T.n) % T.n; dot.style.display = ''; arrow.style.display = 'none'; part(k); put(T.S[j], T.D[j]); }, here(s, d, yaw) { dot.style.display = 'none'; arrow.style.display = ''; put(clamp(s, 20, 464), clamp(d, -72, 72), Math.atan2(Math.cos(yaw), Math.sin(yaw)) * 57.3); } };
+  return { svg, part, way: T, here(s, d, yaw) { you.setAttribute('transform', `translate(${q(clamp(s, 20, 464))} ${q(-clamp(d, -72, 72))}) rotate(${(Math.atan2(Math.cos(yaw), Math.sin(yaw)) * 57.3).toFixed(0)})`); } };      // way: what the dot of the loading page drives along
 }
 
-/** The map, or nothing on the trail. */
+/** The map that is drawn from a plan and goes on to the pause menu, or nothing: the other chapters have maps of their own there (chart93.js, chart94.js, chart86.js). */
 export const chart = TRIAL ? draw() : PLAIN ? plains() : null;
 
 // ---------- the loading page ----------
@@ -49,22 +49,33 @@ const STEPS = ['Loading', 'Reading', 'Laying', 'Growing', 'Waking', 'Warming'], 
 const FIRST = 11, HERE = SHARES[location.hash.slice(1)] ? location.hash.slice(1) : 'plain', KEY = `ct-load-${HERE}`, $ = (id) => document.getElementById(id), now = () => performance.now() / 1000, L = [];      // FIRST: how long it takes in all, s, as long as nobody has measured it on this computer (ASSUMED)
 /** What the last loading of this chapter has taken here, step by step, counts more than the table: { all: seconds, at: shares }. Then the bar is true on every computer. */
 let known = null; try { const k = JSON.parse(localStorage.getItem(KEY) || 'null'); if (k?.all > 0.5 && k.all < 240 && k.at?.length === STEPS.length && k.at.every((v, i) => v > 0 && v < 1 && !(v < k.at[i - 1]))) known = k; } catch { /* the first time, or something else has written there */ } const { all, at } = known || { all: FIRST, at: SHARES[HERE] };
+/** The map lies in here, over the bar: whoever never gets to see the one has the other. road: { stops: where she is at which share of the way, [share, x, y in percent of the map], part(k): paints so much of it yellow }, as soon as it is there. */
+const plan = $('loadbar').closest('figure').firstElementChild, dot = Object.assign(document.createElement('i'), { className: 'dot' }); let road = null;
 /** Where the bar is: on its way from one share to another, which it should reach in so many seconds. The longer it takes the slower it goes on, so it does not stand still, never jumps, and never says that a step is over before it is. */
 let way = { from: 0, to: 0, t: 0, secs: 1 }; const ease = (x) => 1 - Math.exp(-1.9 * x), share = () => way.from + (way.to - way.from) * ease((now() - way.t) / way.secs), bar = $('loadbar'), LONG = 5;
-const go = (to, secs) => { way = { from: share(), to, t: now(), secs }; for (const q of bar.getAnimations()) q.cancel(); bar.animate(Array.from({ length: 25 }, (_, i) => ({ offset: (i / 24) ** 2, transform: `scaleX(${(way.from + (to - way.from) * ease(LONG * (i / 24) ** 2)).toFixed(4)})` })), { duration: 1000 * LONG * secs, fill: 'forwards' }); };      // an animation of the browser's own: it goes on while the script is busy, for seconds at a time
+const go = (to, secs) => { way = { from: share(), to, t: now(), secs }; for (const q of bar.getAnimations()) q.cancel(); bar.animate(Array.from({ length: 25 }, (_, i) => ({ offset: (i / 24) ** 2, transform: `scaleX(${(way.from + (to - way.from) * ease(LONG * (i / 24) ** 2)).toFixed(4)})` })), { duration: 1000 * LONG * secs, fill: 'forwards' }); walk(); };      // an animation of the browser's own: it goes on while the script is busy, for seconds at a time
+/** She drives along the road of the map as the bar goes: every bend of it at the moment when that share is due. An animation of the browser's own as well, for a dot that stands still for seconds looks like a game that hangs. */
+function walk() {
+  if (!road) return; const { from, to, t, secs } = way, { offsetWidth: w, offsetHeight: h } = plan, S = road.stops, put = (offset, x, y) => ({ offset, transform: `translate(${(x * w / 100).toFixed(1)}px,${(y * h / 100).toFixed(1)}px)` }), spot = (k) => { const i = Math.max(0, S.findLastIndex((q) => q[0] <= k)), a = S[i], b = S[i + 1] || a, f = (k - a[0]) / (b[0] - a[0] || 1); return [a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]; };
+  let last = 0; const when = (k) => (last = Math.min(1, Math.max(last, -Math.log(1 - (k - from) / (to - from)) / 1.9 / LONG))); for (const q of dot.getAnimations()) q.cancel();      // when: ease() the other way round, and never back, or the browser refuses all of it
+  dot.animate([put(0, ...spot(from)), ...S.filter(([k]) => k > from && k < to).map(([k, x, y]) => put(when(k), x, y)), put(1, ...spot(to))], { duration: 1000 * LONG * secs, fill: 'forwards' }).currentTime = 1000 * (now() - t);
+}
 /** A step of the loading begins: what is said about it. One that is not in the table is only said. Nothing: it is ready. */
 export function loaded(what) {
   const i = STEPS.indexOf(what.split(' ')[0]); $('what').textContent = what || 'Ready'; if (i >= 0) { L[i] = now(); const to = at[i + 1] ?? 1; return go(to, Math.max(0.5, all * (to - at[i]))); } if (what) return;
   go(1, 0.12); const end = now(); try { if (!document.hidden) localStorage.setItem(KEY, JSON.stringify({ all: +end.toFixed(1), at: STEPS.map((_, k) => +((L[k] ?? end) / end).toFixed(3)) })); } catch { /* private window */ }
 }
 /** The loading page goes: the living picture lies behind it and looks the same, so only the still seems to come into focus. Whoever does not want things to move sees it go at once. */
-export function uncover() { const box = $('load'); if (box.hidden || box.classList.contains('off')) return; box.classList.add('off'); setTimeout(() => { box.hidden = true; $('still').removeAttribute('src'); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 700); }
+export function uncover() { const box = $('load'); if (box.hidden || box.classList.contains('off')) return; box.classList.add('off'); setTimeout(() => { box.hidden = true; $('still').removeAttribute('src'); plan.parentNode.remove(); road = null; }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 700); }
 
 go(at[0], all * at[0]);
 setTimeout(() => { if ($('load').hidden || $('load').classList.contains('off') || !$('what').textContent || $('what').textContent === 'Ready') return; const p = document.createElement('p'); p.id = 'firstgo'; p.textContent = 'Cold engine: the first start can take a minute. After that she is quick.'; $('what').after(p); }, 1000 * Math.max(13, known ? 1.7 * all : 0));      // a graphics card that has never seen our shaders has to translate all of them, on Windows for half a minute and more. It keeps them, so the next time is a quarter of that; a new version of the game is a first time again
 { const s = $('still'); if (!s.naturalWidth) s.src = s.getAttribute('src'); }      // the one-file version hands out its pictures only now (tools/pack.py)
 if (!PLAIN) { $('plain').removeAttribute('aria-current'); if (!LEARN) $(GULF ? 'australia' : ANDES ? 'andes' : 'sabah').setAttribute('aria-current', 'page'); }
+/** What tools/make_sheets.mjs has made for each chapter. Only the one that loads is fetched, and index.html asks for it with its first lines. */
+const SHEETS = { plain: () => import('./sheets/plain.js'), sabah: () => import('./sheets/sabah.js'), learn: () => import('./sheets/learn.js'), andes: () => import('./sheets/andes.js'), australia: () => import('./sheets/australia.js') };
 if (chart) {
-  const css = document.createElement('style'), box = $('load'); css.textContent = STYLE; document.head.append(css); box.append(chart.svg); chart.along(0);
-  let last = 0, dot = 0; const drive = (t) => { if (box.hidden) return; const dt = Math.min(0.1, (t - last) / 1000 || 0); last = t; dot += (share() - dot) * (1 - Math.exp(-dt * 5)); chart.along(dot); requestAnimationFrame(drive); }; requestAnimationFrame(drive);      // the dot on the road is where the bar would be
-}
+  const css = document.createElement('style'), { svg, part, way: T } = chart, [x, y, w, h] = svg.getAttribute('viewBox').split(' ').map(Number), n = Math.ceil(T.n / 8); css.textContent = STYLE; document.head.append(css); plan.append(svg); laid({ part, stops: Array.from({ length: n + 1 }, (_, i) => { const j = Math.round(i / n * T.n); return [j / T.n, 100 * (T.S[j] - x) / w, 100 * (-T.D[j] - y) / h]; }) });
+  if (PLAIN) SHEETS.plain().then(({ default: q }) => chart.pins(q.pins.map(([n, s, d, name, road]) => ({ n, s, d, name, road, no: true })), q.course)).catch(() => { /* then without the numbers */ });
+} else SHEETS[HERE]().then(({ default: q }) => { const s = sheet(q), i = new Image(); i.alt = ''; i.onload = () => { i.className = 'on'; }; i.src = q.pic; plan.append(i, s.svg); laid(s); }).catch(() => { /* then there is the bar */ });      // the lines at once, the ground under them as soon as it has come
+function laid(map) { road = map; plan.append(dot); walk(); addEventListener('resize', walk); const on = () => { if ($('load').hidden) return; road.part(share()); requestAnimationFrame(on); }; on(); }

@@ -299,4 +299,4 @@ const yAt = (T, s) => { let i = 0; while (i < T.n && T.S[i] < s) i++; return T.D
 function curve(G) {
   const P = [], at = (i) => G[clamp(i, 0, G.length - 1)]; for (let i = 0; i < G.length - 1; i++) { const [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)], n = Math.max(2, Math.round(Math.hypot(c[0] - b[0], c[1] - b[1]) * 2)); for (let k = 0; k < n; k++) { const t = k / n, f = (j) => 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t ** 3); P.push(k ? [f(0), f(1)] : [...b]); } } P.push([...G.at(-1)]); return P;
 }
-export { GATE };
+export { GATE, curve };
