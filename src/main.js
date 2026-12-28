@@ -592,7 +592,7 @@ function camera(dt) {
     const q = freed(beside(h)), a = world.at(q.s, q.d), g = Math.max(y(a.x, a.z), world.waterY(a.x, a.z)); cam.position.set(a.x, g + q.up, a.z); const D = cam.position.distanceTo(p); cam.lookAt(p.clone().add(V(0, 0.15, 0))); fov = clamp(2 * Math.atan(3.0 / D) / RAD, 17, 62); if (q.fresh) { q.fresh = false; cam.fov = fov; cam.updateProjectionMatrix(); }
   } else {
     if (S.snap) camYaw.v = h; else camYaw.v += turned(h - camYaw.v) * (1 - Math.exp(-dt * 2.4)); if (look.t > 2.5 && Math.abs(T.speed) > 0.8) look.x *= 1 - Math.min(1, dt * 1.6);      // looking to the side swings back by itself. The height one has chosen stays: it is a choice
-    if (depot) { const on = depot.show.on && pos.s < 742 && pos.s > 690; S.lift = (S.lift || 0) + ((on ? 1 : 0) - (S.lift || 0)) * (1 - Math.exp(-dt * 1.6)); }      // lift: while the train goes over the viaduct the eye goes up to it
+    if (depot) { const on = depot.show.on && pos.s < 742 && pos.s > 690; const k = 1 - Math.exp(-dt * 2.2); S.lifts = (S.lifts || 0) + ((on ? 1 : 0) - (S.lifts || 0)) * k; S.lift = (S.lift || 0) + (S.lifts - (S.lift || 0)) * k; }      // lift: while the train goes over the viaduct the eye looks up to it, and steps back so that she stays in the picture whole. lifts: it sets off softly, for there is a bend right there
     const e = (E.eye ||= new Eye(world)); e.step(dt, asked(h)); cam.position.set(e.pos.x, e.pos.y, e.pos.z); cam.lookAt(e.to.x, e.to.y, e.to.z); if (e.lean) cam.rotateX(e.lean); fov = e.fov;
   }
   if (Math.abs(cam.fov - fov) > 0.05) { cam.fov = kind === 'side' && !fresh ? lerp(cam.fov, fov, 0.08) : fov; cam.updateProjectionMatrix(); }
