@@ -8,7 +8,10 @@
  *   gaps       [[from, to, side], ...]: nobody stands with his middle between these metres. side: 1 only on the left, -1 only on the right
  *   before     the trial that begins behind it: as long as she is at it, nobody goes further (but see COURSES, roll). '' : the last place
  *   full       how many of them stand there already when she comes: they leave her the lane and let her go first. Left out: 11. 0: nobody is ahead of her there
- *   line       no place to park: here they stand on the road itself, one behind the other, ahead of her where she cannot see them yet, and roll on as soon as she passes metre `line`: from the lip or the hairpin one looks down on them
+ *   line       no place to park: here they stand on the road itself, one behind the other, ahead of her where she cannot see them yet, and roll on as soon as she passes metre `line`: from the hairpin one looks down on them
+ *   over       the id of the place such a line drives on to, if it is not the next one
+ *   tail       a few who are through already stand at the side of the road behind a trial, get in as she comes and follow her as soon as she is past: no place for anybody to go to
+ * Flags, boards and poles are put up after the convoy: keep the slots and the ways into them clear of them by hand (`node tools/test_caravan.mjs <chapter> slots` looks).
  *   add        metres by which the ground is made wider on each side (Sabah only: jam() below), water: standing water along both edges
  *   file       nobody can stand beside anybody there: one behind the other, and whoever is in her way backs up
  *   wade       they may stand in the water there: taken only when she is set down among them
@@ -65,7 +68,7 @@ export const WAITS = {
     { id: 'split', from: 1210, to: 1262, lanes: [3.8, -3.8], before: 'split', people: [...row([[1296, 5], [1302, -6], [1340, 6]], 'stand', [1312, 0]), [1318, 7, 'photo', 1312, 0]] },
     { id: 'dust', from: 1411, to: 1428, lanes: [-3.6], gap: 8, before: '', full: 3, tail: 1 },
     { id: 'last', from: 1471, to: 1510, lanes: [3.8, -3.8], before: 'last', people: [...row([[1526, 6], [1528, -6], [1555, 6]], 'stand', [1540, 0]), [1529, 7.4, 'photo', 1540, 0], [1557, -5.6, 'guide', 1544, 0]] },
-    { id: 'darwin', from: 1624, to: 1685.5, lanes: [3.6, -3.6], before: '', full: 16, home: 1 } ] };      // ASSUMED: houses and people there are not checked
+    { id: 'darwin', from: 1617, to: 1685.5, lanes: [3.6, -3.6], gaps: [[1676, 1681]], before: '', full: 16, home: 1 } ] };      // ASSUMED: houses and people there are not checked
 
 /** The trials as the convoy drives them after her, in the metres of the places above: { id, from, to, kmh, roll, stop }. roll: they do not wait until she is through, but follow her in a line, 40 m behind her and 15 to 25 m apart, lamps lit, and stop when she stops. All others are driven one at a time, and only once she has left them. stop: the metre at which they wait if no place lies before it. tall: grass higher than a bonnet, nobody sees through it.
  * The bridge begins for them at its poles and not at the flags (556), for beside the lane between the two the queue stands.
