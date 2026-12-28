@@ -26,7 +26,7 @@ const HAND = 2.5;                                   // s: so long after he has m
 
 export class Eye {
   constructor(world) {
-    this.w = world; for (const k of ['walk', 'fast', 'back', 'slope', 'bend', 'sky', 'calm', 'rise', 'yaw', 'high', 'far', 'tilt', 'share', 'alone']) this[k] = new Soft(); this.room = new Soft(BASE.D); this.pos = { x: 0, y: 0, z: 0 }; this.to = { x: 0, y: 0, z: 0 }; this.at = { x: 0, y: 0, z: 0 }; this.lean = 0; this.fov = BASE.fov; this.secs = 1.5; this.rear = false; this.went = this.stood = this.on = 0;
+    this.w = world; for (const k of ['walk', 'fast', 'back', 'slope', 'bend', 'sky', 'calm', 'rise', 'yaw', 'high', 'far', 'tilt', 'share', 'alone', 'load']) this[k] = new Soft(); this.room = new Soft(BASE.D); this.pos = { x: 0, y: 0, z: 0 }; this.to = { x: 0, y: 0, z: 0 }; this.at = { x: 0, y: 0, z: 0 }; this.lean = 0; this.fov = BASE.fov; this.secs = 1.5; this.rear = false; this.went = this.stood = this.on = 0;
   }
   /** How the ground ahead of her rises (+) or falls (-): the mean over the next metres of the way her front wheels point, as far as she gets in a second or two. What is steeper than she could climb is a wall and no hill, and what lies behind it does not count. An edge counts like a slope of thirty degrees. */
   ahead(q) {
@@ -51,8 +51,10 @@ export class Eye {
     const a = q.yaw + q.look.x + c.a + bend + this.yaw.x + PI, sa = sin(a), ca = cos(a), want = BASE.D + WALK.D * walk + (BACK.D + 0.13 * max(0, -q.v)) * back + FAST.D * fast + 1.4 * wide + this.far.x;
     let up = clamp(BASE.up + WALK.up * walk * flat + BACK.up * back + down - climb + q.look.y + c.up + 0.34 * wide + this.high.x, -0.14 - climb, 1.3);
     to.x = q.x + c.x; to.y = q.y + 0.62; to.z = q.z + c.z; up += this.rise.to(max(0, this.free(up, sa, ca, want) - up), 6, T);
-    // a trunk where the eye would stand: closer to her until it is past, quickly in and slowly out again. A truck of the convoy (lorry) is no trunk: from 3.2 m over the ground on one looks over its load
-    let D = want; const cu = cos(up), su = sin(up); for (; D > 3.4; D -= 0.3) { const x = to.x + sa * cu * D, z = to.z + ca * cu * D, over = to.y + su * D - w.height(x, z) > 3.2; let hit = false; for (const t of w.near2) if (!t.low && !(t.lorry && over) && hypot(t.x - x, t.z - z) < t.r + 0.3) { hit = true; break; } if (!hit) break; } D = this.room.to(D, D < this.room.x ? 14 : 3.5, T); D = min(D, want + 0.3);
+    // a truck at her tail (of: whose post that trunk is): the eye goes up until it looks over the load on its roof, 3.5 m over the ground
+    { const r = cos(up) * want, x = to.x + sa * r, z = to.z + ca * r, by = w.near2.some((t) => t.of && hypot(t.x - x, t.z - z) < t.r + 1.3); up += this.load.to(by ? max(0, atan((w.height(x, z) + 3.5 - to.y) / r) - up) : 0, by ? 5 : 2, T); }
+    // a trunk where the eye would stand: closer to her until it is past, quickly in and slowly out again
+    let D = want; const cu = cos(up), su = sin(up); for (; D > 3.4; D -= 0.3) { const x = to.x + sa * cu * D, z = to.z + ca * cu * D, over = to.y + su * D - w.height(x, z) > 2.7; let hit = false; for (const t of w.near2) if (!t.low && !(t.of && over) && hypot(t.x - x, t.z - z) < t.r + 0.3) { hit = true; break; } if (!hit) break; } D = this.room.to(D, D < this.room.x ? 14 : 3.5, T); D = min(D, want + 0.3);
     const N = this.N ||= { x: 0, y: 0, z: 0 }; N.x = to.x + sa * cu * D; N.y = to.y + su * D; N.z = to.z + ca * cu * D;
     { const l = (WALK.ahead * walk + BACK.ahead * back) * max(0, cos(a - PI - q.head)), h = q.head; to.x += sin(h) * l; to.z += cos(h) * l; to.y += l * tan(clamp(g, -0.45, 0.45)) * 0.8; }      // the point it looks at lies ahead of her, on the ground's own slope. Whoever looks at her from the side has her in the middle
     if (wide > 0.01) q.berth?.(N, to, wide); { const wet = w.waterY(N.x, N.z); N.y = max(N.y, w.height(N.x, N.z) + 0.35, wet + 0.45 + 2.6 * smooth(1.5, 4, q.deep)); }
