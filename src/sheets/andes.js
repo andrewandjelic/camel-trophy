@@ -73,7 +73,7 @@ export default {
     ["The salt",694,206.8],
     ["Into the sea",879.2,265.1],
     ["Start",416,29],
-    ["Abra del Acay",606,85,"middle",1],
+    ["Abra del Acay, 4,895 m",620,85,"middle",1],
     ["Salar de Arizaro",590,240,"middle",1],
     ["Four days",704,171,"middle",1]],
   seen: "fedeeefeded9ffeffffedfedca8cb8edaffeec9cb8b97ecaffefff322edaffefffca8ffefebeedffcffeba8a87976ba8ba9fffa97db9ba7ffeedaffefdaffefff765ffedc9cb8543ffefff322ffeec9ba9ffffedfffdc9cb8654ffefdacb8543dc9ffefff986ec9ffefff654ffefdadc9fffffeecab97cb8ec9ffeeeeecaec9edafedfffffedc9ffefffdc9fedba8322765ffefff975",
