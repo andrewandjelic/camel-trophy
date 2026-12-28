@@ -2013,6 +2013,8 @@ Six testers who had never seen the new version played it: one for each chapter, 
 **Traps that came back out of the joining**
 - Whatever is tied into one mesh has no children any more (`tie()` in ground.js): the poles on the shoulder asked for one, and the picture at the log bridge froze for good. Whoever bundles meshes looks for everybody who reaches into them.
 - A getter and a plain field of the same name in one class: the chapter does not load at all. After every change load all four chapters (`#plain`, `#sabah`, `#andes`, `#australia`) and look into the log.
+- Two methods of the same name: `wheel` was the driver, as one sees himself from behind the wheel (crew.js), and then also the job of carrying the spare wheel (porter.js, by way of `Crew.prototype`). The later one won, and hands, arms and knees were gone from the cab. Hers is called `drives()` now, and `tools/lint.cjs` finds both kinds of mistake.
+- What somebody is told because of a key they have just pressed is an `answer()`, not a `say()` (talk.js): a `say()` waits until the line before it has been read, and by then nobody knows what it answers.
 - From the first page into the drive the trucks are dealt anew on the same spot, but their crews stay as they are. `caravan.deals` counts that, and `Crews.update()` sets the doors silently. Before that thirty doors slammed together.
 - `assets/radio` (9 MB) is in git since this evening. Before that every new working copy played with captions only, and nobody noticed for an hour.
 
@@ -2035,7 +2037,9 @@ Six testers who had never seen the new version played it: one for each chapter, 
 
 **Real drivers' names** stand on the wings of the trucks of 1991 and 1993, as they did in reality. Whether they should is the owner's decision; he has not been asked yet.
 
-**Still open from their lists:** on the plain the two trucks on their round do not swing out for somebody who comes towards them; a man of the camp says nothing when one hits his truck; the log yard has two parked trucks and nobody beside them.
+**What the run of all checks found after that** (night to 28 December): an umbrella thorn stood in the third row of the convoy on the pass (a sieve at the end of `grown()` takes it out, `tools/test_trod.mjs` looks for more of them); under a steep bank the ground anchor of the Andes found no place, because the cable would have run through the ground to every one of them (`buried([8])`: a short pull up to the edge); the convoy complained that nobody gets past her while she was hanging on the winch.
+
+**Still open from their lists:** a man of the camp says nothing when one hits his truck; the log yard has two parked trucks and nobody beside them.
 
 ## 4. What the owner wants
 
