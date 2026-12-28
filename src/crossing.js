@@ -8,7 +8,7 @@ export class Crossing {
   /** o: S, scene, world, truck, cam, say, call, chat, noise, shiny, look, water, set, sound */
   constructor(o) { Object.assign(this, o); this.ferry = this.world.ferry = new Ferry(this.world, BERTHS[0]); this.model = new FerryModel(this.scene, this.ferry, this.shiny); this.reset(); }
   /** As it was in the morning: at the near bank, or at the one where the truck is. */
-  reset(side = 0) { this.ferry.reset(BERTHS[side]); for (let i = 0; i < 240; i++) this.ferry.step(1 / 240); this.ferry.moor(); this.S.helm = false; Object.assign(this, { fit: 0, told: 0, calls: '', wide: 0, slow: 0, sank: 0, trees: 0, best: 1, dry: true, gave: 0, sail: 0, glance: 0, landed: undefined }); this.model.update(0); }
+  reset(side = 0) { this.ferry.reset(BERTHS[side]); for (let i = 0; i < 240; i++) this.ferry.step(1 / 240); this.ferry.moor(); this.S.helm = false; Object.assign(this, { fit: 0, told: 0, calls: '', wide: 0, slow: 0, sank: 0, trees: 0, best: 1, dry: true, gave: 0, sail: 0, glance: 0, hung: 0, nags: 0, at0: [this.ferry.x, this.ferry.z], landed: undefined }); this.model.update(0); }
   /** 0 the near bank, 1 the far one. */
   side(x = this.ferry.x) { return x < RIVER.at(0) ? 0 : 1; }
   /** The truck in the raft's own axes: how far to the left and to the bow, and how far she is turned against it. */
