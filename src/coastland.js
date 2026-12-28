@@ -35,7 +35,7 @@ const SAND = `
 /** Away from the sun the haze of the evening is thinner to the eye, and violet: the same for all directions it made snow of the mountains. */
 const HAZE = `vec3 raw_ = gl_FragColor.rgb;
   #include <fog_fragment>
-  { float far_ = smoothstep(.35, -.45, dot(normalize(vW.xz-cameraPosition.xz), normalize(uSun.xz+1e-4))); if (far_ > 0.) gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(raw_, fogColor*vec3(.58,.56,.76), 1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth*.55)), far_); }`;
+  { float far_ = max(smoothstep(.35, -.45, dot(normalize(vW.xz-cameraPosition.xz), normalize(uSun.xz+1e-4))), smoothstep(.20, .50, uSun.y)); if (far_ > 0.) gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(raw_, fogColor*vec3(.58,.56,.76), 1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth*.55)), far_); }`;
 const swap = (t, a, b) => { if (!t.includes(a)) throw new Error('coastland.js: the painter has changed: ' + a); return t.replace(a, b); };
 /** Lines from a to b, so far apart to begin with, each step so many times as wide as the last, but never wider than `most`. */
 const lines = (a, b, st, k = 1, most = 1e9) => { const L = [], n = b > a ? 1 : -1; for (let v = a; n * (b - v) > 0.4 * st; v += n * st, st = min(most, st * k)) L.push(v); L.push(b); return L; };
@@ -87,7 +87,7 @@ export class Coastland {
       fragmentShader: `uniform vec3 uSun, uSunC, uSkyC, uFogC; uniform float uFogD; varying vec3 vP; varying float vN, vD; void main(){ vec2 e = normalize(vP.xz-cameraPosition.xz); float to = dot(e, normalize(uSun.xz+1e-4)); vec3 c = mix(vec3(.78)*(uSkyC*.30+uSunC*.22), vec3(.16,.14,.14)*uSkyC*.5, smoothstep(-.2, .75, to))*vN; gl_FragColor = vec4(mix(uFogC, c, exp(-uFogD*uFogD*vD*vD)), 1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
-      }` })); o.frustumCulled = false; o.matrixAutoUpdate = false; o.renderOrder = 6; o.name = 'gulls'; this.group.add(o); yield;
+      }` })); o.frustumCulled = false; o.matrixAutoUpdate = false; o.renderOrder = 6; o.name = 'gulls'; this.group.add(this.flock = o); yield;
   }
   /** It is there and the mountains are not, or the other way round. */
   show(on) { this.on = this.group.visible = !!on; this.ground.away(on); if (on) { this.last.clear(); this.D.fill(0); this.news = true; this.sent = 0; } }
@@ -105,7 +105,7 @@ export class Coastland {
   /** Whether one looks into the sun or has it at his back: the eye needs a second for the change, but not after a cut (SEAAIR in puna.js). */
   looks(dt) { const e = this.cam.matrixWorld.elements, s = this.ground.U.uSun.value, l = hypot(e[8], e[10]) * hypot(s.x, s.z) || 1, to = smooth(-0.55, 0.45, -(e[8] * s.x + e[10] * s.z) / l), g = this.ground, was = this.eyed; this.eyed = [e[12], e[14]]; const cut = !was || hypot(was[0] - e[12], was[1] - e[14]) > 6; g.facing = cut ? to : g.facing + (to - g.facing) * min(1, dt * 1.6); }
   update(dt, day, sun, eye, trucks = []) {
-    if (!this.on) return; this.looks(dt); this.ocean.draw(day, this.ground.heaven, dt); if (!(dt > 0)) return; if (trucks[0]) { this.ocean.wake(trucks[0], dt); this.spray(trucks[0], dt); } trucks.forEach((t, i) => this.tread(t, t.uid ?? i)); if ((this.sent -= dt) < 0 && this.news) { this.sent = 0.2; this.news = false; this.lane.needsUpdate = true; }
+    if (!this.on) return; if (this.flock) this.flock.visible = day.high > -6; this.looks(dt); this.ocean.draw(day, this.ground.heaven, dt); if (!(dt > 0)) return; if (trucks[0]) { this.ocean.wake(trucks[0], dt); this.spray(trucks[0], dt); } trucks.forEach((t, i) => this.tread(t, t.uid ?? i)); if ((this.sent -= dt) < 0 && this.news) { this.sent = 0.2; this.news = false; this.lane.needsUpdate = true; }
   }
   /** The graphics card has lost its pictures. */
   again() { this.ocean.again(); this.lane.needsUpdate = true; }
