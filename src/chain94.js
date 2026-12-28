@@ -26,8 +26,8 @@ export const CHAIN = {
 
 export class Chain94 {
   constructor(C) {
-    this.C = C; const p = place(TURN), c = cos(p.yaw), n = sin(p.yaw), L = []; for (let u = 380; u < TURN - 0.1; u += 0.5) { const q = place(u); L.push([q.s, q.d]); } for (let e = 0; e <= 50; e += 0.5) L.push([p.s + c * e, p.d + n * e]);
-    this.o = { s: p.s, d: p.d, c, n }; this.line = way(L, 380); this.road = road(385, 530); this.friends = null; this.look = C.stand ? new Rim(C, this) : null; this.reset();
+    this.C = C; const p = place(TURN), c = cos(p.yaw), n = sin(p.yaw), L = []; for (let u = 330; u < TURN - 0.1; u += 0.5) { const q = place(u); L.push([q.s, q.d]); } for (let e = 0; e <= 50; e += 0.5) L.push([p.s + c * e, p.d + n * e]);
+    this.o = { s: p.s, d: p.d, c, n }; this.line = way(L, 330); this.road = road(330, 530); this.friends = null; this.look = C.stand ? new Rim(C, this) : null; this.reset();
   }
   /** Metre of the line at which a place lies, and how far to its left. spot: the other way round, on the ground. */
   along(x, z) { const { s, d, c, n } = this.o; return TURN + (x - s) * c + (-z - d) * n; }
@@ -63,7 +63,7 @@ export class Chain94 {
   /** And here they come, out of the white: the French Discovery, and a One Ten of the support crew. Two real models: the convoy has done without them since the first bend (Caravan.real). */
   comes() {
     const { C } = this, K = of(C.caravan); if (this.friends) return; if (K) { K.part?.(0); K.part?.(1); K.lent = this.lent = true; } const L = [...(C.mates?.() || [])].sort((a, b) => (a.t.S.kind === '110') - (b.t.S.kind === '110'));
-    this.friends = L.slice(0, 2).map((m, i) => { const t = m.t, g = new Tug(C.world, this.line, t); t.lineSet = null; t.engineOn = true; t.rpm = 900; t.fresh = 0; g.put(max(this.her - 48 - 9 * i, 383), 0); m.update?.(t, 0.4); m.lights?.(1, 0); return { t, m, g, i, on: false, hit: 0, spin: 0 }; });
+    this.friends = L.slice(0, 2).map((m, i) => { const t = m.t, g = new Tug(C.world, this.line, t); t.lineSet = null; t.engineOn = true; t.rpm = 900; t.fresh = 0; g.put(max(this.her - 48 - 9 * i, 340), 0); m.update?.(t, 0.4); m.lights?.(1, 0); return { t, m, g, i, on: false, hit: 0, spin: 0 }; });
   }
 
   // ---------- every step of the physics, before hers ----------
