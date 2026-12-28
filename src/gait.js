@@ -40,7 +40,7 @@ export class Gait {
   /** Where his boots are in a posture: l as in postures.js. */
   stand(l, walks) { if (walks) this.home[0] = this.home[1] = 0; else for (let i = 0; i < 2; i++) this.home[i] = this.l1 * sin(l[2 * i]) + this.l2 * sin(l[2 * i] - l[2 * i + 1]); }
   /** Whether both feet are down for good. */
-  get still() { return !this.going && this.F[0][ON] + this.F[1][ON] === 2; }
+  get still() { return !this.live || (!this.going && this.F[0][ON] + this.F[1][ON] === 2); }
   /** Nobody sees him, or he sits: then no foot has to stand anywhere. */
   rest() { this.live = this.going = false; this.calm = true; }
   /** Whether nothing about him has changed since the last picture. */
