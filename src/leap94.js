@@ -18,7 +18,7 @@ export const SEA = COAST ? { id: 'sea', name: 'Into the sea', from: END, pays: t
   stands: (C) => { C.u = C.was = END; C.leap.fresh = true; return K.place(IN); },
   points: (t) => 40 + (t.flat ? FLAT - 40 : 60 * clamp(((t.air || 0) / t.best - 0.5) / 0.5, 0, 1)),
   begin(C) { const T = C.truck; Object.assign(C.S.task, { air: 0, flat: !!T.track, best: BEST[T.S.kind] || BEST.disco }); C.leap.flew = 0; },
-  step: (C, r) => C.leap.runs(C, r),
+  step: (C) => C.leap.runs(C),
   count: (t, c, C) => [C.leap.up > 0.12 ? `${C.leap.far.toFixed(0)} m of air` : t.air > 1 ? `${t.air.toFixed(1)} m of air` : 'Into the sea'],
   tells: (t) => (t.flat ? 'She does not fly. She arrives' : `${t.air.toFixed(t.air < 10 ? 1 : 0)} metres through the air`),
   word: (t) => (t.flat ? '' : t.air >= t.best ? 'The Dutch are jealous.' : t.left ? 'Nearly. Straighter, and foot flat.' : 'The left side throws further.'),
@@ -66,7 +66,7 @@ export class Leap94 {
   /** Through the big flags: the dust closes, and four days later it opens again. */
   crosses() { const { C } = this; if (this.gone) return; this.gone = 1e-6; C.run = C.again = C.due = null; C.S.task = null; }
   travels(dt) {
-    const { C } = this, T = C.truck; this.gone += dt; this.thick = max(this.thick, smooth(0, 0.95, this.gone)); this.clouds(dt, 1); if (this.gone < 0.85 || C.S.mode !== 'drive') return; this.gone = 0; C.cut(() => { C.wipe?.(); C.put(SEA.stands(C)); C.at(C.u); C.show = SEA; void T; }, ...['Four days later', 'drive', SEA.over(C)[1]]);
+    const { C } = this; this.gone += dt; this.thick = max(this.thick, smooth(0, 0.95, this.gone)); this.clouds(dt, 1); if (this.gone < 0.85 || C.S.mode !== 'drive') return; this.gone = 0; C.cut(() => { C.wipe?.(); C.put(SEA.stands(C)); C.at(C.u); C.show = SEA; }, ...['Four days later', 'drive', SEA.over(C)[1]]);
   }
   /** Her own dust, thicker than it ever was: rolls of it from behind and from both sides. */
   clouds(dt, k) { const { C } = this, T = C.truck, D = C.dust, R = Math.random, y = C.world.height(T.p[0], T.p[2]); if (!D) return; this.puffs = min(6, (this.puffs || 0) + 150 * k * dt); while (this.puffs >= 1) { this.puffs--; const a = (R() - 0.5) * 9, b = 5 + 9 * R() - 11 * this.thick * R(), x = T.p[0] + T.R[2] * -b + T.R[0] * a, z = T.p[2] + T.R[8] * -b + T.R[6] * a; D.add(x, y + 0.3 + 1.6 * R(), z, 0.9 * T.v[0] + 2 * (R() - 0.5), 0.4 + R(), 0.9 * T.v[2] + 2 * (R() - 0.5), 2.2, OCHRE, 0.8, y, 1.3 + R(), 4.5); } }
@@ -98,7 +98,7 @@ export class Leap94 {
     this.flown(); if (!COAST) return; const { C } = this, { S, truck: T } = C; this.builds(); if (this.muddy && !T.mended) { this.muddy = false; this.red(0.34, 0.35); } if (!this.on) { this.nears(dt); return; } this.thick = max(0, this.thick - dt / 1.9); const N = this.tug, [ned, model] = C.dutch(); N.look(dt); this.lamps(1, this.brakes); for (const W of ned.wheel) C.world.ground(W.c[0], W.c[2], W.c[1] - ned.S.R, W.g); if (dt > 0 && !N.air && N.u < K.SHORE) C.dust?.truck(ned, dt, 1, 0); model.root.visible = true; this.fleets(dt);
     if (this.lands) { C.noise('land', clamp(this.lands / 22, 0.35, 1), null); this.lands = 0; } this.breathes(dt); if (this.up > 0.08 && S.mode === 'drive' && !T.track) S.wish = FLIES;      // in the air the eye lets go of her a little, or nobody would see how high she is
     if (S.mode !== 'drive') return; if (this.kick) { this.rolls(this.kick); this.kick = 0; } const was = this.time, at = (t) => was < t && this.time >= t, once = (id, fn) => { if (!this.said.has(id)) { this.said.add(id); fn(); } }; this.time += dt;      // what is said there, each only the first time
-    if (at(0.9)) once('way', () => C.radio('ned-way')); if (at(5.2)) once('again', () => C.say('After the lamps. Again.', 3)); if (N.air && !this.told.bye) { this.told.bye = 1; once('bye', () => C.radio('ned-bye')); this.honk(ned, 0.8, 1, 0.9); } if (N.u > K.SHORE + 20 && !this.told.wet) { this.told.wet = 1; if (this.wetT) this.honk(ned, 0.8, 1, 0.4); else once('wet', () => C.radio('ned-wet')); } if (this.wetT && (this.wetT += dt) > 2.6) once('land', () => C.say('No more land.', 3.5)); if (this.wetT > 9) once('mud', () => C.say('There goes Paraguay.', 3.5)); void T;
+    if (at(0.9)) once('way', () => C.radio('ned-way')); if (at(5.2)) once('again', () => C.say('After the lamps. Again.', 3)); if (N.air && !this.told.bye) { this.told.bye = 1; once('bye', () => C.radio('ned-bye')); this.honk(ned, 0.8, 1, 0.9); } if (N.u > K.SHORE + 20 && !this.told.wet) { this.told.wet = 1; if (this.wetT) this.honk(ned, 0.8, 1, 0.4); else once('wet', () => C.radio('ned-wet')); } if (this.wetT && (this.wetT += dt) > 2.6) once('land', () => C.say('No more land.', 3.5)); if (this.wetT > 9) once('mud', () => C.say('There goes Paraguay.', 3.5));
   }
   /** The first time she flies there, time holds its breath with those inside: from the moment nothing is under her wheels any more until a moment before she comes down, so that the blow has its full weight. pace: how fast time goes, for main.js. */
   breathes(dt) {
@@ -113,10 +113,10 @@ export class Leap94 {
 
   // ---------- the trial ----------
   /** From main.js by way of climb.js, once a picture while she drives: whether it has begun, and when she is through. */
-  runs(C, r) {
+  runs(C) {
     const T = C.truck, t = C.S.task, [a] = K.own(T.p[0], T.p[2]), say = (id, fn) => { if (!this.told[id]) { this.told[id] = 1; fn(); } }; t.air = max(this.flew, this.up > 0.25 ? this.far : 0); t.left = abs(this.edge - K.HORN[0]) < K.HORN[1]; if (this.tug.u > 9) say('gone', () => { if (a < -2) C.call('This time we follow.', 2.2); });      // said while she is still up there
     if (T.input.brake > 0.2 && a > -46 && a < K.SHORE - 30) say('brake', () => C.call('Off the brake! Let her run!', 2.4));
-    const deep = K.SEA - (T.track ? T.p[1] - 0.9 : min(T.wheel[0].c[1], T.wheel[1].c[1]) - T.S.R); if ((a > K.SHORE - 2 && deep > 0.10) || a > LINE + 6) { this.wet(); return 'over'; } void r; return 0;
+    const deep = K.SEA - (T.track ? T.p[1] - 0.9 : min(T.wheel[0].c[1], T.wheel[1].c[1]) - T.S.R); if ((a > K.SHORE - 2 && deep > 0.10) || a > LINE + 6) { this.wet(); return 'over'; } return 0;
   }
   /** Before the trial: it begins as soon as she rolls. */
   begins() { const { C } = this, T = C.truck; if (this.begun || C.run || C.S.mode !== 'drive' || abs(T.speed) < 0.4 || C.show) return; const [a] = K.own(T.p[0], T.p[2]); if (a > -6) return; this.begun = true; C.begin(SEA); }
