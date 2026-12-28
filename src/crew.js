@@ -293,6 +293,7 @@ export class Crew {
     for (const s of [0, 1]) {                                                  // soon: while she creeps along, the second boot leaves the ground right after the first
       const F = L.foot[s](u), i = FOOT + s * 8, f = s ? smooth(0.36 - soon, 0.48 - soon, u) : smooth(0.08, 0.17, u); put(i, f, F, 0, floor * smooth(0.40, 0.79, F[1])); P[i + 3] += wrap(F[3] + h - P[i + 3]) * f; P[i + 4] *= 1 - f; P[i + 5] *= 1 - f; P[i + 6] = lerp(P[i + 6], F[4], f); P[i + 7] = lerp(P[i + 7], Math.max(0, -F[4]) * 0.4, f);
       const H = L.hand[s](u), j = ARM + s * 9, g = s ? smooth(0.04, 0.30, u) : smooth(0.12, 0.28, u); put(j, g, H); [...T.toWorld([H[3], H[4], H[5]]), H[6], 0, 0].forEach((q, k) => { P[j + 3 + k] = lerp(P[j + 3 + k], q, g); });
+      const e = s && !T.track ? smooth(0.70, 0.84, u) * smooth(0.995, 0.955, u) : 0; if (e > 0) { const a = 1.19 * ajar(u), n = Math.sin(a), k = Math.cos(a), q = this.on(-T.S.door[0] - n * 0.42 + k * 0.09, 1.10, 0.638 + (T.S.fore || 0) - k * 0.42 - n * 0.09); for (let i = 0; i < 3; i++) P[j + i] = lerp(P[j + i], q[i], e); }      // his outer hand holds the grip inside the door and pulls it shut, or pushes it open
     }
   }
   *climb(to, T) {
