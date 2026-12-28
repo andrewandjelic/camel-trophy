@@ -202,6 +202,7 @@ Like my other projects, this is built by directing AI coding agents. It is plain
 | `src/world.js` | The land and the track: a fine grid that the tyres feel, dig into and that you see |
 | `src/yard.js`, `logs.js` | The free roam: the plan of the log yard, its hill climbs, bridges and half-buried logs |
 | `src/race.js`, `map.js`, `trackside.js` | The circuit round it: laps, ghost, map, posts and signs |
+| `src/sheet.js`, `src/sheets/`, `tools/make_sheets.mjs` | The maps of the loading pages, made ahead of time from the land itself |
 | `src/vehicle.js` | The truck as a moving thing: body, axles, tyres, gears, winch, 240 steps a second |
 | `src/main.js` | The day: sections, scoring, cameras, keys |
 | `src/plain.js`, `src/road/` | The dry plain of 1991 and the road to Burundi |
