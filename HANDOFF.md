@@ -2014,7 +2014,7 @@ Six testers who had never seen the new version played it: one for each chapter, 
 - Whatever is tied into one mesh has no children any more (`tie()` in ground.js): the poles on the shoulder asked for one, and the picture at the log bridge froze for good. Whoever bundles meshes looks for everybody who reaches into them.
 - A getter and a plain field of the same name in one class: the chapter does not load at all. After every change load all four chapters (`#plain`, `#sabah`, `#andes`, `#australia`) and look into the log.
 - From the first page into the drive the trucks are dealt anew on the same spot, but their crews stay as they are. `caravan.deals` counts that, and `Crews.update()` sets the doors silently. Before that thirty doors slammed together.
-- `assets/radio` is not in the working copies made by `git worktree`: a copy without it plays with captions only.
+- `assets/radio` (9 MB) is in git since this evening. Before that every new working copy played with captions only, and nobody noticed for an hour.
 
 **The convoy**
 - Nobody of it stays between her and the flags after a rescue (`room()`), and nobody whose next slot lies beyond the trial right ahead drives past her (`trail()`).
