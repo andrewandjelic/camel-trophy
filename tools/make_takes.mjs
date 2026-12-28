@@ -98,7 +98,7 @@ const ledge = (kmh) => ({ how: 'cable', o: { wide: 2.8 }, f: function* (d) { con
 const SCRIPTS = {
   sabah: {
     ruts: { slow: clean(13, () => 0, { let: 1 }), quick: fast(21, () => 0, { let: 1, firm: 0.8 }), dug: stuck(14, 0.84, () => 0, { let: 0.6, firm: 0.8, after: 0.6 }), run: again(14, 0.84, 14, 18, () => 0, { let: 0.6, firm: 0.9, after: 0.7 }) },
-    bog: { slow: clean(9, () => 0, { let: 1, firm: 0.42 }), dug: stuck(11, 0.68, () => 0, { let: 0.8, firm: 0.5, after: 0.5 }), wire: cable(11, 30, () => 0, { let: 0.8, firm: 0.55 }), run: again(11, 0.70, 10, 18, () => 0, { let: 0.8, firm: 0.5, after: 0.4 }) },
+    bog: { slow: clean(9, () => 0, { let: 1, firm: 0.36, help: 5000 }), dug: stuck(11, 0.68, () => 0, { let: 0.8, firm: 0.45, after: 0.42, help: 4500 }), wire: cable(11, 30, () => 0, { let: 0.8, firm: 0.50, help: 4000 }), run: again(11, 0.70, 10, 18, () => 0, { let: 0.8, firm: 0.5, after: 0.4, help: 4500 }) },
     bridge: { slow: clean(5), quick: clean(8.5) },
     side: { slow: clean(8.5, () => 0.2, { wide: 0.55 }), quick: fast(14, () => 0.1, { wide: 0.55 }), dug: stuck(9, 0.84, () => 0, { deep: 0.07, wide: 1 }), run: again(9, 0.87, 3.5, 12, () => 0, { wide: 1 }) },
     river: { slow: clean(8, () => 0.7), quick: fast(13, () => 0.6), run: again(9, 0.80, 15, 14, () => 0.6), dug: stuck(9, 0.84, () => 0.5) },
