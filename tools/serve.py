@@ -6,7 +6,8 @@ served one after the other on the same port would otherwise get mixed up.
 
 It also takes down the owner's notes from the game, into the folder pinbox.py looks after (../pins, or PINS=<folder>):
 
-    GET  /pins                  { pins: [each pin.json without last, convoy and people] }, the oldest first
+    GET  /pins                  { pins: [each pin.json without last, convoy and people], build }, the oldest first. build: the version
+                                the page was made of when it was last loaded from here: { commit, branch, changed: [files] }
     GET  /pins/0017/shot.jpg    also marked, seen, strip, pair, again-<commit>.jpg and pin.json
     POST /pins                  { pin, pictures: { shot, marked, seen, strip } }, each data:image/jpeg;base64,...
                                 gives { id, pictures: [those that could be read] }. A pin that comes twice, because the first
@@ -61,7 +62,7 @@ class Files(http.server.SimpleHTTPRequestHandler):
         if not self.ours():
             return self.say(403, {"error": "only for the game itself"})
         if path == "/pins":
-            return self.say(200, {"pins": pinbox.pins()})
+            return self.say(200, {"pins": pinbox.pins(), "build": Files.version})
         m = re.fullmatch(r"/pins/([0-9]{1,6})/((?:shot|marked|seen|strip|pair|again-[0-9a-f]{7,40})\.jpg|pin\.json)", path)  # these and no others: nothing else can be reached from here
         try:
             return self.say(200, pinbox.raw(int(m[1]), m[2]), "image/jpeg" if m[2].endswith(".jpg") else "application/json") if m else self.say(404, {"error": "no such picture"})
