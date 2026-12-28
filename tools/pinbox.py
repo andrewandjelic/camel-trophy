@@ -218,7 +218,7 @@ def index():
             count[p.get("status")] = count.get(p.get("status"), 0) + 1
             there = p.get("pictures") or []
             pic = next((k for k in ("marked", "shot", "seen") if k in there), None)
-            where = f"{at['s']:,.0f} m" + (f", {abs(at['d']):.1f} m {'right' if at['d'] > 0 else 'left'}" if number(at.get("d")) else "") if number(at.get("s")) else ""
+            where = f"{at['s']:,.0f} m" + (f", {abs(at['d']):.1f} m {'left' if at['d'] > 0 else 'right'}" if number(at.get("d")) else "") if number(at.get("s")) else ""
             said = "".join(f"<br>*{cell(t.get('who', ''))}, {day(t.get('when'))}:* {cell(t.get('text', ''))}" for t in p.get("talk") or [] if isinstance(t, dict))
             rows.append(f"| [{n}]({n:04d}/{pic}.jpg) " if pic else f"| {n} ")
             rows[-1] += f"| {p.get('status')} | {cell(CHAPTERS.get(p.get('chapter'), p.get('chapter') or ''))} | {where} | {cell(what.get('name') or '')} | {cell(p.get('note') or '(no word)')}{said} | {day(p.get('when'))} | {b.get('commit', '')}{' and changes' if b.get('changed') else ''} |"
