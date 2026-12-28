@@ -158,7 +158,7 @@ export const LAMPS = G({ id: 'thin', name: 'Two red lamps', from: 64, to: 226, l
   points: (t) => Math.min(t.hits ? 95 : 100, 100 * clamp(near(t) / 0.9, 0, 1)),
   tells: (t) => `${t.hits > 8 ? 'Bumper to bumper' : `Close behind them for ${Math.round(100 * near(t))} % of the way`}${t.hits ? `, and ${t.hits === 1 ? 'one bump' : `${t.hits} bumps`}` : ''}` });
 /** Push!: forty for up and over, twenty for each jar that is still whole. */
-export const PUSH = G({ id: 'ice', name: 'Push!', from: 590, to: UP, lead: 24, ready: (C) => ['stuck', 'push'].includes(C.lead?.mode), count: (t) => [`${t.jars} of 3 jars`], brief: 'Stuck on the last slope, with three jars of Mama’s sauce on board. Nose on, gently. Then push!', word: (t) => (!t.up ? '' : t.jars > 2 ? 'Up, and dinner is safe.' : 'Up. Dinner is plain pasta.'),
+export const PUSH = G({ id: 'ice', name: 'Push!', from: 590, to: UP, lead: 24, ready: (C) => ['stuck', 'push'].includes(C.lead?.mode), count: (t) => [`${t.jars} of 3 jars`], brief: 'Stuck on the last slope, with three jars of Mama’s sauce on board. Nose on, gently. Then push!', word: (t) => (!t.up ? '' : t.jars > 2 ? 'Up, and dinner is safe.' : t.jars ? 'Up. There is still sauce for some of us.' : 'Up. Dinner is plain pasta.'),
   sets(C, { flag, board }) { flags(flag, this.from, 0); flags(flag, this.to, 1); board(this.from, 1); },
   begin(C) { C.call?.('Nose on. Gently!', 2); Object.assign(C.S.task, { jars: C.lead?.jars ?? 3, up: false }); },
   step(C) { const t = C.S.task, L = C.lead; t.jars = L?.jars ?? 3; if (L?.over) { t.up = true; return 'over'; } return C.u > PASS + 6 ? 'over' : C.u < this.from - 30 ? 'off' : 0; },

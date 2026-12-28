@@ -13,11 +13,12 @@ export const TRIALS = [
   CHAIN,
   { id: 'bend', ready: (C) => !C.chain.busy && C.chain.clear !== false, name: 'The hairpin', from: APEX - 20, to: APEX + 20, par: 14, back: true, lead: 36, brief: 'Tight, to the right, and straight ahead there is nothing but air. Stay out on the left, turn late, then all the way. Round in one go pays best.', word: (t) => (t.pen ? 'We are round. That will do.' : 'Round in one go. I had my eyes shut.') },
   PUSH,
-  { id: 'peaks', name: 'Four mountains', at: PASS, par: 1, brief: 'The pass, 4,895 metres. Stop, get out with [E], and take four pictures: Nevado de Acay, San Miguel, Quewar and Tuzgle. Look at each until the camera clicks.' },
+  { id: 'peaks', name: 'Four mountains', at: PASS, par: 1, brief: 'Stop, get out with [E], and take four pictures: Nevado de Acay, San Miguel, Quewar and Tuzgle. Look at each until the camera clicks.' },
   ...LOWER,
   SEA,
 ].filter(Boolean);      // whatever is null is not built yet, or switched off (COAST in leap94.js). ready(C): false, and neither its card nor its clock comes for now. behind: so many metres before its flags the crew sets her down
 TRIALS.forEach((q, i) => { q.n = i + 1; });
+const HUSHED = ['short', 'chain', 'ice'];      // never announced by name: the way one leaves out, and the two that are to surprise
 const LAST = TRIALS.at(-1).id;      // whoever has done that one has come to the end of the road
 Object.assign(YEARS.find((y) => y.id === 'andes'), { n: TRIALS.length, of: 100 * TRIALS.length });      // what the first page of every chapter says about this one: as many as there are
 /** The mountains one sees from the pass: which way, on the compass, how high they are and how far off, m. */
@@ -69,7 +70,7 @@ export class Climb {
     if (!this.run && drive) for (const p of TRIALS) if (p.line) { const [m, side] = this.along(p, s, d), w = this.last ?? 9; this.last = m; if (w <= 0 && m > 0 && m < 3 && Math.abs(side) < SHORT.wide + 0.5 && !this.chain.busy) this.starts(p); }      // as long as she follows the lamps nobody speaks of that slope (ready); whoever turns off to it all the same has chosen it
     if (this.due && !this.run && drive && this.rests <= 0) { const p = this.due; this.due = null; if (p.sill ? s < p.sill + 1 && s > p.sill - 60 : q && u > p.from - 1 && u < p.from + 30) this.begin(p); }
     if (this.run?.q.pays) this.pays(dt, this.run); else if (this.run?.q.line) this.climbs(dt, this.run, s, d); else if (this.run) this.rules(dt, this.run, q); if (drive && q) this.warns(u, q.v, T);
-    if (q && !this.top && Math.abs(u - PASS) < 9) { this.top = true; if (!this.run) this.say('Abra del Acay, 4,895 metres above the sea. You have made it up. Stop, and look round.', 6); }
+    if (q && !this.top && Math.abs(u - PASS) < 9) { this.top = true; if (!this.run) this.say('You have made it up. Look round.', 4); }
     this.photo(dt); if (this.wait > 0 && !this.run && !this.album.left && !S.job && !S.own && (this.wait -= dt) <= 0) this.arrive();
   }
   /** Whether the card of a trial comes up now: before its flags, so early that one can read it (LEAD), and again for whoever has gone back from it. After the leap in the bowl she is anywhere on the slope: there the metre of the strip counts and not that of the road. */
@@ -108,7 +109,7 @@ export class Climb {
   /** What comes next, said when the slip has been read. Of the two ways up everybody has left one out, and hears which. due: the next card waits already, and says the rest itself. */
   onward(p, due) {
     if (p.id === 'sea') return ''; if (p.id === 'salt' && SEA && !(SEA.id in this.S.score)) { this.leap.points = 3.4; return 'Right, between the two big flags. That way lies the sea.'; }
-    const { S } = this, L = TRIALS.filter((k) => !(k.id in S.score) && k !== p), at = (k) => k.at ?? k.foot ?? k.from, on = L.find((k) => at(k) > this.u - 1 && k.id !== 'short'), P = on && place(at(on)), far = P ? Math.round(Math.hypot(P.s - this.truck.p[0], P.d + this.truck.p[2]) / 10) * 10 : 0, left = { short: ['bend', 'The hairpin you have left out.'], bend: ['short', 'The winch slope you have left out.'] }[p.id], out = left && !(left[0] in S.score) ? left[1] : '';      // as the crow flies: whoever has taken the short way is somewhere else than the road thinks
+    const { S } = this, L = TRIALS.filter((k) => !(k.id in S.score) && k !== p), at = (k) => k.at ?? k.foot ?? k.from, on = L.find((k) => at(k) > this.u - 1 && !HUSHED.includes(k.id)), P = on && place(at(on)), far = P ? Math.round(Math.hypot(P.s - this.truck.p[0], P.d + this.truck.p[2]) / 10) * 10 : 0, left = { short: ['bend', 'You have left out the hairpin.'], bend: ['short', 'You have left out the winch slope.'] }[p.id], out = left && !(left[0] in S.score) && S.said.has('b' + left[0]) ? left[1] : '';      // as the crow flies: whoever has taken the short way is somewhere else than the road thinks
     if (due) return out; const next = on ? `Next: ${on.name}${far > 15 ? `, ${far} m on` : ''}.` : L.length > 4 ? `${L.length} are still open. In the pause menu the crew takes you to any of them.` : L.length ? `Still open: ${L.map((k) => k.name).join(', ')}. In the pause menu the crew takes you there.` : ''; return [on && out, next].filter(Boolean).join(' ');
   }
   /** What takes something off, and where it ends. Nobody is told a fine (docs/DESIGN.md, rule 3): the card says what pays, and the voice only what happens. */
@@ -117,7 +118,7 @@ export class Climb {
     if (!q) { if ((r.off += dt) > 2.5) { this.again = p; this.run = null; S.task = null; this.say('That is off the road. The clock is stopped: go back to the yellow flags and try it again.', 5); } return; } r.off = 0;
     if (p.slow && T.speed * 3.6 > p.slow + 1 && r.calm < 0) { r.calm = 1.8; const n = 10 * Math.min(5, Math.ceil((T.speed * 3.6 - p.slow) / 6)); fine(n, 'Gently! The ground shakes loose.', 'too much speed'); }
     if (p.back) { const b = T.gear < 0 && T.speed < -0.15; if (b && !r.back) fine(10, 'Back a little, and once more.', 'backing up'); r.back = b; }
-    if (r.over < 0 && this.wheels().some((W) => W.v * drop(W.u) > reach(W.u)[0] + 0.12)) { r.over = 2.2; fine(20, 'A wheel over the edge!', 'a wheel over the edge', 'times a wheel over the edge'); }
+    const out = this.wheels().some((W) => W.v * drop(W.u) > reach(W.u)[0] + 0.12); if (out && !r.out && r.over < 0) { r.over = 2.2; fine(20, 'A wheel over the edge!', 'a wheel over the edge', 'wheels over the edge'); } r.out = out;      // once, until all four are back: whoever crawls along with one out there is not slower for his care
     if (u > p.to && this.was <= p.to + 3) this.over(p); else if (u < p.from - 12) { this.again = p; this.run = null; S.task = null; this.say('Back at the flags. The clock starts again when you cross them.', 3.5); }
   }
   /** Where each wheel stands: metre of the road, how far to the left of its middle, and the square of the ground. */
@@ -140,7 +141,7 @@ export class Climb {
   /** What the way over the mountains has brought, for the page at the end: arrived() in main.js. What was won in 1994 stands in docs/1994.md. */
   sheet() {
     const rows = this.rows(), sum = rows.reduce((a, q) => a + (q.p || 0), 0), each = sum / rows.length, open = this.left().length, s = this.truck.p[0]; this.shown = open ? 1 : 2; this.wait = 0; if (sum > this.best) this.store(BEST, sum);
-    return { place: this.leap.on ? 'Hornitos, on the Pacific' : s < 620 ? 'Salar de Arizaro' : this.u < PASS + 90 && this.u > PASS - 60 ? 'Abra del Acay' : 'On the Acay', rows, sum, of: 100 * TRIALS.length, best: this.had, open, tale: [this.leap.flew > 1 ? `${Math.round(this.leap.flew)} metres through the air.` : '', SEA && 'Coldest \u221220 °C (\u22124 °F), warmest 38 °C (100 °F).'].filter(Boolean).join(' '), verdict: open > 2 ? `Over the Andes and down to the ${SEA ? 'sea' : 'salt'}, and some of it on the back of the support truck.` : each >= 87 ? 'Good enough to win. In 1994 Spain did, with 865 points.' : each >= 72 ? 'A strong run. In 1994 the prize for team spirit went to South Africa, and nobody gets that one for being fast.' : 'From the snow to the sea, and she still runs. That is most of the job.' };
+    return { place: this.leap.on ? 'Hornitos' : s < 620 ? 'Salar de Arizaro' : this.u < PASS + 90 && this.u > PASS - 60 ? 'Abra del Acay' : 'On the Acay', rows, sum, of: 100 * TRIALS.length, best: this.had, open, tale: [this.leap.flew > 1 ? `${Math.round(this.leap.flew)} metres through the air.` : '', SEA && 'Coldest \u221220 °C (\u22124 °F), warmest 33 °C (91 °F).'].filter(Boolean).join(' '), verdict: open > 2 ? `Over the Andes and down to the ${SEA ? 'sea' : 'salt'}, and some of it on the back of the support truck.` : each >= 87 ? 'Good enough to win. In 1994 Spain did, with 865 points.' : each >= 72 ? 'A strong run. In 1994 the prize for team spirit went to South Africa, and nobody gets that one for being fast.' : 'From the snow to the sea, and she still runs. That is most of the job.' };
   }
   /** A day that was kept goes on: what has been driven, and she stands in front of the next one. set: puts her there. */
   pickup(from, set) { this.shot = new Set(from.shot); this.shown = from.shown === 1 ? 1 : 0; if (from.next) this.lift(from.next, (p) => set(p)); else { set(place(END - 90)); this.u = this.was = END - 90; this.wait = 2; } this.at(this.u); this.mark(); }

@@ -64,7 +64,7 @@ export class Tour {
   }
   mark() { if (this.table) list(this.table, this.rows(), { hint: 'Click one, and the crew takes you there.', keep: (e) => e.classList.contains('maps') }); }
   /** To the place where a trial begins, at the hour at which the road would bring her there. What the last one has left behind, a slip of paper or a night, goes. */
-  lift(q, set = this.set) { const { S } = this, p = this.before(q); this.run = this.due = null; S.task = null; this.later = null; this.wait = 0; S.said.delete('b' + q.id); this.again = null; set(p, () => { const night = this.holds; for (const k of TRIALS) k.reset?.(this); this.holds = false; this.crossing.fetched(); if (HOURS[q.id] && (S.flow || night)) S.hour = HOURS[q.id]; if (q.soft && !this.truck.track) this.truck.let = 1; }); this.u = this.was = metre(p.s, p.d); }
+  lift(q, set = this.set) { const { S } = this, p = this.before(q); this.run = this.due = null; S.task = null; this.later = null; this.wait = 0; S.briefT = 0; S.said.delete('b' + q.id); this.again = null; set(p, () => { const night = this.holds; for (const k of TRIALS) k.reset?.(this); this.holds = false; this.crossing.fetched(); if (HOURS[q.id] && (S.flow || night)) S.hour = HOURS[q.id]; if (q.soft && !this.truck.track) this.truck.let = 1; }); this.u = this.was = metre(p.s, p.d); }
   /** What to do with the hook in one's hands, and what your co-driver says when all of the cable is out. */
   hint() { return this.spare.hint(); }
   pull() { return this.spare.pull(); }
@@ -72,6 +72,6 @@ export class Tour {
   /** What the way has brought: a row for each trial, what they come to, and what there is to say about it. */
   sheet() {
     const rows = this.rows(), sum = rows.reduce((a, q) => a + (q.p || 0), 0), open = this.left().length; this.shown = open ? 1 : 2; this.wait = 0; if (sum > this.best) this.store(BEST, sum);
-    return { place: this.truck.p[0] > 1600 ? 'Darwin' : 'Between Cooktown and Darwin', rows, sum, of: 100 * TRIALS.length, best: this.had, open, verdict: open > 2 ? 'Darwin. Two thousand miles, and some of them on the back of the support truck.' : sum >= 880 ? 'Good enough to win. In 1986 France did, one point after the other.' : sum >= 720 ? 'A strong run. In 1986 the prize for team spirit stayed in the country: the Australians took it.' : 'You brought her in. In 1986 fourteen countries did, and nobody asked which of them had the cleanest boots.' };
+    return { place: this.truck.p[0] > 1600 ? 'Darwin' : 'Between Cooktown and Darwin', rows, sum, of: 100 * TRIALS.length, best: this.had, open, verdict: open > 2 ? 'You are there, and some of the way was on the back of the support truck.' : sum >= 880 ? 'Good enough to win. In 1986 France did, one point after the other.' : sum >= 720 ? 'A strong run. In 1986 the prize for team spirit stayed in the country: the Australians took it.' : 'You brought her in. In 1986 fourteen countries did, and nobody asked which of them had the cleanest boots.' };
   }
 }

@@ -6,9 +6,9 @@
  *   shouts.step(dt, { on, v, up, stuck, calls, mute, dutch, ear, foot })   once a picture. on: somebody drives or walks. v, up: how fast she goes and whether she stands on her wheels. stuck: she only digs herself in. calls: a trial where words steer. dutch: metres to the Dutch truck as long as nobody has helped it, else 0
  * What others may ask: talks (a clear one is on just now), duck (0..1, for voices/radio.js). Pure rules, no page: tools/test_din.mjs. */
 import { ROW, FLAG, MODE, F, SIZE } from './caravan.js'; import { PLAY, BY, speaks } from './lines.js';
-const { min, max, abs, hypot, floor } = Math, SMALL = ['wait', 'mud', 'dust', 'cold', 'food', 'tease'], EAR = 17, REACH = 170;      // EAR: from so many metres one hears the set of a truck that stands open. REACH: how far the sets carry, m
+const { min, max, abs, hypot, floor } = Math, SMALL = ['wait', 'mud', 'dust', 'cold', 'food', 'tease'], AGAIN = 300, EAR = 17, REACH = 170;      // AGAIN: for so many seconds nobody says the same line once more; if there is no other, nobody speaks. EAR: from so many metres one hears the set of a truck that stands open. REACH: how far the sets carry, m
 export class Shouts {
-  constructor({ caravan, S, talk, noise, show = () => {}, hide = () => {}, letter = () => 's', rnd = Math.random }) { Object.assign(this, { caravan, S, talk, noise, show, hide, letter, rnd, T: null, wishes: [], heard: new Map(), clock: 0, left: 0, soft: 0, rest: 6, small: 12, duck: 0, seen: caravan.news.n, place: '', first: '', dug: 0, told: '', side: false, then: null, gone: false, count: 0, home: 0 }); }
+  constructor({ caravan, S, talk, noise, show = () => {}, hide = () => {}, letter = () => 's', evening = () => true, rnd = Math.random }) { Object.assign(this, { caravan, S, talk, noise, show, hide, letter, evening, rnd, T: null, wishes: [], heard: new Map(), clock: 0, left: 0, soft: 0, rest: 6, small: 12, duck: 0, seen: caravan.news.n, place: '', first: '', dug: 0, told: '', side: false, then: null, gone: false, count: 0, home: 0 }); }
   learn(T) { this.T = T; this.seen = this.caravan.news.n; }
   get talks() { return this.left > 0; }
   /** A new start, or she has been taken somewhere else: what was to come is forgotten, what has been said is not. */
@@ -19,7 +19,7 @@ export class Shouts {
   teams() { const L = new Set(this.caravan.who.map((k) => this.caravan.teams[k])); if (this.S.saved || this.caravan.year === 1986) L.add('NED'); return [...L]; }
   /** Of all lines of that kind that these teams have a recording of and that fit here, one that has not been heard for longest. */
   pick(when, teams) {
-    const { T, heard, rnd } = this, at = this.letter(), who = new Set((teams || this.teams()).map(speaks)), L = PLAY.filter((q) => (Array.isArray(when) ? when.includes(q.when) : q.when === when) && who.has(q.team) && (!q.where || q.where.includes(at)) && T.cuts[q.id] && T.have.has(q.team)); if (!L.length) return null; const age = (q) => heard.get(q.id) ?? -1e6 * (1 + rnd()), old = min(...L.map(age)), M = L.filter((q) => age(q) <= old + 1 || (heard.get(q.id) ?? -1) < 0); const free = M.length ? M : L; return free[floor(rnd() * free.length)];
+    const { T, heard, rnd } = this, at = this.letter(), who = new Set((teams || this.teams()).map(speaks)), L = PLAY.filter((q) => (Array.isArray(when) ? when.includes(q.when) : q.when === when) && who.has(q.team) && (!q.where || q.where.includes(at)) && T.cuts[q.id] && T.have.has(q.team) && !(this.clock - (heard.get(q.id) ?? -1e9) < AGAIN)); if (!L.length) return null; const age = (q) => heard.get(q.id) ?? -1e6 * (1 + rnd()), old = min(...L.map(age)), M = L.filter((q) => age(q) <= old + 1 || (heard.get(q.id) ?? -1) < 0); const free = M.length ? M : L; return free[floor(rnd() * free.length)];
   }
   secs(q) { const [a, b] = this.T.cuts[q.id]; return (b - a) / this.T.sr + 0.3; }
   /** Somebody wants to say something of that kind in t seconds, and no later than late seconds after that. teams: who. Only one wish of a kind waits. */
@@ -39,7 +39,7 @@ export class Shouts {
   /** Where she is among the waiting places: a greeting when she comes to one, and the front is left to her. */
   arrives(v) {
     const { caravan: K } = this, { me, ch, st } = K; if (ch.id === 'plain') { if (!this.place) { this.place = 'plain'; this.wish('hi', { t: 9, late: 40 }); } return; } const p = ch.places.find((p) => p.way === me.way && !p.line && me.u > p.from - 34 && me.u < p.to + 6); if (!p) return; const L = []; for (const s of p.slots) { const i = ch.taken[s]; if (i >= 0 && st[i * SIZE + F.mode] === MODE.stand) L.push(this.team(i)); } if (L.length < 2) return;
-    if (p.home) { if (this.place !== p.id) { this.place = p.id; this.wish('home', { teams: L, t: 5, late: 30 }); this.home = 1; } return; } if (this.place !== p.id && abs(v) > 0.4) { this.place = p.id; this.wish('hi', { teams: L, t: 1, late: 14, sure: 0.9 }); } if (this.place === p.id && this.first !== p.id && p.course && me.u > p.to - 24) { this.first = p.id; this.wish('first', { teams: L, t: 1.5, late: 12, sure: 0.8 }); }
+    if (p.home && this.evening()) { if (this.place !== p.id) { this.place = p.id; this.wish('home', { teams: L, t: 5, late: 30 }); this.home = 1; } return; } if (this.place !== p.id && abs(v) > 0.4) { this.place = p.id; this.wish('hi', { teams: L, t: 1, late: 14, sure: 0.9 }); } if (this.place === p.id && this.first !== p.id && p.course && me.u > p.to - 24) { this.first = p.id; this.wish('first', { teams: L, t: 1.5, late: 12, sure: 0.8 }); }
   }
   step(dt, { on = true, v = 0, up = 1, stuck = false, calls = false, mute = false, dutch = 0, ear }) {
     const { caravan: K, talk, S, rnd } = this; this.clock += dt; if (!this.T || !K.on || !on) { if (this.left > 0 || this.soft > 0) this.stop(); this.seen = K.news.n; this.duck = 0; return; } this.x = ear.x; this.z = ear.z; this.seen = K.since(this.seen, (e) => this.hears(e));
