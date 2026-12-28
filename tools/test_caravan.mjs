@@ -97,4 +97,4 @@ if (want('takes')) {
   }
 }
 process.exitCode = bad ? 1 : 0;
-export { make, W, fits };
+export { make, W, fits, drives, shut, CH, legs, I, ok, round };      // for tools/test_crews.mjs and make_takes.mjs
