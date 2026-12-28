@@ -59,5 +59,5 @@ class High {
 const BALL = new THREE.Sphere();
 /** G: { world, scene, cam, renderer, trucks: () => all that drive or stand about, parked: () => those at the pass, walker: () => whoever plays, on foot, or null }. */
 export async function come(G) {
-  const q = await new High(G).make(), { renderer, cam, scene } = G; ask(renderer, q.group, cam, scene); shades(renderer, q.group, cam); renderer.getContext().flush(); for (let i = 0; i < 400 && unpack(renderer); i++) await nap(16); unpack(renderer); scene.add(q.group); q.stir = true; return q;
+  const q = await new High(G).make(), { renderer, cam, scene } = G; ask(renderer, q.group, cam, scene); shades(renderer, q.group, cam, scene); renderer.getContext().flush(); for (let i = 0; i < 400 && unpack(renderer); i++) await nap(16); unpack(renderer); scene.add(q.group); q.stir = true; return q;
 }
