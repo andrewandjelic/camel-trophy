@@ -1302,7 +1302,7 @@ Not done yet: the train has no people in its windows; nobody comes out of the ho
 - Before believing that something got faster, measure both ways in turns. Thinner leaf shadows looked like a gain of a quarter in Tanzania; it was another program that had stopped. Nothing of it is in the game.
 - The archive of the club, to which docs/1991.md and docs/1994.md link so often, went offline. Keep names and numbers of pictures, not only addresses.
 
-### Ready in half the time, and no waiting after Drive (`polish-start`, 27 December 2026)
+### 3.40 Ready in half the time, and no waiting after Drive (`polish-start`, 27 December 2026)
 
 A stranger waited 12 to 20 seconds for the first page, on a fast PC. Everything was done one after the other on one core, and a third of that was waiting for others. Where the time went, and what is done about it:
 
@@ -1342,7 +1342,7 @@ On the weak chip every chapter gets ready and keeps its card. The steps now begi
 - A thread that hands work to another through a third waits for the busiest of the three. The helpers send their rows to the leader only, and he hands them all out at once.
 - `section()` in `korongo.js` remembers a value for each millimetre, so what it says depends a little on who asked first. The threads draw the map first, as the page does (`sketch()`), or the land would differ in the last digit.
 - On a busy PC look at the time a thread really worked (`tdur` in a trace, `Performance.getMetrics` with `threadTicks`), not at the clock.
-### 3.40 The eye behind her (`src/eye.js`, polish round, 27 December)
+### 3.41 The eye behind her (`src/eye.js`, polish round, 27 December)
 
 One looks through it all the time and should never think of it. The chase camera used to stand 7.4 m behind her and 0.24 radians above her, always, and looked at her middle; so her own load hid 9 to 16 m of the road, and downhill all of it; in a bend it looked out of the bend; on the winch slope it looked at the roof; backwards it saw a metre and a half of ground; and every change of view was a jump. Now `src/eye.js` works it out, only arithmetic, and `camera()` in `main.js` sets the real camera from it.
 
@@ -1380,7 +1380,7 @@ No leap in any of it, before or now (one crash in the red road's first hairpin l
 **Checks:** `node tools/test_eye.mjs` (without a browser: laws on made-up ground, and the hairpin, the zigzag and the way out of the cleft with a real truck) and `node tools/browser/eye.mjs <port>` with `first`, `views`, `blow`, `wish`, `side`; in the suite `node-eye` and `eye-*`. For looking: `G.view.eye` has every mood by its name.
 
 **Known:** in the first quarter of a second the way over the roof passes the tarp by a hand's breadth on the 110 with all her load; branches and leaves are not trunks, so in the forest one may hang before the lens for a moment, as before; on a very narrow ledge of rock the eye may pass half a metre over the stone.
-### 3.40 The driving screen in one hand (polish round, 27 December 2026)
+### 3.42 The driving screen in one hand (polish round, 27 December 2026)
 
 What was wrong: the best second of a trial looked like small talk, messages wiped each other out after 0.3 s, and every chapter had its own boxes. What it is now, and where:
 
@@ -1399,7 +1399,7 @@ Tried and left: a radial shade over a third of the picture, as in the first mock
 What it costs: nothing that can be measured. On the salt at 34 km/h, style and layout 0.31 ms a picture against 0.34 before, script 7.6 against 7.9. On the weak graphics chip, Medium, on the way down from the pass, four times in turns with the version it was begun from: 27.8, 27.9, 34.7 and 20.8 ms a picture in the middle against 27.9, 20.8, 34.7 and 27.8 (the PC was busy with other things, so the runs differ, but the two versions do not). At first the shade was a blurred shadow; since the needles beside it move with every picture, it is a painted picture now.
 
 Known: a call that comes less than a second after another one still wipes it away, on purpose. In the tall grass of Tanzania and on the last lap small talk finds no gap any more. How many metres before its flags a card comes up is up to each chapter.
-### 3.40 The pages round the drive (`polish-menus`, 27 December 2026)
+### 3.43 The pages round the drive (`polish-menus`, 27 December 2026)
 
 Loading page, first page, pause and end were built chapter by chapter: a black page while it loaded, an end in three chapters and a subtitle in the fourth, three names for one button, a day that only Tanzania remembered. Now there is one of each for all four. How they look stands in `index.html`, what is on them in `src/pages.js`.
 
@@ -1414,7 +1414,7 @@ Loading page, first page, pause and end were built chapter by chapter: a black p
 - **The gauge of the tyres and the loading bar were both called `bar`,** so the last step of the loading had no bar in the Andes, in Australia and in Tanzania. The loading bar is `loadbar` now.
 - **Known:** the shares of the loading were measured on a busy computer. What is large in a kept day is written beside the game, so whoever closes the tab in the very second in which a trial ends keeps the points, but perhaps not the last dent. The day of Tanzania still lies under its old name and number (`v: 3`), so days from before this version go on. The keys on the loading page are those of a keyboard; whoever comes from another chapter with a gamepad or a Steam Deck in his hands sees none (`ct-hands`).
 - **Checks:** `node B/pages.mjs 8093`, or one part of it: `load`, `first`, `keep`, `pause`, `end`; in `suite.mjs` as `pages-*`.
-### What one hears, put right (polish round `sound`, 27 December 2026)
+### 3.44 What one hears, put right (polish round `sound`, 27 December 2026)
 
 A critic had measured a hundred scenes: the messages a page sends to its sound thread, played through `src/voices.js` in Node with the real recording of the engine, once as a whole and once voice by voice. The same drives were recorded again afterwards from this version. Everything here was measured, nobody has heard it yet.
 
@@ -1454,7 +1454,7 @@ A critic had measured a hundred scenes: the messages a page sends to its sound t
 **Checks:** `tools/test_sides.mjs`; `tools/test_ears.mjs` with its parts `ground`, `marks`, `balance`, `sky`; both in `suite.mjs` (`sides`, `ears-*`). `test_north.mjs same` holds the other three lands against the version of this round (`BASE`): whoever changes a voice on purpose moves it.
 
 Known: only measured. Snow, ice, salt, grass, paper, stamp and llama have no recording behind them. At full load a rest of 5 dB is left between her and the real engine, mostly between 60 and 160 Hz.
-### Polish: the land, the sky and the light (27 December 2026)
+### 3.45 Polish: the land, the sky and the light (27 December 2026)
 
 What an art director had written down after 1,250 pictures, repaired in the order of its weight. Nothing here adds a picture, a pass over the whole screen or a shader of its own; the only new drawing call is the trough under the gorge.
 
@@ -1483,7 +1483,7 @@ What an art director had written down after 1,250 pictures, repaired in the orde
 - A hole is easier to count than to see: paint the sky magenta, take away everything that stands on the land, and fill from the upper edge.
 
 **Known faults:** a hairline of light where the beach of the lake falls away, one pixel high, seen from the pass 440 m off; small notches in the outline of the gorge against the sky; close to the bottom of the picture painted stones on the slopes of the Andes are still drawn out a little. Where the thin haze comes from is by eye (ASSUMED), so are the greens and the snow.
-### How she answers (`polish-hands`, 27 December 2026)
+### 3.46 How she answers (`polish-hands`, 27 December 2026)
 
 What nine critics found about the hands: a cable that threw her into a tree, a winch one could only watch, a pause of half a second before every start, slides nobody could catch, orders that were refused and forgotten.
 
@@ -1534,7 +1534,7 @@ What it costs: 0.001 ms of script a picture.
 Checks: `node tools/test_cable.mjs` (`bring`, `help`, `run`, and `hill` for a table), `node tools/test_slide.mjs plain|andes|gulf` (OLD=1: without the hand), `node B/cable.mjs 8093` (`up`, `bog`, `cry`, `soon`, `far`). The drivers of `bench_slow.mjs`, `bench91.mjs`, `test_flat`, `test_road`, `test_guide` and `test_yard` drive with the same hand as the game.
 
 Known: a driver who steers against her turning for as long as she turns, a quarter of a second late, still weaves by some 10 degrees to either side on salt, but never spins; your co-driver runs at 5.4 m/s on the way home; the fist on the roof borrows the sounds of wing and door; on the beach of 1986 whoever keeps [W] down runs ahead of the cable once the sand has let go, and is told so.
-### 3.4x The trucks and what they throw up (polish round, 27 December 2026)
+### 3.47 The trucks and what they throw up (polish round, 27 December 2026)
 
 Nine critics looked at the game; this is what became of their findings about the trucks.
 
@@ -1549,7 +1549,7 @@ Nine critics looked at the game; this is what became of their findings about the
 - **Speed**, small Intel chip, medium, 1280 x 800, asked of the chip itself, with and without in turns picture by picture: the shade 0.1 to 0.2 ms, the glows 0.1 to 0.3 ms (by day nothing), all of what one sees of trucks in brown water 0.2 to 0.3 ms, of pictures of 30 to 40 ms. Drawing calls: one more by night and in rain. Whole pictures, old and new in turns while the PC was quiet: in the sun 24.7 and 24.8 ms, by night 27.9 and 27.8, in rain 0.3 to 1.1 ms more than the 26 to 34 of before. Measure this only when nothing else draws: with other programs on the chip the same picture took anything from 25 to 50 ms.
 - **Check:** `tools/browser/stand.mjs` (`stand` in the suite).
 - **Known faults:** nothing on her gets darker by herself on a grey day (under the rack, between the boxes). Flaps and aerial throw their shadow where they would hang at rest. In the shade the ground outside the strip (more than 76 m off the middle) knows no trucks.
-### Places one arrives at, and what lives there (`polish-places`, polish round of 27 December 2026)
+### 3.48 Places one arrives at, and what lives there (`polish-places`, polish round of 27 December 2026)
 
 What the critics said was one thing in many places: one arrives, and nobody is there. So the ends and the rests of the way got somebody who is glad, or at least smoke from a chimney.
 
@@ -1579,7 +1579,7 @@ The check: `B/arrive.mjs`, parts `camp`, `darwin`, `steps`, `pass`. For Darwin i
 **Learned here:** whatever multiplies light on to a picture shows every edge of its own shape: it has to end at zero on all sides, and it may not lie nearer to the eye than what stands in it. And before putting lamps on something look which way it is facing: the three trucks on the pass had their tails to whoever came up.
 
 Known: the camp has no sound of its own yet (`Camp.sound()` gives `folk.talk`, but the mixer of Sabah has no voice for it); `toot` is silent until somebody makes it; the people of the camp are the plain ones of 1986.
-### 3.40 People where people belong (branch `polish-people`, 27 December 2026)
+### 3.49 People where people belong (branch `polish-people`, 27 December 2026)
 
 The nine critics of the polish round had missed them in every chapter: a truck on its side and nobody there, a banner with nobody under it, an empty seat beside the driver, not one human being in the Andes.
 
@@ -1599,7 +1599,7 @@ The nine critics of the polish round had missed them in every chapter: a truck o
 
 Known: the people of `person.js` still look plain from two metres. In deep night nobody stands at the pass or by the house (they go in). The two Dutch are the figures of the crew in other colours; whoever stands right before them sees that. A truck that shoves the Dutch truck at more than 60 km/h pushes them aside faster than anybody runs.
 
-### The convoy (branch `column`, 27 December 2026)
+### 3.50 The convoy (branch `column`, 27 December 2026)
 
 She was alone with two parked trucks; the real event had two dozen to thirty. Now 1986 has 24 trucks, 1991 29, 1993 and 1994 30, hers and the Dutch one included. What the owner said about it stands in chapter 4.
 
@@ -1632,7 +1632,7 @@ What nobody sees is not driven: whoever is out of sight hurries, and `deal()` pu
 **Traps.** A number in `waits.js` is the MIDDLE of a truck, `u` in `st` its rear axle. A slot is only taken if `fits()` likes the land as it is and `reaches()` finds no tree on the way in and out: as long as Sabah is not widened (`jam()`), 13 of 24 slots of the jam are left. Flags and boards are put up after the convoy: `posts` hands them over later, so the tables have to keep clear of them by themselves (`test_caravan.mjs slots`). Never lay a line without `open()`, and never give a truck another slot in the middle of a bend (`level()`), or it jumps. `fits()` needs the trunks, so the convoy is made after the jungle. A slot whose truck has left is still its own until it arrives: only then it can come back to it. Whoever adds a place has to run `node tools/test_caravan.mjs <chapter>`: it drives the whole chapter and says who touches whom, who jumps in sight, who stands in her way.
 **Open.** Whoever turns round right in front of them and comes back at more than 30 km/h may still run into somebody (about one time in twenty). On the way up to the pass nobody can get past anybody: they back up before her as far as metre -28. On the plain a herd may cross the line over the waterhole without shying at whoever drives there.
 
-### They try the course themselves (branch `convoy-takes`, 27 December 2026)
+### 3.51 They try the course themselves (branch `convoy-takes`, 27 December 2026)
 
 A truck that crawls over a trial on rails without one mistake looks like a toy. Now each of them stops before it, has a look, and tries it: some get over slowly, some are too fast, some come to a stand, roll back and take it with a run; every third or fourth is stuck for real until five men push, or hangs on the cable of the truck before him. Those are **takes**: real drives with the full physics, recorded without a browser.
 
@@ -1653,7 +1653,7 @@ What helps the drivers along and is not real: mud a little firmer than hers, hol
 
 **Known.** Trials that roll (nearly all of the Andes, the red road, the last lap) have no takes, they drive those in a line. So the Andes show only the bowl and the salt. At the split rock they roll over the cracks on sand ladders that nobody draws. Mud flies for one truck at a time. Sabah has less trouble than one in four: over the log bridge there are only clean takes, and whoever gets on a trial too late for the story of his take drives it on rails. With [R] at the wall of Tanzania one truck goes back a whole place to make room, 189 m; it did so before there were takes. The cable goes to a tree or a peg as long as she stands within 17 m behind the trial: there is no room for a truck to hold it.
 
-### How the thirty look (`convoy-many`, 27 December 2026)
+### 3.52 How the thirty look (`convoy-many`, 27 December 2026)
 
 From 36 m on they were brown lumps, close by melted toys, one like the other. Now each is a Land Rover down to 3 m: panes one looks through, seats and a dashboard behind them, doors and tail doors that hang open, its own load, flag, plate and country, its own mud, lamps that glow.
 
@@ -1676,7 +1676,7 @@ From 36 m on they were brown lumps, close by melted toys, one like the other. No
 **What it costs** (Medium, 1280 x 720, counted at WebGL with shadows, with and without the convoy in the same picture): the widened jam of Sabah, 15 to 18 trucks in view, 7 to 10 calls and 117,000 to 239,000 triangles. Where a chapter begins, against the version before there was a convoy: Cooktown at metre 24, 36 and 48 122, 124 and 127 calls (114, 114, 115 before), 90,000 to 155,000 triangles more; behind the gate of Tanzania 94 and 96 (85, 84), 104,000 and 116,000 more; on Fine 11 to 13 calls more. The small chip (`WEAK=1`): nothing one can measure in Sabah, 1.7 to 4.5 ms of 36 among the 22 trucks of Cooktown, 2.4 of 21 at the gate. Script: `update()` below 0.1 ms, `open()` of the file 8 to 15 ms, once while the page loads. No shader is made on the way.
 **Open.** They carry no dents. A pane is dark from 18 m on. Their mirror image is not in the brown water. Who sits in them is one and the same figure in two shirts (`CLS.crew`).
 
-### The Andes: a storm to start in, a banner to end under (`polish-and`, polish round of 27 December 2026)
+### 3.53 The Andes: a storm to start in, a banner to end under (`polish-and`, polish round of 27 December 2026)
 
 "I feel like the snow should be triggered immediately when you spawn in so you spawn into it. And overall I feel like this level has the least action and content. I feel like it would be rare to see any animals up there. it isn't very fun. Also, is there no finish line for that level?"
 
@@ -1702,7 +1702,7 @@ Also done in this round, on the way up: after a fall or [R] in a trial she stand
 **Learned here:** pictures taken by a script that draws only every sixth one showed dark tiles in the snow: the tracks (`prints.js`) are painted beside the picture, and a tool that leaves that out makes faults of its own.
 
 Known: on the last page the powder of the salt hides those who cheer for the first two seconds. Whoever drives over the poles of the banner before he is through brings it down on her; that is as it should be. The mirrors show grey, not snow.
-### Snow with a body (`polish-cap`, 27 December 2026)
+### 3.54 Snow with a body (`polish-cap`, 27 December 2026)
 
 "also, the truck looks painted with frost, not snow." He was right: snow on her was a white film in the shader of her paint. It had no thickness, no edge and no weight. Five photographs of Defenders in snow were looked at in full size and some dozens more as the small pictures of an image search (snow on racks and tails, packed arches, slabs sliding off); none was copied. Ten points stand at the top of `src/drape.js`. Thickness in centimetres, the grain that sparkles, light through thin edges, the wind and the warm engine are general knowledge and by eye (ASSUMED), not measured in a picture. The points that count:
 
@@ -1730,7 +1730,27 @@ What it costs: one drawing call and 22,000 to 25,000 triangles for her, a second
 Known: the blanket throws no shadow of its own, and a dent under it does not dent it. The wipers do not push: what they reach is always clear. The flaps swing and the cakes on them do not. No icicles: at the size they have one took them for flaws. All rates are ASSUMED, by eye.
 
 **Check:** `node B/snow.mjs 8093 cap` and `shed`.
-### Sand and sea: the last dune of 1994 (branch `andes-coast`, 27 December 2026)
+### 3.55 The way up, 1994: two red lamps (`andes-lamps`, 27 December 2026)
+
+`src/ned94.js` is the Dutch truck: dead at metre 19.6, fires at 60, leads to 440, `chain94.js` has it until about 475, stuck at 613, shoved to 698, parks at the pass + 21. It is a Tug (`tug.js`): on a line, no physics of its own, pushed by real forces. `behind()` holds her nose on its tail and carries the shove with a soft contact; without that the hulls knock with 5 to 9 g and she loses her load. `brink()` turns her back on the valley side in the white, not at the broken edge and not for the tank. Storm and hour go by the metre (WHITE, DAWN in `storm94.js`); `storm.holds` stops the clock. Tail lamps have a haze of their own (RED, `halo.js`). `gently()` keeps her whole while she shoves. `covers()` lays snow on the frozen brook and the ice: do not take it out. The cough and the bang are `voices/fires.js`.
+
+Checks: `tools/test_ned94.mjs` (shove, lamps, push, brink; five vehicles), `tools/test_storm.mjs`, `B/lamps.mjs` (start, follow, push, set).
+
+### 3.56 On the long one (`andes-chain`, 27 December 2026)
+
+The rescue at the last bend. `chain94.js`: story, sums, keys, view, and what the co-driver does at the rim. `rim94.js`: bush, roots, straps, flares, the key hint. `voices/haul.js`: the horns. The Dutch and the two helpers are Tugs (`tug.js`); the cable is the real winch cable (`truck.hook`); the others are one force at her tail (`truck.extra`), on the long note only. What took time:
+
+- Up there the clutch bites only above some 1,800 rpm, so `foot()` brings the revs up before each note. Without that she pulls half a second late.
+- A hard penalty for pulling early keeps clumsy hands down there for ever.
+- Set `tug.best = tug.u` before anybody pulls, or the spring of an old best shoots the truck up the slope.
+- Once `lead.back()` has been called, `chain94.js` must not step the tug any more (`given`), or it drives at double speed.
+- The cable runs free unless `winch.power`, `free` and `fast` are zero and `winch.out` is held in every step.
+- `foot()` changes the throttle, so the hand is read before it (`feels()`), or a gamepad cannot pull.
+- The beat is counted in steps of the physics, and the horns are told 60 ms ahead (`wait`).
+
+Numbers and laws: `node tools/test_chain.mjs`. `LOUD=1` shows the story of one run, `TRACE=15` four lines a second.
+
+### 3.57 Sand and sea: the last dune of 1994 (branch `andes-coast`, 27 December 2026)
 
 The land at the end of the way: the back of a dune, its edge, a face of sand 65 m high, a beach and the Pacific at five past seven in the evening. How one gets there and what happens there is in `leap94.js`.
 
@@ -1754,7 +1774,7 @@ Changed in `coast.js` after the plan: three metres beyond the edge the ground ha
 **Checks:** `node tools/test_coast.mjs` (land, three trucks, wild hands; `wildcat scimitar` for the other two), `node B/coast.mjs 8093`, parts `grow`, `meet`, `look`, `lane`, `cost`.
 
 Known: ASSUMED is nearly all of it, colours and waves by eye. Few photographs of a dune right above a sea were looked at: two, and some dozens of dunes and beaches as the small pictures of a search. The face is smooth, as a real one is, so from the cab one feels the speed there less than on the ripples. A wave goes through her as a flat sheet; there is no splash where it meets her.
-### The noise of the convoy, and what it says on the radio (branch `convoy-din`, 27 December 2026)
+### 3.58 The noise of the convoy, and what it says on the radio (branch `convoy-din`, 27 December 2026)
 
 "Imagine the noise! Motors, yelling", "trucks left running", "so many languages too", said the owner; then he heard samples and decided: read voices only over the radio, never as shouting, warm and full of feeling, clear for calls that matter, a bad soft set for chatter.
 
@@ -1773,7 +1793,7 @@ Known: ASSUMED is nearly all of it, colours and waves by eye. Few photographs of
 **Traps.** `EACH` and `GROUP` stand twice, in din.js for the page and in the voices for the thread; `test_din.mjs ear` holds them together. A number in `p.convoy` always belongs to the same truck, or it jumps from ear to ear. `p.hush` belongs to the cicadas; the radio listens to `p.duck`. What falls on another truck's roof is called 'tool' and not 'ladder': the bodies of `metal.js` rattle in her own cab.
 **Open.** Nobody has heard it yet, everything was measured. The spellings of `SAY` are guesses of somebody who reads these languages and does not speak them all; Greek, Turkish and Malay need an ear. There is no echo of the radio in the forest, on purpose.
 
-### The men shout (branch `convoy-din`, afternoon of 27 December 2026)
+### 3.59 The men shout (branch `convoy-din`, afternoon of 27 December 2026)
 
 A film about the event of 1991 was measured (nothing of it is in here, only numbers): the men shout at 185 to 363 Hz, strongest between 500 and 1,000 Hz, 13 to 21 dB over an idling truck; one guide at a time, nine calls in nineteen seconds and then next to nothing; all of them together only when something falls or is won. Ours hummed at 101 Hz, 4 dB *under* the convoy, one random noise every few seconds.
 
@@ -1787,7 +1807,7 @@ A film about the event of 1991 was measured (nothing of it is in here, only numb
 **Traps.** `throat.js` runs at half the sample rate inside. A comment in the middle of a line once switched off all breath; lint found it. The loudness of a form hangs on which overtone meets a hollow: `FIT` evens that out, so do not tune single forms by their level. The film has no bass, because its cameras cut it: do not copy that.
 **Open.** With recorded drives (branch `convoy-takes`) stuck, push and cable come by themselves; that was only tried here with made-up ones. 'fall' is told by nobody yet.
 
-### The wide places, where thirty trucks wait (`polish-wide`, 27 December 2026)
+### 3.60 The wide places, where thirty trucks wait (`polish-wide`, 27 December 2026)
 
 The owner about a photograph of fourteen trucks jammed on red mud in Borneo: "look how the track is wide here", "just look at this mess!". The trail of Sabah was 5.4 m wide everywhere. Now it is up to 14 m wide in five places **between** the trials, and beside the road to Burundi and between Cooktown and Darwin the ground is worn where the convoy waits (`src/waits.js`; the trucks and the people themselves come from somebody else).
 
@@ -1816,7 +1836,7 @@ The owner about a photograph of fourteen trucks jammed on red mud in Borneo: "lo
 
 **Known faults:** there is room for 128 people along the trail (50 before), but thirty at once only at the log bridge (32); bog 17, side slope 18, river 21, the Dutch 13, the climb 19, the ruts 8. The first place begins at the very flag that ends the ruts (metre 300), for there is no more room between the two trials. Whoever turns round in the rain and drives back to one of the four other places finds it softer than it is meant to be: at 12 or 13 of 156 spots only the cable helped there, and nobody went over. `feel.mjs forest` is red, but it was before: the plant it picks (metre 100) grows beside a trunk. Whoever puts a lane elsewhere in the table has to look at the pictures again: the land follows `lanes`, `wide` and `add` by itself, the plants do too, the places for people do not.
 
-### The day in Sabah as one piece (`polish-sab`, polish round of 27 December 2026)
+### 3.61 The day in Sabah as one piece (`polish-sab`, polish round of 27 December 2026)
 
 The world of this chapter was its best part, and the frame round it was missing: a task had no beginning and no end one could see, the most original one was won with [W], and the emotional peak went black after a second and a half. Most of it is one new file, `src/trail93.js`: the stretches (`STAGES`), the flags, what your co-driver says and at which metre (`WORDS`), what counts in each task, the last climb and the Dutch. main.js asks it (`sabah`, null in the yard and in the other chapters) and keeps the clock and the points.
 
@@ -1848,7 +1868,7 @@ The world of this chapter was its best part, and the frame round it was missing:
 
 **Known:** the star of the bog is at 1:30, and only whoever has your co-driver rock her gets there, not the cable. Whoever drives off with the hook still on until the drum is empty has to back up a little before it comes off. On a small screen the poles on one's shoulder lie behind the list of keys. A low sun costs some 150,000 triangles on the convoy road. At the third tree of the bog she still leans so far that your co-driver shouts.
 
-### Australia, told in time (`polish-aus`, 27 December 2026)
+### 3.62 Australia, told in time (`polish-aus`, 27 December 2026)
 
 A critic had played the chapter as somebody who has never seen it. Hardly a trial was too hard; what was said came too early, too late, or was not true in the picture one had. So the ground, the raft and the points are nearly what they were, and the words, the offers and what your co-driver does are new.
 
@@ -1894,7 +1914,7 @@ A critic had played the chapter as somebody who has never seen it. Hardly a tria
 - Whoever stands more than some thirty-five degrees askew before a crack is told so instead of being given ladders: they are 1.6 m long, and would not reach over it.
 - A front wheel that is down in a crack comes out with [S] in 70 of 72 tries, a rear wheel with [W] in 49 of 72, and four of those went over (three trucks, four cracks, at 5 and 9 km/h, without a browser). For the rest there is [R], offered after four seconds.
 - Whoever drives away from your co-driver faster than he runs finds the ladders on the rack: he has jumped on behind, as everywhere.
-### The people of the convoy (`convoy-crews`, 27 December 2026)
+### 3.63 The people of the convoy (`convoy-crews`, 27 December 2026)
 
 Two men to a truck, in every support truck a third: 70 to 72 people. After the owner's photographs of the jam and of the log bridge: they stand together and talk, lean into windows, rummage in the open tail, sit on bonnets, loads and boards, photograph, film from a tripod, wave in whoever tries it, push whoever is stuck.
 
@@ -1914,7 +1934,7 @@ Two men to a truck, in every support truck a third: 70 to 72 people. After the o
 **Traps.** Everybody's number is a byte: 255 rows at most, people and boards together. The dice of `looks()` belong to the number: one throw more and everybody wears something else. A posture with a `seat` puts the hip 8 cm over it. `f.on` is somebody up on a truck: he is no obstacle and cannot be hit. Whoever sits in the cab is not drawn here but by many.js (`FLAG.his`, `FLAG.her`).
 **Open.** Whoever sits on a truck stays upright when it leans. Nobody helps to right a truck that has rolled; they only hold their heads. The hands are flat: a thumb up is an arm held up.
 
-### Tanzania flows (`polish-tan`, polish round of 27 December 2026)
+### 3.64 Tanzania flows (`polish-tan`, polish round of 27 December 2026)
 
 What the critics said came down to three things: everything spoke at once, the arrow sent one over the dry river again and again, and no peak was given time. What is different now, in the order in which one meets it:
 
@@ -1944,7 +1964,7 @@ What the critics said came down to three things: everything spoke at once, the a
 
 **Known:** at the foot of the far bank (180 m of their round) the convoy's own ruts hold them, and making room takes up to a minute. The step begins seven metres behind the waterhole, so its clock runs before its card is there; it has 130 s. On the horizon west of the gate, in the last light, the river of trial 11 throws back a few white dashes. `road-lap` drives its first part in real time: with a full graphics card not a picture comes for ten seconds, and it is BAD for that reason alone.
 
-### From the salt to the sea, and the thirteen of 1994 (`andes-leap`, 27 December 2026)
+### 3.65 From the salt to the sea, and the thirteen of 1994 (`andes-leap`, 27 December 2026)
 
 "is there no finish line for that level?" and "before dropping to the coast and the end near the Chilean city of Antofagasta". The salt is no longer the end. Behind it stand two big flags; her own dust closes round her and turns ochre, "Four days later", and when it opens she rolls over the back of the last dune at five past seven in the evening, with two red lamps ahead of her. Over the edge, through the air, 65 m down and into the Pacific: the water is the finish line, and twenty trucks come over the ridge behind her. This part holds the pieces together; the lamps, the chain and the look of the coast have sections of their own.
 
@@ -2049,7 +2069,7 @@ Each stops after 110 s (300 s on Windows) unless `LIMIT` says otherwise. Run one
 | `node B/dutch.mjs 8093` | The Dutch truck whichever way it lies: hook on the high side, one pull, hook off in time; dragged back when it lies the wrong way round | 18 times ok, 21 with the tank |
 | `node B/again.mjs 8093` | Bog, bridge and river: failed, she is set down in front of it; the offer to be taken across; 10 points | 25 times ok |
 | `node B/chapters.mjs 8093`, or one part of it: `first`, `learn`, `sabah`, `andes`, `old` | The order of the years with real clicks: a visitor lands in Tanzania, takes the practice drive and comes back, goes over to Sabah, to the log yard and back, and to the Andes and back | "all good" |
-| `node B/pages.mjs 8093`, or one part of it: `load`, `first`, `keep`, `pause`, `end` | The pages round the drive (3.40) at 1280 x 720: the still and a bar that never goes back; all of the first page fits, nothing moves when one chooses, arrow keys; a day that goes on in Sabah, the Andes and Australia, and broken entries that stop nothing; lists, numbers on the maps, the button that asks; the end of the Andes | "all good" |
+| `node B/pages.mjs 8093`, or one part of it: `load`, `first`, `keep`, `pause`, `end` | The pages round the drive (3.43) at 1280 x 720: the still and a bar that never goes back; all of the first page fits, nothing moves when one chooses, arrow keys; a day that goes on in Sabah, the Andes and Australia, and broken entries that stop nothing; lists, numbers on the maps, the button that asks; the end of the Andes | "all good" |
 | `node B/garage.mjs 8093` | The way to the hidden vehicles | 9 times ok |
 | `node B/mates.mjs 8093 her`, then `blond` | The three of the crew: choosing, remembering, who drives, every truck, ladders, out on the side | "all good". The crew's own checks take `WHO=her` or `WHO=blond` |
 | `node B/stills.mjs 8093`, or a name behind it: `plain`, `sabah`, `andes`, `australia`, `yard` | Takes the stills of the loading pages and the small pictures of the years from the game's own first pages and puts them into `assets/stills`. Run it whenever a first page looks different | "all good", each under 45 kB |
@@ -2064,8 +2084,8 @@ Each stops after 110 s (300 s on Windows) unless `LIMIT` says otherwise. Run one
 | `node B/cab.mjs 8093` | What one hears in the cab, rendered in the page with the real recording: against the numbers of the owner's pump bench, thumps at idle, gears, ground, wind, an open door, fades, no clipping | "all good". The version before this one: 8 BAD |
 | `node B/hours.mjs 8093` | The day and the night of the free roam: clock, sliders, Hold, lamps in the dark, nothing of it on the trail | "all good" |
 | `node B/mud.mjs 8093`, or one part of it: `soils`, `dry`, `water`, `start`, `cost`, `roof`, `layers` | What sticks to her (3.26): the colours of black soil and red road and which lies on top, drying in the sun and at night, the ford, three minutes of rain, a new start, no work while nothing happens, the roof after a fast run into the bog | "all good" |
-| `node tools/test_talk.mjs` | Who may speak at the bottom edge and when, and what the slip says about the points (3.40), without a browser | "all good" |
-| `node B/screen.mjs 8093`, or one part: `slip`, `card`, `keys`, `first`, `pale`, `prompts`, `learn` | The driving screen (3.40) in all chapters: slip and stamp, card, keys that step back, contrast on snow and salt | "all good" |
+| `node tools/test_talk.mjs` | Who may speak at the bottom edge and when, and what the slip says about the points (3.42), without a browser | "all good" |
+| `node B/screen.mjs 8093`, or one part: `slip`, `card`, `keys`, `first`, `pale`, `prompts`, `learn` | The driving screen (3.42) in all chapters: slip and stamp, card, keys that step back, contrast on snow and salt | "all good" |
 | `node tools/test_stars.mjs` | The night sky (3.33): 58 known stars, planets on known dates, how high things stand over each country, and whether what your co-driver says about it is true |
 | `node B/down.mjs 8093` (`KIND=110`, `90`, `wildcat`, `scimitar`), or one part of it: `way`, `bowl`, `zigzag`, `brook`, `train`, `salt`, `stop`, `look`, `map`; `node tools/test_descent.mjs` without a browser | The way down (3.35): the whole road, each trial driven well and badly, cards and help, the camera beside the road, both maps | all good |
 | `node B/snow.mjs 8093`, or one part: `tracks`, `coat`, `fall`, `bank`, `cap`, `shed` | Snow (3.37): fresh snow is untouched, a tyre presses its track into it and it is still there when she comes back; the bowl packs the treads and cakes on her, the dry road clears them; the button says snow, a minute of it turns land and roof white; into the first hairpin at 22 to 40 km/h; the thick snow on her, how it grows, what it costs, how it slides, falls and thaws | all good |
