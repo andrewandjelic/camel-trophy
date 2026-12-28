@@ -1094,7 +1094,7 @@ The ten branches of 3.21 to 3.30 were joined in two hours; then eight people who
 | `src/carve.js` | Gullies, ribs and crags for those slopes, worked out once by the graphics card from the real heights: stripes down the slope, 640 m apart, then 320 and so on down to ten, each set following what the coarser ones have left |
 | `src/ichu.js` | Bunch grass, 58,000 tufts in one table, three shapes by distance; it lies down under a wheel and stands up again. It answers to the names of the forest (`jungle.js`) |
 | `src/cliff.js` | The wall of rock beside the road: beds that lie aslant, joints across them, a few hundred blocks, one mesh of flat faces with a paint of its own (`STONE`). What the truck feels is the ground a hand's width behind it |
-| `src/shingle.js` | Loose stones round the eye, 10,000 of them, not one written down: the vertex shader finds each one's place, size and turn from its square of the ground |
+| `src/shingle.js` | Loose stones round the eye, 10,000 of them, not one written down: the vertex shader finds each one's place, size and turn from its square of the ground. Right before the lens they shrink (1.65 to 0.8 m): the camera hangs low over a steep slope, and one of them stood in the first picture of the Andes as a bare lump |
 | `litter/where.js`, `high()`, `blocks()`, `shard()` | Blocks that a wheel feels: the rim along the drop, what came down at the broken edge, the stone heap at the pass |
 | `src/thin.js` | Thin air: the pull that is left, the gear changes, the clutch, the heat of the engine, its gauge |
 | `src/climb.js` | The six trials, their flags and boards, the signs of the pass, the names over the mountains, the photographs |
