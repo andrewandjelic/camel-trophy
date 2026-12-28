@@ -33,8 +33,8 @@ function choose(box) { const all = seen(box), i = all.indexOf(document.activeEle
 
 // the same buttons as the keys of a certain code
 const CODE = { 0: 'KeyA', 1: 'KeyB', 12: 'ArrowUp', 13: 'ArrowDown', 14: 'ArrowLeft', 15: 'ArrowRight' };
-/** Reads the pad sixty times a second. mode: what the game is doing. as: which key a button stands for just now, if not the one in the table. code: told what is pressed in a menu; true when that was the end of the code, so that A does not press a button as well. press, release: a key. nudge: the crawl throttle. turn, zoom: the camera. aside: the pause menu makes room for the picture. back: B in a menu. used: called when somebody takes up the pad; with true, when a button goes down. hit: a lesson shows which stick or trigger has been moved. */
-export function gamepad({ mode, as, code, press, release, nudge, turn, zoom, aside, back, used, hit }) {
+/** Reads the pad sixty times a second. off: true as long as nobody is to hear of it. mode: what the game is doing. as: which key a button stands for just now, if not the one in the table. code: told what is pressed in a menu; true when that was the end of the code, so that A does not press a button as well. press, release: a key. nudge: the crawl throttle. turn, zoom: the camera. aside: the pause menu makes room for the picture. back: B in a menu. used: called when somebody takes up the pad; with true, when a button goes down. hit: a lesson shows which stick or trigger has been moved. */
+export function gamepad({ off, mode, as, code, press, release, nudge, turn, zoom, aside, back, used, hit }) {
   const was = [], held = {}; let again = 0, dir = null, away = false; const panel = () => document.querySelector('.panel:not([hidden]):not(#load)');
   const step = (b) => { const box = panel(), [x, y] = { 12: [0, -1], 13: [0, 1], 14: [-1, 0], 15: [1, 0] }[b]; if (box) move(box, x, y); else if (mode() === 'drive' && x) nudge(x); };
   const down = (b) => {
@@ -43,7 +43,7 @@ export function gamepad({ mode, as, code, press, release, nudge, turn, zoom, asi
     const k = as((m === 'foot' ? FOOT : DRIVE)[b]); if (k && ['drive', 'foot', 'cut'].includes(m)) { held[b] = k; press(k); }
   };
   const up = (b) => { if (dir === b) dir = null; const k = held[b]; delete held[b]; if (k && !Object.values(held).includes(k)) release(k); };
-  setInterval(() => {
+  setInterval(() => { if (off?.()) return;
     const p = pad(); if (!p) { was.forEach((d, b) => { if (d) { was[b] = false; up(b); } }); if (away) aside(away = false); return; }      // unplugged or asleep: nothing is held any more
     const v = (b) => p.buttons[b]?.value || +!!p.buttons[b]?.pressed || 0, [x, y, X, Y] = [0, 1, 2, 3].map((i) => p.axes[i] || 0), m = mode(), menu = !!panel(), now = performance.now();
     // in the menus the left stick does what the D-pad does
