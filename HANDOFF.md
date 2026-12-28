@@ -2006,6 +2006,37 @@ Measured (Node, real physics; straight over the edge, over the horn): One Ten 14
 
 Known: sand ladders laid at the coast do not carry her (its ground has no list of them); [R] is there. Whoever turns round on top of the dune and drives inland gets stuck in the soft slope behind it, one in sixteen wild drives. The film comes the first time and once more when all thirteen are driven, as on the salt before.
 
+### 3.66 What six fresh pairs of eyes found (evening of 27 December 2026)
+
+Six testers who had never seen the new version played it: one for each chapter, one read every word, one listened. Everything they found twice is repaired. What is worth knowing afterwards:
+
+**Traps that came back out of the joining**
+- Whatever is tied into one mesh has no children any more (`tie()` in ground.js): the poles on the shoulder asked for one, and the picture at the log bridge froze for good. Whoever bundles meshes looks for everybody who reaches into them.
+- A getter and a plain field of the same name in one class: the chapter does not load at all. After every change load all four chapters (`#plain`, `#sabah`, `#andes`, `#australia`) and look into the log.
+- From the first page into the drive the trucks are dealt anew on the same spot, but their crews stay as they are. `caravan.deals` counts that, and `Crews.update()` sets the doors silently. Before that thirty doors slammed together.
+- `assets/radio` is not in the working copies made by `git worktree`: a copy without it plays with captions only.
+
+**The convoy**
+- Nobody of it stays between her and the flags after a rescue (`room()`), and nobody whose next slot lies beyond the trial right ahead drives past her (`trail()`).
+- It knows the boards and poles, not the flags: whoever squeezes past her right behind a finish knocks one over (`posts` in main.js, `standing.step()` gets the trucks near her). With the flags in the way nobody could come through as long as she stood within five metres of the finish.
+- A door falls shut before somebody comes through the lane and stays shut for a second and a half (`heed`), or it rattles while somebody creeps. When she sets off they shut one after the other, the nearest first.
+- Whoever waits for her sounds its horn three times and then waits.
+
+**The radio** (3.58): half a minute between two clear calls, except when somebody is stuck, comes free, or she needs comfort. No line twice within five minutes, "We are through!" not within ten. Nobody begins while a card is up. Nobody speaks from eighty metres before the Dutch go over the edge until they are up again. Praise only from 60 points on; below that the Dutch say what they think. The support crew speaks with American voices and is called "Support crew": USA is she herself.
+
+**Words that must be true**
+- "Give it a few seconds, then hold [W]" only where the engine can drain: `truck.under` says whether the bonnet is under water. Whoever holds [W] in vain is told why.
+- The calls in the tall grass stop when she does, and one trunk counts once.
+- Whoever drives past the yellow flags of a trial of 1986 is told where they stand. The needle ends eighteen metres before the lawn.
+- [R] in the ruts sets her down with one side up on the ridge (measured: she gets away there at every metre), in the frozen brook at the edge of the ice.
+- The last lap by the lake can be begun again for nothing, as its card says.
+
+**The eye:** the number on the small map of the Andes is counted from the metre of the road she has left, also out on the salt. The photographer of the four mountains keeps clear of people as well. The light a truck throws on the road lies on the road: its sides are never higher than the middle plus a hand, and beyond ninety metres there is none. In the Andes the clock waits at sunset from the brook on, as long as it runs by itself.
+
+**Real drivers' names** stand on the wings of the trucks of 1991 and 1993, as they did in reality. Whether they should is the owner's decision; he has not been asked yet.
+
+**Still open from their lists:** on the plain the two trucks on their round do not swing out for somebody who comes towards them; a man of the camp says nothing when one hits his truck; the log yard has two parked trucks and nobody beside them.
+
 ## 4. What the owner wants
 
 - As real as possible: the event, the truck, the mud. Fun counts as much. The last climb should stay hard.
