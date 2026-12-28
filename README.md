@@ -148,7 +148,7 @@ The keys also stay on screen while you drive; `Tab` hides them.
 | `E` | Get out or in, and use what is in front of you: the tiller of the raft, the spare wheel, the spade |
 | Hold `R` | The support crew puts you back on the track, for points. Whoever fails the bog, the bridge or the river tries it again from the front |
 | `C`, mouse | Camera, look around |
-| `H` / `M` / `P` | Lights / sound / pause |
+| `H` / `M` / `P` | Lights / sound / pause. On the pause page radio, music, engine and ambience have a slider each |
 | `N` | Small map on or off. On the big one, behind `P`, a click on a number leads the arrow there; in the Andes and in Australia the crew takes you there |
 | `Tab` | Show or hide the keys on screen |
 
@@ -209,7 +209,7 @@ Like my other projects, this is built by directing AI coding agents. It is plain
 | `src/andes.js`, `descent.js`, `downhill.js` | The Andes of 1994: up to the pass, down the other side, and the trials on the way |
 | `src/caravan.js`, `rails.js`, `waits.js`, `many.js` | The convoy: who waits, tries and follows where, on which line, and how thirty trucks are drawn in a dozen calls |
 | `src/crews.js`, `men.js`, `postures.js` | Its people: what they do, how they look, how they stand |
-| `src/din.js`, `cries.js`, `shouts.js`, `lines.js` | Its noise: engines, doors, shouts, and what is said on the radio |
+| `src/din.js`, `cries.js`, `shouts.js`, `lines.js`, `around.js` | Its noise: engines, doors, shouts, and what is said on the radio, by whom, when and why |
 | `tools/make_takes.mjs`, `make_many.mjs`, `make_radio.mjs` | What is prepared for it: recorded drives, the bodies of its trucks, the voices |
 | `src/tug.js`, `ned94.js`, `chain94.js`, `rim94.js` | The story of the way up: a truck to push and to follow, and the chain that pulls it back over the edge |
 | `src/coast.js`, `coastland.js`, `ocean.js`, `leap94.js` | The last dune, the beach, the Pacific, and the leap down to it |
