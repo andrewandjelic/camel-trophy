@@ -98,7 +98,7 @@ export class Chain94 {
   step(dt) {
     const { C, now } = this, { S } = C; this.look?.step(dt); if (!now || S.mode === 'cut' || S.mode === 'menu') return; this.anew = false; const T = C.truck, K = C.keys, i = T.input, once = (id) => !this.told.has(id) && !!this.told.add(id); this.held = !!(K && ['KeyS', 'ArrowDown', 'Brake'].some((k) => K.has(k))) || (T.gear < 0 && i.throttle > (this.gas || 0) - 1e-4 && i.throttle > 0.12 && !K?.size); this.gas = i.throttle; this.t += dt;      // held: the key, or a trigger that is not on its way back
     if (now === 'falls') { if (this.tug.u > RIM - 1.7 && once('stop')) { C.call('STOP! STOP!', 2.2); this.look?.over(); } if (this.told.has('stop') && abs(this.tug.v) < 0.12 && this.tug.u > HANG - 1.5) this.set('hangs'); }
-    else if (now === 'hangs') { if (S.task) S.task.hangs = true; this.comes(); if (this.t > 0.9 && once('hang')) C.radio?.('ned-hang', 3.4); if (this.t > 2.2 && once('card')) C.brief(CHAIN); } else if (now === 'ropes') { if (!S.job && !T.lineSet) this.set('hangs'); } else if (now === 'slips') this.slip(once); else if (now === 'pulls') this.heave(once); else if (now === 'home') this.after(once); else if (now === 'without') this.others(dt);
+    else if (now === 'hangs') { if (S.task) S.task.hangs = true; this.comes(); if (this.t > 0.9 && once('hang')) C.radio?.('ned-hang', 3.4); if (this.t > 2.2 && once('card')) C.brief(CHAIN); const crew = of(C.crew); if (this.t > 0.6 && crew?.seat && !S.job && abs(T.speed) < 0.2 && this.reaches() && once('out')) crew.jobs = [ready(crew, this)]; } else if (now === 'ropes') { if (!S.job && !T.lineSet) this.set('hangs'); } else if (now === 'slips') this.slip(once); else if (now === 'pulls') this.heave(once); else if (now === 'home') this.after(once); else if (now === 'without') this.others(dt);
     if (this.caught && once('hand')) C.say('That was my hand. You are welcome.', 3); if (this.busy && this.now !== 'without' && C.u > PAST && this.her < RIM - 4) { this.set('without'); C.run = S.task = null; if (T.lineSet) C.off(); this.own(); if (once('past')) C.say('Right. Somebody else stops. Of course they do.', 4); }
     if ((this.now === 'slips' || this.now === 'pulls') && !T.lineSet) { this.set('hangs'); this.own(); } if (!this.now) return; this.sounds(); this.follow(dt); this.lamps(dt); this.view(dt);
   }
@@ -114,7 +114,7 @@ export class Chain94 {
   }
   /** The bush gives, and the snow under her too: a metre towards the rim. Then somebody hooks on behind her. */
   slip(once) {
-    const { C, t } = this, F = this.friends?.[0]; if (t > 0.8 && once('slip')) { this.slides = true; this.look?.gives(1); C.call('Now we are the ones who slide!', 2.4); } if (this.slides && (this.her - this.from > 1 || t > 2.6)) this.slides = false; if ((!F || F.hit) && !this.slides && t > 1.6 && once('bump')) { C.radio?.('fra-hold', 2.2); this.next = t + 1.7; }
+    const { C, t } = this, F = this.friends?.[0]; if (t > 0.8 && once('slip')) { this.slides = true; this.look?.gives(1); C.call('Now we are the ones who slide!', 2.4); } if (this.slides && (this.her - this.from > 1 || t > 2.6)) this.slides = false; if ((!F || F.hit) && !this.slides && t > 1.6 && once('bump')) { C.radio?.('fra-hold', 2.2); this.next = t + 1.3; }
     if (this.told.has('bump') && t > this.next && (!F || F.on)) { this.set('pulls'); this.n = -1; this.len = bar(0); this.ph = this.len * (4 / SIX - 0.06); this.early = this.race = 0; }
   }
   heave(once) {
@@ -136,7 +136,7 @@ export class Chain94 {
     for (const f of L) {
       const { g, i } = f, e = to - APART - 0.14 * this.tight - g.u, touch = to - g.u - TOUCH, go = i ? L[0].on && this.n >= 1 : this.told.has('slip'); let v = 0, quick = 2.6;
       if (f.on && (!home || back < -0.2)) { v = clamp(vto + 9 * e, -4.5, 4); quick = 40; } else if (home) { const d = (C.u < TURN + 6 ? this.her - (V[0] * c - V[2] * n > 0.5 ? 13 : 15.5) - 7.6 * i : C.u - 15 - 8 * i) - g.u; v = d > 0.3 ? min(5, 0.8 * d) : d < -1 && this.t > 1.2 + 0.4 * (1 - i) ? max(-2.4, 0.9 * (d + 0.6)) : 0; }
-      else if (f.hit) { f.hit += dt; v = clamp(1.6 * e, -1.4, 0.4); if (abs(e) < 0.25 || f.hit > 1.4) f.on = true; } else if (go) { v = i ? clamp(1.2 * e, 0, 5) : min(6.5, sqrt(max(0, 3.4 * touch)) + 1.1); if (i ? abs(e) < 0.15 : touch < 0.06) { this.cues.push([i ? 7 : 6, 0]); if (i) f.on = true; else f.hit = 1e-3; } } else { const d = touch - (i ? 13 : 9); v = d > 0 ? min(6.5, sqrt(3 * d)) : 0; }
+      else if (f.hit) { f.hit += dt; v = clamp(1.6 * e, -1.4, 0.4); if (abs(e) < 0.25 || f.hit > 1.4) f.on = true; } else if (go) { v = i ? clamp(1.2 * e, 0, 5) : min(6.5, sqrt(max(0, 3.4 * touch)) + 1.1); if (i ? abs(e) < 0.15 : touch < 0.06) { this.cues.push([i ? 7 : 6, 0]); if (i) f.on = true; else f.hit = 1e-3; } } else { const d = touch - (i ? 12.5 : 6); v = d > 0 ? min(6.5, sqrt(3 * d)) : 0; }
       if (home && C.u > TURN + 6 && g.line !== this.road) g.on(this.road, min(g.u, TURN - 1)); for (let k = 0; k < 2; k++) g.step(dt / 2, { want: v, quick }); f.spin = lerp(f.spin, f.on && pull ? -3.4 : 0, 1 - exp(-dt * 9)); this.works(f.t, g, f.spin, f.on ? pull : 0, dt); to = g.u; vto = g.v;
     }
   }
@@ -145,9 +145,9 @@ export class Chain94 {
     const { C } = this, fx = of(C.fx), D = of(C.dust), e = C.cam?.position, soon = this.now === 'pulls' ? smooth(0.95, 0.30, this.len - this.ph) : 0, to = load ? 2350 : 820 + 1050 * soon + 330 * abs(g.v); t.engineOn = true; t.stalled = false; t.rpm = lerp(t.rpm || 800, to, 1 - exp(-dt / 0.13)); t.input.throttle = load ? 0.95 : 0.3 * soon; if (t.eng) t.eng.opacity = lerp(t.eng.opacity || 0, load ? 0.75 : 0.10, 1 - exp(-dt * 7)); g.look(dt, spin); if (!fx || !D || !e || hypot(t.p[0] - e.x, t.p[2] - e.z) > 60) return;
     const W = C.world; for (const w of t.wheel) { const q = w.g = W.ground(w.c[0], w.c[2], 1e9, w.g || {}); w.slip = abs(spin) > 0.35 ? abs(spin) : 0; w.soft = q.soft || 0; w.sink = 0.05 + min(w.soft, 0.1); w.wade = 0; w.N = 6800; w.Fx = 2400 + 3600 * min(1, w.slip); w.contact = true; } t.depth = 0; const own = (this.pipes ||= new Map()).get(t) || this.pipes.set(t, Object.assign(Object.create(fx), { acc: [0, 0, 0, 0, 0, 0] })).get(t); own.truck(t, dt, 0); D.truck(t, dt, 1, 0);
   }
-  /** What one hears: 1, 2 the short notes, 3 the long one, 4 a root, 5 they are up, 6 the bump, 7 one more has hooked on. Each with the seconds since it was due: the horns are told SOON seconds before and wait for their moment in the sound thread, so that the beat is even whatever the pictures do. */
+  /** What one hears: 1, 2 the short notes, 3 the long one, 4 a root, 5 they are up, 6 the bump, 7 one more has hooked on. Each with the seconds since it was due: the horns are told SOON seconds before and wait for their moment in the sound thread, so that the beat is even whatever the pictures do. Whoever sits in the cab has the engine under his feet and gets them louder. */
   sounds() {
-    const { C, friends } = this, F = friends || [], at = (f) => [f.t.p[0], f.t.p[1] + 0.3, f.t.p[2]], far = this.spot(TURN - 42), blow = (n, a, p, long, wait) => { const e = C.cam?.position; C.noise('haul', a, p, { n, long, wait: max(0, wait), far: e ? hypot(p[0] - e.x, p[1] - e.y, p[2] - e.z) : 0 }); }; for (const [q, age] of this.cues.splice(0)) {
+    const { C, friends } = this, F = friends || [], at = (f) => [f.t.p[0], f.t.p[1] + 0.3, f.t.p[2]], far = this.spot(TURN - 42), blow = (n, a, p, long, wait) => { const e = C.cam?.position; C.noise('haul', a * (C.S.cam ? 1.7 : 1), p, { n, long, wait: max(0, wait), far: e ? hypot(p[0] - e.x, p[1] - e.y, p[2] - e.z) : 0 }); }; for (const [q, age] of this.cues.splice(0)) {
       if (q < 4) { const long = q === 3 ? LONG : SHORT, w = SOON - age, n = this.n + (q === 3 && this.ph > LONG ? 1 : 0); if (!F.length) blow(0, 0.7, this.spot(RIM - 10), long, w); F.forEach((f, i) => { if (f.on || !i) blow(i, q === 3 ? LOUD : 0.85 * LOUD, at(f), long - 0.02 * i, w); }); if (n > 4) blow(2, 0.9 * LOUD, far, long * 0.95, w); }
       if (q === 4) this.look?.tear(this.torn); if (q === 6) { const T = C.truck, p = T.point([0, 0, T.S.zR - 1]); C.noise('body', 0.55, p); C.noise('clank', 0.8, p); } if (q === 7) C.noise('clank', 0.8, at(F[1] || F[0]));
       if (q === 5) { const p = this.spot(HOME - 6); for (let k = 0; k < 3; k++) C.noise('cheer', 0.7, p, { f: 0.5 + 0.08 * k, size: 0.84 }); for (const [t, long] of TUNE) { F.forEach((f, i) => blow(i, LOUD, at(f), long, 0.55 + t * 0.36)); blow(2, 0.8 * LOUD, far, long, 0.55 + t * 0.36); } }
@@ -163,7 +163,7 @@ export class Chain94 {
   view(dt) {
     const { C, now, t } = this, v = now === 'ropes' && of(C.crew)?.view; if (v) for (const k of ['a', 'up', 'x', 'z']) v[k] *= exp(-9 * dt);      // the crew would turn the eye to whoever works: here there is more to see than that
     const W = this.eye ||= {}, look = (yaw, up, far, u, over, share, secs) => { const p = this.spot(u); p[1] += over; Object.assign(W, { yaw, up, far, at: p, share, secs }); C.S.wish = W; }; if (C.S.mode !== 'drive') return;
-    if ((now === 'falls' && this.told.has('stop')) || now === 'hangs' || now === 'ropes') look(0.62, 0.10, 3.5, this.tug.u, 0.4, 0.42, 1.5); else if (now === 'slips' || now === 'pulls' || (now === 'home' && t < 2.6 && this.friends)) look(1.25, 0.12, 13, this.her + 14, -4.2, 0.53, 1.7);
+    if ((now === 'falls' && this.told.has('stop')) || now === 'hangs' || now === 'ropes') look(0.62, 0.10, 3.5, this.tug.u, 0.4, 0.42, 1.5); else if (now === 'slips' || now === 'pulls' || (now === 'home' && t < 2.6 && this.friends)) { const D = clamp(this.tug.u - this.her, 22, 36); look(1.25, 0.12, 13 + 0.6 * (D - 27), this.her + 0.53 * D, -4.2, 0.53, 1.7); }
   }
 
   // ---------- keys ----------
@@ -175,6 +175,8 @@ export class Chain94 {
 }
 
 // ---------- your co-driver at the rim ----------
+/** While they hang there nobody stays in the seat: out, and to the hook at the bumper, so that it goes quickly when [Q] is pressed. When she moves again, back in. */
+function* ready(crew, chain) { const ned = chain.tug.T, T = chain.C.truck; crew.aim = () => ned.point([0, 0.6, ned.S.zR]); yield* crew.leave(); yield* crew.bring(crew.spot(-0.10, 2.76, 2.4, { wide: 0.13, split: 0.12 }), 3.4); while (chain.now === 'hangs' && abs(T.speed) < 0.4) yield; crew.aim = null; yield* crew.home(); }
 /** Out, the hook off the bumper, a run to the rim, and there it flies down to them: somebody catches it. In the manner of crew.js, whose hands and feet these are (this: the Crew). */
 function* lower({ chain, ned, r }) {
   yield* this.leave(); yield* this.unship(1); const p = chain.spot(RIM - 1.5, chain.her > RIM - 7 ? 1.8 : 0.9), G = { x: p[0], z: p[2], yaw: this.head, wide: 0.17, split: 0.24 }; this.haul(G, false, { v: 4.3 }); yield* this.till(0.25); this.pull = 0; this.aim = () => ned.point(r);
