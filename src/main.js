@@ -146,7 +146,7 @@ function park() {                                                             //
 }
 
 /** The Andes: the Dutch truck back up at the pass, beside the others, whatever it has been doing since (ned94.js, leap94.js). */
-function parks() { world.trunks = world.trunks.filter((t) => !t.ned); park(); nedModel.lights(0, 0); nedModel.update(ned, 0.4); }
+function parks() { world.trunks = world.trunks.filter((t) => !t.ned); park(); nedModel.lights(0, 0); nedModel.update(ned, 0.4); if (greet) greet.state = null; }
 /** Something to run into, as long as a truck is. */
 function solid(t, more) { for (const e of [-1.4, 0, 1.4]) { const x = t.p[0] + t.R[2] * e, z = t.p[2] + t.R[8] * e; world.trunks.push({ x, z, r: 0.8, s: x, d: -z, solid: 1, of: t, e, ...more }); } }
 
