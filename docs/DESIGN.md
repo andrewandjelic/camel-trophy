@@ -91,7 +91,7 @@ What does the player **feel** here? What does he **do**? What does he **decide**
 ## Who plays it, before it is finished
 
 - Somebody who has never played, holds [W], steers late and does exactly what the screen says.
-- The owner, in the Bowler, flat out, looking for what breaks.
+- The owner, flat out, looking for what breaks.
 - Somebody who stops at the pass to look at the stars.
 
 ## Where we break our own rules
