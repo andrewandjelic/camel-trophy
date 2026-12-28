@@ -5,6 +5,7 @@ import * as THREE from 'three'; import { place, reach, drop, APEX, PASS, SLIDE, 
 const BEST = 'ct-best-94-2', V = new THREE.Vector3(), RAD = Math.PI / 180;
 const Q = new THREE.Quaternion(), LEAD = 44, FAR = 70, READ = 8, REST = 3.5;      // m before its flags at which a card comes up: LEAD at the least (a trial may have a lead of its own), and for somebody who comes fast as far as he rolls in READ seconds, but no more than FAR. REST: s between the end of one trial and the clock of the next, however fast one goes on
 const AGAIN = new Set(['chain', 'bowl', 'zigzag', 'salt', 'sea']), ONCE = 9;      // those one likes to do once more at once: for so many seconds after them [R] takes her back before their flags
+const OVER = { up: 0.12, far: 0.2, secs: 2.4 };      // the eye along the broken edge: behind her, but higher, so that one sees over her load where the road ends
 const ALONE = 19, CREEPS = 0.97, BITES = 1.1;      // the anchor on the winch slope: at which metre of that course it begins to move, how hard it still holds then (of what pulls at it: so it goes on creeping, slowly), and for how long nobody may pull until it has bitten again, s
 export const TRIALS = [
   LAMPS,
@@ -44,7 +45,7 @@ export class Climb {
   /** Every step of the physics. */
   tick(h) { this.train.tick(); if (this.leap.on) return this.leap.tick(h); for (const q of this.parts) q.tick(h); if (this.S.mode === 'drive') hand(this.truck); }
   /** Once a picture, also while the screen is black and after the last banner: whatever has a part to play besides her (ned94.js, chain94.js, leap94.js). */
-  moves(dt) { if (this.leap.on) this.leap.step(dt); else for (const q of this.parts) q.step(dt); }      // at the coast there is nothing left for the others to do
+  moves(dt) { if (this.leap.on) this.leap.step(dt); else for (const q of this.parts) q.step(dt); const g = this.many?.()?.lamps?.material.uniforms.uGround?.value, k = Math.min(1, this.storm?.lie?.x || 0); if (g) g.set(0.20 + 0.08 * k, 0.13 + 0.16 * k, 0.08 + 0.24 * k); }      // uGround: what the headlamps of those behind her shine on: red clay in many.js, but up here it is snow, and it lay beside her at the start like an orange carpet. At the coast there is nothing left for the others to do
   /** The day begins, behind a black screen: the storm, and the Dutch with their engine dead before her bumper. */
   dawn() { this.storm.begin(); this.belong(this.u); }
   belong(u) { this.leap.at(u); if (!this.leap.on) for (const q of [this.lead, this.chain]) q.at(u); }
@@ -73,7 +74,7 @@ export class Climb {
     if (!this.run && drive) for (const p of TRIALS) if (p.line) { const [m, side] = this.along(p, s, d), w = this.last ?? 9; this.last = m; if (w <= 0 && m > 0 && m < 3 && Math.abs(side) < SHORT.wide + 0.5 && !this.chain.busy) this.starts(p); }      // as long as she follows the lamps nobody speaks of that slope (ready); whoever turns off to it all the same has chosen it
     if (q && drive && this.lead.mode === 'leads' && this.was < SHORT.low - 12 && u >= SHORT.low - 12 && !S.said.has('slope94')) { S.said.add('slope94'); this.say('That way is the winch slope. Another day: we follow the lamps.', 4); }
     if (this.due && !this.run && drive && this.rests <= 0) { const p = this.due; this.due = null; if (p.sill ? s < p.sill + 1 && s > p.sill - 60 : q && u > p.from - 1 && u < p.from + 30) this.begin(p); }
-    if (this.run?.q.pays) this.pays(dt, this.run); else if (this.run?.q.line) this.climbs(dt, this.run, s, d); else if (this.run) this.rules(dt, this.run, q); if (drive && q) this.warns(u, q.v, T);
+    if (drive && q && u > SLIDE[0] - 13 && u < SLIDE[1] + 1 && Math.abs(T.speed) < 7) S.wish = OVER; if (this.run?.q.pays) this.pays(dt, this.run); else if (this.run?.q.line) this.climbs(dt, this.run, s, d); else if (this.run) this.rules(dt, this.run, q); if (drive && q) this.warns(u, q.v, T);
     if (q && !this.top && Math.abs(u - PASS) < 9) { this.top = true; if (!this.run) this.say('You have made it up. Look round.', 4); }
     this.photo(dt); if (this.wait > 0 && !this.run && !this.album.left && !S.job && !S.own && (this.wait -= dt) <= 0) this.arrive();
   }

@@ -26,7 +26,7 @@ const HAND = 2.5;                                   // s: so long after he has m
 
 export class Eye {
   constructor(world) {
-    this.w = world; for (const k of ['walk', 'fast', 'back', 'slope', 'bend', 'sky', 'calm', 'rise', 'yaw', 'high', 'far', 'tilt', 'share']) this[k] = new Soft(); this.room = new Soft(BASE.D); this.pos = { x: 0, y: 0, z: 0 }; this.to = { x: 0, y: 0, z: 0 }; this.at = { x: 0, y: 0, z: 0 }; this.lean = 0; this.fov = BASE.fov; this.secs = 1.5; this.rear = false; this.went = this.stood = this.on = 0;
+    this.w = world; for (const k of ['walk', 'fast', 'back', 'slope', 'bend', 'sky', 'calm', 'rise', 'yaw', 'high', 'far', 'tilt', 'share', 'alone']) this[k] = new Soft(); this.room = new Soft(BASE.D); this.pos = { x: 0, y: 0, z: 0 }; this.to = { x: 0, y: 0, z: 0 }; this.at = { x: 0, y: 0, z: 0 }; this.lean = 0; this.fov = BASE.fov; this.secs = 1.5; this.rear = false; this.went = this.stood = this.on = 0;
   }
   /** How the ground ahead of her rises (+) or falls (-): the mean over the next metres of the way her front wheels point, as far as she gets in a second or two. What is steeper than she could climb is a wall and no hill, and what lies behind it does not count. An edge counts like a slope of thirty degrees. */
   ahead(q) {
@@ -38,7 +38,7 @@ export class Eye {
    *  yaw: the heading the view follows (camYaw); look: { x, y, t }, the player's hand; crew: crew.view; wide: how far the view of the raft has come over, berth(): that view; lift: the train on the viaduct; open: no trial is on; deep: how deep she stands in the water; wish: S.wish or null; snap: be there at once.
    *  Afterwards pos is where the eye stands, to what it looks at, lean how far it looks up from there, fov the lens. */
   step(dt, q) {
-    const { w, pos, to } = this, T = q.snap ? 1e3 : dt, kmh = abs(q.v) * 3.6, hand = q.look.t < HAND, c = q.crew, wide = q.wide || 0;
+    const { w, pos, to } = this, T = q.snap ? 1e3 : dt, kmh = abs(q.v) * 3.6, hand = q.look.t < HAND, c = this.crew ||= {}, wide = q.wide || 0; { const k = 1 - this.alone.to(q.wish?.alone ? 1 : 0, 3, T); for (const n of ['a', 'up', 'x', 'z']) c[n] = q.crew[n] * k; }
     // ----- the moods
     const old = this.calm.to(max(smooth(0, 0.05, c.up), smooth(0.04, 0.3, abs(c.a)), q.lift || 0), 4, T), mine = (1 - old) * (1 - wide);
     this.went = q.v < -0.5 ? this.went + dt : q.v > 0.3 || !this.rear ? 0 : this.went; this.on = q.v > 0.3 ? this.on + dt : 0; this.stood = abs(q.v) < 0.15 ? this.stood + dt : 0; if (q.snap) this.rear = false; else if (!hand) this.rear = this.rear ? this.on < 0.5 && this.stood < 3 : this.went > (q.gear < 0 ? 0.35 : 0.8);      // she may roll back in any gear, down a hill that was too steep. Rocking her free is not driving backwards
@@ -68,6 +68,7 @@ export class Eye {
   }
   /** What a trial asks for: S.wish = { yaw, up, far, tilt, at, share, secs }, set anew in every picture (before camera(), in update() or step()) by whoever wants something; all of it may be left out.
    *  yaw: further round to the left, up: higher, both in radians; far: further back, m; tilt: looking up more, radians; at: [x, y, z], a point that is to be in the picture too; share: how much of the way from her to it the look goes, 0 to 1 (0.45 if it is left out); secs: how softly, 1.5 if it is left out.
+   *  alone: true: whoever of the crew works out there meanwhile does not turn the eye to himself.
    *  Whoever no longer sets it lets go, and the view goes back just as softly. While the player moves the mouse it stays as it is. both() below makes one that has her and a place in the picture. */
   wish(W, hand, T) {
     if (W?.secs) this.secs = W.secs; if (hand && T < 1e2) return; const r = 4.7 / max(0.2, this.secs); this.yaw.to(W?.yaw || 0, r, T); this.high.to(W?.up || 0, r, T); this.far.to(W?.far || 0, r, T); this.tilt.to(W?.tilt || 0, r, T); this.share.to(W?.at ? W.share ?? 0.45 : 0, r, T);
