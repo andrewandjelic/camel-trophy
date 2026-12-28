@@ -45,7 +45,7 @@ export class Leap94 {
   marked(id, far) { const T = this.C.truck, m = (this.marks ||= {})[id]; m?.flew(T.p[0] - 2.4 * T.R[0], T.p[2] - 2.4 * T.R[6], far, atan2(T.R[2], T.R[8]) + Math.PI); }
   flown() { const { C } = this, T = C.truck; for (const id of ['bowl', 'sea']) { const m = this.marks[id]; m.of(T.S.kind); m.look(C.cam.position, T.p[0], T.p[2]); } }
   /** A new day: whatever of the coast is there goes. */
-  reset() { this.leave(); this.thick = 0; this.said = new Set(); this.gone = 0; this.side = 0; this.begun = false; this.edge = 0; this.kick = 0; this.muddy = true; }
+  reset() { this.hour = undefined; this.leave(); this.thick = 0; this.said = new Set(); this.gone = 0; this.side = 0; this.begun = false; this.edge = 0; this.kick = 0; this.muddy = true; }
   /** She has been set down, behind a black screen: at the coast, or somewhere up on the road again. */
   at() { if (!COAST) return; if (!K.here(this.C.truck.p[0])) this.leave(); else if (!this.on || this.tug.u > -20 || this.fresh) this.enter(); }
 
@@ -75,7 +75,7 @@ export class Leap94 {
   enter() {
     const { C } = this, { S } = C, [ned, model] = C.dutch(); if (!this.on) { this.hour = S.hour; this.held = C.holds; } this.on = true; S.hour = HOUR; C.holds = true; LIE.x = 0; S.pour = false; S.weather.clear(); this.land.show(true); C.ground.away?.(true); C.veil(true); C.lead.give(); this.fresh = false; const [a0, b0] = K.own(C.truck.p[0], C.truck.p[2]);
     const line = way(Array.from({ length: 2 * (K.SHORE + 230) }, (_, i) => { const a = -150 + i / 2, p = K.place(a, lerp(b0, -9, smooth(60, 250, a))); return [p.s, p.d]; }), -150), N = this.tug = new Tug(C.world, line, ned, K.height); N.flies = true; ned.still = false; ned.engineOn = true; ned.rpm = 800; ned.input.hand = 0; N.put(a0 + 18.4, 0); model.update(ned, 0); this.lit = null; this.lamps(1);
-    this.was = {}; this.begun = false; this.flew = this.up = this.far = this.deep = 0; this.from = null; this.over = false; this.kick ||= ROLLS[0]; this.time = 0; this.wetT = 0; this.breath = 0; this.pace = 1; this.high = 0; this.told = {}; this.lens = null; this.red(0.40, 0.70); this.off(); this.thick = 0.75;
+    this.was = {}; this.begun = false; this.flew = this.up = this.far = this.deep = 0; this.from = null; this.over = false; this.kick ||= ROLLS[0]; this.time = 0; this.wetT = 0; this.breath = 0; this.pace = 1; this.high = 0; this.told = {}; this.lens = null; this.red(0.40, 0.70); this.off(); this.thick = 0.75; if (!this.land.ready && S.mode !== 'cut') C.cut(() => {}, 'Four days later', 'drive', { ...SEA.over(C)[1], now: true });      // a day that goes on here: nobody has built the coast yet
   }
   leave() {
     if (!this.on) return; const { C } = this, { S } = C; this.on = false; this.off(); this.land.show(false); C.ground.away?.(false); C.veil(false); C.holds = false; S.hour = this.hour ?? S.hour; this.tug = null; this.thick = 0; if (!C.lead.mode) C.park();
