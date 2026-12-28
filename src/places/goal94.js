@@ -9,8 +9,8 @@ const FROM = metre(800, -3), BACK = metre(1000, 30), SEEN = 420, TAU = 2 * Math.
 const SALT = { cars: [[39.6, -11.8, 97], [44.8, -12.4, 85], [50.2, -11.6, 102]],
 /** who, u, v, what they have in their hands, the dice for their looks. */
   fans: [['man', 2.6, 7.4, 'flag', 41], ['woman', 4.4, -7.6, '', 57], ['man', 13.6, 7.6, '', 23], ['man', 15.4, 8.2, 'flag', 35], ['woman', 31.6, -7.7, '', 12], ['man', 37.4, -8.1, 'flag', 77], ['man', 39.0, -7.7, '', 64], ['man', 44.6, -7.9, '', 91]], way: 5.6, mid: 26 };
-/** On the beach they stand before the banner, which hangs 33 m before the water is as deep as a hand. She comes down anywhere between the straight way (v -8) and the one over the higher edge (v 19), the Dutch at v -17: both sides of that stay free, and whoever is in the way all the same runs. */
-const BEACH = { cars: [[-39.0, -25.4, 96], [-32.6, -25.8, 84]], fans: [['man', -35.5, 26.4, 'flag', 41], ['woman', -33.0, 27.2, '', 57], ['man', -27.4, 26.0, '', 23], ['man', -21.0, 27.6, 'flag', 35], ['woman', -37.4, -21.6, '', 12], ['man', -30.6, -21.4, 'flag', 77], ['man', -26.0, -21.8, '', 64], ['man', -20.4, -22.6, '', 91]], way: 19.5, mid: -30 }, PLACE = { id: 'goal94' };
+/** On the beach they stand before the banner, which hangs 33 m before the water is as deep as a hand. She comes down anywhere between the straight way (v -4) and the one over the higher edge (v 23), the Dutch at v -13: both sides of that stay free, and whoever is in the way all the same runs. */
+const BEACH = { cars: [[-39.0, -25.4, 96], [-32.6, -25.8, 84]], fans: [['man', -35.5, 30.4, 'flag', 41], ['woman', -33.0, 31.2, '', 57], ['man', -27.4, 30.0, '', 23], ['man', -21.0, 31.6, 'flag', 35], ['woman', -37.4, -21.6, '', 12], ['man', -30.6, -21.4, 'flag', 77], ['man', -26.0, -21.8, '', 64], ['man', -20.4, -22.6, '', 91]], way: 18.5, mid: -30 }, PLACE = { id: 'goal94' };
 
 class Fans extends Crowd {
   static make(W, at, yaw, plan) { const c = Object.assign(Object.create(Fans.prototype), { w: W, plan, R: rng(1994), list: [], news: [[], []], t: 0, fields: new Map([[PLACE, { map: new Map(), houses: [] }]]), party: 0, spray: null, home: PLACE, at }), D = rng(17);
