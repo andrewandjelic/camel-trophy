@@ -5,7 +5,7 @@
 import * as THREE from 'three'; import { clamp, smooth } from './world.js'; import { LIE } from './jungle.js'; import { FOOT } from './figure.js';
 export const SIZE = 30.72, HIGH = 0.24;      // SIZE: how wide the picture is, m. HIGH: the heights it can hold, from -12 to +12 cm
 const TILES = 16, TILE = SIZE / TILES, WIDE = 0.30, STEP = 0.10, ROOM = 1024, MOST = 120000, DATA = 12;      // WIDE: half the width of what a wheel writes, m, with the heaps at the sides. STEP: how long a piece is. MOST: pieces that are remembered, some three kilometres of four wheels
-const SPOT = {};
+const SPOT = {}, SANDY = 0.45;      // SANDY: dry sand (the last dune of 1994, coast.js) counts like snow, but a tyre goes in only two fifths as deep
 /** What a piece looks like from above. x: across, m, l: along the track, m. */
 const LOOK = `precision highp float; varying vec2 vL; varying vec4 vC;
   float l_(float v){ return v*52.; } float h1(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1)))*43758.5453); } float vn(vec2 p){ vec2 i = floor(p), f = p-i; f = f*f*(3.-2.*f); return mix(mix(h1(i), h1(i+vec2(1.,0.)), f.x), mix(h1(i+vec2(0.,1.)), h1(i+1.), f.x), f.y); }
@@ -44,7 +44,7 @@ export class Prints {
   }
   /** Somebody has put a foot down: x, z under the ankle, yaw: which way it points, s: 0 the left one. Only where it leaves something: deep snow, a crust of fresh snow, salt. */
   tread(x, z, yaw, s) {
-    const g = this.w.ground(x, z, this.w.height(x, z) + 0.3, SPOT), deep = g.on || g.deck || (g.glass || 0) > 0.5 ? 0 : (g.white || 0) > 0.45 ? 0.050 : LIE.x > 0.3 ? 0.020 : (g.salt || 0) > 0.5 ? 0.007 : 0; if (!deep) return;
+    const g = this.w.ground(x, z, this.w.height(x, z) + 0.3, SPOT), deep = g.on || g.deck || (g.glass || 0) > 0.5 ? 0 : (g.white || 0) > 0.45 ? 0.050 : LIE.x > 0.3 ? 0.020 : (g.sand || 0) > 0.5 ? 0.022 : (g.salt || 0) > 0.5 ? 0.007 : 0; if (!deep) return;
     const a = Math.sin(yaw), b = Math.cos(yaw); this.add(x - 0.115 * a, z - 0.115 * b, x + 0.235 * a, z + 0.235 * b, b, -a, b, -a, 0, deep, 2 + s, 0);      // from the heel, seven centimetres behind the ankle, to the toes, with a margin for the rim; slip: 2 and 3 say that it is a boot
   }
   /** The feet of those who are out there. me: whoever plays and walks, { x, z, yaw }, or null: a step every 72 cm, left and right in turn, a hand's breadth beside the line. crew: your co-driver, whose feet are where one sees them: one that has come to rest on the ground leaves its mark. */
@@ -57,9 +57,9 @@ export class Prints {
   roll(t) {
     const key = t.uid ??= Math.random(), M = this.last.get(key) || this.last.set(key, [0, 1, 2, 3].map(() => ({ on: false, l: Math.random() * 9 }))).get(key), left = [t.R[0], t.R[6]], side = t.v[0] * left[0] + t.v[2] * left[1]; if (t.track) return;
     t.wheel.forEach((W, i) => {
-      const q = M[i], g = W.g, snow = W.contact && !(g?.on || g?.deck) ? Math.max((g?.white || 0) > 0.45 ? 1 : 0, (g?.salt || 0) > 0.5 ? 0.12 : 0, LIE.x > 0.3 && !((g?.glass || 0) > 0.5) ? 0.3 : 0) : 0; if (!snow) { q.on = false; return; } const x = W.c[0], z = W.c[2];
+      const q = M[i], g = W.g, snow = W.contact && !(g?.on || g?.deck) ? Math.max((g?.white || 0) > 0.45 ? 1 : 0, (g?.salt || 0) > 0.5 ? 0.12 : 0, (g?.sand || 0) > 0.5 ? SANDY : 0, LIE.x > 0.3 && !((g?.glass || 0) > 0.5) ? 0.3 : 0) : 0; if (!snow) { q.on = false; return; } const x = W.c[0], z = W.c[2];
       if (!q.on || Math.hypot(x - q.x, z - q.z) > 3) { Object.assign(q, { on: true, x, z, nx: 0, nz: 0, far: 0, slip: 0 }); return; } const dx = x - q.x, dz = z - q.z, d = Math.hypot(dx, dz); q.slip = Math.max(q.slip * 0.9, smooth(0.6, 3.5, Math.abs(W.spin || 0) + 0.5 * (W.slip || 0))); if (d < STEP) { if (q.slip > 0.5 && d < 0.02 && this.sum++ % 6 === 0) this.add(x - 0.05 * left[1], z + 0.05 * left[0], x + 0.05 * left[1], z - 0.05 * left[0], left[0], left[1], left[0], left[1], q.l += 0.05, 0.05 + clamp(W.sink, 0, 0.05), 1, 0); return; }      // dug in: it spins on the spot
-      let nx = dz / d, nz = -dx / d; if (nx * left[0] + nz * left[1] < 0) { nx = -nx; nz = -nz; } if (!q.nx && !q.nz) { q.nx = nx; q.nz = nz; } const n = Math.ceil(d / 0.35), deep = snow > 0.5 ? clamp(0.020 + 0.85 * W.sink, 0.022, 0.085) : snow > 0.2 ? 0.012 : 0.004, push = clamp(side / 1.6, -1, 1) * (snow > 0.5 ? 1 : 0); let ax = q.x, az = q.z, bx = q.nx, bz = q.nz; for (let j = 1; j <= n; j++) { const f = j / n, cx = q.x + dx * f, cz = q.z + dz * f, ex = q.nx + (nx - q.nx) * f, ez = q.nz + (nz - q.nz) * f; this.add(ax, az, cx, cz, bx, bz, ex, ez, q.l, deep, q.slip, push); q.l = (q.l + d / n) % 210; ax = cx; az = cz; bx = ex; bz = ez; } q.x = x; q.z = z; q.nx = nx; q.nz = nz;
+      let nx = dz / d, nz = -dx / d; if (nx * left[0] + nz * left[1] < 0) { nx = -nx; nz = -nz; } if (!q.nx && !q.nz) { q.nx = nx; q.nz = nz; } const n = Math.ceil(d / 0.35), deep = snow === SANDY ? 0.4 * clamp(0.034 + 0.85 * W.sink, 0.034, 0.085) : snow > 0.5 ? clamp(0.020 + 0.85 * W.sink, 0.022, 0.085) : snow > 0.2 ? 0.012 : 0.004, push = clamp(side / 1.6, -1, 1) * (snow > 0.5 ? 1 : snow === SANDY ? 0.8 : 0); let ax = q.x, az = q.z, bx = q.nx, bz = q.nz; for (let j = 1; j <= n; j++) { const f = j / n, cx = q.x + dx * f, cz = q.z + dz * f, ex = q.nx + (nx - q.nx) * f, ez = q.nz + (nz - q.nz) * f; this.add(ax, az, cx, cz, bx, bz, ex, ez, q.l, deep, q.slip, push); q.l = (q.l + d / n) % 210; ax = cx; az = cz; bx = ex; bz = ez; } q.x = x; q.z = z; q.nx = nx; q.nz = nz;
     });
   }
   /** One tile of the roll: a, b: which tile of the land. L: the pieces to draw. anew: over clean snow. */

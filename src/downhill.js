@@ -5,7 +5,7 @@
  *   brook: white ice holds, black ice is thin. Whoever is quick is over it before it breaks (Ice).
  *   train: be at the second crossing before it is. It runs as it runs, whatever happens (Train).
  *   salt: once round, flat out. */
-import { clamp, lerp, smooth, noise, DS, DD, ND, HALF } from './world.js'; import { BENDS, END, metre, RAILWAY } from './andes.js'; import { trace } from './yard.js'; import { axis, LAP, LIP, SALT, THIN, mid } from './descent.js'; import { steady, level } from './steady.js'; export { RAILWAY }; import { clock } from './points.js';
+import { clamp, lerp, smooth, noise, DS, DD, ND, HALF } from './world.js'; import { BENDS, END, metre, RAILWAY } from './andes.js'; import { trace } from './yard.js'; import { axis, LAP, LIP, SALT, THIN, mid } from './descent.js'; import { steady, level } from './steady.js'; import { here, SEA as LOW } from './coast.js'; export { RAILWAY }; import { clock } from './points.js';
 const G = (o) => Object.assign(o, { pays: true });
 /** The gates in the bowl: metre of the strip, how far beside its middle, and where that is. */
 export const GATES = [[1264, 1], [1240, 8], [1215, -9], [1190, 9], [1166, -7]].map(([s, e]) => [s, mid(s) + e]);
@@ -69,7 +69,7 @@ export const LOWER = [
 // ---------- the ice ----------
 /** Black ice: the brook runs under it, and it holds for a moment only. Where wheels have stood on it for a quarter of a second it breaks, a hole a metre and more wide and a foot deep: the front one cracks it and the back one goes through, but for whoever drives at 26 km/h or faster. */
 export class Ice {
-  constructor({ world, noise, splash }) { Object.assign(this, { w: world, noise, splash }); this.load = new Map(); this.list = []; this.holes = 0; world.waterY = (x, z) => (this.list.length && x > THIN.s0 - 8 && x < THIN.s1 + 8 && this.list.some((q) => Math.hypot(q.x - x, q.z - z) < q.r + 0.4) ? axis(x) - 0.13 : -1e9); }
+  constructor({ world, noise, splash }) { Object.assign(this, { w: world, noise, splash }); this.load = new Map(); this.list = []; this.holes = 0; world.waterY = (x, z) => (here(x) ? LOW : this.list.length && x > THIN.s0 - 8 && x < THIN.s1 + 8 && this.list.some((q) => Math.hypot(q.x - x, q.z - z) < q.r + 0.4) ? axis(x) - 0.13 : -1e9); }
   reset() { for (const q of this.list) for (const [k, g, b] of q.was) { this.w.glass[k] = g; this.w.black[k] = b; } this.list.length = 0; this.load.clear(); this.holes = 0; }
   /** Every sixtieth of a second, for whoever drives there. */
   step(T, dt) {
