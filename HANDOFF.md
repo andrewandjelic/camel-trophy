@@ -2057,7 +2057,7 @@ Six testers who had never seen the new version played it: one for each chapter, 
 
 The owner, on this PC, full screen at 2560 x 1440: "I noticed some really strange drops in resolution [...] In the fine setting, it was very muddy and soft. And then there's just a lot of lag". Three things came together.
 
-**What it was.** (1) Fine never drew more than 1,200 lines, and the browser drew the canvas out to 1,440. (2) Whoever had chosen Fine himself was taken down all the same, to 600 lines, as soon as 45 pictures were slow, and it was never asked why. Ten seconds of another program on the same card, and the picture was muddy for almost four minutes (25 to 255 s in `test_grade.mjs` with the old pilot). Driven for two minutes on a PC that had other work to do, all four chapters ended at 600 lines. And it helped nobody: on his card the jam before the log bridge takes 6.7 ms with 1,200 lines and 5.4 with 600, for corners and shadows cost the same. (3) Some pictures of the game really let everything stand, the worst of them right after Drive in the Andes.
+**What it was.** (1) Fine never drew more than 1,200 lines, and the browser drew the canvas out to 1,440. (2) Whoever had chosen Fine himself was taken down all the same, to 600 lines, as soon as 45 pictures were slow, and it was never asked why. Ten seconds of another program on the same card, and the picture was muddy for almost four minutes (25 to 255 s in `test_grade.mjs` with the old pilot). Driven for two minutes on a PC that had other work to do, all four chapters ended at 600 lines. And it helped him less than one would think: on his card the jam before the log bridge takes 6.7 ms with 1,200 lines and 5.4 with 600, for corners and shadows cost the same; only where the land is empty does it bring much (the start of the Andes 4.8 and 2.1). (3) Some pictures of the game really let everything stand, the worst of them right after Drive in the Andes.
 
 | What | Where | How it works now |
 |---|---|---|
@@ -2082,6 +2082,8 @@ The owner, on this PC, full screen at 2560 x 1440: "I noticed some really strang
 | The window on the game page, 1280 x 720, Medium | 41.0 ms | the same picture as before, 40.8 to 43.0 |
 
 On the RTX 2080 Super all 1,440 lines cost about what 1,200 did (the jam: least 5.8 to 6.5 ms against 6.7), for corners and shadows are the larger part there.
+
+**What that means when the card is shared:** whoever has chosen Fine and lets something else work on the same card gets a sharp picture and fewer of them a second. On the full PC of this day the Andes ran at 25 a second with 1,224 to 1,440 lines, and the version before at 44 with 600 (two drives at different hours, so no more than a hint). Auto goes lower. If he would rather have it the other way round, `HAND` in `grade.js` is the number.
 
 **Mind:** whoever draws something into the scene goes by `rt.height`, never by the canvas (`high` in `frame()`). A shader that is not on the first page has to be asked for while loading: `node B/sharp.mjs 8093 shaders` finds the others. `ct-rung` is not read any more; `ct-pace` keeps the grade in which it ran well. A new grade or another `lines` changes what a weak chip has to do: measure.
 
