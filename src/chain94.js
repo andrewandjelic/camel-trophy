@@ -11,9 +11,9 @@ export const TURN = 430, RIM = TURN + 23.5, HANG = TURN + 31, HOME = TURN + 17.5
 const SIX = 6, bar = (n) => SIX * lerp(0.425, 0.385, clamp(n / 7, 0, 1)); export const SHORT = 0.17, LONG = 1.34;
 /** How hard the others pull at her tail, N, from which note on: the French, then the One Ten as well, and in the end everybody; after note LAST harder with every note, by MORE: nobody hangs there for ever. EARLY: whoever pulls for so long in the pause, s, has jerked the strap slack, and the others come in SLACK seconds late. TRUE: whoever comes in within so many seconds of the note is in time, and the whole chain moves as one: STRONG. */
 const PULL = [[0, 12500], [3, 19000], [8, 25000]], LAST = 8, MORE = 2500, EARLY = 0.5, SLACK = 0.45, TRUE = 0.30, STRONG = 1.12;
-/** RACE: s for which wheels may spin until the snow under them is polished, CALM: s until it is snow again. FREE: so many notes cost nothing, from then on a root goes with each. APART: m from the middle of one truck to that of the next on the strap, TOUCH: where bumper meets bumper. */
 /** LOUD: all three of them together stay at some -20 LUFS from where the eye stands, no louder than her engine when she pulls away: one hears them for half a minute. SOON: s before its moment a horn is told, 15 ms of which the sound card needs. TUNE: what they blow when it is done, in quarters: [when, how long, s]; the last two notes are left to the Dutch. */
 const LOUD = 0.62, SOON = 0.06, TUNE = [[0, 0.26], [1, 0.13], [1.5, 0.13], [2, 0.26], [3, 0.28]];
+/** RACE: s for which wheels may spin until the snow under them is polished, CALM: s until it is snow again. FREE: so many notes cost nothing, from then on a root goes with each. APART: m from the middle of one truck to that of the next on the strap, TOUCH: where bumper meets bumper. */
 const RACE = 1.0, CALM = 0.5, FREE = 8, ROOTS = 6, APART = 6.6, TOUCH = 4.98, said = ['no', 'one', 'two', 'three', 'four', 'five', 'six'], { min, max, abs, hypot, sin, cos, exp, sqrt } = Math, of = (q) => (typeof q === 'function' ? q() : q);
 export const CHAIN = {
   id: 'chain', name: 'On the long one', from: 434, behind: 15, pays: true, clock: false, ready: () => false,
@@ -68,13 +68,15 @@ export class Chain94 {
 
   // ---------- every step of the physics, before hers ----------
   tick(h) {
-    const { now } = this; if (!now) return; const { C, tug } = this, T = C.truck, i = T.input, drives = C.S.mode === 'drive'; this.her = this.along(T.p[0], T.p[2]); const beats = now === 'pulls' && drives;
+    const { now } = this; if (!now) return; const { C, tug } = this, T = C.truck, i = T.input, drives = C.S.mode === 'drive'; if (this.dt) this.feels(T, i); this.her = this.along(T.p[0], T.p[2]); const beats = now === 'pulls' && drives;
     if (beats) { const was = this.ph; this.ph += h; for (const k of [1, 2, 3]) { const at = this.len * (3 + k) / SIX - SOON; if (was < at && this.ph >= at) this.cues.push([k, 0]); } for (const q of this.cues) q[1] += h; if (this.ph >= this.len) { this.ph -= this.len; this.note(); } } const long = beats && this.n >= 0 && this.ph < LONG;
     if (now === 'without' || this.given) this.whole = null; else if (this.whole === null) this.whole = T.damage; else if (T.damage > this.whole) T.damage = this.whole; if (now === 'slips' || now === 'pulls') this.foot(h, T, i, long); if (now !== 'home' && now !== 'without') this.guard(T, i, drives);
     if (long) { const at = this.ph - (this.jerked ? SLACK : 0), F = this.force() * smooth(0, 0.10, at) * (1 + 0.35 * exp(-7 * max(0, at))) * smooth(LONG, LONG - 0.12, this.ph), { c, n } = this.o; (T.extra ||= []).push({ f: [-c * F, 0, n * F], r: [0, 0.5 - T.S.cg, T.S.zR - 0.9] }); }      // the first tenth of a second is a jerk
     if (!tug) return; if (now === 'falls' && tug.u < RIM - 0.4) tug.step(h, { want: 14 / 3.6 }); else if (now === 'home') { if (!this.given) this.off(h); } else if (now === 'without') tug.step(h, { drag: 0.30, spring: tug.best + 0.10, drive: this.t % 2.4 < LONG && this.t > 2.4 ? -27000 : 0 });
     else { this.grip = now === 'pulls' ? min(this.grip, tug.best + 0.10) : now === 'slips' && this.t > 0.7 ? HANG + 1 : now === 'falls' ? HANG : HANG + 0.13 * sin(2.4 * this.t); tug.step(h, { drag: now === 'falls' && tug.u < HANG - 3 ? 0.12 : now === 'hangs' || now === 'ropes' ? 0.04 : 0.30 + 0.5 * smooth(2.2, 3.6, -tug.v), spring: this.grip }); }      // they sway a little in the bush; and the faster they come, the more snow they push before them
   }
+  /** Whether he wants her to pull, once a picture, before anything here touches the pedals: the key, or a trigger that is not on its way back. */
+  feels(T, i) { const K = this.C.keys, g = i.throttle; this.held = K?.size ? ['KeyS', 'ArrowDown', 'Brake'].some((k) => K.has(k)) : T.gear < 0 && g > 0.12 && g > (this.gas || 0) - 2.4 * this.dt; this.gas = g; this.dt = 0; }
   /** What the others pull with on this note. */
   force() { let F = 0; for (const [k, f] of PULL) if (this.n >= k) F = f; return (F + MORE * max(0, this.n - LAST)) * (this.good ? STRONG : 1); }
   /** A new long note begins. */
@@ -96,7 +98,7 @@ export class Chain94 {
 
   // ---------- once a picture ----------
   step(dt) {
-    const { C, now } = this, { S } = C; this.look?.step(dt); if (!now || S.mode === 'cut' || S.mode === 'menu') return; this.anew = false; const T = C.truck, K = C.keys, i = T.input, once = (id) => !this.told.has(id) && !!this.told.add(id); this.held = !!(K && ['KeyS', 'ArrowDown', 'Brake'].some((k) => K.has(k))) || (T.gear < 0 && i.throttle > (this.gas || 0) - 1e-4 && i.throttle > 0.12 && !K?.size); this.gas = i.throttle; this.t += dt;      // held: the key, or a trigger that is not on its way back
+    const { C, now } = this, { S } = C; this.look?.step(dt); if (!now || S.mode === 'cut' || S.mode === 'menu') return; this.anew = false; const T = C.truck, once = (id) => !this.told.has(id) && !!this.told.add(id); this.dt = dt; this.t += dt;
     if (now === 'falls') { if (this.tug.u > RIM - 1.7 && once('stop')) { C.call('STOP! STOP!', 2.2); this.look?.over(); } if (this.told.has('stop') && abs(this.tug.v) < 0.12 && this.tug.u > HANG - 1.5) this.set('hangs'); }
     else if (now === 'hangs') { if (S.task) S.task.hangs = true; this.comes(); if (this.t > 0.9 && once('hang')) C.radio?.('ned-hang', 3.4); if (this.t > 2.2 && once('card')) C.brief(CHAIN); const crew = of(C.crew); if (this.t > 0.6 && crew?.seat && !S.job && abs(T.speed) < 0.2 && this.reaches() && once('out')) crew.jobs = [ready(crew, this)]; } else if (now === 'ropes') { if (!S.job && !T.lineSet) this.set('hangs'); } else if (now === 'slips') this.slip(once); else if (now === 'pulls') this.heave(once); else if (now === 'home') this.after(once); else if (now === 'without') this.others(dt);
     if (this.caught && once('hand')) C.say('That was my hand. You are welcome.', 3); if (this.busy && this.now !== 'without' && C.u > PAST && this.her < RIM - 4) { this.set('without'); this.tug.best = this.tug.u; C.run = S.task = null; if (T.lineSet) C.off(); this.own(); if (once('past')) C.say('Right. Somebody else stops. Of course they do.', 4); }
