@@ -3,7 +3,8 @@
 ![Trophy Years: Tanzania '91, Sabah '93, Andes '94, Australia '86](docs/banner.jpg)
 
 A driving game that runs in the browser, about the years of the Camel Trophy. Four old expeditions, one Land Rover, and ground that keeps
-every mark you leave in it. You choose the truck: Defender 110, Defender 90 or Discovery. You get a winch, four sand ladders and a co-driver.
+every mark you leave in it. You choose the truck: Defender 110, Defender 90 or Discovery. You get a winch, four sand ladders and a co-driver,
+and some thirty other trucks go the same way.
 
 **Status: playable, with four routes, three trucks and an old log yard to roam in. Still being worked on.**
 Play it in the browser: <https://andjel-games.itch.io/trophy-years>
@@ -26,6 +27,14 @@ To get the whole game as one file that opens with a double-click, without a serv
 ```bash
 python3 tools/pack.py "Trophy Years.html"
 ```
+
+## The convoy
+
+You are not alone out there. Between 24 and 30 trucks drive each route with you, as many as there were in that year, each with its flag, its
+own load and its crew. They wait at the trials and leave you the lane. Once you are through, they try the same course: some get over it, some
+slide back and take another run, some dig themselves in until five men push or the truck ahead pulls them out. Engines idle, doors stand open,
+people photograph, lend a hand, cheer and step aside for you, and on the radio some twenty nations joke and moan, each in its own language.
+Stop behind a trial and watch for a while. If you go back to the start of it, so do they.
 
 ## Tanzania '91: dust
 
@@ -50,7 +59,7 @@ section can be practised on its own from the menu.
 |---|---|
 | **1. The ruts** | The trucks ahead have cut the clay knee deep. Keep a wheel up on the ridges, or the axles hang up on the middle. |
 | **2. The bog** | Forty metres that get deeper and thinner all the way. Speed takes you further in, not through. Then the cable goes to a tree. |
-| **3. The log bridge** | Four round trunks over a five-metre gully, with gaps a wheel drops straight through. Carry poles and lash them across first. |
+| **3. The log bridge** | Four round trunks over a five-metre gully, with gaps a wheel drops straight through. Carry poles on your shoulder and lash them across first: at speed over the bare trunks is possible, and hardly pays. |
 | **4. The side slope** | Six gates across a bank that wants to roll you. Your co-driver can hang out on the high side. |
 | **5. The river** | Walk it first if you want to know the depth. The current pushes you downstream, and if you charge in, the wave goes over the bonnet and into the engine. |
 | **Team spirit** | The Dutch crew is on its side across the track. Pull them back on to their wheels. |
@@ -128,12 +137,12 @@ The keys also stay on screen while you drive; `Tab` hides them.
 | `T` / `G` | Winch in / pay out. Hold for a second or tap twice, and it keeps running until the next tap |
 | `B` | Co-driver lays or collects the sand ladders |
 | `J` | Co-driver climbs out and hangs on her high side. Stuck in the mud, stay on the throttle, and your co-driver rocks her |
-| `U` | Tanzania and the Andes: at a stop, some air out of the tyres for deep sand or snow, or back in. Dug in, the wheels are shovelled free as well |
+| `U` | At a stop, some air out of the tyres for sand, snow or mud, or back in. Dug in, the wheels are shovelled free as well |
 | `E` | Get out or in, and use what is in front of you: the tiller of the raft, the spare wheel, the spade |
 | Hold `R` | The support crew puts you back on the track, for points. Whoever fails the bog, the bridge or the river tries it again from the front |
 | `C`, mouse | Camera, look around |
 | `H` / `M` / `P` | Lights / sound / pause |
-| `N` | Small map on or off (free roam, 1986, 1991 and 1994). On the big one, behind `P`, a click on a number leads the arrow there; in the Andes and in Australia the crew takes you there |
+| `N` | Small map on or off. On the big one, behind `P`, a click on a number leads the arrow there; in the Andes and in Australia the crew takes you there |
 | `Tab` | Show or hide the keys on screen |
 
 **Gamepad.** Press any button on it, and the game shows its controls instead of the keys. The triggers drive and
@@ -162,14 +171,15 @@ touch on the screen.
   [digital-boost-compensator](https://github.com/andrewandjelic/digital-boost-compensator).
 - **The sound.** Rain, mud, water, gears, metal and animals are worked out as they happen, from how such
   sounds are made. The engine is a recording of my own truck, cut into short pieces that follow the
-  engine speed.
+  engine speed. The people shout with calculated throats. The voices on the radio were made by a speech program from
+  lines written for this game, and nobody's voice was copied.
 
 ## What it is not
 
 - **Not a training tool.** How tyres sink, dig and grip in clay is an estimate, set so that the truck
   behaves believably.
-- **Not finished.** Three trucks, three routes and one yard. In Sabah the rest of the convoy only
-  stands and watches. The gamepad and Steam Deck controls have only been tested with simulated ones.
+- **Not finished.** Three trucks, four routes and one yard. The gamepad and Steam Deck controls have only been
+  tested with simulated ones.
 - **Not official.** Land Rover, Defender and Discovery are trademarks of JLR, and the Camel Trophy name and
   badge belong to their owners. This is a fan project and has no connection with either.
 
@@ -188,6 +198,10 @@ Like my other projects, this is built by directing AI coding agents. It is plain
 | `src/plain.js`, `src/road/` | The dry plain of 1991 and the road to Burundi |
 | `src/gulf.js`, `tour86.js` | Australia 1986: the land from Cooktown to Darwin, and what holds its ten trials together |
 | `src/andes.js`, `descent.js`, `downhill.js` | The Andes of 1994: up to the pass, down the other side, and the trials on the way |
+| `src/caravan.js`, `rails.js`, `waits.js`, `many.js` | The convoy: who waits, tries and follows where, on which line, and how thirty trucks are drawn in a dozen calls |
+| `src/crews.js`, `men.js`, `postures.js` | Its people: what they do, how they look, how they stand |
+| `src/din.js`, `cries.js`, `shouts.js`, `lines.js` | Its noise: engines, doors, shouts, and what is said on the radio |
+| `tools/make_takes.mjs`, `make_many.mjs`, `make_radio.mjs` | What is prepared for it: recorded drives, the bodies of its trucks, the voices |
 | `src/tug.js`, `ned94.js`, `chain94.js`, `rim94.js` | The story of the way up: a truck to push and to follow, and the chain that pulls it back over the edge |
 | `src/coast.js`, `coastland.js`, `ocean.js`, `leap94.js` | The last dune, the beach, the Pacific, and the leap down to it |
 | `src/strata.js`, `gorge.js`, `tools/make_gorge.mjs` | Rock: the beds it is made of, the broken walls of the gorge, and the rain that has worn the mountain |
@@ -222,5 +236,6 @@ Where the work stands, what comes next and how to check it is in [HANDOFF.md](HA
 - Plants, ground, bark and sky from [Poly Haven](https://polyhaven.com), CC0
 - Elevation from [Terrain Tiles on AWS](https://registry.opendata.aws/terrain-tiles/): GMTED2010 and SRTM
   terrain data courtesy of the U.S. Geological Survey
+- Voices on the radio made with [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS), Apache 2.0
 
 No licence has been chosen for the game's own code or the engine recording yet.
