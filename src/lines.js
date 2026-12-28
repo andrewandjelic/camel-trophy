@@ -2,7 +2,7 @@
  * One line: [id, team, who, when, where, mood, what is said, the same in English (left out where it is English), the line that answers it].
  *   team    as in TEAMS (caravan.js). USA: the support trucks and her own team mates. URS speaks with the voice of RUS, BEL with two voices that cannot agree on a language
  *   who     whose voice it is: one person for each name, who always speaks the same way (tools/make_radio.mjs describes them all)
- *   when    hi: she comes to a place where they wait. first: they let her go first. wait, mud, cold, dust, food: small talk while they stand about. tease: at another team, which answers. stuck, strain, free, thru: a truck of theirs on a course: it does not move, they push, it moves, it is through. comfort: she herself is stuck or on her side. well: she has done it. side: the Dutch, before she reaches them. home: the end of the day. re: only as an answer. cue: only when the story calls for it (C.radio(id) in climb.js, calls.js); shouts.js never picks one of those by itself
+ *   when    hi: she comes to a place where they wait. first: they let her go first. wait, mud, cold, dust, food: small talk while they stand about. tease: at another team, which answers. stuck, strain, free, thru: a truck of theirs on a course: it does not move, they push, it moves, it is through. comfort: she herself is stuck or on her side. well: she has done it. poor: she has done it, and badly. side: the Dutch, before she reaches them. home: the end of the day. re: only as an answer. cue: only when the story calls for it (C.radio(id) in climb.js, calls.js); shouts.js never picks one of those by itself
  *   where   the chapters it fits, by letters: s Sabah, p the plain, r the road to Burundi, a the Andes, g Australia. '': all of them
  * A sentence stands here once, in the spelling of its own language. Whoever speaks one of them well may put it right. */
 export const LINES = [
@@ -71,7 +71,7 @@ export const LINES = [
   ['ned-side', 'NED', 'ned', 'side', '', 'dry', 'Ja, hallo. We liggen weer op onze kant. Nee, niet lachen!', 'Yes, hello. We are lying on our side again. No, do not laugh!'],
   ['ned-hi', 'NED', 'ned', 'hi', '', 'dry', 'Hoi! Met Nederland. We staan nog overeind. Voorlopig.', 'Hi! The Netherlands here. We are still upright. For now.'],
   ['ned-mud', 'NED', 'ned', 'mud', 's', 'dry', 'Modder? Bij ons heet dat gewoon een weiland.', 'Mud? Where we come from that is just a meadow.'],
-  ['ned-blunt', 'NED', 'ned', 'well', '', 'teasing', 'Eerlijk? Dat was de slechtste lijn van vandaag. Op die van ons na.', 'Honestly? That was the worst line of the day. Except for ours.'],
+  ['ned-blunt', 'NED', 'ned', 'poor', '', 'teasing', 'Eerlijk? Dat was de slechtste lijn van vandaag. Op die van ons na.', 'Honestly? That was the worst line of the day. Except for ours.'],
   ['ned-thru', 'NED', 'ned', 'thru', '', 'overjoyed', 'Kijk nou! We zijn erdoor! En rechtop! Rechtop!', 'Look at that! We are through! And upright! Upright!'],
   ['ned-food', 'NED', 'ned', 'food', '', 'warm', 'Wie wil er een boterham met kaas? Gewoon kaas. Goeie kaas.', 'Who wants a cheese sandwich? Just cheese. Good cheese.', 'fra-cheese'],
   ['ned-home', 'NED', 'ned', 'home', '', 'cosy', 'Vandaag maar één keer omgevallen. Topdag!', 'Only fell over once today. A great day!'],

@@ -17,10 +17,11 @@ export class Tour {
   update(dt) {
     const { S, truck: T } = this, s = T.p[0], d = -T.p[2], drive = S.mode === 'drive' || S.mode === 'foot'; this.crossing.update(dt); this.spare.update(dt); for (const q of TRIALS) q.live?.(this, dt); if (!drive) return; const u = this.u = metre(s, d), was = this.was ?? u; this.was = u;
     if (this.due && !S.job && !S.own) { const q = this.due; this.due = null; this.over(q); }      // as long as somebody is at work nobody reads his points
-    if (!this.run && !this.due && S.mode === 'drive') for (const q of TRIALS) { const g = q.u ??= metre(q.gate, place(q.gate).d); if (was < g && u >= g && u - was < 4 && Math.abs(d - place(g).d) < q.wide) { this.begin(q); break; } if (u < g && u >= was && u > g - LEAD && !S.said.has('b' + q.id) && u > g - (typeof q.lead === 'function' ? q.lead(this) : q.lead ?? LEAD)) this.card(q, place(u).yaw); }
+    if (!this.run && !this.due && S.mode === 'drive') for (const q of TRIALS) { const g = q.u ??= metre(q.gate, place(q.gate).d); if (was < g && u >= g && u - was < 4 && Math.abs(d - place(g).d) < q.wide) { this.begin(q); break; } if (was < g && u >= g && u - was < 4 && !(q.id in S.score) && !this.again) { const e = d - place(g).d; this.again = q; this.card(q, place(u).yaw); this.say(`Past the yellow flags! “${q.name}” starts between them, ${Math.round(Math.abs(e) / 5) * 5} m to the ${e > 0 ? 'right' : 'left'}. Or hold [R].`, 7); } if (u < g && u >= was && u > g - LEAD && !S.said.has('b' + q.id) && u > g - (typeof q.lead === 'function' ? q.lead(this) : q.lead ?? LEAD)) this.card(q, place(u).yaw); }
+    // whoever drives past the flags of one that is still open hears of it: up the beach she lands with her nose to the left, and in the dark nobody sees them at all
     if (this.again && !this.run && u > (this.again.end ??= metre(this.again.to ?? this.again.gate + 60, 0) + 12)) this.again = null;      // she has driven on past all of it: then the way leads on as well
     this.pass(dt, s, T); if (s > 1590 && s < 1614 && T.up > 0.8 && !S.said.has('blades')) { S.said.add('blades'); this.chat('Those slabs? Termites as well. They all stand north to south.', 4.5, 5); }
-    if (this.later && !(S.sayT > 0.4)) { this.say(...this.later); this.later = null; }
+    if (this.later && this.run) this.later = null; if (this.later && !(S.sayT > 0.4)) { this.say(...this.later); this.later = null; }
     if (this.wait > 0 && !this.run && !this.due && !S.job && (this.wait -= dt) <= 0) this.arrive();
     if (this.run) { S.task.t += S.job?.uses === 'cut' ? 0 : dt; const r = this.run, what = r.q.step(this, r, dt); if (what === 'over') { if (S.job || S.own) { this.due = r.q; this.run = null; } else this.over(r.q); } else if (what === 'gone') { this.run = null; S.task = null; } else if (what === 'off') { this.again = r.q; this.run = null; S.task = null; this.say('The clock is stopped. Back to the yellow flags, and it starts again. Or hold [R].', 5); } }
   }
@@ -67,7 +68,7 @@ export class Tour {
   lift(q, set = this.set) { const { S } = this, p = this.before(q); this.run = this.due = null; S.task = null; this.later = null; this.wait = 0; S.briefT = 0; S.said.delete('b' + q.id); this.again = null; set(p, () => { const night = this.holds; for (const k of TRIALS) k.reset?.(this); this.holds = false; this.crossing.fetched(); if (HOURS[q.id] && (S.flow || night)) S.hour = HOURS[q.id]; if (q.soft && !this.truck.track) this.truck.let = 1; }); this.u = this.was = metre(p.s, p.d); }
   /** What to do with the hook in one's hands, and what your co-driver says when all of the cable is out. */
   hint() { return this.spare.hint(); }
-  pull() { return this.spare.pull(); }
+  pull() { return this.crossing.hung > 3 ? '' : this.spare.pull(); }
   short() { return this.spare.hint() ? 'All of the cable is out, and there is no tree on this beach. The spare wheel: bury it, and hook on to that.' : null; }
   /** What the way has brought: a row for each trial, what they come to, and what there is to say about it. */
   sheet() {

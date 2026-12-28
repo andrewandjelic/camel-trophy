@@ -21,6 +21,7 @@ export class Crossing {
   get shore() { const F = this.ferry; let n = 0; for (const e of [-1, 1]) { const p = F.point(e * DECK.at, DECK.half + RAMP - 0.05), g = this.world.gridH(p[0], -p[2]), y = F.level + F.y; if (abs(p[2]) < HALF - 4 && g > F.level - 0.22 && g - y < 0.95) n++; } return n === 2; }
   update(dt) {
     const { S, truck: T, ferry: F } = this, q = this.lies(), aboard = this.aboard, v = hypot(T.v[0] - F.vx, T.v[2] - F.vz); this.model.update(dt); this.water?.boat(F, dt); const near = abs(q.x) < 9 && q.z > -2 && q.z < 22, backing = F.rope && near && T.gear < 0; this.shunt = backing ? 2.6 : F.rope && near ? max(0, (this.shunt || 0) - dt) : 0; this.wide += (((this.shunt > 0 || (F.rope && aboard)) && !(this.look?.t < 1.2) ? 1 : 0) - this.wide) * (1 - Math.exp(-dt * 2)); S.wide = this.wide;      // shunt: whoever goes forward a little to straighten her up keeps the same view, and whoever looks round has his own
+    { const on = F.rope && S.mode === 'drive' && !S.helm && abs(q.x) < 3.2 && q.z > -4 && q.z < 7 && v < 0.25 && T.wheelSlip > 0.7 && !(this.fit > 0.2); this.hung = on ? min(6, (this.hung || 0) + dt) : max(0, (this.hung || 0) - 0.4 * dt); if (this.hung > 3) { if (!((this.nags = (this.nags || 0) - dt) > 0)) { this.nags = 11; this.gave = 5; this.calls = ''; this.call('She hangs beside the planks. Hold [R], and the men lift her off.', 5); } } }      // hung: a wheel beside the plank, and neither [W] nor [S] gets her off it
     if (F.rope && S.mode === 'drive' && !S.helm) this.wave(dt, q, v, aboard);
     { const in_ = this.fit > 0.3; this.fit = F.rope && aboard && v < (in_ ? 0.5 : 0.12) && abs(q.z) < (in_ ? 0.95 : 0.75) && abs(q.x) < (in_ ? 0.55 : 0.42) ? this.fit + dt : 0; } if (this.fit > 0.5 && !this.told) { this.told = 1; this.best = clamp(1 - max(abs(q.z) / 0.75, abs(q.x) / 0.42), 0, 1); this.say(`${this.best > 0.6 ? 'That is it, right in the middle.' : 'That will do.'} Handbrake on. Now take the tiller: [E].`, 6); } if (!aboard && F.rope) this.told = 0;
     for (const [t, h] of F.hits.splice(0)) { this.trees++; this.noise('snag', clamp(h / 2, 0.3, 1), [t.s, F.level + 0.5, -t.d]); if (!(this.quiet > 0)) this.call(h > 1 ? 'A drowned tree! Back off, and round it.' : 'Touched a tree. Back off a little.', 3.5); this.quiet = 3; } this.quiet = (this.quiet || 0) - dt;
@@ -61,7 +62,7 @@ export class Crossing {
   /** The raft has gone under, or she has slipped off it. */
   lost() { this.S.helm = false; this.say('That was one tree, or one step, too many. The support crew fishes her out.', 4); this.recover?.(); }
   /** The support crew has set her down somewhere: the raft waits at the bank she is on. */
-  fetched() { const T = this.truck; this.reset(T.p[0] < RIVER.at(0) ? 0 : 1); }
+  fetched() { const T = this.truck, t = this.S.task; if (t?.stage.id === 'raft') t.fetched = (t.fetched || 0) + 1; this.reset(T.p[0] < RIVER.at(0) ? 0 : 1); }
 }
 /** The trial. */
 export const RAFT = {
@@ -72,7 +73,7 @@ export const RAFT = {
   step(tour, r) { const c = r.c, T = tour.truck, F = c.ferry; if (T.track) { if (T.p[0] < 462) return 'off'; if (T.p[0] < LANDS[1].s + 4 || T.up < 0.7) return; const t = tour.S.task; t.swam = 1; t.sum = Math.round(100 - 45 * clamp(t.t / 60 - 1, 0, 1)); return 'over'; } if (T.p[0] < 470 && !tour.S.helm && !c.aboard) return 'off'; const over = F.rope && c.side() === 1 && !c.aboard && F.wheels === 0 && F.local(T.p[0], T.p[2])[1] > DECK.half + RAMP + 1.2 && T.up > 0.7; if (!over) return; const t = tour.S.task; t.hard = !(T.let > 0.5); if (t.hard) tour.S.said.add('ahead'); t.trees = c.trees; t.askew = c.best < 0.5; t.late = Math.round(40 - 40 * clamp(this.par / max(t.t, 1), 0.3, 1)); t.sum = Math.round(clamp(40 * clamp(this.par / max(t.t, 1), 0.3, 1) + 30 * lerp(0.4, 1, c.best) * (c.dry ? 1 : 0.3) + max(0, 30 - 10 * c.trees), 10, 100)); return 'over'; },
   aim: (tour) => LANDS[tour.crossing.side(tour.truck.p[0])],
   word: (t) => (t.hard ? 'Soft sand all the way up. Stop, and [U] lets some air out.' : ''),
-  tells: (t) => (t.swam ? 'who needs a raft' : t.trees ? `the raft has touched ${t.trees === 1 ? 'a tree' : `${t.trees} trees`}` : t.askew ? 'not a tree touched, but she stood askew on the raft' : 'dry feet, and not a tree touched'),
+  tells: (t) => (t.swam ? 'who needs a raft' : t.fetched ? `the crew had to fetch her ${t.fetched === 1 ? 'once' : `${t.fetched} times`}` : t.trees ? `the raft has touched ${t.trees === 1 ? 'a tree' : `${t.trees} trees`}` : t.askew ? 'not a tree touched, but she stood askew on the raft' : 'dry feet, and not a tree touched'),
   line(tour) { const c = tour.crossing, S = tour.S, F = c.ferry; if (S.helm) return `${Math.round(Math.max(0, wetTo(F, c.from)))} m to the ${c.from ? 'other' : 'far'} bank`; return null; },
 };
 /** How far it still is from the raft's bow to the bank it goes to, m. from: 1 on the way back. */
