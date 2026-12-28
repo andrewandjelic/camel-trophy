@@ -110,7 +110,7 @@ export function grown(W) {
   sow(34, 'umbrella', 690, 772, 7.5, 5, [7, 11]); sow(16, 'palm', 740, 846, 7, 5, [10, 15], (s, d) => Math.abs(s - river(d)) < 34); sow(34, 'umbrella', 806, 884, 7.5, 5, [7, 11]); sow(70, 'bush', 690, 884, 3.4, 2.6, [1.1, 2.6]);
   sow(11, 'umbrella', 890, 1062, 16, 6, [6, 9.5]); sow(8, 'bush', 1046, 1066, 4, 2, [1, 2]);
   sow(9, 'umbrella', 1100, 1256, 12, 11, [4.8, 7.6]); sow(19, 'umbrella', 1256, 1440, 12, 5, [4.8, 7.6]); sow(9, 'candle', 1100, 1440, 14, 4.5, [4.8, 6.6]); sow(150, 'bush', 1100, 1444, 3.6, 1.6, [0.9, 2.3]);
-  out.push(...SHORE.planted(W)); return shrubs(W, out);      // at the lake: a list of its own
+  out.push(...SHORE.planted(W)); return shrubs(W, out).filter((q) => Math.hypot(q.s - 1257.4, q.d - 15.9) > 0.5);      // at the lake: a list of its own. The sieve: one umbrella stood in the third row of the convoy at the pass
 }
 /** The edge of the land as one sees it. No hedge: groves of thorn and a tree or two, a stone's throw apart, some of them well inside where no course is near; between them bushes that stand alone, and open grass. They thin out towards the middle, and woodland() goes on with them on the far side. */
 const wet = (s, d) => s > 1440 && SHORE.inland(s, d) < 2.6;      // too near to the lake or its lagoon for thorns
