@@ -46,7 +46,7 @@ export class Pace {
   /** Once a picture. dt: since the last one, work: what the script had to do for it, card: what the graphics card (only now and then, and not in every browser), s. */
   frame(dt, work = 0, card) {
     const { took } = this; took.push(dt); this.sum += dt; if (work) this.work.push(work); if (card) this.card.push(card); if (this.sum < SPAN || took.length < 10) return;
-    const mid = (L) => L.sort((a, b) => a - b)[L.length >> 1], n = took.length, few = Math.ceil(0.8 * n); took.sort((a, b) => a - b); this.last.push([n, this.sum, took[n - 1]]); if (this.last.length > 12) this.last.shift(); let f = 0; for (let i = 0; i < few; i++) f += took[i] / few;
+    const mid = (L) => L.sort((a, b) => a - b)[L.length >> 1], n = took.length, few = Math.ceil(0.8 * n); took.sort((a, b) => a - b); this.last.push([n, this.sum]); if (this.last.length > 12) this.last.shift(); let f = 0; for (let i = 0; i < few; i++) f += took[i] / few;
     const w = this.work.length ? mid(this.work) : 0, g = this.card.length ? mid(this.card) : undefined; took.length = this.work.length = this.card.length = this.sum = 0; this.judge(f, w, g);
   }
   /** f: what a usual picture takes, w: the script's part of it, g: the card's, if the browser says so. */
@@ -68,12 +68,11 @@ export class Pace {
     if (auto && i < 2 && this.late > (!this.known ? 4 : 20) && this.why !== 'other') { this.from ??= was; this.because = this.why; this.late = 3; const to = ORDER[i + 1]; this.go(to, Math.max(LEAST[to], share * this.lines() / this.lines(to))); }      // the next grade has less of everything, and that helps the script too. The lines stay as many as they were
   }
   says() { const s = (q) => q[0].toUpperCase() + q.slice(1); return this.mode === 'auto' ? `Auto (${s(NOW.name)})` : s(this.mode); }
-  /** Pictures a second over the last seconds of driving, 0: not known yet, and how long the longest of them took, s. */
+  /** Pictures a second over the last seconds of driving. 0: not known yet. */
   get rate() { const L = this.last, t = L.reduce((a, q) => a + q[1], 0); return t > 1.4 ? L.reduce((a, q) => a + q[0], 0) / t : 0; }
-  get worst() { return this.last.reduce((a, q) => Math.max(a, q[2]), 0); }
   /** The truth in plain words, for the pause page: how it ran just now, how many lines are drawn of how many, and whether that was turned down, and why. */
   tells() {
     const all = this.tall(), n = Math.round(this.lines() * this.share), k = (v) => v.toLocaleString('en-US'), r = Math.round(this.rate), less = this.share < 1 || (this.mode === 'auto' && this.because), what = n >= all ? `all ${k(all)} lines` : `${k(n)} of ${k(all)} lines`, grade = NOW.name[0].toUpperCase() + NOW.name.slice(1);
-    return `${r ? `${r} pictures a second, with ${what}` : `${what[0].toUpperCase() + what.slice(1)} are drawn`}${n >= all || less ? '' : `, as many as ${grade} has`}.${less ? ` Turned down for now, because the ${this.because === 'script' ? 'processor' : 'graphics card'} is busy.` : r && this.why === 'script' ? ' The processor is busy: fewer lines would not help.' : r && this.why === 'other' ? ' Something else on this computer holds it up: fewer lines would not help.' : ''}`;
+    return `${r ? `${r} pictures a second, with ${what}` : `${what[0].toUpperCase() + what.slice(1)} are drawn`}${n >= all || less ? '' : `, as many as ${grade} has`}.${less ? ` Turned down for now: the ${this.because === 'script' ? 'processor' : 'graphics card'} cannot keep up.` : r && this.why === 'script' ? ' The processor is busy: fewer lines would not help.' : r && this.why === 'other' ? ' Something else on this computer holds it up: fewer lines would not help.' : ''}`;
   }
 }
