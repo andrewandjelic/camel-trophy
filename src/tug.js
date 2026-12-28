@@ -8,7 +8,7 @@ export const way = (L, from = 0) => new Way(L.map(([s, d]) => [s, -d]), from, 0.
 export const road = (a, b, v = 0) => { const L = []; for (let u = a; u <= b + 1e-6; u += 0.5) { const p = place(u, v.call ? v(u) : v); L.push([p.s, p.d]); } return way(L, a); };
 const A = {}, B = {};
 export class Tug {
-  constructor(world, line, truck, floor = floorOf(world)) { this.w = world; this.line = line; this.T = truck; this.S = truck.S; this.M = this.S.mass + 2 * this.S.axleMass; this.floor = floor; this.flies = this.air = false; this.D = new Float64Array(10); this.row = new Float32Array(ROW); this.sp = new Float64Array(SPRINGS); this.o = {}; this.P = { S: this.S, kind: this.S.kind }; this.roll = 0; this.best = 1e9; this.put(line.from + 3); }
+  constructor(world, line, truck, floor = floorOf(world)) { this.w = world; this.line = line; this.T = truck; this.S = truck.S; this.M = this.S.mass + 2 * this.S.axleMass; this.floor = floor; this.flies = this.air = false; this.D = new Float64Array(10); this.row = new Float32Array(ROW); this.sp = new Float64Array(SPRINGS); this.o = {}; this.P = { S: this.S, kind: this.S.kind }; this.roll = this.acc = this.had = 0; this.best = 1e9; this.put(line.from + 3); }
   /** On another line from now on, at the same place. */
   on(line, u = this.u) { this.line = line; this.put(u, this.v, true); }
   put(u, v = 0, soft = false) { this.r = u + this.S.zR; this.v = v; this.best = u; this.air = false; this.vy = 0; this.g = this.nose = null; this.D.fill(0); if (!soft) this.sp[12] = 1; this.T.extra = null; this.look(0); }
@@ -28,9 +28,9 @@ export class Tug {
     this.nose = this.nose === null ? to : this.nose + (to - this.nose) * Math.min(1, h / (this.air ? 0.45 : 0.08)); D[3] = this.air ? this.y - g : 0; D[4] = this.nose - to;
   }
   /** Hands it to the Truck object: where it is, for her bumper and for the cable. */
-  set(dt = 0) { const { row, T, P, o } = this; this.line.at(this.r, 0, o); P.x = o.x; P.z = o.z; P.h = o.h; P.k = o.k; P.v = this.v; P.a = 0; pose(P, this.floor, this.sp, 0, row, 0, dt, this.flies ? this.D : null); row[16] = this.v; row[17] = T.engineOn ? T.rpm : 0; row[23] = T.mud; row[24] = T.dust; row[25] = T.fresh; const { rpm, engineOn, input } = T, gas = input.throttle, brake = input.brake; lend(T, row, 0, o.k); T.rpm = rpm; T.engineOn = engineOn; input.throttle = gas; input.brake = brake; T.still = false; }
-  /** Once a picture: the springs, and how far its wheels have turned. spin: m/s that they turn faster than it moves. */
-  look(dt, spin = 0) { this.roll += (this.v + spin) * dt / this.S.R; for (let i = 12; i < 16; i++) this.row[i] = this.roll; this.set(dt); for (const W of this.T.wheel) { W.spin = spin; W.om = (this.v + spin) / this.S.R; } this.T.wheelSlip = Math.abs(spin); }
+  set(dt = 0) { const { row, T, P, o } = this; this.line.at(this.r, 0, o); P.x = o.x; P.z = o.z; P.h = o.h; P.k = o.k; P.v = this.v; P.a = this.acc; pose(P, this.floor, this.sp, 0, row, 0, dt, this.flies ? this.D : null); row[16] = this.v; row[17] = T.engineOn ? T.rpm : 0; row[23] = T.mud; row[24] = T.dust; row[25] = T.fresh; const { rpm, engineOn, input } = T, gas = input.throttle, brake = input.brake; lend(T, row, 0, o.k); T.rpm = rpm; T.engineOn = engineOn; input.throttle = gas; input.brake = brake; T.still = false; }
+  /** Once a picture: the springs (it dips its nose when it brakes and sits down on its tail when it pulls away: acc, m/s2), and how far its wheels have turned. spin: m/s that they turn faster than it moves. */
+  look(dt, spin = 0) { if (dt > 0) { this.acc += (clamp((this.v - this.had) / dt, -5, 5) - this.acc) * Math.min(1, 9 * dt); this.had = this.v; } this.roll += (this.v + spin) * dt / this.S.R; for (let i = 12; i < 16; i++) this.row[i] = this.roll; this.set(dt); for (const W of this.T.wheel) { W.spin = spin; W.om = (this.v + spin) / this.S.R; } this.T.wheelSlip = Math.abs(spin); }
 }
 
 // ---------- hands nobody sees, every step of the physics, before the truck takes it ----------
