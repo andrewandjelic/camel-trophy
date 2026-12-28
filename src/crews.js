@@ -133,7 +133,7 @@ export class Crews {
   place(only = -1) {
     const { T, c, of } = this; if (only < 0) { this.others(); this.look(); this.rings = []; this.push = []; this.stars = []; for (const f of this.list) if (!f.prop) { f.job = null; f.mess = 0; f.R = rng(f.id * 131 + 7 + 977 * c.seed); f.at = 'in'; } this.key = -1; this.hazards(); this.scene(true); this.seen = c.news.n; } const at = c.ch.id;
     for (const t of T) { if (only >= 0 && t.i !== only) continue; t.fresh = false; const s = c.st, k = t.i * SIZE, long = t.stand && !t.ready && s[k + F.t] > 20, p = t.slot >= 0 ? c.ch.places[c.ch.slots[t.slot].p] : null; for (const f of of[t.i]) { this.leave(f); this.into(f); f.wait = 1 + 7 * dice(f.id, c.seed + t.slot); if (!t.here) { f.there = 0; f.dirty = true; continue; } if (!long || p?.line || dice(f.id + 50, c.seed + 3 * t.slot) > (p?.home || at === 'plain' ? 0.92 : f.e ? 0.86 : 0.95) * (1 - 0.45 * this.foul)) continue; f.ajar = dice(f.id, 9 + c.seed) < 0.55; f.at = 'out'; } }
-    if (only < 0) this.fill(true); for (const t of T) { if (only >= 0 && t.i !== only) continue; for (const f of of[t.i]) if (f.at === 'out' && !f.job) { this.choose(f, true); f.until = this.t + (f.until - this.t) * (0.25 + 0.75 * dice(f.id, 21 + t.slot)); } this.doors(t, 0, true); }      // first those who go to the trial, then the others find each other
+    if (only < 0) this.fill(true); for (const t of T) { if (only >= 0 && t.i !== only) continue; for (const f of of[t.i]) if (f.at === 'out' && !f.job) { this.choose(f, true); f.until = this.t + (f.until - this.t) * (0.25 + 0.75 * dice(f.id, 21 + t.slot)); if (only >= 0 && f.at === 'out' && c.eye && c.seen(f.x, f.y + 1, f.z, 0)) { this.leave(f); this.into(f); f.wait = 3 + 6 * f.R(); } } this.doors(t, 0, true); }      // first those who go to the trial, then the others find each other
     if (only < 0) { this.work(true); this.watch(); for (const f of this.list) { if (f.prop) continue; if (f.at === 'out') { this.gazes(f); f.gaze = f.gazeTo; this.stance(f, 0); this.settle(f); } f.dirty = true; } }
   }
   /** Which of the two seats are taken, and which doors are open for them. */
@@ -142,8 +142,8 @@ export class Crews {
   }
   /** Whether everybody who belongs to truck i is in it, and nobody sits on it: it does not leave before. */
   aboard(i) { return this.of[i].every((f) => f.at === 'in') && !this.list.some((f) => f.on && f.onT === i); }
-  /** Truck i is somewhere else all at once, where nobody sees it: whoever of the others sat on it or leant on it stays with his own. */
-  strand(i) { for (const f of this.list) { if (f.prop || f.i === i || f.at !== 'out' || !((f.on && f.onT === i) || (['at', 'can'].includes(f.job?.k) && f.job.t === i))) continue; this.leave(f); this.into(f); f.wait = 2; if (this.T[f.i].stand && !this.T[f.i].ready) { f.at = 'out'; this.choose(f, true); } } }
+  /** Truck i is somewhere else all at once, where nobody sees it: whoever of the others sat on it or leant on it stands where it was, and looks for something else to do. */
+  strand(i) { for (const f of this.list) { if (f.prop || f.i === i || f.at !== 'out' || !((f.on && f.onT === i) || (['at', 'can'].includes(f.job?.k) && f.job.t === i))) continue; this.leave(f); f.until = 0; f.end = null; f.path.length = 0; if (f.on) { f.on = false; f.climb = f.air = 0; f.y = this.floor(f.x, f.z); f.dirty = true; } } }
 
   // ---------- as it goes on ----------
   /** Where every truck that rolls will be: hers, the real ones, and those on rails. Those who have been called are reckoned as if they rolled already. */
