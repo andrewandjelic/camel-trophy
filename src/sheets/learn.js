@@ -21,5 +21,4 @@ export default {
     ["On firm ground",97.7,74.6],
     ["The ruts",210.7,61.7,"middle",1],
     ["In the bog",372.5,103.5]],
-  seen: "bb89a6bb9aa7bb9cc9aa7bb8aa6cc9ab7bb8cc9aa8cc9ab7aa7aa79a7cb8bb9bb8aa7aa7aa7996cc9bb9bb9cc9bb9dda9a7cc9bb8cc9cc9bb8cc99a7cc99a6bb9ddabb9cc9aa7ddaaa7cc9bb8bb8cc9aa7bb89a7cc9cc9cc9dd9aa7cc99a7bb9aa7cc9bb8aa7cc9aa7cc99a7cc9cc99a7ddaaa7bb89a6bb9ab7bb8cc9aa7ddaaa7cc9ab7cc9cc99a6aa89a7cc9aa7bb9ddaaa7cc9aa7",
 };

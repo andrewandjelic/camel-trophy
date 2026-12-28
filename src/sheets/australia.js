@@ -65,5 +65,4 @@ export default {
     ["Mitchell River",546,18,"middle",1],
     ["Hells Gate",404,182,"middle",1],
     ["Darwin",858,261,"middle",1]],
-  seen: "fedb96feddc9ba9ca6fedfed996dc8cc8d96986dc9cc8dc9ba9775dc8dc9ba9bb8bb8dc9986ec9da7dc9ffdcc8dc9ed9d969a6ec9dc8ffdd96da7dc9edaecbc96fedd96cc8dc9fedd969a6dc8cc8dc8ba9b96feddc8995dc9bb8da7edbaa6cc8d96d96565edadc9ba9cc8dc9dc8ba8dc99a6dc9ffddc8edadc9995bb8ec9dc9c96fedda79a6ffdea7da7cc8fedbb8dc8fedd96bb8dc9",
 };

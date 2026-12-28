@@ -38,5 +38,4 @@ export default {
     ["The escarpment",1154.6,253.5],
     ["Start",106.9,313.7],
     ["Camp",1332.7,300.5]],
-  seen: "cc9aa7cc9ab7cc9cb8aa7ddaaa7bb99a7cc9cc9cc9ddaaa7ab7aa79a7ddaddadda9a7aa7ab7aa7cb8dd9cc9bb9cc9ddaaa7ddaaa8eeacc9997cc9aa7cc9aa7cc9dd9ddaddaaa7ddaaa7cc9ddacc9cc9ab7bb99a7ddaddabb9aa8ab7ddaab7ddaab7ddabb99a6cc9aa7dda9a7ddacc9aa7ddaaa7cc9ab7bb8ab7cc9cc9996eeaaa7bb8aa7cc9ddaab7ba7ab7cc9ab7bb8ddaaa7eebab7",
 };
