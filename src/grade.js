@@ -73,6 +73,6 @@ export class Pace {
   /** The truth in plain words, for the pause page: how it ran just now, how many lines are drawn of how many, and whether that was turned down, and why. */
   tells() {
     const all = this.tall(), n = Math.round(this.lines() * this.share), k = (v) => v.toLocaleString('en-US'), r = Math.round(this.rate), less = this.share < 1 || (this.mode === 'auto' && this.because), what = n >= all ? `all ${k(all)} lines` : `${k(n)} of ${k(all)} lines`, grade = NOW.name[0].toUpperCase() + NOW.name.slice(1);
-    return `${r ? `${r} pictures a second, with ${what}` : `${what[0].toUpperCase() + what.slice(1)} are drawn`}${n >= all || less ? '' : `, as many as ${grade} has`}.${less ? ` Turned down for now: the ${this.because === 'script' ? 'processor' : 'graphics card'} cannot keep up.` : r && this.why === 'script' ? ' The processor is busy: fewer lines would not help.' : r && this.why === 'other' ? ' Something else on this computer holds it up: fewer lines would not help.' : ''}`;
+    return `${r ? `${r} pictures a second, with ${what}` : `${what[0].toUpperCase() + what.slice(1)} are drawn`}${n >= all || less ? '' : `, as many as ${grade} has`}.${less ? ` Turned down for now: the ${this.because === 'script' ? 'processor' : 'graphics card'} cannot keep up.${this.mode !== 'auto' && r && r < 45 ? ' Auto goes lower.' : ''}` : r && this.why === 'script' ? ' The processor is busy: fewer lines would not help.' : r && this.why === 'other' ? ' Something else on this computer holds it up: fewer lines would not help.' : ''}`;
   }
 }
