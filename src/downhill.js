@@ -56,7 +56,7 @@ export const LOWER = [
       { const f = this.beside(C, N, s, d); if (f) C.S.wish = f; } void dt; if (s > 585) return 'off'; return (t.won || t.lost) && d < 48 ? 'over' : d < 47 && s < 520 ? 'off' : 0;
     },
     /** While the engine runs beside her the eye swings round a little, so that one sees it: until then it was only a number in the corner. */
-    beside(C, N, s, d) { const g = N.gap(), W = this.look ||= { yaw: 0, up: 0.02, far: 1.6, secs: 1.8 }; if (!N.on || d < 63 || s < 190 || g < -34 || g > 26) return null; W.yaw = 0.34 * smooth(26, 14, g) * smooth(-34, -20, g); return W; },
+    beside(C, N, s, d) { const g = N.gap(), W = this.look ||= { yaw: 0, up: 0.02, far: 1.6, secs: 1.8 }; if (!N.on || d < 63 || s < 190 || g < -34 || g > 26) return null; W.yaw = 0.20 * smooth(26, 14, g) * smooth(-34, -20, g); return W; },
     tells: (t) => (t.won ? `first by ${t.lead.toFixed(1)} s` : 'the train was first') }),
   G({ id: 'salt', n: 11, name: 'The salt', from: END - 9, par: 62, races: true, brief: 'Eleven miles of salt, as flat as a table and as hard as a road. Once round the flags, as fast as she goes. She slides here, but slowly, and there is nothing to run into. Only the dark patches are wet, and hold her back.', tank: 'Eleven miles of salt, as flat as a table. Once round the flags, as fast as she goes.',
     points: (t) => 100 - 1.4 * Math.max(0, t.t - t.stage.par),
