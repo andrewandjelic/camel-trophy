@@ -61,7 +61,7 @@ export const WAITS = {
     { id: 'beach', from: 590, to: 618, lanes: [-8.5, -12, 19, 22.5], before: 'sand', people: [] },      // on the left the strip in which she is pulled up from the river stays free (d 8)
     { id: 'city', from: 650, to: 690, lanes: [3.6, -3.6], before: 'city', people: [] },
     { id: 'dusk', from: 879, to: 886, lanes: [3.6, -3.6, 6.6, -6.6], before: 'needle' },
-    { id: 'garden', from: 1115.6, to: 1122.4, lanes: [3.6, -3.6, 6.6, -6.6, 9.8, -9.8], before: 'lawn' },
+    { id: 'garden', from: 1115.6, to: 1122.4, lanes: [3.6, -3.6, 6.6, -6.6, 9.8, -9.8], gaps: [[1100, 1114]], before: 'lawn' },
     { id: 'split', from: 1210, to: 1262, lanes: [3.8, -3.8], before: 'split', people: [...row([[1296, 5], [1302, -6], [1340, 6]], 'stand', [1312, 0]), [1318, 7, 'photo', 1312, 0]] },
     { id: 'dust', from: 1411, to: 1428, lanes: [-3.6], gap: 8, before: '', full: 3, tail: 1 },
     { id: 'last', from: 1471, to: 1510, lanes: [3.8, -3.8], before: 'last', people: [...row([[1526, 6], [1528, -6], [1555, 6]], 'stand', [1540, 0]), [1529, 7.4, 'photo', 1540, 0], [1557, -5.6, 'guide', 1544, 0]] },
