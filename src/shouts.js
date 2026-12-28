@@ -31,9 +31,11 @@ export class Shouts {
   }
   drop(when) { this.wishes = this.wishes.filter((w) => w.when !== when); }
   /** Says it clearly, out of her own set. */
-  call(q) { const [from, to] = this.T.cuts[q.id]; this.noise('radio', 1, null, { team: q.team, from, to }); this.heard.set(q.id, this.clock); this.left = this.secs(q); this.show(q.team, q.en || q.text, q.id); this.rest = 18 + 18 * this.rnd(); this.count++; this.then = q.then && this.T.cuts[q.then] ? { q: BY[q.then], t: 0.55 + 0.4 * this.rnd(), soft: null } : null; }
+  call(q) { const [from, to] = this.T.cuts[q.id]; this.noise('radio', 1, null, { team: q.team, from, to }); this.heard.set(q.id, this.clock); this.left = this.secs(q); this.show(q.team, q.en || q.text, q.id); this.rest = 18 + 18 * this.rnd(); this.count++; { const a = this.answer(q); this.then = a ? { q: a, t: 0.55 + 0.4 * this.rnd(), soft: null } : null; } }
+  /** Who answers that: one of those named behind it who has a recording, by dice. */
+  answer(q) { const L = (q.then || '').split(' ').filter((id) => this.T.cuts[id]); return L.length ? BY[L[L.length > 1 ? floor(this.rnd() * L.length) : 0]] : null; }
   /** Chatter: out of truck i, or low out of her own set. */
-  murmur(q, i, ear) { const [from, to] = this.T.cuts[q.id], o = { team: q.team, from, to, chat: 1 }; if (i >= 0) { const { rows } = this.caravan, r = i * ROW; this.noise('radio', 1, [rows[r], rows[r + 1] + 0.4, rows[r + 2]], { ...o, far: hypot(rows[r] - ear.x, rows[r + 1] - ear.y, rows[r + 2] - ear.z) }); } else this.noise('radio', 0.8, null, { ...o, own: 1 }); this.heard.set(q.id, this.clock); this.soft = this.secs(q); this.then = q.then && this.T.cuts[q.then] ? { q: BY[q.then], t: 0.7, soft: i } : null; }
+  murmur(q, i, ear) { const [from, to] = this.T.cuts[q.id], o = { team: q.team, from, to, chat: 1 }; if (i >= 0) { const { rows } = this.caravan, r = i * ROW; this.noise('radio', 1, [rows[r], rows[r + 1] + 0.4, rows[r + 2]], { ...o, far: hypot(rows[r] - ear.x, rows[r + 1] - ear.y, rows[r + 2] - ear.z) }); } else this.noise('radio', 0.8, null, { ...o, own: 1 }); this.heard.set(q.id, this.clock); this.soft = this.secs(q); const a = this.answer(q); this.then = a ? { q: a, t: 0.7, soft: i } : null; }
   /** The nearest truck that stands with a door open, or -1. */
   open(ear) { const { rows, st, n } = this.caravan; let b = -1, e = EAR; for (let i = 0; i < n; i++) { const r = i * ROW; if (!(rows[r + 31] & FLAG.here) || st[i * SIZE + F.mode] !== MODE.stand || max(rows[r + 20], rows[r + 21], rows[r + 22]) < 0.5) continue; const d = hypot(rows[r] - ear.x, rows[r + 2] - ear.z); if (d < e) { e = d; b = i; } } return b; }
   /** Where she is among the waiting places: a greeting when she comes to one, and the front is left to her. */
