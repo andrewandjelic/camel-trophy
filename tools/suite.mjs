@@ -48,6 +48,7 @@ X('snow', ['tracks', 'coat', 'fall', 'bank', 'cap', 'shed']);
 for (const c of ['sabah', 'plain', 'andes', 'gulf']) add('node-caravan-' + c, ['tools/test_caravan.mjs', c], {}, 600);
 for (const c of ['sabah', 'plain', 'andes', 'gulf']) add('node-crews-' + c, ['tools/test_crews.mjs', c], {}, 900);
 X('crews', ['cost', 'back'], 300);      // its people
+add('node-gait', ['tools/test_gait.mjs'], {}, 300);      // how all of them walk and run
 X('caravan', ['start', 'jam', 'reset', 'gate', 'raft', 'takes', 'cost']);
 X('sabah', ['flags', 'bridge', 'dutch', 'climb', 'edge', 'seen', 'light'], 420);
 add('node-mud', ['tools/test_mud.mjs'], {}, 600);
