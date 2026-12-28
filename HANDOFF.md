@@ -3,12 +3,12 @@
 The game is called **Trophy Years** since 24 December 2026 (before: Sabah ’93, Camel Trophy). Its years are chapters: Tanzania ’91, Sabah ’93, Andes ’94, Australia ’86, more to come (3.6).
 The names of the folders are the old ones; the old address of the game page leads to the new one.
 
-State on 27 December 2026. The game was begun on a Mac (Apple M2, 16 GB) and is now built on two computers. This file is what a new session on
+State on 28 December 2026. The game was begun on a Mac (Apple M2, 16 GB) and is now built on two computers. This file is what a new session on
 another computer needs: how to start, what is where, what comes next and how to check it.
 
 **How we decide** what is fun and what is only correct: `docs/DESIGN.md`, thirteen rules with their sources, a list of where we break them ourselves, and the plan for the rest of the Andes. Read it before you design anything.
 
-**In short:** the game is playable in four chapters: Tanzania 1991 (3.8), Sabah 1993, the Andes of 1994 from the last bend below the pass down to the salt (3.32, 3.35, 3.38) and Australia 1986 from Cooktown to Darwin (3.39). `road` is the newest version (`gulf` on the PC is the same commit); `main` is where the Mac's two branches were cut off. The public
+**In short:** the game is playable in four chapters: Tanzania 1991 (3.8), Sabah 1993, the Andes of 1994 from a snowstorm below the pass down to the salt and, four days later, over the last dune into the Pacific (3.32, 3.35, 3.38, 3.53 to 3.57, 3.65) and Australia 1986 from Cooktown to Darwin (3.39). `road` is the newest version (`gulf` on the PC is the same commit); `main` is where the Mac's two branches were cut off. The public
 game page runs build 2026.12.27.1 since the morning of 27 December, the game files of `road`. Every upload needs the owner's yes, so later it is often an older one. Unfinished work sits on branches of its own.
 
 ## 1. Start on a Windows PC
