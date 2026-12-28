@@ -30,7 +30,9 @@ export class Box {
     if (!this.server) return 0; try {
       if (r.what) { await this.ask(`pins/${r.id}`, JSON.stringify(r.what)); await this.wipe(r.key); return r.id; }
       const P = []; for (const k of NAMES) if (r.pictures[k]) P.push(`"${k}":"${await text(r.pictures[k])}"`); const { id } = await this.ask('pins', new Blob(['{"pin":', JSON.stringify(r.pin), ',"pictures":{', P.join(','), '}}'], { type: 'application/json' })); r.pin.id = id; await this.wipe(r.key); if (!this.pins.some((p) => p.id === id)) this.pins.push(r.pin); return id;
-    } catch (e) { this.why = e.message; if (e.status === 404 && r.what) await this.wipe(r.key); return 0; }      // gone, or busy: it stays here, and the next time it is tried again
+    } catch (e) {      // gone, or busy: it stays here, and the next time it is tried again. 400 and 413 would be the same every time: then once more without the pictures, and if that is not it, only this browser has it
+      this.why = e.message; if (r.what) { if (e.status === 404 || e.status === 400) await this.wipe(r.key); return 0; } if (e.status !== 400 && e.status !== 413) return 0; console.warn('the server does not take this note:', e.message); if (!Object.keys(r.pictures).length) { r.state = 'here'; await this.put(r); return 0; } r.pictures = {}; return this.post(r);
+    }
   }
   /** Whether something is still waiting for the server. */
   get due() { for (const r of this.kept.values()) if (r.state === 'due') return true; return false; }
