@@ -4,6 +4,7 @@ serve.py keeps in it what the game sends. pins.mjs reads it for whoever mends, a
 there is one place that knows how:
 
     python tools/pinbox.py 17 < change.json      { "status": "mended", "text": "what was done" }, said by the builder
+    python tools/pinbox.py take notes.json       what "Save my notes" gives where there is no server: { pins: [{ pin, pictures }] }
     python tools/pinbox.py                       only makes INDEX.md anew
 
 The folder lies beside the working copies, ../pins, so all of them share it: several servers may write at the same moment.
@@ -147,7 +148,7 @@ def picture(data):
 
 
 def words(text):
-    return text.strip()[:20000] if isinstance(text, str) else ""
+    return text.strip() if isinstance(text, str) else ""
 
 
 def keep(pin, pictures=None, version=None):
@@ -156,7 +157,8 @@ def keep(pin, pictures=None, version=None):
     with alone():
         for old in pins():
             if old.get("key") == key:
-                return change(old["id"], {"note": pin.get("note")}, "owner", True) if words(pin.get("note")) else old
+                more = {k: v for k, v in (("note", words(pin.get("note"))), ("status", pin.get("status"))) if v and v != old.get(k) and v != "open"}  # what he wrote or threw away since then. "open" is only what it was when it was dropped: meanwhile it may have been mended
+                return change(old["id"], more, "owner", True) if more else old
         n = max(numbers(), default=0) + 1
         while True:
             try:
@@ -209,7 +211,7 @@ def day(when):
 
 def index():
     """INDEX.md: all of them, the newest first. If it cannot be written, because somebody has it open, the pins are safe all the same, and the next change makes it."""
-    cell = lambda t: re.sub(r"\s*\n\s*", "<br>", str(t).strip()).replace("|", "\\|")
+    cell = lambda t: re.sub(r"\s*\n\s*", "<br>", str(t).strip()[:1500]).replace("|", "\\|")  # somebody may paste half a page into it: all of it stands in pin.json
     number = lambda v: isinstance(v, (int, float)) and v == v
     rows, count = [], dict.fromkeys(STATUS, 0)
     for p in reversed(pins()):
@@ -218,13 +220,14 @@ def index():
             count[p.get("status")] = count.get(p.get("status"), 0) + 1
             there = p.get("pictures") or []
             pic = next((k for k in ("marked", "shot", "seen") if k in there), None)
-            where = f"{at['s']:,.0f} m" + (f", {abs(at['d']):.1f} m {'left' if at['d'] > 0 else 'right'}" if number(at.get("d")) else "") if number(at.get("s")) else ""
+            way = at.get("way") or {"u": at.get("s"), "v": at.get("d")}  # way: the metre of the road; s and d are only the same on the trail of Sabah
+            where = f"metre {way['u']:,.0f}" + (f" of {way['name']}" if way.get("name") else "") + (f", {abs(way['v']):.1f} m {'left' if way['v'] > 0 else 'right'}" if number(way.get("v")) else "") if number(way.get("u")) else ""
             said = "".join(f"<br>*{cell(t.get('who', ''))}, {day(t.get('when'))}:* {cell(t.get('text', ''))}" for t in p.get("talk") or [] if isinstance(t, dict))
             rows.append(f"| [{n}]({n:04d}/{pic}.jpg) " if pic else f"| {n} ")
             rows[-1] += f"| {p.get('status')} | {cell(CHAPTERS.get(p.get('chapter'), p.get('chapter') or ''))} | {where} | {cell(what.get('name') or '')} | {cell(p.get('note') or '(no word)')}{said} | {day(p.get('when'))} | {b.get('commit', '')}{' and changes' if b.get('changed') else ''} |"
         except (TypeError, ValueError, AttributeError, KeyError) as e:  # written by hand, or by a game that is newer than this file
             rows.append(f"| {p.get('id')} | {p.get('status')} | | | | not readable here: {type(e).__name__} | | |")
-    head = "# Notes from the game\n\n" + ("There are none yet. In the game, on this PC, the key ` stops it, and a click drops a pin.\n" if not rows else
+    head = "# Notes from the game\n\n" + ("There are none yet. In the game, on this PC: the key left of the 1 stops it, and a click drops a pin.\n" if not rows else
         ", ".join(f"{c} {k}" for k, c in count.items() if c) + ". The newest first. `node tools/pins.mjs` in a working copy says more. This file is made anew with every change: write nothing in here.\n\n"
         "| Pin | Status | Chapter | Where | What | Note | When | Version |\n|---|---|---|---|---|---|---|---|\n")
     with contextlib.suppress(OSError):
@@ -232,9 +235,17 @@ def index():
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")  # a Windows console does not know every letter he may write
     if len(sys.argv) < 2:
         with alone():
             index()
         print(BOX / "INDEX.md")
+    elif sys.argv[1] == "take":
+        for i, q in enumerate(json.loads(pathlib.Path(sys.argv[2]).read_bytes())["pins"]):
+            try:
+                p = keep(q["pin"], q.get("pictures"), q["pin"].get("build"))
+                print(f"pin {p['id']}: {p['note'][:80] or '(no word)'}")
+            except (TypeError, KeyError, AttributeError) as e:
+                print(f"number {i + 1} in that file is not a pin: {e!r}")
     else:
         print(json.dumps(change(int(sys.argv[1]), json.loads(sys.stdin.buffer.read()), "builder")))
