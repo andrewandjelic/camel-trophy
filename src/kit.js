@@ -37,22 +37,26 @@ function refine(g, L, zone) {
   const o = new THREE.BufferGeometry(); for (const [k, n, D] of A) o.setAttribute(k, new THREE.Float32BufferAttribute(D, n)); o.setIndex(T); return o;
 }
 export const OWNER = new WeakMap();
+/** What belongs to a door and swings with it: HIS the front one on the right, HERS on the left, TAIL. SHUT more than that: the black of the gap round it, which is only there as long as that door is shut. LEAF: for the places of a mesh, whose each corner is (of), and where in its list of triangles they begin (at), for they lie sorted in it: first what never moves, then the leaves in the order of LEAVES. */
+export const HIS = 1, HERS = 2, TAIL = 3, SHUT = 3, LEAF = new WeakMap(), LEAVES = [TAIL + SHUT, TAIL, HERS + SHUT, HERS, HIS + SHUT, HIS], OTHER = [0, 2, 1, 3, 5, 4, 6];
 export class Kit {
   /** pos: from the coordinates the parts are given in to those of the finished model (which may shift and mirror axes, not scale). */
-  constructor(pos = (x, y, z) => [x, y, z]) { this.g = {}; this.off = []; this.pos = pos; }
-  push(mat, geo) { geo = geo.index ? geo.toNonIndexed() : geo; for (const k of Object.keys(geo.attributes)) if (!['position', 'normal', 'uv'].includes(k)) geo.deleteAttribute(k); (this.g[mat] ||= []).push(geo); return this; }
+  constructor(pos = (x, y, z) => [x, y, z], door = 0) { this.g = {}; this.off = []; this.pos = pos; this.door = door; }
+  /** Whatever f draws belongs to that door. */
+  leaf(door, f) { const was = this.door; this.door = door; f(this); this.door = was; return this; }
+  push(mat, geo) { geo = geo.index ? geo.toNonIndexed() : geo; if (this.door) geo.door ??= this.door; for (const k of Object.keys(geo.attributes)) if (!['position', 'normal', 'uv'].includes(k)) geo.deleteAttribute(k); (this.g[mat] ||= []).push(geo); return this; }
   add(mat, geo, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) { return this.push(mat, geo.applyMatrix4(new THREE.Matrix4().compose(V(...this.pos(x, y, z)), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), V(1, 1, 1)))); }
   box(m, w, h, d, x, y, z, r = 0.012, rx = 0, ry = 0, rz = 0) { return this.add(m, r ? new RoundedBoxGeometry(w, h, d, Math.max(w, h, d) > 0.3 && r > 0.012 ? 2 : 1, Math.min(r, w / 2.1, h / 2.1, d / 2.1)) : new THREE.BoxGeometry(w, h, d), x, y, z, rx, ry, rz); }
   cyl(m, r, l, x, y, z, axis = 'x', seg = 16, r2 = r) { return this.add(m, new THREE.CylinderGeometry(r2, r, l, seg), x, y, z, axis === 'z' ? PI / 2 : 0, 0, axis === 'x' ? -PI / 2 : 0); }
   /** Whatever f draws on the left, on the right as well. */
   mirror(f) {
-    const k = new Kit(this.pos), flip = (g) => { const q = g.clone(); for (const n of ['position', 'normal', 'uv']) { const A = q.attributes[n], s = A.itemSize, a = A.array; if (s === 3) for (let i = 0; i < a.length; i += 3) a[i] *= -1; for (let i = 0; i < a.length; i += s * 3) for (let j = 0; j < s; j++) { const t = a[i + s + j]; a[i + s + j] = a[i + 2 * s + j]; a[i + 2 * s + j] = t; } } return q; };
+    const k = new Kit(this.pos, this.door), flip = (g) => { const q = g.clone(); if (g.door) q.door = OTHER[g.door]; for (const n of ['position', 'normal', 'uv']) { const A = q.attributes[n], s = A.itemSize, a = A.array; if (s === 3) for (let i = 0; i < a.length; i += 3) a[i] *= -1; for (let i = 0; i < a.length; i += s * 3) for (let j = 0; j < s; j++) { const t = a[i + s + j]; a[i + s + j] = a[i + 2 * s + j]; a[i + 2 * s + j] = t; } } return q; };
     f(k); for (const m in k.g) for (const g of k.g[m]) { this.push(m, g); this.push(m, flip(g)); }
     for (const p of k.off) { this.part(p, p.g); this.part({ ...p, id: p.id + 'R', ...(p.on ? { on: p.on + 'R' } : {}) }, Object.fromEntries(Object.entries(p.g).map(([m, L]) => [m, L.map(flip)]))); } return this;
   }
   /** A part that can come off the truck. f draws it; o says what it is and how well it holds: see loose.js. on: the part it is fixed to, and goes with. Drawn in several places, it is one part as long as its id is the same. */
-  piece(o, f) { const k = new Kit(this.pos); f(k); return this.part(o, k.g); }
-  part({ g: _, ...o }, g) { let p = this.off.find((q) => q.id === o.id); if (p) Object.assign(p, o); else this.off.push(p = { ...o, g: {} }); for (const m in g) (p.g[m] ||= []).push(...g[m]); return this; }
+  piece(o, f) { const k = new Kit(this.pos, this.door); f(k); return this.part(o, k.g); }
+  part({ g: _, ...o }, g) { let p = this.off.find((q) => q.id === o.id); if (p) Object.assign(p, o); else this.off.push(p = { ...o, g: {} }); for (const m in g) { if (this.door) for (const q of g[m]) q.door ??= this.door; (p.g[m] ||= []).push(...g[m]); } return this; }
   /** Everything another kit has drawn. */
   take(k) { for (const m in k.g) for (const g of k.g[m]) this.push(m, g); for (const p of k.off) this.part(p, p.g); return this; }
   /** Bent tube through the points: straight runs with bends of radius ~b, as a tube bender makes it. */
@@ -92,10 +96,10 @@ export class Kit {
   /** One geometry for each material. Those that hold parts which can come off keep a list of whose each corner is (OWNER): 0 the truck's own, 1 the first part's, and so on. */
   finish() {
     const V3 = (g) => { g.computeBoundingBox(); return g.boundingBox; }; this.pieces = this.off.map(({ g, ...p }) => { const b = new THREE.Box3(); for (const m in g) for (const q of g[m]) b.union(V3(q)); const c = b.getCenter(V(0, 0, 0)), h = b.getSize(V(0, 0, 0)).multiplyScalar(0.5); return { ...p, c: [c.x, c.y, c.z], h: [h.x, h.y, h.z] }; });
-    const tag = (n) => (g) => { g.setAttribute('piece', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count).fill(n), 1)); return g; };
+    const all = (g, k, n) => g.setAttribute(k, new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count).fill(n), 1)), tag = (n) => (g) => { all(g, 'piece', n); all(g, 'door', g.door || 0); return g; };
     return Object.fromEntries([...new Set([this, ...this.off].flatMap((p) => Object.keys(p.g)))].map((k) => {
       let g = mergeVertices(mergeGeometries([...(this.g[k] || []).map(tag(0)), ...this.off.flatMap((p, i) => (p.g[k] || []).map(tag(i + 1)))]), 1e-5); const s = this.supple?.(k); if (s) g = refine(g, ...s);
-      const who = Uint8Array.from(g.attributes.piece.array); g.deleteAttribute('piece'); if (who.some((n) => n)) OWNER.set(g.attributes.position, who); if (who.some((n) => this.off[n - 1]?.stiff)) g.setAttribute('stiff', new THREE.BufferAttribute(Float32Array.from(who, (n) => this.off[n - 1]?.stiff || 0), 1)); return [k, g]; }));
+      const who = Uint8Array.from(g.attributes.piece.array), of = Uint8Array.from(g.attributes.door.array); g.deleteAttribute('piece'); g.deleteAttribute('door'); if (of.some((n) => n)) { const I = g.index.array, L = [0, ...LEAVES].map((d) => { const T = []; for (let i = 0; i < I.length; i += 3) if (of[I[i]] === d) T.push(I[i], I[i + 1], I[i + 2]); return T; }), at = []; let n = 0; for (const T of L) { at.push(n); n += T.length; } g.setIndex(L.flat()); LEAF.set(g.attributes.position, { of, at: [...at.slice(1), n] }); } if (who.some((n) => n)) OWNER.set(g.attributes.position, who); if (who.some((n) => this.off[n - 1]?.stiff)) g.setAttribute('stiff', new THREE.BufferAttribute(Float32Array.from(who, (n) => this.off[n - 1]?.stiff || 0), 1)); return [k, g]; }));
   }
   build(mats, shadow = true) {
     this.done ||= this.finish(); const o = new THREE.Group();
