@@ -2,7 +2,7 @@
  * load({ team, x, sr, fit }): all recordings of one team, one after another, Int16Array. fit: { [from]: [how many times as loud that line is played by the clear set, and by the bad one] }, worked out by even() on the page's side: as they lie there the softest came out of the set six decibels below the loudest.
  * hit('radio', loudness, { team, from, to, chat, at, g, pan, far }): from, to: samples of that recording. All of it comes out of the set in her cab, or of the one he carries: at the same place, in the middle, and equally loud, wherever the camera is and whatever she does, until the sentence is over. A call that matters: 300 to 3,300 Hz, pressed together so that every syllable gets over an engine, a little driven, with a click before it and a rush of noise after it. The owner chose this sound by ear (27 December 2026) and a day later wanted it louder. There is never more than one of them.
  *   chat: 1: a bad signal, torn, 520 to 2,300 Hz, and a little softer: what the others say to each other.
- *   at: 1: out of the set of a truck that stands open near by, only for whoever is on foot. g, pan, far say where that is, and p.set says it anew with every picture ({ g, pan, far }), so it stays with its truck while he walks.
+ *   at: 1: out of the set of a truck that stands open near by, only for whoever is on foot. g, pan, far say where that is, and p.set says it anew with every picture ({ g, pan, far }), so it stays with its truck while he walks; inn: 1, he has got into his own truck meanwhile, and hears the end of it there.
  * p.duck: 0..1, somebody shouts 'STOP!': it gets a little softer (SOFT), and goes on. hit('radio', 0): it fades (FADE), because a menu has come up or she has been carried elsewhere. Nothing else ends a sentence.
  * din: how loud everything else is just now where voices lie, dB, as the mixer (voices.js) hears it. Whoever begins to speak has turned his set up by that (lift(), up to LIFT), and leaves it so until he is done: so a voice stands clearly in front of an engine at full throttle or of a storm, and is no louder than it need be when she idles.
  * front: 0..1, how much somebody has to say just now: the mixer lets everything else step back by as much, a little less for small talk. */
@@ -10,9 +10,9 @@ const TAU = 2 * Math.PI, clip = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v)
 /** Second order: a low pass or a high pass at f, q sharp. */
 const lp = (f, q, sr) => { const w = TAU * f / sr, al = Math.sin(w) / 2 / q, c = Math.cos(w), a = 1 + al; return [(1 - c) / 2 / a, (1 - c) / a, (1 - c) / 2 / a, -2 * c / a, (1 - al) / a]; }, hp = (f, q, sr) => { const w = TAU * f / sr, al = Math.sin(w) / 2 / q, c = Math.cos(w), a = 1 + al; return [(1 + c) / 2 / a, -(1 + c) / a, (1 + c) / 2 / a, -2 * c / a, (1 - al) / a]; };
 /** One of the two sets: what it lets through, how hard it presses, how far it is driven, how much it hisses under a voice and after it, and how long the rush at the end takes, s. */
-const SETS = [{ band: [300, 3300], press: 0.45, chest: 0.35, drive: 1.9, hiss: 0.022, rush: 0.18, tail: 0.17, loud: 0.205 }, { band: [520, 2300], press: 0.62, chest: 0, drive: 3.4, hiss: 0.05, rush: 0.14, tail: 0.24, loud: 0.157 }];
-const TOP = 2.9, LEAD = 0.092, SOFT = 0.3, FADE = 0.35, EVEN = [0.0935, 0.069];      // TOP: how far a pressed voice reaches in the loudest two hundredths of a second, against its middle: the drive is set by it. LEAD: click and hiss before the first word, s. SOFT: 'STOP!' takes three decibels off it, no more. FADE: s. EVEN: how loud all lines are made by even(), the middle of what they were
-const LIFT = 4.5, AHEAD = [24.5, 29.5], HUSH = [-34, 2];      // dB. AHEAD: from what level of the rest on (-24.5, -29.5 dB) a clear call and small talk are turned up, decibel by decibel. HUSH: and where it is quieter than that both are turned down a little, by so much at most: nobody wants to be shouted at in a silent forest
+const SETS = [{ band: [300, 3300], press: 0.45, chest: 0.35, drive: 1.9, hiss: 0.022, rush: 0.18, tail: 0.17, loud: 0.155 }, { band: [520, 2300], press: 0.62, chest: 0, drive: 3.4, hiss: 0.05, rush: 0.14, tail: 0.24, loud: 0.119 }];
+const TOP = 2.9, LEAD = 0.092, SOFT = 0.3, FADE = 0.35, EVEN = [0.071, 0.0525];      // TOP: how far a pressed voice reaches in the loudest two hundredths of a second, against its middle: the drive is set by it. LEAD: click and hiss before the first word, s. SOFT: 'STOP!' takes three decibels off it, no more. FADE: s. EVEN: how loud all lines are made by even(), the middle of what they were
+const LIFT = 6, AHEAD = [28.5, 30.5], HUSH = [-34, 2];      // dB. AHEAD: from what level of the rest on (-28.5, -30.5 dB) a clear call and small talk are turned up, decibel by decibel. HUSH: and where it is quieter than that both are turned down a little, by so much at most: nobody wants to be shouted at in a silent forest
 const V = new Float32Array(128), Z = new Float32Array(128), H = new Float32Array(128), K = new Float32Array(128);      // one block of the voice, of its chest, of the hiss and of the clicks. Filter after filter goes over the whole block: number by number it was more than three times as slow
 class Speaker {
   constructor(sr, rnd, k) {
@@ -41,7 +41,7 @@ class Speaker {
 export function even(x, from, to, sr, k = 0) {
   const S = new Speaker(sr, () => 0.5, k), N = 128, L = new Float32Array(N), F = []; S.play({ x, sr, from, to: Math.min(to, x.length - 2), l: 1, r: 0, low: 1 }); let top = 0; while (S.on && F.length < 240) { L.fill(0); S.render(L, L, N, 1, 0); let e = 0; for (let i = 0; i < N; i++) e += L[i] * L[i]; F.push(e /= N); if (e > top) top = e; } let s = 0, m = 0; for (const e of F) if (e > 0.01 * top) { s += e; m++; } return m ? clip(EVEN[k] / Math.sqrt(s / m), 0.55, 1.9) : 1;
 }
-const place = (q, g, pan, far) => { q.l = g * Math.min(1, 1 - pan); q.r = g * Math.min(1, 1 + pan); q.low = clip(0.8 - 0.5 * far / 60, 0.2, 0.8); };      // the further off a loudspeaker is, the duller
+const place = (q, g, pan, far, k = 1) => { q.l += (g * Math.min(1, 1 - pan) - q.l) * k; q.r += (g * Math.min(1, 1 + pan) - q.r) * k; q.low += (clip(0.8 - 0.5 * far / 60, 0.2, 0.8) - q.low) * k; };      // the further off a loudspeaker is, the duller. k: how much of the way it goes at once
 export default class Radio {
   constructor(sr, rnd) { this.sr = sr; this.T = {}; this.set = new Speaker(sr, rnd, 0); this.poor = [0, 1].map(() => new Speaker(sr, rnd, 1)); this.front = 0; this.din = -99; }
   lift(k) { return 10 ** ((clip(this.din + AHEAD[k], 0, LIFT) - clip((HUSH[0] - this.din) / 5, 0, HUSH[1])) / 20); }
@@ -53,6 +53,6 @@ export default class Radio {
   /** Her own set belongs to nobody's place in the world: whoever sits in the cab hears it as clearly as anybody. The sets of the others are out there. */
   render(o, c, n, p) {
     const { set, poor } = this, says = (s) => s.on && s.talks && !s.cut && !s.on.at, want = says(set) ? 1 : poor.some(says) ? 0.7 : 0; this.front += (want - this.front) * Math.min(1, n / this.sr / (want > this.front ? 0.08 : 0.35)); if (this.front < 0.002) this.front = 0; if (!set.on && !poor[0].on && !poor[1].on) return; const soft = 1 - SOFT * clip(p.duck || 0), A = p.cab ? c : o, S = p.set; if (set.on) set.render(A[0], A[1], n, soft, 0);
-    for (const s of poor) { const q = s.on; if (!q) continue; if (q.at && S) place(q, q.at * Math.min(1.3, S.g) ** 0.8, S.pan, S.far); const B = q.at ? o : A; s.render(B[0], B[1], n, soft, 1); }
+    for (const s of poor) { const q = s.on; if (!q) continue; if (q.at && S) place(q, q.at * Math.min(1.3, S.g) ** 0.8, S.pan, S.far, 0.08); const B = q.at && !S?.inn ? o : A; s.render(B[0], B[1], n, soft, 1); }
   }
 }
