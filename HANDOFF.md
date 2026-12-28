@@ -2053,6 +2053,48 @@ Six testers who had never seen the new version played it: one for each chapter, 
 
 **Still open from their lists:** a man of the camp says nothing when one hits his truck; the log yard has two parked trucks and nobody beside them.
 
+### 3.72 The eye, the edge and the ledge: the way up of 1994 once more (branch `andes-fix`, 28 December 2026)
+
+"The camera is behaving super weirdly in the Andes level. And I think that the gap in the broken edge is a little bit too wide. It should be a bit more challenging. When the Dutch team goes over the lip on the 2 red lamps section, or I guess on the long one, I don't know. They're just hanging on to the edge of the mountain impossibly."
+
+**The eye.** It was measured picture by picture, from the first [W] to the pass, beside the trail of Sabah, where nobody had complained. There the eye is never more than 3 degrees round to the side of her. Up here five wishes (`S.wish`, 3.41) pulled at it, one after the other: 36 degrees for the shove at the start (up on the slope, half a metre over it, with banner poles before the lens), back at the bang while one had to steer, out again at "STOP!" while one had to brake, a wobble while your co-driver ran, then 72 degrees, 21 m off and 14 m up for the rescue, and back at 44 degrees a second.
+
+| | Sabah | Andes before | now |
+|---|---|---|---|
+| Beside her while she rolls, at most | 2.9 degrees | 73 | 8 |
+| Beside her at the rescue, while she stands | | 73 | 31 |
+| Over the ground, at least | 3.6 m | 0.5 | 3.5 |
+| Turns against her own turning, at most | 12 degrees/s | 44 | 20 |
+
+- The rule is now: **behind her as long as she rolls**. What she has to see ahead, the tail she shoves, the two lamps, the broken edge, she sees because the eye goes up a little (`sees()` in ned94.js, `OVER` in climb.js).
+- One view of the story is left, `view()` in chain94.js: from the moment she stands until the Dutch are up. She, the strap to the French behind her, your co-driver at the rim and the tail of the Dutch are all in it, it does not move meanwhile, and whoever drives off has the eye behind her again after a second and a half.
+- `alone: true` in a wish says that it is a picture of its own: whoever of the crew works out there does not turn the eye to himself, and it does not look behind her when she pulls backwards.
+- The banner at metre 34 hangs from 4.0 to 5.5 m over the road. An eye that goes up flies through the cloth, so it has to duck there. Whoever raises the eye somewhere looks for what hangs over the road.
+- A truck of the convoy behind her is no trunk any more (`lorry` in eye.js): from 3.2 m over the ground on one looks over its load. Before that the eye came down to four metres behind her whenever somebody stood at her tail.
+
+**The broken edge** left 3.55 m of road, for nine metres. Whoever came down the middle at 25 km/h was past it before he noticed anything (20 of 20). Now it leaves 2.75 m, for twelve; the Discovery is 1.94 m wide, the other two 1.84. Beyond it there is no wall but a shoulder that has crumbled (`slid()` in andes.js): a wheel over it leans her by 12 degrees and pulls her on out, and 1.3 m further on it is over. A hand nobody sees (`crumbles()` in tug.js) holds whoever does something, that is takes his foot off, brakes, or steers to the slope, and even lifts him out of it; under whoever keeps his foot down and does nothing the ground gives way. Without it it was the wrong way round: whoever slept at 25 km/h got across, and whoever took fright and braked lay on his side. A first try with a step of 28 cm and a ledge behind it was no good: she hung on it with one wheel spinning, and whoever crept was worse off than whoever raced.
+
+Twenty drives each with the One Ten, the Ninety and the Discovery, sixty for each kind of driver (`node tools/test_edge.mjs`):
+
+| Driver | Past it | A wheel over | Leans |
+|---|---|---|---|
+| keeps right, 8 km/h | 60 of 60 | none | 4 degrees |
+| down the middle at 11 to 13, steers to the slope when a wheel goes over | 60 of 60 | all, for 9 s | 12 |
+| down the middle at 25, frightened late | 59 of 60 | all, for 6 s | 24 |
+| the same, and does nothing | 13 of 60 | all | the others go down the mountain |
+
+The Dutch and the convoy drive past it a metre right of the middle (`keeps()` in andes.js, for ned94.js and caravan.js). The stakes stand a hand beyond the edge: whoever keeps right never touches them, and whoever does not hears each of them go. Stones lie only at the foot of the cut now, where no careful wheel rolls.
+
+**The Dutch** stood on bare scree at 31 degrees, all four wheels on it, and a bush of white balls did not even touch their bumper; and they swung to and fro there. Now there is a place that holds a truck (`ledge()` and `LEDGE` in andes.js): a lip of three metres, a hollow full of snow that leans by 13 degrees, and at its outer edge a bank with five stones in it. They go over the lip, cut two ruts through the snow (`ploughs()`, chain94.js), and come to lie 25 cm deep in it with their nose against bank, stones and bush (`sinks()`); behind that the mountain goes on down. From her seat one sees their tail and both lamps over the rim. On the way up they are dragged through their own ruts and over the lip, tail first. The snow of the hollow holds harder than the scree did (`DEEP`), so the rescue takes as many notes as before: 7 in time, 14 without a hand on the key. The bush is a broom of twigs now.
+
+**Traps.** `where.js` throws dice for its blocks by their number in the row: the five stones of the ledge come last, or every block on the mountain would lie somewhere else (checked: all 401 are where they were). Snow on the ledge made your co-driver speak of soft tyres right before "STOP!" (`S.said.add('ahead')` holds his tongue as far as the pass). The headlamps of those behind her threw the colour of red clay on the snow (`uGround` in many.js): climb.js sets it, for up here it is white.
+
+**Checks:** `node tools/test_up94.mjs [kinds]` (the whole way up without a browser, 45 s: where the eye is, and how the Dutch lie), `node tools/test_edge.mjs [kinds] [runs]`, in the suite `node-up94-*` and `node-edge-*`. `OUT=<file>` writes the way of the eye down, for whoever wants to draw it.
+
+**Found on the way:** at the mouth of the cleft a brown plank lay across the road, a metre up, and she drove through it: the end of the trough of rock under the brook (`under()` in gorge.js). It runs out under the ground now.
+
+**Known:** the hairpin itself is as it was: for some four seconds the road fifteen metres on is out of the picture there, for it lies behind her shoulder.
+
 ## 4. What the owner wants
 
 - As real as possible: the event, the truck, the mud. Fun counts as much. The last climb should stay hard.
@@ -2140,6 +2182,8 @@ Each stops after 110 s (300 s on Windows) unless `LIMIT` says otherwise. Run one
 | `node B/mud.mjs 8093`, or one part of it: `soils`, `dry`, `water`, `start`, `cost`, `roof`, `layers` | What sticks to her (3.26): the colours of black soil and red road and which lies on top, drying in the sun and at night, the ford, three minutes of rain, a new start, no work while nothing happens, the roof after a fast run into the bog | "all good" |
 | `node tools/test_talk.mjs` | Who may speak at the bottom edge and when, and what the slip says about the points (3.42), without a browser | "all good" |
 | `node B/screen.mjs 8093`, or one part: `slip`, `card`, `keys`, `first`, `pale`, `prompts`, `learn` | The driving screen (3.42) in all chapters: slip and stamp, card, keys that step back, contrast on snow and salt | "all good" |
+| `node tools/test_up94.mjs`, with vehicles | The whole way up of 1994 without a browser, driven by somebody careful: the eye is behind her whenever she rolls, leaves that place once, for the rescue, never goes through the banner; the Dutch lie on ground that holds a truck (3.72) | "all good", 45 s for each vehicle |
+| `node tools/test_edge.mjs`, with vehicles and how many drives, for example `110,disco 10` | The broken edge: how wide it is, and four kinds of hands, twenty times each: whoever keeps right gets past, whoever does something gets out again, whoever sleeps goes down | "all good", some three minutes for each vehicle |
 | `node tools/test_stars.mjs` | The night sky (3.33): 58 known stars, planets on known dates, how high things stand over each country, and whether what your co-driver says about it is true |
 | `node B/down.mjs 8093` (`KIND=110`, `90`, `wildcat`, `scimitar`), or one part of it: `way`, `bowl`, `zigzag`, `brook`, `train`, `salt`, `stop`, `look`, `map`; `node tools/test_descent.mjs` without a browser | The way down (3.35): the whole road, each trial driven well and badly, cards and help, the camera beside the road, both maps | all good |
 | `node B/snow.mjs 8093`, or one part: `tracks`, `coat`, `fall`, `bank`, `cap`, `shed` | Snow (3.37): fresh snow is untouched, a tyre presses its track into it and it is still there when she comes back; the bowl packs the treads and cakes on her, the dry road clears them; the button says snow, a minute of it turns land and roof white; into the first hairpin at 22 to 40 km/h; the thick snow on her, how it grows, what it costs, how it slides, falls and thaws | all good |
