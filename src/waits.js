@@ -1,7 +1,7 @@
 /* Where the convoy waits, and where its people stand: one table for each year. Whoever parks the trucks, widens the track, clears the forest, draws the crowd or checks all of it reads the same numbers. Constants only, no three.js: the threads that lay the land load this file as well.
  * Metres of the way (u) and metres to its left (v), as in world.at(s, d) for Sabah, trials.spot(u, v) for the road to Burundi, andes.place(u, v) and gulf.place(gulf.metre(s, d), v). In Australia the numbers are s and d, for its road has no metre of its own over the Mitchell; on the plain of Tanzania as well.
  *
- * A place: { id, from, to, lanes, spots, gaps, before, full, line, add, water, file, people }
+ * A place: { id, from, to, lanes, spots, gaps, before, full, line, over, tail, add, water, file, people }
  *   from, to   the front of the queue is `to`: the MIDDLE of the truck that stands furthest ahead. The others stand 6.8 m behind each other (gap), those of an outer lane half a length further back: so every door has the gap between two neighbours to open into
  *   lanes      metres to the left of the middle of the way, the nearest to it first. 4.6 m in the middle stay free: she drives through there, and people walk there
  *   spots      [[u, v], ...] instead of from, to and lanes, where no row fits; the first is the first to be taken
