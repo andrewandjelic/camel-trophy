@@ -20,7 +20,9 @@ const GOAL = 0.0135, ROOM = 0.0145, FIXED = 0.4, AWAY = 160;                // s
 const ORDER = Object.keys(GRADES), LEAST = { fine: 0.8, medium: 0.8, fast: 0.6 }, HAND = 0.85, DEAR = { fine: 1, medium: 0.8, fast: 0.6 };      // the fewest lines of each grade before the next one takes over, and when the grade was chosen by hand. DEAR: what the same number of points costs in it
 /** The card's own clock, where the browser lends it: how long it worked on a picture. It is asked for one in so many, and answers some pictures later. */
 export class Clock {
-  constructor(gl) { this.gl = gl; this.x = gl.getExtension('EXT_disjoint_timer_query_webgl2'); this.every = 12; this.n = this.took = 0; this.asked = []; }
+  constructor(gl) { this.gl = gl; this.every = 12; this.n = this.took = 0; this.again(); }
+  /** Also when the driver has started anew: whatever was asked before that is never answered. */
+  again() { this.x = this.gl.getExtension('EXT_disjoint_timer_query_webgl2'); this.asked = []; this.q = null; }
   begin() { const { gl, x } = this; if (!x || ++this.n % this.every || this.asked.length > 6) return; this.q = gl.createQuery(); gl.beginQuery(x.TIME_ELAPSED_EXT, this.q); }
   end() { if (!this.q) return; this.gl.endQuery(this.x.TIME_ELAPSED_EXT); this.asked.push(this.q); this.q = null; }
   /** Seconds, if an answer has come, or undefined. */
