@@ -57,7 +57,7 @@ export class Stamps {
   all(what, much, c0, c1) { const { x, y } = box.value; this.add(0, y / 2, x / 2, 0, 0, y / 2, what, much, c0, c1); }
   draw(r, to) { if (!this.n) return; this.g.instanceCount = this.n; this.b.clearUpdateRanges(); this.b.addUpdateRange(0, this.n * 12); this.b.needsUpdate = true; this.n = 0; r.setRenderTarget(to); r.render(this.mesh, cam); }
 }
-const DROP = 0, RUN = 1, BLADE = 2, HEAP = 3, FADE = 4, MIST = 5, FILM = 5, WAVE = 6;
+const DROP = 0, RUN = 1, BLADE = 2, HEAP = 3, FADE = 4, MIST = 5, FILM = 5, WAVE = 6, SNOW = 7;
 export const WATER = `void main(){ float k = vB.z, m = vB.w, r = dot(p, p); vec4 o = vec4(0.);
     if (k < .5) { float f = max(1.-r, 0.); o.r = m*f*f; }                                                                      // a drop that lands
     else if (k < 1.5) {                                                                                                       // one that runs. vC: its radius, its tail, half the width and half the length of the stamp
@@ -75,6 +75,7 @@ const MUD = `uniform sampler2D film; uniform vec2 box; void main(){ float k = vB
     else if (k < 3.5) { float f = max(1.-p.y*p.y, 0.), c = m*f*smoothstep(.25, .8, no(p.x*17.+vC.x)*f)*smoothstep(1., .9, abs(p.x)); o = vec4(c, c*vC.y, 0., c); }      // the dirt they push together
     else if (k < 4.5) o.a = m;
     else if (k < 5.5) { float c = m*texture2D(film, vec2(q.x/box.x+.5, q.y/box.y)).a; o = vec4(c, 0., 0., c); }      // dust
+    else if (k > 6.5) { float a = atan(p.y, p.x), t = vC.x*6.28, c = m*smoothstep(.95, .55, r*(1.+.12*sin(a*3.+t)+.10*sin(a*7.+t*3.)+.08*sin(a*13.+t*5.))); o = vec4(c*.5, c, 0., c); }      // snow. Twice as fresh as anything wet: that is how LOOK knows it
     else { float n = no2(vec2(q.x*70.+vC.x*50., q.y*9.+vC.x*9.))*.6+no2(vec2(q.x*190.+vC.x*90., q.y*24.))*.4, c = m*smoothstep(.25, .85, n+.35*(1.-q.y/box.y)); o = vec4(c, c*.75, 0., c); }      // what brown water leaves behind when it runs off
     gl_FragColor = o; }`;
 
@@ -97,22 +98,27 @@ const LOOK = `{ vec2 q = vec2(vPane.x, dot(vPane-gO, gY)), uv = vec2(q.x/gBox.x+
       else if (T > .01) { vec3 N = inverseTransformDirection(normal, viewMatrix), E = inverseTransformDirection(geometryViewDir, viewMatrix), M = normalize(N-vec3(g.x, gY.y*g.y, gY.z*g.y)*1.1); sum.rgb += T*textureLod(envMap, envMapRotation*reflect(-E, M), 1.).rgb*envMapIntensity*(.06+.6*pow(1.-max(dot(M, E), 0.), 4.)); }
       #endif
       // mud lies on the glass, so from the cab it hides the water on it. Where it is thin, light comes through
-      vec2 mu = texture2D(gMud, uv+(vec2(n.g, n2.g)-.5)*.0016/gBox.xy).rg; float M = clamp(mu.r*(.86+.28*n.g), 0., .97), fresh = mu.g/max(mu.r, .02); vec3 C = mix(vec3(.350,.255,.175), vec3(.150,.062,.030), fresh); if (M > .004) sum = over(sum, lit*C*(1.-.35*o.r*T)+in1*seen(q, 3.5)*C*(1.-M)*1.3, M);
+      vec2 mu = texture2D(gMud, uv+(vec2(n.g, n2.g)-.5)*.0016/gBox.xy).rg; float fresh = mu.g/max(mu.r, .02), snow = smoothstep(1.3, 1.8, fresh), M = clamp(mu.r*(1.+snow)*(.86+.28*n.g), 0., .97); vec3 C = mix(mix(vec3(.350,.255,.175), vec3(.150,.062,.030), min(fresh, 1.)), vec3(.72,.76,.82), snow); if (M > .004) sum = over(sum, lit*C*(1.-.35*o.r*T)+in1*seen(q, 3.5)*C*(1.-M)*1.3, M);
       // a wave over the bonnet: a sheet of brown water that tears from the top down and runs off. gWave.w: 1 in the clear lake of 1991, which leaves no mud behind
       if (gWave.x > .004) { float F = gWave.x, t = gWave.y; vec4 a = textureLod(uGrain, vec3(q.x*2.1, q.y*1.0+t*1.25, t*.06), 0.), b = textureLod(uGrain, vec3(q.x*5.5+a.r*.35, q.y*2.1+t*2., .4), 0.), d = textureLod(uGrain, vec3(q.x*15.+a.a*.9, q.y*3.4+t*2.7, .7), 0.); float m = a.r*.45+b.r*.30+d.r*.25, k = smoothstep(.02, .26, 1.55*F-.9*(1.-F)*q.y/gBox.y-.68*(1.-m));
         float foam = smoothstep(.42, .74, a.a*.5+b.a*.5+.35*(F-.6))*smoothstep(.40, .75, d.g)*smoothstep(.35, .70, textureLod(uGrain, vec3(q.x*19.+q.y*5.+a.r*3.1+d.r, q.y*13.-q.x*3.+b.a*2.3+t*3., a.g*.8+b.r*.5), 0.).b); vec3 L = vec3(dot(seen(q+(a.ra-.5)*.3+(d.rg-.5)*.06, 3.6), vec3(.2126,.7152,.0722))), W = mix(mix(vec3(.085,.056,.034), vec3(.285,.205,.138), smoothstep(.28, .72, m)), mix(vec3(.022,.085,.082), vec3(.200,.330,.320), smoothstep(.28, .72, m)), gWave.w)*(lit*1.1+in1*L*1.6); sum = over(sum, mix(W, (lit+in1*L*1.3)*mix(vec3(.52,.47,.40), vec3(.62,.67,.68), gWave.w), foam*mix(.8, .95, gWave.w)), k*.96); }
       diffuseColor.a = sum.a; outgoingLight = sum.rgb/max(sum.a, .001); }
     #include <opaque_fragment>`;
 
+let mine = null;      // the glass of the truck one drives: there is only one
+/** The Dutch engine has fired, right before her nose (ned94.js): a black breath over all of the glass, and drops of diesel in it. The wipers do the rest. */
+export const soot = (k = 1) => mine?.soot(k);
+/** A ball of snow bursts on it, x metres to the left of its middle: a white patch that melts into drops, until the blades come. */
+export const snowball = (x = 0) => mine?.snowball(x);
 export class Pane {
   constructor(renderer, coarse = false) {
-    this.r = renderer; this.wide = coarse ? WIDE / 2 : WIDE; const T = (o) => new THREE.WebGLRenderTarget(8, 8, { depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, ...o });
+    mine = this; this.r = renderer; this.wide = coarse ? WIDE / 2 : WIDE; const T = (o) => new THREE.WebGLRenderTarget(8, 8, { depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, ...o });
     this.water = T({ format: THREE.RGFormat, type: THREE.HalfFloatType }); this.mud = T({ format: THREE.RGFormat, type: THREE.UnsignedByteType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); this.seen = T({ format: THREE.RGBFormat, type: THREE.UnsignedInt101111Type, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
     this.film = { value: null }; this.W = new Stamps(1400, WATER); this.M = new Stamps(500, MUD, { film: this.film }); this.copy = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: null } }, vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'uniform sampler2D t; varying vec2 v; void main(){ gl_FragColor = vec4(min(textureLod(t, v, 2.).rgb, vec3(6.)), 1.); }' })); this.copy.frustumCulled = false;
     this.U = { gWater: { value: this.water.texture }, gMud: { value: this.mud.texture }, gSeen: { value: this.seen.texture }, gBox: { value: new THREE.Vector4() }, gC0: { value: new THREE.Vector4() }, gCx: { value: new THREE.Vector4() }, gCy: { value: new THREE.Vector4() }, gWave: { value: new THREE.Vector4() }, gHide: { value: new THREE.Vector4() }, gO: { value: new THREE.Vector3() }, gY: { value: new THREE.Vector3() }, gSky: { value: new THREE.Color() } };
     this.sides = new Windows(renderer, coarse); this.runs = []; this.news = []; this.model = null; this.wipe = { p: 0, on: false, fast: 0, wait: 0, want: 0, load: 0 }; this.rest(); for (const q of [this.W.mesh, this.M.mesh, this.copy]) ask(renderer, q);
   }
-  rest() { Object.assign(this, { blur: 0, muck: 0, wave: 0, damp: 0, jet: 0, dust: 0, acc: 0, idle: 0, splat: 0, was: null, t: 0, runs: [], news: [] }); Object.assign(this.wipe, { p: 0, on: false, wait: 0.8, want: 0, load: 0 }); const u = this.model?.U.wipe.turn.value; if (u) u.x = u.y = 0; }
+  rest() { Object.assign(this, { blur: 0, muck: 0, wave: 0, damp: 0, jet: 0, dust: 0, acc: 0, idle: 0, splat: 0, flock: 0, was: null, t: 0, runs: [], news: [] }); Object.assign(this.wipe, { p: 0, on: false, wait: 0.8, want: 0, load: 0 }); const u = this.model?.U.wipe.turn.value; if (u) u.x = u.y = 0; }
   /** The truck one sits in. Its windscreen gets all this; the ones of other trucks stay as they are, with a painted film of dust. */
   fit(model) {
     this.sides.fit(model); if (this.model === model) return; this.model = model; const m = model.m.screen, mesh = m && model.shell.children.find((c) => c.name === 'screen'); this.mesh = mesh || null; if (!mesh) return;
@@ -134,6 +140,9 @@ export class Pane {
   run(x, y, r) { if (this.runs.length < 170) this.runs.push({ x, y, r, v: 0, want: 0, go: rnd() * 0.2, n: rnd() * 99, way: 0.004 * rnd(), dx: 0, dy: -1 }); }
   /** One splat of mud, with crumbs round it. */
   hit(x, y, r, fresh = 1) { const l = 1 + 0.7 * rnd(), a = PI / 2 + 0.9 * (rnd() - 0.5) + (x > 0 ? -0.35 : 0.35), c = Math.cos(a), n = Math.sin(a), e = r * 1.3; this.M.add(x, y, -n * e, c * e, c * e * l, n * e * l, DROP, 0.9 + 0.1 * rnd(), rnd(), fresh); for (let k = 3 + 7 * rnd() | 0; k > 0; k--) { const d = r * (1.2 + 3.2 * rnd()) * (rnd() < 0.7 ? 1 : -0.6), s = r * 2.2 * (rnd() - 0.5), q = r * (0.10 + 0.34 * rnd() ** 2); this.M.add(x + c * d - n * s, y + n * d + c * s, -n * q, c * q, c * q * (1 + 1.4 * rnd()), n * q * (1 + 1.4 * rnd()), DROP, 0.9, rnd(), fresh); } this.muck += 110 * r * r * (Math.abs(x - 0.3) < 0.4 ? 2 : 0.6); }
+  /** See soot() above. */
+  soot(k) { if (!this.mesh) return; const { P } = this; this.M.all(FILM, 0.9 * k); for (let i = 0; i < 14 * k; i++) this.M.add((rnd() - 0.5) * P.W, P.H * rnd(), 0.14 + 0.14 * rnd(), 0, 0, 0.08 + 0.09 * rnd(), DROP, 0.34, rnd(), 1); for (let i = 0; i < 62 * k; i++) this.hit((rnd() - 0.5) * P.W, P.H * rnd() ** 1.2, 0.002 + 0.016 * rnd() ** 2.4, 1); this.muck = Math.max(this.muck, 0.9); this.wipe.want = Math.max(this.wipe.want, 3); this.wipe.wait = 0.55; }
+  snowball(x) { if (!this.mesh) return; const { P, W, M } = this, y = 0.60 * P.H, dot = (X, Y, r, m) => M.add(X, Y, r, 0, 0, r * (0.85 + 0.3 * rnd()), SNOW, m, rnd(), 1); for (let i = 0; i < 9; i++) dot(x + 0.09 * (rnd() - 0.5), y + 0.07 * (rnd() - 0.5), 0.045 + 0.05 * rnd(), 0.75 + 0.25 * rnd()); for (let i = 0; i < 70; i++) { const a = 2 * PI * rnd(), r = 0.10 + 0.24 * rnd() ** 1.6; dot(x + r * Math.cos(a), y + 0.75 * r * Math.sin(a), 0.004 + 0.020 * rnd() ** 2.4, 0.9); } for (let i = 0; i < 7; i++) this.run(x + 0.18 * (rnd() - 0.5), y - 0.06 * rnd(), 0.0042 + 0.003 * rnd()); this.blur = Math.max(this.blur, 0.7); this.muck = Math.max(this.muck, 0.4); this.wipe.want = Math.max(this.wipe.want, 2); this.wipe.wait = 1.5; this.flock = 75; }
   /** Water from the two jets in the bonnet, and three strokes of the wipers. */
   wash() { if (!this.mesh || this.jet > 0) return false; this.jet = 0.9; this.wipe.want = Math.max(this.wipe.want, 3); if (!this.wipe.on) this.wipe.wait = 0.45; return true; }
 
@@ -146,6 +155,7 @@ export class Pane {
     if (rain > 0.0005) { for (let k = some(1700 * pour); k > 0; k--) { const e = rnd(); W.dot(X(), Y(), 0.0019 + 0.0056 * e ** 3, DROP, 0.55 + 0.6 * rnd()); } for (let k = some(60 * pour); k > 0; k--) W.dot(X(), Y(), 0.05 + 0.10 * rnd(), MIST, 0.24); for (let k = some(34 * pour); k > 0; k--) this.run(X(), P.H * (0.15 + 0.85 * rnd()), 0.0034 + 0.0030 * rnd()); this.blur += dt * 1.5 * pour; }
     // it does not stay for ever: some runs off, some dries
     if (W.n || this.runs.length || q.on) this.idle = 0; else this.idle += dt; if ((this.acc += dt) > 0.25 && this.idle < 70) { const k = this.acc; this.acc = 0; W.all(FADE, 1 - Math.exp(-k / lerp(16, 7, smooth(0, 0.05, rain)))); if (rain > 0.2) M.all(FADE, 0.012 * rain * k / 0.25); }
+    if (this.flock > 0) { const k = this.flock / 1.5 | 0; this.flock -= dt; if (this.flock < 45 && (this.flock / 1.5 | 0) < k) { M.all(FADE, 0.12); this.idle = 0; } }      // snow melts, where no blade gets to it, in steps that eight bits can count
     // mud: as much as she is getting dirty elsewhere, and dust that settles
     const dirt = this.was === null ? 0 : Math.max(0, t.mud - this.was); this.was = t.mud; this.splat += dirt * 1100 * smooth(1.5, 6, v + 0.25 * Math.abs(t.wheelSlip || 0)); while (this.splat > 1) { this.splat--; const y = P.H * rnd() ** 1.35; this.hit(X(), y, 0.0025 + 0.013 * rnd() ** 3); } this.dust += dirt; if (dirt && this.dust < 0.9 && (this.fine = (this.fine || 0) + dirt * 1.1) > 0.02) { M.all(FILM, this.fine); this.fine = 0; }
     // water from the ground: a front wheel that runs into a puddle, and the river over the bonnet
