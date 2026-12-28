@@ -8,10 +8,10 @@ export class Pictures {
   constructor({ G, passed, FILM }) {
     Object.assign(this, { G, r: G.renderer, rt: G.rt, n: 0, t: 0, when: new Float64Array(N), depth: null });
     FILM.lod = { value: 0 }; this.small = passed('uniform float lod; vec3 look(){ return textureLod(t, vUv, lod).rgb; }'); const q = this.sheet = new THREE.WebGLRenderTarget(4 * W, ROWS * H, { depthBuffer: false, colorSpace: THREE.SRGBColorSpace }); q.isXRRenderTarget = true; q.texture.internalFormat = 'RGBA8'; q.scissorTest = true; this.lod = FILM.lod;      // isXRRenderTarget: three.js finishes a picture (tones, sRGB) only for the screen and for a headset, and this one is to look like the screen. RGBA8: or the card would do the sRGB once more
-    this.deep = painter('uniform sampler2D d; varying vec2 vUv; void main(){ gl_FragColor = vec4(texture2D(d, vUv).r); }', { d: { value: null } });
+    this.deep = painter('uniform sampler2D d; varying vec2 vUv; void main(){ gl_FragColor = vec4(texture2D(d, vUv).r); }', { d: { value: null } }); this.read = new THREE.WebGLRenderTarget(5, 5, { type: THREE.FloatType, depthBuffer: false });
   }
-  /** The shader of the small pictures is asked for while the game loads, with all the others. */
-  warm() { const { r } = this, was = r.getRenderTarget(); r.setRenderTarget(this.sheet); r.compile(this.small._mesh, this.G.cam); r.setRenderTarget(was); }
+  /** Both shaders are asked for while the game loads, with all the others: the first click is not to wait for one. */
+  warm() { const { r } = this, was = r.getRenderTarget(); r.setRenderTarget(this.sheet); r.compile(this.small._mesh, this.G.cam); r.setRenderTarget(this.read); r.compile(this.deep._mesh, this.G.cam); r.setRenderTarget(was); }
   /** After every picture of the game. now: s since the page is there. */
   after(real, now) { if ((this.t -= real) > 0) return; this.t = Math.max(0, this.t + EVERY); this.take(now); }
   take(now) {
@@ -31,7 +31,7 @@ export class Pictures {
   /** An eye that sees only n x n points of the picture round x, y (0..1 of the window). */
   aim(x, y, n = 5) {
     const { G, rt } = this, c = G.cam, e = this.eye ||= new THREE.PerspectiveCamera(), v = c.view?.enabled ? c.view : null, w = rt.width, h = rt.height; e.copy(c, false); e.setViewOffset(w, h, (v ? v.offsetX / v.fullWidth * w : 0) + Math.floor(x * w) - (n >> 1), (v ? v.offsetY / v.fullHeight * h : 0) + Math.floor(y * h) - (n >> 1), n, n); e.updateMatrixWorld();
-    if (this.depth?.width !== n || this.depth.samples !== rt.samples) { this.depth?.dispose(); this.depth = new THREE.WebGLRenderTarget(n, n, { samples: rt.samples, depthTexture: new THREE.DepthTexture(n, n, THREE.FloatType) }); this.read ||= new THREE.WebGLRenderTarget(n, n, { type: THREE.FloatType, depthBuffer: false }); this.read.setSize(n, n); this.out = new Float32Array(4 * n * n); this.deep.material.uniforms.d.value = this.depth.depthTexture; } return e;
+    if (this.depth?.width !== n || this.depth.samples !== rt.samples) { this.depth?.dispose(); this.depth = new THREE.WebGLRenderTarget(n, n, { samples: rt.samples, depthTexture: new THREE.DepthTexture(n, n, THREE.FloatType) }); this.read.setSize(n, n); this.out = new Float32Array(4 * n * n); this.deep.material.uniforms.d.value = this.depth.depthTexture; } return e;
   }
   /** The depths of those points as they are now. The shadows are not worked out anew for that. */
   look(e) { const { r } = this, S = r.shadowMap, was = S.autoUpdate; S.autoUpdate = false; r.setRenderTarget(this.depth); r.render(this.G.scene, e); r.setRenderTarget(this.read); this.deep.render(r); r.readRenderTargetPixels(this.read, 0, 0, this.depth.width, this.depth.height, this.out); r.setRenderTarget(null); S.autoUpdate = was; return this.out; }
