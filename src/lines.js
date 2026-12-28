@@ -164,6 +164,10 @@ export const LINES = [
   // ---------- what the story of 1994 needs ('cue'): the shove, the lamps and the push (ned94.js)
 
   // ---------- on the long one (chain94.js)
+  ['ned-hang', 'NED', 'ned', 'cue', 'a', 'dry', 'Niet schrikken. We hangen.', 'Do not be alarmed. We are hanging.'],
+  ['fra-hold', 'FRA', 'fra', 'cue', 'a', 'warm', 'On vous tient !', 'We have got you!'],
+  ['usa-rope', 'USA', 'tex', 'cue', 'a', 'warm', 'Room for one more on that rope?'],
+  ['ned-right', 'NED', 'ned', 'cue', 'a', 'dry', 'Zo. Waar waren we?', 'Right. Where were we?'],
 
   // ---------- the last dune and the sea (leap94.js)
 

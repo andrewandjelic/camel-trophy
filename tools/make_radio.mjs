@@ -26,6 +26,7 @@ const SAY = {
   'tur-hi': 'Hosch geldinis, arkadaschlar! Tschai hasir, bujurun!', 'tur-wait': 'Adschele jok. Öndsche bir Tschai, sonra tschamur.', 'tur-stuck': 'Ejwach! Battik! Dur, dur! Tschaji dökme!', 'tur-thru': 'Getschtik! Getschtik! Helal olsun! Herkesse Tschai!', 'tur-home': 'Atesch güsell, Tschai güsell, jildislar güsell. Daha ne olsun?',
   'pol-hi': 'Чещчь, хлопаки! Стоимы ту од вчорай. Альбо од завшэ.', 'pol-mud': 'Добрэ блото. Правье як на дзялцэ у тэщьча.', 'pol-wait': 'Не ест жьле. Могло быць гожэй. Ютро бэндзе.', 'pol-stuck': 'Но и пенкне! Уткнэлищьмы. Але видок мамы ладны.', 'pol-thru': 'Пшэехалищьмы! Не вежэ! Кто провадзил? Я провадзилэм!',
   'yug-hi': 'Эй, люди, добро дошли! Нэма проблэма, има мьеста!', 'yug-stuck': 'Запэли смо до крова. Али нэма проблэма!', 'yug-thru': 'Прошли смо! Йесам ли рэкао? Нэма проблэма!',
+  'ned-hang': 'Niet s-chricken. Weh hangen.', 'ned-right': 'Soh. Wahr wahren weh?',      // on the long one (chain94.js)
   'mas-hi': '¡Selámat dátang, káuan-káuan! ¿Da mákan?', 'mas-thru': '¡Bóle! ¡Bóle! Kan sáya da káta, ¡bóle!' };
 /** What is needed first: the calls that come clear and with a caption, then small talk. Within that one line of every voice before the second of any. */
 const FIRST = ['hi', 'thru', 'stuck', 'well', 'side', 'comfort', 'first', 'tease', 're', 'strain', 'free', 'home', 'food', 'wait', 'mud', 'cold', 'dust'];
