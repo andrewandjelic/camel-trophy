@@ -17,19 +17,23 @@ export class Box {
     for (const r of L) { if (this.kept.has(r.key)) continue; if (r.state === 'draft') { if (words?.key === r.key) r.pin.note = words.note; if (!r.pin.note) { this.wipe(r.key); continue; } r.state = this.server ? 'due' : 'here'; this.put(r); } this.kept.set(r.key, r); }
   }
   /** Down it goes. A pin is never lost for one of its pictures: if the browser has no room for them, it is kept without. */
-  async put(r) { this.kept.set(r.key, r); const { work, ...q } = r; try { await said((await this.store('readwrite')).put(q)); } catch { try { await said((await this.store('readwrite')).put({ ...q, pictures: {} })); } catch { /* it is still in kept */ } } }
+  async put(r) { this.kept.set(r.key, r); const { work, going, ...q } = r; try { await said((await this.store('readwrite')).put(q)); } catch { try { await said((await this.store('readwrite')).put({ ...q, pictures: {} })); } catch { /* it is still in kept */ } } }
   async wipe(key) { this.kept.delete(key); try { await said((await this.store('readwrite')).delete(key)); } catch { /* never was there */ } }
   /** Every letter as it is typed: that costs next to nothing, and outlasts a page that dies. */
   words(key, note) { try { if (key) localStorage.setItem(WORDS, JSON.stringify({ key, note })); else localStorage.removeItem(WORDS); } catch { /* private window */ } }
   /** The box of that one is shut: it counts from now on. Gives its number, or 0 if it has to wait for the server. */
   async keep(r) { if (!this.server) { r.pin.id ||= 1 + Math.max(0, ...[...this.kept.values()].map((q) => q.pin?.id || 0)); r.state = 'here'; await this.put(r); this.words(); return r.pin.id; } r.state = 'due'; await this.put(r); this.words(); return (await this.send(r)) || 0; }
   async ask(path, body) { const r = await fetch(path, body && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }); if (!r.ok) throw Object.assign(new Error(`${path}: ${r.status}`), { status: r.status }); return r.json(); }
-  async send(r) {
+  /** Each only once at a time, whoever asks for it. */
+  send(r) { return r.going ||= this.post(r).finally(() => { r.going = null; }); }
+  async post(r) {
     if (!this.server) return 0; try {
       if (r.what) { await this.ask(`pins/${r.id}`, JSON.stringify(r.what)); await this.wipe(r.key); return r.id; }
       const P = []; for (const k of NAMES) if (r.pictures[k]) P.push(`"${k}":"${await text(r.pictures[k])}"`); const { id } = await this.ask('pins', new Blob(['{"pin":', JSON.stringify(r.pin), ',"pictures":{', P.join(','), '}}'], { type: 'application/json' })); r.pin.id = id; await this.wipe(r.key); if (!this.pins.some((p) => p.id === id)) this.pins.push(r.pin); return id;
     } catch (e) { this.why = e.message; if (e.status === 404 && r.what) await this.wipe(r.key); return 0; }      // gone, or busy: it stays here, and the next time it is tried again
   }
+  /** Whether something is still waiting for the server. */
+  get due() { for (const r of this.kept.values()) if (r.state === 'due') return true; return false; }
   /** Sends what is still waiting, one after the other. */
   flush() { return this.busy ||= (async () => { await this.ready; for (const r of [...this.kept.values()]) if (r.state === 'due' && !(await this.send(r))) break; this.busy = null; })(); }
   /** All there are, the newest last: those of the server, and those that are only here. */
