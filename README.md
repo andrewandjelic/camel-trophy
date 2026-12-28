@@ -36,6 +36,13 @@ slide back and take another run, some dig themselves in until five men push or t
 people photograph, lend a hand, cheer and step aside for you, and on the radio some twenty nations joke and moan, each in its own language.
 Stop behind a trial and watch for a while. If you go back to the start of it, so do they.
 
+<p align="center">
+  <img src="docs/jam.jpg" width="49%" alt="A Defender 110 in the middle of some twenty muddy trucks on a wide, torn-up jungle road, doors open, crews standing about">
+  <img src="docs/log-bridge.jpg" width="49%" alt="The Defender 110 between two yellow flags before a gully with bare trunks across it, people watching from both banks">
+  <img src="docs/push.jpg" width="49%" alt="Five men leaning against the tail of a Discovery that is stuck in red mud, mud on them up to the belt">
+  <img src="docs/convoy-snow.jpg" width="49%" alt="A line of six trucks on a mountain road in falling snow, thick snow on their roofs and bonnets">
+</p>
+
 ## Tanzania '91: dust
 
 Start here. A dry plain in May with nine trials, in whatever order you like: black soil that is a road until it rains, sixty metres of
