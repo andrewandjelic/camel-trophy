@@ -63,6 +63,8 @@ export class Leap94 {
   warmth() { const { C } = this, L = WARM, u = C.u; let to; if (this.on) { const [a] = K.own(C.truck.p[0], C.truck.p[2]); to = lerp(33, 19, smooth(K.FOOT + 20, K.SHORE + 14, a)); } else { let i = 1; while (i < L.length - 1 && L[i][0] < u) i++; to = lerp(L[i - 1][1], L[i][1], clamp((u - L[i - 1][0]) / (L[i][0] - L[i - 1][0]), 0, 1)); const h = C.S.hour, night = Math.max(smooth(18.6, 21.5, h), 1 - smooth(5.5, 9, h)); to = Math.max(Math.min(to, -24), to - 17 * night); } this.warm = this.warm === undefined || abs(to - this.warm) > 25 ? to : this.warm + (to - this.warm) * 0.05; const t = Math.round(this.warm); return `${t < 0 ? '\u2212' : ''}${abs(t)} °C`; }
   /** How far she is before the gate, m, and how far to the left of its middle. */
   gate() { const g = GATE, c = cos(g.yaw), n = sin(g.yaw), T = this.C.truck, x = T.p[0] - g.s, y = -T.p[2] - g.d; return [-(x * c + y * n), y * c - x * n]; }
+  /** She is on her way through them, less than eight seconds off: then the picture goes, and nobody on the radio begins a sentence any more (main.js). */
+  get dims() { if (this.on || !COAST || this.C.run) return false; if (this.gone) return true; const [a, b] = this.gate(), g = GATE, c = cos(g.yaw), n = sin(g.yaw), v = this.C.truck.v, u = v[0] * c - v[2] * n; return a > 0 && a < 8 * u && abs(b - a / u * (v[2] * c + v[0] * n)) < g.half + 2; }
   /** Through the big flags: the dust closes, and four days later it opens again. */
   crosses() { const { C } = this; if (this.gone) return; this.gone = 1e-6; C.run = C.again = C.due = null; C.S.task = null; }
   travels(dt) {

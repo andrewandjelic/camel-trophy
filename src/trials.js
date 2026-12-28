@@ -114,6 +114,8 @@ export class Trials {
     if (!this.posts) { let i = at.findIndex((q) => q.u > u - 4); if (i < 0) i = at.length - 1; this.posts = [i, Math.min(i + 1, at.length - 1)]; if (i === at.length - 1) this.posts[1] = -1; this.posts.forEach((i, k) => this.go.wait(k, at[i] || null)); return; }
     for (const k of [0, 1]) if (this.posts[k] >= 0 && u > at[this.posts[k]].u + 60) { const n = Math.max(...this.posts) + 1; if (n < at.length) { this.posts[k] = n; this.go.wait(k, at[n]); } }
   }
+  /** The gate is right ahead of her, announced or no more than eight seconds off, and behind it the picture goes black: nobody on the radio begins a sentence any more (main.js). */
+  get dims() { const { S } = this, [s, d] = this.at(); return !S.free && !S.road && (!!this.warned || (s < GATE && s > GATE - 8 * this.truck.v[0] && Math.abs(d - yAt(this.road, s)) < 9)); }
   /** Through the gate: the evening before it, with what the nine have come to (road/evening.js), then two seconds of black, and the road begins. */
   through() {
     const { S, go } = this; S.road = true; this.warned = false; if (this.run) this.end(false); const rows = FIELD.map((q) => ({ id: q.id, n: q.n, name: q.name, p: S.score[q.id], star: !!S.star[q.id] })); this.eve ||= new Evening(this); go.cut(() => this.eve.open(rows, () => this.morning()), '', 'evening');

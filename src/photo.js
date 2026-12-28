@@ -50,8 +50,10 @@ export class Album {
     const v = g.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, H * 0.95); v.addColorStop(0, 'rgba(20,10,0,0)'); v.addColorStop(1, 'rgba(20,10,0,.34)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
     const url = c.toDataURL('image/jpeg', 0.9), text = `${this.name}, ${this.at.where || this.where}`; this.prints = this.prints.filter((p) => p.name !== this.name); this.prints.push({ name: this.name, url, text }); this.flash.classList.remove('on'); this.show(url, text); this.lay();
   }
-  show(url, text) { const p = this.print; p.firstChild.src = url; p.lastChild.textContent = text; p.classList.add('on'); clearTimeout(this.t); this.t = setTimeout(() => p.classList.remove('on'), 5600); }
-  clear() { this.prints = []; this.left = 0; this.print.classList.remove('on'); this.flash.classList.remove('on'); this.lay(); }
+  /** The print slides in where the captions of the radio stand (shouts.js). So it waits as long as one of them is up (waits(), from main.js), and nobody there begins from the click until it has gone again (shown). */
+  show(url, text) { const p = this.print; clearTimeout(this.t); if (this.due = !!this.waits?.()) { this.t = setTimeout(() => this.show(url, text), 200); return; } p.firstChild.src = url; p.lastChild.textContent = text; p.classList.add('on'); this.t = setTimeout(() => p.classList.remove('on'), 5600); }
+  get shown() { return this.left > 0 || !!this.due || this.print.classList.contains('on'); }
+  clear() { this.prints = []; this.left = 0; this.due = false; clearTimeout(this.t); this.print.classList.remove('on'); this.flash.classList.remove('on'); this.lay(); }
   /** The album: on the pause page and beside the results. */
   lay() { for (const box of this.boxes) { box.replaceChildren(...this.prints.map((p) => { const a = document.createElement('a'), i = document.createElement('img'); a.href = p.url; a.download = `Trophy Years, ${p.text}.jpg`; a.title = 'Save this picture'; i.src = p.url; i.alt = p.text; a.append(i); return a; })); box.hidden = !this.prints.length; } }
   page() {
