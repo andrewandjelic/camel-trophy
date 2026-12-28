@@ -5,7 +5,7 @@
 import { clamp, lerp, smooth } from './world.js';
 const { sin, cos, abs, min, max, sqrt, atan2, acos, round, floor, PI } = Math, TAU = 2 * PI, turn = (a) => a - TAU * round(a / TAU), len = (a, b) => sqrt(a * a + b * b), dice = (a, b) => { const v = sin(a * 127.1 + b * 311.7) * 43758.5453; return v - floor(v); }, soon = (k, dt) => k * dt / (1 + k * dt);
 /** Steps a second. v: m/s, for somebody 1.75 m tall; r: how much of it is a run. */
-const beat = (v, r) => (r < 1 ? 1.96 * sqrt(max(v, 0.25) / 1.32) * (1 - r) : 0) + (r > 0 ? (2.70 + 0.16 * (v - 2.8)) * r : 0);
+export const beat = (v, r) => (r < 1 ? 1.96 * sqrt(max(v, 0.25) / 1.32) * (1 - r) : 0) + (r > 0 ? (2.70 + 0.16 * (v - 2.8)) * r : 0);
 /** For which share of a stride a foot is on the ground. */
 const carry = (v, r) => lerp(clamp(0.62 - 0.05 * (v - 1.3), 0.55, 0.66), clamp(0.372 - 0.055 * (v - 2.8), 0.26, 0.42), r);
 /** The boot of somebody 1.75 m tall, m: how far the heel is behind the ankle, how high the ankle is, where the toes bend, and where they press at last; the shader bends it in the same place. MOST: how far toes bend, rad. */
