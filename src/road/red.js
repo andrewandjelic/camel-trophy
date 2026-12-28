@@ -3,8 +3,8 @@ import { clamp } from '../world.js';
 const TIME = 50, FAST = 35, SLOW = 15, BENDS = [[944, 972, 956], [1069, 1101, 1080], [1190, 1212, 1202]], NAME = ['First', 'Second', 'Third'], AHEAD = 27;      // BENDS: where each hairpin begins, where it ends, where it is tightest. Its radius is 7 to 9 m: at 24 km/h she keeps to the road, at an even 28 she slides wide over the shoulder, and some get stuck there. AHEAD: m before it that it is called, enough to brake from FAST to SLOW, km/h
 const from = 885, to = 1272, walk = (u) => { const s = BENDS.reduce((q, [a, b]) => q + clamp(u - a, 0, b - a), 0); return (u - from - s) / FAST + s / SLOW; }, due = (u) => TIME * walk(u) / walk(to);      // due: when she should be at u, if she drives as the card says
 export default {
-  id: 'red', name: 'The red road', par: TIME, star: TIME, far: 70, again: 868, legs: [['west', 885, 1272]],
-  brief: `Three hairpins down to the lake in ${TIME} seconds, no faster and no slower: ${SLOW} km/h round them, ${FAST} in between. Your co-driver calls the time. The first second either way is free, every other one costs five points.`,
+  id: 'red', name: 'The red road', par: TIME, star: TIME, far: 19, again: 868, legs: [['west', 885, 1272]],
+  brief: `Three hairpins down to the lake in ${TIME} seconds, no faster and no slower: ${SLOW} km/h round them, ${FAST} in between. Your co-driver calls the time. Every second off costs five points.`,
   hint: `${SLOW} km/h round the hairpins, ${FAST} between them.`,
   reset() { this.next = 0; },
   step(dt, u, v, { S, call }) {

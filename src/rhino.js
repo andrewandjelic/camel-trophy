@@ -205,7 +205,7 @@ export class Rhino {
   }
   /** The first time one sees her: a word of your co-driver. */
   shown(d) {
-    const { w, S } = this, play = S.mode === 'drive' || S.mode === 'foot'; if (!play) return; if (this.pale) { if (this.inView && w.stage === 'come' && !S.said.has('rhinoold')) { S.said.add('rhinoold'); this.say('Oh. That one is white, and he is enormous.', 3); } return; } if (this.inView && d < 62 && w.state !== CHARGE && !S.said.has('rhino')) { S.said.add('rhino'); this.chat('A black rhino! There are hardly any left in this country. She keeps an eye on us.', 6); }
+    const { w, S } = this, play = S.mode === 'drive' || S.mode === 'foot'; if (!play) return; if (this.pale) { if (this.inView && w.stage === 'come' && !S.said.has('rhinoold')) { S.said.add('rhinoold'); this.say('Oh. That one is white, and he is enormous.', 3); } return; } if (this.inView && d < 62 && w.state !== CHARGE && !S.said.has('rhino') && !S.task && !S.gaze) { S.said.add('rhino'); this.chat('A black rhino! There are hardly any left in this country. She keeps an eye on us.', 6); }
   }
   /** If she stands still beside a truck that does, the photographer has her as well. Called before the physics, like the pictures of the trials: the album has to see a whole picture from its beginning. */
   pictured(dt) {

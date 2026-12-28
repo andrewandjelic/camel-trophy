@@ -34,7 +34,7 @@ export const WAITS = {
     { id: 'ford', from: 232, to: 290, lanes: [3.4, -3.4, 6.2], before: 'ford', people: [...row([[303, 10], [305, 12], [302, -10], [304, -12]], 'stand', [336, 0]), [306, 9.4, 'photo', 334, 0], [346, 9.6, 'guide', 338, 0], [349, -10.4, 'stand', 336, 0], [350, 11.4, 'photo', 338, 0]] },      // the banks are 3.5 m over the water; ASSUMED from s 764-768 and 813-820, d 9 to 14
     { id: 'grass', from: 370, to: 418, lanes: [3.4, -3.4], before: 'roof' },
     { id: 'gully', from: 596, to: 646, lanes: [3.4, -3.4, 6.2], before: 'wall', people: [...row([[802, -5.6], [804, -7.2], [806, -6.2]], 'stand', [798, 0]), [800, -6.6, 'photo', 794, 0]] },      // for the gully and the wall behind it: at the foot of the wall there is no room, and she is set down there
-    { id: 'pass', from: 846, to: 872, lanes: [3.4, -3.4], before: 'red' },
+    { id: 'pass', from: 846, to: 872, lanes: [3.6, 7], before: 'red' },      // all of them on the left: here she sees the lake for the first time, straight ahead and to the right, and nobody stands before it
     { id: 'bends', from: 985, to: 1110, lanes: [0], gap: 21, before: '', full: 7, line: 878 },      // the line of lamps below her, seen from the first hairpin (u 960). They are off the hill before she is
     { id: 'lagoon', from: 1276, to: 1306, lanes: [3.4, -3.4], before: 'lap' },
     { id: 'shore', from: 1789, to: 1837, spots: [[1837, -9], [1837, -12.5], [1830.2, -9], [1830.2, -12.5], [1823.4, -9], [1823.4, -12.5], [1803, -9], [1803, -12.5], [1796.2, -9], [1789.4, -9], [1789.4, -12.5]], before: '', full: 11, home: 1 } ],      // on the right of the banner (metre 1,810), on the beach: dry, level, no bush

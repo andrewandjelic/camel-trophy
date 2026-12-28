@@ -9,7 +9,7 @@ add('day', B('day'), {}, 420); add('day-disco', B('day'), { KIND: 'disco' }, 420
 for (const k of ['110', '90', 'disco', 'wildcat', 'scimitar']) { const e = { KIND: k, SECRET: '1' }; add('vehicles-' + k, B('vehicles', k), { SECRET: '1' }); add('damage-' + k, B('damage'), e); add('timber-' + k, B('timber'), e); add('dutch-' + k, B('dutch'), e); add('yardnode-' + k, ['tools/test_yard.mjs', k]); add('yard-' + k, B('yard'), e); add('learn-' + k, B('learn', '0', '14'), e, 400); }
 for (const p of ['menu', 'wheel', 'crew', 'foot', 'lesson']) add('padplay-' + p, B('padplay', p)); for (const p of ['wheel', 'stick', 'crew', 'foot', 'lesson', 'menu']) add('deckplay-' + p, B('deckplay', p));
 for (const f of ['pad', 'walk', 'finish', 'winch', 'score', 'outside', 'climbs', 'crawlkeys', 'garage', 'teachbreak']) add(f, B(f)); for (const p of ['level', 'slope', 'bog', 'orders', 'roll', 'drive']) add('side-' + p, B('side', p));
-add('mates', B('mates', 'her')); add('mates-blond', B('mates', 'blond')); add('mates-gate', B('mates', 'gate')); for (const p of ['pages', 'ground', 'rules', 'dutch', 'convoy', 'trials', 'trials2', 'first', 'first2', 'first3']) add('plain-' + p, B('plain', p), {}, 300); add('plains', ['tools/test_plains.mjs']); for (const p of ['parked', 'close', 'over', 'people', 'river', 'laps']) add('convoy-' + p, ['tools/test_convoy.mjs', p]);
+add('mates', B('mates', 'her')); add('mates-blond', B('mates', 'blond')); add('mates-gate', B('mates', 'gate')); for (const p of ['pages', 'ground', 'rules', 'dutch', 'convoy', 'trials', 'trials2', 'first', 'first2', 'first3']) add('plain-' + p, B('plain', p), {}, 300); add('plains', ['tools/test_plains.mjs']); for (const p of ['parked', 'close', 'over', 'people', 'river', 'nose', 'laps']) add('convoy-' + p, ['tools/test_convoy.mjs', p]);
 for (const w of ['him', 'her', 'blond']) for (const m of ['', 'trial', 'plain']) add(`slopes-${w}-${m || 'trail'}`, ['tools/browser/crew/slopes.mjs', m, '60'], { WHO: w, PORT: P });
 const X = (f, parts, max = 420, env = {}) => { for (const p of parts) add(`${f}-${p}`, B(f, p), env, max); };
 for (const f of ['guide', 'grade', 'litter', 'rhino', 'road', 'slow']) add('node-' + f, ['tools/test_' + f + '.mjs'], {}, 900); for (const [n, ...parts] of [['village', 'plan', 'fence'], ['village-disco', 'hit', 'disco'], ['village-wildcat', 'hit', 'wildcat'], ['village-scimitar', 'hit', 'scimitar'], ['village-peace', 'ease', 'sound']]) add('node-' + n, ['tools/test_village.mjs', ...parts], {}, 900);
@@ -45,7 +45,8 @@ X('arrive', ['camp', 'darwin', 'steps', 'pass']);
 add('node-storm', ['tools/test_storm.mjs'], {}, 120);
 X('snow', ['tracks', 'coat', 'fall', 'bank', 'cap', 'shed']);
 for (const c of ['sabah', 'plain', 'andes', 'gulf']) add('node-caravan-' + c, ['tools/test_caravan.mjs', c], {}, 600);
-for (const c of ['sabah', 'plain', 'andes', 'gulf']) add('node-crews-' + c, ['tools/test_crews.mjs', c], {}, 900); X('crews', ['cost', 'back'], 300);      // its people
+for (const c of ['sabah', 'plain', 'andes', 'gulf']) add('node-crews-' + c, ['tools/test_crews.mjs', c], {}, 900);
+X('crews', ['cost', 'back'], 300);      // its people
 X('caravan', ['start', 'jam', 'reset', 'gate', 'raft', 'takes', 'cost']);
 X('sabah', ['flags', 'bridge', 'dutch', 'climb', 'edge', 'seen', 'light'], 420);
 add('node-mud', ['tools/test_mud.mjs'], {}, 600);
@@ -53,6 +54,7 @@ X('care86', ['back', 'cards', 'cracks', 'stern', 'night', 'light'], 420);
 add('care86-cracks-110', B('care86', 'cracks'), { KIND: '110' }, 420);
 X('many', ['start', 'drive']);
 add('node-many', ['tools/make_many.mjs', 'check'], {}, 240);
+X('beats', ['order', 'first', 'again', 'evening', 'lake', 'lap'], 420);
 for (const [n, ...parts] of [['a', 'hyena', 'near'], ['b', 'still', 'night', '2'], ['c', 'chase', 'leap', '2'], ['d', 'convoy', 'creep', 'rain', '2'], ['e', 'folk', 'photo', 'rhino']]) add('herd-' + n, ['tools/test_herd.mjs', ...parts], {}, 900);
 add('node-cable', ['tools/test_cable.mjs', 'bring', 'help', 'run'], {}, 900); for (const l of ['plain', 'andes', 'gulf']) add('node-slide-' + l, ['tools/test_slide.mjs', l], {}, 900); for (const k of ['110', '90', 'disco']) add('cable-up-' + k, B('cable', 'up', k), {}, 420); X('cable', ['bog', 'cry', 'soon', 'far'], 600);      // the winch, a slide, a held key, orders given too early
 for (const l of ['plain', 'sabah']) add('dutchmen-' + l, B('dutchmen', l), {}, 420); for (const p of ['cab', 'pass', 'house', 'mud', 'cold']) add('people-' + p, B('people', p), {}, 300); add('node-jam', ['tools/test_jam.mjs'], {}, 120); add('node-jam-drive', ['tools/test_jam.mjs', 'drive'], {}, 300); add('node-trod', ['tools/test_trod.mjs'], {}, 200); add('node-trod-gulf', ['tools/test_trod.mjs', 'gulf'], {}, 200);      // the wide places of Sabah, and those beside the other two roads
