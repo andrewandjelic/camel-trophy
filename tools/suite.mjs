@@ -67,6 +67,7 @@ X('coast', ['grow', 'meet', 'look', 'lane', 'cost']); add('node-coast', ['tools/
 for (const c of ['sabah', 'plain', 'andes', 'gulf']) add('node-radio-' + c, ['tools/test_radio.mjs', c, 'drive', 'why'], {}, 300); add('node-radio-sound', ['tools/test_radio.mjs', 'sabah', 'foot', 'loud', 'vols', 'cues'], {}, 600); X('radio', ['sabah', 'road', 'andes', 'gulf', 'sliders'], 1200);      // who says what on the radio and why, how loud, the four volumes; and the same in the page
 X('sharp', ['size', 'pilot', 'words', 'round', 'shaders'], 420);      // a picture as fine as the screen, and nothing that lets it stand after Drive
 add('node-pins', ['tools/test_pins.mjs'], {}, 120);      // the owner's notes from the game: what the server takes and keeps, and what it does not
+X('pins', ['plain', 'sabah', 'andes', 'australia', 'pages', 'later', 'away'], 420);      // and the notes in the game itself, with a server and a folder of their own
 const half = +process.env.HALF, some = (j) => !only.length || only.some((o) => j.name === o || (o.endsWith('*') && j.name.startsWith(o.slice(0, -1)))), skip = process.env.SKIP && new RegExp(process.env.SKIP), todo = J.filter(some).filter((j) => !skip?.test(j.name)).filter((j, i, L) => !half || (i < L.length / 2) === (half === 1)), t0 = Date.now(), wrong = []; let left = todo.length;
 if (process.env.LIST) { console.log(todo.map((j) => j.name).join(' ')); process.exit(0); }
 const run = (j) => new Promise((ok) => {
