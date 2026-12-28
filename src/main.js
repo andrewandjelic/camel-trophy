@@ -392,7 +392,7 @@ const byHer = () => S.mode !== 'foot' || !!truck.lineSet?.own || near(truck.p[0]
 /** The winch switch: in (1), out (-1) or nothing. It works while T or G is held. Two quick taps, or holding on for a second, and it keeps running until the next press. */
 function winding(dt, brake) {
   const W = S.wind, T = truck, was = W.run, on = T.lineSet && (S.mode === 'drive' || S.mode === 'foot'), can = on && byHer(), keyed = key.has('KeyT') ? 1 : key.has('KeyG') ? -1 : 0;
-  if (on && !can && keyed) { if (!W.far) say('The winch is worked from beside her, or at the wheel. Back to her.', 4); W.far = true; } else W.far = false;
+  if (on && !can && keyed) { if (!W.far) answer('The winch is worked from beside her, or at the wheel. Back to her.', 4); W.far = true; } else W.far = false;
   const hand = can ? keyed : 0; W.t += dt; if (!hand) W.off = false; if (W.cry && !T.winch.free) { W.cry = false; if (hand > 0) { W.off = false; S.fetch = 0; } }      // cry: the drum has run free. Whoever still holds [T] when she stands goes on winding
   if (S.ease) { if (hand > 0) S.ease = null; else { W.hand = hand; return letting(dt); } }
   if (hand && hand !== W.hand) { const twice = !W.run && hand === W.last && W.t < 0.4; W.off = hand === W.run; W.last = W.off ? 0 : hand; W.run = twice ? hand : 0; W.t = 0; }
