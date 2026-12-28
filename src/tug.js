@@ -35,8 +35,10 @@ export class Tug {
 
 // ---------- hands nobody sees, every step of the physics, before the truck takes it ----------
 /** Her nose stays on the tail of the one she shoves (A, a Truck), k: how firmly. Without it she slid off to the side and lay on her roof in several tries of fifteen; with it she got him up in fifteen of fifteen, also when nobody steered. ASSUMED, for the fun of it. */
+const SOFT = 0.12;
 export function behind(T, A, k = 1) {
   const m = A.toBody([T.p[0] - A.p[0], 0, T.p[2] - A.p[2]]); if (m[2] < -13 || m[2] > 0) return; const Y = [A.R[2], A.R[5], A.R[8]], c = (T.v[0] - A.v[0]) * Y[0] + (T.v[2] - A.v[2]) * Y[2], d = -m[2] + A.S.boxes[0][3] - T.S.boxes[0][4]; if (c > 0.5 && Math.abs(m[0]) < 1.7 && d < c * c / 18) { const F = -T.S.mass * Math.min(16, (c * c - 0.2) / (2 * Math.max(0.12, d + 0.05))); (T.extra ||= []).push({ f: Y.map((e) => e * F), r: [0, -0.3, 0] }); }      // a cushion of snow between the two bumpers: she never strikes him harder than at a slow walk, or the blow would strew her load over the road
+  if (d < SOFT && d > -0.7 && Math.abs(m[0]) < 1.5) { const F = clamp(150000 * (SOFT - d) + 15000 * c, 0, 90000); (T.extra ||= []).push({ f: Y.map((e) => -e * F), r: [0, -0.3, 0] }); (A.extra ||= []).push({ f: Y.map((e) => e * F), r: [0, -0.3, 0] }); }      // and rubber on them, that carries the shove before the corners of the two bodies get into each other: those knock with 5 to 9 g, and at every third start she lost a can
   if (m[2] < -6.8) return; steady(T, 0.08); const n = T.point([0, 0, 2.2]), w = A.toBody([n[0] - A.p[0], 0, n[2] - A.p[2]]), X = [A.R[0], A.R[3], A.R[6]], F = k * clamp(-26000 * w[0] - 4000 * (T.v[0] * X[0] + T.v[2] * X[2]), -9000, 9000); (T.extra ||= []).push({ f: X.map((e) => e * F), r: [0, -0.3, 2.2] });
 }
 /** Where a place lies along the road, for whoever knows it to a few metres already: { u, v }, or null if it is more than twelve metres off the road. */
