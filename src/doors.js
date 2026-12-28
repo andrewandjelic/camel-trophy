@@ -15,13 +15,15 @@ import * as THREE from 'three'; import { lin, round, grow, HERS, TAIL } from './
 const PI = Math.PI, box = (y0, y1, h0, h1, r = 0, n = 2) => round([[y0, h0], [y1, h0], [y1, h1], [y0, h1]], r, n);
 /** The same outline, with a point wherever the flank bends (cv: heights). */
 const folds = (P, cv) => P.flatMap((p, i) => { const q = P[(i + 1) % P.length], t = cv.map((h) => (h - p[1]) / (q[1] - p[1])).filter((x) => x > 1e-4 && x < 1 - 1e-4).sort((x, y) => x - y); return [p, ...t.map((x) => [p[0] + (q[0] - p[0]) * x, h_(p, q, x)])]; }), h_ = (p, q, x) => p[1] + (q[1] - p[1]) * x;
+/** An outline made smaller by e. Where a corner is rounder than that is wide, grow() ties a knot in it: its points become one. */
+const shrink = (P, e) => { const Q = grow(P, -e), n = P.length, tied = P.map((p, i) => { const j = (i + 1) % n; return (P[j][0] - p[0]) * (Q[j][0] - Q[i][0]) + (P[j][1] - p[1]) * (Q[j][1] - Q[i][1]) <= 0; }), o = [], s = tied.findIndex((t) => !t) + 1; for (let k = 0; k < n; k++) { let i = (s + k) % n, S = [Q[i]]; while (tied[i] && k < n - 1) { i = (i + 1) % n; k++; S.push(Q[i]); } o.push([0, 1].map((c) => S.reduce((a, q) => a + q[c], 0) / S.length)); } return o; };
 /** A piece of trim that faces the middle of the cab. at(h): how far out it lies at a height, s: how far it stands out from there. */
 const inward = (at, s = 0) => (a, h, d) => [at(h) - s + d, h, a];
 
-/** The opening a door leaves in her side or her back. D: its outline, L(u, v, depth): the sheet it is cut out of, mid: a place in its middle. A jamb in her own paint, a flange deep behind the skin, and on the edge of that the rubber the door falls against. */
-export function opening(k, D, L, mid, { cv = [], crease = [], deep = 0.045, rim = 0.016, gap = 0.007 } = {}) {
+/** The opening a door leaves in her side or her back. D: its outline, L(u, v, depth): the sheet it is cut out of, mid: a place in its middle. A jamb in her own paint, a flange deep behind the skin, and on the edge of that the rubber the door falls against. back: what covers the flange towards the cab. */
+export function opening(k, D, L, mid, { cv = [], crease = [], deep = 0.045, rim = 0.016, gap = 0.007, back = 'belt' } = {}) {
   const J = folds(grow(D, gap), cv), row = (d) => { const l = J.map(([u, v]) => L(u, v, d)); return [...l, l[0]]; }; k.skin('paint', [row(0.002), row(deep)], mid, true);
-  k.sheet('paint', grow(D, gap), [grow(D, -rim)], (u, v, d) => L(u, v, d + deep), { cv, crease, d: 0.012, e: 0 }); k.tube('belt', folds(grow(D, 0.001 - rim), cv).map(([u, v]) => L(u, v, deep - 0.003)), 0.0085, 5, 0.012, true);
+  k.sheet('paint', grow(D, gap), [shrink(D, rim)], (u, v, d) => L(u, v, d + deep), { cv, crease, d: 0.012, e: 0, back }); k.tube('belt', folds(shrink(D, rim - 0.001), cv).map(([u, v]) => L(u, v, deep - 0.003)), 0.0085, 5, 0.012, true);
 }
 
 // ---------- the front doors ----------
