@@ -86,7 +86,7 @@ export class Leap94 {
   red(mud, dust) { const { C } = this, was = SOIL.map((q) => q.value.toArray()); RED.forEach((c, i) => SOIL[i].value.fromArray(c)); for (const [t, m] of [[C.truck, C.model()], C.dutch(), ...C.mates().map((c) => [c.t, c])]) { t.mud = mud; t.dust = dust; t.fresh = 0; if (m.coat) m.coat.fill(t); } was.forEach((c, i) => SOIL[i].value.fromArray(c)); }
   lamps(on, brake = false) { const k = `${on}${brake}`; if (k === this.lit) return; this.lit = k; this.C.dutch()[1].lights(on, brake); }
   /** Another go: she is before the edge again, and rolls already, and the Dutch in front of her. */
-  again() { this.kick = ROLLS[1]; this.fresh = true; return K.place(AGAIN, clamp(this.edge ?? 0, -45, 45)); }
+  again() { this.kick = ROLLS[1]; this.fresh = true; this.C.radio(null); return K.place(AGAIN, clamp(this.edge ?? 0, -45, 45)); }
   /** Every step of the physics, before hers. */
   tick(h) {
     if (!this.on) return; const { C } = this, T = C.truck, W = C.world; if (!K.here(T.p[0])) return; if (C.S.mode !== 'cut') { K.hands(T, W); this.deep = K.sea(T, this.was); if (T.track) T.damage = min(T.damage, this.hull); } const N = this.tug, [a, b] = K.own(T.p[0], T.p[2]); if (a < 0) this.edge = b;
