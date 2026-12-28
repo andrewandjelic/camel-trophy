@@ -55,6 +55,7 @@ X('care86', ['back', 'cards', 'cracks', 'stern', 'night', 'light'], 420);
 add('care86-cracks-110', B('care86', 'cracks'), { KIND: '110' }, 420);
 X('many', ['start', 'drive']);
 add('node-many', ['tools/make_many.mjs', 'check'], {}, 240);
+for (const c of ['sabah', 'plain', 'andes', 'gulf']) add('node-doors-' + c, ['tools/test_doors.mjs', c], {}, 300); for (const k of ['110', '90', 'disco']) add('doors-mine-' + k, B('doors', 'mine'), { KIND: k }, 300); add('doors-column', B('doors', 'column'), {}, 300);      // her doors and the convoy's, what is behind them, who sits there and who leans in
 X('beats', ['order', 'first', 'again', 'evening', 'lake', 'lap'], 420);
 for (const [n, ...parts] of [['a', 'hyena', 'near'], ['b', 'still', 'night', '2'], ['c', 'chase', 'leap', '2'], ['d', 'convoy', 'creep', 'rain', '2'], ['e', 'folk', 'photo', 'rhino']]) add('herd-' + n, ['tools/test_herd.mjs', ...parts], {}, 900);
 add('node-cable', ['tools/test_cable.mjs', 'bring', 'help', 'run'], {}, 900); for (const l of ['plain', 'andes', 'gulf']) add('node-slide-' + l, ['tools/test_slide.mjs', l], {}, 900); for (const k of ['110', '90', 'disco']) add('cable-up-' + k, B('cable', 'up', k), {}, 420); X('cable', ['bog', 'cry', 'soon', 'far'], 600);      // the winch, a slide, a held key, orders given too early
