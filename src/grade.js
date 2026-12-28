@@ -1,16 +1,20 @@
 /* How finely the game is drawn, in three grades, and who decides that. The scene is a picture of its own, and the last pass (main.js) draws it out to as many points as the screen has, so a few lines less are hardly seen. A picture that is not ready when the screen wants it is seen as a stutter, and then nobody looks at the stones: if the graphics card is late for longer than a moment, the scene gets fewer lines, a few at a time, and has them back within seconds when the card has room again. Fewer lines help a card that is late and nothing else, so they stay when it is the script that takes long, or the browser, or another program. Whoever has chosen a grade himself gets it: 85 of 100 lines at the least. */
-/** lines: the scene has no more than that. out: the picture on the screen has no more than that. msaa: samples at an edge. map: points to a side of the map of shadows. squares: which ladder for the ground (plain.js). steps: from how many metres on the lean doubles of a truck are drawn, lump: the first of them with cloth, tyres and seats in it (lean.js). plants, trees: how far and how densely they reach. much: the share of the small things on the ground. */
+/** lines: the scene has no more than that, or a few more where that makes them as many as the screen has (most()). out: the picture on the screen has no more than that. msaa: samples at an edge. map: points to a side of the map of shadows. squares: which ladder for the ground (plain.js). steps: from how many metres on the lean doubles of a truck are drawn, lump: the first of them with cloth, tyres and seats in it (lean.js). plants, trees: how far and how densely they reach. much: the share of the small things on the ground. */
 export const GRADES = {
   fine: { lines: 1440, out: 2160, msaa: 4, map: 3072, squares: 0, steps: [6.5, 26, 60], lump: false, plants: 1, trees: 1, much: 1 },
-  medium: { lines: 1000, out: 1664, msaa: 4, map: 2048, squares: 1, steps: [5, 20, 48], lump: true, plants: 0.8, trees: 0.8, much: 0.75 },
-  fast: { lines: 800, out: 1080, msaa: 2, map: 1536, squares: 1, steps: [3, 13, 34], lump: true, plants: 0.6, trees: 0.62, much: 0.5 }
-};      // out: 1664 is what the panel of a MacBook Air has, though its browser counts up to 1,912; more points than that cost it two milliseconds and show nothing
+  medium: { lines: 944, out: 1440, msaa: 4, map: 2048, squares: 1, steps: [5, 20, 48], lump: true, plants: 0.8, trees: 0.8, much: 0.75 },
+  fast: { lines: 755, out: 1080, msaa: 2, map: 1536, squares: 1, steps: [3, 13, 34], lump: true, plants: 0.6, trees: 0.62, much: 0.5 }
+};      // Medium had 1,000 lines and Fast 800 as long as the browser drew them out. The last pass costs a chip that shares the memory more the more points it fills, and what it takes on a whole MacBook Air (its browser counts up to 1,912 lines) or an old laptop is what these few lines less give back: measured with WEAK=1, a picture takes as long as it did
 /** What holds just now. n counts the changes, for whoever has laid something out for the last one. */
 export const NOW = { name: 'fine', n: 0, ...GRADES.fine };
+/** How many lines the scene gets on a screen that has so many: a twentieth more than the grade allows is better than drawing out. */
+export const most = (tall, name = NOW.name) => (tall <= 1.06 * GRADES[name].lines ? tall : GRADES[name].lines);
 /** What the graphics chip calls itself, as far as the browser tells. */
 export const chip = (gl) => { const x = gl.getExtension('WEBGL_debug_renderer_info'), t = String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)).replace(/\((R|TM)\)|Graphics/g, ''); return (t.match(/ANGLE \([^,]*, (?:ANGLE Metal Renderer: )?([^,(]*?)(?:,| Direct3D| \(0x|\(0x|\)$)/)?.[1] || t).replace(/\s+/g, ' ').trim(); };
 /** With which grade to begin: a card of its own is fast, one that shares the memory with the processor is not, and those of phones and old laptops need the third. */
 const guess = (name) => (/M\d+ (Pro|Max|Ultra)|RTX|GTX|Quadro|Radeon (RX|Pro)|\bRX \d|Arc|GeForce/i.test(name) ? 'fine' : /Custom GPU 0(405|932)|vangogh|sephiroth|UHD|HD Graphics|\bHD \d|Iris|Adreno|Mali|PowerVR|SwiftShader|llvmpipe|Basic Render/i.test(name) ? 'fast' : 'medium');
+/** Whoever has one of these is not looked up and down first, on a day on which something else keeps it busy. */
+const SURE = /RTX|\bRX [5-9]\d{3}|Arc|M\d+ (Pro|Max|Ultra)/i;
 const LATE = 0.0195, WELL = 0.0172, SPAN = 0.75;                            // s for a picture: from here on it is seen (51 a second), up to here all is well (58). SPAN: s of pictures that are looked at together, without the slowest fifth of them: a stall is no slow computer
 const GOAL = 0.0135, ROOM = 0.0145, FIXED = 0.4, AWAY = 160;                // s: what the card may take after a step down, and at most after one up. AWAY: after so many looks, two minutes, what was in the way counts as how things are. FIXED: the share of its work that does not go by the number of points, shadows and corners (measured: 0.4 to 0.7)
 const ORDER = Object.keys(GRADES), LEAST = { fine: 0.8, medium: 0.8, fast: 0.6 }, HAND = 0.85, DEAR = { fine: 1, medium: 0.8, fast: 0.6 };      // the fewest lines of each grade before the next one takes over, and when the grade was chosen by hand. DEAR: what the same number of points costs in it
@@ -25,7 +29,7 @@ export class Clock {
 export class Pace {
   /** apply(share): draws at that share of the lines from now on. store: what the browser remembers. tall(): how many lines the screen has. */
   constructor({ gl, store, apply, tall = () => 1440 }) {
-    this.name = chip(gl); Object.assign(this, { store, apply, tall }); const own = store('ct-grade'), [ran, part] = (store('ct-pace') || '').split(' '); this.mode = ORDER.includes(own) ? own : 'auto'; this.known = ORDER.includes(ran); this.home = this.known ? ran : guess(this.name); this.fresh(); this.go(this.mode === 'auto' ? this.home : this.mode, this.mode === 'auto' && part >= 0.5 ? +part : 1);
+    this.name = chip(gl); Object.assign(this, { store, apply, tall }); const own = store('ct-grade'), [ran, part] = (store('ct-pace') || '').split(' '); this.mode = ORDER.includes(own) ? own : 'auto'; const met = ORDER.includes(ran); this.known = met || SURE.test(this.name); this.home = met ? ran : guess(this.name); this.fresh(); this.go(this.mode === 'auto' ? this.home : this.mode, this.mode === 'auto' && part >= 0.5 ? +part : 1);
   }
   fresh() { this.took = []; this.work = []; this.card = []; this.last = []; this.sum = this.late = this.calm = this.cap = this.wait = this.fails = this.away = 0; this.far = 32; this.why = this.because = ''; this.from = this.tried = null; }
   go(name, share = 1) { if (NOW.name !== name) { Object.assign(NOW, GRADES[name], { name }); NOW.n++; } this.share = Math.min(1, share); this.last = []; this.apply(this.share); }
@@ -33,7 +37,7 @@ export class Pace {
   set(mode) { this.mode = mode; this.store('ct-grade', mode); this.fresh(); this.go(mode === 'auto' ? this.home : mode); }
   next() { const L = ['auto', ...ORDER]; this.set(L[(L.indexOf(this.mode) + 1) % L.length]); }
   /** How many lines a grade draws at most on this screen, and what a picture costs the card in it at that share of them. 1: Fine with 1,440. */
-  lines(name = NOW.name) { return Math.min(this.tall(), GRADES[name].lines); }
+  lines(name = NOW.name) { return most(this.tall(), name); }
   cost(name, share) { return DEAR[name] * (FIXED + (1 - FIXED) * (this.lines(name) * share / 1440) ** 2); }
   /** The finest a card can do in time that takes t for a picture as it is now, no finer than top. */
   fit(t, top) { const u = t / this.cost(NOW.name, this.share); for (const name of ORDER.slice(ORDER.indexOf(top))) { const s = Math.sqrt(Math.max(0, (GOAL / u / DEAR[name] - FIXED) / (1 - FIXED))) * 1440 / this.lines(name); if (s >= LEAST[name] || name === 'fast') return [name, Math.min(1, Math.max(LEAST[name], s))]; } }
