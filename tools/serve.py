@@ -97,17 +97,21 @@ class Files(http.server.SimpleHTTPRequestHandler):
             return
         try:
             d = json.loads(body, parse_constant=lambda _: None, parse_float=lambda s: v if abs(v := float(s)) < 1e300 else None)  # what JavaScript could not read again would hide the whole list from the game
+            what = dict(d if m[1] else d["pin"])
+        except (ValueError, TypeError, KeyError, RecursionError):
+            return self.send(400, {"error": "not a pin"})
+        try:
             if m[1]:
-                self.send(200, pinbox.change(int(m[1]), dict(d), "owner"))
+                answer = pinbox.change(int(m[1]), what, "owner")
             else:
-                p = pinbox.keep(dict(d["pin"]), d.get("pictures"), Files.version or pinbox.build())
-                self.send(200, {"id": p["id"], "pictures": p.get("pictures")})
+                p = pinbox.keep(what, d.get("pictures"), Files.version or pinbox.build())
+                answer = {"id": p["id"], "pictures": p.get("pictures")}
         except FileNotFoundError:
-            self.send(404, {"error": "no such pin"})
-        except OSError as e:  # the disk is full, say: the page keeps the pin and sends it again
-            self.send(500, {"error": f"could not be written: {e.strerror}"})
-        except (ValueError, TypeError, KeyError, AttributeError, RecursionError):
-            self.send(400, {"error": "not a pin"})
+            return self.send(404, {"error": "no such pin"})
+        except Exception as e:  # the disk is full, say: the page keeps the pin and sends it again
+            print(f"a note could not be written: {e!r}", file=sys.stderr, flush=True)
+            return self.send(500, {"error": f"could not be written: {e!r}"})
+        self.send(200, answer)
 
     def look(self):
         Files.version = pinbox.build()
