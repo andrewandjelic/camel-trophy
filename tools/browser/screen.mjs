@@ -14,7 +14,7 @@ if (on('slip')) for (const [land, id, secs, no] of [['plain', 'rock', 30, 'No. 5
 }
 if (on('card')) {
   const c = await start('andes'); const r = await J(c, async () => { still(); const { place } = await import('/src/andes.js'), T = G.truck, X = G.climb, put = (u) => { const p = place(u); T.place(p.s, p.d, p.yaw); X.u = X.was = u; X.s = undefined; X.at(u); }, K = (on) => (on ? G.key.add('KeyW') : G.key.delete('KeyW')), out = {}; G.begin(0); put(X.list.find((q) => q.id === 'zigzag').from - 24); go(0.5); out.up = !!seen('brief'); const t0 = S.briefT; go(15); out.stays = !!seen('brief') && S.briefT > t0 - 1.5; const tall = seen('brief')[3]; K(true); go(12, () => S.task); out.ran = !!S.task; go(0.4); const q = seen('brief'); out.title = q && q[3] < tall - 40 && /The zigzag/.test($('brief').textContent); go(2.2); out.gone = !seen('brief'); out.task = $('task').textContent; K(false); return out; });
-  ok('the card stays as long as she stands before the flags', r.up && r.stays); ok('once she has crossed them only its title is left, and soon nothing', r.ran && r.title && r.gone, r); ok('the clock stands last', /^\d of 5 bends\d:\d\d$/.test(r.task), r.task); await end(c);
+  ok('the card stays as long as she stands before the flags', r.up && r.stays); ok('once she has crossed them only its title is left, and soon nothing', r.ran && r.title && r.gone, r); ok('the clock stands last', /^\d of 5 bends\s?\d:\d\d$/.test(r.task), r.task); await end(c);
   const d = await start('plain'); const p = await J(d, async () => { G.begin(0); S.score.rock = 80; S.score.pan = 90; G.trials.go.brief(G.trials.list[8]); go(0.2); return $('bTask').textContent; }); ok('on the plain the card counts what is done', p === 'No. 9, 2 of 9 done', p); await end(d);
 }
 if (on('keys')) {

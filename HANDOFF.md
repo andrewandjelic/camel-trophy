@@ -1747,7 +1747,7 @@ How it works:
 
 Measured (Node, real physics; straight over the edge, over the horn): One Ten 14 and 18 m, Ninety 21 and 26, Discovery 23 and 29; water 11.3 to 11.8 s after the edge, damage 0; from [R] to the edge 7 s, to the water 18 s.
 
-**Checks:** `B/sea.mjs`, parts `gate`, `leap` (also with KIND=110, 90, wildcat, scimitar), `again`, `lift`, `carry`, `beach`; `B/whole94.mjs` drives the whole chapter in one go, with somebody at the wheel who does what the screen says: 8:11 with a Discovery, 8:09 with a One Ten, without the support crew. `B/andes.mjs`, `down.mjs`, `pages.mjs` and `screen.mjs` ask how many trials there are and no longer count to eleven.
+**Checks:** `B/sea.mjs`, parts `gate`, `leap` (also with KIND=110, 90, wildcat, scimitar), `again`, `lift`, `carry`, `beach`; `B/whole94.mjs` drives the whole chapter in one go, with somebody at the wheel who does what the screen says: 7:55 with a Discovery, 7:52 with a One Ten and a pad, 7:44 with a Ninety, without the support crew, some 870 to 970 points of 1,300. `B/andes.mjs`, `down.mjs`, `pages.mjs` and `screen.mjs` ask how many trials there are and no longer count to eleven.
 
 **Found by that drive:** after the chain she stood in neutral and rolled fifty metres down the road with [W] held, for the automatic takes no gear while she rolls the wrong way. In neutral he brakes her first now (`back` in `drive()`, main.js). And `v` in what `note()` keeps is the edition of keep.js: whoever writes his own number there loses the day (`book` is ours).
 
