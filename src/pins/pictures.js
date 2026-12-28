@@ -47,15 +47,15 @@ export class Pictures {
   }
 
   // ---------- the display ----------
-  /** The page's own elements over the picture as the browser shows them just now, as something one can draw: a copy of them in an SVG that carries the styles of the page. What cannot be copied is left out. not: whose element does not belong to it. */
-  async display(not) {
+  /** The page's own elements over the picture as the browser shows them just now, as something one can draw: a copy of them in an SVG that carries the styles of the page. What cannot be copied is left out. not: elements that do not belong to it. */
+  async display(...not) {
     const root = document.documentElement, w = innerWidth, h = innerHeight, moving = new Set(document.getAnimations().map((a) => a.effect?.target).filter(Boolean)), css = [...document.styleSheets].map((s) => { try { return [...s.cssRules].map((q) => q.cssText).join('\n'); } catch { return ''; } }).join('\n');
     const twin = async (a, b) => {
       if (a.nodeType !== 1) return; const s = moving.has(a) && getComputedStyle(a); if (s) for (const k of ['opacity', 'transform']) b.style.setProperty(k, s[k], 'important'); if (a.tagName === 'INPUT') b.setAttribute('value', a.value);
       if (a.tagName === 'CANVAS' || a.tagName === 'IMG') { const i = document.createElement('img'); for (const q of a.attributes) if (!/^(src|width|height)$/.test(q.name)) i.setAttribute(q.name, q.value); const R = a.getBoundingClientRect(); try { const k = Math.min(1, 1600 / Math.max(1, a.width || a.naturalWidth)), c = wide(Math.max(1, (a.naturalWidth || a.width) * k), Math.max(1, (a.naturalHeight || a.height) * k)); c.getContext('2d').drawImage(a, 0, 0, c.width, c.height); i.src = c.toDataURL(); } catch { return b.remove(); } if (a.tagName === 'CANVAS') { i.style.width = `${a.offsetWidth || R.width}px`; i.style.height = `${a.offsetHeight || R.height}px`; } b.replaceWith(i); return; }
       const A = [...a.childNodes], B = [...b.childNodes]; for (let i = 0; i < A.length; i++) await twin(A[i], B[i]); if (a.scrollTop && b.firstElementChild) b.firstElementChild.style.marginTop = `${-a.scrollTop}px`;
     };
-    const box = document.createElement('div'); for (const a of document.body.children) { if (a === not || a === this.r.domElement || /^(SCRIPT|STYLE|LINK|TEMPLATE)$/.test(a.tagName) || a.hidden || getComputedStyle(a).display === 'none') continue; const b = a.cloneNode(true); box.append(b); await twin(a, b); }
+    const box = document.createElement('div'); for (const a of document.body.children) { if (not.includes(a) || a === this.r.domElement || /^(SCRIPT|STYLE|LINK|TEMPLATE)$/.test(a.tagName) || a.hidden || getComputedStyle(a).display === 'none') continue; const b = a.cloneNode(true); box.append(b); await twin(a, b); }
     const X = new XMLSerializer(), inside = [...box.childNodes].map((q) => X.serializeToString(q)).join(''), attr = (t) => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'), svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" style="${attr(`${root.style.cssText};font-size:${getComputedStyle(root).fontSize}`)}"><style><![CDATA[${css.replace(/]]>/g, '')}\nsvg, body { background: none !important; } *, *::before, *::after { animation: none !important; transition: none !important; }]]></style><foreignObject x="0" y="0" width="100%" height="100%"><body xmlns="http://www.w3.org/1999/xhtml" class="${attr(document.body.className)}" style="width:${w}px;height:${h}px">${inside}</body></foreignObject></svg>`;
     const i = new Image(); i.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, ''))}`; await i.decode(); return i;
   }

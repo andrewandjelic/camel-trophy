@@ -37,7 +37,7 @@ class Hold {
 
 let one = null; export const notes = (o) => (one ||= new Pins(o));
 class Pins {
-  /** o: G (window.G) and what of main.js is not in there: frame, passed, put, cut, tidy, begin, resume, press, level, convoy, view, store, FILM; HERE: on the computer it is built on. */
+  /** o: G (window.G) and what of main.js is not in there: frame, passed, put, cut, tidy, begin, resume, press, level, convoy, dutch (the model of the Dutch truck), view, store, FILM; HERE: on the computer it is built on. */
   constructor(o) {
     Object.assign(this, { o, G: o.G, on: false, keys: new Set(), up: new Set(), stuck: new Set(), v: V(), box: null, sel: null, last: [], n: 0, t: 0, worst: 0, fps: 0, mark: new Map(), list: false }); this.G.pins = this; this.hold = new Hold(); this.film = new Pictures(o); this.film.warm(); this.keep = new Box(o.HERE); for (const n of EARS) addEventListener(n, (e) => this.hear(e), { capture: true, passive: false }); addEventListener('resize', () => { this.stale = true; });
     this.keep.ready.then(() => this.keep.flush()); setInterval(() => { if (this.keep.due && (this.on || ['menu', 'pause', 'end'].includes(this.G.S.mode))) this.keep.flush().then(() => this.on && this.lay()); }, 5000);      // what waits for the server goes as soon as that is there again, but not while she drives: some megabytes of pictures would be felt
@@ -70,7 +70,7 @@ class Pins {
   lens() { const c = this.G.cam; return { p: c.position.toArray().map((v) => +v.toFixed(4)), q: c.quaternion.toArray().map((v) => +v.toFixed(6)), fov: +c.fov.toFixed(3), kind: this.moved ? 'free' : this.o.view.kind, ...(c.view?.enabled && { shift: [c.view.offsetX / c.view.fullWidth, c.view.offsetY / c.view.fullHeight] }) }; }
   /** The two pictures that are the same for every pin of this stay, and the display, which stands still as long as it lasts. */
   develop() {
-    return this.shots ||= (async () => { const q = {}, first = this.first; let c = null; try { c = this.film.strip(this.now); } catch (e) { console.warn('no strip:', e.message); } try { q.over = await this.film.display(this.root); } catch (e) { console.warn('the display could not be drawn:', e.message); } if (q.over) try { first.getContext('2d').drawImage(q.over, 0, 0, first.width, first.height); } catch { /* then without */ } q.seen = await jpeg(first, 0.86); q.strip = c && await jpeg(c, 0.82); return q; })();      // the strip first: as soon as she drives on, new pictures take the place of the old ones
+    return this.shots ||= (async () => { const q = {}, first = this.first; let c = null; try { c = this.film.strip(this.now); } catch (e) { console.warn('no strip:', e.message); } try { q.over = await this.film.display(this.root, this.told); } catch (e) { console.warn('the display could not be drawn:', e.message); } if (q.over) try { first.getContext('2d').drawImage(q.over, 0, 0, first.width, first.height); } catch { /* then without */ } q.seen = await jpeg(first, 0.86); q.strip = c && await jpeg(c, 0.82); return q; })();      // the strip first: as soon as she drives on, new pictures take the place of the old ones
   }
 
   // ---------- keys and mouse ----------
