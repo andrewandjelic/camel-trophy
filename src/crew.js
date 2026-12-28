@@ -121,7 +121,7 @@ export class Crew {
   dir(x, y, z) { const s = Math.sin(this.m.yaw), c = Math.cos(this.m.yaw); return [c * x + s * z, y, -s * x + c * z]; }
   my(x, y, z) { return add([this.m.x, this.m.y, this.m.z], this.dir(x, y, z)); }
   /** What is under him at a place: the ground, a ladder, or the bridge. The bare logs carry him too, and a boot that comes down half beside the poles. o.deck: it is the bridge. top: he may also be under the one in the clearing, then it does not count. */
-  floor(x, z, top = 1e9) { const W = this.world, o = this.o; if (!TRIAL) top = 1e9; W.ground(x, z, top, o); if (o.deck) return o.h; const y = W.deck(o.s, Math.abs(o.d) < 1.8 ? clamp(o.d, -1.5, 1.5) : o.d, 1); if (y < -1e8 || y > top) return W.height(x, z); o.deck = 3; return y; }
+  floor(x, z, top = 1e9) { const W = this.world, o = this.o; if (!TRIAL) top = 1e9; W.ground(x, z, top, o); if (o.deck) return o.h; const y = W.deck(o.s, Math.abs(o.d) < 1.8 ? clamp(o.d, -1.5, 1.5) : o.d, 1); if (y < -1e8 || y > top) return W.rim?.(x, z) ?? W.height(x, z); o.deck = 3; return y; }
   /** How a boot comes to rest: on the slope under it, sunk in where it is soft, on top of a ladder. */
   sole(x, z, yaw) {
     const o = this.o, f = [Math.sin(yaw), Math.cos(yaw)], top = this.m.y + 0.7; let sink = 0; const h = (a, b) => { const y = this.floor(x + f[0] * a + f[1] * b, z + f[1] * a - f[0] * b, top); if (o.deck) return y; const k = o.fixed ? -0.045 : Math.min(0.15, o.soft * 0.35); sink = Math.max(sink, k); return y - k; };
@@ -166,7 +166,7 @@ export class Crew {
     let t = t0 + (W0 ? 0 : 0.04), S = 0, f, n = 0, turned = m.yaw, dash = 2.35, up = 0;
     const face = (y) => { turned = far(y); Y.push([t, turned]); }, far = (y) => turned + clamp(y - turned, -1.3, 1.3), want = (s) => lerp(lerp(m.yaw, ahead(s), smooth(0, Math.min(0.55, D * 0.35), s)), last, smooth(D - turn, D - 0.02, s));
     const step = (p, len, T, run) => { const a = from[f], sw = Math.max(0.16, Math.min(T * lerp(0.82, 1.20, run), t - (a.t ?? -9) - 0.09, t - t0 - (n ? 0.02 : 0))), q = { f, ...p, t, t0: t - sw, len, run, up, a }; steps.push(q); from[f] = q; f = 1 - f; n++; };
-    if (air.length) { const l = air.at(-1), d = path.yaw(0.2); t = l.t; f = 1 - l.f; S = clamp((l.x - m.x) * Math.sin(d) + (l.z - m.z) * Math.cos(d), 0.05, 0.9); n = 2; N.push([t, Math.min(D, W0.S(t) - W0.S(t0))]); }      // the step he is in ends as it was planned, for the feet and for the hips
+    if (air.length) { const l = air.at(-1), d = path.yaw(0.2); t = l.t; f = 1 - l.f; S = clamp((l.x - m.x) * Math.sin(d) + (l.z - m.z) * Math.cos(d), 0.05, clamp(D, 0.9, 2.4)); n = 2; N.push([t, Math.min(D, W0.S(t) - W0.S(t0))]); }      // the step he is in ends as it was planned, for the feet and for the hips
     else { const d = path.yaw(0.2), on = (s) => (from[s].x - m.x) * Math.sin(d) + (from[s].z - m.z) * Math.cos(d), dy = (D > 0.6 ? ahead(0.2) : last) - m.yaw; f = Math.abs(dy) > 0.6 ? (dy > 0 ? 0 : 1) : on(0) < on(1) ? 0 : 1; dash -= 0.75 * smooth(0.8, 1.6, Math.abs(dy)); }
     if (D < 0.5 && Math.abs(last - m.yaw) > 1.5) { const y = lerp(m.yaw, last, 0.5), H = this.stance({ ...G, x: lerp(m.x, G.x, 0.5), z: lerp(m.z, G.z, 0.5), yaw: y }); t += 0.30; step(H[f], 0.35, 0.30, 0); N.push([t, D * 0.4]); face(y); }      // about turn, in two goes
     for (;;) {
@@ -175,13 +175,15 @@ export class Crew {
         const q = F[f], len = Math.max(R, Math.hypot(q.x - from[f].x, q.z - from[f].z) * 0.5), g = 1 - f; t += T * clamp(0.40 + 0.60 * R / L, 0.58, 1); step(q, len, T, run * 0.6); N.push([t, D - Math.min(0.40, R * 0.42)]); face(lerp(last, turned, 0.25)); const w = Math.hypot(F[g].x - from[g].x, F[g].z - from[g].z);
         if (w > 0.05 || Math.abs(F[g].yaw - from[g].yaw) > 0.12) { t += clamp(0.18 + w * 0.18, 0.22, 0.34); step(F[g], w, 0.32, 0); } else t += 0.16; N.push([t, D]); Y.push([t, last]); break;
       }
-      const len = R / k; S += len; t += T * lerp(0.72, 1, clamp(len / L, 0, 1)); const b = path.at(S), y = far(want(S)), a = from[1 - f].yaw, w = (f ? -1 : 1) * lerp(0.095, 0.072, run) * lerp(1, 1.3, soft) * this.k, lead = lerp(Math.min(len / 2, 0.36), Math.min(len / 2, 0.30), run) * (1 - (up < 0 ? 0.55 * Math.max(up, -0.5) : 0.55 * up * smooth(0.75, 0.35, up)));
+      const S0 = S, near = S + R / k; S = this.across(path, near, S0); const len = S - S0; t += T * (S > near ? Math.max(1, 0.5 + 0.5 * len / L) : lerp(0.72, 1, clamp(len / L, 0, 1))); const b = path.at(S), y = far(want(S)), a = from[1 - f].yaw, w = (f ? -1 : 1) * lerp(0.095, 0.072, run) * lerp(1, 1.3, soft) * this.k, lead = lerp(Math.min(len / 2, 0.36), Math.min(len / 2, 0.30), run) * (1 - (up < 0 ? 0.55 * Math.max(up, -0.5) : 0.55 * up * smooth(0.75, 0.35, up)));
       step(this.sole(b[0] + Math.cos(y) * w - Math.sin(y) * 0.04, b[1] - Math.sin(y) * w - Math.cos(y) * 0.04, a + clamp(y + (f ? -1 : 1) * (0.09 + 0.30 * smooth(0.30, 0.75, up)) - a, -1.2, 1.2)), len, T, run); N.push([t, S - lead]); face(want(S - lead));
     }
     // no foot stays behind longer than the leg can reach
     const run = glide(N, v0); for (const q of steps) if (q.a && !air.includes(q)) for (let u = Math.max(t0, (q.a.t ?? 0) + 0.10); u < q.t0; u += DT) { const p = path.at(run(u)); if (Math.hypot(p[0] - q.a.x, p[1] - q.a.z) > 0.46 * this.k) { q.t0 = u; break; } }
     return (this.walk = { G, last, path, D, steps: steps.sort((a, b) => a.t - b.t), S: run, Y: glide(Y), t0, t1: t, born: W0 ? W0.born : t0, k: -1, speed: v0, dir: path.yaw(0) });
   }
+  /** Where a boot comes down that would land at S: not in a crack of the split rock, but on the nearer of its two sides, if that is a step further on than the last one (from). */
+  across(path, S, from) { const W = this.world, bad = (s) => { const p = path.at(Math.min(s, path.L)); return W.rim(p[0], p[1]) !== null; }; if (!W.rim || !bad(S)) return S; for (let e = 0.08; e < 2; e += 0.08) { if (S - e > from + 0.40 && !bad(S - e)) return S - e; if (S + e < path.L && !bad(S + e)) return S + e; } return S; }
   /** How steep the way is at S metres along it: up for each metre. */
   grade(path, S) { const h = (s) => { const p = path.at(clamp(s, 0, path.L)); return this.floor(p[0], p[1], this.m.y + 0.9); }, a = clamp(S - 0.35, 0, path.L), b = clamp(S + 0.65, 0, path.L); return b - a < 0.25 ? 0 : clamp((h(b) - h(a)) / (b - a), -1.2, 1.2); }
   /** Where a foot stands, or last stood. */
@@ -320,7 +322,7 @@ export class Crew {
       if (creep) { G.x += T.v[0] * 0.35; G.z += T.v[2] * 0.35; }              // she creeps along: he walks beside her door, and gets in as he goes
       const moved = was ? Math.hypot(G.x - was.x, G.z - was.z) : 9, off = creep ? d : this.walk ? (this.walk.t1 - this.t < 0.1 ? moved : 9) : d + 0.3 * Math.abs(wrap(G.yaw - this.m.yaw));
       if (v < 1.2 && off < 0.12 + 0.4 * v) { yield* this.enter(); return; }
-      else if (this.t > next && (moved > Math.max(0.12, 0.15 * d) || !this.walk) && T.up > 0.6 && (v < 3 || !this.walk)) { next = this.t + 0.30; was = G; this.go(G, { v: clamp(d * 0.8 + v, 1.6, 3.4) }); }
+      else if (this.t > next && (moved > Math.max(0.12, 0.15 * d) || !this.walk) && T.up > 0.6 && (v < 3 || !this.walk || this.walk.t1 - this.t < 1.2)) { next = this.t + 0.30; was = G; this.go(G, { v: clamp(d * 0.8 + v, 1.6, 3.4) }); }      // when she is faster than he runs he makes for where she was, and on before he has slowed down for it
       yield;
     }
   }
