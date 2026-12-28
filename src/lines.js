@@ -37,7 +37,7 @@ export const LINES = [
   ['cal-well', 'USA', 'cal', 'well', '', 'proud', "Dude! That was, like, the smoothest line ever!"],
   ['cal-wash', 'USA', 'cal', 'tease', '', 'teasing', "Hey, Germany! Dude, did you just wash your truck?", '', 'ger-wash'],
   ['cal-dust', 'USA', 'cal', 'dust', 'prg', 'moaning', "So much dust, bro! I just sneezed a whole beach!"],
-  ['cal-home', 'USA', 'cal', 'home', '', 'cosy', "Look at those stars, man. Whoa. No, seriously: whoa."],
+  ['cal-home', 'USA', 'cal', 'home', 'rag', 'cosy', "Look at those stars, man. Whoa. No, seriously: whoa."],
   // ---------- Italy
   ['ita-hi', 'ITA', 'ita', 'hi', '', 'warm', 'Ciao, ragazzi! Eccoli, finalmente! Che bello vedervi!', 'Hello, everybody! There they are at last! So good to see you!'],
   ['ita-first', 'ITA', 'ita', 'first', '', 'warm', 'Prego, prego, prima voi! Noi finiamo il caffè.', 'Please, please, you first! We are just finishing our coffee.'],
@@ -186,8 +186,8 @@ export const LINES = [
 
   // ---------- (end of the story of 1994)
 ];
-/** The names that stand over the captions. */
-export const NAMES = { USA: 'USA', NED: 'Netherlands', FRA: 'France', ITA: 'Italy', CAN: 'Canary Islands', SUI: 'Switzerland', JPN: 'Japan', AUS: 'Australia', GBR: 'Great Britain', ESP: 'Spain', GER: 'Germany', BRA: 'Brazil', MAS: 'Malaysia', BEL: 'Belgium', TUR: 'Turkey', GRE: 'Greece', AUT: 'Austria', YUG: 'Yugoslavia', POL: 'Poland', URS: 'Soviet Union', RUS: 'Russia', RSA: 'South Africa', ARG: 'Argentina', POR: 'Portugal' };
+/** The names that stand over the captions. USA is she herself, in every chapter: whoever else speaks with an American voice sits in one of the support trucks, and to read 'USA, on the radio' one would think that somebody in one's own car had said it. */
+export const NAMES = { USA: 'Support crew', NED: 'Netherlands', FRA: 'France', ITA: 'Italy', CAN: 'Canary Islands', SUI: 'Switzerland', JPN: 'Japan', AUS: 'Australia', GBR: 'Great Britain', ESP: 'Spain', GER: 'Germany', BRA: 'Brazil', MAS: 'Malaysia', BEL: 'Belgium', TUR: 'Turkey', GRE: 'Greece', AUT: 'Austria', YUG: 'Yugoslavia', POL: 'Poland', URS: 'Soviet Union', RUS: 'Russia', RSA: 'South Africa', ARG: 'Argentina', POR: 'Portugal' };
 /** The same as objects. voice: whose recordings it is in. */
 export const PLAY = LINES.map(([id, team, who, when, where, mood, text, en = '', then = '']) => ({ id, team, who, when, where, mood, text, en, then })), BY = Object.fromEntries(PLAY.map((q) => [q.id, q]));
 /** Those that team speaks: the Soviet Union of 1991 has the voice of Russia. */

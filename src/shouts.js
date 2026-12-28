@@ -27,7 +27,7 @@ export class Shouts {
   /** What happens to those who try it: caravan.news. */
   hears(e) {
     const i = e.truck, o = this.caravan.rows, r = i * ROW, d = hypot(o[r] - this.x, o[r + 2] - this.z); if (d > REACH) return; const teams = [this.team(i)];
-    if (e.what === 'stuck') { this.wish('stuck', { teams, t: 1.2, late: 7 }); this.wish('strain', { teams, t: 8, late: 9 }); } else if (e.what === 'free') { this.drop('stuck'); this.drop('strain'); this.wish('free', { teams, t: 0.4, late: 4, sure: 0.8 }); } else if (e.what === 'through') { this.drop('stuck'); this.drop('strain'); if (d < 60) this.wish('thru', { teams, t: 1, late: 9, sure: 0.3 }); } else if (e.what === 'cheer' && this.clock - (this.well ?? -99) > 20) { this.well = this.clock; this.wish('well', { teams: null, t: 3, late: 14 }); }
+    if (e.what === 'stuck') { this.wish('stuck', { teams, t: 1.2, late: 7 }); this.wish('strain', { teams, t: 8, late: 9 }); } else if (e.what === 'free') { this.drop('stuck'); this.drop('strain'); this.wish('free', { teams, t: 0.4, late: 4, sure: 0.8 }); } else if (e.what === 'through') { this.drop('stuck'); this.drop('strain'); if (d < 60) this.wish('thru', { teams, t: 1, late: 9, sure: 0.3 }); } else if (e.what === 'cheer' && (e.a ?? 1) >= 0.6 && this.clock - (this.well ?? -99) > 20) { this.well = this.clock; this.wish('well', { teams: null, t: 3, late: 14 }); }
   }
   drop(when) { this.wishes = this.wishes.filter((w) => w.when !== when); }
   /** Says it clearly, out of her own set. */
