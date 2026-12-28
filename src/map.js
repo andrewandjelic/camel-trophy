@@ -61,6 +61,7 @@ export function loaded(what) {
 export function uncover() { const box = $('load'); if (box.hidden || box.classList.contains('off')) return; box.classList.add('off'); setTimeout(() => { box.hidden = true; $('still').removeAttribute('src'); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 700); }
 
 go(at[0], all * at[0]);
+setTimeout(() => { if ($('load').hidden || $('load').classList.contains('off') || !$('what').textContent || $('what').textContent === 'Ready') return; const p = document.createElement('p'); p.id = 'firstgo'; p.textContent = 'Cold engine: the first start can take a minute. After that she is quick.'; $('what').after(p); }, 1000 * Math.max(13, known ? 1.7 * all : 0));      // a graphics card that has never seen our shaders has to translate all of them, on Windows for half a minute and more. It keeps them, so the next time is a quarter of that; a new version of the game is a first time again
 { const s = $('still'); if (!s.naturalWidth) s.src = s.getAttribute('src'); }      // the one-file version hands out its pictures only now (tools/pack.py)
 if (!PLAIN) { $('plain').removeAttribute('aria-current'); if (!LEARN) $(GULF ? 'australia' : ANDES ? 'andes' : 'sabah').setAttribute('aria-current', 'page'); }
 if (chart) {
