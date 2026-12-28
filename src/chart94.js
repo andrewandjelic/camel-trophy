@@ -2,10 +2,16 @@
  *   const way = new Way94({ S, world, truck, foot, climb, store }); way.draw(dt); way.toggle(); way.reset()      // answers to what main.js calls pilot in the other chapters */
 import { clamp, lerp, smooth, DS, DD, ND, HALF } from './world.js'; import { SIZE, RAILWAY, place, END, metre } from './andes.js'; import { trace } from './yard.js'; import { LAP, LIP, mid } from './descent.js'; import { GATES, LONG, POSTS } from './downhill.js'; import { Mini } from './mini.js'; import { padCalls } from './pad.js'; import { deckCalls } from './deck.js';
 export const NS = 'http://www.w3.org/2000/svg', INK = '#17224a', PAPER = '#f4e9d2', RED = '#d4482c', el = (n, a = {}, to = null) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); to?.append(e); return e; }, line = (P) => 'M' + P.map(([s, d]) => `${s.toFixed(1)} ${(-d).toFixed(1)}`).join('L'), $ = (id) => document.getElementById(id);
-/** One picture point for each metre: what lies there, and how the light falls on it from the upper left. */
-function relief(w) {
-  const W = SIZE.len, H = 2 * Math.floor(HALF), c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), I = g.createImageData(W, H), P = I.data, st = Math.round(1 / DS), at = (s, d) => clamp(Math.round(s / DS), 0, w.ns - 1) * ND + clamp(Math.round(d / DD + (ND - 1) / 2), 0, ND - 1), mix = (c, d, t) => { for (let e = 0; e < 3; e++) c[e] += (d[e] - c[e]) * t; }; void st;
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const s = x + 0.5, d = H / 2 - y - 0.5, k = at(s, d), hs = (w.h[at(s + 2, d)] - w.h[at(s - 2, d)]) / 4, hd = (w.h[at(s, d + 2)] - w.h[at(s, d - 2)]) / 4, l = 1 / Math.hypot(hs, 1, hd), sun = clamp((0.62 * hs - 0.42 * hd + 0.72) * l / 0.72, 0.30, 1.32), c = [222, 200, 158]; mix(c, [196, 178, 120], 0.7 * w.grass[k] / 255); mix(c, [178, 150, 120], 0.8 * w.scree[k] / 255); mix(c, [146, 116, 92], w.rock[k] / 255); mix(c, [246, 244, 236], w.salt[k] / 255); mix(c, [186, 172, 150], w.damp[k] / 255); mix(c, [250, 251, 252], w.white[k] / 255); mix(c, [138, 190, 208], w.glass[k] / 255); const q = 4 * (y * W + x); for (let e = 0; e < 3; e++) P[q + e] = c[e] * lerp(1, sun, 0.85) * (e < 2 && sun < 1 ? lerp(1, 0.97, 1 - sun) : 1); P[q + 3] = 255; }
+/** at: which square of the grid lies at s, d. mix: a colour a little nearer to another. steep: how the ground falls there, along s and along d, and how long the slope is. */
+export const at = (w, s, d) => clamp(Math.round(s / DS), 0, w.ns - 1) * ND + clamp(Math.round(d / DD + (ND - 1) / 2), 0, ND - 1), mix = (c, d, t) => { for (let e = 0; e < 3; e++) c[e] += (d[e] - c[e]) * t; }, steep = (w, s, d) => { const hs = (w.h[at(w, s + 2, d)] - w.h[at(w, s - 2, d)]) / 4, hd = (w.h[at(w, s, d + 2)] - w.h[at(w, s, d - 2)]) / 4; return [hs, hd, 1 / Math.hypot(hs, 1, hd)]; };
+/** The colour of the ground at s, d: what lies there, and how the light falls on it from the upper left. turn: -1 for a piece that lies the other way round, or its hills would look like holes (tools/make_sheets.mjs: the loading page has the same colours). */
+export function tint(w, s, d, turn = 1) {
+  const k = at(w, s, d), [hs, hd, l] = steep(w, s, d), sun = clamp((0.62 * hs * turn - 0.42 * hd * turn + 0.72) * l / 0.72, 0.30, 1.32), c = [222, 200, 158]; mix(c, [196, 178, 120], 0.7 * w.grass[k] / 255); mix(c, [178, 150, 120], 0.8 * w.scree[k] / 255); mix(c, [146, 116, 92], w.rock[k] / 255); mix(c, [246, 244, 236], w.salt[k] / 255); mix(c, [186, 172, 150], w.damp[k] / 255); mix(c, [250, 251, 252], w.white[k] / 255); mix(c, [138, 190, 208], w.glass[k] / 255);
+  return c.map((v, e) => v * lerp(1, sun, 0.85) * (e < 2 && sun < 1 ? lerp(1, 0.97, 1 - sun) : 1));
+}
+/** One picture point for each metre. */
+export function relief(w, tint, W) {
+  const H = 2 * Math.floor(HALF), c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), I = g.createImageData(W, H), P = I.data; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const q = 4 * (y * W + x); P.set(tint(w, x + 0.5, H / 2 - y - 0.5), q); P[q + 3] = 255; }
   g.putImageData(I, 0, 0); return c.toDataURL('image/jpeg', 0.9);
 }
 /** The whole of it, 1,750 m long: { svg, s0, s1 }, as mini.js wants its sheets. */
@@ -30,7 +36,7 @@ function coast(svg) {
 export class Way94 {
   constructor(o) { Object.assign(this, o); this.t = this.tick = 0; const css = document.createElement('style'), side = document.createElement('div'); css.textContent = STYLE; document.head.append(css); side.id = 'side'; $('hud').append(side); const picture = this.relief(); this.mini = new Mini({ sheets: [this.sheet(picture)] }, side, this.world); this.mini.box.hidden = this.store('ct-mini') === '0'; this.pause(picture); this.keys(); this.reset(); }
   /** What another year has to draw for itself (chart86.js): the ground, what lies over it in ink, how the pieces are cut. */
-  relief() { return relief(this.world); }
+  relief() { return relief(this.world, tint, SIZE.len); }
   sheet(picture) { return sheet(this.world, picture); }
   get rows() { return ROWS; }
   get about() { return 'Map of the road over the Andes: up to the pass, down the zigzag, out on to the salt'; }
