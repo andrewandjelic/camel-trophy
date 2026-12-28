@@ -2064,13 +2064,14 @@ Six testers who had never seen the new version played it: one for each chapter, 
 | Beside her while she rolls, at most | 2.9 degrees | 73 | 8 |
 | Beside her at the rescue, while she stands | | 73 | 31 |
 | Over the ground, at least | 3.6 m | 0.5 | 3.5 |
-| Turns against her own turning, at most | 12 degrees/s | 44 | 20 |
+| Turns against her own turning, at most | 12 degrees/s | 44 | 21 |
+| Moves against her, at most | 2 m/s | 27 | 9 |
 
 - The rule is now: **behind her as long as she rolls**. What she has to see ahead, the tail she shoves, the two lamps, the broken edge, she sees because the eye goes up a little (`sees()` in ned94.js, `OVER` in climb.js).
 - One view of the story is left, `view()` in chain94.js: from the moment she stands until the Dutch are up. She, the strap to the French behind her, your co-driver at the rim and the tail of the Dutch are all in it, it does not move meanwhile, and whoever drives off has the eye behind her again after a second and a half.
 - `alone: true` in a wish says that it is a picture of its own: whoever of the crew works out there does not turn the eye to himself, and it does not look behind her when she pulls backwards.
 - The banner at metre 34 hangs from 4.0 to 5.5 m over the road. An eye that goes up flies through the cloth, so it has to duck there. Whoever raises the eye somewhere looks for what hangs over the road.
-- A truck of the convoy behind her is no trunk any more (`lorry` in eye.js): from 3.2 m over the ground on one looks over its load. Before that the eye came down to four metres behind her whenever somebody stood at her tail.
+- A truck at her tail is no trunk any more. Every parked or queueing truck is three round posts in `world.near2`, and the eye came down to five metres behind her, at 16 m/s, as soon as one of them stood where it wanted to be: right after the rescue, for one, where the French are at her tail. Now it goes up until it looks over the load on his roof, 3.5 m over the ground (`load` in eye.js); trees are what they were.
 
 **The broken edge** left 3.55 m of road, for nine metres. Whoever came down the middle at 25 km/h was past it before he noticed anything (20 of 20). Now it leaves 2.75 m, for twelve; the Discovery is 1.94 m wide, the other two 1.84. Beyond it there is no wall but a shoulder that has crumbled (`slid()` in andes.js): a wheel over it leans her by 12 degrees and pulls her on out, and 1.3 m further on it is over. A hand nobody sees (`crumbles()` in tug.js) holds whoever does something, that is takes his foot off, brakes, or steers to the slope, and even lifts him out of it; under whoever keeps his foot down and does nothing the ground gives way. Without it it was the wrong way round: whoever slept at 25 km/h got across, and whoever took fright and braked lay on his side. A first try with a step of 28 cm and a ledge behind it was no good: she hung on it with one wheel spinning, and whoever crept was worse off than whoever raced.
 
@@ -2083,7 +2084,7 @@ Twenty drives each with the One Ten, the Ninety and the Discovery, sixty for eac
 | down the middle at 25, frightened late | 59 of 60 | all, for 6 s | 24 |
 | the same, and does nothing | 13 of 60 | all | the others go down the mountain |
 
-The Dutch and the convoy drive past it a metre right of the middle (`keeps()` in andes.js, for ned94.js and caravan.js). The stakes stand a hand beyond the edge: whoever keeps right never touches them, and whoever does not hears each of them go. Stones lie only at the foot of the cut now, where no careful wheel rolls.
+The Dutch and the convoy drive past it a metre right of the middle (`keeps()` in andes.js, for ned94.js and caravan.js). And while she hangs there nobody squeezes past her on the side of the slope, for that side is her way out (`skirts()` in caravan.js; `test_caravan.mjs andes edge`): they wait some thirty metres behind her and follow when she is through. The stakes stand a hand beyond the edge: whoever keeps right never touches them, and whoever does not hears each of them go. Stones lie only at the foot of the cut now, where no careful wheel rolls.
 
 **The Dutch** stood on bare scree at 31 degrees, all four wheels on it, and a bush of white balls did not even touch their bumper; and they swung to and fro there. Now there is a place that holds a truck (`ledge()` and `LEDGE` in andes.js): a lip of three metres, a hollow full of snow that leans by 13 degrees, and at its outer edge a bank with five stones in it. They go over the lip, cut two ruts through the snow (`ploughs()`, chain94.js), and come to lie 25 cm deep in it with their nose against bank, stones and bush (`sinks()`); behind that the mountain goes on down. From her seat one sees their tail and both lamps over the rim. On the way up they are dragged through their own ruts and over the lip, tail first. The snow of the hollow holds harder than the scree did (`DEEP`), so the rescue takes as many notes as before: 7 in time, 14 without a hand on the key. The bush is a broom of twigs now.
 
