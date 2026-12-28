@@ -1,7 +1,7 @@
 /* What the trucks of 1986 wore, Cooktown to Darwin: the Land Rover Ninety of the teams and the One Ten that carried tools, doctor and press. The bodywork under it is that of body.js, for the panels were the same; the name Defender came four years later and stands nowhere on them.
  * Measured in photographs, each through its own camera, solved from the doors, windows and lamps of the bodywork (three to eight millimetres a pixel, so most of this is good to about two centimetres): of the event the pictures 004, 008, 033, 054, 080, 082, 089 and 098 of the album of the Camel Trophy History Club Germany for the Ninety, 005, 052, 067 and 085 for the One Ten; for what those are too coarse for, winch, snorkel and mirrors, two Ninetys with the same outfit that are left. What no picture shows says ASSUMED.
  * Coordinates as in body.js, y to the left, h up from the front hub, a back from the front axle, but a in true metres on both trucks. */
-import * as THREE from 'three'; import { Kit, round, grow } from './kit.js';
+import * as THREE from 'three'; import { Kit, round, grow, HIS, HERS, TAIL } from './kit.js';
 import { MIRROR, HEAD, PLATE, lamp, disc, cap, side, spun, hose, along, web, dyed, put, bundle, cover, drape, taut, top, hatchet, pictures } from './body.js';
 const PI = Math.PI, V = (v) => new THREE.Vector3(...v), S = (y, q, d = 0) => [y, 0.853 + 0.897 * q - 0.442 * d, 0.672 + 0.442 * q + 0.897 * d];      // S: the plane of the windscreen, as in body.js
 
@@ -141,16 +141,16 @@ export function ramps86(k) {
 /** Mirrors as on a lorry: a narrow upright glass on a loop of tube from the top corner of the door down to its sill, turned a good deal towards the driver. On the pillar beside it a small lamp in a chromed shell. */
 export function mirrors86(k) {
   const [, y, h, a, turn] = GLASS, c = Math.cos(turn), t = Math.sin(turn);
-  k.piece(MIRROR, (k) => {
+  k.leaf(HERS, (k) => k.piece(MIRROR, (k) => {
     k.tube('black', [[0.738, 1.318, 0.945], [0.845, 1.314, 0.950], [0.982, 1.232, 0.952], [0.955, 1.075, 0.944], [0.915, 0.876, 0.932], [0.785, 0.820, 0.926]], 0.0088, 7, 0.07); k.box('black', 0.028, 0.044, 0.044, 0.735, 1.318, 0.943, 0.004); k.box('black', 0.040, 0.026, 0.092, 0.785, 0.813, 0.930, 0.005); for (const e of [-0.030, 0.030]) hex(k, 0.790, 0.828, 0.930 + e, 'y', 0.006, 0.006);
-    k.cyl('black', 0.0185, 0.036, 0.955, 1.075, 0.944, 'y', 12); k.box('black', 0.090, 0.028, 0.020, 0.910, 1.072, 0.936, 0.006, 0, 0.12); k.cyl('black', 0.0185, 0.030, 0.868, 1.068, 0.944, 'z', 12); k.box('black', 0.166, 0.342, 0.032, y, h, a, 0.0155, 0, turn); k.sheet('alloy', grow(GLASS[0], 0.005), [grow(GLASS[0], -0.001)], (u, v, d) => [y - u * c - (0.0185 - d) * t, h + v, a - u * t + (0.0185 - d) * c], { d: 0.005, e: 0 }); });
+    k.cyl('black', 0.0185, 0.036, 0.955, 1.075, 0.944, 'y', 12); k.box('black', 0.090, 0.028, 0.020, 0.910, 1.072, 0.936, 0.006, 0, 0.12); k.cyl('black', 0.0185, 0.030, 0.868, 1.068, 0.944, 'z', 12); k.box('black', 0.166, 0.342, 0.032, y, h, a, 0.0155, 0, turn); k.sheet('alloy', grow(GLASS[0], 0.005), [grow(GLASS[0], -0.001)], (u, v, d) => [y - u * c - (0.0185 - d) * t, h + v, a - u * t + (0.0185 - d) * c], { d: 0.005, e: 0 }); }));
   k.piece({ id: 'side', what: 'spot lamp', mass: 1.4, hold: 24, weak: 0.10, noise: 'glass' }, (k) => {
     const [y, h, a] = [0.842, 1.235, 0.688]; spun(k, 'chrome', [y, h, a], [y, h, a + 1], [[0.0620, 0], [0.0605, 0.018], [0.0520, 0.040], [0.0320, 0.055], [0, 0.061]], 18); k.cyl('chrome', 0.0635, 0.011, y, h, a - 0.004, 'z', 20); k.add('spot', lamp(disc(0.0530), 0.009, 0, 0.5), y, h, a - 0.0105);
     k.tube('chrome', [[y - 0.020, h, a + 0.045], [y - 0.045, h, a + 0.070], [0.752, h - 0.006, 0.800]], 0.0085, 7, 0.02); k.tube('black', [[y - 0.010, h + 0.020, a + 0.052], [y - 0.030, h + 0.055, 0.800], [0.748, h + 0.050, 0.862]], 0.0036, 4, 0.03); });
 }
 /** The glass of such a mirror: its outline, where the middle of its housing is, and how far it is turned towards the driver. */
 const GLASS = [round([[-0.071, -0.157], [0.071, -0.157], [0.071, 0.157], [-0.071, 0.157]], 0.020), 0.843, 1.040, 0.968, 0.52];
-export const glass86 = (k, at) => { const { look } = pictures(k, at), [P, y, h, a, turn] = GLASS, c = Math.cos(turn), t = Math.sin(turn); for (const s of [1, -1]) k.piece({ id: s > 0 ? 'mirror' : 'mirrorR' }, (q) => look(P, [s * (y - 0.0168 * t), h, a + 0.0168 * c], s * turn, [s * 0.10, -0.02, -1], s > 0 ? 0.5 : 1, s * 0.5, q)); };
+export const glass86 = (k, at) => { const { look } = pictures(k, at), [P, y, h, a, turn] = GLASS, c = Math.cos(turn), t = Math.sin(turn); for (const s of [1, -1]) k.leaf(s > 0 ? HERS : HIS, (k) => k.piece({ id: s > 0 ? 'mirror' : 'mirrorR' }, (q) => look(P, [s * (y - 0.0168 * t), h, a + 0.0168 * c], s * turn, [s * 0.10, -0.02, -1], s > 0 ? 0.5 : 1, s * 0.5, q))); };
 
 // ---------- doors ----------
 /** The hole in a door's skin for its handle, a: the middle of it. */
@@ -181,11 +181,11 @@ export function tools86(k, n) {
 /** What is painted on and stuck on. s: her left (1) and right (-1). short: a team's truck; only those had flag and names on their wings, the flag always to the front. */
 export function signs86(k, short, end) {
   const decal = (m, s, a0, a1, h0, h1, uv = [0, 0, 1, 1]) => { const [p, q] = s > 0 ? [a0, a1] : [a1, a0], at = (a, h) => [s * (side(h) + 0.0035), h, a]; k.quad(m, at(p, h0), at(q, h0), at(q, h1), at(p, h1), uv); };
-  for (const s of [1, -1]) { decal('badge', s, 0.790, 1.393, 0.242, 0.539); if (short) { decal('flag', s, -0.322, -0.198, 0.581, 0.667); decal('names', s, -0.186, 0.040, 0.586, 0.674, s > 0 ? [0, 0.5, 1, 1] : [0, 0, 1, 0.5]); } }
+  for (const s of [1, -1]) { k.leaf(s > 0 ? HERS : HIS, () => decal('badge', s, 0.790, 1.393, 0.242, 0.539)); if (short) { decal('flag', s, -0.322, -0.198, 0.581, 0.667); decal('names', s, -0.186, 0.040, 0.586, 0.674, s > 0 ? [0, 0.5, 1, 1] : [0, 0, 1, 0.5]); } }
   k.quad('strip', S(-0.2985, 0.488, 0.008), S(0.2985, 0.488, 0.008), S(0.2985, 0.556, 0.008), S(-0.2985, 0.556, 0.008), [0, 0.5, 1, 1]); k.quad('tdi', S(-0.655, 0.166, 0.008), S(-0.565, 0.166, 0.008), S(-0.565, 0.211, 0.008), S(-0.655, 0.211, 0.008));      // LAND ROVER across the top of the windscreen; the label of the registration in its corner
   k.quad('defender', [-0.135, 0.6585, -0.512], [0.115, 0.6585, -0.512], [0.115, 0.6870, -0.512], [-0.135, 0.6870, -0.512]); k.cyl('black', 0.0135, 0.006, -0.206, 0.6700, -0.5125, 'z', 14); k.cyl('chrome', 0.0085, 0.004, -0.206, 0.6700, -0.5165, 'z', 10);      // her name on the front panel, beside it the lock of the bonnet
   const e = end + 0.0045; k.quad('badge', [-0.452, 1.357, e], [-0.657, 1.357, e], [-0.657, 1.458, e], [-0.452, 1.458, e]);      // a small sign over the right rear window
-  k.piece({ id: 'name', pane: true }, (k) => k.quad('strip', [0.262, 1.284, end - 0.008], [-0.295, 1.284, end - 0.008], [-0.295, 1.347, end - 0.008], [0.262, 1.347, end - 0.008], [0, 0, 1, 0.5]).quad('strip', [-0.295, 1.284, end - 0.0085], [0.262, 1.284, end - 0.0085], [0.262, 1.347, end - 0.0085], [-0.295, 1.347, end - 0.0085], [1, 0, 0, 0.5]));      // CAUTION LEFT HAND STEERING: they came with their wheel on the left into a country that drives on the left
+  k.leaf(TAIL, (k) => k.piece({ id: 'name', pane: true }, (k) => k.quad('strip', [0.262, 1.284, end - 0.008], [-0.295, 1.284, end - 0.008], [-0.295, 1.347, end - 0.008], [0.262, 1.347, end - 0.008], [0, 0, 1, 0.5]).quad('strip', [-0.295, 1.284, end - 0.0085], [0.262, 1.284, end - 0.0085], [0.262, 1.347, end - 0.0085], [-0.295, 1.347, end - 0.0085], [1, 0, 0, 0.5])));      // CAUTION LEFT HAND STEERING: they came with their wheel on the left into a country that drives on the left
 }
 /** The back: the same white plate, half over the edge of the door; a ladder of thin tube up to the rack. */
 export function tail86(k, end) {

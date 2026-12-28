@@ -2,7 +2,7 @@
  * Truck space: x left, y up from the ground, z forward from the centre of gravity. */
 import { wet, glaze } from './windows.js';
 import * as THREE from 'three';
-import { rng, YEAR, OPEN, ANDES, GULF } from './world.js'; import { SPEC, KINDS } from './vehicle.js'; import { needle } from './thin.js'; import { Kit, round, OWNER } from './kit.js'; import { bodyKit, spots, LIFT, CLOTH, STUCK } from './body.js'; import { discoKit } from './disco.js'; import { wildKit, wildWheel } from './wildcat.js'; import { axle, small, Links } from './under.js'; import { DENT, NONE, Dents, holes, brittle, follow, panes, shadowOf } from './dents.js'; import { still, swing } from './pane.js'; import { hook86 } from './ninety.js'; import { COAT_GLSL, SOIL, bare, snowy, Coat } from './mud.js'; import { Sway, SWAY, bindSway, swayed } from './sway.js'; import { burn } from './halo.js';
+import { rng, YEAR, OPEN, ANDES, GULF } from './world.js'; import { SPEC, KINDS } from './vehicle.js'; import { needle } from './thin.js'; import { Kit, round, OWNER, LEAF } from './kit.js'; import { bodyKit, spots, LIFT, CLOTH, STUCK } from './body.js'; import { discoKit } from './disco.js'; import { wildKit, wildWheel } from './wildcat.js'; import { axle, small, Links } from './under.js'; import { DENT, NONE, Dents, holes, brittle, follow, panes, shadowOf } from './dents.js'; import { still, swing } from './pane.js'; import { hook86 } from './ninety.js'; import { COAT_GLSL, SOIL, bare, snowy, Coat } from './mud.js'; import { Sway, SWAY, bindSway, swayed } from './sway.js'; import { burn } from './halo.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI;
 
 // ---------- drawing surfaces: badges, plates, flags ----------
@@ -387,6 +387,7 @@ export function materials(team, kind = '110') {
 const LAMPS = ['lens', 'spot', 'clear', 'amber', 'red', 'fog', 'back'], LIGHTS = ['roof lamp', 'driving lamp', 'spot lamp'];
 /** The whole truck as a scene object. update(truck) puts every part where the physics says it is. */
 /** The same corners, but only these triangles. */
+const same = (g) => { const n = new THREE.BufferGeometry(); for (const k in g.attributes) n.setAttribute(k, g.attributes[k]); n.setIndex(g.index); n.boundingSphere = g.boundingSphere; return n; }, LAST = [4, 2, 0], TAILGATE = { 110: [-0.47, -2.35], 90: [-0.47, -1.80], disco: [-0.68, -2.09] };      // same: the same corners and the same list, for another stretch of it. LAST: where his door, hers and the tail begin in LEAF.at (kit.js). TAILGATE: the hinge of the tail door
 const share = (g, I) => { const n = new THREE.BufferGeometry(); for (const k in g.attributes) n.setAttribute(k, g.attributes[k]); n.setIndex(new THREE.BufferAttribute(new Uint32Array(I), 1)); n.boundingSphere = g.boundingSphere; return n; };
 
 export class Defender {
@@ -394,19 +395,33 @@ export class Defender {
   make(team, kind) {
     const P = parts(kind), Q = this.S = KINDS[kind], spot = spots(Q), { m, U, dial } = materials(team, kind); this.m = m; this.U = U; this.dents = new Dents(U); this.hangs = new Sway(kind, Q, U); this.dial = dial; this.root = new THREE.Group(); this.body = new THREE.Group(); this.root.add(this.body);
     const b = P.body.build(m); b.position.y = -Q.cg; this.pieces = P.body.pieces.map((p) => ({ ...p, r: [p.c[0], p.c[1] - Q.cg, p.c[2]] })); this.dents.panes = P.body.panes; this.whole(); this.body.add(b); this.shell = b; const shadow = shadowOf(U); for (const c of b.children) if (c.castShadow) c.customDepthMaterial = shadow;
-    const never = this.pieces.flatMap((p, i) => (p.only && !p.only.includes(team) ? [i] : [])); if (never.length) { this.shed(never); for (const q of [...b.children]) if (q.userData.all) { if (!Q.old) { q.userData.all = q.geometry.index.array.slice(); continue; } const I = q.geometry.index.array; q.geometry = share(q.geometry, I.filter((v, i) => I[i - i % 3] !== I[i - i % 3 + 1])); q.userData = { ...q.userData, all: undefined, bits: undefined }; if (!q.geometry.index.count) b.remove(q); } this.pieces.length = never[0]; }      // what only some teams carry (only: which) was never on the others, and no repair brings it. Such parts stand last in the list, so the numbers of the rest hold. In 1986 some of them share a material with his door, which is cut out later (hinge() in crew.js): there their triangles are gone for good
+    const never = this.pieces.flatMap((p, i) => (p.only && !p.only.includes(team) ? [i] : [])); if (never.length) { this.shed(never); for (const q of [...b.children]) if (q.userData.all) { const I = q.userData.all = q.geometry.index.array.slice(); if (I.every((v, i) => I[i - i % 3] === I[i - i % 3 + 1])) b.remove(q); } this.pieces.length = never[0]; }      // what only some teams carry (only: which) was never on the others, and no repair brings it. Such parts stand last in the list, so the numbers of the rest hold
     this.wheels = [0, 1, 2, 3].map((i) => { const pivot = new THREE.Group(), w = P.wheel.build(m); const spin = new THREE.Group(), skin = w.children.find((c) => c.name === 'rubber').material = m['tyre' + i]; w.children.find((c) => c.name === 'rim').material = m['rim' + i]; if (i & 1) w.rotation.y = PI; spin.add(w); pivot.add(spin); this.body.add(pivot); return { pivot, spin, w, skin: skin.userData }; });
     this.axles = [P.front, P.rear].map((k) => { const g = k.build(m); this.body.add(g); return g; });
     this.links = new Links(m.link, Q); this.near = new THREE.Group(); this.near.add(P.small.build(m, false), this.links.mesh); this.near.position.y = -Q.cg; this.body.add(this.near);      // near: what is left out on trucks far away
     this.ladders = [0, 1, 2, 3].map((i) => { const l = P.ladder.build(m), s = i & 1 ? 1 : -1; const [h, a, out, lean, turn, step] = Q.rack; l.rotation.set(0, s * turn, (Q.old ? s : 1) * PI / 2 - s * lean, 'YXZ'); l.position.set(...spot(s * (out + (i >> 1) * 0.045), h - Q.hub, a + (i >> 1) * step)); this.body.add(l); return l; });
     this.steer = P.steer.build(m); this.steer.position.set(...spot(0.40, 0.898 - Q.sit[0], 1.083 + Q.sit[1])); this.steer.rotation.order = 'YXZ'; this.steer.rotation.set(-0.49, PI, 0); this.body.add(this.steer);
     this.hook = P.hook.build(m); this.hook.position.y = -Q.cg; this.body.add(this.hook);
-    this.q = new THREE.Quaternion(); this.seat(true, true);
+    this.q = new THREE.Quaternion(); this.seat(true, true); this.hang();
+  }
+  /** Her doors: groups that turn about their hinges, his, hers and the tail (leaves); gate is his, which crew.js turns. What hangs on them is made when one opens for the first time: the same corners as the shell and the same list of triangles, in which the doors lie at the end (Kit.finish()), only another stretch of it. So a door that is shut costs nothing, for the shell draws it; and nothing has to be sent to the graphics card when one opens. */
+  hang() {
+    const { S, shell } = this, z = 0.638 + S.fore; this.cuts = []; for (const o of [shell, this.near]) o.traverse((q) => { if (q.isMesh && LEAF.has(q.geometry.attributes.position)) this.cuts.push(q); }); if (!this.cuts.length || !TAILGATE[S.kind]) return; for (const q of this.cuts) q.geometry = same(q.geometry);
+    this.leaves = [[-S.door[0], z], [S.door[0], z], TAILGATE[S.kind]].map(([x, z]) => { const g = new THREE.Group(); g.position.set(x, 0, z); g.visible = false; shell.add(g); return g; }); this.gate = this.leaves[0]; this.held = 0;
+  }
+  /** Turns one of them: 0 his, 1 hers, 2 the tail; u: 0 shut, 1 as far as it goes. */
+  swing(i, u) { if (this.leaves) this.leaves[i].rotation.y = [1.12, -1.12, 1.68][i] * u; }
+  /** Who draws what, once they are turned. near: the shell itself is to be seen and not its doubles (lean.js), or hers and the tail stay shut. down: his window is wound down. */
+  ajar(near = true) {
+    const L = this.leaves; if (!L) return; const on = L.map((g, i) => (Math.abs(g.rotation.y) > 0.004 || !!g.down) && (near || !i)), first = on.lastIndexOf(true), key = first < 0 ? 0 : 1 + on[0] + 2 * on[1] + 4 * on[2] + 8 * !!L[0].down; if (key) for (const g of L) if (g.visible) for (const t of g.children) t.renderOrder = t.userData.twin.renderOrder; if (key === this.held) return; this.held = key;
+    L.forEach((g, i) => { g.visible = i <= first; if (g.visible && !g.children.length) for (const q of this.cuts) { const { at } = LEAF.get(q.geometry.attributes.position), b = LAST[i]; if (at[b] === at[b + 2]) continue; const t = new THREE.Mesh(same(q.geometry), q.material); t.name = q.name; t.position.set(-g.position.x, 0, -g.position.z); t.castShadow = !this.lean && q.castShadow; t.receiveShadow = q.receiveShadow; t.customDepthMaterial = q.customDepthMaterial; t.userData.twin = q; t.userData.cast = false; g.add(t); } });
+    for (const q of this.cuts) q.geometry.setDrawRange(0, first < 0 ? Infinity : LEAF.get(q.geometry.attributes.position).at[LAST[first]]);      // the tail lies first of them, his last: whatever lies behind the first open one is drawn by itself, open or shut
+    L.forEach((g, i) => { if (g.visible) for (const t of g.children) { const q = t.userData.twin, { at } = LEAF.get(q.geometry.attributes.position), b = LAST[i], a = at[on[i] ? b + 1 : b], n = at[b + 2] - a; if (t.geometry.index !== q.geometry.index) t.geometry.setIndex(q.geometry.index); t.geometry.setDrawRange(a, n); t.visible = n > 0 && !(g.down && /^(glassd?|dirt)$/.test(t.name)); } });      // an open one without the black of its gap
   }
   /** Takes parts off, by their numbers in pieces: an object for each, still in the truck's own coordinates (y from the ground). The trucks of one kind share their geometry, so this one gets lists of triangles of its own first. */
   shed(ids) {
     const out = new Map(ids.map((i) => [i + 1, new THREE.Group()])), L = [];
-    this.shell.traverse((q) => { if (q.isMesh && OWNER.has(q.geometry.attributes.position)) L.push(q); }); for (const i of ids) this.pieces[i].gone = true;
+    this.held = -1; this.shell.traverse((q) => { if (q.isMesh && !q.userData.twin && OWNER.has(q.geometry.attributes.position)) L.push(q); }); for (const i of ids) this.pieces[i].gone = true;
     for (const q of L) {
       const who = OWNER.get(q.geometry.attributes.position), was = q.geometry.index.array, T = new Map(); for (let j = 0; j < was.length; j += 3) { const n = who[was[j]]; if (n && out.has(n) && was[j] !== was[j + 1]) (T.get(n) || T.set(n, []).get(n)).push(j); } if (!T.size) continue;
       if (!q.userData.all) { q.userData.all = was; q.userData.bits = new Map(); q.geometry = share(q.geometry, was); } const I = q.geometry.index.array, bits = q.userData.bits;
