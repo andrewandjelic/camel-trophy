@@ -2,7 +2,7 @@
  * It costs next to nothing: bush, roots and flares are things of standing.js, in the one mesh of all flags and stakes. The straps are two tubes like the winch cable (fx.js), drawn only while they are there. The light of the flares is that of tail lamps (halo.js), their smoke and the snow come out of the pools that are there anyway.
  * The bush is a tola as it grows up there, bent by the wind, with snow on its back. How it gives and how many roots it has: ASSUMED. */
 import * as THREE from 'three'; import { clamp, lerp, smooth, rng } from './world.js'; import { place, reach } from './andes.js'; import { part, rod } from './standing.js'; import { burn } from './halo.js';
-const V = new THREE.Vector3(), Q = new THREE.Quaternion(), AT = 463.9, FLARES = [446.5, 452.4, 458.6], ROOTS = 6, { sin, cos, PI, hypot, max, min } = Math;      // AT: the metre of the line at which the bush stands, half a metre before their bumper. FLARES: metres of the road
+const V = new THREE.Vector3(), Q = new THREE.Quaternion(), AT = 463.9, FLARES = [446.5, 452.4, 458.6], ROOTS = 6, { sin, cos, PI, hypot, max } = Math;      // AT: the metre of the line at which the bush stands, half a metre before their bumper. FLARES: metres of the road
 /** A rod from a to b, thick there and thin here. */
 const stick = (a, b, r0, r1, cell, sides = 5) => { const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), l = d.length(), g = new THREE.CylinderGeometry(r1, r0, l, sides, 1, true); g.translate(0, l / 2, 0); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.divideScalar(l))); g.translate(...a); return part(g, cell, 0.6 * (r0 + r1) / 2); };
 /** The bush, y up, downhill is +z: crooked stems out of one root, dense tufts at their ends, snow on whatever looks at the sky. */
@@ -13,7 +13,7 @@ function tola() {
 }
 export class Rim {
   constructor(C, chain) {
-    this.C = C; this.chain = chain; const st = C.stand, fx = this.fx = typeof C.fx === 'function' ? C.fx() : C.fx, { s, d, c, n } = chain.o, at = (u, v = 0) => [s + c * (u - 430) - n * v, d + n * (u - 430) + c * v], yaw = Math.atan2(c, -n) ; this.yaw = yaw;      // yaw: z of these things points on along the line, down the slope
+    this.C = C; this.chain = chain; const st = C.stand, fx = this.fx = typeof C.fx === 'function' ? C.fx() : C.fx, { s, d, c, n } = chain.o, at = (u, v = 0) => [s + c * (u - 430) - n * v, d + n * (u - 430) + c * v], yaw = Math.atan2(c, -n); this.yaw = yaw;      // yaw: z of these things points on along the line, down the slope
     st.paint('tola', 128, 128, (g, w, h) => { const R = rng(1994), q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#f4f6f8'); q.addColorStop(0.40, '#e6ebef'); q.addColorStop(0.52, '#6f7058'); q.addColorStop(1, '#3b3a2a'); g.fillStyle = q; g.fillRect(0, 0, w, h); for (let i = 0; i < 520; i++) { const x = R() * w, y = R() * h, l = 2 + 6 * R(), top = y < h * 0.46; g.strokeStyle = top ? (R() < 0.16 ? 'rgba(92,92,66,.75)' : `rgba(255,255,255,${0.2 + 0.4 * R()})`) : `rgba(${R() < 0.5 ? '116,118,84' : R() < 0.5 ? '58,52,36' : '214,220,222'},${0.35 + 0.4 * R()})`; g.lineWidth = 0.8 + 1.2 * R(); g.beginPath(); g.moveTo(x, y); g.lineTo(x + (R() - 0.5) * l, y - l); g.stroke(); } });
     st.paint('flare', 32, 64, (g, w, h) => { g.fillStyle = '#b3241a'; g.fillRect(0, 0, w, h); g.fillStyle = '#e9dcc4'; g.fillRect(0, h * 0.52, w, h * 0.13); g.fillStyle = '#ffd9b0'; g.fillRect(0, 0, w, h * 0.10); });
     const put = (kind, u, v, parts, o = {}) => { const [a, b] = at(u, v), t = st.put(kind, a, b, parts, { yaw, h: 0.9, feet: [], lean: 0, r: 0, of: 'rim', ...o }); t.home = [...t.p]; return t; };
@@ -27,8 +27,8 @@ export class Rim {
   write(t) { this.C.stand.write(t); }
   /** Bush and roots as they stand just now: pressed over by the bumper, shaken, or torn out and on their way down. */
   pose() {
-    const st = this.C.stand, { bush, root, yaw } = this, W = this.C.world, up = Q.setFromAxisAngle(V.set(0, 1, 0), yaw).clone(), tilt = (a, b = 0) => up.clone().multiply(new THREE.Quaternion().setFromAxisAngle(V.set(1, 0, 0), a)).multiply(new THREE.Quaternion().setFromAxisAngle(V.set(0, 0, 1), b)); bush.q.copy(tilt(0.42 + 0.75 * this.lean + 0.10 * sin(this.t * 41) * this.shake + 5.2 * this.gone, 0.06 * sin(this.t * 33) * this.shake + 2.1 * this.gone)); if (st.mesh || bush.i !== undefined) st.write(bush);
-    root.forEach((t, k) => { const w = this.whip[k], a = 0.55 * smooth(0, 0.12, w) * (1 - 0.72 * smooth(0.15, 0.7, w)); t.q.copy(tilt(0.60 - 1.9 * a + 0.03 * sin(this.t * 47 + k) * this.shake, 0.5 * a * (k - 2.5))); if (st.mesh) st.write(t); }); void W;
+    const st = this.C.stand, { bush, root, yaw } = this, up = Q.setFromAxisAngle(V.set(0, 1, 0), yaw).clone(), tilt = (a, b = 0) => up.clone().multiply(new THREE.Quaternion().setFromAxisAngle(V.set(1, 0, 0), a)).multiply(new THREE.Quaternion().setFromAxisAngle(V.set(0, 0, 1), b)); bush.q.copy(tilt(0.42 + 0.75 * this.lean + 0.10 * sin(this.t * 41) * this.shake + 5.2 * this.gone, 0.06 * sin(this.t * 33) * this.shake + 2.1 * this.gone)); if (st.mesh || bush.i !== undefined) st.write(bush);
+    root.forEach((t, k) => { const w = this.whip[k], a = 0.55 * smooth(0, 0.12, w) * (1 - 0.72 * smooth(0.15, 0.7, w)); t.q.copy(tilt(0.60 - 1.9 * a + 0.03 * sin(this.t * 47 + k) * this.shake, 0.5 * a * (k - 2.5))); if (st.mesh) st.write(t); });
   }
   /** Over the edge: the snow of the rim goes with them, stones, and then the bush. quiet: they hang there already. */
   over(quiet) { const { C, chain } = this; this.live = true; if (quiet) { this.lean = 1; this.hit = true; return; } for (let i = 0; i < 26; i++) { const p = chain.spot(chain.tug.u + 1.2 * Math.random(), (Math.random() - 0.5) * 2.6); this.powder(p, 0.5 + 0.5 * Math.random(), 2.6); } C.noise('land', 0.7, chain.spot(chain.tug.u)); C.noise('dig', 0.9, chain.spot(chain.tug.u)); }
@@ -41,7 +41,7 @@ export class Rim {
   /** Root n is out, 1 to 6; the last one takes the bush with it. */
   tear(n) { this.torn = n; this.whip[n - 1] = 1e-3; this.shake = 1; const p = this.chain.spot(AT); this.C.noise('timber', 0.5, p); this.C.noise('cane', 0.9, p); this.C.noise('dig', 0.7, p); for (let k = 0; k < 4; k++) this.powder(p, 0.5); if (n === ROOTS) this.gone = 1e-3; }
   /** They are up: the flares are lit, one after the other, as the Dutch come past. */
-  home() { this.lights.forEach((f, i) => { f.due = 2.6 + 1.1 * i; }); }
+  home() { this.lights.forEach((f, i) => { f.due = 3.9 + 1.7 * i; }); }
   /** Set down behind the hairpin: they burn already. */
   lit() { for (const f of this.lights) f.due = 1e-3; }
   step(dt) {
@@ -54,4 +54,3 @@ export class Rim {
     const { chain, C, straps } = this, F = chain.friends || [], L = [C.truck, ...F.map((f) => f.t)]; straps.forEach((m, i) => { const f = F[i], on = f?.on && (chain.now === 'pulls' || chain.now === 'slips'); if (!on) { m.visible = false; return; } const A = L[i], B = L[i + 1], a = A.point([0.1, 0.52 - A.S.cg, A.S.zR - (A.track ? 0.3 : 0.86)]), b = B.point([0.1, 0.55 - B.S.cg, 2.2]); this.fx.cable(m, a, b, 0.42 * (1 - (chain.tight || 0)), 300 + 14000 * (chain.tight || 0)); });
   }
 }
-void min;
