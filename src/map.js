@@ -1,7 +1,7 @@
 /* The loading page, and the map of the log yard, drawn from the plan (yard.js): there a dot drives along the circuit as the loading goes on, and in the pause menu an arrow shows the way she looks. Tanzania has a map of the same kind (chart91.js), every other chapter one that was made ahead of time from its land (sheet.js).
  * index.html asks for this file before the game itself, so that the map is there while everything else is still on its way. */
 import { TRIAL, PLAIN, LEARN, ANDES, GULF, clamp } from './world.js';      // world.js first: the two files need each other, and the plan has to be read last
-import { WAYS, RIDGE, SPAN, BOG, WHOOPS, JUMPS, SIZE, trace, creek, edge, bogAt } from './yard.js'; import { plains } from './chart91.js'; import { sheet } from './sheet.js';
+import { WAYS, RIDGE, SPAN, BOG, WHOOPS, JUMPS, SIZE, trace, creek, edge, bogAt } from './yard.js'; import { plains } from './chart91.js'; import { laid } from './sheet.js';
 const NS = 'http://www.w3.org/2000/svg', INK = '#17224a', PAPER = '#f4e9d2', YELLOW = '#e9ab18';
 /** s, d: the middle of the name, metres in the yard. They keep clear of every way (tools/browser/laps.mjs looks). */
 const NAMES = [['Start', 74, -45], ['Jump', 124, -53], ['Ford', 264, -62], ['Log bridge', 401, -34], ['Whoops', 180, 67], ['Ford', 257, 68], ['Hill climbs', 291, 42], ['Ruts', 160, 8], ['Twister', 146, 23.5], ['Bog', 160, -20]];
@@ -72,10 +72,9 @@ go(at[0], all * at[0]);
 setTimeout(() => { if ($('load').hidden || $('load').classList.contains('off') || !$('what').textContent || $('what').textContent === 'Ready') return; const p = document.createElement('p'); p.id = 'firstgo'; p.textContent = 'Cold engine: the first start can take a minute. After that she is quick.'; $('what').after(p); }, 1000 * Math.max(13, known ? 1.7 * all : 0));      // a graphics card that has never seen our shaders has to translate all of them, on Windows for half a minute and more. It keeps them, so the next time is a quarter of that; a new version of the game is a first time again
 { const s = $('still'); if (!s.naturalWidth) s.src = s.getAttribute('src'); }      // the one-file version hands out its pictures only now (tools/pack.py)
 if (!PLAIN) { $('plain').removeAttribute('aria-current'); if (!LEARN) $(GULF ? 'australia' : ANDES ? 'andes' : 'sabah').setAttribute('aria-current', 'page'); }
-/** What tools/make_sheets.mjs has made for each chapter. Only the one that loads is fetched, and index.html asks for it with its first lines. */
-const SHEETS = { plain: () => import('./sheets/plain.js'), sabah: () => import('./sheets/sabah.js'), learn: () => import('./sheets/learn.js'), andes: () => import('./sheets/andes.js'), australia: () => import('./sheets/australia.js') };
 if (chart) {
-  const css = document.createElement('style'), { svg, part, way: T } = chart, [x, y, w, h] = svg.getAttribute('viewBox').split(' ').map(Number), n = Math.ceil(T.n / 8); css.textContent = STYLE; document.head.append(css); plan.append(svg); laid({ part, stops: Array.from({ length: n + 1 }, (_, i) => { const j = Math.round(i / n * T.n); return [j / T.n, 100 * (T.S[j] - x) / w, 100 * (-T.D[j] - y) / h]; }) });
-  if (PLAIN) SHEETS.plain().then(({ default: q }) => chart.pins(q.pins.map(([n, s, d, name, road]) => ({ n, s, d, name, road, no: true })), q.course)).catch(() => { /* then without the numbers */ });
-} else SHEETS[HERE]().then(({ default: q }) => { const s = sheet(q), i = new Image(); i.alt = ''; i.onload = () => { i.className = 'on'; }; i.src = q.pic; plan.append(i, s.svg); laid(s); }).catch(() => { /* then there is the bar */ });      // the lines at once, the ground under them as soon as it has come
-function laid(map) { road = map; plan.append(dot); walk(); addEventListener('resize', walk); const on = () => { if ($('load').hidden) return; road.part(share()); requestAnimationFrame(on); }; on(); }
+  const css = document.createElement('style'), { svg, part, way: T } = chart, [x, y, w, h] = svg.getAttribute('viewBox').split(' ').map(Number), n = Math.ceil(T.n / 8); css.textContent = STYLE; document.head.append(css); plan.append(svg); plan.className = 'there'; drives({ part, stops: Array.from({ length: n + 1 }, (_, i) => { const j = Math.round(i / n * T.n); return [j / T.n, 100 * (T.S[j] - x) / w, 100 * (-T.D[j] - y) / h]; }) });
+  if (PLAIN) laid?.then((q) => chart.pins(q.pins.map(([n, s, d, name, road]) => ({ n, s, d, name, road, no: true })), q.course)).catch(() => { /* then without the numbers */ });
+} else laid?.then(drives, () => { /* then there is the bar */ });
+/** From now on the dot is on the road of that map, and the road behind it is yellow. */
+function drives(map) { road = map; plan.append(dot); walk(); addEventListener('resize', walk); const on = () => { if ($('load').hidden) return; road.part(share()); requestAnimationFrame(on); }; on(); }

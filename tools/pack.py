@@ -79,7 +79,8 @@ def pack():
     page = swap(page, tag[0], "")
     page, n = re.subn(r"<!-- (threads|ahead)\b.*?<!-- /\1 -->\n", "", page, flags=re.S)  # threads and the list of files are for a page that has a server
     assert n == 2, "index.html has lost the marks round its threads or its list of files"
-    page = swap(page, '<script type="module" src="src/map.js"></script>\n', "")  # main.js brings it along
+    for f in ("sheet", "map"):  # main.js brings them along
+        page = swap(page, f'<script type="module" src="src/{f}.js" async></script>\n', "")
     page = swap(page, '<script src="vendor/sim.js"></script>', f"<script>{sim}</script>")
     return swap(page, '<script type="module" src="src/main.js"></script>', data + "\n" + LOADER), len(files)
 
