@@ -223,7 +223,8 @@ function tension() { return truck.lineSet ? truck.winch.tension : 0; }
 /** The Dutch truck lies across the track on its right side, its wheels towards whoever comes along. */
 /** How far beside the road the Dutch lie: on the trail in the middle of it, in the savannah on the old track (they did roll over in 1991, climbing the bank of a river). */
 const ASIDE = ROUTE.aside || 0;
-function layNed() { const a = world.at(ROUTE.rescue + 2, 0.2 + ASIDE); ned.placeAt(a.x, a.z, a.yaw + Math.PI / 2, 0); ned.engineOn = false; ned.rpm = 0; ned.input.hand = 1; ned.still = false; ned.awake = 0; ned.layOver(); lain = [ned.p[0], ned.p[2], ned.up]; }
+let fall = null;      // what the fall has done to her: [marks, damage]. In the Andes and in Australia she stands somewhere else a moment later, and is only to have its dents. There she falls once, while the page loads: a second time, with the click on Drive, it was four fifths of the longest picture of the day
+function layNed() { const a = world.at(ROUTE.rescue + 2, 0.2 + ASIDE); ned.placeAt(a.x, a.z, a.yaw + Math.PI / 2, 0); ned.engineOn = false; ned.rpm = 0; ned.input.hand = 1; ned.still = false; ned.awake = 0; if (fall) { ned.marks.push(...fall[0].map((q) => [...q])); ned.damage = fall[1]; } else { ned.layOver(); if (ANDES || GULF) fall = [ned.marks.map((q) => [...q]), ned.damage]; } lain = [ned.p[0], ned.p[2], ned.up]; }
 let lain = null;
 /** Reached from behind, over the plain: nobody has touched them, one only has to drive round. */
 const behindThem = () => PLAIN && !S.saved && lain && Math.hypot(ned.p[0] - lain[0], ned.p[2] - lain[1]) < 0.8 && Math.abs(ned.up - lain[2]) < 0.2 && !ned.eased(truck.p[0], truck.p[2]);
