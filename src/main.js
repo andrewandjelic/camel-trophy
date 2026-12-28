@@ -695,7 +695,7 @@ function rollOn() { S.mode = 'drive'; S.back = null; S.snap = 1; S.held = 1; sho
 const left = (where) => (loose.lost.length ? `Left ${where}: ${loose.lost.length > 5 ? `${loose.lost.length} things` : names(loose.lost)}.` : '');
 /** The end of the day in Tanzania and in Sabah, counted as she crosses the line. */
 function sheet() {
-  if (climb) { cards.clear(); summed(); $('onward').hidden = false; $('lapagain').hidden = !climb.leap?.on; $('lapagain').textContent = 'Once more over the edge'; people?.won?.(); return; }      // the Andes: the trial is counted already (over() in climb.js)
+  if (climb) { cards.clear(); summed(); $('onward').hidden = false; $('lapagain').hidden = !climb.leap?.on; $('lapagain').replaceChildren(cap('R'), 'Once more over the edge'); people?.won?.(); return; }      // the Andes: the trial is counted already (over() in climb.js)
   if (S.task && !PLAIN) { finishTask(); cards.clear(); } const v = Math.round(Math.max(0, 100 - truck.damage - S.penalty)), more = [['Condition of the vehicle', v]];
   if (PLAIN) {
     const q = trials.sheet(v); ending({ place: `Bujumbura, ${clockOf(S.hour)}`, rows: q.rows, more, sum: q.sum, of: 1600, verdict: q.verdict, crews: q.crews, note: missing(q.rows), tale: [left('on the road'), q.best ? `Your best day so far: ${num(Math.max(q.best, q.sum))}.` : '', q.note].filter(Boolean).join(' '), next: onwards('plain', store), go: visit }); $('onward').hidden = false; $('lapagain').hidden = !trials.over; return; }
