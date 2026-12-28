@@ -1,0 +1,5 @@
+/* The engine's model (vendor/sim.js) gets lost on the way: node tools/browser/lost.mjs [port] [how many times, 1]. Up to twice the game asks again and starts all the same. */
+import { open } from './cdp.mjs'; const [, , port = 8093, times = 1] = process.argv, c = await open('about:blank', { w: 960, h: 540, limit: 90 }); let n = 0;
+c.on('Fetch.requestPaused', (p) => { n++; if (n <= +times) c.send('Fetch.failRequest', { requestId: p.requestId, errorReason: 'ConnectionFailed' }); else c.send('Fetch.continueRequest', { requestId: p.requestId }); });
+await c.send('Fetch.enable', { patterns: [{ urlPattern: '*vendor/sim.js*' }] }); await c.send('Page.navigate', { url: `http://localhost:${port}/#andes` }); let r; for (let i = 0; i < 200; i++) { await c.sleep(250); r = await c.ev(`[window.ready === true, document.getElementById('what')?.textContent || '', !!window.VESim]`).catch(() => null); if (r?.[0]) break; }
+console.log(r?.[0] && r[2] ? 'ok  ' : 'BAD ', `lost ${times} times, asked ${n} times`, JSON.stringify(r)); await c.close(); process.exit(r?.[0] ? 0 : 1);
