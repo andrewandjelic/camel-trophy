@@ -57,7 +57,7 @@ export class Sabah {
 
   /** Three armfuls of poles, lashed across by whoever plays. The clock of the bridge runs from the flags on, or from the first load if the truck still stands before them. */
   lashed() { this.hands++; }
-  /** The convoy crew has done it, and took so many seconds. If the clock has not begun yet, it begins with those. */
+  /** The support crew has done it, and took so many seconds. If the clock has not begun yet, it begins with those. */
   crewed(secs) { this.crew = true; this.owes = this.S.task ? 0 : secs; }
   /** He stands on the logs or right before them: then the poles go out to the end of those that lie there. */
   onBridge(foot) { const q = this.world.locate(foot.x, foot.z, this.at ||= {}), b = this.world.bridge; return q.s > b.s0 - 3 && q.s < b.s1 + 1 && Math.abs(q.d) < 2.6; }
