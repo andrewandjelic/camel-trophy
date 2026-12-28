@@ -20,10 +20,10 @@ const shrink = (P, e) => { const Q = grow(P, -e), n = P.length, tied = P.map((p,
 /** A piece of trim that faces the middle of the cab. at(h): how far out it lies at a height, s: how far it stands out from there. */
 const inward = (at, s = 0) => (a, h, d) => [at(h) - s + d, h, a];
 
-/** The opening a door leaves in her side or her back. D: its outline, L(u, v, depth): the sheet it is cut out of, mid: a place in its middle. A jamb in her own paint, a flange deep behind the skin, and on the edge of that the rubber the door falls against. back: what covers the flange towards the cab. */
+/** The opening a door leaves in her side or her back. D: its outline, L(u, v, depth): the sheet it is cut out of, mid: a place in its middle. A jamb in her own paint, a flange deep behind the skin, and round the edge of that the rubber the door falls against: no paint is left to be seen from the seats. back: what covers the flange towards the cab. */
 export function opening(k, D, L, mid, { cv = [], crease = [], deep = 0.045, rim = 0.016, gap = 0.007, back = 'belt' } = {}) {
   const J = folds(grow(D, gap), cv), row = (d) => { const l = J.map(([u, v]) => L(u, v, d)); return [...l, l[0]]; }; k.skin('paint', [row(0.002), row(deep)], mid, true);
-  k.sheet('paint', grow(D, gap), [shrink(D, rim)], (u, v, d) => L(u, v, d + deep), { cv, crease, d: 0.012, e: 0, back }); k.tube('belt', folds(shrink(D, rim - 0.001), cv).map(([u, v]) => L(u, v, deep - 0.003)), 0.0085, 5, 0.012, true);
+  k.sheet('paint', grow(D, gap), [shrink(D, rim)], (u, v, d) => L(u, v, d + deep), { cv, crease, d: 0.006, e: 0, back }); k.tube('belt', folds(shrink(D, rim - 0.002), cv).map(([u, v]) => L(u, v, deep + 0.001)), 0.0105, 5, 0.012, true);
 }
 
 // ---------- the front doors ----------
@@ -59,7 +59,7 @@ export function pedals(k, y, h, a) { for (const [u, w, t] of [[-0.105, 0.052, 0.
 // ---------- the back ----------
 /** Behind the tail door: a floor between the wheel boxes, low: h of the floor, high: h of their tops, w: half the way between them, a0 to a1; lined with mats, and what the crew has stowed under the big box: two cases, a can, bedding, a rolled strap. */
 export function hold(k, { low, high, w, a0, a1, wide }) {
-  k.skin('dash', [a0, a1].map((a) => [-w, w].map((y) => [y, low, a])), [0, 9, 3], true); k.skin('under', [a0, a1].map((a) => [-w, w].map((y) => [y, low - 0.010, a])), [0, 9, 3]); for (let i = 0; i < 9; i++) k.box('belt', 0.012, 0.004, a1 - a0 - 0.03, -w + 0.05 + (2 * w - 0.10) * i / 8, low + 0.0015, (a0 + a1) / 2, 0);
+  k.skin('dash', [a0, a1].map((a) => [-w, w].map((y) => [y, low, a])), [0, 9, 3], true); k.skin('under', [a0, a1].map((a) => [-w, w].map((y) => [y, low - 0.010, a])), [0, 9, 3]); for (let i = 0; i < 9; i++) { const y = -w + 0.05 + (2 * w - 0.10) * i / 8; k.skin('belt', [a0 + 0.015, a1 - 0.015].map((a) => [-0.006, 0.006].map((e) => [y + e, low + 0.0035, a])), [y, low - 1, (a0 + a1) / 2]); }
   k.mirror((k) => { k.skin('trim', [low, high].map((h) => [a0, a1].map((a) => [w, h, a])), [0, 0.5, 3], true); k.skin('trim', [w, wide].map((y) => [a0, a1].map((a) => [y, high, a])), [0, 9, 3], true); k.skin('under', [w, wide].map((y) => [a0, a1].map((a) => [y, high - 0.010, a])), [0, 9, 3]); k.skin('trim', [low, high].map((h) => [w, wide].map((y) => [y, h, a1])), [0.6, 0.4, 0]); k.skin('trim', [low, high].map((h) => [w, wide].map((y) => [y, h, a0])), [0.6, 0.4, 9]); });
   k.box('alloy', 2 * w - 0.06, 0.010, 0.060, 0, low + 0.004, a1 - 0.022, 0.003); const t = high - low, b = a1 - 0.36;      // a strip of metal over the edge one loads across
   k.box('alloy', 0.36, t * 0.86, 0.46, w - 0.205, low + t * 0.44, b, 0.010); k.box('alloy', 0.372, 0.018, 0.472, w - 0.205, low + t * 0.70, b, 0.004); for (const e of [-0.10, 0.10]) k.box('steel', 0.030, 0.052, 0.010, w - 0.205 + e, low + t * 0.68, b + 0.236, 0); k.box('pelican', 0.30, t * 0.70, 0.40, -0.035, low + t * 0.36, b - 0.02, 0.018); k.box('pelican', 0.308, 0.014, 0.408, -0.035, low + t * 0.50, b - 0.02, 0); k.box('belt', 0.090, 0.020, 0.018, -0.035, low + t * 0.42, b + 0.188, 0.005);
