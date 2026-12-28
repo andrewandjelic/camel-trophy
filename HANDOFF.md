@@ -2039,6 +2039,14 @@ Six testers who had never seen the new version played it: one for each chapter, 
 
 **What the run of all checks found after that** (night to 28 December): an umbrella thorn stood in the third row of the convoy on the pass (a sieve at the end of `grown()` takes it out, `tools/test_trod.mjs` looks for more of them); under a steep bank the ground anchor of the Andes found no place, because the cable would have run through the ground to every one of them (`buried([8])`: a short pull up to the edge); the convoy complained that nobody gets past her while she was hanging on the winch.
 
+**The last repairs before the release** (early on 28 December)
+- The two closed lines of the plain (waterhole, slalom) queued right before their flags: they shut her out of the trial, the last one stood on the road to Burundi for minutes, and one drove into her in the water. Now they wait where no way of hers goes (`wait` in waits.js), nobody leaves that place while she comes to the flags or drives the trial, whoever has left it goes on and over, and whoever is about to be crossed by her lets her by. The arrow leads her round the places where they wait (`stops()`).
+- A winch that runs by itself gives her half a metre back when it is about to pull her over, once for each cable (`W.back` in `winding()`): stopping it is not enough, for the cable is stretched. Whoever holds [T] is still only warned.
+- One tap of [+] in the very moment of a change up took the lever for the gear before and pulled her back by ten km/h; now it counts for the gear that is coming.
+- [U] is refused at the heap of the yard, as [Q] and [B] are: lower she would only hang on it sooner. A burst tyre is changed anywhere.
+- Folded arms lie before the chest (`FOLD` in postures.js). `g` in a posture says how much more of each angle somebody needs for every 5 cm that he is thicker (`girth` in men.js): in winter coats the forearms went ten centimetres deep into the belly.
+- Whoever sets the player down in a check has to make room first, as the game does (`caravan.down()`): else she stands inside a truck of the convoy, and the check fails with some deals and passes with others.
+
 **Still open from their lists:** a man of the camp says nothing when one hits his truck; the log yard has two parked trucks and nobody beside them.
 
 ## 4. What the owner wants
