@@ -40,8 +40,8 @@ export class Rim {
   gives(a = 1) { this.shake = max(this.shake, a); this.C.noise('timber', 0.35 * a, this.chain.spot(AT)); this.C.noise('cane', 0.5 * a, this.chain.spot(AT)); for (let k = 0; k < 5; k++) this.powder(this.chain.spot(AT - 0.5 + Math.random()), 0.4); }
   /** Root n is out, 1 to 6; the last one takes the bush with it. */
   tear(n) { this.torn = n; this.whip[n - 1] = 1e-3; this.shake = 1; const p = this.chain.spot(AT); this.C.noise('timber', 0.5, p); this.C.noise('cane', 0.9, p); this.C.noise('dig', 0.7, p); for (let k = 0; k < 4; k++) this.powder(p, 0.5); if (n === ROOTS) this.gone = 1e-3; }
-  /** They are up: the flares are lit, one after the other, as the Dutch come past. */
-  home() { this.lights.forEach((f, i) => { f.due = 3.9 + 1.7 * i; }); }
+  /** They are up: the snow of the rim flies, and then the flares are lit, one after the other, as the Dutch come past. */
+  home() { const { C, chain } = this; if (chain.tug && !chain.given) { for (let i = 0; i < 22; i++) this.powder(chain.spot(449.5 + 3.5 * Math.random(), (Math.random() - 0.5) * 2.4), 0.4 + 0.6 * Math.random(), -1.8); C.noise('land', 0.55, chain.spot(450)); C.noise('dig', 0.7, chain.spot(450)); } this.lights.forEach((f, i) => { f.due = 3.9 + 1.7 * i; }); }
   /** Set down behind the hairpin: they burn already. */
   lit() { for (const f of this.lights) f.due = 1e-3; }
   step(dt) {
