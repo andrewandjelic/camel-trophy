@@ -1,6 +1,6 @@
 /* How the high Andes of 1994 look: the last bend below the Abra del Acay, and the real mountains round it as far as Quewar and Tuzgle, fifty kilometres off. Where everything lies is in andes.js; the net of real heights is assets/andes.bin.
  * It is the ground of the savannah (plain.js) with another painter: the same squares, wheels, prints and shadows, but gravel, scree, snow and ice instead of dust, clay and sand. Colours are read off slides of the event and photographs of the place (design-1994/RECON.md, section 3), linear. */
-import { RIDGES } from './ridge.js';
+import { RIDGES, sets } from './ridge.js';
 import * as THREE from 'three';
 import { cliff } from './cliff.js'; import { Gorge, hew, ROWS, LOW, BROOK as BED } from './gorge.js'; import { picture, details, LEAN, N as BEDS_ } from './strata.js'; import { ND, DS, DD, HALF, clamp, lerp, smooth, noise } from './world.js'; import { Plain, bake, soil, HEAD, TILE, LAST, NORMALS, LADDERS } from './plain.js'; import { SIZE, SHEET, CUT, country, beyond, real, net } from './andes.js'; import { ring, SALTY } from './salar.js'; import { salty, snowed, lid, rim as foot, axis, SALT, HUT } from './descent.js'; import { Shade } from './shade94.js'; import { cast } from './puesto.js'; import { LIE } from './jungle.js'; import { REACH } from './ice94.js'; import { NOW } from './grade.js'; import { Prints, SIZE as ROLL, HIGH as RISE } from './prints.js'; import { Heaven, heights } from './clouds.js'; import { PAINT as BANDS } from './stars.js'; import { weather, weathers } from './granite.js'; import { carve, CARVE, MID, HALF_, NEAR, STEEP } from './carve.js';
 
@@ -134,7 +134,7 @@ export class Puna extends Plain {
   away(on) { on = !!on; if (on === !!this.gone) return; this.gone = on; for (const o of this.group.children) if (o !== this.sky) { if (on) { o.userData.seen = o.visible; o.visible = false; } else o.visible = o.userData.seen ?? true; } if (on) LIE.y = -5000; else this.state = null; }      // LIE.y: no shade of the cleft there, whatever the edge of its picture says (lidded() in jungle.js)
   /** For her mirrors (rear.js): of the walls of the cleft only what the haze does not hide. */
   aft(R) { if (this.gone) return; super.aft(R); for (const q of this.gorge.pieces) if (Math.hypot(q.x - R.eye.x, q.z - R.eye.z) > R.sight + 12) R.hide(q.meshes[q.l]); }
-  update(s, dt, eye, far) { if (this.gone) { this.U.uT.value += dt; return; } this.eyeX = eye.x; this.enter(eye.x); this.gorge.update(eye, this.size < 1024 || NOW.squares ? 1 : 0); super.update(s, dt, eye, far); }
+  update(s, dt, eye, far) { sets(NOW, this.size < 1024, this.U.uFine, this.basin?.material.uniforms.uFine); if (this.gone) { this.U.uT.value += dt; return; } this.eyeX = eye.x; this.enter(eye.x); this.gorge.update(eye, this.size < 1024 || NOW.squares ? 1 : 0); super.update(s, dt, eye, far); }
   grass(sward) { this.sward = sward; for (const m of [this.soil, this.mat]) m.needsUpdate = true; }
   /** paint: something else to be painted there, name: what that is called (cliff.js). Under the upright walls of the cleft (O.b, gorge.js) the ground is drawn as if it went on level behind their foot, and it is not evened out before them: it used to rise there in squares as wide as they are far off, before the rock. */
   material(track, paint, name = '') {
