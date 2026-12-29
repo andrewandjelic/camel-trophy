@@ -22,9 +22,9 @@ export class Tug {
       const rub = N * (drag + 0.45 * hold), stay = Math.abs(this.v) * M / h; f = Math.abs(this.v) < 0.02 && Math.abs(f) < rub ? -this.v * M / h * 0.5 : f - Math.sign(this.v || f) * Math.min(rub, Math.abs(this.v) > 0.02 ? stay : Math.abs(f)); this.v += f / M * h;
     } this.r += this.v * h; this.best = Math.min(this.best, this.u); if (this.flies) this.fly(h); this.set();
   }
-  /** Over an edge, for whoever has flies on: he leaves the ground where it falls away faster than he would, his nose comes down slowly, and he is back on it where it comes up to meet him. */
+  /** Over an edge, for whoever has flies on: he leaves the ground where it falls away faster than he would, his nose comes down slowly, and he is back on it where it comes up to meet him. Above a metre he falls twice as fast, as she does (hands() in coast.js), or he would sail over the dune in front of the Bowler. */
   fly(h) {
-    const { D, line, w } = this, to = -Math.atan(this.slope()); line.at(this.u, 0, A); const g = w.height(A.x, A.z), vg = this.g === null ? 0 : clamp((g - this.g) / h, -40, 40); this.g = g; if (this.air) { this.vy -= 9.81 * h; this.y += this.vy * h; if (this.y <= g) this.air = false; } else if (this.v > 4 && vg < this.vy - 9.81 * h) { this.air = true; this.vy -= 9.81 * h; this.y = g; } if (!this.air) this.vy = vg;
+    const { D, line, w } = this, to = -Math.atan(this.slope()); line.at(this.u, 0, A); const g = w.height(A.x, A.z), vg = this.g === null ? 0 : clamp((g - this.g) / h, -40, 40); this.g = g; if (this.air) { this.vy -= 9.81 * h * (1 + smooth(0.6, 1.6, this.y - g)); this.y += this.vy * h; if (this.y <= g) this.air = false; } else if (this.v > 4 && vg < this.vy - 9.81 * h) { this.air = true; this.vy -= 9.81 * h; this.y = g; } if (!this.air) this.vy = vg;
     this.nose = this.nose === null ? to : this.nose + (to - this.nose) * Math.min(1, h / (this.air ? 0.45 : 0.08)); D[3] = this.air ? this.y - g : 0; D[4] = this.nose - to;
   }
   /** Hands it to the Truck object: where it is, for her bumper and for the cable. */
