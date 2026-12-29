@@ -1,11 +1,11 @@
 /* The night at the Mitchell, 1986. Everybody has been ferried over by sundown, and they camp on the far beach, close to the water. One fire, thirty trucks, gin. In the morning the river has come up, and they stand in it. The owner told it like that, and that is how it goes:
- *   the raft     the day runs out while she is ferried over: she lands in the last light (rows()). Whoever has stopped the clock keeps his hour.
- *   the camp     is there when the raft comes near (places/bivouac.js). Your co-driver says that it is enough for today, and she is parked with the others: wherever she stands still for a moment (LONG enough to be meant), or whoever drives past all of it up to the yellow flags has her parked.
+ *   the raft     the day runs out while she is ferried over: she lands in the last light (ROWS, sinks()). Whoever has stopped the clock keeps his hour.
+ *   the camp     is there when the raft comes near (places/bivouac.js). Your co-driver says that it is enough for today, and she is parked with the others: wherever on that beach she stands still for a moment (MEANT), and whoever drives past all of it up to the yellow flags has her parked.
  *   the evening  some seconds of film round the fire, with what is said there. Any key ends it. It comes once: whoever tries the trial again wakes up at once.
  *   the morning  the river stands half a metre higher (floods() in gulf.js), she sits in the silt to her axles, as dirty as the others, half of the camp is afloat, and he stands beside his tent with dry feet. Then the trial begins (SAND in spare.js, wakes()).
  * All of it is ASSUMED but for the trucks in the river, and that there was no tree. */
-import { clamp, lerp, smooth } from './world.js'; import { LANDS, RIVER, place, metre, bank } from './gulf.js'; import { SAND, SPOT } from './spare.js';
-const { abs, hypot, max, min, atan2, sin, cos } = Math;
+import { clamp, lerp, smooth } from './world.js'; import { LANDS, bank } from './gulf.js'; import { SAND, SPOT } from './spare.js';
+const { abs, hypot, min, atan2 } = Math;
 /** The hour while she waits for the raft and is on it: [metre s, hour]. Only forwards, as in DAYS (tour86.js). EVE: from when to when it goes in the film; DAWN: when he wakes up. */
 const ROWS = [[452, 14.2], [474, 15.2], [506, 16.4], [522, 16.9], [560, 17.75], [579, 18.05]], EVE = [18.30, 19.25], DAWN = 6.95;
 const MEANT = [1.1, 3.2], LONG = 10.5, SURE = 0.8;      // s she has to stand, in the gap that is left for her and anywhere else on that beach; s the film goes on; s in which no key counts, for whoever still holds down the one that has brought her here
@@ -59,4 +59,3 @@ export class Night {
     addEventListener('keydown', (k) => { if (!this.on || k.repeat || k.metaKey || k.ctrlKey || k.altKey || this.tour.S.mode !== 'evening' || k.code === 'Backquote') return; k.preventDefault(); this.leave(); }, true); addEventListener('pointerdown', () => { if (this.on && this.tour.S.mode === 'evening') this.leave(); });
   }
 }
-void RIVER; void place; void metre; void sin; void cos;

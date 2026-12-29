@@ -3,8 +3,8 @@
  * Whatever moves between evening and morning has a row of its own in the table that the shader reads (id): where it stands, which way it is turned, whether it is there. So all of it is one drawing call, and nothing is made anew. With the light on the sand and the lamps, flames and smoke it is three.
  * It is made a piece with each picture while she waits for the raft, or all at once behind a black screen for somebody who is taken here. ASSUMED: how such a camp looked is known from slides of the event, not from that night. */
 import * as THREE from 'three';
-import { clamp, lerp, smooth, rng, ROUTE } from '../world.js'; import { sendRows } from '../send.js'; import { from } from '../hear.js'; import { ask, unpack } from '../early.js'; import { buffers, whole } from '../road/kit91.js'; import { numbers, TEXELS } from '../road/bodies.js'; import { KINDS } from '../road/folk.js'; import { Body86, uniforms, cloth, BULBS } from './skins.js'; import { Crowd, build } from './crowd.js'; import { lantern, tent, hearth, crate, FLAME, DRESS, FOG, lit, air } from './camp.js';
-const { hypot, abs, min, max, sin, cos, atan2, PI } = Math, TAU = 2 * PI, RAD = PI / 180;
+import { clamp, lerp, smooth, rng } from '../world.js'; import { sendRows } from '../send.js'; import { from } from '../hear.js'; import { ask, unpack } from '../early.js'; import { buffers, whole } from '../road/kit91.js'; import { numbers, TEXELS } from '../road/bodies.js'; import { KINDS } from '../road/folk.js'; import { Body86, uniforms, cloth, BULBS } from './skins.js'; import { Crowd, build } from './crowd.js'; import { lantern, tent, hearth, crate, FLAME, DRESS, FOG, lit, air } from './camp.js';
+const { hypot, min, max, sin, cos, atan2, PI } = Math, TAU = 2 * PI, RAD = PI / 180;
 /** From this metre on it is made; so far off it is drawn. AFTER: over the ground (camp.js). FIRST: s the first picture of the film stands. */
 const FROM = 440, SEEN = 190, AFTER = 7.4, FIRST = 3.6;
 /** The fire is the middle of it: [s, d]. At its foot the river stands in the morning. */
@@ -56,7 +56,7 @@ class Party extends Crowd {
     if (f.gone) return; f.threat = this.danger(f, trucks); if (f.threat || f.mode === 'flee' || hypot(f.x - f.hx, f.z - f.hz) > 0.4) { f.hopTo = 0; return super.live(f, dt, T, trucks, walker, night, wet); }
     f.mode = 'ease'; f.go = 0; f.act = 'rest'; f.hopTo = 0; f.face = f.hyaw; if ((f.t -= dt) < 0) { f.t = 2.5 + 5 * this.R(); f.gazeTo = (this.R() - 0.5) * (this.now === 'morning' ? 0.7 : 1.7); if (this.now !== 'morning' && this.R() < 0.55) this.say('laugh', f, 0.35 + 0.35 * this.R(), (f.who === 'man' ? 0.55 : 0.8) * (0.9 + 0.25 * f.dice)); } f.sips -= dt; if (f.sips < -1.5) f.sips = 4 + 7 * this.R();
   }
-  move(f, dt, trucks, walker) { if (f.gone) return; const home = f.mode !== 'flee' && hypot(f.x - f.hx, f.z - f.hz) < 0.4, was = home && KEEP.set(f.pose); super.move(f, dt, trucks, walker); if (!home) return; void was; const sip = f.hold === 1 && f.sips < 0 ? (f.sit ? 'sip' : 'standsip') : f.how, P = POSES[sip]; for (let i = 0; i < 11; i++) f.pose[i] = i > 8 ? P[i] : KEEP[i] + clamp(P[i] - KEEP[i], -2.6 * dt, 2.6 * dt); f.stir = true; }
+  move(f, dt, trucks, walker) { if (f.gone) return; const home = f.mode !== 'flee' && hypot(f.x - f.hx, f.z - f.hz) < 0.4; if (home) KEEP.set(f.pose); super.move(f, dt, trucks, walker); if (!home) return; const sip = f.hold === 1 && f.sips < 0 ? (f.sit ? 'sip' : 'standsip') : f.how, P = POSES[sip]; for (let i = 0; i < 11; i++) f.pose[i] = i > 8 ? P[i] : KEEP[i] + clamp(P[i] - KEEP[i], -2.6 * dt, 2.6 * dt); f.stir = true; }
 }
 const KEEP = new Float32Array(11);
 
@@ -124,4 +124,3 @@ export class Bivouac {
   /** Those who talk by the fire, and what they laugh at. */
   sound(ear, noise) { const M = (this.hum ||= { talk: { g: 0, pan: 0 }, radio: { g: 0, pan: 0, far: 30 } }); M.talk.g = 0; if (this.step < 1000 || !this.group.visible || this.now === 'day') return null; const { o } = this, d = hypot(o.x - ear.x, o.z - ear.z); if (d > 70) return null; for (const q of this.folk.events()) if (hypot(q.x - ear.x, q.z - ear.z) < 85) noise(q.what, q.a, [q.x, q.y, q.z], { f: q.f }); const e = from(ear, [o.x, o.y + 1, o.z]); M.talk.g = (this.dawn ? 0.2 : 0.75) * smooth(60, 12, d) * min(1, e.g); M.talk.pan = e.pan; return M; }
 }
-void ROUTE; void abs;
