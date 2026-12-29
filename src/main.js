@@ -204,7 +204,7 @@ let round = null;      // what the paint, glass and puddles reflect: the forest 
 function capture(whole) { if (cold) return; round ||= new Round(renderer, pmrem); if (whole) round.shadows = false; if (whole || !round.on) { envS = round.s = pos.s; round.light = shine(S.day); const a = world.at(pos.s + 4, 0); round.begin(V(a.x, world.height(a.x, a.z) + 1.7, a.z)); }
   const hide = [model.root, nedModel.root, fx.puff.mesh, fx.clod.mesh, fx.rain, ...(dust ? [dust.mesh, dust.bits.mesh, dust.halos.mesh] : []), ...convoy.map((c) => c.root), ...(S.cam === 2 ? [crew, buddy].filter(Boolean).map((c) => c.fig.mesh) : []), ...(many ? [many.group] : []), ...(men ? [men.group] : [])], was = hide.map((o) => o.visible); hide.forEach((o) => { o.visible = false; });
   let e; do { if (round.looks) { ground.update(round.s, 0, round.eye, 160); jungle.around(round.eye, round.s, 160); } e = round.step(scene); } while (whole && !e); hide.forEach((o, i) => { o.visible = was[i]; }); if (!e) return;
-  S.envL = round.light; for (const m of mirrors()) { if (!m.envMap) m.needsUpdate = true; m.envMap = e.texture; m.envMapIntensity = 0.9; } if (envRT && !round.two.includes(envRT)) envRT.dispose(); envRT = e;
+  S.envL = round.light; const bright = ROAM ? 0.9 * shine(S.day) / S.envL : 0.9; for (const m of mirrors()) { if (!m.envMap) m.needsUpdate = true; m.envMap = e.texture; m.envMapIntensity = bright; } if (envRT && !round.two.includes(envRT)) envRT.dispose(); envRT = e;
 }
 const shiny = [];
 
