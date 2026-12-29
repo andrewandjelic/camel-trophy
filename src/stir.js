@@ -2,7 +2,7 @@
  * The square lies still in the water, not over the land: it drifts with the current, and when she gets too far from its middle it is moved by whole cells. So nothing in it is ever smeared.
  * How the water moves is the plain wave equation: every wave runs at the same speed (PACE), slower where it gets shallow. Real ones do not all do so, but at a walk a truck is just about as fast as the waves in half a metre of water, and what makes a ford look like a ford is that: slower than this the waves run ahead of her, faster and they stand off her in a V. Her bow wave is not left to the equation, it is held as high as the water before a blunt nose is dammed up, v squared over 2 g.
  * Pure arithmetic, no three.js, so tools/test_stir.mjs can drive through a creek without a browser. What the graphics card gets are the bytes D: slope along x and z, how churned up, how high. How the waters of all chapters look that up is in the pieces of shader below. Contract: new Stir(world); step(dt, trucks, feet) once a picture gives true if there is something new to send; drop(x, z, a): something falls in there; wipe(). */
-import { clamp, lerp, smooth } from './world.js';
+import { clamp, lerp, smooth, ROUTE } from './world.js';
 export const N = 128, CELL = 0.22, SPAN = N * CELL, STEEP = 0.9, HIGH = 0.6;      // STEEP, HIGH: the steepest slope and the highest wave that fit into a byte
 const PACE = 0.26, HOLD = 9, FAR = 14, BEAT = 1 / 75, { abs, min, max, hypot, sqrt, floor, round, exp, random } = Math;      // PACE: the depth that all waves feel at most, m: 1.6 m/s. HOLD: how fast the water is dammed up before her, 1/s. ASSUMED, by looking. FAR: so many seconds it goes on after the last one has left the water. BEAT: no more steps a second than that, however fast the screen is
 export class Stir {
@@ -22,7 +22,7 @@ export class Stir {
   }
   bedAll() { this.bed(0, N); this.row = 0; }
   /** The current at x, z: [m/s along x, along z], as the wheels feel it (vehicle.js). */
-  flow(x, z, o) { const w = this.w, d = w.water?.drift?.(x, z); if (d) { o[0] = d[0]; o[1] = d[2]; return o; } const f = w.flowAt?.(x, z) || 0; if (!f || !w.riverAt) { o[0] = o[1] = 0; return o; } const y = w.riverAt.yaw; o[0] = -Math.cos(y) * f; o[1] = Math.sin(y) * f; return o; }
+  flow(x, z, o) { const w = this.w, d = w.water?.drift?.(x, z); if (d) { o[0] = d[0]; o[1] = d[2]; return o; } const f = w.flowAt?.(x, z) || 0; if (!f) { o[0] = o[1] = 0; return o; } const y = (this.way ||= w.at(ROUTE.river)).yaw; o[0] = -Math.cos(y) * f; o[1] = Math.sin(y) * f; return o; }
   /** Something falls in: a as high as it heaps the water up, m. */
   drop(x, z, a, churn = 0) { if (!this.live) return; const i = round((x - this.at[0]) / CELL - 0.5), j = round((z - this.at[1]) / CELL - 0.5); if (i < 2 || j < 2 || i > N - 3 || j > N - 3) return; const { H, F } = this, k = j * N + i; this.stirs(j, 2); H[k] += a; for (const e of [1, -1, N, -N]) { H[k + e] += 0.5 * a; H[k + 2 * e] -= 0.25 * a; } if (churn) F[k] = max(F[k], churn); this.live = max(this.live, 2); }
   /** Something happens in the rows round j. */
@@ -83,17 +83,20 @@ const LOOK = `uniform sampler2D tStir; uniform vec4 uStir, uFine;
 export const STIR_VERT = `${LOOK}
   bool fineOn(vec3 p){ return p.y < -900.; }
   vec3 fine(vec3 p){ vec2 q = uFine.xy+p.xz, u = (q-uStir.xy)*uStir.z, e = min(p.xz, uFine.zz-p.xz); return vec3(q.x, uFine.w+(uFine.z > 0. ? stirAt(u).w*uStir.w*smoothstep(0., 1.6, min(e.x, e.y)) : -1e4), q.y); }`;
-/** For a fragment shader. stirred(p): the slope of the water along x and z, how much it is churned up, how high it stands. Read through a smooth curve and not from corner to corner: in a mirror one sees every kink. inFine(p): there the fine sheet lies, and the wide one leaves that place to it. stirFoam, stirMud: what of the churned water is white, and what is mud; and a wave that gets too steep breaks. n: slow noise, 0 to 1, for neither of them has a straight edge. */
+/** For a fragment shader. stirred(p): the slope of the water along x and z, how much it is churned up, how high it stands. Read through a smooth curve and not from corner to corner: in a mirror one sees every kink. inFine(p): there the fine sheet lies, and the wide one leaves that place to it, but for a pixel or two at the edge: else one looks through between the two. stirFoam, stirMud: what of the churned water is white, and what is mud; and a wave that gets too steep breaks. n: slow noise, 0 to 1, for neither of them has a straight edge. */
 export const STIR_PARS = `${LOOK}
-  bool inFine(vec2 p){ vec2 q = abs(p-uFine.xy-.5*uFine.z); return uFine.z > 0. && max(q.x, q.y) < .5*uFine.z-.004; }
+  bool inFine(vec2 p){ vec2 q = abs(p-uFine.xy-.5*uFine.z), w = fwidth(p); return uFine.z > 0. && max(q.x, q.y) < .5*uFine.z-.004-1.5*max(w.x, w.y); }
   vec4 stirred(vec2 p){ vec2 u = (p-uStir.xy)*uStir.z, e = min(u, 1.-u); float k = uStir.w*smoothstep(.01, .09, min(e.x, e.y)); if (k <= 0.) return vec4(0.);
     vec2 t = u*${N}.-.5, i = floor(t), f = t-i, a = 1.-f, w0 = a*a*a/6., w1 = (4.-6.*f*f+3.*f*f*f)/6., w3 = f*f*f/6., g0 = w0+w1, g1 = 1.-g0, h0 = (i-.5+w1/g0)*${g(1 / N)}, h1 = (i+1.5+w3/g1)*${g(1 / N)};
     return k*(g0.y*(g0.x*stirAt(h0)+g1.x*stirAt(vec2(h1.x,h0.y)))+g1.y*(g0.x*stirAt(vec2(h0.x,h1.y))+g1.x*stirAt(h1))); }
-  float stirFoam(vec4 s, float n){ return max(.72*smoothstep(.34, .84, s.z*(.66+.68*n)), .95*smoothstep(.17, .50, length(s.xy)*(.7+.6*n))); }
+  float stirFoam(vec4 s, float n){ return max(.70*smoothstep(.36, .84, s.z*(.80+.40*n)), .85*smoothstep(.13, .40, length(s.xy)*(.7+.6*n))); }
   float stirMud(vec4 s, float n){ return .62*smoothstep(.06, .62, s.z*(.45+1.1*n)); }`;
 /** The froth of foam where a water has no better one: t: the picture of ripples() in road/water.js, whose alpha is a net of bubbles. f: how much there is; where there is much the holes close, where there is little only threads are left. */
 export const STIR_LACE = `float stirLace(sampler2D t, vec2 p, float f, float far){ if (f < .02) return 0.; float n = textureLod(t, p*.31+.05*sin(p.yx*1.7), max(0., log2(far*.19))).a*.40+textureLod(t, p*.83+.3, max(0., log2(far*.5))).a*.35+textureLod(t, p.yx*2.1+.6, max(0., log2(far*1.3))).a*.25; return smoothstep(1.02-f, 1.36-f, n+.12)*smoothstep(.02, .16, f); }`;
 const M = 58;      // the fine sheet: so many squares of the size of a cell each way, 12.8 m
 export const FINE = M * CELL;
+/** The waters that have the fine sheet in their mesh. at: [how many corners of triangles without it, and with it]; mine(x): whether it is this water that lies there, in a land that has two; fill(g, x, z): writes down what else that water keeps for the corners, whenever the sheet has moved (its first corner lies at x, z). */
+export const SHEETS = []; export function fine(g, at, mine = () => true, fill = null) { Object.assign(g.userData, { fine: at, mine, fill }); g.setDrawRange(0, at[0]); SHEETS.push(g); }
+export const SIDE = M + 1;
 /** Puts the fine sheet behind the corners P (x, y, z) and triangles I of a water, in the same mesh, so that it costs no drawing call. each(): what else that water keeps for every corner. Gives [how many corners of triangles there were, and are]. It lies far under the ground until fine() fetches it. */
 export function patch(P, I, each = () => {}) { const v = P.length / 3, n = I.length; for (let j = 0; j <= M; j++) for (let i = 0; i <= M; i++) { P.push(i * CELL, -1000, j * CELL); each(); if (i < M && j < M) { const a = v + j * (M + 1) + i; I.push(a, a + M + 1, a + 1, a + 1, a + M + 1, a + M + 2); } } return [n, I.length]; }
