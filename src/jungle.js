@@ -33,7 +33,7 @@ const map = (n) => { const t = share(new THREE.DataTexture(new Uint8Array(n * n)
 const pair = (n, m) => { const t = share(new THREE.DataTexture(new Uint8Array(n * m * 4).fill(255), n, m, THREE.RGBAFormat)); t.magFilter = t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true; return t; };
 const SUNS = map(512), OPEN = ANDES ? pair(256, 512) : map(1024), BOX = share(new THREE.Vector4(0, 0, 1, 1)); SUNS.wrapS = SUNS.wrapT = THREE.RepeatWrapping;
 /** On the savannah and in the Andes (HEAVEN) there are no leaves overhead, but clouds: SUNS is then the pattern of their shadows (clouds.js), and this is how far the wind has carried it, how wide it is, and how many of them have melted away (0 to 1). */
-const HEAVEN = PLAIN || ANDES || GULF, DRIFT = share(new THREE.Vector4(0, 0, 6000, 0)); /** x: how much fresh snow lies on the land, 0 to 1 (flakes.js). y: from where on a lid lies over the cleft that knows nothing of the shade in it: beyond that metre, or below it where the number is negative; 0: there is none (Puna.enter). There it goes by the height up to which the shade reaches (shut_): with the whole sun on it a splinter of the lid shone behind the mouth of the cleft. */
+const HEAVEN = PLAIN || ANDES || GULF, DRIFT = share(new THREE.Vector4(0, 0, 6000, 0)); /** x: how much fresh snow lies on the land, 0 to 1 (flakes.js). y: from where on a lid lies over the cleft that knows nothing of the shade in it: beyond that metre, or below it where the number is negative; 0: there is none (Puna.enter). There it goes by the height up to which the shade reaches (shut_): with the whole sun on it a splinter of the lid shone behind the mouth of the cleft. -5000: she is at the coast (away() in puna.js), three hundred metres lower and four kilometres off, and no shade of the cleft gets there: by its height all of the dune lay in it. */
 const LIE = share(new THREE.Vector4(0, 0, 0, 0)); export { SUNS, OPEN, BOX, DRIFT, LIE };
 for (const id of ['physical', 'lambert']) Object.assign(THREE.ShaderLib[id].uniforms, { uSuns: { value: SUNS }, uOpen: { value: OPEN }, uBox: { value: BOX }, ...(HEAVEN && { uDrift: { value: DRIFT } }), ...(ANDES && { uLie: { value: LIE } }) });
 K.lights_pars_begin = K.lights_pars_begin.replace('float dapple(', 'float dappleSlow(') + (HEAVEN ? `
@@ -44,7 +44,7 @@ K.lights_pars_begin = K.lights_pars_begin.replace('float dapple(', 'float dapple
   float shut_(vec3 w){ return 1.-smoothstep(-.5, 1., texture2D(uOpen, (FACE - uBox.xy)*uBox.zw).b*140.-60.-w.y); }
   #else
   float open(vec3 w){ return ${ANDES ? 'mix(texture2D(uOpen, (w.xz - uBox.xy)*uBox.zw).r, 1., lidded(w))' : 'texture2D(uOpen, (w.xz - uBox.xy)*uBox.zw).r'}; }
-  ${ANDES ? 'float shut_(vec3 w){ vec4 o = texture2D(uOpen, (w.xz - uBox.xy)*uBox.zw); return mix(mix(o.g, 1.-smoothstep(-.5, 1., o.b*140.-60.-w.y), lidded(vec3(w.x, 0., w.z))), 1., smoothstep(18., 32., w.y)); }' : ''}
+  ${ANDES ? 'float shut_(vec3 w){ if (uLie.y < -4000.) return 1.; vec4 o = texture2D(uOpen, (w.xz - uBox.xy)*uBox.zw); return mix(mix(o.g, 1.-smoothstep(-.5, 1., o.b*140.-60.-w.y), lidded(vec3(w.x, 0., w.z))), 1., smoothstep(18., 32., w.y)); }' : ''}
   #endif
   float dapple(vec3 vp, vec3 l, vec3 c){ vec3 w = cameraPosition - vp*mat3(viewMatrix), L = l*mat3(viewMatrix); return mix(texture2D(uSuns, (w.xz - L.xz*(w.y/max(.2,L.y)) - uDrift.xy)/uDrift.z).r, 1., uDrift.w)${ANDES ? '*shut_(w)' : ''}; }` : `
   uniform sampler2D uSuns, uOpen; uniform vec4 uBox;
