@@ -122,6 +122,6 @@ export const SAND = {
   },
   fetched(tour, r) { if (tour.S.task?.towed) tour.spare.reset(); r.x0 = r.best = tour.truck.p[0]; },
   tells: (t) => (t.towed ? 'the support crew had to pull her out' : t.mate ? 'another truck had to hold the cable' : t.torn ? `the wheel came out ${t.torn === 1 ? 'once' : `${t.torn} times`}` : t.fetched ? 'the crew had to come down to the river for her' : 'in 1986 only seven of fourteen teams made it'),
-  reset(tour) { tour.world.floods?.(false); },
+  reset(tour) { tour.world.floods?.(false); tour.camp?.()?.shows('day'); },
 };
 void lerp; void RIVER; void FLOOD; void bank;

@@ -27,7 +27,7 @@ for (const k of ['110', '90', 'wildcat', 'scimitar']) add('down-way-' + k, B('do
 add('node-descent', ['tools/test_descent.mjs'], {}, 120);
 for (const p of ['plan', 'road', 'hill', 'creek', 'planks', 'towers']) add('gulf-node-' + p, ['tools/test_gulf.mjs', p], {}, 300);
 add('gulf-ferry', ['tools/test_ferry.mjs'], {}, 300);
-X('gulf', ['hill', 'hat', 'blind', 'raft', 'sand', 'city', 'needle', 'split', 'last', 'road', 'rules', 'leaves', 'darwin', 'jump', 'fetch'], 420);
+X('beach', ['story', 'truck', 'wheel', 'hook', 'lost', 'hers'], 600); for (const k of ['90', '110', 'disco']) add('node-beach-' + k, ['tools/test_beach.mjs', k], {}, 420); X('gulf', ['hill', 'hat', 'blind', 'raft', 'sand', 'city', 'needle', 'split', 'last', 'road', 'rules', 'leaves', 'darwin', 'jump', 'fetch'], 420);
 for (const k of ['110', 'disco', 'wildcat', 'scimitar']) for (const p of ['hill', 'raft', 'city', 'last']) add(`gulf-${p}-${k}`, B('gulf', p), { KIND: k, SECRET: '1' }, 420);
 X('places', ['pump', 'grass', 'hose', 'solid', 'darwin', 'coast', 'cost'], 300);
 for (const k of ['110', 'disco']) add('places-pump-' + k, B('places', 'pump'), { KIND: k, SECRET: '1' }, 300);
