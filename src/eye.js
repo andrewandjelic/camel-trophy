@@ -92,14 +92,14 @@ export class Glide {
   /** Pose p, { x, y, z, yaw, pitch, roll, fov }, seen from her: at x, y, z with that heading. */
   static own(p, q, o = {}) { const dx = p.x - q.x, dz = p.z - q.z; o.r = hypot(dx, dz); o.a = turn(atan2(dx, dz) - q.head); o.y = p.y - q.y; o.yaw = turn(p.yaw - q.head); o.pitch = p.pitch; o.roll = p.roll; o.fov = p.fov; return o; }
   /** Sets off from where the last picture was taken. over: across her roof and not round her; q.top in step() says how high that is. */
-  start(T, over = false) { if (!this.last) return; Object.assign(this.was, this.last); this.t = 0; this.T = T; this.over = over; }
+  start(T, over = false) { if (!this.last) return; Object.assign(this.was, this.last); this.t = 0; this.T = T; this.over = over; this.way = 0; }
   stop() { this.t = this.T = 0; }
   /** Changes the pose p that is to be shown into one on the way there, and remembers it. */
   step(dt, p, q) {
-    const L = this.last ||= {}; if (this.t < this.T) { this.t += dt; const t = min(1, this.t / this.T), k = t * t * t * (10 - 15 * t + 6 * t * t), n = Glide.own(p, q, this.now ||= {}), a = this.was;
+    const L = this.last ||= {}; if (this.t < this.T) { this.t += dt; const t = min(1, this.t / this.T), k = t * t * t * (10 - 15 * t + 6 * t * t), n = Glide.own(p, q, this.now ||= {}), a = this.was; this.way ||= Math.sign(turn(n.a - a.a)) || 1; const by = (d) => (abs(d) > 1.6 && d * this.way < 0 ? d + 2 * PI * this.way : d);      // way: once chosen it goes round her on that side, and turns its head the same way. Half round her both were the short way, and with one to the left and the other to the right it looked at the river, and not at her
       let x, z, y = mix(a.y, n.y, k); if (this.over) { const b = n.r < a.r, h = b ? k : 1 - k, hi = b ? a.y : n.y, lo = b ? n.y : a.y; y = mix(mix(hi, q.top, smooth(0, hi < q.top ? 0.30 : 0.62, h)), lo, smooth(0.89, 1, h)); }      // over: across the load on her roof, and down only when that is behind. An eye that comes from below that (in the high grass) has to be up there before it reaches her
-      if (this.over) { x = mix(a.r * sin(a.a), n.r * sin(n.a), k); z = mix(a.r * cos(a.a), n.r * cos(n.a), k); } else { const r = mix(a.r, n.r, k), b = a.a + turn(n.a - a.a) * k; x = r * sin(b); z = r * cos(b); }
-      const s = sin(q.head), c = cos(q.head); p.x = q.x + x * c + z * s; p.y = q.y + y; p.z = q.z - x * s + z * c; p.yaw = q.head + a.yaw + turn(n.yaw - a.yaw) * k; p.pitch = mix(a.pitch, n.pitch, k); p.roll = a.roll + turn(n.roll - a.roll) * k; p.fov = mix(a.fov, n.fov, k); }
+      if (this.over) { x = mix(a.r * sin(a.a), n.r * sin(n.a), k); z = mix(a.r * cos(a.a), n.r * cos(n.a), k); } else { const r = mix(a.r, n.r, k), b = a.a + by(turn(n.a - a.a)) * k; x = r * sin(b); z = r * cos(b); }
+      const s = sin(q.head), c = cos(q.head); p.x = q.x + x * c + z * s; p.y = q.y + y; p.z = q.z - x * s + z * c; p.yaw = q.head + a.yaw + (this.over ? turn(n.yaw - a.yaw) : by(turn(n.yaw - a.yaw))) * k; p.pitch = mix(a.pitch, n.pitch, k); p.roll = a.roll + turn(n.roll - a.roll) * k; p.fov = mix(a.fov, n.fov, k); }
     Glide.own(p, q, L); return p;
   }
 }
