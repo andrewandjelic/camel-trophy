@@ -4,7 +4,7 @@
  *   grove.casters.push(...rocks.casters());      // their shadows far off (acacia.js)
  *   scene.add(hills({ x, z, U: sward.U })); */
 import * as THREE from 'three';
-import { rng, clouds, texture, STAND, Look } from './grass.js'; import { STONE } from './granite.js';
+import { rng, clouds, texture, STAND, Look } from './grass.js'; import { STONE } from './granite.js'; import { backOf, laid } from './rear.js';
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 /** Bumps and hollows of a boulder, 3 cm a texel: slope along both sides, height, large pale and dark patches. */
@@ -65,6 +65,11 @@ export class Rocks {
     for (const r of this.list) { const d = Math.hypot(r.x - E.x, r.y - E.y, r.z - E.z), k = smooth(1.0, 2.4, r.r / (d * px)); if (k <= 0) continue; const s = this.sets[r.kind * 2 + (d < 14 + 22 * r.r ? 0 : 1)]; this.ball.center.set(r.x, r.y, r.z); this.ball.radius = r.r * 1.4; if (VIEW.intersectsSphere(this.ball)) put(r, s, k); else if (d < 60) late.push([r, s, k]); }
     for (const s of this.sets) s.all = s.n; for (const [r, s, k] of late) { const n = s.n; s.n = s.all; put(r, s, k); s.all = s.n; s.n = n; }
     for (const s of this.sets) { s.o.visible = s.all > 0; for (const n of ['i0', 'i1', 'i2', 'i3']) { const a = s.g.attributes[n]; a.clearUpdateRanges(); a.addUpdateRange(0, s.all * 4); a.needsUpdate = true; } }
+  }
+  /** For her mirrors (rear.js): the boulders that R sees, from as high as a knee on, in their coarse shape. */
+  aft(R) {
+    const E = R.eye; for (const s of this.sets) { R.hide(s.o); s.k = 0; } for (const r of this.list) { if (r.r < 0.35 || Math.hypot(r.x - E.x, r.z - E.z) > 160 * Math.min(1, r.r) || !R.sees(r.x, r.y, r.z, 1.4 * r.r)) continue; const s = this.sets[2 * r.kind + 1], i = s.k; if (i > 63) continue; if (!s.back) this.group.add(s.back = backOf(s.o, ['i0', 'i1', 'i2', 'i3'], 64)); const { i0, i1, i2, i3 } = s.back.geometry.attributes; s.k++; i0.setXYZW(i, r.x, r.y, r.z, r.r); i1.setXYZW(i, r.q.x, r.q.y, r.q.z, r.q.w); i2.setXYZW(i, r.mid, r.tone, r.flat, 0); i3.setXYZW(i, r.slope[0], r.slope[1], r.bare ? 1 : 0, 0); }
+    for (const s of this.sets) if (s.k) { laid(s.back, s.k); R.show(s.back); }
   }
 }
 

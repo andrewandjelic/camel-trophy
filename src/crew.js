@@ -373,15 +373,15 @@ export class Crew {
   /** Up there he goes where she goes. */
   *stays() { while (this.roof) { this.stand(this.below()); yield; } yield* this.home(); }
   /** A fist on the roof, n times, on her left (1), on her right (-1) or in the middle (0). One hears from which side it comes, wherever the eye is. */
-  raps(side, a = 1, n = 1) { this.rap = n > 1 ? { side, a, n: n - 1, t: 0.13 } : null; this.noise('wing', 3.0 * a, null, { g: 1, pan: -0.7 * side }); this.noise('door', 0.9 * a, null, { g: 1, pan: -0.7 * side }); }
+  raps(side, a = 1, n = 1) { const k = a * (this.S.mode === 'drive' && (this.S.cam === 1 || this.S.cam === 2) ? 2.2 : 1), o = { g: 1, pan: -0.7 * side }; this.rap = n > 1 ? { side, a, n: n - 1, t: 0.13 } : null; this.noise('wing', 3.0 * k, null, o); this.noise('door', 0.9 * k, null, o); }      // in the cab the sheet is right over one's head, and the engine is louder in there: with 1 the calls drowned in it (measured at 13 km/h: 4 to 5 dB over the loudest of it now, as outside)
   /** One picture further up there: which way the arm shows (scout.a, radians to her left), how low he ducks, and how she throws him about. */
   above(dt) {
     { const r = this.rap; if (r && (r.t -= dt) < 0) this.raps(r.side, r.a, r.n); }
     const T = this.truck, q = this.scout, k = (w) => 1 - Math.exp(-w * dt), v = Math.abs(T.speed), a = q ? q.a : 0; this.points = lerp(this.points || 0, a, k(8)); if (Math.abs(a) > 0.06) this.side = lerp(this.side || 0, Math.sign(a), k(14)); this.grips = lerp(this.grips || 0, Math.max(smooth(4.6, 7, v), smooth(9, 17, Math.abs(T.rollDeg)), smooth(5, 10, Math.abs(T.accUp || 0))), k(5)); this.sways = lerp(this.sways || 0, clamp(T.rollDeg / 14 + 0.16 * v * T.om[1], -1.4, 1.4), k(4));
   }
-  /** She is going over: he lets go, jumps clear of her and keeps away until she is still. If she comes down on his side, he has to run for it. */
+  /** She is going over: he lets go, jumps clear of her and keeps away until she is still. If she comes down on his side, he has to run for it. From the roof he jumps to the side that goes up. */
   leap() {
-    const e = this.out[FLANK], R = this.truck.R, a = Math.atan2(e * R[0], e * R[6]), after = e * R[3] < 0; if (this.S.job?.uses === 'side') this.S.job = null; this.rows = null; this.events = []; this.acc = 0; this.perch = this.roof = this.knee = this.way = 0; this.ready = false; this.knock = null; this.haste = 1; this.adopt(this.out); const m = this.m; let G, best = 1e9;
+    const R = this.truck.R, e = this.out[ROOF] > 0.2 ? (R[3] > 0 ? 1 : -1) : this.out[FLANK], a = Math.atan2(e * R[0], e * R[6]), after = e * R[3] < 0; if (this.S.job?.uses === 'side') this.S.job = null; this.rows = null; this.events = []; this.acc = 0; this.perch = this.roof = this.knee = this.way = 0; this.ready = false; this.knock = null; this.haste = 1; this.adopt(this.out); const m = this.m; let G, best = 1e9;
     for (const q of [0.25, 0.6, -0.1, 0.95, -0.45, 1.3]) {                       // straight away from her and a little to the front, and between the trees
       const b = a - e * q, L = after ? 7.5 : 3.2, u = Math.sin(b), w = Math.cos(b), hit = this.world.near2.filter((t) => { const s = clamp((t.x - m.x) * u + (t.z - m.z) * w, 0, L); return Math.hypot(t.x - m.x - u * s, t.z - m.z - w * s) < t.r + 0.4; }).length; if (hit < best) { best = hit; G = { x: m.x + u * L, z: m.z + w * L, yaw: m.yaw + wrap(b + PI - m.yaw) }; }
     }

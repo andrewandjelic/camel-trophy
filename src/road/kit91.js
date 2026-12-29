@@ -118,11 +118,13 @@ export class Stock {
   }
   /** Which pieces are drawn, and how. eye, view: the camera and what it sees; near: up to where the fine shapes go; box: the square of real shadows. In the list first come those that are only seen, then those that are seen and throw a shadow, then those of which only the shadow is seen: so each of the two pictures finds what it needs in one piece. */
   update(eye, view, near, box, much = 1) {
-    const S = [], C = [], L = []; let n = 0;
+    const S = [], C = [], L = []; let n = 0; this.much = much;
     for (const p of this.pieces) {
       const d = Math.hypot(p.x - eye.x, p.z - eye.z); if (d > p.gone || p.rank > much) continue; BALL.center.set(p.x, p.y, p.z); BALL.radius = p.r; const seen = view.intersectsSphere(BALL); let dark = false; if (box && p.cast && d < 90) { const { X, Y, x, y, R } = box, u = p.x * X.x + p.y * X.y + p.z * X.z - x, v = p.x * Y.x + p.y * Y.y + p.z * Y.z - y; dark = Math.abs(u) < R + p.r && Math.abs(v) < R + 2 * p.r; }
       if (!seen && !dark) continue; const T = seen ? (dark ? C : S) : L; if (d < near + 2.5) T.push(p.f); if (d > near - 2.5) T.push(p.c);
     }
     const D = this.index.array, put = (T) => { const a = n; for (const [i, l] of T) { D.set(l < 40 ? this.all.subarray(i, i + l) : this.all.subarray(i, i + l), n); n += l; } return a; }; put(S); const a = put(C), b = n; put(L); this.main = [0, b]; this.dark = [a, n - a]; this.mesh.visible = n > 0; this.mesh.castShadow = n > a; if (n) { this.index.clearUpdateRanges(); this.index.addUpdateRange(0, n); this.index.needsUpdate = true; }
   }
+  /** For her mirrors (../rear.js): the pieces that R sees. */
+  aft(R) { const E = R.eye, much = this.much ?? 1; R.strew(this.mesh, this.all, this.pieces, (p, B) => { if (p.rank > much || Math.hypot(p.x - E.x, p.z - E.z) > p.gone) return false; B.center.set(p.x, p.y, p.z); B.radius = p.r; return true; }, this.U.uNear); }
 }

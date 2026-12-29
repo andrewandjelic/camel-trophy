@@ -39,8 +39,8 @@ export class Bush {
   update(cam, s, dt, gust, at, shade, sight, more) {
     this.sward.group.visible = true; this.sward.U.uLush.value = 0.92 * smooth(0.12, 1, this.w.lush || 0); this.sward.update(cam, dt, { gust, sun: more.sun, high: more.high }); this.grove.update(this.r, cam, dt, { gust, sun: more.sun, box: shade }); this.rocks.update(cam, more.high); this.perch.update(cam, dt, gust); this.herds.update(this.r, cam, dt, { gust, sun: more.sun, box: shade, high: more.high, ...more.wild });
   }
-  /** For her mirrors (rear.js): the trees. What else grows, lies and runs about here is laid out for the eye itself, and too small to be missed in there. */
-  aft(R) { for (const q of [this.sward, this.perch, this.rocks, this.mounds, this.herds]) R.hide(q?.group); this.grove.aft(R); }
+  /** For her mirrors (rear.js): trees, boulders and the hills of the termites. What else grows and runs about here is laid out for the eye itself, and too small to be missed in there. */
+  aft(R) { for (const q of [this.sward, this.perch, this.herds]) R.hide(q?.group); this.rocks.aft?.(R); this.mounds?.aft(R); this.grove.aft(R); }
   /** Before the surroundings are photographed for the reflections. */
   around() { this.sward.group.visible = false; }      // its blades were laid out for the last camera
   /** How hard the wind blows left of the ear, at it and right of it. */

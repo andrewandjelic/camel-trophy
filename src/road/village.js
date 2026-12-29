@@ -4,7 +4,7 @@
  *
  *   const v = new Village(world, uniforms(), { trees }); group.add(v.group); v.update(eye, eye.moved(cam, high, box), dt, { box, hour, gust, wet });      // v.much: 0.25 to 1, how many things there are */
 import * as THREE from 'three';
-import { clamp, lerp, smooth, noise, rng } from '../world.js'; import { Kit, Stock, buffers, stuff, tint, shade } from './kit91.js'; 
+import { clamp, lerp, smooth, noise, rng } from '../world.js'; import { Kit, Stock, buffers, stuff, tint, shade } from './kit91.js'; import { backOf, laid } from '../rear.js';
 import { THINGS, HOUSES, AFAR, YARDS, FIELDS, BAOBABS, RAIL, SHORE, bananas, wide, cars } from './plots.js'; import { trace } from '../yard.js'; import { POTS, LOGS, CANS, SHARDS, shard, outline } from './give.js';
 const TAU = Math.PI * 2, PI = Math.PI;
 /** Colours, as the things throw light back (sRGB). Measured on the slides: road and banks of Burundi and the bananas (docs/1991.md); the rest by eye beside them. */
@@ -167,6 +167,11 @@ export class Village {
     for (let i = 0; i < this.plants.length; i++) { const p = this.plants[i], d = Math.hypot(p.x - eye.p.x, p.z - eye.p.z); if (d > 420 || (i * 0.618) % 1 > this.much) continue; BALL.center.set(p.x, p.y + 1.8, p.z); BALL.radius = p.r; if (!eye.view.intersectsSphere(BALL)) continue; for (const s of this.sets) { if ((s.fine ? d > N + 2.5 : d < N - 2.5) || s.n >= s.max) continue; const A = s.A.array, o = s.n++ * 12; A[o] = p.x; A[o + 1] = p.y; A[o + 2] = p.z; A[o + 3] = p.yaw; A[o + 4] = p.size; A[o + 5] = p.tone; A[o + 6] = s.fine ? 1 - smooth(N, N + 2.5, d) : smooth(N - 2.5, N, d); A[o + 7] = p.bunch; A[o + 8] = p.down; A[o + 9] = p.way; } }
     if (cold) for (const s of this.sets) if (!s.n) { const p = this.plants[0]; s.A.array.set([p.x, p.y, p.z, 0, 1, 0, 0, 0, 0, 0, 0, 0], 0); s.n = 1; }      // one that nobody sees: the first drawing of a kind takes the graphics card up to two seconds, and that had better be while the game loads than on the red road
     for (const s of this.sets) { s.g.instanceCount = s.n; s.o.visible = s.n > 0; if (s.n) { s.A.clearUpdateRanges(); s.A.addUpdateRange(0, s.n * 12); s.A.needsUpdate = true; } }
+  }
+  /** For her mirrors (../rear.js): houses and things, and the bananas in their coarse shape. */
+  aft(R) {
+    this.stock.aft(R); const E = R.eye, s = this.sets[1], o = (s.back ||= backOf(s.o, ['i0', 'i1', 'i2'], 160)), A = o.geometry.attributes.i0.data.array; if (!o.parent) this.group.add(o); let n = 0; for (const q of this.sets) R.hide(q.o);
+    for (const p of this.plants) { if (n > 159) break; if (Math.hypot(p.x - E.x, p.z - E.z) > 160 || !R.sees(p.x, p.y + 1.8, p.z, p.r)) continue; const k = 12 * n++; A[k] = p.x; A[k + 1] = p.y; A[k + 2] = p.z; A[k + 3] = p.yaw; A[k + 4] = p.size; A[k + 5] = p.tone; A[k + 6] = 1; A[k + 7] = p.bunch; A[k + 8] = p.down; A[k + 9] = p.way; } if (n) { laid(o, n); R.show(o); }
   }
 }
 const BALL = new THREE.Sphere();
