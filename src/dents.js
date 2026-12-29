@@ -21,7 +21,7 @@ export const DENT = { vertex, stick: (s) => s.replace('#include <project_vertex>
       vec2 o = vec2(${CELL}, 0.); vec3 nn = normalize(vMN), g = vec3(dot(dentAt(mp+o.xyy).xyz-dentAt(mp-o.xyy).xyz, nn), dot(dentAt(mp+o.yxy).xyz-dentAt(mp-o.yxy).xyz, nn), dot(dentAt(mp+o.yyx).xyz-dentAt(mp-o.yyx).xyz, nn))*(1.-vStiff)*${(DEEP / 2 / CELL).toFixed(4)};
       dentN = -(normalMatrix*(g - nn*dot(g, nn)));
       vec4 F = mg(mR*mp*1.7+uSeed*.21, px*1.7), T = mg(vec3(mp.x*7., mp.y*7., mp.z*.9)+F.rgr*.22, px*7.), P = mg(mp*mR*9., px*9.);
-      float fold = abs(F.r-.5), deep = smoothstep(.10, .60, dentK); foldH = deep*(.034*min(fold, .3)+.012*abs(F.g-.5))+dentK*.006*abs(P.r-.5);
+      float fold = abs(F.r-.5), deep = smoothstep(.10, .60, dentK); foldH = deep*(.034*min(fold, .3)*smoothstep(.030, .012, px)+.012*abs(F.g-.5)*smoothstep(.012, .005, px))+dentK*.006*abs(P.r-.5)*smoothstep(.006, .0025, px);
       float gone = clamp(dn.w*.80 + smoothstep(.4, 1., dentK)*.20, 0., .88), worn = lay(T.b, clamp(gone*1.25, 0., .95), px*7.), chip = lay(P.b, .50*deep*smoothstep(.034, .004, fold)*smoothstep(.50, .74, F.g+.25*T.r), px*9.); bareK = max(max(lay(T.b, gone*.66, px*7.), lay(P.b, gone*gone*.45, px*9.))*step(.01, gone), chip);
       vec3 under = diffuseColor.r > .12 ? vec3(.42,.42,.40) : vec3(.10,.10,.105);      // aluminium under the paint, paler plastic and grey steel under black
       diffuseColor.rgb *= 1.-.34*smoothstep(.04, .7, dentK); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*.62+.06, worn*step(.01, gone)); diffuseColor.rgb = mix(diffuseColor.rgb, under, bareK);

@@ -2510,6 +2510,37 @@ Six of the owner's notes from one place, the black creek of Australia (pins 44 t
 **Small things on the way.** Puffs fade towards the water instead of being cut off along a line. A wheel that is wholly under water throws nothing any more, there it boils up. The mud on the bed of the creeks does not show dry cracks under water.
 
 **To mind.** The step runs at most 75 times a second and not at all when nothing has moved for a quarter of a minute; `busy` leaves out the rows where nothing is. What it costs: `node tools/test_stir.mjs cost`. Whoever changes the outline of a truck changes `SHELL` with it. A new water needs `...STIR` in its uniforms and nothing else to be stirred. `Croc` has a method `lie()` now that both kinds share, and one shape (`flesh()`), of which the two in the creek draw only the beginning, without the logs.
+### 3.80 Dirt from near by (branch `pin-grain`, 28 December 2026)
+
+The owner's note 42, on the Dutch truck in the last picture of the Andes: "textures look very grainy and pixelated". Whoever looks closely finds the same on every truck that is wet or muddy, most of all in a low sun.
+
+**What it was.** His picture was taken again with a wet truck and each suspect switched off alone, by a uniform, all in one run. Her front wing, in numbers (`tools/browser/grain.mjs` measures them the same way):
+
+| Switched off | Steps inside of squares of two by two points, against those between them. 1: no squares | Points in 10,000 that stand out alone | Grain |
+|---|---|---|---|
+| nothing | 0.51 | 94 | 26.6 |
+| **the relief of the mud** | **0.99** | **8** | 18.9 |
+| the dents with their scratches and flat faces | 0.51 | 94 | 26.6 |
+| the sharpening of the last pass | 0.50 | 75 | 20.7 |
+| nothing, but the noise one size coarser | 0.63 | 14 | 21.0 |
+
+The shader worked out how high the mud stands and took its slope from the difference between one pixel and the next (`dFdx`, `dFdy`). The card gives one such difference to four pixels at a time. Close by nobody sees that; where the lumps are as small as pixels every four of them get a slope by chance, wet mud has a gloss, and a low sun makes white squares of it. The water that runs down in the rain was made the same way, so its drops were squares as well. Not to blame: the size of the coat's map, its filter, thresholds, the smoothing of edges. The sharpening makes grain that is there a quarter stronger, and nothing by itself.
+
+**How it works now.**
+- **Slopes are read, not compared.** `slope` in `defender.js` is a second cube beside `grain` (1 MB, some 10 ms while the page loads, one for all trucks): how steep the lumps of the noise are, in three directions. One look gives a pixel a slope of its own, and its smaller copies get flatter, so from afar mud is smooth without anybody saying so. `ms()` reads it, `slant` collects what it means for this pixel (how much higher the mud is one pixel to the right and one up: `dot(slope, dFdx(place))`, and a place changes evenly), `TILT` turns the normal by it. Crust, splashes, snow on the metal, sand ladders (`caked`), the convoy (`many.js`) and the belts of the tank (`scimitar.js`) all use it. It fades out between 9 and 14 mm a pixel (some ten to sixteen metres).
+- **Running water** (`windows.js`): `thread()`, `strands()` and `running()` give the slope instead of the height, worked out where that is a formula, out of the picture of the beads where it lies in there already.
+- **No finer than one can see.** `mg()` takes the noise half a size coarser. `ps` is the size of a pixel in the cubes of the splashes: near a wheel they lie three times as dense as a metre further off, and one number for all was too fine there.
+- **Splashes** are thin and long, and bend down with their flight, after photographs of doors behind a wheel: `at = angle * (3 + 6 r)`, 1.2 along the way. Between them hangs a haze (the last factor of `mudK`), so a splashed panel ends in a soft edge and not in spots like camouflage. The glass has the same lines (`FLANK`).
+- **Crust** has lumps of one to two centimetres where it is thick; hollows are not much darker than the rest any more, the light does that.
+- **Dust** has clouds a hand wide and nothing finer.
+- **Wet mud from afar** is dull (`roughness` 0.24 to 0.44 close by, 0.78 from some ten metres on): what its lumps scatter must not be lost with them.
+- **Dents:** the finest part of their folds fades with the distance (`foldH` in `dents.js`); folds themselves are as they were.
+
+**Measured** in the Andes at six in the evening, sun 35 degrees off her side, before and after: squares in the rain from 1, 3 and 8 m 0.40, 0.75, 0.82 and now 0.96, 0.98, 0.97; wet mud 0.53, 0.55, 0.82 and now 0.95, 0.99, 0.91; the Dutch truck 0.51, 0.73 and now 0.97, 0.99.
+
+COST_HERE
+
+**Mind:** nothing that comes out of noise may go through `dFdx` to become a slope. Whoever changes `at`, `mudK` or the dust in `mudify()` changes them in `many.js` and in `FLANK` as well: three times the same lines, or a splash ends where the glass begins. Whoever uses `MUD_GLSL` hands over `uSlope: LUMPS`.
 
 ## 4. What the owner wants
 
@@ -2607,6 +2638,7 @@ Each stops after 110 s (300 s on Windows) unless `LIMIT` says otherwise. Run one
 | `node B/cab.mjs 8093` | What one hears in the cab, rendered in the page with the real recording: against the numbers of the owner's pump bench, thumps at idle, gears, ground, wind, an open door, fades, no clipping | "all good". The version before this one: 8 BAD |
 | `node B/hours.mjs 8093` | The day and the night of the free roam: clock, sliders, Hold, lamps in the dark, nothing of it on the trail | "all good" |
 | `node B/mud.mjs 8093`, or one part of it: `soils`, `dry`, `water`, `start`, `cost`, `roof`, `layers` | What sticks to her (3.26): the colours of black soil and red road and which lies on top, drying in the sun and at night, the ford, three minutes of rain, a new start, no work while nothing happens, the roof after a fast run into the bog | "all good" |
+| `node B/grain.mjs 8093`, or one part of it: `her`, `dutch`, `convoy` (`KIND=110` and so on) | Rain, wet and dry mud, dust and snow from 1, 3, 8 and 26 m in a low sun (3.80): no squares of two by two, no point that stands out alone, nothing that jumps while the eye moves by a third of a pixel, no grain in dust. Pictures of each in `out/` | "all good". The version before it: 15 BAD |
 | `node tools/test_talk.mjs` | Who may speak at the bottom edge and when, and what the slip says about the points (3.42), without a browser | "all good" |
 | `node B/screen.mjs 8093`, or one part: `slip`, `card`, `keys`, `first`, `pale`, `prompts`, `learn` | The driving screen (3.42) in all chapters: slip and stamp, card, keys that step back, contrast on snow and salt | "all good" |
 | `node tools/test_up94.mjs`, with vehicles | The whole way up of 1994 without a browser, driven by somebody careful: the eye is behind her whenever she rolls, leaves that place once, for the rescue, never goes through the banner; the Dutch lie on ground that holds a truck (3.72) | "all good", 45 s for each vehicle |
