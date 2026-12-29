@@ -222,7 +222,7 @@ def day(when):
 
 def index():
     """INDEX.md: all of them, the newest first. If it cannot be written, because somebody has it open, the pins are safe all the same, and the next change makes it."""
-    cell = lambda t: re.sub(r"[\x00-\x1f\x7f]", " ", re.sub(r"\s*\n\s*", "<br>", str(t).strip()[:1500])).replace("|", "\\|")  # somebody may paste half a page into it, or something that is no letter: all of it stands in pin.json
+    cell = lambda t: re.sub(r"\s*\n\s*", "<br>", str(t).strip()[:1500].replace("<", "&lt;")).replace("|", "\\|")  # somebody may paste half a page into it: all of it stands in pin.json
     number = lambda v: isinstance(v, (int, float)) and v == v
     rows, count = [], dict.fromkeys(STATUS, 0)
     for p in reversed(pins()):
@@ -243,8 +243,9 @@ def index():
     head = "# Notes from the game\n\n" + ("There are none yet. In the game, on this PC: the key left of the 1 stops it, and a click drops a pin.\n" if not rows else
         ", ".join(f"{c} {k}" for k, c in count.items() if c) + ". The newest first. `node tools/pins.mjs` in a working copy says more. This file is made anew with every change: write nothing in here.\n\n"
         "| Pin | Status | Chapter | Where | What | Note | When | Version |\n|---|---|---|---|---|---|---|---|\n")
+    text = re.sub(r"[\x00-\x09\x0b-\x1f\x7f]", " ", head + "\n".join(rows) + ("\n" if rows else ""))  # what is no letter stands only in pin.json
     with contextlib.suppress(OSError):
-        put(BOX / "INDEX.md", (head + "\n".join(rows) + ("\n" if rows else "")).encode("utf-8", "replace"), 5)  # not for long: whoever has it open may keep it open, and he waits for his number
+        put(BOX / "INDEX.md", text.encode("utf-8", "replace"), 5)  # not for long: whoever has it open may keep it open, and he waits for his number
 
 
 if __name__ == "__main__":
