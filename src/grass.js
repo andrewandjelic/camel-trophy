@@ -97,13 +97,18 @@ const VERTEX = `
       H *= there*own; w = .0028*big*abs(q.w)*(1. + max(0., l - 3.)*.125); at = vec3(spin*p.xy, 0.).xzy*(1. + .02*d);
     #endif
     // what has gone over it: which way it lies, how flat, and what is torn out (press.js)
-    float gone, tall = a.w*(1. + 2.*svTall); vec3 laid = svLaid(a.xz + at.xz, tall, vec2(fract(q.z*7.3 + b.w*3.1), fract(q.z*13.7 + b.w*5.9)), gone); float flat_ = laid.z; if (gone > 0.) H *= step(gone, fract(q.z*5.3 + b.w*9.7)*.9 + .06);
+    float gone, tall = a.w*(1. + 2.*svTall); vec3 laid = svLaid(a.xz + at.xz, tall, vec2(fract(q.z*7.3 + b.w*3.1), fract(q.z*13.7 + b.w*5.9)), gone); float flat_ = laid.z;
+    #ifndef FAN
+      { vec2 o = a.xz + at.xz - cameraPosition.xz; float r = length(o), lens = (1.-smoothstep(0., .45, r - .70 - 1.15*fract(q.z*3.7 + b.w*5.1)))*smoothstep(1.35, 1., (cameraPosition.y-a.y)/max(tall, .1)); if (lens > flat_) { flat_ = lens; laid.xy = o/max(r, .05); } }      // an eye that goes through high grass pushes it aside, as whoever carries it would: a stalk a hand's breadth before the lens is a plank across the picture
+    #endif
+    if (gone > 0.) H *= step(gone, fract(q.z*5.3 + b.w*9.7)*.9 + .06);
     float gust = svGust(a.xz)*uAir.z, ph = b.w*17. + q.z*6., sway = gust*(.16 + .10*sin(uAir.w*2.3 + ph + a.x*.7)) + uAir.z*.030*sin(uAir.w*(5.+3.*q.z) + ph*3.), bend = min(p.z, 1.6);
     vec3 blade = vec3(way.x*bend, 0., way.y*bend)*t*t; blade.xz += vec2(.83,.56)*sway*t*t*1.4; blade.y = t*(1. - .30*min(1., bend*bend)*t); vec2 lay = vec2(1.,0.);
     if (flat_ > 0.) { lay = normalize(laid.xy + way*.30 + 1e-4); float up_ = 1. - .985*flat_; blade = vec3(blade.x*(1.-.92*flat_), blade.y*up_ + flat_*(.012 + .035*q.z)*sin(t*3.1)/max(tall, .3), blade.z*(1.-.92*flat_)); blade.xz += lay*t*sqrt(1. - up_*up_)*.94; }      // pressed down it lies along the ground, and no wind moves it. Pressed by a half it stands half as high
     vec3 P = a.xyz + at + blade*H; P.y -= (.03 + .10*length(at.xz))*(1.-.7*flat_); P.y -= dot(up.xz, at.xz + blade.xz*H*flat_)/up.y;
     w = max(w, .58*uPx*d)*step(.02, H);                                       // never thinner than a pixel and a bit, or it sparkles
-    float ear = step(q.w, 0.), taper = mix(1.-t*t*.75, .55 + 1.1*smoothstep(.55, .8, t), ear); vec3 flatSide = vec3(-way.y, 0., way.x), face = normalize(cross(vec3(0.,1.,0.), eye)); if (dot(flatSide, face) < 0.) flatSide = -flatSide;
+    float ear = step(q.w, 0.), taper = mix(1.-t*t*.75, (.55 + 1.1*smoothstep(.55, .8, t))*(1. + 1.5*svTall*smoothstep(.60, .78, t)), ear);      // in elephant grass the ears are plumes, and one sees them against the sky
+    vec3 flatSide = vec3(-way.y, 0., way.x), face = normalize(cross(vec3(0.,1.,0.), eye)); if (dot(flatSide, face) < 0.) flatSide = -flatSide;
     P += normalize(mix(flatSide, face, .35 + .55*smoothstep(4., 24., d)))*side*w*taper;      // a blade turned edge-on would come and go: it is turned towards the eye, a little near by and nearly all the way further off
     vec4 mv = viewMatrix*vec4(P, 1.); gl_Position = projectionMatrix*mv;
     #if NUM_DIR_LIGHTS > 0
@@ -122,7 +127,7 @@ const VERTEX = `
     #endif
     if (inside < 1.) sun = min(sun, mix(svTrees(vec3(P.x, a.y, P.z)), 1., inside));
     // near by every blade has its own colour and is dark at its foot; far off all of that runs together to the same even tone that the ground has there. So it does where the grass rushes past by more than a few pixels a picture, as on film: sharp blades that jump from place to place are what one sees as flicker
-    float far = max(smoothstep(9., 58., d), .72*smoothstep(1.5, 14., length(uGo - eye*dot(uGo, eye))/(d*uPx))), tt = mix(t, .30 + .62*t, far), hue = mix(q.z, .5, far*.7); vec3 c = svStraw(g, svMottle(a.xz))*mix(.74, 1.24, hue); c = mix(c, c*vec3(.86,.80,.74), step(.86, q.z)*(1.-far)); c = mix(c, mix(vec3(.30,.185,.105), vec3(.46,.37,.23), q.z), ear*smoothstep(.55, .75, t)*(1.-far*.7)*(1.-.75*svTall));
+    float far = max(smoothstep(9., 58., d), .72*smoothstep(1.5, 14., length(uGo - eye*dot(uGo, eye))/(d*uPx))), tt = mix(t, .30 + .62*t, far), hue = mix(q.z, .5, far*.7); vec3 c = svStraw(g, svMottle(a.xz))*mix(.74, 1.24, hue); c = mix(c, c*vec3(.86,.80,.74), step(.86, q.z)*(1.-far)); c = mix(c, mix(vec3(.30,.185,.105), vec3(.46,.37,.23), q.z), ear*smoothstep(.55, .75, t)*(1.-far*.7)*(1.-.35*svTall)); c *= mix(vec3(1.), mix(vec3(.66,.80,.56), vec3(1.10,1.05,.98), smoothstep(.05, .85, t)), svTall*(1.-.8*far));      // high grass is still green below and dry on top
     if (flat_ > 0.) { c *= 1. + flat_*(.27 - .30*dot(lay, normalize(eye.xz + 1e-4))); tt = mix(tt, .92, flat_*.7); } vec3 N = normalize(vec3(way.x, .55 + bend*t + 3.*flat_, way.y)); float turn = mix(1., .62 + .62*abs(dot(N, uSunW)), 1.-far);
     vec3 L = svLight(up, eye, tt, sun*turn, S, A, G);
     #if NUM_SPOT_LIGHTS > 0
