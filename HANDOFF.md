@@ -1761,7 +1761,7 @@ Numbers and laws: `node tools/test_chain.mjs`. `LOUD=1` shows the story of one r
 
 ### 3.57 Sand and sea: the last dune of 1994 (branch `andes-coast`, 27 December 2026)
 
-The land at the end of the way: the back of a dune, its edge, a face of sand 65 m high, a beach and the Pacific at five past seven in the evening. How one gets there and what happens there is in `leap94.js`.
+The land at the end of the way: the back of a dune, its edge, a face of sand 65 m high, a beach and the Pacific at five past seven in the evening. How one gets there and what happens there is in `leap94.js`. How the sand, the edge and the mountains behind look has been made anew since: 3.80.
 
 | File | What it does |
 |---|---|
@@ -2487,15 +2487,22 @@ Five of the owner's notes: "looks more like a ski slope than a sand dune" (38), 
 |---|---|
 | `src/slipface.js` | The relief of the last dune, a picture of 2,048 x 2,048 dots seen from above that the graphics card paints once (1,024 on a weak one): bulges and hollows down the face, tongues of sand in four sizes, a channel above and a thick lobe at the end, most of them old and soft; below them, where it is too flat to slide, waves of sand aslant with dark heavy grains between them; wheel tracks of others, half blown over. Red and green are how much steeper it is there, blue the tone, alpha where the wind has worked, and only there are ripples |
 | `src/ridge.js` | Gullies and ridges of far mountains, worked out for every dot of the screen (`rgCut` in `RIDGES`), and the same for the script (`cut`), for the large ones that have to be land. Used by the mountains behind the dune, the ring of mountains round the salt (`salar.js`) and the hills near the salt (`puna.js`, `uRoom`) |
-| `src/coastland.js` | `SAND` lays the relief on the dune and draws its edge sharp; `ROCK` and `*range()` are the mountains, a mesh of their own (43,000 triangles): rays that go out from the dune, rows along the coast; `far()` has dunes with a steep side behind the great one, and `swing()` lets the edge of it go out and in beside the sand she can reach. The land goes on as far as the sea is drawn |
+| `src/coastland.js` | `SAND` lays the relief on the dune and draws its edge sharp; `ROCK` and `*range()` are the mountains, a mesh of their own: rays that go out from the dune, rows along the coast; `far()` has dunes with a steep side behind the great one, and `swing()` lets the edge of it go out and in beside the sand she can reach. The land goes on as far as the sea is drawn |
 | `src/ocean.js` | From some 400 m on the surf is a pale line and no longer waves one can count (`far_`) |
-| `src/many.js` | `glare`, 0 by day, 0.6 when the sun has just gone, 1 at night: how much of a glow a lamp has. By day it is the glass itself, or a dot of the screen where that is smaller |
+| `src/many.js` | `glare`, 0 by day, 0.6 when the sun has just gone, 1 at night, 0.7 in mist or driving snow: how much of a glow a lamp of the convoy has. By day it is the glass itself, or a dot of the screen where that is smaller |
 
 - **What made a piste of it.** Two things: even stripes from top to bottom, and ripples that were drawn twice as large with every step away, so that a hundred metres off there were lines as wide as a groomer's. Now ripples are a hand wide and end where one cannot tell one from the next, some fifteen metres off, and run aslant, for the wind goes round a dune.
 - **Light from the front shows no shape.** At five past seven the sun stands straight behind whoever looks up at the dune or over to the mountains. So what leans to the right is drawn a little lighter and what leans to the left darker (`SIDE`), as if the sun stood a hand further north. ASSUMED, and nothing real does it, but without it the best relief is a flat brown wall.
 - **What he saw in the distance** (37) was the surf south of the dune: the land ended 3.6 km off, the sea went on to nine, and its waves, narrower than a dot there, made a comb on the horizon.
 - **Nothing flickers**, because every set of gullies fades out before it gets narrower than two dots (`on` in `rgCut`), and the relief of the dune is a picture with its smaller sizes.
 - **Loops in shaders.** Both new shaders have loops whose ends come from outside (`two`, `uFine`). With fixed ends the compiler on Windows wrote all of them out in full, and the relief of the dune alone took it a minute.
+- **The edge** is drawn sharper than it is (`e_` in `SAND`): the ground bends over it on six metres, for the sake of those who fly off it, and the light does so on ten centimetres.
+- **Whoever tests with `pins.mjs again`** in the Andes gets the snow of the storm on everything, also on the salt and the trucks: what lies there is not in a pin. Set `LIE.x` and `climb.storm.lie.x` to 0 first.
+
+**What it takes.** Triangles at the coast: NUMBERS
+
+**Checks:** `B/coast.mjs`, part `still`: the mountains do not tremble while the eye goes sideways, and a lamp has its glow at night only; `grow` counts the new mesh; `meet` as before.
+
 - Photographs looked at (nothing of them is in the game): the coast above Hornitos, Cerro Dragón at Iquique, slip faces in Namibia and Colorado, Llullaillaco from the south and the east.
 ### 3.80 Water that remembers who has driven through it (branch `pin-water`, 28 December 2026)
 
