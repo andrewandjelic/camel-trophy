@@ -373,7 +373,7 @@ export class Crew {
   /** Up there he goes where she goes. */
   *stays() { while (this.roof) { this.stand(this.below()); yield; } yield* this.home(); }
   /** A fist on the roof, n times, on her left (1), on her right (-1) or in the middle (0). One hears from which side it comes, wherever the eye is. */
-  raps(side, a = 1, n = 1) { const k = a * (this.S.mode === 'drive' && (this.S.cam === 1 || this.S.cam === 2) ? 2.2 : 1), o = { g: 1, pan: -0.7 * side }; this.rap = n > 1 ? { side, a, n: n - 1, t: 0.13 } : null; this.noise('wing', 3.0 * k, null, o); this.noise('door', 0.9 * k, null, o); }      // in the cab the sheet is right over one's head, and the engine is louder in there: with 1 the calls drowned in it (measured at 13 km/h: 4 to 5 dB over the loudest of it now, as outside)
+  raps(side, a = 1, n = 1) { const k = a * (this.S.mode === 'drive' && (this.S.cam === 1 || this.S.cam === 2) ? 2.2 : 1), o = { g: 1, pan: -0.7 * side }; this.rap = n > 1 ? { side, a, n: n - 1, t: 0.13 } : null; this.noise('wing', 3.0 * k, null, o); this.noise('door', 0.9 * k, null, o); }      // in the cab the sheet is right over one's head, and the engine is louder in there: with 1 the calls drowned in it (worked out at 13 km/h: a plain one is 2 dB over the loudest of it now and a hard one 4, as outside)
   /** One picture further up there: which way the arm shows (scout.a, radians to her left), how low he ducks, and how she throws him about. */
   above(dt) {
     { const r = this.rap; if (r && (r.t -= dt) < 0) this.raps(r.side, r.a, r.n); }
