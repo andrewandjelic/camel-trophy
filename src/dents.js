@@ -7,6 +7,8 @@ import * as THREE from 'three';
 const CELL = 0.06, N = [40, 36, 88], LO = [-1.20, 0.25, -2.75], DEEP = 0.20, SHAKE = 0.13;      // cells; where the picture begins; the furthest the metal can be pushed, and how much its folds stand out, m
 const v3 = (a) => `vec3(${a.map((x) => x.toFixed(4)).join(',')})`; export const NONE = new THREE.Data3DTexture(new Uint8Array([128, 128, 128, 0]), 1, 1, 1); NONE.needsUpdate = true;
 
+/** For whoever else has to know how her metal lies now (the water, splash.js): which way it has been pushed at the place p of the bodywork, 1 for as far as it goes, and how far that is, m. */
+export const BENT = `const float PUSHED = ${DEEP.toFixed(2)}; vec3 pushed(highp sampler3D t, vec3 p){ return (textureLod(t, (p-${v3(LO)})/${v3(N.map((n) => n * CELL))}, 0.).rgb-${(128 / 255).toFixed(8)})*${(255 / 127).toFixed(6)}; }`;
 const LOOK = `uniform highp sampler3D uDent; uniform float uHurt; vec4 dentAt(vec3 p){ vec4 t = textureLod(uDent, (p-${v3(LO)})/${v3(N.map((n) => n * CELL))}, 0.); return vec4((t.rgb-${(128 / 255).toFixed(8)})*${(255 / 127).toFixed(6)}, t.a); }`;
 /** Everything at one place moves the same way: metal, trim and glass stay together. back: what lines the inside gives way a little further, so that it never comes through the paint. stiff: a corner's share of the way that it does not go, for what is full or solid (cans, boxes); nothing on the body has it. */
 const PUSH = (back) => `if (uHurt > 0.) { vec3 dq = dentAt(position).xyz; float dk = length(dq); if (dk > .008) transformed += (1.-stiff)*(dq*${DEEP} + (textureLod(uGrain, position*1.3, 0.).rga-.5)*min(dk*1.5, 1.)*${SHAKE})${back ? ' + objectNormal*min(dk, .5)*.07' : ''}; }`;
