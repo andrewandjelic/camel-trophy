@@ -54,6 +54,8 @@ class High {
     if (folk.stirred) { const news = []; for (const f of folk.list) if (f.dirty) { numbers(this.state, f); f.dirty = false; news.push(f.id); } sendRows([[this.tex, news]]); } if (this.stir) { for (const f of folk.list) numbers(this.state, f); this.tex.needsUpdate = true; } if (moved || folk.stirred || this.stir) this.show(); this.stir = false;
   }
   show() { const near = this.eye.near, p = this.eye.p, T = this.index.array; let n = 0, least = 1e9; for (const f of this.folk.list) { const d = hypot(f.x - p.x, f.z - p.z); if (f.there < 0.02 || d > 300) continue; BALL.center.set(f.x, f.y + 0.6 * f.tall, f.z); BALL.radius = f.tall + 0.6; if (!this.eye.view.intersectsSphere(BALL)) continue; least = min(least, d); for (const [i, l] of d < near - 2.5 ? [f.f] : d > near + 2.5 ? [f.c] : [f.f, f.c]) { T.set(this.all.subarray(i, i + l), n); n += l; } } this.mesh.geometry.setDrawRange(0, n); this.mesh.visible = n > 0; this.mesh.castShadow = least < 50; if (n) { this.index.clearUpdateRanges(); this.index.addUpdateRange(0, n); this.index.needsUpdate = true; } }
+  /** For her mirrors (../rear.js): who stands behind her. */
+  aft(R) { const E = R.eye; R.strew(this.mesh, this.all, this.folk.list, (f, B) => { if (f.there < 0.02 || hypot(f.x - E.x, f.z - E.z) > 120) return false; B.center.set(f.x, f.y + 0.6 * f.tall, f.z); B.radius = f.tall + 0.6; return true; }, this.U.uNear); }
   sound(ear, noise) { for (const q of this.folk.events()) { const far = hypot(q.x - ear.x, q.z - ear.z); if (far < (CARRY[q.what] || 0)) noise(q.what, 0.7 * q.a, [q.x, q.y, q.z], { far, f: q.f }); } }
 }
 const BALL = new THREE.Sphere();

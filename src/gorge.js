@@ -60,7 +60,13 @@ const STONE = `
         `;
 export class Gorge {
   /** soil: the ground (Puna), which lends its paint, to: where it is hung up, rock: what hew() has made. */
-  constructor(soil, to, rock) { this.pieces = []; this.group = new THREE.Group(); this.group.name = 'gorge'; to.add(this.group); const m = this.material(soil); this.count = 0; for (const q of rock.walls) this.side(q, m); }
+  constructor(soil, to, rock) { this.pieces = []; this.group = new THREE.Group(); this.group.name = 'gorge'; to.add(this.group); const m = this.material(soil); this.count = 0; for (const q of rock.walls) this.side(q, m); this.pour(m); }
+  /** Both walls in their coarser grade as one mesh, for her mirrors, as soon as she is out of the cleft: forty pieces were forty drawing calls for something the size of a thumb. */
+  pour(m) {
+    const L = this.pieces.map((q) => q.meshes.at(-1).geometry), I = [], from = []; L.forEach((g, e) => { const to = new Int32Array(g.attributes.position.count).fill(-1); for (const v of g.index.array) { if (to[v] < 0) { to[v] = from.length / 2; from.push(e, v); } I.push(to[v]); } });
+    const n = from.length / 2, g = new THREE.BufferGeometry(); for (const k in L[0].attributes) { const A = L.map((q) => q.attributes[k].array), { itemSize: w, normalized } = L[0].attributes[k], B = new A[0].constructor(n * w); for (let i = 0; i < n; i++) for (let c = 0; c < w; c++) B[w * i + c] = A[from[2 * i]][w * from[2 * i + 1] + c]; g.setAttribute(k, new THREE.BufferAttribute(B, w, normalized)); }
+    g.setIndex(new THREE.BufferAttribute(new Uint32Array(I), 1)); const o = (this.back = new THREE.Mesh(g, m)); o.name = 'behind'; o.matrixAutoUpdate = o.visible = false; o.receiveShadow = true; o.renderOrder = 4; this.group.add(o);
+  }
   side({ side, F, U, m, rows, RY, Y, O, H, base, top, brow, whole, lowest, highest, high, at, G, i0, i1 }, mat) {
     // how open each place is: what stands further out just above, below and beside it takes its light
     const light = (i, r) => { const k = i * m + r; let shut = 0; for (const [a, b] of [[0, 1], [0, 2], [0, 3], [0, -1], [0, -2], [1, 0], [-1, 0], [2, 0], [-2, 0]]) { const p = i + a, q = r + b; if (p < i0 || q < 0 || p > i1 || q >= m || O[p * m + q] > 8) continue; const over = Math.max(0, O[p * m + q] - O[k]), far = a ? Math.abs(U[p] - U[i]) + 0.05 : Math.abs(RY[q] - RY[r]) + 0.03; shut += over / (over + far) * (b > 0 ? 0.30 : 0.16); } return 1 - Math.min(0.92, shut * 1.15); };
