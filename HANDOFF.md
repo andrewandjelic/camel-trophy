@@ -2752,7 +2752,7 @@ Thirteen branches (3.80 to 3.94) were built side by side, each was looked at by 
 - **The mirrors** had a mesh of the old walls of the cleft; `Gorge.pour()` makes it of the new ones.
 - A man went uphill with his toes in the gravel (`gait.js`), whoever of the crew came to deep water waited up to his belt in it (`drowns()` in `crews.js`), a torn boat could not be heard, the sleepers of the open line are of wood like the planks (`cross94.js`), the list of the Andes had become a line too long for a window of 720.
 - **Limits that moved with the rules** of 3.82: the Andes are out of 1,400 and Australia out of 1,100, the way up begins at 5:12 in the night, the blue flags stand only after the lap. The baseline of `test_north.mjs same` is this night's (the new horn).
-- **On a full PC checks lie.** With twelve helpers at work eighteen of five hundred and fifty complained and four of them were right. Whatever complains is run again by itself before anybody mends it.
+- **On a full PC checks lie.** With twelve helpers at work some three dozen of five hundred and fifty complained. Six of them were right, a dozen had only run out of time, the rest were limits of the old rules. Whatever complains is run again by itself before anybody mends it.
 
 **Known and left:** her own mirror image in the water is two plain boxes with sharp edges, and in low light one sees it. The co-driver is not in the mirror in the cab, and grass and most animals are in none. In front of the mouth of the cleft stones in deep shade look like holes in the snow. Snow hangs like a cut sheet over the windscreen of some trucks of the convoy. The Bowler is too fast for the driver of `whole94.mjs` on the salt, he gets 58 km/h there.
 
