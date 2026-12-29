@@ -79,7 +79,7 @@ export class Tour {
   lift(q, set = this.set) { const { S } = this, p = this.before(q); if (q.later && set === this.set) { for (const k of TRIALS) if (k !== q) k.reset?.(this); this.run = this.due = null; S.task = null; this.later = this.again = null; this.wait = 0; S.said.delete('b' + q.id); S.said.add('enough'); return this.begin(q); }      // later: there the day before has to come first, behind the same black screen
     this.run = this.due = null; S.task = null; this.later = null; this.wait = 0; S.briefT = 0; S.said.delete('b' + q.id); this.again = null; set(p, () => { const night = this.holds; for (const k of TRIALS) k.reset?.(this); this.holds = false; this.night.byHand = false; this.crossing.fetched(); if (HOURS[q.id] && (S.flow || night)) S.hour = HOURS[q.id]; if (q.soft && !this.truck.track) this.truck.let = 1; }); this.u = this.was = metre(p.s, p.d); }
   /** What to do with the hook in one's hands, and what your co-driver says when all of the cable is out. */
-  hint() { return this.spare.hint(); }
+  hint() { const q = this.spare.at === 'buried' || (this.run && this.run.q !== SAND) ? null : SAND.mate(this), f = this.foot; return q ? `Take the hook ${q.pin ? 'to the anchor of the support crew' : 'up to their truck'}, ${Math.round(Math.hypot(f.x - q.x, f.z - q.z))} m` : this.spare.hint(); }
   pull() { return this.crossing.hung > 3 ? '' : this.spare.pull(); }
   short() { return this.spare.hint() ? 'That is all of the cable. Nothing holds it here: hook on to the buried wheel, or to the truck that stands up here.' : null; }
   /** What the way has brought: a row for each trial, what they come to, and what there is to say about it. */
