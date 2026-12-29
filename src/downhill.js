@@ -12,6 +12,8 @@ export const GATES = [[1264, 1], [1247, -4], [1229, 3], [1211, -5], [1193, -2]].
 export const LINE = trace(LAP);
 /** Where one has to come past on the lap, in this order: [s, d, half its width along d or s, 1 when it lies across the short side]. */
 export const POSTS = [[330, -48, 9, 0], [510, -6, 11, 1], [300, 36, 8, 0], [70, -6, 11, 1]];
+/** WHISTLE: so many metres before a crossing the horn begins, and the last long one is still blown when the engine goes over it, a second behind it. */
+const WHISTLE = 132;
 /** Metres of the railway where the two crossings lie, and the cars of the train, m. PACE: how fast it runs, m/s, first and then, from metre EASES of its line on, with steam shut off for the crossing. So its engine is beside somebody who holds [W] from the fifth second to the thirteenth, and he is over the crossing by a hair before it: at an even speed it was either behind him all the way or not to be beaten. */
 const at = (s, d) => { let e = 1e9, k = 0; for (let i = 0; i <= RAILWAY.n; i++) { const r = (RAILWAY.S[i] - s) ** 2 + (RAILWAY.D[i] - d) ** 2; if (r < e) { e = r; k = i; } } return k * RAILWAY.step; };
 export const CROSS = [at(556, 62), at(113, 59)], PACE = [17.5, 15.4], EASES = [300, 340], BACK = 20, CARS = [11.6, ...Array(7).fill(11.2)], LONG = CARS.reduce((a, b) => a + b + 0.7, 0);
@@ -101,7 +103,7 @@ export class Train {
   gap() { return at(this.truck.p[0], 59) - this.u; }
   at(u) { const q = clamp(u / RAILWAY.step, 0, RAILWAY.n), i = Math.round(q); return { s: RAILWAY.S[i], d: RAILWAY.D[i], yaw: Math.atan2(RAILWAY.TD[i], RAILWAY.TS[i]) }; }
   step(dt) {
-    if (!this.on) return; const was = this.u; this.u += this.pace() * dt; if (this.u - LONG > RAILWAY.len - 2) { this.on = false; return; } this.hit -= dt; if ((this.horn -= dt) < 0) { this.horn = 1e9; const n = this.at(this.u); this.noise('horn', 1, [n.s, SALT + 3, -n.d], {}); } if (was < CROSS[1] - 95 && this.u >= CROSS[1] - 95) this.horn = 0;      // before every crossing it blows its horn
+    if (!this.on) return; const was = this.u; this.u += this.pace() * dt; if (this.u - LONG > RAILWAY.len - 2) { this.on = false; return; } this.hit -= dt; if ((this.horn -= dt) < 0) { this.horn = 1e9; const n = this.at(this.u); this.noise('horn', 1, [n.s, SALT + 3, -n.d], {}); } if (was < CROSS[1] - WHISTLE && this.u >= CROSS[1] - WHISTLE) this.horn = 0;      // before every crossing it blows its horn: long, long, short, long (trumpets.js), and the last of it as it goes over
   }
   /** Every step of the physics, before the truck takes it. */
   tick() {
