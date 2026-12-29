@@ -3,13 +3,13 @@
 The game is called **Trophy Years** since 24 December 2026 (before: Sabah ’93, Camel Trophy). Its years are chapters: Tanzania ’91, Sabah ’93, Andes ’94, Australia ’86, more to come (3.6).
 The names of the folders are the old ones; the old address of the game page leads to the new one.
 
-State on 28 December 2026. The game was begun on a Mac (Apple M2, 16 GB) and is now built on two computers. This file is what a new session on
+State on 29 December 2026. The game was begun on a Mac (Apple M2, 16 GB) and is now built on two computers. This file is what a new session on
 another computer needs: how to start, what is where, what comes next and how to check it.
 
 **How we decide** what is fun and what is only correct: `docs/DESIGN.md`, thirteen rules with their sources, a list of where we break them ourselves, and the plan for the rest of the Andes. Read it before you design anything.
 
 **In short:** the game is playable in four chapters: Tanzania 1991 (3.8), Sabah 1993, the Andes of 1994 from a snowstorm below the pass down to the salt and, four days later, over the last dune into the Pacific (3.32, 3.35, 3.38, 3.53 to 3.57, 3.65) and Australia 1986 from Cooktown to Darwin (3.39). `road` is the newest version (`gulf` on the PC is the same commit); `main` is where the Mac's two branches were cut off. The public
-game page runs build 2026.12.28.2 since the evening of 28 December, the game files of `road`. Every upload needs the owner's yes, so later it is often an older one. Unfinished work sits on branches of its own.
+game page runs build 2026.12.29.1 since the morning of 29 December, the game files of `road`: what the owner had marked in his first evening with [`], seventy-one notes in the Andes and in Australia, all of it mended and looked at by somebody else (3.80 to 3.94). Every upload needs the owner's yes, so later it is often an older one. Unfinished work sits on branches of its own.
 
 **How we work since 28 December:** he plays first. After every change `node tools/quick.mjs <port>` says in some ninety seconds whether it can be played, and he gets it at once; then the same command runs what the change touched; everything (`tools/suite.mjs`) only once before something goes online (3.79). What he finds he marks in the game with [`]: `node tools/pins.mjs` lists it (3.78). Few helpers and few browsers at once: with eight of them on one computer a start of the game took 24 s instead of 7.
 
@@ -2741,6 +2741,20 @@ The owner got stuck there for good. "Is there an invisible wall here?" "Tons of 
 **To mind.** Everything that asks the Mitchell for its height goes by `waterY()`, or adds `world.flood`; `RIVER.level` is the river of the day before (the crocodile still uses it, and nobody has seen it do so in the morning; the two cranes fly off when their bank is under water, `wings.js`). `reset()` of the trial lets the river fall again. A trial with `later` shows its card when it wants to (`Tour.card()`), and nobody announces it before. ASSUMED: how such a camp looked, how the river rose, and all forces.
 **Open.** The walls of the cleft are some fifty drawing calls of a thousand triangles each: poured into one mesh in their coarsest shape, for the mirrors alone, that would be one. People who stand behind her, the other animals and grass are not in there. The glass itself never gets dirty or wet; the drops one sees on it are those on the window before it, as before. On Medium in a browser that does not lend the card's clock (Safari) there are no small pictures, for nobody knows there whether the card has room.
 **Open.** The other animals and grass are not in there, nor what you carry on foot. The glass itself never gets dirty or wet; the drops one sees on it are those on the window before it, as before. On Medium in a browser that does not lend the card's clock (Safari) there are no small pictures, for nobody knows there whether the card has room.
+
+### 3.95 Joined: what only showed when all of it was together (night to 29 December 2026)
+
+Thirteen branches (3.80 to 3.94) were built side by side, each was looked at by somebody who had not built it, and then all of it was driven together. What came up only then:
+
+- **The queue at the beach of 1986** drove through itself. The camp had pushed two of its four rows thirty metres away from the road, and whoever came from there had to swing over in the last few metres before the trial. Two rows on the right now (`beach` in `waits.js`), and the truck in front holds her cable. Whoever moves that queue runs `test_caravan.mjs gulf` and `test_beach.mjs askew`.
+- **The coast of the Andes lay in the shade** of the cleft, 900 metres away from it (`shut_` in `jungle.js`); no check noticed. `coast.mjs still` looks at the colour of the sand now.
+- **Two messages to the sound thread had one name** (`talk`): the words of the camp came as `words` since. Everything one tells it by name goes through the list at the top of `voices.js`.
+- **The mirrors** had a mesh of the old walls of the cleft; `Gorge.pour()` makes it of the new ones.
+- A man went uphill with his toes in the gravel (`gait.js`), whoever of the crew came to deep water waited up to his belt in it (`drowns()` in `crews.js`), a torn boat could not be heard, the sleepers of the open line are of wood like the planks (`cross94.js`), the list of the Andes had become a line too long for a window of 720.
+- **Limits that moved with the rules** of 3.82: the Andes are out of 1,400 and Australia out of 1,100, the way up begins at 5:12 in the night, the blue flags stand only after the lap. The baseline of `test_north.mjs same` is this night's (the new horn).
+- **On a full PC checks lie.** With twelve helpers at work eighteen of five hundred and fifty complained and four of them were right. Whatever complains is run again by itself before anybody mends it.
+
+**Known and left:** her own mirror image in the water is two plain boxes with sharp edges, and in low light one sees it. The co-driver is not in the mirror in the cab, and grass and most animals are in none. In front of the mouth of the cleft stones in deep shade look like holes in the snow. Snow hangs like a cut sheet over the windscreen of some trucks of the convoy. The Bowler is too fast for the driver of `whole94.mjs` on the salt, he gets 58 km/h there.
 
 ## 4. What the owner wants
 
