@@ -25,6 +25,8 @@ export class Ice {
   reset() { const { w: W, area: [i0, i1, j0, j1] } = this; for (const q of this.list) for (const [k, g, b] of q.was) { W.glass[k] = g; W.black[k] = b; } if (this.list.length) { for (let i = i0; i <= i1; i++) { const a = i * ND + j0, e = i * ND + j1; W.h.set(W.h0.subarray(a, e), a); W.soft.set(W.soft0.subarray(a, e), a); W.rows.add(i); } this.far.fill(255); for (let j = 0; j < this.box.m; j++) this.rows.add(j); } this.list.length = this.cracks.length = this.plates.length = this.due.length = 0; this.load.clear(); this.stars.clear(); this.torn.clear(); this.holes = 0; this.turn++; }
   /** How far a place is from the edge of the nearest hole, below zero in it. */
   open(s, d) { const { s: a, d: b, n, m } = this.box, i = floor((s - a) / CELL), j = floor((d - b) / CELL), v = i < 0 || j < 0 || i >= n || j >= m ? 255 : this.far[j * n + i]; return v > 254 ? NONE : (v / 255 - 0.5) * 2 * REACH; }
+  /** The same as the painter reads it (hole() in floes.js): between four points of that picture. */
+  drawn(s, d) { const { s: a, d: b, n, m } = this.box, F = this.far, x = (s - a) / CELL - 0.5, y = (d - b) / CELL - 0.5, i = clamp(floor(x), 0, n - 2), j = clamp(floor(y), 0, m - 2), f = clamp(x - i, 0, 1), k = j * n + i; return (lerp(lerp(F[k], F[k + 1], f), lerp(F[k + n], F[k + n + 1], f), clamp(y - j, 0, 1)) / 255 - 0.5) * 2 * REACH; }
   /** Whether black ice still lies there. */
   black(s, d) { const { w: W } = this; return W.black[W.cell(s, d)] > 110 && W.bil(W.black, s, d) > 80; }
 
