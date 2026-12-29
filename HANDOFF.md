@@ -9,7 +9,9 @@ another computer needs: how to start, what is where, what comes next and how to 
 **How we decide** what is fun and what is only correct: `docs/DESIGN.md`, thirteen rules with their sources, a list of where we break them ourselves, and the plan for the rest of the Andes. Read it before you design anything.
 
 **In short:** the game is playable in four chapters: Tanzania 1991 (3.8), Sabah 1993, the Andes of 1994 from a snowstorm below the pass down to the salt and, four days later, over the last dune into the Pacific (3.32, 3.35, 3.38, 3.53 to 3.57, 3.65) and Australia 1986 from Cooktown to Darwin (3.39). `road` is the newest version (`gulf` on the PC is the same commit); `main` is where the Mac's two branches were cut off. The public
-game page runs build 2026.12.28.1 since the morning of 28 December, the game files of `road`. Its text and pictures are still those of the build before. Every upload needs the owner's yes, so later it is often an older one. Unfinished work sits on branches of its own.
+game page runs build 2026.12.28.2 since the evening of 28 December, the game files of `road`. Every upload needs the owner's yes, so later it is often an older one. Unfinished work sits on branches of its own.
+
+**How we work since 28 December:** he plays first. After every change `node tools/quick.mjs <port>` says in some ninety seconds whether it can be played, and he gets it at once; then the same command runs what the change touched; everything (`tools/suite.mjs`) only once before something goes online (3.79). What he finds he marks in the game with [`]: `node tools/pins.mjs` lists it (3.78). Few helpers and few browsers at once: with eight of them on one computer a start of the game took 24 s instead of 7.
 
 ## 1. Start on a Windows PC
 
