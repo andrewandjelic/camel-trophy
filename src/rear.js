@@ -1,5 +1,5 @@
 /* What her mirrors show: what is behind her just now, turned over as in a glass. Until December 2026 they had a painted road under a blue sky in them, also in deep snow and at night.
- * Three steps. A glass that is large enough in the picture shows the land itself: a small picture of the scene, taken from behind the glass (Rear.take()). At most one glass with every second picture of the game, and only as long as the graphics card has room for it. All others, and all of them on Fast, show what paint and chrome mirror already, the look round of mirrors.js, as sharp as that is. From one to the other they melt within a moment.
+ * Three steps. A glass that is large enough in the picture shows the land itself: a small picture of the scene, taken from behind the glass (Rear.take()). At most one glass with every second picture of the game; fewer when it is small, on Medium, or when the graphics card has enough to do. All others, and all of them on Fast, show what paint and chrome mirror already, the look round of mirrors.js, as sharp as that is. From one to the other they melt within a moment.
  * What is needless in so small a picture is left out: whoever draws only what is before the camera (ground, trees, the convoy) lays out a short list of what is behind her as well: aft(R), R being this. No shadows are drawn for it: those of the picture before are there.
  *   const rear = new Rear({ renderer, scene }); rear.warm(cam, how)      once while loading and with every new truck: nothing of it is made while she drives
  *   rear.draw(cam, how)      once a picture, after it has been drawn: then every wheel and every shadow is where it belongs. how: BACK in main.js */
@@ -8,8 +8,8 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (x, a, b)
 const TALL = 288, LONG = 320, LIFT = 0.055;      // points: how tall the picture in a mirror at the door is, how wide the one in the cab. In the cab of a screen of 1,440 lines the glass is some 220 of them tall. LIFT: m behind the glass the picture begins, or the rim of its own housing would stand in it
 /** The radius of the ball a mirror is cut from, in the cab and at the doors, m. A flat one of that size shows seven degrees of the land, one tree and nobody behind her; with this it is seventeen, about what the real ones have (ASSUMED). */
 export const BULGE = [3.2, 1.3];
-const LARGE = 70, SMALL = 12, RATE = { fine: [36, 15], medium: [12, 5] }, ROOM = { fine: 0.0125, medium: 0.0085 };      // LARGE, SMALL: how many points tall a glass is in the picture of the game: above the first it gets a new picture so many times a second, above the second fewer (RATE), below it shows the look round. ROOM: s that the card may take for a picture of the game, by its own clock, if there is to be anything on top
-const SOON = 0.7, GLINT = '#d2d6d7';      // SOON: s after which a picture is so old that one rather looks at the look round until there is a new one
+const LARGE = 70, SMALL = 12, RATE = { fine: [36, 15], medium: [12, 5] }, ROOM = { fine: 0.015, medium: 0.011 };      // LARGE, SMALL: how many points tall a glass is in the picture of the game: above the first it gets a new picture so many times a second, above the second fewer (RATE), below it shows the look round. ROOM: what a picture of the game may cost the card, s, by its own clock. If it is more, there are fewer on Fine and none on Medium; and none there either as long as nobody knows
+const SOON = 0.7, GLINT = '#eceff0';      // SOON: s after which a picture is so old that one rather looks at the look round until there is a new one
 
 /** The glass itself: polished metal with the look round in it, and over that the picture of what is behind her, as far as there is one (uHave: in the cab, at her left door, at her right). One shader for every mirror there is. */
 export function looking() {
@@ -29,19 +29,19 @@ export function backOf(q, lists = ['at'], most = 0) {
 /** So many of its lists go to the graphics card. */
 export const laid = (o, n) => { const g = o.geometry; g.instanceCount = n; for (const k in g.attributes) { const a = g.attributes[k]; if (a.isInstancedBufferAttribute) { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; } } return n; };
 
-/** Where the mirrors of a truck are, read off the corners of its glass: middle M, how wide and tall, which way up, which way it faces, which way it is set (n: half-way between the driver's eye and the road behind), and which of her pieces it is. In the axes of the shell. */
+/** Where the mirrors of a truck are, read off the corners of its glass: middle M, from its left edge to the right one X and from the lower one up Y, how wide and tall that is, which way up, which way it faces, which way it is set (n: half-way between the driver's eye and the road behind), and which of her pieces it is. In the axes of the shell. */
 function glasses(model) {
   const q = model.shell?.children.find((c) => c.name === 'mirror'); if (!q) return []; const { position: P, uv: T, normal: N } = q.geometry.attributes, L = [0, 1, 2].map(() => []); for (let i = 0; i < P.count; i++) { const x = P.getX(i); L[Math.abs(x) < 0.3 ? 0 : x > 0 ? 1 : 2].push(i); }
   return L.map((I, k) => {
     if (I.length < 3) return null; const st = (i) => { const u = T.getX(i); return [k === 0 ? 2 * u : k === 1 ? 2 * u - 1 : 2 - 2 * u, T.getY(i)]; }, p = (i) => V().fromBufferAttribute(P, i), a = I[0], [s0, t0] = st(a), b = I.reduce((m, i) => (Math.hypot(st(i)[0] - s0, st(i)[1] - t0) > Math.hypot(st(m)[0] - s0, st(m)[1] - t0) ? i : m), a), [s1, t1] = st(b), area = (i) => (s1 - s0) * (st(i)[1] - t0) - (st(i)[0] - s0) * (t1 - t0), c = I.reduce((m, i) => (Math.abs(area(i)) > Math.abs(area(m)) ? i : m), a), [s2, t2] = st(c), D = area(c);      // three corners far apart say where any other point of the glass lies
     const e = p(b).sub(p(a)), f = p(c).sub(p(a)), X = e.clone().multiplyScalar((t2 - t0) / D).addScaledVector(f, -(t1 - t0) / D), Y = f.clone().multiplyScalar((s1 - s0) / D).addScaledVector(e, -(s2 - s0) / D), M = p(a).addScaledVector(X, 0.5 - s0).addScaledVector(Y, 0.5 - t0), n = I.reduce((v, i) => v.add(V().fromBufferAttribute(N, i)), V()).normalize();
-    return { k, M, n, up: Y.clone().normalize(), W: X.length(), H: Y.length(), face: X.clone().cross(Y).normalize(), piece: model.pieces.findIndex((o) => o.id === ['', 'mirror', 'mirrorR'][k]), have: 0, age: 1e9, px: 0 };
+    return { k, M, X, Y, n, up: Y.clone().normalize(), W: X.length(), H: Y.length(), face: X.clone().cross(Y).normalize(), piece: model.pieces.findIndex((o) => o.id === ['', 'mirror', 'mirrorR'][k]), have: 0, age: 1e9, px: 0 };
   }).filter(Boolean);
 }
 
 export class Rear {
   constructor({ renderer, scene }) {
-    Object.assign(this, { r: renderer, scene, wait: 0, n: 0, hid: [], shown: [], took: 0 }); const cam = this.cam = new THREE.PerspectiveCamera(20, 1, 0.1, 6000); cam.matrixAutoUpdate = cam.matrixWorldAutoUpdate = false; this.view = new THREE.Frustum(); this.eye = cam.position; this.stood = V();
+    Object.assign(this, { r: renderer, scene, wait: 0, n: 0, hid: [], shown: [], toil: 0, late: false }); const cam = this.cam = new THREE.PerspectiveCamera(20, 1, 0.1, 6000); cam.matrixAutoUpdate = cam.matrixWorldAutoUpdate = false; this.view = new THREE.Frustum(); this.eye = cam.position; this.stood = V();
     this.pics = [0, 1, 2].map(() => { const t = new THREE.WebGLRenderTarget(8, 8, { format: THREE.RGBFormat, type: THREE.UnsignedInt101111Type, samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); t.texture.anisotropy = 4; return t; });
   }
   hide(o) { if (o?.visible) { o.visible = false; this.hid.push(o); } }
@@ -49,7 +49,7 @@ export class Rear {
   /** The mirrors of this truck, and her glass gets the three pictures. seat: where the driver's eye is, as viewOf() in defender.js has it. */
   fit({ model, seat }) { if (this.of === model) return; if (this.L) for (const g of this.L) g.have = 0; this.of = model; this.L = model.glasses ||= glasses(model); const [x, y, z] = seat(); this.seat = V(x, y + model.S.cg, z); const U = model.m?.mirror?.userData.U; if (U) this.pics.forEach((t, i) => { U[`uRear${i}`].value = t.texture; }); }
   /** Where a glass is in the world just now: that of the shell, or of its door, once that has been opened. */
-  at(g) { const { of } = this, d = g.k && of.leaves?.[g.k === 1 ? 1 : 0]; return d && Math.abs(d.rotation.y) > 0.004 ? MAT.makeTranslation(-d.position.x, 0, -d.position.z).premultiply(d.matrixWorld) : MAT.copy(of.shell.matrixWorld); }
+  at(g) { const { of } = this, d = g.k === 2 ? of.gate : g.k ? of.leaves?.[1] : null; return d && Math.abs(d.rotation.y) > 0.004 ? MAT.makeTranslation(-d.position.x, 0, -d.position.z).premultiply(d.matrixWorld) : MAT.copy(of.shell.matrixWorld); }
   /** How large each of them is in the picture of cam. 0: not to be seen, off her, or seen from behind. */
   look(cam, high) {
     VIEW.setFromProjectionMatrix(PROJ.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const wide = high * cam.projectionMatrix.elements[5] / 2;
@@ -79,7 +79,7 @@ export class Rear {
   /** Once a picture. */
   draw(cam, how) {
     this.fit(how); const { L } = this, U = this.of.m?.mirror?.userData.U; if (!L.length) return; if (!how.still) this.stood.copy(cam.position); else if (this.stood.distanceToSquared(cam.position) < 1e-8) return; const dt = clamp(how.real, 0.004, 0.1); this.look(cam, how.high);      // still: he looks at his notes, and the picture stays as it is to the last point, unless he goes somewhere else
-    const R = this.off ? null : !how.took || how.took < (ROOM[NOW.name] || 0) ? RATE[NOW.name] : how.took < 1.5 * (ROOM[NOW.name] || 0) && NOW.name === 'fine' ? RATE.medium : null; let best = null, most = 0.98; this.wait++;
+    this.toil += (how.took - this.toil) * (this.toil && how.took ? 0.03 : 1); if (this.toil > 1.2 * ROOM[NOW.name]) this.late = true; else if (this.toil < ROOM[NOW.name]) this.late = false; const fine = NOW.name === 'fine', R = this.off ? null : fine ? RATE[this.late ? 'medium' : 'fine'] : NOW.name === 'medium' && how.took && !this.late ? RATE.medium : null; let best = null, most = 0.98; this.wait++;
     for (const g of L) { g.age += dt; const on = !!R && g.px > SMALL * (g.on ? 0.85 : 1); g.on = on; if (on) { const due = g.age * (g.px > LARGE ? R[0] : R[1]); if (due > most) { most = due; best = g; } } g.have = clamp(g.have + (on && g.age < SOON ? dt / 0.16 : -dt / 0.25), 0, 1); }
     if (best && this.wait > 1 && !how.busy) { this.wait = 0; this.take(best, cam, how); } L.forEach((g) => { U.uHave.value.setComponent(g.k, g.have * g.have * (3 - 2 * g.have)); });
   }
