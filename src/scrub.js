@@ -11,8 +11,9 @@ export class Scrub extends Bush {
   }
   /** What the waters mirror: how high the wood stands on each bank, and what stands in the current. */
   mirror() {
-    const T = this.grove.trees, L = this.list, near = [], far = [], black = [], last = []; T.forEach((t, i) => { const { s, d } = L[i], e = wet(s, d), q = [d, 0, Math.max(1.2, 0.8 * t.w), L[i].kind === 1 || L[i].kind === 4 ? 1 : 0]; if (e < -1 && e > -30 && s < RIVER.at(d)) near.push([d, t.y + t.h - RIVER.level, ...q.slice(2)]); else if (e < -52 && e > -86 && s > RIVER.at(d)) far.push([d, t.y + t.h - RIVER.level, ...q.slice(2)]); if (Math.abs(Math.abs(s - CREEK.at(d)) - CREEK.half) < 9) black.push([d, t.y + t.h - CREEK.level, ...q.slice(2)]); if (Math.abs(Math.abs(s - GULCH.at(d)) - GULCH.half) < 10) last.push([d, t.y + t.h - GULCH.level, ...q.slice(2)]); });
-    this.soil.water.forest((r) => [near, far, black, last][r]); this.soil.water.part(SNAGS.slice(0, 11).map((q) => [q.s, -q.d, q.r, 0.9]));
+    const T = this.grove.trees, L = this.list, near = [], far = [], K = this.grove.F; T.forEach((t, i) => { const { s, d } = L[i], e = wet(s, d), q = [d, 0, Math.max(1.2, 0.8 * t.w), L[i].kind === 1 || L[i].kind === 4 ? 1 : 0]; if (e < -1 && e > -30 && s < RIVER.at(d)) near.push([d, t.y + t.h - RIVER.level, ...q.slice(2)]); else if (e < -52 && e > -86 && s > RIVER.at(d)) far.push([d, t.y + t.h - RIVER.level, ...q.slice(2)]); });
+    const line = (C, side) => T.flatMap((t, i) => { const { s, d, kind } = L[i], e = side * (s - C.at(d)) - C.half, k = K[t.form], y = t.y - C.level; return e < -3 || e > 10 || Math.abs(d) > 134 ? [] : [{ d: -t.z, e, y, low: y + (k.low ?? 0.35 * k.H) * t.s, top: y + t.h, w: Math.max(0.9, t.w), pale: kind === 1 || kind === 4, stems: this.grove.boles(t).map((b) => [-b.z, b.r, side * (b.x - C.at(-b.z)) - C.half]) }]; });
+    this.soil.water.forest((r) => [near, far][r], [line(CREEK, -1), line(CREEK, 1), line(GULCH, -1), line(GULCH, 1)]); this.soil.water.part(SNAGS.slice(0, 11).map((q) => [q.s, -q.d, q.r, 0.9]));
   }
   shunned() { return (x, z) => this.w.waterY(x, z) > this.w.height(x, z) - 0.2; }
   /** What an animal has to go round: trunks, shrubs, the hills of the termites. */
