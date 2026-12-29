@@ -74,6 +74,8 @@ export class Places {
   }
   /** Who is in the picture, and in which shape. */
   show(cold) { const { eye } = this, N = eye.near, T = this.index.array; let n = 0; for (const f of this.folk.list) { const d = hypot(f.x - eye.p.x, f.z - eye.p.z); f.far_ = d; f.seen_ = false; if (!cold && (d > 300 * N / 25 || (!this.open && f.x > TOWN))) continue; BALL.center.set(f.x, f.y + f.tall * 0.6, f.z); BALL.radius = f.tall * 0.95 + 0.3; if (!cold && !eye.view.intersectsSphere(BALL)) continue; f.seen_ = true; for (const [i, l] of d < N - 2.5 ? [f.f] : d > N + 2.5 ? [f.c] : [f.f, f.c]) { T.set(this.all.subarray(i, i + l), n); n += l; } } this.mesh.geometry.setDrawRange(0, n); this.mesh.visible = n > 0; if (n) { this.index.clearUpdateRanges(); this.index.addUpdateRange(0, n); this.index.needsUpdate = true; } }
+  /** For her mirrors (../rear.js): the houses behind her, and who is there. */
+  aft(R) { const E = R.eye; this.stock.aft(R); R.strew(this.mesh, this.all, this.folk.list, (f, B) => { if (hypot(f.x - E.x, f.z - E.z) > 120 || (!this.open && f.x > TOWN)) return false; B.center.set(f.x, f.y + f.tall * 0.6, f.z); B.radius = f.tall * 0.95 + 0.3; return true; }, this.U.uNear); }
   /** The dark spots under everybody. */
   shade() { const A = this.air, H = (x, z) => this.w.height(x, z); A.begin(); for (const f of this.folk.list) { if (!f.seen_ || f.far_ > 110) continue; if (abs((f.sx0 ?? 1e9) - f.x) + abs((f.sz0 ?? 1e9) - f.z) > 0.4) { f.sx0 = f.x; f.sz0 = f.z; f.sx = f.up ? 0 : clamp(H(f.x + 0.5, f.z) - H(f.x - 0.5, f.z), -0.6, 0.6); f.sz = f.up ? 0 : clamp(H(f.x, f.z + 0.5) - H(f.x, f.z - 0.5), -0.6, 0.6); } A.put(f.x, f.y, f.z, f.tall * (1 - 0.35 * f.sit), f.beast ? 0.3 : 0.22, 1 - clamp((f.far_ - 80) / 30, 0, 1), f.sx, f.sz); } A.end(); }
 

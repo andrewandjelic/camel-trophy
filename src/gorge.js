@@ -17,7 +17,13 @@ const STONE = `
         `;
 export class Gorge {
   /** W: the world, soil: its ground (Puna), which lends its paint, to: where it is hung up. */
-  constructor(W, soil, to) { this.pieces = []; this.group = new THREE.Group(); this.group.name = 'gorge'; to.add(this.group); const m = this.material(soil); this.floor = []; for (const side of [1, -1]) this.side(W, side, m); this.under(W, m); this.floor = null; }
+  constructor(W, soil, to) { this.pieces = []; this.group = new THREE.Group(); this.group.name = 'gorge'; to.add(this.group); const m = this.material(soil); this.floor = []; for (const side of [1, -1]) this.side(W, side, m); this.under(W, m); this.floor = null; this.pour(m); }
+  /** Both walls in their coarsest shape as one mesh, for her mirrors, as soon as she is out of the cleft: forty pieces were forty drawing calls for something the size of a thumb. */
+  pour(m) {
+    const L = this.pieces.map((q) => q.meshes[2].geometry), I = [], from = []; L.forEach((g, e) => { const to = new Int32Array(g.attributes.position.count).fill(-1); for (const v of g.index.array) { if (to[v] < 0) { to[v] = from.length / 2; from.push(e, v); } I.push(to[v]); } });
+    const n = from.length / 2, g = new THREE.BufferGeometry(); for (const k in L[0].attributes) { const A = L.map((q) => q.attributes[k].array), { itemSize: w, normalized } = L[0].attributes[k], B = new A[0].constructor(n * w); for (let i = 0; i < n; i++) for (let c = 0; c < w; c++) B[w * i + c] = A[from[2 * i]][w * from[2 * i + 1] + c]; g.setAttribute(k, new THREE.BufferAttribute(B, w, normalized)); }
+    g.setIndex(new THREE.BufferAttribute(new Uint32Array(I), 1)); const o = (this.back = new THREE.Mesh(g, m)); o.name = 'behind'; o.matrixAutoUpdate = o.visible = false; o.receiveShadow = true; o.renderOrder = 4; this.group.add(o);
+  }
   /** What lies behind the gaps, one mesh, drawn last, so that hardly a pixel of it has to be worked out: the floor before both walls (floor in side()), and a trough of rock under the brook and in the walls on either side of it. Far off the ground is evened out (plain.js) and does not fit the wall to the hand; whoever looks through a gap then sees rock in the dark and not the sky behind the mountain. */
   under(W, m) {
     const P = [], I = [], B = [], F = [], X = []; for (let s = S0 - 3; s <= S1 + 3; s += 3) X.push(s); X.forEach((s, i) => { const c = cleft(s), y = axis(s) - 1.3, top = (d) => (i && i < X.length - 1 ? Math.max(y, Math.min(W.bil(W.h0, s, d) - 0.5, y + 5)) : y);      // at both ends the trough runs out under the ground: closed by a wall as high as its sides it stood across the mouth of the cleft like a plank, a metre over the road, and she drove through it
