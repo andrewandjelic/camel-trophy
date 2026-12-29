@@ -2,7 +2,7 @@
  * It takes the place that the villages have in 1991 (People in road/people.js) and answers to the same names: group, much, update(), sound(), reset(), cheer(). The trial round the lawn (../lawn.js) finds it as world.places and asks it for three things: spray(seconds), fill (where the hose of the pump is to go) and blocked (a wheel stands on the garden hose). And here the way ends: arrive(). How long the owner keeps the hose on her, how much of it that washes off, how long they cheer: ASSUMED. */
 import * as THREE from 'three';
 import { clamp, lerp, smooth, rng } from '../world.js'; import { sendRows } from '../send.js'; import { from } from '../hear.js'; import { Eye, buffers, whole } from '../road/kit91.js'; import { numbers, MOVE, TEXELS } from '../road/bodies.js'; import { part, rod } from '../standing.js';
-import { YARD, GRASS, PUMP, TANK, MILL, SHED, STREET, GOAL, TOWER, LAMPS, EARLY, HOUSE, DECK, hose, solid, street } from './plan.js'; import { Kit86, Body86, Stock86, uniforms, cloth, brush } from './skins.js'; import { walls, roof, clutter, tank, mill, shed, hoist, pump, litter, Limp, curve, HOUSE_BULB, STAKES, CRANK } from './house.js'; import { fence, bench, bunting, lamp, LAMP, wall, flag, NATIONS, tower } from './town.js'; import { Crowd, build } from './crowd.js'; import { Air86 } from './air.js';
+import { YARD, GRASS, PUMP, TANK, MILL, SHED, STREET, GOAL, TOWER, LAMPS, EARLY, HOUSE, DECK, hose, solid, street } from './plan.js'; import { Kit86, Body86, Stock86, uniforms, cloth, brush } from './skins.js'; import { walls, roof, clutter, tank, mill, shed, hoist, pump, litter, Limp, curve, HOUSE_BULB, STAKES, CRANK } from './house.js'; import { fence, bench, bunting, lamp, LAMP, wall, flag, NATIONS, tower } from './town.js'; import { Crowd, build } from './crowd.js'; import { Air86 } from './air.js'; import { Bivouac } from './bivouac.js';
 const BALL = new THREE.Sphere(), { hypot, abs, min, max, sin, cos, atan2, PI } = Math, CARRY = { laugh: 85, cheer: 140, call: 70 }, WIND = Math.atan2(-0.56, 0.83), FAR = 520;      // CARRY: how many metres off one hears them. WIND: where it blows to, as the yaw of a thing (the gusts of the grass go the same way). FAR: from there on nothing of a place is worked out
 const LINE = 'Darwin. Two thousand miles, and not one of them straight.';
 /** Everything beyond this metre is Darwin. TOP: how high the building is. */
@@ -12,7 +12,8 @@ export class Places {
   /** G: { S, world, jungle, cam, truck, trucks, walker, foot, fx, pane, model, ground, chat, say, album: functions that give what they are called }. */
   constructor(G) {
     Object.assign(this, G); const W = this.w = G.world, U = this.U = uniforms(); W.places = this; this.give = W.give = solid(W); this.folk = W.folk = Crowd.at(W, this.give); this.group = new THREE.Group(); this.eye = new Eye(U); this.much = 1; this.on = 0; this.stock = new Stock86(U); this.spin = 0; this.pump = 0; this.wet = 0; this.cut = 0; this.burst = 0; this.drawn = 0; this.blocked = false; this.fill = null; this.stakes = null; this.low = [];
-    this.put(); this.group.add(this.stock.load()); this.crowd(); this.sod(); this.air = new Air86(U, this.bulbs); this.group.add(this.air.mesh); G.jungle?.grove?.casters.push(...this.casters()); this.town = this.stock.pieces.filter((p) => p.x > TOWN); this.reset();
+    this.put(); this.group.add(this.stock.load()); this.crowd(); this.sod(); this.air = new Air86(U, this.bulbs); this.group.add(this.air.mesh); if (G.cam) { this.camp = new Bivouac({ S: G.S, world: W, scene: G.scene, cam: G.cam, renderer: G.renderer, trucks: () => this.trucks(), walker: () => this.walker?.() || null }); this.group.add(this.camp.group); }      // the fourth place, and only for one night: the beach of the Mitchell
+    G.jungle?.grove?.casters.push(...this.casters()); this.town = this.stock.pieces.filter((p) => p.x > TOWN); this.reset();
   }
   /** Everything that is built, piece by piece. */
   put() {
@@ -65,6 +66,7 @@ export class Places {
 
   // ---------- once a picture ----------
   update(cam, dt, hour, { box = null, high = 800, gust = 0.3, wet = 0, D = null, sun = null } = {}) {
+    this.camp?.update(cam, dt, { gust, D });
     const { eye, folk, U, stock, S, give } = this, T = this.trucks(), t = T[0], moved = eye.moved(cam, high, box, this.much), x = eye.p.x, cold = this.drawn < 4; this.drawn++; const near = cold || x < FAR || abs(x - YARD.s) < FAR || x > 1600 - FAR; if (dt > 0 && t && ['drive', 'foot', 'finish', 'end'].includes(S.mode)) { if (!this.line?.()) this.ahead_(t, T); this.arrive(dt, t); } if (!near) { for (const o of [stock.mesh, this.mesh, this.turf, this.air.mesh]) o.visible = false; return; }
     if (!this.open && !cold && x > 1526 && S.mode !== 'load') { if (this.hidden(eye.p) || (S.mode === 'cut' && x > 1552)) { this.arrived_(true); U.uTown.value = 1; } else if (x > 1562 || t?.p[0] > 1568) this.arrived_(true); } else if (this.open && U.uTown.value < 1) U.uTown.value = min(1, U.uTown.value + max(dt, 0.004) / 1.6);
     U.uGust.value = 0.25 + gust; U.uDamp.value = wet; U.uT.value = (U.uT.value + dt) % 6283; U.uSpin.value = this.spin = (this.spin + dt * (0.8 + 3.2 * gust)) % (2 * PI); const dark = D?.dark > 0.5 ? 1 : 0; this.on = this.drawn < 9 ? dark : clamp(this.on + clamp(dark - this.on, -dt / 2, dt / 2), 0, 1); U.uOn.value = this.on; { const at = x < 1450 ? 0 : 1; if (at !== this.lit) { this.lit = at; U.uBulb.value.forEach((v, i) => { const l = at ? this.bulbs[1 + i] : i ? null : this.bulbs[0]; if (l) v.set(l.x, l.y, l.z, at ? 17 : 8.5); else v.set(0, -1e4, 0, 1); }); } }
@@ -127,7 +129,7 @@ export class Places {
   // ---------- for the ears ----------
   /** As in road/people.js: what was to be heard since the last call goes to noise(); returned is what goes on all the time, people who talk. */
   sound(ear, noise, p = null) {
-    this.noise = noise; if (p && this.wet > 0) p.rain = max(p.rain, 0.42 * min(1, this.wet) * smooth(40, 8, hypot(this.folk.owner.x - ear.x, this.folk.owner.z - ear.z)));      // a garden hose on sheet metal and glass sounds like the shower it is
+    { const M = this.camp?.sound(ear, noise); if (M) return M; } this.noise = noise; if (p && this.wet > 0) p.rain = max(p.rain, 0.42 * min(1, this.wet) * smooth(40, 8, hypot(this.folk.owner.x - ear.x, this.folk.owner.z - ear.z)));      // a garden hose on sheet metal and glass sounds like the shower it is
     for (const q of this.folk.events()) { const far = hypot(q.x - ear.x, q.z - ear.z); if (far < (CARRY[q.what] || 0)) noise(q.what, q.a, [q.x, q.y, q.z], { far, f: q.f }); } const M = (this.hum ||= { talk: { g: 0, pan: 0 }, radio: { g: 0, pan: 0, far: 30 } }); M.talk.g = 0; if (ear.x > 130 && ear.x < 1600) return M;
     let n = 0, x = 0, z = 0; for (const f of this.folk.list) { const d = hypot(f.x - ear.x, f.z - ear.z); if (d > 60 || f.beast || f.mode === 'flee') continue; n++; x += f.x; z += f.z; } if (n > 2) { const d = hypot(x / n - ear.x, z / n - ear.z), o = from(ear, [x / n, ear.y, z / n]); M.talk.g = 0.6 * min(1, n / 5) * smooth(60, 18, d) * min(1, o.g); M.talk.pan = o.pan; } return M;
   }

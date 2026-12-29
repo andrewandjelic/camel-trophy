@@ -31,7 +31,7 @@ add('node-descent', ['tools/test_descent.mjs'], {}, 120);
 add('node-puesto', ['tools/test_puesto.mjs'], {}, 120); X('horizon', ['andes', 'plain', 'sabah', 'australia']);      // the house on the puna: no hole in its walls; nothing far off flickers
 for (const p of ['plan', 'road', 'hill', 'creek', 'planks', 'towers']) add('gulf-node-' + p, ['tools/test_gulf.mjs', p], {}, 300);
 add('gulf-ferry', ['tools/test_ferry.mjs'], {}, 300);
-X('gulf', ['hill', 'hat', 'blind', 'raft', 'sand', 'city', 'needle', 'split', 'last', 'road', 'rules', 'leaves', 'darwin', 'jump', 'fetch'], 420);
+X('beach', ['story', 'truck', 'wheel', 'hook', 'lost', 'hers'], 600); for (const k of ['90', '110', 'disco']) add('node-beach-' + k, ['tools/test_beach.mjs', k], {}, 420); X('gulf', ['hill', 'hat', 'blind', 'raft', 'sand', 'city', 'needle', 'split', 'last', 'road', 'rules', 'leaves', 'darwin', 'jump', 'fetch'], 420);
 for (const k of ['110', 'disco', 'wildcat', 'scimitar']) for (const p of ['hill', 'raft', 'city', 'last']) add(`gulf-${p}-${k}`, B('gulf', p), { KIND: k, SECRET: '1' }, 420);
 add('node-calls', ['tools/test_calls.mjs'], {}, 400); add('node-aloft', ['tools/test_aloft.mjs'], {}, 60); X('grass', ['up', 'calls', 'eye'], 420); for (const k of ['110', 'disco']) add('grass-up-' + k, B('grass', 'up'), { KIND: k, SECRET: '1' }, 420);      // the tall grass of 1986: up on the roof and down again, whoever only does what is called, and what the eye can see in there
 X('places', ['pump', 'grass', 'hose', 'solid', 'darwin', 'coast', 'cost'], 300);
