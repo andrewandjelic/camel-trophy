@@ -8,7 +8,7 @@
  * A mob: at peace everyone grazes near his place, on all fours, shuffles on, sits up, looks round, scratches. When something comes within 45 m heads go up. At 25 m, earlier the faster it is, one thumps the ground with both feet, and all of them break away, each in a direction of its own and zigzag. Some forty metres on they stop, sit up and look back; later they come home.
  * A leap is decided when the feet touch the ground, not in the air: which way, how far, and whether there is room for it. So nobody turns in flight, or lands in a tree or in water. Now and then one of them takes the short way, right across in front of the truck, some metres before its bumper; and whatever happens, nobody is ever hit.
  * ASSUMED: how near they let a truck come, how many there are, where they live, and what they do how often. */
-import * as THREE from 'three'; import { rng } from './grass.js'; import { Herds, KINDS } from './herd.js'; import { own, duty } from './roo.js'; import { place, metre } from './gulf.js'; import { Croc, depth as crocShade } from './croc.js'; import { Birds, depth as craneShade } from './wings.js';
+import * as THREE from 'three'; import { rng } from './grass.js'; import { Herds, KINDS } from './herd.js'; import { own, duty } from './roo.js'; import { place, metre } from './gulf.js'; import { Croc, Lurker, KIN, depth as crocShade } from './croc.js'; import { Birds, depth as craneShade } from './wings.js';
 const TAU = Math.PI * 2, { cos, sin, atan2, hypot, abs, min, max, floor, sign, sqrt } = Math, clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, turn = (a) => a - TAU * Math.round(a / TAU);
 const PEACE = 0, WARY = 1, RUN = 2, LOOK = 3, GRAZE = 0, SIT = 1, MOVE = 2, REST = 3, WATCH = 4, ITCH = 5, WALLABY = 0, ROO = 1, GRID = 1.5;      // in what mood one is, and what it does at peace. GRID: as in herd.js
 /** Where the mobs live: at which metre s, how far to the left of the road there, how many wallabies, how many kangaroos, how far they spread. The straw plain, the scrub behind it, where the tall grass ends above the Mitchell, the wood on the red hill. All of them by the road: the pick is greenest where the rain runs off it, and whoever drives there has to see them. */
@@ -18,11 +18,11 @@ const NEAR = 45, SLIM = 0.17, CAR = [2.15, 0.98], MAN = [0.3, 0.3], WALL = 65535
 const over = (v, m) => { let t = 0; while (m > 0) { v = v ? min(8.6, v + 2.5) : 4.2; m -= 0.43 * v; t += 0.43; } return t + m / v; };
 export class Fauna extends Herds {
   constructor({ world = null, height, avoid = () => false, posts = [], ground = avoid, U = null, trees = [], water = null, seed = 1986 }) {
-    super({ height, avoid, posts, ground, box: [40, -118, 1230, 118], area: [60, -76, 1200, 76], seed, U }); this.roam.steep = 0.8; this.w = world; this.trees = trees; this.block = []; this.clock = 0; this.crossing = 6; this.croc = new Croc({ world, height, seed, lamp: this.lamp, water }); this.flock = new Birds({ world, height, seed, U: this.U }); for (const m of MOBS) this.mob(...m); this.meet();      // steep: they hop up a bank of 38 degrees that would stop a zebra. ASSUMED
+    super({ height, avoid, posts, ground, box: [40, -118, 1230, 118], area: [60, -76, 1200, 76], seed, U }); this.roam.steep = 0.8; this.w = world; this.trees = trees; this.block = []; this.clock = 0; this.crossing = 6; this.croc = new Croc({ world, height, seed, lamp: this.lamp, water }); this.croc.kin = this.kin = KIN.map((_, nr) => new Lurker({ world, height, seed: seed + 7 * nr, lamp: this.lamp, water, nr })); this.flock = new Birds({ world, height, seed, U: this.U }); for (const m of MOBS) this.mob(...m); this.meet();      // steep: they hop up a bank of 38 degrees that would stop a zebra. ASSUMED
     for (const h of this.herds) for (const a of h.list) { const p = this.spot(a, a.x, a.z); if (p) { [a.x, a.z] = [a.ax, a.az] = p; a.ox = a.x - h.gx; a.oz = a.z - h.gz; } this.foot(a, true); }      // everyone stands where there is room for it
   }
   own(k) { return own(KINDS[k], k); }
-  load(renderer) { super.load(renderer); this.group.add(this.croc.make(), ...this.flock.make()); return this; }
+  load(renderer) { super.load(renderer); this.group.add(this.croc.make(), ...this.kin.map((c) => c.make()), ...this.flock.make()); return this; }
   /** No vultures here: what flies in Australia is in wings.js. */
   birds() {}
   /** Herds asks for this before it knows anything of this land: only what free() needs. */
@@ -37,7 +37,7 @@ export class Fauna extends Herds {
   }
   update(renderer, cam, dt, more = {}) {
     this.clock += min(dt, 0.1); const all = (more.trucks || []).map((t) => (t.p ? { x: t.p[0], z: t.p[2], vx: t.v?.[0] || 0, vz: t.v?.[2] || 0, fx: t.R[2], fz: t.R[8] } : t)); all.forEach((t, i) => { t.idle = i > 0 && t.fx !== undefined; }); if (more.walker) all.push({ x: more.walker.x, z: more.walker.z, vx: more.walker.vx || 0, vz: more.walker.vz || 0 });      // idle: the others' trucks. As long as those stand they are part of the land
-    super.update(renderer, cam, dt, { ...more, trucks: all }); if (!(dt > 0)) return; this.survey(); const now = { hour: this.hour, rain: this.wet, folk: all, eye: this.eye, view: this.view, say: this.tell ||= (...a) => this.say(...a) }; this.croc.update(min(dt, 0.1), now); this.flock.update(min(dt, 0.1), now);
+    super.update(renderer, cam, dt, { ...more, trucks: all }); if (!(dt > 0)) return; this.survey(); const now = { hour: this.hour, rain: this.wet, folk: all, eye: this.eye, view: this.view, say: this.tell ||= (...a) => this.say(...a) }; this.croc.update(min(dt, 0.1), now); for (const c of this.kin) c.update(min(dt, 0.1), now); this.flock.update(min(dt, 0.1), now);
   }
 
   // ---------- what goes on in a mob ----------
