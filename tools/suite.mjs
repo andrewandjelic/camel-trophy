@@ -38,6 +38,7 @@ X('dark', ['come', 'drive', 'trees'], 300);
 add('node-stars', ['tools/test_stars.mjs'], {}, 120);
 add('node-roos', ['tools/test_roos.mjs'], {}, 300);
 add('node-water', ['tools/test_water.mjs'], {}, 900);
+add('node-stir', ['tools/test_stir.mjs'], {}, 120);
 add('node-flat', ['tools/test_flat.mjs'], {}, 900);
 add('node-talk', ['tools/test_talk.mjs'], {}, 60);
 X('screen', ['slip', 'card', 'keys', 'first', 'pale', 'prompts', 'learn'], 300);

@@ -42,6 +42,12 @@ const words = (text) => (g, w, h) => { g.fillStyle = '#e3a51a'; g.fillRect(0, 0,
 /** Two rows on a yellow board with a blue frame. */
 export const sign = (big, small) => (g, w, h) => { g.fillStyle = YELLOW; g.fillRect(0, 0, w, h); g.strokeStyle = BLUE; g.lineWidth = 12; g.strokeRect(14, 14, w - 28, h - 28); g.fillStyle = BLUE; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 128px "Rockwell","Superclarendon",Georgia,serif'; g.fillText(big, w / 2, h * 0.383, w - 52); g.font = '700 46px "Rockwell","Superclarendon",Georgia,serif'; g.fillText(small, w / 2, h * 0.75, w - 52); };
 
+/** The sign at the creeks of the north: who lives there. */
+export const warning = (g, w, h) => {
+  g.fillStyle = '#e8b417'; g.fillRect(0, 0, w, h); g.strokeStyle = g.fillStyle = '#14110d'; g.lineWidth = 9; g.strokeRect(12, 12, w - 24, h - 24); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 40px "Arial Narrow","Helvetica Neue",Arial,sans-serif'; g.fillText('WARNING', w / 2, h * 0.165, w - 90); g.font = '800 54px "Arial Narrow","Helvetica Neue",Arial,sans-serif'; g.fillText('CROCODILES', w / 2, h * 0.845, w - 60);
+  const B = []; for (let i = 0; i < 9; i++) B.push([0.33 + i * 0.045, 0.27 + 0.0025 * i * i], [0.352 + i * 0.045, 0.21 + 0.0025 * i * i]); g.beginPath(); [[0.03, 0.44], [0.02, 0.36], [0.09, 0.31], [0.19, 0.29], [0.225, 0.20], [0.27, 0.20], [0.29, 0.27], ...B, [0.80, 0.50], [0.99, 0.62], [0.74, 0.66], [0.70, 0.70], [0.735, 0.90], [0.64, 0.90], [0.61, 0.72], [0.42, 0.74], [0.40, 0.90], [0.305, 0.90], [0.31, 0.70], [0.24, 0.72], [0.13, 0.76], [0.03, 0.72], [0.12, 0.64], [0.235, 0.52], [0.13, 0.44]].forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](w * (0.14 + 0.72 * x), h * (0.24 + 0.50 * y))); g.closePath(); g.fill(); g.fillStyle = '#e8b417'; g.beginPath(); g.arc(w * (0.14 + 0.72 * 0.245), h * (0.24 + 0.50 * 0.275), 3.2, 0, 7); g.fill();
+};
+
 // ---------- trucks ----------
 /** The outline of a truck at the height of her bumpers: half its width, rear, front. */
 const edge = (S) => (S.tracks ? [1.13, -2.40, 2.22] : [0.9, S.boxes[0][3] + 0.03, S.boxes[0][4] + 0.07]);

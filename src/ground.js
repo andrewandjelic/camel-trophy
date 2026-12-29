@@ -1,6 +1,6 @@
 /* Everything underfoot: the deformable track, the land around it, the far escarpment, the river, the log bridge, the sky. */
 import * as THREE from 'three';
-import { clamp, lerp, smooth, noise, rng, DS, DD, ND, HALF, CHUNK, ROUTE, mire, RIVER, TRIAL, ROAM, DRY, across } from './world.js'; import { sendRows } from './send.js'; import { ready } from './ahead.js'; import { clay } from './dots.js'; import { bogAt, creek } from './yard.js'; import { lumber } from './logs.js'; import { WALL } from './weather.js'; import { WAY, BAND } from './stars.js'; import { TWI, TWILIGHT } from './dusk.js'; import { BREATH } from './hours.js'; import { STAND, STAND_GLSL, stand } from './stand.js'; import { BEAMS } from './halo.js'; import { clay as bared, worn, still, WIDER } from './jam.js'; import { clods } from './shoulder.js';
+import { clamp, lerp, smooth, noise, rng, DS, DD, ND, HALF, CHUNK, ROUTE, mire, RIVER, TRIAL, ROAM, DRY, across } from './world.js'; import { sendRows } from './send.js'; import { ready } from './ahead.js'; import { clay } from './dots.js'; import { bogAt, creek } from './yard.js'; import { lumber } from './logs.js'; import { WALL } from './weather.js'; import { WAY, BAND } from './stars.js'; import { TWI, TWILIGHT } from './dusk.js'; import { BREATH } from './hours.js'; import { STAND, STAND_GLSL, stand } from './stand.js'; import { BEAMS } from './halo.js'; import { clay as bared, worn, still, WIDER } from './jam.js'; import { clods } from './shoulder.js'; import { STIR_PARS } from './stir.js';
 
 /** Sun this weak is behind cloud: an even light, no shadows, no flecks. Above the second figure it casts both in full. */
 export const CLOUD = [0.45, 1.2], SUNLIT = 0.36;      // SUNLIT: how much of the sun's figure in DAY (main.js) falls on things
@@ -360,16 +360,16 @@ export class Ground {
         #define TOPS 1.
         #define BLUR 0.
         #define TRAIL ${(t.x * fl.x + t.z * fl.y).toFixed(2)}
-        varying vec2 vDp; varying vec3 vW; uniform float uT, uWet, uRain; uniform vec2 uFl; float gSun = 1.;      // vDp: how deep, and how far past the middle of the river`)
+        varying vec2 vDp; varying vec3 vW; uniform float uT, uWet, uRain; uniform vec2 uFl; float gSun = 1.; ${STIR_PARS}      // vDp: how deep, and how far past the middle of the river`)
         .replace('#include <lights_pars_begin>', `#include <lights_pars_begin>\n${MIRROR}
         vec3 dG(vec2 p){ vec2 i=floor(p), f=fract(p), u=f*f*(3.-2.*f), v=6.*f*(1.-f); float a=dH(i), b=dH(i+vec2(1,0)), c=dH(i+vec2(0,1)), d=dH(i+vec2(1,1)); return vec3(mix(mix(a,b,u.x),mix(c,d,u.x),u.y), v*vec2(mix(b-a,d-c,u.y), mix(c-a,d-b,u.x))); }      // noise with its slope`)
         .replace('#include <map_fragment>', `vec2 f = uFl, sd = vec2(-f.y,f.x), q = vec2(dot(vW.xz,f) - uT*1.3, dot(vW.xz,sd)); float z = vViewPosition.z, px = length(fwidth(q)), big = 1.-smoothstep(.10, .45, px), small = 1.-smoothstep(.03, .15, px);
           vec3 a = dG(q*vec2(.55,1.5) + vec2(uT*.35, 0.)), b = dG(q*vec2(1.9,4.2) + vec2(uT*.8, uT*.3)); vec2 gr = (a.yz*vec2(.55,1.5)*.070*big + b.yz*vec2(1.9,4.2)*.034*small)*(1.+uWet*.3);      // long soft waves and small ones on them; each fades before it is finer than a pixel and only blurs the mirror from there on
           if (uRain > .02 && z < 18.) { vec2 g = rings(vW.xz, uT, uRain)*.42*(1.-smoothstep(6.,18.,z)); gr += vec2(dot(g,f), dot(g,sd)); }
-          float wake = 0.; { vec2 d = vW.xz-uTruck[0].xy; float al = dot(d,f), cr = abs(dot(d,sd)); wake = (1.-smoothstep(.2,1.2,abs(cr-1.6-.35*max(al,0.))))*(1.-smoothstep(0.,9.,al))*smoothstep(-3.4,-1.8,al)*step(.05,vDp.x); }
+          vec4 S_ = stirred(vW.xz); { float n_ = a.x*.6+b.x*.4; if (S_.z > .01) S_.z = stirred(vW.xz+(vec2(b.x, a.x)-.5)*.9).z; gr += vec2(dot(S_.xy,f), dot(S_.xy,sd)); S_.w = stirMud(S_, a.x); S_.z = stirFoam(S_, n_); }      // what she and whoever wades have done to it (stir.js)
           vec2 fq = q + (a.yz*.10 + b.yz*.05); float n1 = dG(fq*vec2(3.1,7.5) + vec2(uT*.9, 0.)).x, n2 = dG(fq*vec2(9.,21.) + vec2(uT*1.4, 7.)).x, n3 = dG(fq*vec2(26.,47.) + 3.).x, lace = smoothstep(.34,.80,a.x*.30+b.x*.35+n1*.35)*mix(.34, .85*smoothstep(.46,.86, n1*.36+n2*.38+n3*.26), small);      // foam: streaks and flecks drawn out along the current, not a carpet
-          float foam = clamp((1.-smoothstep(.01,.10,vDp.x + (b.x-.5)*.12))*.30 + wake*lace, 0., 1.);
-          diffuseColor.rgb = mix(mix(vec3(.085,.054,.030), vec3(.052,.043,.027), smoothstep(.1,.9,vDp.x)), vec3(.34,.27,.19), foam);`)
+          float foam = clamp((1.-smoothstep(.01,.10,vDp.x + (b.x-.5)*.12))*.30 + smoothstep(.84-S_.z, 1.22-S_.z, .16+lace*1.05)*smoothstep(.02, .16, S_.z), 0., 1.);
+          diffuseColor.rgb = mix(mix(vec3(.085,.054,.030), vec3(.052,.043,.027), smoothstep(.1,.9,vDp.x)) + vec3(.050,.032,.016)*S_.w, vec3(.34,.27,.19), foam);`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(.05 + .16*(1.-big) + uRain*.05, .7, foam);')
         .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix*vec4(-gr.x*f.x-gr.y*sd.x, 1., -gr.x*f.y-gr.y*sd.y, 0.)).xyz);')
         .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularColor = material.specularColorBlended = vec3(.02);')
