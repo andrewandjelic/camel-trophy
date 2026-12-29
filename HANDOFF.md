@@ -2644,8 +2644,25 @@ He had driven on to the raft nose first, touched three trees, landed, backed off
 - **Nobody is told a fine.** The slip tells what happened: "The trunk in the river tore a hole in the left boat, and your co-driver knelt on it all the way over."
 - **In the water's own eyes a trunk stands still.** Whoever takes the gas away drifts as fast as it does, so nobody could ever let it by. It comes past a metre a second faster than they drift: not true, and right for the hands.
 - **Learned:** three helmsmen in Node (one who listens, one who is quick, one who holds [W]) found in a minute what no drawing had: that waiting never helped, that a raft needs ten metres to stop, and that whoever pushed against a sunken tree hung there for ever. Now rubber slips over it after some seconds.
-- **Checks:** `node tools/test_raft.mjs [eye way tale]`, `node tools/test_ferry.mjs tree`, `node tools/browser/raft.mjs 8093 [view hole]`; in the suite `node-raft`, `raft-*`.
+- **Checks:** `node tools/test_raft.mjs [eye way odd tale]`, `node tools/test_ferry.mjs tree`, `node tools/browser/raft.mjs 8093 [view hole]`; in the suite `node-raft`, `raft-*`.
 - **Known:** the men do not get off the raft, and nobody pushes it off the bank. Your co-driver shuffles over the deck rather than walks. The new sounds (`pierce`, `squeak`, the hiss) are only measured; nobody has listened.
+
+**Looked at once more** (29 December, by somebody who had built none of it and did what nobody had planned). What he would have pinned next:
+
+| What one saw | Why | Now |
+|---|---|---|
+| The trunk was a caterpillar with thorns, the hidden tree two horns in a blue puddle | A bulge with every ring, limbs that ended in points, no grain; and a mirror in the water that leaned further away than one can see was turned up to the zenith | `limb()`, `weathered()`, `trunk()`, `snag()` in `ferrying.js`: roots, stumps and broken ends, a picture of old wood painted in strokes (some 50 ms), wet and dark a hand above the river (`uWet`). `heap` in `brown.js` leans no further than one could still see, for everything that stands in the current |
+| Whoever had come over nose first was told [Shift] [W] to leave: over the motors, into the river | `offer()` did not ask which way she stands | `tail` in `crossing.js`: [Shift] [S]. `wave()` calls for him as well, once he is on the ramps. And before the motors lies a beam (`BEAM` in `ferry.js`): the wrong pedal for a second, and she is still aboard |
+| On [S] alone the hidden tree tore a hole before anybody had said a word | `ahead()` only looked over the bow | What she moves towards is called, stern first as well (`back` in `warns()`), as long as he does not give her [W] already |
+| Whoever slipped off the planks lost the raft's view and had to hit them blind the second time | `been` came with the first wheel on a ramp | Only after a crossing. On the far bank its view comes only within two metres of its own line, for five metres beside it lies the gap in which one parks |
+| Your co-driver leant right through a ramp, or knelt in the lap of the man at the motor, and the river in the stern was black | A hole could be anywhere, and that sheet of water lay upside down | `pierce()` puts it on the outer tube between the motors and the ramps, `wades()` |
+| Planks and wheels went through the rubber of the bow; a black gash along it and a black hole under it | It stood 17 cm above the deck; the strake dived into it; the river was cut out as far as the tip, and that turns up | `pressed()`: where planks and ramps lie it is flat. The strake follows the outside, the cut ends at 1.85 m |
+| Whoever let the trunk go by waited twenty seconds; then it drifted through two of the drowned trees | It kept to the timetable of somebody who drives on | It comes on faster when nobody gives gas, and goes round them (`PASS`) |
+
+- For the rubber a drowned tree is half a metre thick (`Perils.fixed`): where it comes out of the water its limbs stand that far apart, and with the 24 cm of one stem they went through the men.
+- Sixty metres up or down the river somebody says that there is no landing; beyond eighty the crew comes, as everywhere at the edge of the land.
+- In the morning after the flood nobody sits at the motors (`there` in `outboards.js`), and on foot one goes round men and motors (`steps()` in `crossing.js`).
+- `node tools/test_raft.mjs odd` keeps all of that which can be worked out without a picture.
 ### 3.86 A camp that talks, clothes that fit, and what was slow at the river (branch `pin-crowd`, 28 December 2026)
 
 The owner on foot at the Mitchell and just before it: "yelling sounds mostly japanese", "all laughter, no chatter in the ambiance", "he looks really odd", "lots of lag getting close to these trucks" (his pins 54, 65, 66, 70).
