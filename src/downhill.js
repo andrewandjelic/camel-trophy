@@ -51,7 +51,7 @@ export const LOWER = [
     /** What your co-driver calls: at the first sight of the ice, before the black begins on which side the white goes on, where it changes over to the other side, and when it cracks under her. So early that one can still steer: the faster she is, the sooner. Once each, and nothing that is not true any more: whoever is fast enough to get over the black is not sent across it. */
     warns(C, r, s, dt) {
       const T = C.truck, v = Math.abs(T.speed), side = (m) => ((path(m) - cleft(m)) * T.R[2] > 0 ? 'left' : 'right'), call = (n, at, f) => { if (r.told >= n || s > at) return; r.told = n; const text = s > at - 9 && T.R[2] < -0.2 && f(); if (text) C.call(text, 2.8); }; call(1, 849, () => 'Ice! White holds. Black does not.'); call(2, THIN.s1 + 5 + 2.3 * v, () => `Black ice ahead. Keep ${side(767)}, on the white!`); call(3, 762 + 1.2 * v, () => (v < 7 ? `Now over to the ${side(752)}!` : ''));
-      if (!r.crack && C.ice.stars.size) { r.crack = true; if (v > 0.5) C.call('It is cracking! Keep rolling!', 2.2); } r.still = C.ice.holes && v < 0.4 ? r.still + dt : 0; if (r.still > 2.4 && !r.in) { r.in = true; C.say(T.lock || T.track ? 'We are in. Gently on, and up over the edge. The white one holds.' : 'We are in. Low range, [L], diff lock, [K], and gently up over the edge. The white one holds.', 5.5); }
+      if (!r.crack && C.ice.stars.size) { r.crack = true; if (v > 0.5) C.call('It is cracking! Keep rolling!', 2.2); } r.still = C.ice.holes && v < 0.4 ? r.still + dt : 0; if (r.still > 2.4 && !r.in) { r.in = true; C.say(T.lock || T.track ? 'We are in. Gently on, and up over the edge. White ice holds.' : 'We are in. Low range, [L], diff lock, [K], and gently up over the edge. White ice holds.', 5.5); }
     },
     tells: (t) => (t.holes ? `${t.holes} ${said(t.holes, 'hole', 'holes')} in the ice` : 'and dry feet'), word: (t) => (t.holes > 3 ? 'Now my feet are wet.' : '') }),
   G({ id: 'train', n: 10, name: 'Race the train', go: 'It is a race! Beat the train to the crossing!', from: metre(541, 67), par: 40, races: true, brief: 'The train is right behind you, and its rails cross our road once more, 420 metres on. Be there first, foot flat. If not, wait until all of it has gone by: it does not stop for anybody.',
@@ -103,5 +103,6 @@ export class Train {
     if (this.hit < 0) { T.bump?.('body', 1, spot); T.mark?.(spot, 0.7, 0.8, 1, [n[0] * side, 0.1, -n[1] * side]); T.hurt(6); T.knock = 1; this.noise('ram', 1, T.point(spot), {}); this.hit = 0.6; this.struck = true; } T.still = false;
   }
 }
-/** Where there is snow and ice to play in, from the bowl down to the mouth of the cleft, a hand steadies her when she leans too far, or every third slide into a drift would end on her side. */
-export const hand = (T) => { if (T.p[0] > 690 && T.p[0] < 1290) { steady(T); level(T); } };
+import { rails } from './track94.js';
+/** Where there is snow and ice to play in, from the bowl down to the mouth of the cleft, a hand steadies her when she leans too far, or every third slide into a drift would end on her side. And at the railway: the owner came to the second crossing at 73 km/h with his foot down, for that is what a race is, flew off it a metre high, and two such flights in fifteen ended on her side, one wheel on the bank. */
+export const hand = (T) => { const s = T.p[0]; if (s > 690 && s < 1290) { steady(T); level(T); } else if (s < 600 && rails(s, -T.p[2]) < 7) steady(T); };

@@ -25,7 +25,7 @@ const none = Object.assign(new THREE.Data3DTexture(new Uint8Array(1), 1, 1, 1), 
 /** What whoever reads coatAt() has to be given for the snow, where there is any. */
 export const snowy = (U) => (ANDES ? { uSnow: U.snow, uRime: U.rime, uWhite: U.white } : {});
 /** What a truck's materials share for it: goes into U in materials(). */
-export const bare = () => ({ snow: { value: none }, rime: { value: new THREE.Vector4() }, white: { value: 0 }, coat: { value: empty }, tyre: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, CLAY[0], CLAY[1], 0)) }, dusty: { value: new THREE.Vector3(0.365, 0.285, 0.200) }, soilA: { value: new THREE.Vector3(0.235, 0.098, 0.045) }, soilB: { value: new THREE.Vector3(0.40, 0.205, 0.11) } });
+export const bare = () => ({ snow: { value: none }, rime: { value: new THREE.Vector4() }, white: { value: 0 }, coat: { value: empty }, tyre: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, CLAY[0], CLAY[1], 0)) }, dusty: { value: new THREE.Vector3(0.365, 0.285, 0.200) }, soilA: { value: new THREE.Vector3(0.235, 0.098, 0.045) }, soilB: { value: new THREE.Vector3(0.40, 0.205, 0.11) }, cake: { value: new THREE.Vector2(...CLAY) } });
 
 const shapes = {}, bell = (x, w) => Math.exp(-((x / w) ** 2));
 /** Where one kind of truck has any of her outside: worked out once from her own triangles (m: a Defender of any kind). For every cell that holds some of it: its place, which way it faces, whether rain, spray and water get at it, and how much of each way of throwing mud lands there. */
