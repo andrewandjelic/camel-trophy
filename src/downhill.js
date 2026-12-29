@@ -47,18 +47,18 @@ export const LOWER = [
     begin(C) { C.S.task.holes = 0; },
     step(C, r) { const s = C.truck.p[0]; C.S.task.holes = Math.max(C.S.task.holes, C.ice.holes); if (s > 872) return 'off'; return s < 690 ? 'over' : 0; },
     tells: (t) => (t.holes ? `${t.holes} ${said(t.holes, 'hole', 'holes')} in the ice` : 'and dry feet'), word: (t) => (t.holes > 3 ? 'Now my feet are wet.' : '') }),
-  G({ id: 'train', n: 10, name: 'Beside the train', from: metre(541, 67), par: 40, races: true, brief: 'The train is behind you, and its rails cross our road once more, 420 metres on. Be there first, or wait until all of it has gone by. It does not stop for anybody.',
+  G({ id: 'train', n: 10, name: 'Race the train', go: 'It is a race! Beat the train to the crossing!', from: metre(541, 67), par: 40, races: true, brief: 'The train is right behind you, and its rails cross our road once more, 420 metres on. Be there first, foot flat. If not, wait until all of it has gone by: it does not stop for anybody.',
     points: (t) => (t.won ? 70 + 30 * clamp(t.lead / 1.2, 0, 1) : t.lost ? 40 : 20), word: (t) => (t.won ? 'He is still blowing that horn.' : t.lost ? 'He has waved to us. He wins every day.' : ''),
     begin(C, r) { C.train.start(); Object.assign(C.S.task, { won: false, lost: false, lead: 0 }); r.told = 0; },
     step(C, r, dt) {
-      const T = C.truck, t = C.S.task, s = T.p[0], d = -T.p[2], N = C.train; if (!t.won && !t.lost) { if (N.u > CROSS[1] - 1) { t.lost = true; C.say('The train was first. Now it takes its time.', 3.5); } else if (s < 128 && d < 60.5) { t.won = true; t.lead = N.eta(); C.call(`There first, by ${t.lead.toFixed(1)} seconds!`, 3); } else if (!r.told && t.t > 6 && N.u + 9 > at(s, 59)) { r.told = 1; C.call('It is beside us. Come on, come on!', 3); } }
+      const T = C.truck, t = C.S.task, s = T.p[0], d = -T.p[2], N = C.train; if (!t.won && !t.lost) { if (N.u > CROSS[1] - 1) { t.lost = true; C.say('The train was first. Now it takes its time.', 3.5); } else if (s < 128 && d < 60.5) { t.won = true; t.lead = N.eta(); C.call(`There first, by ${t.lead.toFixed(1)} seconds!`, 3); } else if (!r.told && t.t > 6 && N.u + 9 > at(s, 59)) { r.told = 1; C.call('It is beside us. Come on, come on!', 3); } else if (!r.near && s < 300 && s > 180) { r.near = 1; C.call(N.u < at(s, 59) + 4 ? 'There is the crossing! Do not lift!' : 'It is ahead of us! Faster!', 2.4); } }
       if (N.on && r.told !== 2 && s < 200 && s > 124 && d > 60 && T.speed > 3) { const e = (s - 118) / T.speed, a = N.eta(); if (e > a - 1.2 && e < a + LONG / PACE[1] + 0.8) { r.told = 2; C.say('Stop! Wait for it, let it go by!', 3); } }      // both would be there at once
       { const f = this.beside(C, N, s, d); if (f) C.S.wish = f; } void dt; if (s > 585) return 'off'; return (t.won || t.lost) && d < 48 ? 'over' : d < 47 && s < 520 ? 'off' : 0;
     },
     /** While the engine runs beside her the eye swings round a little, so that one sees it: until then it was only a number in the corner. */
     beside(C, N, s, d) { const g = N.gap(), W = this.look ||= { yaw: 0, up: 0.02, far: 1.6, secs: 1.8 }; if (!N.on || d < 63 || s < 190 || g < -34 || g > 26) return null; W.yaw = 0.20 * smooth(26, 14, g) * smooth(-34, -20, g); return W; },
     tells: (t) => (t.won ? `first by ${t.lead.toFixed(1)} s` : 'the train was first') }),
-  G({ id: 'salt', n: 11, name: 'The salt', from: END - 9, par: 62, races: true, brief: 'Eleven miles of salt, as flat as a table and as hard as a road. Once round the flags, as fast as she goes. She slides here, but slowly, and there is nothing to run into. Only the dark patches are wet, and hold her back.', tank: 'Eleven miles of salt, as flat as a table. Once round the flags, as fast as she goes.',
+  G({ id: 'salt', n: 11, name: 'The salt', go: 'Go! Gate one lies straight ahead!', from: END - 9, par: 62, races: true, brief: 'Eleven miles of salt, as flat as a table and as hard as a road. The lap starts at the yellow flags: through the gates 1 to 4 and home, as fast as she goes. Only the dark patches are wet, and hold her back.', tank: 'Eleven miles of salt, as flat as a table. The lap starts at the yellow flags: through the gates 1 to 4 and home, as fast as she goes.',
     points: (t) => 100 - 1.4 * Math.max(0, t.t - t.stage.par),
     begin(C, r) { r.next = 0; r.x = null; C.S.task.top = 0; },
     step(C, r) {
