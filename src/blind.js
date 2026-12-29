@@ -35,6 +35,7 @@ export const BLIND = {
       if (this.rest < 0) { if (run) { this.rest = 4.2; tour.call(NAGS[(this.nags = (this.nags || 0) + 1) % 3], 3.6); } else if (!this.asked) { this.asked = 1; this.rest = 5; tour.call(u > before - 9 ? 'Stop here! I am going up on the roof.' : 'Stop at the yellow flags. I am going up on the roof.', 4); } } return;
     }
     if (up && !run && near) { S.wish = { ...LOW, level: 0.05 }; if (!this.talked) { this.talked = 1; tour.call('Knock, knock. Off we go, and gently!', 3); } if (u > before - 9 && v > 0.3) { const q = tour.world.on(s, -T.p[2], 30); if (q) this.speaks(tour, this.m ||= this.mind(), dt, q.u, q.v); } }      // he has knocked, and she still stands before the flags
+    if (busy && !c.coming && !wants && !run) c.getDown(true);      // on the way up, and nobody needs it any more: the crew has set her down somewhere else
     if (run || !c.roof || (u < u1 + 1 && u > before - ASK - 6) || tour.crossing?.aboard) return;
     // after the grass, or somewhere else altogether: she stops, and he comes down the same way. Not on the raft: there is water all round it
     if (busy) { if (v < 3) S.wish = CLIMB; if (v > 0.9 && this.rest < 0) { this.rest = 3; tour.call('Hold still! I am not down yet.', 2.4); } return; } if (this.stood > 0.35) { this.stood = 0; this.nags = 0; c.getDown(S.said.has('down86')); tour.say(quick(S) && S.said.has('down86') ? 'One moment.' : 'One moment. Down is harder than up.', 3); S.said.add('down86'); this.sat = 1; return; }

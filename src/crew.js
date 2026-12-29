@@ -357,7 +357,7 @@ export class Crew {
   // ---------- up on the roof rack (aloft.js) ----------
   /** Sends him up, or has him come down and in. climbs: he is on his way there just now; coming: down. */
   goUp(o) { this.way = 1; this.jobs = [this.lookout(o)]; }
-  getDown(quick) { this.way = -1; this.haste = quick ? 1.6 : 1.2; this.jobs = [this.home()]; }
+  getDown(quick) { this.way = -1; this.haste = quick ? 1.8 : 1.2; this.jobs = [this.home()]; }
   get climbs() { return !!this.way && !this.rows; } get coming() { return this.way < 0; }
   /** From beside her wing up on to the rack (1), or down again (0). */
   *rise(to) {
@@ -366,7 +366,7 @@ export class Crew {
   *descend() { this.ready = false; this.knock = null; while (this.knee > 0) { this.knee = Math.max(0, this.knee - DT / 0.4); this.stand(this.below()); yield; } yield* this.rise(0); }
   /** Out, along to her wing, and up. There he stands and looks, goes down on one knee, and knocks twice on the roof: off we go (ready). While he is on the ground she has to stand still, or he comes after her. quick: whoever has seen it once gets it quicker. */
   *lookout({ quick = false } = {}) {
-    this.haste = quick ? 1.6 : 1.2; if (!this.roof) { yield* this.leave(); this.flank = -1; for (;;) { this.go(this.below(), { v: quick ? 3.2 : 2.4 }); yield* this.till(0.04); const G = this.below(); if (Math.hypot(G.x - this.m.x, G.z - this.m.z) < 0.22) break; yield* this.wait(0.3); } } yield* this.rise(1);
+    this.haste = quick ? 1.8 : 1.2; if (!this.roof) { yield* this.leave(); this.flank = -1; for (;;) { this.go(this.below(), { v: quick ? 3.2 : 2.4 }); yield* this.till(0.04); const G = this.below(); if (Math.hypot(G.x - this.m.x, G.z - this.m.z) < 0.22) break; yield* this.wait(0.3); } } yield* this.rise(1);
     const up = function* (T, f) { for (let t = 0; t < T; t += DT) { f(t / T); this.stand(this.below()); yield; } f(1); }.bind(this); if (!quick) yield* up(1.7, (t) => { this.shade = smooth(0, 0.24, t); this.looks = 0.75 * Math.sin(TAU * smooth(0.1, 1, t)); }); yield* up(0.45, (t) => { this.knee = t; }); this.shade = 0;
     this.knock = { s: 1, k: 0, h: 0.6 }; yield* up(0.20, (t) => { this.knock.k = t; }); for (let i = 0; i < 2; i++) { yield* up(0.10, (t) => { this.knock.h = lerp(i ? 0.55 : 0.6, 0, t * t); }); this.raps(0, 1); yield* up(0.12, (t) => { this.knock.h = 0.55 * t * (1 - 0.3 * i); }); } this.ready = true; this.way = 0; yield* up(0.25, (t) => { this.knock.k = 1 - t; }); this.knock = null; yield* this.stays();
   }
