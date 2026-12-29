@@ -39,6 +39,8 @@ export class Loose {
     this.calm = 0; for (const t of M.pieces) if (t.of && !t.gone && ids.some((i) => M.pieces[i].id.startsWith(t.of))) M.shed([M.pieces.indexOf(t)]);      // a strap goes with the first thing it held
   }
 
+  /** For her mirrors (rear.js): only what R sees of it. A load that has come down is some fifteen things of three or four materials each. */
+  aft(R) { for (const b of this.list) if (!R.sees(...b.p, 0.8)) R.hide(b.o); }
   /** calm: how long ago the last part came off. */
   step(dt, T) {
     this.calm += dt; const hole = this.w.shot; this.w.shot = null; for (const b of this.list) {

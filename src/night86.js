@@ -8,7 +8,7 @@ import { clamp, lerp, smooth } from './world.js'; import { LANDS, bank } from '.
 const { abs, hypot, min, atan2 } = Math;
 /** The hour while she waits for the raft and is on it: [metre s, hour]. Only forwards, as in DAYS (tour86.js). EVE: from when to when it goes in the film; DAWN: when he wakes up. */
 const ROWS = [[452, 14.2], [474, 15.2], [506, 16.4], [522, 16.9], [560, 17.75], [579, 18.05]], EVE = [18.30, 19.25], DAWN = 6.95;
-const MEANT = [1.1, 3.2], LONG = 10.5, SURE = 0.8;      // s she has to stand, in the gap that is left for her and anywhere else on that beach; s the film goes on; s in which no key counts, for whoever still holds down the one that has brought her here
+const MEANT = [1.1, 6], LONG = 10.5, SURE = 0.8;      // s she has to stand with nobody on the pedals, in the gap that is left for her and anywhere else on that beach, where he may still be reading what to do; s the film goes on; s in which no key counts, for whoever still holds down the one that has brought her here
 /** What is said round the fire: [from which second, who, what]. */
 const SAID = [[0.7, '', 'The far bank of the Mitchell, March 1986. Everybody is over.'], [3.9, 'Somebody at the fire', 'One more gin? The river isn\u2019t going anywhere.'], [7.4, 'Your co-driver', 'Go on, then. A small one.']];
 const mk = (t, c, to, text) => { const e = document.createElement(t); if (c) e.className = c; if (text !== undefined) e.textContent = text; to?.append(e); return e; };
@@ -22,7 +22,7 @@ export class Night {
   update(dt) {
     const { tour } = this, { S, truck: T } = tour, s = T.p[0]; this.sinks(s, dt); if (!this.eve) { this.stood = 0; return; } const F = tour.crossing.ferry, off = !(F.wheels > 0) && s > LANDS[1].s + 1.5; tour.camp?.()?.shows('eve');
     if (off && !S.said.has('enough')) { S.said.add('enough'); tour.say(T.track ? 'Over! That is enough for today. Park her with the others, close to the water.' : 'That is enough for today. Park her with the others, close to the water.', 6); }
-    this.stood = off && T.up > 0.7 && hypot(T.v[0], T.v[2]) < 0.25 && !S.job && !S.own && !T.lineSet && abs(T.p[2]) < 45 && s < 626 ? this.stood + dt : 0; if (this.stood > MEANT[hypot(s - SPOT.s, T.p[2] + SPOT.d) < 3.2 ? 0 : 1]) tour.begin(SAND);
+    this.stood = off && T.up > 0.7 && hypot(T.v[0], T.v[2]) < 0.25 && !(T.input.throttle > 0.05) && !S.job && !S.own && !T.lineSet && abs(T.p[2]) < 45 && s < 626 ? this.stood + dt : 0; if (this.stood > MEANT[hypot(s - SPOT.s, T.p[2] + SPOT.d) < 3.2 ? 0 : 1]) tour.begin(SAND);
   }
   /** The day goes by while she is ferried over: thirty trucks, one after the other. Whoever moves the slider meanwhile has his own hour from then on (byHand). */
   sinks(s, dt) { const { S } = this.tour; if (!(S.task?.stage.id === 'raft' || S.helm)) { this.last = undefined; return; } if (abs(S.hour - (this.last ?? S.hour)) > 0.2) this.byHand = true; this.last = S.hour; if (!S.flow || S.grab || this.byHand || S.hour < 5 || s < ROWS[0][0] || s > ROWS.at(-1)[0] + 6 || 'sand' in S.score) return; let i = 1; while (i < ROWS.length - 1 && s > ROWS[i][0]) i++; const [a, b] = [ROWS[i - 1], ROWS[i]], h = lerp(a[1], b[1], clamp((s - a[0]) / (b[0] - a[0]), 0, 1)); if (h > S.hour) this.last = S.hour = min(h, S.hour + (h - S.hour + 0.15) * (1 - Math.exp(-0.9 * dt))); }      // it follows softly: nobody sees the sun jump
@@ -34,7 +34,7 @@ export class Night {
   /** The trial has begun: black, and then the evening, or at once the morning for somebody who knows the evening. */
   open(r) {
     const { tour } = this, { S, truck: T } = tour, p = this.berth(); this.p = p; this.r = r; this.kept = S.flow && !this.byHand ? null : S.hour; if (this.seen) return this.sleep('Some hours later.');
-    tour.black(() => { tour.tidy(); S.trace = []; tour.world.floods(false); tour.put({ ...p }); T.stalled = true; T.rpm = 0; S.saidStall = 1; tour.grubby?.(); tour.settles?.(); this.show(); }, '', 'evening');
+    tour.black(() => { tour.tidy(); S.trace = []; tour.world.floods(false); tour.dust().clear(); tour.put({ ...p }); T.stalled = true; T.rpm = 0; S.saidStall = 1; tour.grubby?.(); tour.settles?.(); this.show(); }, '', 'evening');
   }
   /** The film. */
   show() {
@@ -47,7 +47,7 @@ export class Night {
   sleep(text) {
     const { tour, r, p } = this, { S, truck: T, foot: f, world: W } = tour; tour.black(() => {
       this.close(); tour.tidy(); S.trace = []; tour.spare.reset(); W.floods(true); tour.dust().clear(); tour.crossing.reset(1); if (!T.track) { T.let = 1; T.low = T.lock = true; } tour.put({ ...p }); T.stalled = false; T.rpm = 760; tour.grubby?.(); S.hour = this.kept ?? DAWN; tour.camp?.()?.shows('morning');
-      const b = tour.camp?.()?.bed || { s: p.s + 15, d: p.d + 7 }; f.x = b.s; f.z = -b.d; f.y = W.height(f.x, f.z); f.yaw = atan2(T.p[0] - f.x, T.p[2] - f.z); f.pitch = -0.05; SAND.wakes(tour, r, p); tour.look.x = tour.look.y = 0; S.sayT = 0; tour.say('The river has come up in the night. That is what we get for having gin late.', 6.5, true); tour.card(SAND);
+      const b = tour.camp?.()?.bed || { s: p.s + 15, d: p.d + 7 }; f.x = b.s; f.z = -b.d; f.y = W.height(f.x, f.z); f.yaw = atan2(T.p[0] - f.x, T.p[2] - f.z); f.pitch = -0.05; SAND.wakes(tour, r, p); tour.look.x = tour.look.y = 0; S.sayT = 0; tour.say('The river has come up in the night. That is what we get for having gin late.', 6.5, true); S.said.delete('b' + SAND.id); tour.card(SAND);
     }, text, T.track ? 'drive' : 'foot');
   }
   close() { if (!this.box) return; this.on = this.gone = false; this.box.hidden = true; if (this.tour.S.mode !== 'menu' && this.tour.S.mode !== 'load') document.getElementById('hud').hidden = false; }
