@@ -116,4 +116,4 @@ export class Train {
 }
 import { rails } from './track94.js';
 /** Where there is snow and ice to play in, from the bowl down to the mouth of the cleft, a hand steadies her when she leans too far, or every third slide into a drift would end on her side. And at the railway: the owner came to the second crossing at 73 km/h with his foot down, for that is what a race is, flew off it a metre high, and two such flights in fifteen ended on her side, one wheel on the bank. */
-export const hand = (T) => { const s = T.p[0]; if ((s > 690 && s < 1290) || (s < 600 && rails(s, -T.p[2]) < 7)) { steady(T); level(T); } };
+export const hand = (T) => { const s = T.p[0]; if (s > 690 && s < 1290) { steady(T); level(T); } else if (s < 600 && rails(s, -T.p[2]) < 7) steady(T); };
