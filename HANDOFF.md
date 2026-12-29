@@ -2604,6 +2604,7 @@ Four of the owner's pins lie in one trial, "Listen to my calls": "driver telepor
 - **On a truck that has been knocked about** his boots stood in the air over the wing. `shift()` in `dents.js` says how far the metal has moved at a place, and hands and boots go with it (`bent()` in `aloft.js`).
 - **When she goes over** he jumps to the side that goes up. It was always her right, and half of the time she came down on him.
 - **Off the road** by more than 13 m the clock is stopped; when she finds the road again further on he calls as before, though it counts for nothing. On the cable nobody climbs up and nobody is told to stop. The bends he tells of are those that lie ahead of where she stands.
+- **The dry tops** of the high grass are less pale and less broad. Standing still, and in full sun, they were ribbons of straw, and whoever looked over them from above (before the flags, or off the road) saw a pale ring round the eye with green behind it.
 - The seeds in the air no longer blink ten times a second: against a blue sky they were stars by day. Behind the grass the eye stays where it is until he is down, it used to go up and come down again for the climb.
 
 **What it costs** at his size of picture (2560 x 1279, every picture waited for): as much from down there as from his old height of four metres. In turns, three times each, with the PC full: 23, 24 and 22 ms against 21, 30 and 26; the same 1.02 to 1.06 million triangles and 125 to 129 drawing calls.
