@@ -23,7 +23,7 @@ export class Tour {
     if (!this.run && !this.due && S.mode === 'drive') for (const q of TRIALS) { const g = q.u ??= metre(q.gate, place(q.gate).d); if (was < g && u >= g && u - was < 4 && (Math.abs(d - place(g).d) < q.wide || (q.later && !(q.id in S.score)))) { this.begin(q); break; } if (was < g && u >= g && u - was < 4 && !(q.id in S.score) && !this.again) { const e = d - place(g).d; this.again = q; this.card(q, place(u).yaw); this.say(`Past the yellow flags! “${q.name}” starts between them, ${Math.round(Math.abs(e) / 5) * 5} m to the ${e > 0 ? 'right' : 'left'}. Or hold [R].`, 7); } if (u < g && u >= was && u > g - LEAD && !S.said.has('b' + q.id) && u > g - (typeof q.lead === 'function' ? q.lead(this) : q.lead ?? LEAD)) this.card(q, place(u).yaw); }
     // whoever drives past the flags of one that is still open hears of it: up the beach she lands with her nose to the left, and in the dark nobody sees them at all
     if (this.again && !this.run && u > (this.again.end ??= metre(this.again.to ?? this.again.gate + 60, 0) + 12)) this.again = null;      // she has driven on past all of it: then the way leads on as well
-    this.pass(dt, s, T); if (s > 1590 && s < 1614 && T.up > 0.8 && !S.said.has('blades')) { S.said.add('blades'); this.chat('Those slabs? Termites as well. They all stand north to south.', 4.5, 5); }
+    this.pass(dt, s, T); if (this.world.flood && !this.run && s > 800) { SAND.reset(this); this.crossing.reset(1); } if (s > 1590 && s < 1614 && T.up > 0.8 && !S.said.has('blades')) { S.said.add('blades'); this.chat('Those slabs? Termites as well. They all stand north to south.', 4.5, 5); }
     if (this.later && this.run) this.later = null; if (this.later && !(S.sayT > 0.4)) { this.say(...this.later); this.later = null; }
     if (this.wait > 0 && !this.run && !this.due && !S.job && (this.wait -= dt) <= 0) this.arrive();
     if (this.run) { S.task.t += S.job?.uses === 'cut' ? 0 : dt; const r = this.run, what = r.q.step(this, r, dt); if (what === 'over') { if (S.job || S.own) { this.due = r.q; this.run = null; } else this.over(r.q); } else if (what === 'gone') { this.run = null; S.task = null; } else if (what === 'off') { this.again = r.q; this.run = null; S.task = null; this.say('The clock is stopped. Back to the yellow flags, and it starts again. Or hold [R].', 5); } }
@@ -59,7 +59,7 @@ export class Tour {
   tip() { return this.run?.q.tip?.(this) || ''; }
   /** [B]: whether the trial does something of its own with the ladders. */
   ladders() { return SPLIT.ladders(this); }
-  anchor() { const q = this.spare.target; return (q && this.spare.far(q.x, q.z) < this.line ? q : null) || this.run?.q.mate?.(this) || null; }      // the buried wheel, as long as the cable reaches it; or whoever else holds it there
+  anchor() { const q = this.spare.target; return (q && this.spare.far(q.x, q.z) < this.line ? q : null) || (this.run ? this.run.q.mate?.(this) : SAND.mate(this)) || null; }      // the buried wheel, as long as the cable reaches it; or whoever else holds it there
   torn(q) { return q.wheel ? this.spare.torn() : false; }
   fetched() { this.crossing.fetched(); this.was = undefined; this.run?.q.fetched?.(this, this.run); }
   /** [R] in a trial that has a place of its own to begin again at: { text, go: where that is }, as in trials.js. Nothing: the crew does what it always does. */
