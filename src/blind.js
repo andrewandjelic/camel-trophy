@@ -19,8 +19,8 @@ export const BLIND = {
   id: 'blind', n: 4, calls: true, name: 'Listen to my calls', at: 'the tall grass', par: 36, gate: 337, wide: 5, lift: 322, to: 446,
   brief: ROOF,
   points: (t) => clamp(60 + 40 * clamp((84 - t.t) / (84 - BLIND.par), 0, 1) - 12 * t.hits - 10 * (t.lost || 0), 10, 100),
-  /** What he keeps in mind while he calls. He begins before the flags, for the road bends right behind them. */
-  mind: () => ({ past: [[-9, 0]], clock: 0, now: 0, wait: 0, since: 9, still: 0, good: 0, think: 0, touch: 0, side: 0 }),
+  /** What he keeps in mind while he calls. He begins before the flags, for the road bends right behind them. wait: he says something as soon as she rolls, if only to go straight on: whoever has stood there still has the last call in his hands. */
+  mind: () => ({ past: [[-9, 0]], clock: 0, now: 0, wait: -2.4, since: 9, still: 0, good: 0, think: 0, touch: 0, side: 0 }),
   begin(tour, r) { r.m = this.m ||= this.mind(); r.hit = r.out = 0; tour.S.task.hits = tour.S.task.lost = 0; hud(true); this.goal = ROADS.at(this.to); if (!this.up(tour)) this.rest = min(this.rest || 0, 0.3); },      // rest: whoever drives on between the flags hears at once that he should not
   reset(tour) { hud(false); this.m = null; this.asked = this.nags = this.sat = 0; this.rest = 0; const c = tour?.crew?.(); if (c) c.scout = null; },
   /** Is somebody up there who sees the road? In a tank he sits in the hatch, and that is high enough; where there is no rack he leans out of his window. */
