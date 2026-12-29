@@ -627,7 +627,7 @@ function herd() {
 /** How far she flew, on the savannah: from the moment no wheel touches anything until one does again. */
 function flight(dt) {
   const T = truck, up = T.up > 0.5 && !(T.depth > 0.4) && !T.wheel.some((W) => W.contact), F = S.fly; if (up) { if (F) F.t += dt; else S.fly = { t: 0, x: T.p[0], z: T.p[2] }; return; }
-  S.fly = null; if (F && F.t > 0.32) { const far = Math.hypot(T.p[0] - F.x, T.p[2] - F.z), best = far > (S.leap || 0) + 0.1; S.leap = Math.max(S.leap || 0, far); if (far > 2 && far > 3 * F.t) say(`${far.toFixed(1)} metres through the air${best && S.flown ? ', your best so far' : ''}.${nerves?.due.air > 16 ? ' TRIPLE CAUTION!' : ''}`, 3, false, 2.5); S.flown = true; }      // due: your co-driver has shouted just now (nerves.js), and both are heard
+  S.fly = null; if (F && F.t > 0.32) { const far = Math.hypot(T.p[0] - F.x, T.p[2] - F.z), here = !!T.leap?.meant, best = here && far > (S.leap || 0) + 0.1; if (here) S.leap = Math.max(S.leap || 0, far); if (far > 2 && far > 3 * F.t) say(`${far.toFixed(1)} metres through the air${best && S.flown ? ', your best so far' : ''}.${nerves?.due.air > 16 ? ' TRIPLE CAUTION!' : ''}`, 3, false, 2.5); if (here) S.flown = true; }      // here: the best one only counts where somebody has built a jump (leaps.js). due: your co-driver has shouted just now (nerves.js), and both are heard
 }
 /** What the view should show while the cable is on the Dutch truck: both of them. */
 const PULL = {};
