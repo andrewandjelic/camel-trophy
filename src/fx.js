@@ -1,6 +1,6 @@
 /* What flies, falls and pulls: mud, smoke, spray, rain, the winch cable. And what you hear besides the engine. */
 import * as THREE from 'three'; import { shallows } from './shallows.js';
-import { SPEC } from './vehicle.js'; import { clamp, lerp, smooth, noise, ROUTE, ANDES } from './world.js';
+import { SPEC } from './vehicle.js'; import { clamp, lerp, smooth, noise, ROUTE, ANDES, PLAIN } from './world.js';
 import { canvas } from './defender.js'; import { FLAPS } from './body.js'; import { ready } from './ahead.js'; import { puff } from './dots.js';
 
 const PUFFS = 700, THROWS = 12288, HAND = 12, V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -110,7 +110,7 @@ export class Fx {
 
   // ---------- a truck throwing things about ----------
   truck(t, dt, wet) {
-    const fwd = [t.R[2], t.R[5], t.R[8]], left = [t.R[0], t.R[3], t.R[6]], up = [t.R[1], t.R[4], t.R[7]], R = () => Math.random() - 0.5, now = this.T + dt, clear = ANDES || (this.w.arid && t.p[0] > 1470), hue = clear ? [1.02, 1.28, 1.66] : [1, 1, 1]; if (clear !== this.clear) { this.clear = clear; this.clod.mesh.material.uniforms.wet.value.set(...(clear ? [0.86, 0.90, 0.93] : [0.62, 0.50, 0.38])); }      // clear: the lake. Every other water here is brown
+    const fwd = [t.R[2], t.R[5], t.R[8]], left = [t.R[0], t.R[3], t.R[6]], up = [t.R[1], t.R[4], t.R[7]], R = () => Math.random() - 0.5, now = this.T + dt, clear = ANDES || (PLAIN && t.p[0] > 1470), hue = clear ? [1.02, 1.28, 1.66] : [1, 1, 1]; if (clear !== this.clear) { this.clear = clear; this.clod.mesh.material.uniforms.wet.value.set(...(clear ? [0.86, 0.90, 0.93] : [0.62, 0.50, 0.38])); }      // clear: the lake. Every other water here is brown
     // the bow wave: a sheet of water pushed to both sides, and over the bonnet when she goes in too fast
     if (t.depth > 0.35 && t.speed > 2.2) { const S = t.S, n = t.point([0, 0.9 - S.cg, S.bend(2.15)]), y = this.w.waterY(n[0], n[2]), sp = Math.min(10, t.speed), high = t.wash || 0, hard = Math.min(1, high * 1.6 + Math.max(0, sp - 4) * 0.10); this.acc[5] = (this.acc[5] || 0) + dt * Math.min(520, (sp - 2.2) * 30 + 420 * hard);
       if (y > n[1] - 0.45) while (this.acc[5] > 1) { this.acc[5]--; const s = Math.random() < high ? R() * 1.6 : Math.sign(R()) * (0.5 + 0.5 * Math.random()), out = s * (1.2 + 0.30 * sp), go = sp * (0.45 + 0.45 * Math.random()), rise = 0.5 + 0.17 * sp * Math.random() + 2.9 * hard * Math.sqrt(Math.random());      // height: at most about as high as the roof

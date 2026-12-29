@@ -80,8 +80,6 @@ export class Sabah {
   under() { const T = this.truck; return this.world.items.some((q) => Math.hypot(q.x - T.p[0], q.z - T.p[2]) < 3.5); }
 
   // ---------- the river, on foot ----------
-  /** What the water one stands in means for her: her snorkel ends 1.80 m over the ground, and before her bonnet the river stands half a metre higher (that much ASSUMED). */
-  deep(m) { const T = this.truck, most = T.S.dry ? 9 : T.S.snorkel[1] + T.S.cg - 0.65; return m < 0.25 ? '' : `${m.toFixed(1)} m deep. ${m < most ? 'At walking pace she can take that.' : 'Too deep for her.'}`; }
   /** Whoever has waded across the middle of it has found the ford. */
   wades() { const q = this.world.locate(this.foot.x, this.foot.z, this.at ||= {}), s = q.s - ROUTE.river; if (Math.abs(s) > 16 || Math.abs(q.d) > 9) { this.wet = null; return; } const w = this.wet ||= { from: s, most: 0 }; w.most = Math.max(w.most, Math.abs(q.d - 0.7)); if (w.from * s < 0 && Math.abs(s) > 9 && !this.S.said.has('ford')) { this.S.said.add('ford'); this.say(w.most < 2.6 ? 'That is the ford: firm ground all the way, down the middle of the track.' : 'It gets deep on either side. The ford is in the middle of the track.', 5); } }
 

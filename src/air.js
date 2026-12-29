@@ -12,7 +12,7 @@ const PLACES = [['mud1', 'flat', 15, 40, 1, ''], ['rock', 'slab', 12, 34, 1, 'Ba
   ['palm', 'task', 62, 30, -1], ['slalom', [392, -28], 0, 26, -1], ['pass', 'west', 881, 6, -1], ['lap', 'west', 1312, 40, -1]], FAST = 'Fast ground ahead, and soft tyres are not for that. Stop, and [U] pumps them up.';
 /** What there is to sink into, and what is said about it. loose(world, s, d): is it deep there. In the snow nobody has to let air out; whoever does floats, and is nearly twice as fast (soil.js, snow). */
 const SAND = { ahead: (s) => (s < 480 ? 'Sixty metres of sand. Let some air out first: stop, and press [U].' : 'Soft sand by the lake. Hard tyres dig in there: [U] lets some air out.'), not: 'Not in the sand: on hard tyres she would sink at once. Pump them up on firm ground.', out: 'She holds better on sand, mud and rock now. But not above 35 with them: they get hot.', stands: 'before the sand' };
-export const SNOW = { places: [], ahead: () => 'Deep snow ahead. She gets through on hard tyres, but on soft ones she floats: stop, and [U] lets some air out.', not: 'Not in the deep snow: on hard tyres she would sink at once. Pump them up on firm ground.', out: 'She floats on deep snow now, and holds better on ice and rock.', loose: (w, s, d) => { const k = w.cell(s, d); return w.white[k] > 128 && w.soft[k] > 0.09; }, in: (W) => W.g.white > 0.4 && W.g.soft > 0.08 };
+export const SNOW = { places: [], ahead: () => 'Deep snow ahead. She gets through on hard tyres, but on soft ones she floats: stop, and [U] lets some air out.', not: 'Not in the deep snow: on hard tyres she would sink at once. Pump them up on firm ground.', out: 'She floats on deep snow now, and holds better on ice and rock. But not above 35 with them: they get hot.', loose: (w, s, d) => { const k = w.cell(s, d); return w.white[k] > 128 && w.soft[k] > 0.09; }, in: (W) => W.g.white > 0.4 && W.g.soft > 0.08 };
 /** The beach of the Mitchell, Australia 1986 (gulf.js). */
 export const BEACH = { ...SAND, places: [], ahead: () => 'A hundred metres of soft sand. Stop, and [U] lets some air out: then she stays on top of it.', loose: (w, s, d) => { const k = w.cell(s, d); return w.sand[k] > 110 && w.soft[k] > 0.07; }, in: (W) => W.g.sand > 0.35 && W.g.soft > 0.06 };
 /** The mud of Sabah, 1993, and of the practice drive and the yard, which lie in it: a longer print sinks in a little less. There is nothing to dig her out of here: for that there are cable, ladders and your co-driver's weight. */
@@ -20,14 +20,14 @@ export const MUD = { places: [], ahead: () => '', not: '', out: 'She sinks in le
 export const bar = (k) => `${lerp(HARD, SOFT, k).toFixed(1)} bar`;
 
 /** The round of your co-driver: rear right, rear left, front left, front right, which is beside the door. valve(i) is called as each valve is opened, dug(axle) when both wheels of an axle stand free. stay: s with a hand on it. k: which way she means to drive, 1 or -1. */
-Crew.prototype.valves = function* ({ valve, dug, stay = 0.3, k = 1 }) {
+Crew.prototype.valves = function* ({ valve, dug, dust, stay = 0.3, k = 1 }) {
   yield* this.leave(); const T = this.truck, l = Math.hypot(T.R[2], T.R[8]), fx = T.R[2] / l, fz = T.R[8] / l, L = [...T.toWorld([1, 0, 0])];
   for (const i of [3, 2, 0, 1]) {
     const W = T.wheel[i], e = W.side, c = [...W.c], hub = add(c, L, 0.11 * e);
     if (valve) { yield* this.bring(this.beside0({ x: c[0], z: c[2], fx, fz }, e, 0.62), 4.1); this.touch(1, () => add(hub, [0, 0.10, 0]), 0.24); this.touch(0, () => add(hub, [fx * 0.20, -0.02, fz * 0.20]), 0.26); yield* this.wait(0.28); this.fire(() => valve(i)); yield* this.wait(stay); }
     if (dug) {      // the sand in front of the wheel: two armfuls, thrown out to the side
       const p = [c[0] + fx * 0.60 * k, 0, c[2] + fz * 0.60 * k]; p[1] = this.floor(p[0], p[2], c[1] + 0.4) + 0.04; yield* this.bring(this.beside0({ x: p[0], z: p[2], fx, fz }, e, 0.60), 4.1); const out = mul(L, e), at = (u, y, o) => () => add(add(add(p, [fx, 0, fz], u), [0, y, 0]), out, o);
-      for (let n = 0; n < 2; n++) { this.touch(0, at(0.13 * (e > 0 ? 1 : -1), 0.0, -0.05), 0.22); this.touch(1, at(-0.13 * (e > 0 ? 1 : -1), 0.0, -0.05), 0.22); yield* this.wait(0.24); this.fire(() => { this.noise('dig', 0.55, p); scoop(this.fx, p, out); }); this.pull = 0.3; this.touch(0, at(0.12, 0.30, 0.34), 0.20); this.touch(1, at(-0.12, 0.30, 0.34), 0.20); yield* this.wait(0.22); this.pull = 0; }
+      for (let n = 0; n < 2; n++) { this.touch(0, at(0.13 * (e > 0 ? 1 : -1), 0.0, -0.05), 0.22); this.touch(1, at(-0.13 * (e > 0 ? 1 : -1), 0.0, -0.05), 0.22); yield* this.wait(0.24); this.fire(() => { this.noise('dig', 0.55, p); scoop(dust, p, out, W.g.white > 0.4); }); this.pull = 0.3; this.touch(0, at(0.12, 0.30, 0.34), 0.20); this.touch(1, at(-0.12, 0.30, 0.34), 0.20); yield* this.wait(0.22); this.pull = 0; }
       if (i === 2 || i === 1) this.change(() => dug(i >> 1));
     }
     this.rest(0, 0.3); this.rest(1, 0.3);
@@ -44,8 +44,8 @@ Crew.prototype.spare = function* ({ i, jack, take, k = 1 }) {
 };
 /** Rubber that smokes: thin and grey (linear). */
 const SMOKE = [0.23, 0.215, 0.21];
-/** An armful of dry sand. */
-const scoop = (fx, p, out) => { for (let i = 0; i < 16; i++) { const a = Math.random() - 0.5, v = 0.7 + 1.3 * Math.random(), g = 0.8 + 0.4 * Math.random(); fx.clod.add({ x: p[0] + 0.2 * a, y: p[1] + 0.06, z: p[2] + 0.2 * (Math.random() - 0.5), vx: out[0] * v + a, vy: 0.8 + 1.1 * Math.random(), vz: out[2] * v + a, sz: 0.006 + 0.020 * Math.random() ** 2, life: 1.1, r: 0.46 * g, g: 0.33 * g, b: 0.215 * g }); } };
+/** An armful of dry sand, or of snow. */
+const scoop = (dust, p, out, white) => { for (let i = 0; i < 16; i++) { const a = Math.random() - 0.5, v = 0.7 + 1.3 * Math.random(), g = 0.8 + 0.4 * Math.random(); dust?.bits.add(dust.T, p[0] + 0.2 * a, p[1] + 0.06, p[2] + 0.2 * (Math.random() - 0.5), out[0] * v + a, 0.8 + 1.1 * Math.random(), out[2] * v + a, 0.010 + 0.030 * Math.random() ** 2, 0, (white ? [0.80, 0.83, 0.88] : [0.46, 0.33, 0.215]).map((c) => c * g), 1.1); } };
 
 export class Air {
   /** As in main.js: S, world, truck, crew, dust, job, say, chat, noise. wall: () => whether she stands before a wall that is too high for her; there the cable helps, not the air. no: () => what your co-driver says where neither helps, or nothing: at the heap of the yard her belly would only hang lower. A burst tyre is changed anywhere. */
@@ -74,14 +74,14 @@ export class Air {
   get busy() { return this.job0 && this.job0 === this.S.job; }
 
   /** A slope out of the holes she has dug, before the ladders go down: over the edge of a deep one no tyre gets on to them. */
-  free() { const t = this.truck, k = t.gear < 0 ? -1 : 1, l = Math.hypot(t.R[2], t.R[8]), fx = t.R[2] / l * k, fz = t.R[8] / l * k; if (t.track || this.sand() < 2 || this.hole() < 0.05) return; for (const a of [0, 2]) clear(this.world, t.wheel[a].c, t.wheel[a + 1].c, fx, fz); for (const W of t.wheel) { const p = [W.c[0] + fx * 0.6, this.world.height(W.c[0] + fx * 0.6, W.c[2] + fz * 0.6), W.c[2] + fz * 0.6]; scoop(this.crew.fx, p, [t.R[0] * W.side, 0, t.R[6] * W.side]); } this.noise('dig', 0.6, [...t.p]); }
+  free() { const t = this.truck, k = t.gear < 0 ? -1 : 1, l = Math.hypot(t.R[2], t.R[8]), fx = t.R[2] / l * k, fz = t.R[8] / l * k; if (t.track || this.sand() < 2 || this.hole() < 0.05) return; for (const a of [0, 2]) clear(this.world, t.wheel[a].c, t.wheel[a + 1].c, fx, fz); for (const W of t.wheel) { const p = [W.c[0] + fx * 0.6, this.world.height(W.c[0] + fx * 0.6, W.c[2] + fz * 0.6), W.c[2] + fz * 0.6]; scoop(this.dust, p, [t.R[0] * W.side, 0, t.R[6] * W.side], W.g.white > 0.4); } this.noise('dig', 0.6, [...t.p]); }
 
   // ---------- the key ----------
   key() {
     const { truck: t, S } = this; if (t.track) return this.say('No air to let out: she runs on belts.', 3); if (Math.abs(t.speed) > 0.5) { this.want = 9; return this.say('Stop, and your co-driver sees to the tyres.', 3); }      // it is not forgotten: as soon as she stands it begins
     this.want = 0; const no = !t.flats && this.no?.(); if (no) return this.say(no, 6); const w = this.what(); if (!w) return this.say(t.flats ? 'No spare wheel left. Hold [R], and the support crew brings one.' : this.land.not, 5); if (w === 'wheel') return this.change(this.gone); const to = w === 'in' ? 0 : 1, from = t.let || 0, deep = this.sand() > 1 && this.hole() > 0.035, k = t.gear < 0 ? -1 : 1, l = Math.hypot(t.R[2], t.R[8]);
     this.from = from; this.to = to; this.open.fill(-1); const D = this.D = w === 'in' ? IN : OUT, valve = w === 'dig' ? null : (i) => { this.open[i] = this.T; const n = this.open.filter((v) => v >= 0).length; this.noise('air', w === 'in' ? 0.8 : 1, [...t.wheel[i].c], { up: w === 'in' ? 1 : 0, s: D + (n < 4 ? 1.4 : 0) }); }, dug = deep || w === 'dig' ? (a) => clear(this.world, t.wheel[2 * a].c, t.wheel[2 * a + 1].c, t.R[2] / l * k, t.R[8] / l * k) : null;
-    const secs = this.crew.start('valves', { valve, dug, stay: w === 'in' ? 1.35 : 0.15, k }) + (dug ? 0.2 : w === 'in' ? 0.3 : 0.9); this.job(w === 'dig' ? 'Your co-driver is digging the wheels out' : w === 'in' ? 'Pumping the tyres up' : `Letting the tyres down${dug ? ', and digging the wheels out' : ''}`, secs, () => this.done(w), 'air'); this.job0 = S.job; Object.assign(S.job, { again: () => { S.job = null; this.stop(); }, quit: () => this.stop() });
+    const secs = this.crew.start('valves', { valve, dug, dust: this.dust, stay: w === 'in' ? 1.35 : 0.15, k }) + (dug ? 0.2 : w === 'in' ? 0.3 : 0.9); this.job(w === 'dig' ? 'Your co-driver is digging the wheels out' : w === 'in' ? 'Pumping the tyres up' : `Letting the tyres down${dug ? ', and digging the wheels out' : ''}`, secs, () => this.done(w), 'air'); this.job0 = S.job; Object.assign(S.job, { again: () => { S.job = null; this.stop(); }, quit: () => this.stop() });
   }
   /** It stays at what it is. */
   stop() { this.quiet(); this.job0 = null; const W = this.gone; if (W) { W.up = W.off = 0; return this.say('Your co-driver comes back in. That wheel still has to be changed: [U].', 4); } this.say(`Your co-driver comes back in. The tyres are at ${bar(this.truck.let)} now.`, 4); }
@@ -126,7 +126,7 @@ export class Air {
   /** It goes: a bang and rags of rubber, or a rush of air when the bead leaves the rim. */
   burst(W, why) {
     const { truck: t } = this, c = [...W.c], bang = why !== 'rim'; this.noise('burst', bang ? 1 : 0.6, c, { rim: bang ? 0 : 1 }); t.hurt(bang ? 3 : 2); this.said.warm = this.said.smoke = this.said.rim = t.told = this.rim = 0; this.say(`The ${NAME[W.i]} tyre ${why === 'heat' ? 'has burst' : why === 'edge' ? 'has hit the edge, and is cut open' : 'has come off its rim'}. Brake gently, stop, and [U] changes the wheel.`, 8, true);
-    const f = this.crew.fx.clod, n = bang ? 26 : 8; for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, u = 1 + 3 * Math.random(); f.add({ x: c[0], y: c[1] - 0.15, z: c[2], vx: t.v[0] * 0.6 + u * Math.cos(a), vy: 0.6 + 2.6 * Math.random(), vz: t.v[2] * 0.6 + u * Math.sin(a), sz: 0.012 + 0.030 * Math.random() ** 2, life: 1.6, r: 0.035, g: 0.033, b: 0.031 }); } for (let i = 0; i < 6; i++) this.dust?.add(c[0], c[1] - 0.2, c[2], t.v[0] * 0.4 + Math.random() - 0.5, 0.7, t.v[2] * 0.4 + Math.random() - 0.5, 0.45, [0.42, 0.38, 0.33], 0.34, c[1] - 0.4, 1.9, 1.5);
+    const f = this.dust, n = bang ? 26 : 8; for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, u = 1 + 3 * Math.random(); f?.bits.add(f.T, c[0], c[1] - 0.15, c[2], t.v[0] * 0.6 + u * Math.cos(a), 0.6 + 2.6 * Math.random(), t.v[2] * 0.6 + u * Math.sin(a), 0.012 + 0.030 * Math.random() ** 2, 0, [0.035, 0.033, 0.031], 1.6); } for (let i = 0; i < 6; i++) this.dust?.add(c[0], c[1] - 0.2, c[2], t.v[0] * 0.4 + Math.random() - 0.5, 0.7, t.v[2] * 0.4 + Math.random() - 0.5, 0.45, [0.42, 0.38, 0.33], 0.34, c[1] - 0.4, 1.9, 1.5);
   }
   /** On the rim: the rag of the tyre slaps the ground once a turn, the rim cuts a groove, and that wears her down. */
   limp(dt, v) {
