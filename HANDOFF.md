@@ -2501,7 +2501,7 @@ Five of the owner's notes: "looks more like a ski slope than a sand dune" (38), 
 - **The edge** is drawn sharper than it is (`e_` in `SAND`): the ground bends over it on six metres, for the sake of those who fly off it, and the light does so on ten centimetres.
 - **Whoever tests with `pins.mjs again`** in the Andes gets the snow of the storm on everything, also on the salt and the trucks: what lies there is not in a pin. Set `LIE.x` and `climb.storm.lie.x` to 0 first.
 
-**What it takes.** Triangles at the coast: NUMBERS
+**What it takes.** One drawing call and 52,000 triangles more at the coast: beyond the sand she can reach 20,000 (there were 6,000), the mountains 38,600. The relief is 22 MB on the graphics card with its smaller sizes, 5.6 on a weak one, painted in eight strips, one with each picture, while she is in the cleft. How long a picture takes has not been measured: a dozen others were at work on this PC (`WEAK=1 GRADE=medium node B/coast.mjs 8093 cost`, and the salt against the version before).
 
 **Checks:** `B/coast.mjs`, part `still`: the mountains do not tremble while the eye goes sideways, and a lamp has its glow at night only; `grow` counts the new mesh; `meet` as before.
 
