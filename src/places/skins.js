@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { clamp, rng } from '../world.js'; import { Kit, Stock, stuff, shadow, buffers } from '../road/kit91.js'; import { Body } from '../road/bodies.js';
 const N = 256, TAU = Math.PI * 2; export const BULBS = 8;
 /** Which picture is which, and how many metres it is wide: iron and fibro 1.2, boards 1.1, the others 1. */
-export const SKIN = { plain: 0, iron: 1, fibro: 2, boards: 3, check: 4, stripe: 5, leaf: 6, louvre: 7, cloth: 8 };
+export const SKIN = { plain: 0, iron: 1, fibro: 2, boards: 3, check: 4, stripe: 5, leaf: 6, louvre: 7, cloth: 8, hair: 9 };
 const PAINT = {
   plain: (g, ink, R, spot) => { ink(0.5, 0.12, 0.5); g.fillRect(0, 0, N, N); for (let i = 0; i < 70; i++) spot(R() * N, R() * N, 8 + 34 * R(), ink(0.44 + 0.12 * R(), 0.30 * R(), 0.5, 0.07)); },
   // corrugated iron, sixteen waves to the sheet: rust begins at the laps and at the nails and runs down
@@ -17,6 +17,8 @@ const PAINT = {
   boards: (g, ink, R) => { for (let j = 0; j < 8; j++) { const x = j * 32, t = 0.42 + 0.16 * R(), k = 0.6 * R(); ink(t, k, 0.6); g.fillRect(x, 0, 32, N); for (let i = 0; i < 26; i++) { ink(t + 0.22 * (R() - 0.55), k + 0.4 * R(), 0.35 + 0.4 * R(), 0.6); g.fillRect(x + 1 + 29 * R(), R() * N, 1, 40 + 170 * R()); } ink(0.10, 0.2, 0.02); g.fillRect(x + 30.5, 0, 1.8, N); const y = R() * N; ink(0.20, 0.8, 0.4); for (const o of [8, 22]) g.fillRect(x + o, y, 2, 2); } },
   // what somebody has worn for a week, half a metre of it: folds, and the dirt (the second colour) in clouds
   cloth: (g, ink, R, spot) => { ink(0.49, 0.42, 0.5); g.fillRect(0, 0, N, N); for (let i = 0; i < 150; i++) spot(R() * N, R() * N, 9 + 40 * R(), ink(0.44 + 0.10 * R(), R(), 0.5, 0.17)); g.lineCap = 'round'; for (let i = 0; i < 64; i++) { const x = R() * N, y = R() * N, a = 1.15 + 0.8 * (R() - 0.5), l = 24 + 60 * R(), w = 3 + 7 * R(), c = Math.cos(a) * l, s = Math.sin(a) * l; for (const [t, o] of [[0.33, 0], [0.60, w * 0.8]]) { g.strokeStyle = ink(t, 0.45, t, 0.13); g.lineWidth = w; for (const u of [-N, 0, N]) for (const v of [-N, 0, N]) { g.beginPath(); g.moveTo(x + u + o, y + v); g.quadraticCurveTo(x + u + c * 0.5 + 8 + o, y + v + s * 0.5, x + u + c + o, y + v + s); g.stroke(); } } } },
+  // hair, combed down: strands, and the light on some of them
+  hair: (g, ink, R) => { ink(0.46, 0.40, 0.45); g.fillRect(0, 0, N, N); for (let i = 0; i < 700; i++) { const x = R() * N, y = R() * N, l = 60 + 150 * R(), w = 1 + 1.4 * R(); ink(0.35 + 0.27 * R(), R(), 0.35 + 0.3 * R(), 0.42); g.fillRect(x, y, w, l); g.fillRect(x, y - N, w, l); } },
   check: (g, ink) => { ink(0.5, 0, 0.5); g.fillRect(0, 0, N, N); for (let i = 0; i < 16; i++) { ink(0.5, 1, 0.5, 0.52); g.fillRect(i * 16, 0, 7, N); g.fillRect(0, i * 16, N, 7); } },
   stripe: (g, ink) => { ink(0.5, 0, 0.5); g.fillRect(0, 0, N, N); for (let i = 0; i < 8; i++) { ink(0.5, 1, 0.5); g.fillRect(0, i * 32, N, 13); } },
   // the end of a twig: leaves, and a flower here and there in the second colour
