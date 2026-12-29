@@ -185,7 +185,7 @@ export class Grove {
   }
   /** For her mirrors (rear.js): every tree round about as a picture, in a list of its own that holds for some metres of the way. */
   aft(R) {
-    const { back: o, trees: T } = this; if (!o) return; const E = this.U.uEye.value.copy(R.eye); for (const s of this.sets) R.hide(s.o); R.hide(this.far.o);
+    const { back: o, trees: T } = this; if (!o) return; const E = R.eye; R.lend(this.U.uEye, E); for (const s of this.sets) R.hide(s.o); R.hide(this.far.o);
     if (R.stale(this, T.length)) { const { i0, i1 } = o.geometry.attributes, A = i0.array, B = i1.array; let n = 0; for (const t of T) { if (t.lies || t.h < 0.010 * Math.hypot(t.x - E.x, t.z - E.z) || n >= i0.count) continue; const k = 4 * n++; A[k] = t.x; A[k + 1] = t.y; A[k + 2] = t.z; A[k + 3] = t.yaw; B[k] = t.s; B[k + 1] = t.tone; B[k + 2] = 1; B[k + 3] = t.form; } laid(o, n); } if (o.geometry.instanceCount) R.show(o);
   }
 

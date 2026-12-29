@@ -373,7 +373,7 @@ export class Jungle {
   see(dt, her, mate) { const k = 1 - Math.exp(-dt * 5), M = this.melts ||= [0, 0]; for (let i = 0; i < 2; i++) { const p = i ? mate : her, s = SEEN.value[i]; M[i] += ((p ? 1 : 0) - M[i]) * k; if (p) s.set(p[0], p[1] + (i ? 0 : 0.35), p[2], 0); s.w = M[i] < 0.004 ? 0 : M[i]; } }      // melts: how far they are on their way. The uniform itself is put to nought for the reflections, around()
   /** For her mirrors (rear.js): plants are pictures there from a metre and a half on, for they were laid out for the eye itself; the trunks round about stand in a list of their own that holds for some metres of the way. Nothing is smeared, whatever the eye does. */
   aft(R) {
-    const E = EYE.value.copy(R.eye), far = 95; CLOSE.value = 1.5; WAS.value.copy(NOW.value); for (const q of SEEN.value) q.w = 0; for (const c of [this.clumps, ...this.kinds.map((k) => k.crowd), ...this.stands.flatMap((t) => (t.far ? [t.near, t.far] : [t.near]))]) for (const im of c.m) R.hide(im);
+    const E = R.eye, far = 95; R.lend(EYE, E); R.lend(CLOSE, 1.5); R.lend(WAS, NOW.value); R.lend(SEEN, NOBODY); for (const c of [this.clumps, ...this.kinds.map((k) => k.crowd), ...this.stands.flatMap((t) => (t.far ? [t.near, t.far] : [t.near]))]) for (const im of c.m) R.hide(im);
     if (R.stale(this, 0)) this.stands.forEach((t, i) => { const o = this.backs[i], A = o.instanceMatrix, m = A.count; let n = 0; for (const q of t.list) { const x = q.x - E.x, z = q.z - E.z; if (x * x + z * z < far * far && n < m) q.m.toArray(A.array, 16 * n++); } o.count = n; A.clearUpdateRanges(); A.addUpdateRange(0, 16 * n); A.needsUpdate = true; }); for (const o of this.backs) if (o.count) R.show(o);
   }
   /** Pictures only, and in every direction: for the reflections, which look all round. */
@@ -395,4 +395,4 @@ export class Jungle {
     for (const c of crowds) c.done(); for (const b of this.batches) { const { center: c, radius } = b.geometry.boundingSphere; b.visible = Math.hypot(c.x - eye.x, c.z - eye.z) < Math.min(far, b.userData.far) + radius; }
   }
 }
-const EYES = new THREE.Vector3(), VIEW = new THREE.Frustum(), MAT = new THREE.Matrix4(), BALL = new THREE.Sphere(), UP = new THREE.Vector3(0, 1, 0), LEAN = new THREE.Vector3(), TURN = new THREE.Quaternion();
+const NOBODY = [0, 1].map(() => new THREE.Vector4()), EYES = new THREE.Vector3(), VIEW = new THREE.Frustum(), MAT = new THREE.Matrix4(), BALL = new THREE.Sphere(), UP = new THREE.Vector3(0, 1, 0), LEAN = new THREE.Vector3(), TURN = new THREE.Quaternion();
