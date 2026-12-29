@@ -144,4 +144,5 @@ if __name__ == "__main__":
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8093
     root = pathlib.Path(__file__).resolve().parent.parent
     print(f"Camel Trophy: http://localhost:{port}", flush=True)
+    threading.Thread(target=pinbox.pins, daemon=True).start()  # all of them are read once while the game is still loading: the virus scanner takes some 20 ms for each, and his first pin would wait for that
     Server(("127.0.0.1", port), functools.partial(Files, directory=root)).serve_forever()

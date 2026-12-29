@@ -215,14 +215,14 @@ def change(n, what, who, inside=False):
 def day(when):
     """In the time of this place: 28 Dec 15:31."""
     with contextlib.suppress(ValueError, TypeError, OSError, OverflowError):
-        t = datetime.datetime.fromtimestamp(when / 1000) if isinstance(when, (int, float)) else datetime.datetime.fromisoformat(when).astimezone()
+        t = datetime.datetime.fromtimestamp(when / 1000) if isinstance(when, (int, float)) else datetime.datetime.fromisoformat(str(when).replace("Z", "+00:00")).astimezone()  # Python knows the Z only since 3.11
         return f"{t.day} {t:%b %H:%M}"
     return ""
 
 
 def index():
     """INDEX.md: all of them, the newest first. If it cannot be written, because somebody has it open, the pins are safe all the same, and the next change makes it."""
-    cell = lambda t: re.sub(r"[\x00-\x1f\x7f]", " ", re.sub(r"\s*\n\s*", "<br>", str(t).strip()[:1500])).replace("|", "\\|")  # somebody may paste half a page into it, or something that is no letter: all of it stands in pin.json
+    cell = lambda t: re.sub(r"\s*\n\s*", "<br>", str(t).strip()[:1500].replace("<", "&lt;")).replace("|", "\\|")  # somebody may paste half a page into it: all of it stands in pin.json
     number = lambda v: isinstance(v, (int, float)) and v == v
     rows, count = [], dict.fromkeys(STATUS, 0)
     for p in reversed(pins()):
@@ -233,6 +233,8 @@ def index():
             pic = next((k for k in ("marked", "shot", "seen") if k in there), None)
             way = at.get("way") or {"u": at.get("s"), "v": at.get("d")}  # way: the metre of the road; s and d are only the same on the trail of Sabah
             where = f"metre {way['u']:,.0f}" + (f" of {way['name']}" if way.get("name") else "") + (f", {abs(way['v']):.1f} m {'left' if way['v'] > 0 else 'right'}" if number(way.get("v")) else "") if number(way.get("u")) else ""
+            if number(way.get("v")) and abs(way["v"]) > 60:  # the dune of 1994, say, lies four kilometres from the road
+                where = f"{abs(way['v']):,.0f} m from {way.get('name') or 'the way'}"
             said = "".join(f"<br>*{cell(t.get('who', ''))}, {day(t.get('when'))}:* {cell(t.get('text', ''))}" for t in p.get("talk") or [] if isinstance(t, dict))
             rows.append(f"| [{n}]({n:04d}/{pic}.jpg) " if pic else f"| {n} ")
             rows[-1] += f"| {p.get('status')} | {cell(CHAPTERS.get(p.get('chapter'), p.get('chapter') or ''))} | {where} | {cell(what.get('name') or '')} | {cell(p.get('note') or '(no word)')}{said} | {day(p.get('when'))} | {b.get('commit', '')}{' and changes' if b.get('changed') else ''} |"
@@ -241,8 +243,9 @@ def index():
     head = "# Notes from the game\n\n" + ("There are none yet. In the game, on this PC: the key left of the 1 stops it, and a click drops a pin.\n" if not rows else
         ", ".join(f"{c} {k}" for k, c in count.items() if c) + ". The newest first. `node tools/pins.mjs` in a working copy says more. This file is made anew with every change: write nothing in here.\n\n"
         "| Pin | Status | Chapter | Where | What | Note | When | Version |\n|---|---|---|---|---|---|---|---|\n")
+    text = re.sub(r"[\x00-\x09\x0b-\x1f\x7f]", " ", head + "\n".join(rows) + ("\n" if rows else ""))  # what is no letter stands only in pin.json
     with contextlib.suppress(OSError):
-        put(BOX / "INDEX.md", (head + "\n".join(rows) + ("\n" if rows else "")).encode("utf-8", "replace"), 5)  # not for long: whoever has it open may keep it open, and he waits for his number
+        put(BOX / "INDEX.md", text.encode("utf-8", "replace"), 5)  # not for long: whoever has it open may keep it open, and he waits for his number
 
 
 if __name__ == "__main__":

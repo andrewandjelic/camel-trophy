@@ -150,7 +150,7 @@ export const FOOT = 16, ARM = 32, N_BODY = 50;       // x y z yaw | hips: side u
 
 const ease = (t) => t * t * (3 - 2 * t);
 /** Whether any of somebody at o is in the picture: the eleven rounded pieces of the body against its four sides, 0.3 m wider for hat, hair and hands. */
-const shows = (cam, o, C) => { const v = cam.matrixWorldInverse.elements, a = cam.projectionMatrix.elements[0], b = cam.projectionMatrix.elements[5], wa = 0.3 * Math.hypot(1, a), wb = 0.3 * Math.hypot(1, b); for (const c of C) { const x = c.x + o.x, y = c.y + o.y, z = c.z + o.z, far = -(v[2] * x + v[6] * y + v[10] * z + v[14]); if (far > -0.3 && Math.abs(v[0] * x + v[4] * y + v[8] * z + v[12]) * a - far < wa && Math.abs(v[1] * x + v[5] * y + v[9] * z + v[13]) * b - far < wb) return true; } return false; };
+const shows = (cam, o, C) => { const v = cam.matrixWorldInverse.elements, P = cam.projectionMatrix.elements, a = P[0], b = P[5], wa = 0.3 * Math.hypot(1, a), wb = 0.3 * Math.hypot(1, b); for (const c of C) { const x = c.x + o.x, y = c.y + o.y, z = c.z + o.z, far = -(v[2] * x + v[6] * y + v[10] * z + v[14]); if (far > -0.3 && Math.abs((v[0] * x + v[4] * y + v[8] * z + v[12]) * a - P[8] * far) - far < wa && Math.abs((v[1] * x + v[5] * y + v[9] * z + v[13]) * b - P[9] * far) - far < wb) return true; } return false; };      // P[8], P[9]: where the picture is only a piece of a larger one, as beside the last page and under the mouse in the notes (pins/pictures.js)
 /** From so many metres on (with the lens of the chase camera) nobody can tell the thin figure from the full one. */
 const FAR = 14;
 const four = (n) => Array.from({ length: n }, () => new THREE.Vector4());
