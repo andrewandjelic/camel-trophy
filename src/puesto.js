@@ -26,7 +26,7 @@ function laid(l, t, R, w, h, gap, holes = [], top = null) {
 }
 
 /** Everything gathered into one mesh. Two lists of triangles: from close by (1) and from afar (2); 3 is both. */
-class Works {
+export class Works {
   constructor() { Object.assign(this, { n: 0, most: 0, crack: 0, low: 0, I: [], J: [], P: new Float32Array(0), N: new Float32Array(0), C: new Float32Array(0), A: new Float32Array(0), K: new Uint8Array(0), L: new Uint8Array(0) }); this.more(1 << 14); }
   more(n) { this.most = n; for (const [k, w] of [['P', 3], ['N', 3], ['C', 3], ['A', 2], ['K', 4], ['L', 1]]) { const a = new this[k].constructor(n * w); a.set(this[k]); this[k] = a; } }
   /** A corner: where, which way it faces, its colour, what it belongs to, how much light gets there (ao) and its place in the picture of that stuff, m; for a stone that says only which part of the picture is its own. sway: how much the wind moves it; without it that byte says how high it is over the ground. The fourth byte is how much dry mud has cracked (crack). low: how high it is counts from the ground under it, not from the floor of the house: there is no land yet when all this is made (settle). */
