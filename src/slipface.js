@@ -2,7 +2,7 @@
  * After photographs of slip faces: what makes a slope of snow of it are parallel lines on an even plane. Sand comes down here and there and of every size, stops at every height, and further down, where it is too flat to slide, the wind goes over it.
  * It is a picture seen from above, painted once by the graphics card: a dot of it is 17 cm wide and a hand's length further along the slope, and from afar its smaller sizes are read, so nothing in it can flicker. The wheels know nothing of it: nowhere is it higher than two hands.
  *   const q = brush(); ask(renderer, q._mesh)      // its shader, which takes a moment to translate
- *   const p = slipface(renderer, coarse, q); p.texture; p.dispose()      // red, green: how much steeper it is there to the left and out to sea, (v - 0.5) * 2 * RISE; blue: 0.5, darker below, paler above; alpha: how much the wind has worked there, so where there may be ripples */
+ *   let p; for (p of slipface(renderer, coarse, q)) ...; p.texture; p.dispose()      // red, green: how much steeper it is there to the left and out to sea, (v - 0.5) * 2 * RISE; blue: 0.5, darker below, paler above; alpha: how much the wind has worked there, so where there may be ripples */
 import * as THREE from 'three'; import { painter } from './early.js';
 /** The place of the picture, m: HALF to either side of the way, from FROM to TO beyond the edge. Further to the sides it goes on as in a mirror. */
 export const HALF = 172, FROM = -190, TO = 330, RISE = 0.9;
@@ -32,6 +32,7 @@ export const PAINT = `
     return vec3(h, tone, 1.-max(gone*slip*.95, max(.55*slip, smoothstep(.002, .014, abs(t))))); }
   void main(){ vec2 p = vec2((vUv.x*2.-1.)*${HALF.toFixed(1)}, mix(${FROM.toFixed(1)}, ${TO.toFixed(1)}, vUv.y)); vec2 g = vec2(0.), t = vec2(0.); for (float k = 0.; k < two*2.; k++) { vec2 w = k < 1. ? vec2(1.,0.) : k < 2. ? vec2(-1.,0.) : k < 3. ? vec2(0.,1.) : vec2(0.,-1.); vec3 s = sand(p+w*px); g += w*s.x; t += .25*s.yz; } gl_FragColor = vec4(clamp(g/(2.*px)/${(2 * RISE).toFixed(2)}+.5, 0., 1.), clamp(.5+.5*t.x, 0., 1.), clamp(t.y, 0., 1.)); }`;
 export const brush = () => painter(PAINT, { two: { value: 2 }, px: { value: new THREE.Vector2() } });
-export function slipface(renderer, coarse, q = brush()) {
-  const n = coarse ? 1024 : 2048, out = new THREE.WebGLRenderTarget(n, n, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, anisotropy: 8, wrapS: THREE.MirroredRepeatWrapping, wrapT: THREE.ClampToEdgeWrapping }), was = renderer.getRenderTarget(); q.material.uniforms.px.value.set(HALF / n, (TO - FROM) / 2 / n); renderer.setRenderTarget(out); q.render(renderer); renderer.setRenderTarget(was); q.material.dispose(); q.dispose(); return out;
+/** A strip with every step, or a weak card would be busy with it for a quarter of a second. */
+export function* slipface(renderer, coarse, q = brush()) {
+  const n = coarse ? 1024 : 2048, out = new THREE.WebGLRenderTarget(n, n, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, anisotropy: 8, wrapS: THREE.MirroredRepeatWrapping, wrapT: THREE.ClampToEdgeWrapping }), h = n / 8; q.material.uniforms.px.value.set(HALF / n, (TO - FROM) / 2 / n); out.scissorTest = true; for (let y = 0; y < n; y += h) { const was = renderer.getRenderTarget(); out.scissor.set(0, y, n, h); renderer.setRenderTarget(out); q.render(renderer); renderer.setRenderTarget(was); yield out; } q.material.dispose(); q.dispose();
 }
