@@ -47,6 +47,6 @@ export class Mixer {
 }
 
 if (typeof registerProcessor === 'function') registerProcessor('camel', class extends AudioWorkletProcessor {
-  constructor(o) { super(); this.m = new Mixer(sampleRate, o.processorOptions.rec, o.processorOptions.seed, o.processorOptions.land); this.port.onmessage = ({ data }) => { if (data.hit) this.m.hit(data.hit, data.a, data.o); else if (data.radio) this.m.radio.load(data.radio); else if (data.talk) this.m.chatter.hear(data.talk); else if (data.vol) Object.assign(this.m.vol, data.vol); else this.p = data; }; }
+  constructor(o) { super(); this.m = new Mixer(sampleRate, o.processorOptions.rec, o.processorOptions.seed, o.processorOptions.land); this.port.onmessage = ({ data }) => { if (data.hit) this.m.hit(data.hit, data.a, data.o); else if (data.radio) this.m.radio.load(data.radio); else if (data.words) this.m.chatter.hear(data.words); else if (data.vol) Object.assign(this.m.vol, data.vol); else this.p = data; }; }
   process(_, [out, send]) { if (this.p) this.m.render(out, send, out[0].length, this.p); return true; }
 });
