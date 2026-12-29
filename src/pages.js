@@ -9,8 +9,8 @@ export const num = (n) => Math.round(n).toLocaleString('en-US');
 export const YEARS = [
   { id: 'plain', to: '', year: 91, name: 'Tanzania ’91', small: 'Start here', line: 'Black soil, deep sand and a lake', n: 15, of: 1600, best: (store) => +store('ct-best-91-day-3') || Math.round((+store('ct-best-91-day-2') || 0) * 16 / 17) || Math.round((+store('ct-best-91-day') || 0) * 16 / 15) },
   { id: 'sabah', to: 'sabah', year: 93, name: 'Sabah ’93', small: 'Deep mud', line: 'The jungle, and deep mud', n: 7, of: 800, best: (store) => +store('ct-best') || 0 },
-  { id: 'andes', to: 'andes', year: 94, name: 'Andes ’94', on: 'the Andes ’94', small: '4,900 m up', line: 'From the snow to the sea, over 4,895 metres', n: 13, of: 1300, best: (store) => +store('ct-best-94-2') || Math.round((+store('ct-best-94') || 0) * 13 / 11) },
-  { id: 'australia', to: 'australia', year: 86, name: 'Australia ’86', small: 'Mind the crocs', line: 'Over a river on two rubber boats', n: 10, of: 1000, best: (store) => +store('ct-best-86') || 0 },
+  { id: 'andes', to: 'andes', year: 94, name: 'Andes ’94', on: 'the Andes ’94', small: '4,900 m up', line: 'From the snow to the sea, over 4,895 metres', n: 13, of: 1400, best: (store) => +store('ct-best-94-3') || Math.round((+store('ct-best-94-2') || 0) * 14 / 13) || Math.round((+store('ct-best-94') || 0) * 14 / 11) },
+  { id: 'australia', to: 'australia', year: 86, name: 'Australia ’86', small: 'Mind the crocs', line: 'Over a river on two rubber boats', n: 10, of: 1100, best: (store) => +store('ct-best-86-2') || Math.round((+store('ct-best-86') || 0) * 11 / 10) },
 ];
 /** Which one comes next after this one: the next in the row where nothing has been reached yet, and once there is a result everywhere, the one in which most is still to be had. */
 export function onwards(id, store) { const i = YEARS.findIndex((y) => y.id === id), L = [1, 2, 3].map((k) => YEARS[(i + k) % 4]), share = (y) => y.best(store) / y.of; return L.find((y) => !share(y)) || L.reduce((a, b) => (share(b) < share(a) ? b : a)); }

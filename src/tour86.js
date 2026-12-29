@@ -1,7 +1,7 @@
 /* The trials between Cooktown and Darwin, 1986 (gulf.js), and what holds them together: which one begins where, the clock, the points, the list in the pause page. What each of them is stands in a file of its own; docs/1986.md tells what is behind them, docs/DESIGN.md how they were chosen.
  * It takes the place of Climb (climb.js) and answers to the same names. A trial: { id, n, name, par, brief, at: how one speaks of the place, gate: metre s at which the yellow flags stand across the road, wide: how far from it they count, lift: where the support crew sets one down for it, points(task), word(task): what your co-driver says to it, lead: how many metres before the flags its card comes up, a number or a function, no more than LEAD (0: only at the flags, because the screen goes black there and it is another day), begin(tour, run), step(tour, run, dt): 'over' when it is done, 'off' when he has left it, line(tour): what the corner says, tells(task), build(tour) }. */
 import { place, metre, FROM, END } from './gulf.js'; import { sign } from './standing.js'; import { Crossing, RAFT } from './crossing.js'; import { Spare, SAND } from './spare.js'; import { NEEDLE } from './needle.js'; import { BLIND } from './blind.js'; import { HILL, LAST, SPLIT } from './banks.js'; import { HAT } from './hat.js'; import { CITY } from './city.js'; import { LAWN } from './lawn.js'; import { GOAL } from './places/plan.js'; import { list } from './pages.js';
-const BEST = 'ct-best-86', PI = Math.PI, LEAD = 28;      // LEAD: m before the flags at which a card comes up. At 10 km/h that is ten seconds, and none of them has more than thirty words
+const BEST = 'ct-best-86-2', PI = Math.PI, LEAD = 28;      // LEAD: m before the flags at which a card comes up. At 10 km/h that is ten seconds, and none of them has more than thirty words
 /** Between some places lay a whole day's drive. There one sees it go by: from here, to here (metres s), what time it is then, and what your co-driver says. */
 const DAYS = [[642, 698, 17.3, 'West again. All day, straight on.'], [1217, 1256, 11.4, ''], [1408, 1500, 16.3, 'Another day on the road.'], [1570, 1622, 18.75, 'Lamps ahead. That is Darwin!']];
 /** No later than this as long as she is there, [up to metre s, hour]: the clock waits for whoever takes his time or tries again, so that the river and the termites keep their evening, the rock its noon, and Darwin the last light, when the lamps burn already and one still sees who waves. Past it (whoever has set the hour himself) it runs on. */
@@ -11,7 +11,10 @@ const HOURS = { hill: 8.6, hat: 9.3, blind: 10, raft: 11, sand: 11, city: 17.4, 
 export const TRIALS = [HILL, HAT, BLIND, RAFT, SAND, CITY, NEEDLE, LAWN, SPLIT, LAST]; TRIALS.forEach((q, i) => { q.n = i + 1; });      // in the order in which the road comes to them
 export class Tour {
   constructor(o) { Object.assign(this, o); this.list = TRIALS; this.crossing = new Crossing(o); this.spare = new Spare(o); this.build(); this.page(); this.reset(); }
-  get best() { return +this.store(BEST) || 0; }
+  get best() { return +this.store(BEST) || Math.round((+this.store('ct-best-86') || 0) * 11 / 10); }
+  /** What counts besides the trials (condition() in main.js), as rows and as a sum. */
+  get besides() { return this.counts?.() || []; }
+  get plus() { return this.besides.reduce((a, [, p]) => a + p, 0); }
   reset() { this.run = null; this.again = null; this.due = null; this.u = undefined; this.was = undefined; this.said = false; this.later = null; this.S.task = null; this.holds = this.late = false; this.crossing.reset(); this.spare.reset(); for (const q of TRIALS) q.reset?.(this); this.had = this.best; this.shown = this.wait = 0; this.mark(); }
   tick(dt) { this.crossing.tick(dt); for (const q of TRIALS) q.tick?.(this, dt); }
   update(dt) {
@@ -32,7 +35,7 @@ export class Tour {
   begin(q) { const { S } = this; this.run = { q }; this.again = null; S.task = { stage: q, t: 0, pen: 0 }; this.stand.again(q.id); this.card(q); q.begin?.(this, this.run); if (!q.hush && !q.calls && this.run?.ready !== false) this.call('Go!', 1.6); }
   over(p) { const { S } = this, best = S.score[p.id] || 0; this.run = null; const L = TRIALS.filter((k) => !(k.id in S.score) && k !== p), on = L.find((k) => k.n > p.n); this.done({ tale: p.tells?.(S.task), word: p.word?.(S.task), next: (due) => (on && !due ? `Next: ${on.name}, ${Math.max(10, Math.round((on.u - this.u) / 10) * 10)} m on.` : '') }); if (best > S.score[p.id]) S.score[p.id] = best; this.sum(p.id); this.mark(); }      // only what lies ahead: before Darwin nobody wants to hear of a rock he has left out. The page of results says that
   /** After every trial: the best sum there has been, and the browser writes the day down. The page on which all of it is added up waits in Darwin (places.js); whoever does the last of them after that gets it five seconds later. */
-  sum(id) { const { S } = this, all = !this.left().length, n = TRIALS.reduce((a, q) => a + (S.score[q.id] || 0), 0); if (all && n > this.best) this.store(BEST, n); if (all && this.shown === 1) this.wait = 5; if (!all || this.shown < 2) this.note({ last: id, shown: this.shown }); }
+  sum(id) { const { S } = this, all = !this.left().length, n = TRIALS.reduce((a, q) => a + (S.score[q.id] || 0), this.plus); if (all && n > this.best) this.store(BEST, n); if (all && this.shown === 1) this.wait = 5; if (!all || this.shown < 2) this.note({ last: id, shown: this.shown }); }
   left() { return TRIALS.filter((q) => !(q.id in this.S.score)); }
   rows() { const { S } = this; return TRIALS.map((q) => ({ n: q.n, name: q.name, p: S.score?.[q.id], star: S.score?.[q.id] === 100, now: this.run?.q === q, go: () => this.lift(q), title: 'The support crew takes you there' })); }
   /** A day that was kept goes on: what has been driven, and she stands in front of the next one. set: puts her there. */
@@ -63,7 +66,7 @@ export class Tour {
 `; document.head.append(css);
     this.table = document.createElement('div'); this.table.className = 'climb list'; document.getElementById('pause').append(this.table); this.mark();
   }
-  mark() { if (this.table) list(this.table, this.rows(), { hint: 'Click one, and the crew takes you there.', keep: (e) => e.classList.contains('maps') }); }
+  mark() { if (this.table) list(this.table, this.rows(), { more: this.besides.slice(0, 1), hint: 'Click one, and the crew takes you there.', keep: (e) => e.classList.contains('maps') }); }
   /** To the place where a trial begins, at the hour at which the road would bring her there. What the last one has left behind, a slip of paper or a night, goes. */
   lift(q, set = this.set) { const { S } = this, p = this.before(q); this.run = this.due = null; S.task = null; this.later = null; this.wait = 0; S.briefT = 0; S.said.delete('b' + q.id); this.again = null; set(p, () => { const night = this.holds; for (const k of TRIALS) k.reset?.(this); this.holds = false; this.crossing.fetched(); if (HOURS[q.id] && (S.flow || night)) S.hour = HOURS[q.id]; if (q.soft && !this.truck.track) this.truck.let = 1; }); this.u = this.was = metre(p.s, p.d); }
   /** What to do with the hook in one's hands, and what your co-driver says when all of the cable is out. */
@@ -72,7 +75,7 @@ export class Tour {
   short() { return this.spare.hint() ? 'All of the cable is out, and there is no tree on this beach. The spare wheel: bury it, and hook on to that.' : null; }
   /** What the way has brought: a row for each trial, what they come to, and what there is to say about it. */
   sheet() {
-    const rows = this.rows(), sum = rows.reduce((a, q) => a + (q.p || 0), 0), open = this.left().length; this.shown = open ? 1 : 2; this.wait = 0; if (sum > this.best) this.store(BEST, sum);
-    return { place: this.truck.p[0] > 1600 ? 'Darwin' : 'Between Cooktown and Darwin', rows, sum, of: 100 * TRIALS.length, best: this.had, open, verdict: open > 2 ? 'You are there, and some of the way was on the back of the support truck.' : sum >= 880 ? 'Good enough to win. In 1986 France did, one point after the other.' : sum >= 720 ? 'A strong run. In 1986 the prize for team spirit stayed in the country: the Australians took it.' : 'You brought her in. In 1986 fourteen countries did, and nobody asked which of them had the cleanest boots.' };
+    const rows = this.rows(), more = this.besides, own = rows.reduce((a, q) => a + (q.p || 0), 0), sum = own + this.plus, open = this.left().length; this.shown = open ? 1 : 2; this.wait = 0; if (sum > this.best) this.store(BEST, sum);
+    return { place: this.truck.p[0] > 1600 ? 'Darwin' : 'Between Cooktown and Darwin', rows, more, sum, of: 100 * TRIALS.length + 100, best: this.had, open, verdict: open > 2 ? 'You are there, and some of the way was on the back of the support truck.' : own >= 880 ? 'Good enough to win. In 1986 France did, one point after the other.' : own >= 720 ? 'A strong run. In 1986 the prize for team spirit stayed in the country: the Australians took it.' : 'You brought her in. In 1986 fourteen countries did, and nobody asked which of them had the cleanest boots.' };
   }
 }
