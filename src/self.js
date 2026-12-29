@@ -11,15 +11,15 @@ const WEAR = {
 export class Self {
   constructor({ scene, world, soil, much }) {
     this.w = world; this.list = Object.keys(WEAR).map((who, id) => { const L = { ...looks(4), belly: 0, bald: false, beard: 0, glasses: false, she: false, shorts: false, check: false, camera: false, towel: false, top: ANDES ? 'wool' : who === 'her' ? 'tee' : 'shirt', sleeves: 1, boots: '#5a3a22', gloves: true, glove: ['#957749', '#5f482a'], dirt: 0.6, dice: 0.5, ...WEAR[who], id: 4 }, f = { id, key: who, look: L, tall: L.tall, who: 'man', beast: false, x: 0, y: 0, z: 0, yaw: 0, sit: 0, seat: 0, gaze: 0, there: 1, hop: 0, head: 0, dice: 0.5, ph: 0, A: 0, run: 0, pose: Float32Array.from([...POSTURE.rest.a, 0, 0, 0]), bow: 0, tip: 0, mess: 0, hold: 9, bare: 0 }; f.gait = new Gait(f); return f; });
-    const m = this.men = new Men({ scene, list: this.list, soil, much }); for (const step of m.make()) void step; m.mesh.castShadow = false; m.mesh.onBeforeRender = () => m.mesh.geometry.setDrawRange(...(this.f || this.list[0]).f); m.index.array.set(m.all); m.group.remove(m.spots.mesh);
+    const m = this.men = new Men({ scene, list: this.list, soil, much }); for (const step of m.make()) void step; m.mesh.castShadow = false; m.mesh.material.defines = { ...m.mesh.material.defines, OWNSNOW: '' }; m.mesh.onBeforeRender = () => m.mesh.geometry.setDrawRange(...(this.f || this.list[0]).f); m.index.array.set(m.all); m.group.remove(m.spots.mesh);      // OWNSNOW: fresh snow lies on his hat, not on whatever faces up (jungle.js), or his thighs turned white and brown again at every step
     /** Where his boots come down: on the ground, or, on a log, a ladder or the raft, as high as he stands. */
     this.H = { floor: (x, z) => { const h = world.height(x, z), y = this.f.y; return abs(h - y) < 0.45 ? h : y; }, mud: (x, z) => { const o = world.ground(x, z, 1e9, (this.o ||= {})); return o.deck ? 0 : o.soft; } };
   }
   step(dt, foot, who) {
     const f = foot && (this.list.find((q) => q.key === who) || this.list[0]); if (this.f && this.f !== f) this.f.gait.rest(); this.f = f; if (!f) return; const a = foot.yaw, low = clamp(-foot.pitch, -0.6, 0.9); f.yaw = a - PI / 2; f.x = foot.x - EYES * sin(a); f.z = foot.z - EYES * cos(a); f.y = foot.y; f.bow = 0.8 * low; f.gait.stand(STOOD, 1); f.gait.step(f, dt, foot.vx || 0, foot.vz || 0, this.H);
   }
-  /** For her mirrors: only there he is. Whoever walks about shakes most of the snow off: with as much as on those who stand, it lay on his thigh like a towel at every step. */
+  /** For her mirrors: only there he is. */
   aft(R) {
-    const { men: m, f } = this; if (f ? !R.sees(f.x, f.y + 0.9, f.z, 1.3) : !R.warming) return; const U = m.U, L = this.like?.U; if (L) for (const k of ['uDamp', 'uHour', 'uGust', 'uFlake']) U[k].value = L[k].value; U.uFlake.value *= 0.3; U.uT.value = (U.uT.value + 0.02) % 3600; U.uEye.value.copy(R.eye); if (f) { numbers(m.state, f); m.tex.needsUpdate = true; } R.show(m.group);
+    const { men: m, f } = this; if (f ? !R.sees(f.x, f.y + 0.9, f.z, 1.3) : !R.warming) return; const U = m.U, L = this.like?.U; if (L) for (const k of ['uDamp', 'uHour', 'uGust', 'uFlake']) U[k].value = L[k].value; U.uT.value = (U.uT.value + 0.02) % 3600; U.uEye.value.copy(R.eye); if (f) { numbers(m.state, f); m.tex.needsUpdate = true; } R.show(m.group);
   }
 }
