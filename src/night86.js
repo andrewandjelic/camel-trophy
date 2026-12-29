@@ -22,15 +22,17 @@ export class Night {
   update(dt) {
     const { tour } = this, { S, truck: T } = tour, s = T.p[0]; this.sinks(s, dt); if (!this.eve) { this.stood = 0; return; } const F = tour.crossing.ferry, off = !(F.wheels > 0) && s > LANDS[1].s + 1.5; tour.camp?.()?.shows('eve');
     if (off && !S.said.has('enough')) { S.said.add('enough'); tour.say(T.track ? 'Over! That is enough for today. Park her with the others, close to the water.' : 'That is enough for today. Park her with the others, close to the water.', 6); }
-    this.stood = off && T.up > 0.7 && hypot(T.v[0], T.v[2]) < 0.25 && !(T.input.throttle > 0.05) && !S.job && !S.own && !T.lineSet && abs(T.p[2]) < 45 && s < 626 ? this.stood + dt : 0; if (this.stood > MEANT[hypot(s - SPOT.s, T.p[2] + SPOT.d) < 3.2 ? 0 : 1]) tour.begin(SAND);
+    this.stood = off && T.up > 0.7 && hypot(T.v[0], T.v[2]) < 0.25 && !(T.input.throttle > 0.05) && !S.job && !S.own && !T.lineSet && abs(T.p[2]) < 45 && s < 626 ? this.stood + dt : 0; if (this.stood > MEANT[this.lane(s, -T.p[2]) ? 0 : 1]) tour.begin(SAND);
   }
   /** The day goes by while she is ferried over: thirty trucks, one after the other. Whoever moves the slider meanwhile has his own hour from then on (byHand). */
   sinks(s, dt) { const { S } = this.tour; if (!(S.task?.stage.id === 'raft' || S.helm)) { this.last = undefined; return; } if (abs(S.hour - (this.last ?? S.hour)) > 0.2) this.byHand = true; this.last = S.hour; if (!S.flow || S.grab || this.byHand || S.hour < 5 || s < ROWS[0][0] || s > ROWS.at(-1)[0] + 6 || 'sand' in S.score) return; let i = 1; while (i < ROWS.length - 1 && s > ROWS[i][0]) i++; const [a, b] = [ROWS[i - 1], ROWS[i]], h = lerp(a[1], b[1], clamp((s - a[0]) / (b[0] - a[0]), 0, 1)); if (h > S.hour) this.last = S.hour = min(h, S.hour + (h - S.hour + 0.15) * (1 - Math.exp(-0.9 * dt))); }      // it follows softly: nobody sees the sun jump
   /** Top right, and where the arrow leads, as long as she is not parked. */
   title() { return this.eve ? 'Park her with the others' : ''; }
-  aim() { return this.eve ? { s: SPOT.s + 1, d: SPOT.d } : null; }
-  /** Where she stands in the morning: where he has parked her, if that is at the water and her nose looks up the beach; or else where your co-driver has put her. */
-  berth() { const T = this.tour.truck, s = T.p[0], d = -T.p[2], yaw = atan2(-T.R[8], T.R[2]); return bank(s, d) && abs(s - SPOT.s) < 2.4 && abs(d - SPOT.d) < 2.6 && abs(yaw) < 0.5 ? { s: clamp(s, SPOT.s - 1.4, SPOT.s + 1.0), d, yaw } : { ...SPOT }; }
+  aim() { return this.eve ? { s: SPOT.s + 7, d: SPOT.d } : null; }
+  /** Whether that is in the strip that is left free for her, between the raft and the camp, from the water some lengths up. From the raft she cannot turn into the row itself: it is five metres to the side. */
+  lane(s, d) { return s > SPOT.s - 2.4 && s < SPOT.s + 13 && abs(d - SPOT.d) < 3.6; }
+  /** Where she stands in the morning: at the water, in the line and at the angle in which he has parked her, if her nose looks up the beach; or else where your co-driver has put her. */
+  berth() { const T = this.tour.truck, s = T.p[0], d = -T.p[2], yaw = atan2(-T.R[8], T.R[2]); return bank(s, d) && this.lane(s, d) && abs(d - SPOT.d) < 2.6 && abs(yaw) < 0.35 ? { s: clamp(s, SPOT.s - 1.4, SPOT.s + 1.0), d, yaw } : { ...SPOT }; }
   /** The trial has begun: black, and then the evening, or at once the morning for somebody who knows the evening. */
   open(r) {
     const { tour } = this, { S, truck: T } = tour, p = this.berth(); this.p = p; this.r = r; this.kept = S.flow && !this.byHand ? null : S.hour; if (this.seen) return this.sleep('Some hours later.');
