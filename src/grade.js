@@ -13,6 +13,8 @@ export const most = (tall, name = NOW.name) => (tall <= 1.06 * GRADES[name].line
 export const chip = (gl) => { const x = gl.getExtension('WEBGL_debug_renderer_info'), t = String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)).replace(/\((R|TM)\)|Graphics/g, ''); return (t.match(/ANGLE \([^,]*, (?:ANGLE Metal Renderer: )?([^,(]*?)(?:,| Direct3D| \(0x|\(0x|\)$)/)?.[1] || t).replace(/\s+/g, ' ').trim(); };
 /** With which grade to begin: a card of its own is fast, one that shares the memory with the processor is not, and those of phones and old laptops need the third. */
 const guess = (name) => (/M\d+ (Pro|Max|Ultra)|RTX|GTX|Quadro|Radeon (RX|Pro)|\bRX \d|Arc|GeForce/i.test(name) ? 'fine' : /Custom GPU 0(405|932)|vangogh|sephiroth|UHD|HD Graphics|\bHD \d|Iris|Adreno|Mali|PowerVR|SwiftShader|llvmpipe|Basic Render/i.test(name) ? 'fast' : 'medium');
+/** A chip that begins with the least: whoever paints something dear and small may leave it out there (puna.js). The same answer as long as the page is open, whatever the grade is. */
+export const weak = (gl) => guess(chip(gl)) === 'fast';
 /** Whoever has one of these is not looked up and down first, on a day on which something else keeps it busy. */
 const SURE = /RTX|\bRX [5-9]\d{3}|Arc|M\d+ (Pro|Max|Ultra)/i;
 const LATE = 0.0195, WELL = 0.0172, SPAN = 0.75;                            // s for a picture: from here on it is seen (51 a second), up to here all is well (58). SPAN: s of pictures that are looked at together, without the slowest fifth of them: a stall is no slow computer
