@@ -53,7 +53,7 @@ export const paints = (coarse) => [...[0, 1, 2, 3, 4, 5].map(soil), NORMALS, ...
 const col = (h) => { const c = new THREE.Color(h); return `vec3(${c.r.toFixed(4)},${c.g.toFixed(4)},${c.b.toFixed(4)})`; };
 /** Up to how many metres each size of square reaches, for faster and for slower graphics chips (squares in grade.js). As coarse as can be without a gap: up to its limit plus the diagonal of a square of the next size, that one must not begin to melt into the one after it, which it does at 0.8 of its own limit. The numbers of the ground are 20 cm apart, so what is finer than that only serves the bulge round a tyre; and further off, squares finer than these are less than a pixel high, and each pixel is then painted three or four times over. */
 const LADDERS = [[0, 4.4, 11, 24.5, 51.5, 106, 1e9], [0, 0, 6.5, 18.5, 44, 97, 1e9]];
-export { LAST, NORMALS };
+export { LAST, NORMALS, LADDERS };
 export const GOLD = ['#a4864c', '#c7a865', '#8d6f3f'];      // dry grass: as a whole, its tips in the light, its shaded foot
 const SHARED = `
   varying vec3 vW, vWN; varying vec4 vM, vA; varying float vRoad, vLine, vFar; varying vec2 vWide;      // vM: sand, black, rock, grass. vA: how near a truck is (above 0: stand.js; beside the strip: how light it is), hollow (+) or ridge (-), a tyre's print, a tyre standing here. vWide: the slope of the ground as a whole, over 2.4 m
@@ -190,7 +190,7 @@ export class Plain {
     this.U.uT.value += dt; const w = this.w, { tH, tS } = this.U; this.U.uSoak.value = w.soaked || 0;
     for (const r of w.rows) this.row(r); if (!this.whole) sendRows([[tH.value, w.rows], [tS.value, w.rows]]); w.rows.clear(); w.dirty.clear();      // rows: those that wheels, spades and shells have touched (Savannah.mark)
     w.locate(eye.x, eye.z, Q); this.water?.see(eye); this.water?.wake(this.U.uTruck.value[0], dt); s = clamp(eye.x, -200, w.len + 200); const d = clamp(-eye.z, -300, 300), up = Math.max(0.3, eye.y - w.height(eye.x, eye.z)), c = this.cam, F = c && c.position === eye, A = this.at.array; if (F && this.D && this.strand) { this.strand.much = NOW.much; this.strand.update(c, this.D, this.U.uTruck.value[0]); } this.U.uEye.value.set(s, d, up); if (F) VIEW.setFromProjectionMatrix(MAT.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); let n = 0;
-    this.U.uEven.value = [0.14, 0.17][NOW.squares]; const LOD = LADDERS[NOW.squares], put = (l, i, j) => {
+    this.U.uEven.value = [0.14, 0.17][NOW.squares]; const LOD = (this.ladders || LADDERS)[NOW.squares], put = (l, i, j) => {
       const q = 2 ** (l - 2), z = 16 * q, a = z / 2 * DS, b = z / 2 * DD; if (j >= ND - 1 || j + z <= 0 || i >= w.ns - 1 || i + z <= 0 || (this.span && (i >= this.span[1] || i + z <= this.span[0]))) return; const ms = (i + z / 2) * DS, md = (j + z / 2 - MID) * DD, e = Math.hypot(Math.max(0, Math.abs(ms - s) - a), Math.max(0, Math.abs(md - d) - b), up);
       if (F) { const r = clamp(Math.round(i + z / 2), 0, w.ns - 1); if (this.tall) { const [lo, hi] = this.tall(l, i, j); BALL.center.set(ms, (lo + hi) / 2, -md); BALL.radius = Math.hypot(a, b, (hi - lo) / 2) + 0.6; } else { BALL.center.set(ms, w.h[r * ND + clamp(Math.round(j + z / 2), 0, ND - 1)], -md); BALL.radius = Math.hypot(a, b) + 0.6 + z * 0.10; } if (!VIEW.intersectsSphere(BALL)) return; }
       if (l && e < LOD[l - 1]) { const k = z / 2; put(l - 1, i, j); put(l - 1, i + k, j); put(l - 1, i, j + k); put(l - 1, i + k, j + k); } else if (n < MOST) { A[4 * n] = i; A[4 * n + 1] = j; A[4 * n + 2] = q; A[4 * n++ + 3] = LOD[l]; }
