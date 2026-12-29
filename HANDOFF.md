@@ -2410,7 +2410,7 @@ What photographs of lake ice show (Wikimedia Commons, only looked at): black ice
 
 **To mind.** `ice94.js` makes the ice level when it is built (the land gives it waves of two centimetres), or the broken edge would stand above it here and below it there. The heights in a hole are for the wheels and for whoever asks `world.height()`; what is drawn there is `floes.js`. Stones that lay there go down with it (`sink()` in `litter.js`). After [R] the ice is whole again, for the wheels as well: before, the dents stayed.
 
-**What it costs** (RTX 2080 Super, 2560 x 1440, fine, old and new in turns in one browser, card and script together): the brook whole 8.2 ms a picture, before 8.3; with four holes and fifty pieces 9.2, before 8.9. Loading: 38,000 squares made level, two buffers of a megabyte.
+**What it costs** (RTX 2080 Super, 2560 x 1440, fine, old and new in turns in one browser, card and script together): the brook whole 8.2 ms a picture, before 8.3; with four holes and fifty pieces 9.2, before 8.9. Loading: 38,000 squares made level, two buffers of a megabyte. The second round (the walls of the cracks, the finer paint, `loose()` and `edges()`) could only be measured while others were using the card: whole 11.8 ms against 12.2, once 10.5 against 8.1, broken 13.4 against 13.2, so nothing one could tell from chance; to be looked at again on a quiet computer. A plate that breaks takes the script 3 ms and the picture after it 2, before that 1.6 and 0.6.
 
 **Learned here:** a hole in a grid of heights can never have a corner. What has edges needs a shape of its own, and the grid is left to the wheels.
 
