@@ -5,7 +5,7 @@
  *   brook: white ice holds, black ice is thin. Whoever is quick is over it before it breaks (ice94.js).
  *   train: be at the second crossing before it is. It runs as it runs, whatever happens (Train).
  *   salt: once round, flat out. */
-import { clamp, lerp, smooth } from './world.js'; import { BENDS, END, metre, RAILWAY } from './andes.js'; import { trace } from './yard.js'; import { cleft, LAP, LIP, path, SALT, THIN, mid } from './descent.js'; import { steady, level } from './steady.js'; import { clock } from './points.js'; export { RAILWAY }; export { Ice } from './ice94.js';
+import { clamp, lerp, smooth } from './world.js'; import { BENDS, END, metre, RAILWAY } from './andes.js'; import { trace } from './yard.js'; import { cleft, LAP, LIP, path, SALT, THIN, mid } from './descent.js'; import { steady } from './steady.js'; import { clock } from './points.js'; export { RAILWAY }; export { Ice } from './ice94.js';
 const G = (o) => Object.assign(o, { pays: true });
 /** The gates in the bowl: metre of the strip, how far beside its middle, and where that is. The last one stands fifty metres before the lip: it was twenty, and whoever came through it at a walk went over the lip at a walk. The owner: "need more runup to the ski jump". */
 export const GATES = [[1264, 1], [1247, -4], [1229, 3], [1211, -5], [1193, -2]].map(([s, e]) => [s, mid(s) + e]);
@@ -35,7 +35,7 @@ export const LOWER = [
       if (s > 1292) return 'off'; return s < LIP - 27 && !r.fly && Math.abs(d) < 80 ? 'over' : 0;
     },
     tells: (t) => `${t.gates} ${said(t.gates, 'gate', 'gates')}${t.leap > 1 ? `, and ${t.leap.toFixed(1)} metres through the air` : ''}` }),
-  G({ id: 'zigzag', n: 8, name: 'The zigzag', from: metre(1096, 41), sill: 1096, par: 60, calls: true, brief: 'Five hairpins down to the cleft, against the clock. The snow banks catch you. Straight down is quicker, but a bend you leave out pays nothing.',
+  G({ id: 'zigzag', n: 8, name: 'The zigzag', from: metre(1096, 41), sill: 1096, par: 60, calls: true, brief: 'Five hairpins down to the cleft, against the clock. The snow banks catch you. Straight down is quicker, but a bend you leave out pays nothing, and off an edge too fast she lands on her side.',
     points: (t) => 8 * (t.bends || 0) + clamp(60 - 1.1 * Math.max(0, t.t - t.stage.par), 0, 60),
     begin(C, r) { r.done = new Set(); r.told = new Set(); C.S.task.bends = 0; },
     step(C, r) {
@@ -104,5 +104,5 @@ export class Train {
   }
 }
 import { rails } from './track94.js';
-/** Where there is snow and ice to play in, from the bowl down to the mouth of the cleft, a hand steadies her when she leans too far, or every third slide into a drift would end on her side. And at the railway: the owner came to the second crossing at 73 km/h with his foot down, for that is what a race is, flew off it a metre high, and two such flights in fifteen ended on her side, one wheel on the bank. */
-export const hand = (T) => { const s = T.p[0]; if (s > 690 && s < 1290) { steady(T); level(T); } else if (s < 600 && rails(s, -T.p[2]) < 7) steady(T); };
+/** Where there is snow and ice to play in, from the bowl down to the mouth of the cleft, a hand steadies her when she leans too far, or every third slide into a drift would end on her side. Not after she has flown off an edge (steady.js): then it is hers to come down as she may. And at the railway: the owner came to the second crossing at 73 km/h with his foot down, for that is what a race is, flew off it a metre high, and two such flights in fifteen ended on her side, one wheel on the bank. */
+export const hand = (T) => { const s = T.p[0]; if (s > 690 && s < 1290) steady(T); else if (s < 600 && rails(s, -T.p[2]) < 7) steady(T); };

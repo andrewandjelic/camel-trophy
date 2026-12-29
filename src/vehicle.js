@@ -443,7 +443,7 @@ export class Truck {
     const sp = Math.hypot(this.v[0], this.v[1], this.v[2]); for (let i = 0; i < 3; i++) F[i] -= S.air * sp * this.v[i];
 
     // Only the secret ones have this: a hand that turns the nose along the way she flies and keeps her level, so that she comes down on her wheels. Nothing real does it (ASSUMED for the fun of it)
-    if (S.fly && this.airT > 0.04 && up[1] > 0.2) { const flat = Math.hypot(this.v[0], this.v[2]), go = this.v[0] * fwd[0] + this.v[2] * fwd[2]; T[0] -= S.fly * S.I[1] * (go > 2 ? 16 * (clamp(Math.atan2(this.v[1], flat), -0.30, 0.16) - Math.asin(clamp(fwd[1], -1, 1))) : 0) + S.fly * S.I[1] * 6 * om[0]; T[2] -= S.fly * S.Iroll * (12 * Math.atan2(left[1], up[1]) + 5 * om[2]); }
+    if (S.fly && this.airT > 0.04 && up[1] > 0.2) { const k = S.fly * (this.leap && !this.leap.meant ? 0.35 : 1), flat = Math.hypot(this.v[0], this.v[2]), go = this.v[0] * fwd[0] + this.v[2] * fwd[2]; T[0] -= k * S.I[1] * (go > 2 ? 16 * (clamp(Math.atan2(this.v[1], flat), -0.30, 0.16) - Math.asin(clamp(fwd[1], -1, 1))) : 0) + k * S.I[1] * 6 * om[0]; T[2] -= k * S.Iroll * (12 * Math.atan2(left[1], up[1]) + 5 * om[2]); }      // a third of it where nobody has built a jump (leaps.js)
 
     // ----- driveline -----
     this.driveline(dt);

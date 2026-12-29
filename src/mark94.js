@@ -1,5 +1,6 @@
 /* A small flag with her best metres on it, where she came down: one below the lip of the bowl, one on the face of the last dune. The browser keeps them, for each vehicle its own; whoever flies further sees it move there. No points, only something to beat.
- *   const mark = new Mark({ scene, world, store, id: 'bowl' }); mark.of(kind) whose it is; mark.flew(x, z, metres) after every flight: true if that was the best so far; mark.look(eye) once a picture */
+ *   const mark = new Mark({ scene, world, store, id: 'bowl' }); mark.of(kind) whose it is; mark.flew(x, z, metres) after every flight: true if that was the best so far; mark.look(eye) once a picture
+ *   as: another name for what the browser keeps, once the place has changed so much that the old metres say nothing any more */
 import * as THREE from 'three';
 const W = 1.30, H = 0.74, TALL = 2.5, NEAR = 170;      // the cloth and how high it hangs, m; NEAR: from there on one sees that there is one
 let cloth = null;
@@ -16,9 +17,9 @@ export class Mark {
   }
   paint(m) { const g = this.canvas.getContext('2d'); g.fillStyle = '#8d7a4c'; g.fillRect(0, 0, 128, 80); g.fillStyle = '#f2ead6'; g.fillRect(0, 0, 128, 72); g.fillStyle = '#c22a1c'; g.fillRect(0, 0, 128, 9); g.fillRect(0, 63, 128, 9); g.fillStyle = '#17224a'; g.font = '800 38px "Rockwell","Superclarendon",Georgia,serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(`${m.toFixed(1)} m`, 64, 38, 118); this.map.needsUpdate = true; }
   /** Whose flag it is: read from the browser when she has become another vehicle. */
-  of(kind) { if (kind === this.kind) return; this.kind = kind; let q = null; try { q = JSON.parse(this.store(`ct-mark-${this.id}-${kind}`) || 'null'); } catch { /* somebody has written something else there */ } this.set(q && q.every?.(Number.isFinite) ? q : null); }
+  of(kind) { if (kind === this.kind) return; this.kind = kind; let q = null; try { q = JSON.parse(this.store(`ct-mark-${this.as || this.id}-${kind}`) || 'null'); } catch { /* somebody has written something else there */ } this.set(q && q.every?.(Number.isFinite) ? q : null); }
   set(q) { this.best = q; if (!q) return; const [x, z, m, a = 0] = q; this.mesh.position.set(x, this.world.height(x, z), z); this.mesh.rotation.y = a; this.paint(m); }
   /** turn: which way the cloth hangs, so that one reads it as one comes. */
-  flew(x, z, m, turn = 0) { if (m < 3 || (this.best && m <= this.best[2])) return false; const q = [x, z, m, turn].map((v) => +v.toFixed(2)); this.store(`ct-mark-${this.id}-${this.kind}`, JSON.stringify(q)); this.next = q; return true; }      // it is moved only once she has gone on: nobody lands on his own flag
+  flew(x, z, m, turn = 0) { if (m < 3 || (this.best && m <= this.best[2])) return false; const q = [x, z, m, turn].map((v) => +v.toFixed(2)); this.store(`ct-mark-${this.as || this.id}-${this.kind}`, JSON.stringify(q)); this.next = q; return true; }      // it is moved only once she has gone on: nobody lands on his own flag
   look(eye, x, z) { if (this.next && Math.hypot(this.next[0] - x, this.next[1] - z) > 26) { this.set(this.next); this.next = null; } const b = this.best; this.mesh.visible = !!b && Math.hypot(b[0] - eye.x, b[1] - eye.z) < NEAR; }
 }
