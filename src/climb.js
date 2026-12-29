@@ -29,6 +29,7 @@ Object.assign(YEARS.find((y) => y.id === 'andes'), { n: TRIALS.length, of: 100 *
 /** The mountains one sees from the pass: which way, on the compass, how high they are and how far off, m. */
 export const PEAKS = [['Nevado de Acay', 75, 5716, 8400], ['San Miguel', 137, 5705, 15800], ['Quewar', 286, 6130, 52000], ['Tuzgle', 330.5, 5486, 49400]].map(([name, b, h, far]) => ({ name, a: (b - 230) * RAD, h, far }));      // a: seen from above, from +x to +z. x points to 230 degrees
 
+import { crosses } from './cross94.js';      // the white crosses at the railway, put up at the end of build()
 /** The anchor that stands above the winch slope, by a red and white post: [metre of the strip, m to its left]. In firm ground, and within reach of the cable from everywhere on that slope; a little to the right, so that she comes up with her nose where the road goes on. */
 const IRON = [SHORT.s - 4, -40.5];
 /** Metres of the road at which the cleft begins, the railway, the salt, and where the second crossing is. */
@@ -219,6 +220,6 @@ export class Climb {
     const plate = (w, h, y, z, tilt, cell) => { const a = new THREE.PlaneGeometry(w, h), b = new THREE.PlaneGeometry(w, h); b.rotateY(Math.PI); for (const g of [a, b]) { if (tilt) g.rotateX(-tilt); g.translate(0, y, z); } return [part(a, cell), part(b, 'rear')]; }; { const [s, d, yaw] = side(PASS - 3, -drop(PASS) * 3.7); st.put('board', s, d, [...plate(0.49, 0.77, 1.62, 0.045, 0, 'altura'), ...rod(2.0, 0.034, 0.032, 'stake', { foot: 0.4 })], { yaw: yaw - Math.PI / 2 - 0.55, h: 2.0, feet: [0], r: 0.4, flat: true, most: 7, give: 0.15, lean: 0.03 }); const [s2, d2] = side(PASS - 3.55, -drop(PASS) * 3.62); st.put('board', s2, d2, plate(0.75, 0.45, 0.24, 0.10, 0.42, 'abra'), { yaw: yaw - Math.PI / 2 - 0.5, h: 0.45, feet: [-0.3, 0, 0.3], r: 0.4, flat: true, most: 9, give: 0.5, lean: 0 }); }
     // where the road comes from: a bar on two drums, for one has just come from there
     for (const [k, u, big, small] of [['below', 3, 'LA POMA', '46 km']]) { st.paint(k, 512, 256, sign(big, small)); const p = place(u), c = Math.cos(p.yaw), n = Math.sin(p.yaw), at = (e, f = 0) => [p.s - n * e + c * f, p.d + c * e + n * f], L = [-2.05, 2.05].map((e) => st.drum(...at(e), { of: k })); st.bar(p.s, p.d, L, { l: 4.9, of: k }); const e = -drop(u) * 2.9; st.board(k, ...at(e, 0.3), { yaw: p.yaw + Math.PI / 2, size: 1.1, of: k }); }
-    const p = place(PASS); this.sill = { x: p.s, z: -p.d };
+    crosses(st); const p = place(PASS); this.sill = { x: p.s, z: -p.d };
   }
 }

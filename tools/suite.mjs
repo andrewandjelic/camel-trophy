@@ -26,6 +26,7 @@ X('andes', ['road', 'short', 'foot', 'heat', 'rules', 'start', 'more']);
 X('down', ['way', 'bowl', 'zigzag', 'brook', 'train', 'flags', 'salt', 'stop', 'look', 'map']);
 for (const k of ['110', '90', 'wildcat', 'scimitar']) add('down-way-' + k, B('down', 'way'), { KIND: k, SECRET: '1' }, 420);
 add('node-descent', ['tools/test_descent.mjs'], {}, 120); add('node-ice', ['tools/test_ice.mjs'], {}, 200);
+add('node-descent', ['tools/test_descent.mjs'], {}, 120); add('node-crossing', ['tools/test_crossing.mjs'], {}, 600); add('node-horn', ['tools/test_horn.mjs'], {}, 120);
 for (const p of ['plan', 'road', 'hill', 'creek', 'planks', 'towers']) add('gulf-node-' + p, ['tools/test_gulf.mjs', p], {}, 300);
 add('gulf-ferry', ['tools/test_ferry.mjs'], {}, 300);
 X('gulf', ['hill', 'hat', 'blind', 'raft', 'sand', 'city', 'needle', 'split', 'last', 'road', 'rules', 'leaves', 'darwin', 'jump', 'fetch'], 420);
