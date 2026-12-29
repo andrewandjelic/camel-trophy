@@ -25,6 +25,7 @@ X('andes', ['road', 'short', 'foot', 'heat', 'rules', 'start', 'more']);
 X('down', ['way', 'bowl', 'zigzag', 'brook', 'train', 'salt', 'stop', 'look', 'map']);
 for (const k of ['110', '90', 'wildcat', 'scimitar']) add('down-way-' + k, B('down', 'way'), { KIND: k, SECRET: '1' }, 420);
 add('node-descent', ['tools/test_descent.mjs'], {}, 120);
+add('node-puesto', ['tools/test_puesto.mjs'], {}, 120); X('horizon', ['andes', 'plain', 'sabah', 'australia']);      // the house on the puna: no hole in its walls; nothing far off flickers
 for (const p of ['plan', 'road', 'hill', 'creek', 'planks', 'towers']) add('gulf-node-' + p, ['tools/test_gulf.mjs', p], {}, 300);
 add('gulf-ferry', ['tools/test_ferry.mjs'], {}, 300);
 X('gulf', ['hill', 'hat', 'blind', 'raft', 'sand', 'city', 'needle', 'split', 'last', 'road', 'rules', 'leaves', 'darwin', 'jump', 'fetch'], 420);
