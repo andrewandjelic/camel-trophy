@@ -21,7 +21,7 @@ function rise(a, r) {
 /** Which squares of a ring of far mountains are drawn, and in which order: from the last one to the first, each over what lies behind it. The map of depths cannot sort them. The lens begins 8 cm before the eye, so five kilometres off that map has one step for every 22 m, and in this land, which is pushed together, ten rings lie within one of them: the white top of one mountain came through the brown one before it, in patches that were others with every hand's breadth she drove ("mountaintop flicker", his pin 19). So a ring asks the map only what stands before it and leaves nothing in it: it has to be drawn after the sky (renderOrder), or the sky would lie over it. What nobody can see from the land in the middle, because something nearer hides it, is left out, or one would pay for every ridge behind a ridge.
  * T: how high each corner stands over the eye, as a slope, a list for each ring from the inside out. ROOM: how far that may be out, as a slope, because the eye is not always in the middle: 500 m to the side and 60 m up or down (measured with tools/browser/horizon.mjs: not one dot differs). */
 const ROOM = 0.015;
-export function layers(T, AZ) {
+function layers(T, AZ) {
   const I = [], top = T[0].slice(0, AZ), n = AZ + 1, seen = T.slice(1).map((far, k) => { const on = Array.from({ length: AZ }, (_, j) => { let low = 9; for (let e = -2; e <= 3; e++) low = Math.min(low, top[(j + e + AZ) % AZ]); return Math.max(far[j], far[(j + 1) % AZ]) > low - ROOM; }); for (let j = 0; j < AZ; j++) top[j] = Math.max(top[j], far[j]); return on; });
   for (let k = T.length - 2; k >= 0; k--) for (let j = 0; j < AZ; j++) if (seen[k][j]) { const v = k * n + j; I.push(v, v + 1, v + n, v + 1, v + n + 1, v + n); } return I;
 }
@@ -40,4 +40,5 @@ export function ring(U) {
         #include <colorspace_fragment>
       }` }); const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 1000; return o;
 }
+ring.layers = layers;      // for the real mountains (peaks() in puna.js)
 void lerp;

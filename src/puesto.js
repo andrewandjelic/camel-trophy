@@ -1,6 +1,6 @@
 /* The house of a herdsman on the puna and what belongs to it, as they stand round San Antonio de los Cobres and Santa Rosa de los Pastos Grandes (looked at in photographs, nothing copied): walls of field stones laid in mud, half a metre thick, a roof of cane and beaten mud on round beams, with stones on it against the wind, doors of planks, a window as deep as the wall, an oven of clay with soot over its mouth, and pens of dry stone. Where it stands is HUT in descent.js, what a truck runs into there in depot.js, who lives there in places/high.js.
  * "Hut looks two dimensional", "no texture on stones at this distance", "stones need new texture" (the owner's pins 20 to 22): it was two thousand lumps of twenty faces, lit as if they were round, each in one colour and none with an edge. Now every stone has a shape of its own that fits between its neighbours, a worn edge, a face that leans its own way and the grain of the stones on the ground (litter/skins.js), and round it lies mud, or darkness. Two drawing calls, one for the house and one for the pens. From FAR metres on each stone is one flat face: that is what one sees of it from there, and it is a sixth of the triangles.
- *   const p = new Puesto({ world, skin: litter.skin, U }); group.add(p.group); p.update(eye)      // U: uT, uGust, uLit, as depot.js has them. p.chimney: where the smoke comes out */
+ *   const p = new Puesto({ world, skin: litter.skin, U }); group.add(p.group)      // U: uT, uGust, uLit, as depot.js has them. p.chimney: where the smoke comes out */
 import * as THREE from 'three'; import { clamp, lerp, smooth, noise, rng } from './world.js'; import { HUT } from './descent.js'; import { SKINS } from './litter/skins.js'; import { ready, job } from './ahead.js';
 const PI = Math.PI, TAU = 2 * PI, { cos, sin, min, max, abs, hypot, round } = Math, unit = (a) => { const l = hypot(...a) || 1; return a.map((v) => v / l); }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], sub = (a, b) => a.map((v, i) => v - b[i]), mul = (a, k) => a.map((v) => v * k), mix = (a, b, t) => a.map((v, i) => lerp(v, b[i], t));
 /** What a corner belongs to (attribute kind, x): EARTH is mud, dried clay, the roof and the oven. FLAT: one colour and nothing else. */
@@ -173,12 +173,14 @@ const raise = () => { const m = new Mason(), house = new Works(), pens = new Wor
 /** Two hundred thousand triangles take a tenth of a second or two. That is done while the page waits for the land anyway (jobs.js). */
 export const masonry = job('puesto', raise);
 
+const EYE = new THREE.Vector3();
 export class Puesto {
   constructor({ world, skin, U }) {      // Y, H: the ground here, a height for every half metre: it is asked a hundred thousand times
     const { s, d, a } = HUT, A = 21, M = 4 * A + 1, Y = Float32Array.from({ length: M * M }, (_, i) => world.height(s - A + 0.5 * (i % M), -d - A + 0.5 * Math.floor(i / M))), H = (x, z) => { const u = clamp((x - s + A) * 2, 0, M - 1.001), v = clamp((z + d + A) * 2, 0, M - 1.001), i = Math.floor(u), q = Math.floor(v) * M + i, e = u - i; return lerp(lerp(Y[q], Y[q + 1], e), lerp(Y[q + M], Y[q + M + 1], e), v - Math.floor(v)); };
     const { house, pens, chimney: [x, y, z] } = ready('puesto', raise), base = this.base = H(s, -d); this.chimney = [x, base + y, z]; this.group = new THREE.Group(); this.mat = paint({ ...U, uSkin: { value: skin }, uHouse: { value: new THREE.Vector4(s, -d, cos(a), sin(a)) }, uBase: { value: base } });
-    this.house = house.settle(H, base).mesh(this.mat, 'the house of stones'); this.pens = pens.settle(H, base).mesh(this.mat, 'the pens'); this.group.add(this.house, this.pens); this.close = [null, null]; this.count = [house, pens].map((g) => [g.I.length / 3, g.J.length / 3]);
+    this.house = house.settle(H, base).mesh(this.mat, 'the house of stones'); this.pens = pens.settle(H, base).mesh(this.mat, 'the pens'); this.group.add(this.house, this.pens); this.close = [false, false]; [this.house, this.pens].forEach((m, i) => { m.onBeforeRender = (r, scene, cam) => this.pick(m, i, EYE.setFromMatrixPosition(cam.matrixWorld)); }); this.count = [house, pens].map((g) => [g.I.length / 3, g.J.length / 3]);
   }
-  /** Which of the two shapes is drawn, by how far the eye is away; three metres between there and back, so that nothing goes to and fro. */
-  update(eye) { [this.house, this.pens].forEach((m, i) => { const c = m.geometry.boundingSphere, r = hypot(eye.x - c.center.x, eye.y - c.center.y, eye.z - c.center.z) - (i ? 9 : 4), on = r < FAR + (this.close[i] ? 1.5 : -1.5); if (on !== this.close[i]) { this.close[i] = on; m.lod(on); } }); }
+  /** Which of the two shapes is drawn: each time for the eye it is drawn for, by how far that is away, with three metres between there and back, so that nothing goes to and fro. */
+  update(eye) { [this.house, this.pens].forEach((m, i) => this.pick(m, i, eye)); }
+  pick(m, i, eye) { const c = m.geometry.boundingSphere, r = hypot(eye.x - c.center.x, eye.y - c.center.y, eye.z - c.center.z) - (i ? 9 : 4), on = r < FAR + (this.close[i] ? 1.5 : -1.5); this.close[i] = on; m.lod(on); }
 }
