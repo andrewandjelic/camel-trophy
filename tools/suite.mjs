@@ -28,7 +28,7 @@ for (const k of ['110', '90', 'wildcat', 'scimitar']) add('down-way-' + k, B('do
 add('node-descent', ['tools/test_descent.mjs'], {}, 120); add('node-ice', ['tools/test_ice.mjs'], {}, 200);
 add('node-descent', ['tools/test_descent.mjs'], {}, 120); add('node-crossing', ['tools/test_crossing.mjs'], {}, 600); add('node-horn', ['tools/test_horn.mjs'], {}, 120);
 add('node-descent', ['tools/test_descent.mjs'], {}, 120);
-add('node-puesto', ['tools/test_puesto.mjs'], {}, 120); X('horizon', ['andes', 'plain', 'sabah', 'australia']);      // the house on the puna: no hole in its walls; nothing far off flickers
+add('node-puesto', ['tools/test_puesto.mjs'], {}, 120); add('node-solid94', ['tools/test_solid94.mjs'], {}, 240); X('horizon', ['andes', 'plain', 'sabah', 'australia']);      // the house on the puna: no hole in its walls; nothing far off flickers
 for (const p of ['plan', 'road', 'hill', 'creek', 'planks', 'towers']) add('gulf-node-' + p, ['tools/test_gulf.mjs', p], {}, 300);
 add('gulf-ferry', ['tools/test_ferry.mjs'], {}, 300);
 X('beach', ['story', 'truck', 'wheel', 'hook', 'lost', 'hers'], 600); for (const k of ['90', '110', 'disco']) add('node-beach-' + k, ['tools/test_beach.mjs', k], {}, 420); X('gulf', ['hill', 'hat', 'blind', 'raft', 'sand', 'city', 'needle', 'split', 'last', 'road', 'rules', 'leaves', 'darwin', 'jump', 'fetch'], 420);
