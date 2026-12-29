@@ -13,6 +13,7 @@ PINS=<folder> puts it elsewhere. Every check does that: the owner's own notes ar
 import base64
 import contextlib
 import datetime
+import errno
 import hashlib
 import json
 import os
@@ -42,7 +43,7 @@ def folder(n):
     return BOX / f"{n:04d}"
 
 
-def put(file, data):
+def put(file, data, tries=60):
     """The file is there as a whole or not at all, whatever happens to the server while it writes."""
     part = file.with_name(f"{file.name}-{os.getpid()}-{threading.get_ident()}.part")
     try:
@@ -50,7 +51,7 @@ def put(file, data):
             f.write(data)
             f.flush()
             os.fsync(f.fileno())
-        for t in range(60, -1, -1):
+        for t in range(tries, -1, -1):
             try:
                 return os.replace(part, file)
             except PermissionError:  # Windows: somebody is reading the old one just now
@@ -65,11 +66,12 @@ def put(file, data):
 def alone():
     """One at a time, over all servers: two changes of a pin at the same moment would lose one of them. The lock is the system's own, so it goes with whoever dies while holding it."""
     BOX.mkdir(parents=True, exist_ok=True)
-    with open(BOX / ".lock", "a+b") as f:
-        mine = False
-        for _ in range(1000):  # after some fifteen seconds it goes on without: a note counts for more than good order
-            f.seek(0)
+    f, mine = None, False
+    try:
+        for t in range(1000):  # after some fifteen seconds it goes on without: a note counts for more than good order
             try:
+                f = f or open(BOX / ".lock", "a+b")
+                f.seek(0)
                 if os.name == "nt":
                     import msvcrt
                     msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
@@ -79,13 +81,16 @@ def alone():
                 mine = True
                 break
             except OSError:
+                if not f and t > 60:  # the file itself cannot be opened: a virus scanner lets go of it at once, whoever does not will not do it later either
+                    break
                 time.sleep(0.015)
-        try:
-            yield
-        finally:
-            if mine and os.name == "nt":
-                f.seek(0)
-                msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
+        yield
+    finally:
+        if mine and os.name == "nt":
+            f.seek(0)
+            msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
+        if f:
+            f.close()
 
 
 def numbers():
@@ -171,11 +176,15 @@ def keep(pin, pictures=None, version=None):
             for name in PICTURES:
                 b = picture(pictures.get(name)) if isinstance(pictures, dict) else None
                 if b:
-                    with contextlib.suppress(OSError):
+                    try:
                         (folder(n) / f"{name}.jpg").write_bytes(b)
                         there.append(name)
+                    except OSError as e:
+                        if e.errno == errno.ENOSPC:  # the disk is full: then all of it stays with the page, which forgets its own pictures as soon as it is told that the pin is kept
+                            raise
+                        (folder(n) / f"{name}.jpg").unlink(missing_ok=True)
             pin = {"v": 1, **pin, "id": n, "when": pin.get("when") or now(), "status": pin["status"] if pin.get("status") in STATUS else "open", "note": words(pin.get("note")),
-                   "talk": pin["talk"] if isinstance(pin.get("talk"), list) else [], "key": key, "pictures": there, "build": version}
+                   "talk": [t for t in pin["talk"] if isinstance(t, dict)] if isinstance(pin.get("talk"), list) else [], "key": key, "pictures": there, "build": version}
             put(folder(n) / "pin.json", json.dumps(pin, ensure_ascii=False).encode("utf-8", "replace"))
         except BaseException:
             shutil.rmtree(folder(n), ignore_errors=True)
@@ -186,6 +195,7 @@ def keep(pin, pictures=None, version=None):
 
 def change(n, what, who, inside=False):
     """Another note, status, or a word added to the talk. who: 'owner' from the game, 'builder' from pins.mjs."""
+    version = (build() or {}).get("commit") if who == "builder" else None  # before the lock: Git may take its time, and he may be dropping a pin just now
     with contextlib.nullcontext() if inside else alone():
         pin, note, text, status = read(n), what.get("note"), words(what.get("text")), what.get("status")
         if isinstance(note, str) and words(note) != pin.get("note"):
@@ -194,8 +204,9 @@ def change(n, what, who, inside=False):
             pin["note"] = words(note)
         if status in STATUS and status != pin.get("status"):
             pin.update(status=status, since=now())
-        if text:
-            pin["talk"] = [*pin.get("talk", []), {"who": who, "when": now(), "text": text, "status": pin.get("status"), **({"commit": (build() or {}).get("commit")} if who == "builder" else {})}]
+        said = {"who": who, "text": text, "status": pin.get("status")}
+        if text and not (pin.get("talk") and said.items() <= pin["talk"][-1].items()):  # the very same once more: the page sends a word again when the answer got lost
+            pin["talk"] = [*pin.get("talk", []), {"who": who, "when": now(), "text": text, "status": pin.get("status"), **({"commit": version} if who == "builder" else {})}]
         put(folder(n) / "pin.json", json.dumps(pin, ensure_ascii=False).encode("utf-8", "replace"))
         index()
         return light(n)
@@ -211,7 +222,7 @@ def day(when):
 
 def index():
     """INDEX.md: all of them, the newest first. If it cannot be written, because somebody has it open, the pins are safe all the same, and the next change makes it."""
-    cell = lambda t: re.sub(r"\s*\n\s*", "<br>", str(t).strip()[:1500]).replace("|", "\\|")  # somebody may paste half a page into it: all of it stands in pin.json
+    cell = lambda t: re.sub(r"[\x00-\x1f\x7f]", " ", re.sub(r"\s*\n\s*", "<br>", str(t).strip()[:1500])).replace("|", "\\|")  # somebody may paste half a page into it, or something that is no letter: all of it stands in pin.json
     number = lambda v: isinstance(v, (int, float)) and v == v
     rows, count = [], dict.fromkeys(STATUS, 0)
     for p in reversed(pins()):
@@ -225,13 +236,13 @@ def index():
             said = "".join(f"<br>*{cell(t.get('who', ''))}, {day(t.get('when'))}:* {cell(t.get('text', ''))}" for t in p.get("talk") or [] if isinstance(t, dict))
             rows.append(f"| [{n}]({n:04d}/{pic}.jpg) " if pic else f"| {n} ")
             rows[-1] += f"| {p.get('status')} | {cell(CHAPTERS.get(p.get('chapter'), p.get('chapter') or ''))} | {where} | {cell(what.get('name') or '')} | {cell(p.get('note') or '(no word)')}{said} | {day(p.get('when'))} | {b.get('commit', '')}{' and changes' if b.get('changed') else ''} |"
-        except (TypeError, ValueError, AttributeError, KeyError) as e:  # written by hand, or by a game that is newer than this file
+        except Exception as e:  # written by hand, or by a game that is newer than this file
             rows.append(f"| {p.get('id')} | {p.get('status')} | | | | not readable here: {type(e).__name__} | | |")
     head = "# Notes from the game\n\n" + ("There are none yet. In the game, on this PC: the key left of the 1 stops it, and a click drops a pin.\n" if not rows else
         ", ".join(f"{c} {k}" for k, c in count.items() if c) + ". The newest first. `node tools/pins.mjs` in a working copy says more. This file is made anew with every change: write nothing in here.\n\n"
         "| Pin | Status | Chapter | Where | What | Note | When | Version |\n|---|---|---|---|---|---|---|---|\n")
     with contextlib.suppress(OSError):
-        put(BOX / "INDEX.md", (head + "\n".join(rows) + ("\n" if rows else "")).encode("utf-8", "replace"))
+        put(BOX / "INDEX.md", (head + "\n".join(rows) + ("\n" if rows else "")).encode("utf-8", "replace"), 5)  # not for long: whoever has it open may keep it open, and he waits for his number
 
 
 if __name__ == "__main__":
