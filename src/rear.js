@@ -48,6 +48,8 @@ export class Rear {
   show(o) { if (o && !o.visible) { o.visible = true; this.shown.push(o); } }
   /** These numbers of a shader, [uniform, what else it is for this picture]: a number or a place. */
   lend(u, v) { const old = u.value; this.lent.push([u, old]); u.value = v; }
+  /** Whether any of a ball of r metres round that place is in this small picture. */
+  sees(x, y, z, r) { return this.view.intersectsSphere(BALL.set(E.set(x, y, z), r)); }
   /** Whether a list of things round about, which q keeps for the mirrors, has to be laid out anew: she is some metres further on, a second has passed, or it is one of so many now. */
   stale(q, many) { const l = this.lists.get(q); if (l && l.many === many && this.n - l.n < 40 && l.at.distanceToSquared(this.eye) < 16) return false; this.lists.set(q, { many, n: this.n, at: this.eye.clone() }); return true; }
   /** The mirrors of this truck, and her glass gets the three pictures. seat: where the driver's eye is, as viewOf() in defender.js has it. */
