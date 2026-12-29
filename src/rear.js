@@ -1,5 +1,5 @@
 /* What her mirrors show: what is behind her just now, turned over as in a glass. Until December 2026 they had a painted road under a blue sky in them, also in deep snow and at night.
- * Three steps. A glass that is large enough in the picture shows the land itself: a small picture of the scene, taken from behind the glass (Rear.take()). At most one glass with every second picture of the game; fewer when it is small, on Medium, or when the graphics card has enough to do. All others, and all of them on Fast, show what paint and chrome mirror already, the look round of mirrors.js, as sharp as that is. From one to the other they melt within a moment.
+ * Three steps. A glass that is large enough in the picture shows the land itself: a small picture of the scene, taken from behind the glass (Rear.take()). At most one glass with every second or third picture of the game; fewer when it is small, on Medium, or when the graphics card has enough to do. All others, and all of them on Fast, show what paint and chrome mirror already, the look round of mirrors.js, as sharp as that is. From one to the other they melt within a moment.
  * What is needless in so small a picture is left out: whoever draws only what is before the camera (ground, trees, the convoy) lays out a short list of what is behind her as well: aft(R), R being this. No shadows are drawn for it: those of the picture before are there.
  *   const rear = new Rear({ renderer, scene }); rear.warm(cam, how)      once while loading and with every new truck: nothing of it is made while she drives
  *   rear.draw(cam, how)      once a picture, after it has been drawn: then every wheel and every shadow is where it belongs. how: BACK in main.js */
@@ -9,7 +9,7 @@ const TALL = 288, LONG = 320, LIFT = 0.055;      // points: how tall the picture
 /** The radius of the ball a mirror is cut from, in the cab and at the doors, m. A flat one of that size shows seven degrees of the land, one tree and nobody behind her; with this it is seventeen, about what the real ones have (ASSUMED). */
 export const BULGE = [3.2, 1.3];
 const LARGE = 70, SMALL = 12, RATE = { fine: [36, 15], medium: [12, 5] }, ROOM = { fine: 0.015, medium: 0.011 };      // LARGE, SMALL: how many points tall a glass is in the picture of the game: above the first it gets a new picture so many times a second, above the second fewer (RATE), below it shows the look round. ROOM: what a picture of the game may cost the card, s, by its own clock. If it is more, there are fewer on Fine and none on Medium; and none there either as long as nobody knows
-const SOON = 0.7, GLINT = '#eceff0';      // SOON: s after which a picture is so old that one rather looks at the look round until there is a new one
+const PAUSE = 0.0195, SOON = 0.7, GLINT = '#eceff0';      // PAUSE: s between two small pictures, whatever they are of: on a screen of 143 pictures a second that is every third one of the game, on one of 60 every second. SOON: s after which a picture is so old that one rather looks at the look round until there is a new one
 
 /** The glass itself: polished metal with the look round in it, and over that the picture of what is behind her, as far as there is one (uHave: in the cab, at her left door, at her right). One shader for every mirror there is. */
 export function looking() {
@@ -41,11 +41,13 @@ function glasses(model) {
 
 export class Rear {
   constructor({ renderer, scene }) {
-    Object.assign(this, { r: renderer, scene, wait: 0, n: 0, hid: [], shown: [], toil: 0, late: false }); const cam = this.cam = new THREE.PerspectiveCamera(20, 1, 0.1, 6000); cam.matrixAutoUpdate = cam.matrixWorldAutoUpdate = false; this.view = new THREE.Frustum(); this.eye = cam.position; this.stood = V();
+    Object.assign(this, { r: renderer, scene, wait: 0, since: 0, n: 0, hid: [], shown: [], toil: 0, late: false, lists: new Map() }); const cam = this.cam = new THREE.PerspectiveCamera(20, 1, 0.1, 6000); cam.matrixAutoUpdate = cam.matrixWorldAutoUpdate = false; this.view = new THREE.Frustum(); this.eye = cam.position; this.stood = V();
     this.pics = [0, 1, 2].map(() => { const t = new THREE.WebGLRenderTarget(8, 8, { format: THREE.RGBFormat, type: THREE.UnsignedInt101111Type, samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); t.texture.anisotropy = 4; return t; });
   }
   hide(o) { if (o?.visible) { o.visible = false; this.hid.push(o); } }
   show(o) { if (o && !o.visible) { o.visible = true; this.shown.push(o); } }
+  /** Whether a list of things round about, which q keeps for the mirrors, has to be laid out anew: she is some metres further on, a second has passed, or it is one of so many now. */
+  stale(q, many) { const l = this.lists.get(q); if (l && l.many === many && this.n - l.n < 40 && l.at.distanceToSquared(this.eye) < 16) return false; this.lists.set(q, { many, n: this.n, at: this.eye.clone() }); return true; }
   /** The mirrors of this truck, and her glass gets the three pictures. seat: where the driver's eye is, as viewOf() in defender.js has it. */
   fit({ model, seat }) { if (this.of === model) return; if (this.L) for (const g of this.L) g.have = 0; this.of = model; this.L = model.glasses ||= glasses(model); const [x, y, z] = seat(); this.seat = V(x, y + model.S.cg, z); const U = model.m?.mirror?.userData.U; if (U) this.pics.forEach((t, i) => { U[`uRear${i}`].value = t.texture; }); }
   /** Where a glass is in the world just now: that of the shell, or of its door, once that has been opened. */
@@ -65,23 +67,23 @@ export class Rear {
   /** One small picture of the scene, for one glass. Whatever is changed for it is as it was afterwards. */
   take(g, cam, how) {
     if (!this.aim(g, cam)) return; const { r, scene } = this, t = this.pics[g.k], S = r.shadowMap, was = [r.getRenderTarget(), S.autoUpdate, r.autoClear, scene.matrixWorldAutoUpdate], tall = g.k ? TALL : Math.round(LONG * g.H / g.W), wide = g.k ? Math.round(TALL * g.W / g.H) : LONG; if (t.width !== wide || t.height !== tall) t.setSize(wide, tall);
-    this.k = g.k; const glass = this.of.m.mirror; glass.visible = false; for (const o of how.away()) this.hide(o); this.dress(this.of, true); for (const m of how.others()) this.dress(m, false); for (const l of how.lands()) l.aft(this);
+    this.sight = how.sight; this.inn = !g.k; const glass = this.of.m.mirror; glass.visible = false; for (const o of how.away()) this.hide(o); this.dress(this.of, true); for (const m of how.others()) this.dress(m, false); for (const l of how.lands()) l.aft(this);
     S.autoUpdate = false; r.autoClear = true; scene.matrixWorldAutoUpdate = false; r.setRenderTarget(t); r.render(scene, this.cam); this.tris = r.info.render.triangles; this.calls = r.info.render.calls;
     r.setRenderTarget(was[0]); [, S.autoUpdate, r.autoClear, scene.matrixWorldAutoUpdate] = was; glass.visible = true; for (const o of this.hid) o.visible = true; for (const o of this.shown) o.visible = false; this.hid.length = this.shown.length = 0; g.age = 0; this.n++;
   }
-  /** A truck in a mirror: poured into one (lean.js), her own with real panes in it. */
+  /** A truck in a mirror: poured into one (lean.js), her own with real panes in it. From the cab nobody sees her wheels (inn). */
   dress(m, own) {
-    const l = m.lean; if (!l || !m.root.visible) return; if (!own && !this.view.intersectsSphere(BALL.set(m.root.position, 3.4))) return this.hide(m.root); const as = l.shows[own ? 4 : 2]; for (const L of l.shows) for (const o of L) if (!as.includes(o)) this.hide(o); for (const o of as) this.show(o);
-    if (!own) return this.hide(m.body); for (const o of m.body.children) if (o !== m.shell) this.hide(o); for (const o of m.shell.children) if (!PANES.has(o.name)) this.hide(o);
+    const l = m.lean; if (!l || !m.root.visible) return; if (!own && !this.view.intersectsSphere(BALL.set(m.root.position, 3.4))) return this.hide(m.root); const as = !own ? l.shows[2] : this.inn ? l.shows[4].slice(0, 1) : l.shows[4]; for (const L of l.shows) for (const o of L) if (!as.includes(o)) this.hide(o); for (const o of as) this.show(o);
+    if (!own) return this.hide(m.body); for (const o of m.body.children) if (o !== m.shell) this.hide(o); for (const o of m.shell.children) if (o.name !== 'glass') this.hide(o);
   }
   /** Every shader and every list once, while nobody drives. */
   warm(cam, how) { this.fit(how); for (const g of this.L) { const C = WARM.copy(cam, false); C.position.copy(g.M).addScaledVector(g.n, 1).applyMatrix4(this.at(g)); this.take(g, C, how); g.age = 1e9; } }
   /** Once a picture. */
   draw(cam, how) {
     this.fit(how); const { L } = this, U = this.of.m?.mirror?.userData.U; if (!L.length) return; if (!how.still) this.stood.copy(cam.position); else if (this.stood.distanceToSquared(cam.position) < 1e-8) return; const dt = clamp(how.real, 0.004, 0.1); this.look(cam, how.high);      // still: he looks at his notes, and the picture stays as it is to the last point, unless he goes somewhere else
-    this.toil += (how.took - this.toil) * (this.toil && how.took ? 0.03 : 1); if (this.toil > 1.2 * ROOM[NOW.name]) this.late = true; else if (this.toil < ROOM[NOW.name]) this.late = false; const fine = NOW.name === 'fine', R = this.off ? null : fine ? RATE[this.late ? 'medium' : 'fine'] : NOW.name === 'medium' && how.took && !this.late ? RATE.medium : null; let best = null, most = 0.98; this.wait++;
+    this.toil += (how.took - this.toil) * (this.toil && how.took ? 0.03 : 1); if (this.toil > 1.2 * ROOM[NOW.name]) this.late = true; else if (this.toil < ROOM[NOW.name]) this.late = false; const fine = NOW.name === 'fine', R = this.off ? null : fine ? RATE[this.late ? 'medium' : 'fine'] : NOW.name === 'medium' && how.took && !this.late ? RATE.medium : null; let best = null, most = 0.98; this.wait++; this.since += dt;
     for (const g of L) { g.age += dt; const on = !!R && g.px > SMALL * (g.on ? 0.85 : 1); g.on = on; if (on) { const due = g.age * (g.px > LARGE ? R[0] : R[1]); if (due > most) { most = due; best = g; } } g.have = clamp(g.have + (on && g.age < SOON ? dt / 0.16 : -dt / 0.25), 0, 1); }
-    if (best && this.wait > 1 && !how.busy) { this.wait = 0; this.take(best, cam, how); } L.forEach((g) => { U.uHave.value.setComponent(g.k, g.have * g.have * (3 - 2 * g.have)); });
+    if (best && this.wait > 1 && this.since > PAUSE && !how.busy) { this.wait = this.since = 0; this.take(best, cam, how); } L.forEach((g) => { U.uHave.value.setComponent(g.k, g.have * g.have * (3 - 2 * g.have)); });
   }
 }
-const PANES = new Set(['glass', 'screen']), MAT = new THREE.Matrix4(), INV = new THREE.Matrix4(), PROJ = new THREE.Matrix4(), VIEW = new THREE.Frustum(), BALL = new THREE.Sphere(), E = V(), Z = V(), N = V(), UP = V(), SIDE = V(), WARM = new THREE.PerspectiveCamera();
+const MAT = new THREE.Matrix4(), INV = new THREE.Matrix4(), PROJ = new THREE.Matrix4(), VIEW = new THREE.Frustum(), BALL = new THREE.Sphere(), E = V(), Z = V(), N = V(), UP = V(), SIDE = V(), WARM = new THREE.PerspectiveCamera();

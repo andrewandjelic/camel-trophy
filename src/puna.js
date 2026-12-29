@@ -110,6 +110,8 @@ export class Puna extends Plain {
   }
   /** At the coast (coast.js), four kilometres beyond the salt, nothing of the mountain and of the plain is drawn or worked out, only the sky; and the air is that of the sea, thick enough to see: a kilometre off things are a third paler, and round a low sun it glows. */
   away(on) { on = !!on; if (on === !!this.gone) return; this.gone = on; for (const o of this.group.children) if (o !== this.sky) { if (on) { o.userData.seen = o.visible; o.visible = false; } else o.visible = o.userData.seen ?? true; } if (on) LIE.y = -5000; else this.state = null; }      // LIE.y: no shade of the cleft there, whatever the edge of its picture says (lidded() in jungle.js)
+  /** For her mirrors (rear.js): of the walls of the cleft only what the haze does not hide. */
+  aft(R) { if (this.gone) return; super.aft(R); for (const q of this.gorge.pieces) if (Math.hypot(q.x - R.eye.x, q.z - R.eye.z) > R.sight + 12) R.hide(q.meshes[q.l]); }
   update(s, dt, eye, far) { if (this.gone) { this.U.uT.value += dt; return; } this.eyeX = eye.x; this.enter(eye.x); this.gorge.update(eye, this.size < 1024 ? 1 : 0); super.update(s, dt, eye, far); }
   grass(sward) { this.sward = sward; for (const m of [this.soil, this.mat]) m.needsUpdate = true; }
   /** paint: something else to be painted there, name: what that is called (cliff.js). */

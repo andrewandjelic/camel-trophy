@@ -181,13 +181,12 @@ export class Grove {
           vec2 dx = dFdx(vUv2.xy)*vec2(${w * sides}., ${high}.), dy = dFdy(vUv2.xy)*vec2(${w * sides}., ${high}.); float small = max(0., .5*log2(max(dot(dx,dx), dot(dy,dy)))); diffuseColor = vec4(k*k, A.a*(1. + small*.16)*mix(1., ${K.forms ? 'step(.25, acP.w)' : 'smoothstep(.35, .65, acP.w)'}, smoothstep(.0, .5, vLimb)));`)
         .replace('#include <alphatest_fragment>', 'diffuseColor.a = mix(smoothstep(.28, .72, diffuseColor.a), min(1., diffuseColor.a), min(1., small))*' + (K.forms ? 'smoothstep(-.12, .12, vI.z*1.24 - .12 - acN(vP.xy*2.3 + vI.y*17.))' : 'vI.z') + '; if (diffuseColor.a < .03) discard;')
         .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize((viewMatrix*vec4(acNo, 0.)).xyz), nonPerturbedNormal = normal;').replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= acSun;')).replace('#include <lights_fragment_end>', K.glow ? LEAFLIGHT.replace(GLOW, K.glow) : LEAFLIGHT); };
-    m.customProgramCacheKey = () => `${K.key}picture`; const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.matrixAutoUpdate = false; this.group.add(o); this.far = { g, o, n: 0 }; this.back = backOf(o, ['i0', 'i1'], 700); this.group.add(this.back);
+    m.customProgramCacheKey = () => `${K.key}picture`; const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.matrixAutoUpdate = false; this.group.add(o); this.far = { g, o, n: 0 }; this.back = backOf(o, ['i0', 'i1']); this.group.add(this.back);
   }
-  /** For her mirrors (rear.js): every tree that R sees, as a picture. */
+  /** For her mirrors (rear.js): every tree round about as a picture, in a list of its own that holds for some metres of the way. */
   aft(R) {
-    const { back: o } = this; if (!o) return; const E = this.U.uEye.value.copy(R.eye), { i0, i1 } = o.geometry.attributes, A = i0.array, B = i1.array, m = i0.count; let n = 0; for (const s of this.sets) R.hide(s.o); R.hide(this.far.o);
-    for (const c of this.plots()) { if (n >= m || !R.view.intersectsSphere(c.ball)) continue; for (const t of c.list) { if (t.h < 0.010 * Math.hypot(t.x - E.x, t.z - E.z) || t.lies || n >= m) continue; this.ball.center.set(t.x, t.y + t.h * 0.55, t.z); this.ball.radius = Math.max(t.out * 1.1, t.h * 0.6); if (!R.view.intersectsSphere(this.ball)) continue; const k = 4 * n++; A[k] = t.x; A[k + 1] = t.y; A[k + 2] = t.z; A[k + 3] = t.yaw; B[k] = t.s; B[k + 1] = t.tone; B[k + 2] = 1; B[k + 3] = t.form; } }
-    if (laid(o, n)) R.show(o);
+    const { back: o, trees: T } = this; if (!o) return; const E = this.U.uEye.value.copy(R.eye); for (const s of this.sets) R.hide(s.o); R.hide(this.far.o);
+    if (R.stale(this, T.length)) { const { i0, i1 } = o.geometry.attributes, A = i0.array, B = i1.array; let n = 0; for (const t of T) { if (t.lies || t.h < 0.010 * Math.hypot(t.x - E.x, t.z - E.z) || n >= i0.count) continue; const k = 4 * n++; A[k] = t.x; A[k + 1] = t.y; A[k + 2] = t.z; A[k + 3] = t.yaw; B[k] = t.s; B[k + 1] = t.tone; B[k + 2] = 1; B[k + 3] = t.form; } laid(o, n); } if (o.geometry.instanceCount) R.show(o);
   }
 
   // ---------- the shadows further off ----------
