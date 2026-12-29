@@ -24,7 +24,7 @@ export const HILL = {
   },
   /** How high the road would be there without its gully. */
   rim(W, s, d) { const q = RUTS[s < 190 ? 0 : 1]; if (s < q[0] || s > q[1]) return -1e9; const u = metre(s, d), p = place(u, rutAt(s) + 1.15), k = place(u, rutAt(s) - 1.15); return (W.gridH(p.s, p.d) + W.gridH(k.s, k.d)) / 2; },
-  line(tour) { return `${max(0, round((this.to - tour.truck.p[0]) / 5) * 5)} m`; },
+  line(tour) { return `${max(0, round((this.to - tour.truck.p[0]) / 5) * 5)} m to go`; },
   tells: (t) => (t.drops ? `a wheel in the gully ${t.drops === 1 ? 'once' : `${t.drops} times`}` : 'not a wheel in it'),
 };
 /** What lies before her front wheels at crack i: how far the nearer one still has to roll to the edge, m, half the width of the crack there, the greater of the two, and how far the last one still has to the other side. */

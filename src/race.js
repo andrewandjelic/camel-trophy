@@ -12,7 +12,7 @@ const gap = (d) => { const n = Math.round(d * 10); return n ? `${n < 0 ? '\u2212
 const STYLE = `#lap { position: absolute; right: clamp(.8rem, 2.4vw, 1.7rem); top: clamp(.8rem, 2.4vw, 1.7rem); min-width: 10.6rem; padding: .55rem .9rem .35rem; border-radius: 8px; background: rgb(16 14 9 / .62); text-align: right; font-weight: 600; }
   #lapT { display: block; font: 700 2.7rem/1 var(--slab); white-space: nowrap; } #lapT i { display: inline-block; width: .62em; text-align: center; font-style: normal; } #lapT i.p { width: .3em; } #lap.void #lapT { opacity: .45; }
   #lap p { display: flex; justify-content: space-between; align-items: baseline; gap: .9rem; height: 1.9rem; font-size: 1.02rem; line-height: 1.9rem; font-variant-numeric: tabular-nums; } #lapB { color: var(--dim); } #lapD { font-size: 1.15rem; font-weight: 700; transition: font-size .25s; white-space: nowrap; } #lapD.new { font-size: 1.8rem; } #lapD.fast { color: #a6d672; } #lapD.slow { color: #ff9270; }
-  .volrow { display: flex; align-items: center; gap: 1.2rem; margin-block: -.35rem; } .volrow .vol { flex: 1; } .volrow .btn { padding: .42rem .85rem; } @media (prefers-reduced-motion: reduce) { #lapD { transition: none; } }`;
+  @media (prefers-reduced-motion: reduce) { #lapD { transition: none; } }`;
 
 // ---------- the recording: small whole numbers ----------
 /** What is kept of her at one moment, and how finely: place, attitude, then the wheels or the belts. `run` is what only ever goes on, a wheel that turns: it may overflow, the way it went in between is short. */
@@ -79,9 +79,9 @@ export class Race {
     Object.assign(this, o); const L = this.line = this.world.lines.race, a = this.world.at(L.S[0], L.D[0]); this.O = { x: this.world.at(240, 0).x, y: this.world.height(a.x, a.z), z: this.world.at(240, 0).z };
     const n = Math.round(L.len / GAP / SECTORS) * SECTORS; this.posts = Array.from({ length: n - 1 }, (_, i) => (i + 1) / n * L.len); this.each = n / SECTORS; this.lap = this.note = null; this.fresh = true; this.at = { s: 0, d: 0, u: 0, e: 99, along: 0, off: 99, nose: 0 }; this.now = new Float64Array(24); this.was = new Float64Array(24); this.v = new Float64Array(24); this.note = null; this.cam.layers.enable(1);
     const css = document.createElement('style'); css.textContent = STYLE; document.head.append(css); const box = this.box = document.createElement('div'); box.id = 'lap'; box.hidden = true; box.innerHTML = '<b id="lapT"></b><p><span id="lapB"></span><span id="lapD"></span></p>'; $('hud').append(box); this.cells = [];
-    const vol = document.querySelector('#pause .vol'), row = document.createElement('div'), b = this.button = document.createElement('button'); row.className = 'volrow'; vol.replaceWith(row); row.append(vol, b); b.className = 'btn'; b.id = 'ghost'; b.onclick = () => { this.on = !this.on; this.store('ct-ghost', this.on ? 1 : 0); this.named(); this.S.still = 0; }; this.on = this.store('ct-ghost') !== '0'; this.named();
+    const row = document.createElement('div'), b = this.button = document.createElement('button'); row.className = 'vol'; row.append(Object.assign(document.createElement('b'), { textContent: 'Best lap' }), b); document.querySelector('#pause .vols').after(row); b.className = 'btn'; b.id = 'ghost'; b.onclick = () => { this.on = !this.on; this.store('ct-ghost', this.on ? 1 : 0); this.named(); this.S.still = 0; }; this.on = this.store('ct-ghost') !== '0'; this.named();
   }
-  named() { this.button.textContent = `Ghost of your best lap: ${this.on ? 'on' : 'off'}`; this.button.setAttribute('aria-pressed', this.on); }
+  named() { this.button.textContent = `Ghost: ${this.on ? 'on' : 'off'}`; this.button.setAttribute('aria-pressed', this.on); }
   /** The best lap of this vehicle, if there is one. */
   best(kind = this.truck.S.kind) {
     if (this.has?.kind === kind) return this.has.lap; let q = null; try { q = JSON.parse(this.store('ct-lap-' + kind)); if (!(q?.plan === PLAN && q.t > 0 && q.splits?.length === SECTORS)) q = null; } catch { q = null; }

@@ -26,10 +26,11 @@ export function years(store, go) {
 
 // ---------- the list of the pause page ----------
 /** rows: [{ n, name, p: points or undefined, star, no: a word in place of the points, now: she is in it, go: what a click does, title }]. What comes behind them is the sum, and one line that says what a click does. part: a gap before it, for another part of the road begins. keep: what else stands in the box (the maps) and stays. */
-export function list(box, rows, { of, hint = '', keep = () => false } = {}) {
+export function list(box, rows, { of, more = [], hint = '', keep = () => false } = {}) {
   const was = document.activeElement?.closest?.('.go') && box.contains(document.activeElement) ? document.activeElement.textContent : null; for (const e of [...box.children]) if (!keep(e)) e.remove(); const L = [];
   for (const q of rows) { const b = mk(q.go ? 'button' : 'span', `${q.go ? 'go' : ''}${q.now ? ' now' : ''}`, q.name); if (q.go) { b.type = 'button'; b.title = q.title || ''; b.onclick = q.go; } const p = mk('em', q.p === undefined ? 'no' : '', q.p === undefined ? q.no || 'open' : q.p); if (q.star) p.prepend(mk('i', 'star', '★')); L.push(mk('b', '', q.n), b, p); if (q.part) for (const e of L.slice(-3)) e.classList.add('part'); }
-  const R = rows, done = R.filter((q) => q.p !== undefined), sum = mk('div', 'sum'); sum.append(mk('span', '', `${done.length} of ${R.length} driven`), mk('span', '', `${num(done.reduce((a, q) => a + q.p, 0))} of ${num(of || 100 * R.length)}`)); L.push(sum); if (hint) L.push(mk('span', 'hint', hint)); box.prepend(...L); if (was) [...box.querySelectorAll('.go')].find((b) => b.textContent === was)?.focus();
+  for (const [t, p] of more) L.push(mk('b'), mk('span', '', t), mk('em', '', p));
+  const R = rows, done = R.filter((q) => q.p !== undefined), sum = mk('div', 'sum'); sum.append(mk('span', '', `${done.length} of ${R.length} driven`), mk('span', '', `${num(done.reduce((a, q) => a + q.p, 0) + more.reduce((a, [, p]) => a + p, 0))} of ${num(of || 100 * (R.length + more.length))}`)); L.push(sum); if (hint) L.push(mk('span', 'hint', hint)); box.prepend(...L); if (was) [...box.querySelectorAll('.go')].find((b) => b.textContent === was)?.focus();
 }
 
 // ---------- the end ----------
