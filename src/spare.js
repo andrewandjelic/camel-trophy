@@ -70,7 +70,7 @@ export class Spare {
 }
 /** The trial. SPOT: where she stands in the morning if she has not been parked near by, at the edge of the water as that was in the evening, between the raft and the camp. FREE: so many metres on she has come out of her holes. */
 const L = LANDS[1], FREE = 1.4; export const SPOT = { s: L.s + 5.5, d: L.d + 5, yaw: 0 };
-const REACH = 33, SHORT = 9, WIDE = 1.6, HELP = 30;      // m: as far off, and as near, as a truck may stand that is to hold her cable; radians: so far to the side of her nose, for else the cable would lie over her own bonnet; points that costs, as all help does in this game
+const REACH = 33, SHORT = 9, WIDE = 1.35, HELP = 30;      // m: as far off, and as near, as a truck may stand that is to hold her cable; radians: so far to the side of her nose, for else the cable would lie over her own bonnet; points that costs, as all help does in this game
 export const SAND = {
   id: 'sand', n: 2, name: 'Winch her out', at: 'the beach', par: 210, gate: 632, wide: 16, lift: 592, lead: 0, later: 1, soft: 1, board: 5,
   brief: 'She sits in the mud, and there is no tree. Bury the spare wheel up the beach, as deep as you can, and winch her out on it.',
@@ -90,8 +90,8 @@ export const SAND = {
     { const moves = T.p[0] > r.best + 0.25 || S.job || S.own || S.carry || spare.at === 'hole' || S.sayT > 0; if (T.p[0] > r.best + 0.25) r.best = T.p[0]; r.still = moves ? 0 : r.still + dt; const [, , says] = this.next(tour); if (r.still > 22 + 10 * min(r.told, 4) && says) { r.told++; r.still = 0; tour.say(says, 7); } }      // nothing has happened for a while: then your co-driver says what comes next, and once more, later and later
     const up = T.p[0] > this.gate + 1.5 && abs(T.p[2]) < 40; if (up && S.mode === 'drive') { if (spare.at === 'bonnet' && !T.lineSet) return 'over'; if (!r.wait) { r.wait = 1; tour.say(T.lineSet ? 'The cable first. Then the wheel.' : 'The wheel! It has to come home as well.', 5); } } else if (!up) r.wait = 0; if (T.p[0] > this.gate + 30 || T.p[0] < 500) return 'off';
   },
-  /** Her nose looks along the river or down to it, 81 degrees and more away from the beach. Her winch is at the front, and from there on a cable to the side may lay her over (measured, tools/test_beach.mjs askew): then they pull her round with theirs. The same after the trial, for whoever drives down there again. */
-  astern(tour) { const T = tour.truck, r = tour.run; return !T.track && !T.lineSet && T.up > 0.6 && T.R[2] < 0.15 * hypot(T.R[2], T.R[8]) && (r ? r.q === SAND && !!r.ready : true) && this.deep(tour) > 0; },
+  /** Her nose looks along the river or down to it, 63 degrees and more away from the beach. Her winch is at the front, and from there on a cable to the side may lay her over (measured, tools/test_beach.mjs askew: the One Ten at 72 degrees): then they pull her round with theirs. The same after the trial, for whoever drives down there again. */
+  astern(tour) { const T = tour.truck, r = tour.run; return !T.track && !T.lineSet && T.up > 0.6 && T.R[2] < 0.46 * hypot(T.R[2], T.R[8]) && (r ? r.q === SAND && !!r.ready : true) && this.deep(tour) > 0; },
   key(tour, code) {
     const { S, truck: T } = tour; if (code !== 'KeyQ' || (S.mode !== 'drive' && S.mode !== 'foot') || S.job || S.own || S.carry || abs(T.speed) > 0.5 || !this.astern(tour)) return false; if (S.task && !S.task.mate) { S.task.mate = 1; fine(S.task, HELP, 'the other truck'); }
     tour.black(() => { tour.put({ s: T.p[0], d: clamp(-T.p[2], -30, 30), yaw: 0 }, true); }, 'The truck up there pulls her round with its winch.', S.mode); return true;
