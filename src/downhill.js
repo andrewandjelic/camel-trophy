@@ -7,8 +7,8 @@
  *   salt: once round, flat out. */
 import { clamp, lerp, smooth, noise, DS, DD, ND, HALF } from './world.js'; import { BENDS, END, metre, RAILWAY } from './andes.js'; import { trace } from './yard.js'; import { axis, LAP, LIP, SALT, THIN, mid } from './descent.js'; import { steady, level } from './steady.js'; import { here, SEA as LOW } from './coast.js'; export { RAILWAY }; import { clock } from './points.js';
 const G = (o) => Object.assign(o, { pays: true });
-/** The gates in the bowl: metre of the strip, how far beside its middle, and where that is. */
-export const GATES = [[1264, 1], [1240, 8], [1215, -9], [1190, 9], [1166, -7]].map(([s, e]) => [s, mid(s) + e]);
+/** The gates in the bowl: metre of the strip, how far beside its middle, and where that is. The last one stands fifty metres before the lip: it was twenty, and whoever came through it at a walk went over the lip at a walk. The owner: "need more runup to the ski jump". */
+export const GATES = [[1264, 1], [1247, -4], [1229, 3], [1211, -5], [1193, -2]].map(([s, e]) => [s, mid(s) + e]);
 export const LINE = trace(LAP);
 /** Where one has to come past on the lap, in this order: [s, d, half its width along d or s, 1 when it lies across the short side]. */
 export const POSTS = [[330, -48, 9, 0], [510, -6, 11, 1], [300, 36, 8, 0], [70, -6, 11, 1]];
@@ -28,7 +28,7 @@ export const LOWER = [
     begin(C, r) { r.done = new Set(); r.fly = null; C.S.task.gates = C.S.task.leap = 0; r.x = [C.truck.p[0] + 1, -C.truck.p[2]]; this.step(C, r, 0); },
     step(C, r, dt) {
       const T = C.truck, t = C.S.task, s = T.p[0], d = -T.p[2], [a, b] = r.x; r.x = [s, d];
-      GATES.forEach(([p, q], i) => { if (r.done.has(i) || !((a > p && s <= p) || (a < p && s >= p))) return; const f = (p - a) / (s - a || 1), e = b + (d - b) * f - q; if (Math.abs(e) > 2.9) return; r.done.add(i); t.gates = r.done.size; C.noise('gate', 0.8, null, { n: i }); C.call(t.gates === 5 ? 'All five gates. Now the lip!' : `${t.gates} of 5.`, 1.6); });
+      GATES.forEach(([p, q], i) => { if (r.done.has(i) || !((a > p && s <= p) || (a < p && s >= p))) return; const f = (p - a) / (s - a || 1), e = b + (d - b) * f - q; if (Math.abs(e) > 2.9) return; r.done.add(i); t.gates = r.done.size; C.noise('gate', 0.8, null, { n: i }); C.call(t.gates === 5 ? 'All five gates. Foot down, and over the lip!' : `${t.gates} of 5.`, 1.6); });
       const up = !T.wheel.some((W) => W.contact) && !T.track?.side?.some((q) => q.wheels.some((w) => w.contact)); if (up && !r.fly && s < LIP + 2 && s > LIP - 12) r.fly = [s, d, 0]; if (r.fly) { r.fly[2] += dt; if (!up) { const far = Math.hypot(s - r.fly[0], d - r.fly[1]); if (r.fly[2] > 0.25 && far > t.leap) { t.leap = far; C.S.leap = Math.max(C.S.leap || 0, far); C.leap?.marked('bowl', far); C.noise('land', clamp(far / 14, 0.3, 1), null); } r.fly = null; } }
       if (s > 1292) return 'off'; return s < LIP - 27 && !r.fly && Math.abs(d) < 80 ? 'over' : 0;
     },
