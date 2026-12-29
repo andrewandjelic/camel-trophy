@@ -242,7 +242,7 @@ export class Caravan {
     if (!this.on) return; const { me, ch } = this, was = me.u, way = me.way; if (ch.id === 'plain') return this.room(at); this.locate(at.x, at.z, at.h, true); const c = undo && me.way === way ? this.copyAt(me.u) : null; if (c) this.back(c); else if (Math.abs(me.u - was) > 75 || me.way !== way || ch.places.some((p) => this.wading(p))) return this.arrange(at); me.most = me.u; me.back = false; me.calm = 0; this.exit = this.watch = null; this.room(at);
   }
   /** Whether she has been set down among those who stand in the river there. */
-  wading(p) { const { me } = this; return !!p.wade && p.way === me.way && Math.abs(me.u - p.to) < 14 && Math.abs(me.v) > 7; }
+  wading(p) { const { me } = this; return !!p.wade && p.way === me.way && Math.abs(me.u - p.to) < 14 && Math.abs(me.v) > 4; }
   /** Nobody stands where she is set down: whoever is on the way there goes back behind her, whoever stands there into another slot. Only behind a black screen. */
   room(at) {
     const { st, ch, me, n, rows } = this, strip = [at.x, at.z, 9, 1.45, at.h]; if (ch.id === 'plain') return this.shove(at, strip); this.sort(); let top = me.u - STAND - 1.4, near = me.u + 12;

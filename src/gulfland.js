@@ -20,7 +20,7 @@ const PAINT = `
         vec4 zo = zone(vec2(vW.x, -vW.z)); float red_ = clamp(mix(O.r, zo.y, vFar) + (m1-.5)*.30 + (m3-.5)*.20, 0., 1.), blk = 0.;
         gGrass = (vM.a > 0. ? vM.a : (1.-rok)*(1.-snd)*(1.-.9*road))*(1.-cut); svStand(gGrass); vec3 c = mix(vec3(.30,.20,.11), vec3(.227,.112,.062), red_);
         // the edges of the waters: how high a place lies above the one that belongs to it
-        float lev = vW.x > 440. && vW.x < 700. ? ${f(RIVER.level)} : abs(vW.x-${f(CREEK.at(0))}) < 40. ? ${f(CREEK.level)} : abs(vW.x-${f(GULCH.at(0))}) < 34. ? ${f(GULCH.level)} : vW.x < -20. ? -2.4 : -99., over = vW.y-lev, wet_ = lev < -50. ? 0. : 1.-smoothstep(.03, .32, over + (m2-.5)*.22 + (m1-.5)*.10);
+        float lev = vW.x > 440. && vW.x < 700. ? uLevel : abs(vW.x-${f(CREEK.at(0))}) < 40. ? ${f(CREEK.level)} : abs(vW.x-${f(GULCH.at(0))}) < 34. ? ${f(GULCH.level)} : vW.x < -20. ? -2.4 : -99., over = vW.y-lev, wet_ = lev < -50. ? 0. : 1.-smoothstep(.03, .32, over + (m2-.5)*.22 + (m1-.5)*.10);
         if (svHid < .985) { vec4 a = L(0., q, qX, qY); float t = a.a*.72 + (m1-.5)*.34 + (m2-.5)*.16 + .10;
         // baked earth: beige in most of the country, red on the hill and in the west
         vec3 pale = mix(mix(vec3(.170,.112,.060), vec3(.335,.228,.124), clamp(t*2.,0.,1.)), vec3(.500,.372,.226), clamp(t*2.-1.,0.,1.)), rust = mix(mix(vec3(.108,.043,.023), vec3(.252,.111,.057), clamp(t*2.,0.,1.)), vec3(.378,.199,.113), clamp(t*2.-1.,0.,1.)); c = mix(pale, rust, red_); c *= mix(vec3(.95,1.,1.05), vec3(1.05,.97,.92), m3); sl = a.xy*2.-1.;
