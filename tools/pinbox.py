@@ -211,7 +211,7 @@ def day(when):
 
 def index():
     """INDEX.md: all of them, the newest first. If it cannot be written, because somebody has it open, the pins are safe all the same, and the next change makes it."""
-    cell = lambda t: re.sub(r"\s*\n\s*", "<br>", str(t).strip()[:1500]).replace("|", "\\|")  # somebody may paste half a page into it: all of it stands in pin.json
+    cell = lambda t: re.sub(r"\s*\n\s*", "<br>", str(t).strip()[:1500].replace("<", "&lt;")).replace("|", "\\|")  # somebody may paste half a page into it: all of it stands in pin.json
     number = lambda v: isinstance(v, (int, float)) and v == v
     rows, count = [], dict.fromkeys(STATUS, 0)
     for p in reversed(pins()):
