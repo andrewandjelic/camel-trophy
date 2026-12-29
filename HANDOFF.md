@@ -2661,6 +2661,8 @@ He had driven on to the raft nose first, touched three trees, landed, backed off
 
 - For the rubber a drowned tree is half a metre thick (`Perils.fixed`): where it comes out of the water its limbs stand that far apart, and with the 24 cm of one stem they went through the men.
 - Sixty metres up or down the river somebody says that there is no landing; beyond eighty the crew comes, as everywhere at the edge of the land.
+- The two at the motors duck and lean out over the river (`fear` in `outboards.js`, asked for in `crossing.js`) when she comes faster than 2.4 m/s, or stands half over one of them. Whoever flies right over the raft lands in the river behind it; there it goes on as anywhere in deep water.
+- The trunk goes on until it is 320 m down the river: at 75 m whoever looked after it saw it vanish.
 - In the morning after the flood nobody sits at the motors (`there` in `outboards.js`), and on foot one goes round men and motors (`steps()` in `crossing.js`).
 - `node tools/test_raft.mjs odd` keeps all of that which can be worked out without a picture.
 ### 3.86 A camp that talks, clothes that fit, and what was slow at the river (branch `pin-crowd`, 28 December 2026)
