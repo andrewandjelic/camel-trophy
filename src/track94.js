@@ -25,7 +25,7 @@ export const rails = (s, d) => { if (s >= S[0]) return Math.hypot(s - S[0], d - 
 /** The bank: how much of the ground there is its own, 0 to 1. The line used to be taken for straight on the salt, but it swings out by seventy centimetres there, and its rails hung over the side of it. */
 export const bank = (s, d) => { if (d < 50) return 0; const e = rails(s, d); return e < FOOT ? slope((e - TOP) / (FOOT - TOP), 0.25) : 0; };
 
-/** Whether a stone may lie there, so long and so high, m. On a rail none: the next train would have ground it to dust, and there lay one across them every four metres. Between the rails it is lower than they are, and beside them the cowcatcher goes over it. */
+/** Whether a stone may lie there, so long and so high, m. On a rail none: the next train would have ground it to dust, and there lay one across them every seven metres. Between the rails it is lower than they are, and beside them the cowcatcher goes over it. */
 export const clear = (s, d, long, high) => { if (s > 590 || d < 50) return true; const e = rails(s, d); return e > 1.5 || (abs(e - GAUGE) > 0.07 + 0.45 * long && high < (e < GAUGE ? 0.09 : 0.16)); };
 
 // ---------- the two crossings ----------
