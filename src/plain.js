@@ -162,7 +162,7 @@ export class Plain {
         gN = normalize(N - vec3(sl.x, 0., -sl.y)*mix(.55, .0, smoothstep(40., 160., dist))*vec3(1.,1.,-1.)); diffuseColor.rgb = c;`)
         .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix*vec4(gN,0.)).xyz);')
         .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse *= gA; reflectedLight.directDiffuse *= mix(1., gA/max(gUnder.x, .01), .35)*gUnder.y*gSun;
-        if (gWet > .02) { vec3 r = reflect(-V, gN); float f = .03+.72*pow(1.-clamp(dot(V,gN),0.,1.), 5.); reflectedLight.indirectDiffuse += hemisphereLights[0].skyColor*f*gWet*gUnder.x*(.25+.75*clamp(r.y*2.,0.,1.)); reflectedLight.directDiffuse += directLight.color*pow(clamp(dot(r,uSun),0.,1.), mix(26., 340., gWet*gWet))*(.10 + f)*mix(.1, 4.5, gWet*gWet); }`);
+        if (gWet > .02) { vec3 r = reflect(-V, gN); float f = .03+.72*pow(1.-clamp(dot(V,gN),0.,1.), 5.); reflectedLight.indirectDiffuse += hemisphereLights[0].skyColor*f*gWet*gUnder.x*(.25+.75*clamp(r.y*2.,0.,1.)); reflectedLight.directDiffuse += directLight.color*pow(clamp(dot(r,uSun),0.,1.), mix(26., 340., gWet*gWet))*(.10 + f)*mix(.1, 4.5, gWet*gWet)*smoothstep(.02, .16, gWet); }`);      // the sun on wet ground comes in slowly: it began at once, and ran along every bank as a dead straight line where the mud was hardly damp
       if (this.sward) this.sward.onGround(s); else s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nfloat svHid = 0.; void svStand(float g){}');
     }; m.customProgramCacheKey = () => 'plain' + !!track; return m;
   }
