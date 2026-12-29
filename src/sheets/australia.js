@@ -6,7 +6,7 @@ export default {
   about: "Map of the way from Cooktown over the Mitchell to Darwin",
   under: [
     ["M730 78.6 735 69.1 740 78.6 730 78.6",{"fill":"#a8743f","stroke-width":0.8}],
-    ["M735.6 35.2 739.5 27.7 743.5 35.2 735.6 35.2",{"fill":"#a8743f","stroke-width":0.8}],
+    ["M734.8 38.7 738.2 32.3 741.6 38.7 734.8 38.7",{"fill":"#a8743f","stroke-width":0.8}],
     ["M770 73.6 775 64.1 780 73.6 770 73.6",{"fill":"#a8743f","stroke-width":0.8}],
     ["M810 79.6 815 70.1 820 79.6 810 79.6",{"fill":"#a8743f","stroke-width":0.8}],
     ["M810.3 35.6 813.9 28.9 817.4 35.6 810.3 35.6",{"fill":"#a8743f","stroke-width":0.8}],
@@ -55,7 +55,7 @@ export default {
     ["Follow the hat",246.5,40.1],
     ["Listen to my calls",383.4,108.4],
     ["Across the Mitchell",462.4,44.8],
-    ["Nothing to hold on to",667.8,49.1],
+    ["Winch her out",667.8,49.1],
     ["The city of termites",779.5,112.4],
     ["By the needle",133.9,271.6],
     ["The lawn",295.3,207.7],

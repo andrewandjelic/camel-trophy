@@ -3,7 +3,7 @@
 import { pond } from './shore.js';
 export const CALLS = [[1334, 'Slowly round the bend, left past the reeds.'], [1394, 'Palm trunks. Straight over them.'], [1427, 'One more trunk, then water. Hold her straight.'], [1456, 'The whole fishing village has come to watch.', 2.6, 'folklake'], [1484, 'Past the boats, and keep the run.'], [1548, 'Soft sand up to the top. Keep the run, or stop and press [U].', 3.6], [1594, 'Do not lift now.', 1.6], [1612, 'Slowly over the top, then right, along the lake.'], [1704, 'Slowly round the point, to the right. Mind the stones.'], [1750, 'The banner! Straight on.']];      // at which metre your co-driver says what, for how many seconds, if not 2.8, and under what name, if only once a day
 export default {
-  id: 'lap', name: 'The last lap', par: 64, star: 45, points: (t) => 100 - 2 * Math.max(0, t.t - 45) - t.pen, wide: 20, far: 48, again: 1303, legs: [['west', 1318, 1770]],      // par: for the clock of the day only (day.js), the points go by the star
+  id: 'lap', name: 'The last lap', par: 64, star: 45, points: (t) => 100 - 2 * Math.max(0, t.t - 45), wide: 20, far: 48, again: 1303, legs: [['west', 1318, 1770]],      // par: for the clock of the day only (day.js), the points go by the star
   brief: 'Once round the bay to the banner, against the clock. 0:45 is a star, every second more costs two points. As often as you like: the best time counts. Watch for trunks, water and soft sand.',
   hint: 'If the sand holds her: [U] digs her free, on softer tyres. Or [B] for the ladders.',
   reset() { this.next = 0; this.mud = false; },

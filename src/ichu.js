@@ -74,6 +74,8 @@ export class Ichu {
   rise(dt) { if (!this.pressed.size || !(dt > 0)) return; this.wait = (this.wait || 0) + dt; if (this.wait < 0.5) return; for (const [k, v] of this.pressed) { const n = v - this.wait / 60; if (n <= 0.02) { this.pressed.delete(k); this.all[k * W + 10] = 0; } else { this.pressed.set(k, n); this.all[k * W + 10] = n; } } this.wait = 0; this.stir = true; }
   clear() { for (const k of this.pressed.keys()) this.all[k * W + 10] = 0; this.pressed.clear(); this.stir = true; }
   around() {} posts() { return pens(); }
+  /** For her mirrors (rear.js): tufts are too small to be missed in there. */
+  aft(R) { R.hide(this.group); }
   puffs(ear) { const g = this.gust, t = this.time; return [-25, 0, 25].map((a, i) => clamp(g * (0.75 + 0.45 * Math.sin(t * 0.37 + i * 1.9 + 0.02 * ((ear?.x || 0) + a)) + 0.25 * Math.sin(t * 1.13 + i)), 0, 1)); }
 }
 void sendRows; void country;

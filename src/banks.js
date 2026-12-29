@@ -24,7 +24,7 @@ export const HILL = {
   },
   /** How high the road would be there without its gully. */
   rim(W, s, d) { const q = RUTS[s < 190 ? 0 : 1]; if (s < q[0] || s > q[1]) return -1e9; const u = metre(s, d), p = place(u, rutAt(s) + 1.15), k = place(u, rutAt(s) - 1.15); return (W.gridH(p.s, p.d) + W.gridH(k.s, k.d)) / 2; },
-  line(tour) { return `${max(0, round((this.to - tour.truck.p[0]) / 5) * 5)} m`; },
+  line(tour) { return `${max(0, round((this.to - tour.truck.p[0]) / 5) * 5)} m to go`; },
   tells: (t) => (t.drops ? `a wheel in the gully ${t.drops === 1 ? 'once' : `${t.drops} times`}` : 'not a wheel in it'),
 };
 /** What lies before her front wheels at crack i: how far the nearer one still has to roll to the edge, m, half the width of the crack there, the greater of the two, and how far the last one still has to the other side. */
@@ -83,7 +83,8 @@ export const SPLIT = {
 export const LAST = {
   id: 'last', n: 9, name: 'The last creek', at: 'the last creek', par: 95, gate: 1518, wide: 7, lift: 1496, to: 1566,
   brief: 'The last obstacle before Darwin. Low range, nose first into it, through, and up on the cable: [Q]. No wheel climbs that bank.',
-  points: (t) => clamp(100 - 40 * max(0, t.t / LAST.par - 1) - t.pen, 15, 100),
+  tank: 'The last obstacle before Darwin. Nose first into it, slowly, through, and up on the cable: [Q]. Not even belts climb that bank.',
+  points: (t) => 100 - 40 * max(0, t.t / LAST.par - 1),
   begin(tour, r) { r.wet = 0; },
   step(tour, r) { const { S, truck: T } = tour, s = T.p[0], d = -T.p[2]; if (s > this.to && T.up > 0.6 && !T.lineSet) return 'over'; if (s > this.to && T.lineSet && !r.told) { r.told = 1; tour.say('Up! Bring the cable in, and that was it.', 4); } if (s < this.gate - 16 || abs(d) > 40) return 'off'; if (!r.in && abs(s - GULCH.at(d)) < 4) { r.in = 1; tour.call('Through, and keep her rolling. Then nose to the bank, and [Q].', 4); } void S; },
   line(tour) { const T = tour.truck; return T.lineSet ? `${round(T.lineLen())} m of cable out` : null; },

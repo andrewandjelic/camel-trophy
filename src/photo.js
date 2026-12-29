@@ -51,21 +51,31 @@ export class Album {
   after(canvas) {
     if (!this.left) return; const { cam, S } = this; if (!--this.left) this.keep(canvas); [cam.fov, S.cam] = [this.was[2], this.was[3]]; cam.position.copy(this.was[0]); cam.quaternion.copy(this.was[1]); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
   }
-  keep(canvas) {
+  keep(canvas) { this.add(this.name, this.paper(canvas), `${this.name}, ${this.at.where || this.where}`); }
+  /** What is on the screen just now, on paper. */
+  paper(canvas) {
     const c = document.createElement('canvas'), g = c.getContext('2d'), w = Math.min(canvas.width, canvas.height * W / H), h = w * H / W; c.width = W; c.height = H; g.filter = 'saturate(1.14) contrast(1.05)'; g.drawImage(canvas, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h, 0, 0, W, H); g.filter = 'none';      // slide film: a little richer than the eye
     const v = g.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, H * 0.95); v.addColorStop(0, 'rgba(20,10,0,0)'); v.addColorStop(1, 'rgba(20,10,0,.34)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
-    const url = c.toDataURL('image/jpeg', 0.9), text = `${this.name}, ${this.at.where || this.where}`; this.prints = this.prints.filter((p) => p.name !== this.name); this.prints.push({ name: this.name, url, text }); this.flash.classList.remove('on'); this.show(url, text); this.lay();
+    return c;
   }
+  /** Into the album. Of one name there is only one. quiet: nobody holds it out to him now, he finds it on the last page. */
+  add(name, c, text, quiet = false) { const url = c.toDataURL('image/jpeg', 0.9); this.prints = this.prints.filter((p) => p.name !== name); this.prints.push({ name, url, text, fresh: quiet }); this.flash.classList.remove('on'); if (!quiet) this.show(url, text); this.lay(); }
+  /** A picture taken in passing, from a place of its own, while the player sees what he always sees (snap() in main.js). It is kept back until somebody says what it is worth: develop(name, text), or drop(). */
+  hold(canvas) { this.held = this.paper(canvas); }
+  develop(name, text, quiet) { const c = this.held; this.held = null; if (c) this.add(name, c, text, quiet); return !!c; }
+  drop() { this.held = null; }
+  /** The white of a flash, for a moment. */
+  click() { const f = this.flash.classList; f.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => f.remove('on'))); }
   /** The print slides in where the captions of the radio stand (shouts.js). So it waits as long as one of them is up (waits(), from main.js), and nobody there begins from the click until it has gone again (shown). */
   show(url, text) { const p = this.print; clearTimeout(this.t); if (this.due = !!this.waits?.()) { this.t = setTimeout(() => this.show(url, text), 200); return; } p.firstChild.src = url; p.lastChild.textContent = text; p.classList.add('on'); this.t = setTimeout(() => p.classList.remove('on'), 5600); }
   get shown() { return this.left > 0 || !!this.due || this.print.classList.contains('on'); }
-  clear() { this.prints = []; this.left = 0; this.due = false; clearTimeout(this.t); this.print.classList.remove('on'); this.flash.classList.remove('on'); this.lay(); }
+  clear() { this.prints = []; this.held = null; this.left = 0; this.due = false; clearTimeout(this.t); this.print.classList.remove('on'); this.flash.classList.remove('on'); this.lay(); }
   /** The album: on the pause page and beside the results. */
-  lay() { for (const box of this.boxes) { box.replaceChildren(...this.prints.map((p) => { const a = document.createElement('a'), i = document.createElement('img'); a.href = p.url; a.download = `Trophy Years, ${p.text}.jpg`; a.title = 'Save this picture'; i.src = p.url; i.alt = p.text; a.append(i); return a; })); box.hidden = !this.prints.length; } }
+  lay() { for (const box of this.boxes) { box.replaceChildren(...this.prints.map((p) => { const a = document.createElement('a'), i = document.createElement('img'); a.href = p.url; a.download = `Trophy Years, ${p.text}.jpg`; a.title = 'Save this picture'; a.classList.toggle('fresh', !!p.fresh); i.src = p.url; i.alt = p.text; a.append(i); return a; })); box.hidden = !this.prints.length; } }
   page() {
     const css = document.createElement('style'), mk = (t, c, to) => { const e = document.createElement(t); e.className = c; to.append(e); return e; }, hud = document.getElementById('hud'); css.textContent = `.flash { position: fixed; inset: 0; background: #fffdf6; opacity: 0; pointer-events: none; transition: opacity .45s ease-out; } .flash.on { opacity: 1; transition: none; }
       .print { position: fixed; right: 2.2rem; top: 7.6rem; width: min(25rem, 36vw); padding: .7rem .7rem .5rem; background: #f6f1e4; box-shadow: 0 .6rem 2rem rgb(0 0 0 / .5); transform: translate(130%, -1rem) rotate(9deg); transition: transform .55s cubic-bezier(.2,.9,.3,1.1); pointer-events: none; } .print.on { transform: rotate(-2deg); } .print img { display: block; width: 100%; aspect-ratio: 3 / 2; } .print figcaption { padding: .4rem .2rem 0; color: #2b2a4a; font: 500 1.02rem/1.3 "Segoe Print", "Bradley Hand", "Noteworthy", cursive; text-shadow: none; }
-      .album { display: grid; grid-template-columns: repeat(5, 1fr); gap: .6rem; } .album img { display: block; width: 100%; aspect-ratio: 3 / 2; border: 4px solid #f6f1e4; border-bottom-width: 12px; box-shadow: 0 2px 8px rgb(0 0 0 / .45); } .album a:hover img, .album a:focus-visible img { outline: 2px solid var(--sand); }
+      .album { display: grid; grid-template-columns: repeat(5, 1fr); gap: .6rem; } .album img { display: block; width: 100%; aspect-ratio: 3 / 2; border: 4px solid #f6f1e4; border-bottom-width: 12px; box-shadow: 0 2px 8px rgb(0 0 0 / .45); } .album a:hover img, .album a:focus-visible img { outline: 2px solid var(--sand); } #end .album a.fresh { grid-column: span 2; grid-row: span 2; order: -1; animation: lands .6s .5s cubic-bezier(.2, .9, .3, 1.15) both; } @keyframes lands { from { opacity: 0; transform: translateY(-3rem) rotate(9deg) scale(1.7); } }
       #pause .album, #end .album { position: fixed; right: 1.4rem; bottom: 1.4rem; width: min(44rem, 100vw - 40rem); } #pause:has(.climb) .album { right: calc(2.4rem + min(26rem, 100vw - 40rem)); width: clamp(8.6rem, 100vw - 60.4rem, 27rem); grid-template-columns: repeat(auto-fill, minmax(8.4rem, 1fr)); } @media (max-width: 960px), (max-height: 600px) { #pause .album { display: none; } #end .album { position: static; width: 100%; } }
       #end .row { margin-bottom: auto; } #end .album { margin-bottom: 0; }`; document.head.append(css);
     this.flash = mk('div', 'flash', document.body); this.print = mk('figure', 'print', hud); mk('img', '', this.print).alt = ''; mk('figcaption', '', this.print); const box = document.createElement('div'); box.className = 'album'; document.getElementById('end').append(box); this.boxes = [mk('div', 'album', document.getElementById('pause')), box]; this.lay();

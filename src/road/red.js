@@ -12,6 +12,6 @@ export default {
       if (this.next % 2 === 0) { call(`${NAME[k]} hairpin ahead: down to ${SLOW}.`, 3); continue; } const e = t.t - due(c), n = Math.round(Math.abs(e)); call(n < 1 ? 'Right on time.' : `${n} second${n > 1 ? 's' : ''} ${e < 0 ? 'early. Take it easy' : 'late. A little faster after the bend'}.`, 3); }
   },
   /** 100 for the time to a second either way, and 5 less for each second more. */
-  points(t) { return 100 - 5 * Math.max(0, Math.abs(t.t - TIME) - 1) - t.pen; },
+  points(t) { return 100 - 5 * Math.max(0, Math.abs(t.t - TIME) - 1); },
   shines(t) { return Math.abs(t.t - TIME) <= 0.5; },
 };
