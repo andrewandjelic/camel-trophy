@@ -7,7 +7,7 @@ const { sin, cos, abs, atan2, hypot, max, min, PI } = Math, turn = (a) => atan2(
 const BERTHS = LANDS.map((q) => ({ x: q.s - 4.0 * q.e, z: -q.d, yaw: q.e < 0 ? -PI / 2 : PI / 2 }));
 export class Crossing {
   /** o: S, scene, world, truck, cam, say, call, chat, noise, shiny, look, water, set, sound */
-  constructor(o) { Object.assign(this, o); this.perils = this.world.perils = new Perils(this.world); this.torn = []; this.ferry = this.world.ferry = new Ferry(this.world, BERTHS[0]); this.model = new FerryModel(this.scene, this.ferry, this.shiny, { perils: this.perils, ...this.earth }); this.reset(); }
+  constructor(o) { Object.assign(this, o); this.perils = this.world.perils = new Perils(this.world); this.torn = []; this.ferry = this.world.ferry = new Ferry(this.world, BERTHS[0]); this.model = new FerryModel(this.scene, this.ferry, this.shiny, { perils: this.perils }); this.reset(); }
   /** As it was in the morning: at the near bank, or at the one where the truck is. */
   reset(side = 0) { const { S } = this; this.ferry.reset(BERTHS[side]); for (let i = 0; i < 240; i++) this.ferry.step(1 / 240); this.ferry.moor(); S.helm = false; S.berth = false; Object.assign(this, { fit: 0, told: 0, calls: '', slow: 0, been: false, shy: false, turns: null, come: 0, free: 0, rest: 0, tied: 1, sank: 0, trees: 0, best: 1, dry: true, gave: 0, sail: 0, glance: 0, hung: 0, nags: 0, at0: [this.ferry.x, this.ferry.z], landed: undefined, went: false, patch: null, since: 0, squeak: 0 }); this.perils.trunk.away(); this.model.update(0); }
   /** 0 the near bank, 1 the far one. */

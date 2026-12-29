@@ -141,7 +141,7 @@ Built with the rules above on 26 and 27 December 2026 (HANDOFF 3.39, the facts i
 | 1 The torn hill | Leaning over, but holding | Keep a gully between her wheels | Straddle it, or creep along its edge | Placing the wheels, taught | 57 |
 | 2 Follow the hat | Blind trust | Follow a hat through black water | Close behind him, or the straight way, which is deep | Trust, taught | 32 |
 | 3 Listen to my calls | Blind trust, faster | Steer by words, in grass higher than she is | How fast can one listen? | Trust, built on: now without seeing him | 38 |
-| 4 Across the Mitchell | Two tonnes on rubber boats, and wood that wants to get at them | Back up two ramps by hand signs, then steer with a tiller, round what is called | Against the current, or with it into the drowned trees; before the trunk, or behind it | Trust, turned round: now she floats | 65 to 90 |
+| 4 Across the Mitchell | Two tonnes on rubber boats | Back up two ramps by hand signs, then steer with a tiller | Against the current, or with it into the drowned trees | Trust, turned round: now she floats | 65 |
 | 5 Nothing to hold on to | Alone on a beach | Run, roll a wheel, dig, winch | How deep: every spadeful costs time and holds more | Winching without a tree | 120 |
 | 6 The city of termites | Letting go | Race; burst the small ones | Round, or through the gaps a hand wider than she is | Speed, the rest after the digging | 20 to 29 |
 | 7 By the needle | Lost, then sure of oneself | Read a compass on foot, remember a star, count metres | Trust the needle, or the track | Quiet | 109 |
@@ -155,6 +155,7 @@ What the building taught:
 - **Straddling needs a gully one can fall into without rolling.** At 45 centimetres she lay on her side; at 33 she leans, scrapes and gets out.
 - **If going round is always quicker, nobody lays a ladder.** Two of the four cracks have no narrow place.
 - **A guide has to wait for you.** The man in the water first walked at his own pace, and one drove through him. Now he wades faster when one pushes and slower when one falls back.
+- **A danger one can only suffer is none.** Ripple, trunk, ripple on the river: each is seen, called, and has a way round. A hole in the raft does not end the trip, it changes it: a corner sinks, somebody kneels on it, she pulls to one side, and whoever keeps going has a story and a wet boot.
 - **Whoever has to listen must have nothing else to look at.** In the tall grass the map is off; with it on, nobody listened.
 - **One key, one meaning, at one place.** Beside the door [E] took the wheel off the bonnet instead of opening the door. Now whichever is nearer wins.
 - **What one key can win is no trial.** Whoever only held [W] flew over all four cracks in eleven seconds and got a hundred points. No wall was put there: the far edge now cuts a tyre, after a warning, and the points and the wheel change do the rest.
@@ -171,7 +172,6 @@ And what the polish round of 27 December taught, when somebody had played it who
 - **After a peak nothing may be left to fetch.** She comes, she is free: then nobody walks back for a wheel.
 - **Give the advice a try yourself.** "Back out of it with [S]" got her out in 11 of 24 runs only, and [W] did not get a raft off the sand within a minute. Words are the easy half; then the thing itself has to follow.
 - **A clock can wait.** Only for the light: who needs three tries at the creek still sees Darwin under a burning sky.
-- **A danger one can only suffer is none.** (28 December, the holes in the raft.) Ripple, trunk, ripple: each is seen, called, and has a way round. A hole does not end the trip, it changes it: a corner sinks, somebody kneels on it, she pulls to one side, and whoever keeps going has a story and a wet boot.
 
 ## Read on 26 December 2026
 
