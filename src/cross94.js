@@ -1,5 +1,5 @@
 /* What one sees at the two level crossings of the Andes (track94.js says where they are and what a wheel feels there): planks beside and between the rails, laid from old sleepers, and on either side of the line, on the right of whoever comes, a white cross as the Argentine railways put them up: careful with the trains; stop, look, listen. Looked at in photographs of crossings of the metre gauge in the north of Argentina, nothing of them is in here. */
-import * as THREE from 'three'; import { HALF, noise, rng, smooth } from './world.js'; import { place } from './andes.js'; import { canvas } from './defender.js'; import { part, rod } from './standing.js'; import { CROSSINGS, RAILWAY, GRAVEL, FOOT, bank, timbers } from './track94.js';
+import * as THREE from 'three'; import { rng } from './world.js'; import { place } from './andes.js'; import { canvas } from './defender.js'; import { part, rod } from './standing.js'; import { CROSSINGS, timbers } from './track94.js';
 const PI = Math.PI, ROWS = 8, LONG = 3.2;      // ROWS: so many planks are painted, each LONG metres; whoever lies there is a piece of one of them
 
 /** One plank after the other, from above: grey where the sun has bleached the tar, brown in the cracks, the heads of the spikes, gravel ground into it where the tyres go. */
@@ -23,14 +23,6 @@ export function planks() {
     for (const s of [1, -1]) { const z0 = s * (b - e), z1 = s * b, q = [[-a, -0.05, z1], [a, -0.05, z1], [a, top - e, z1], [-a, top - e, z1]], r = [[-a, top - e, z1], [a, top - e, z1], [a, top, z0], [-a, top, z0]], k = s > 0 ? 1 : 0, t = [U(0), v(k), U(1), v(k), U(1), v(0.5 + 0.44 * s), U(0), v(0.5 + 0.44 * s)]; face(s > 0 ? q : q.reverse(), [0, 0.1, s], t); face(s > 0 ? r : r.reverse(), [0, 0.75, 0.66 * s], t); const x = s * a; face(s > 0 ? [[x, -0.05, b], [x, -0.05, -b], [x, top, -b], [x, top, b]] : [[x, -0.05, -b], [x, -0.05, b], [x, top, b], [x, top, -b]], [s, 0, 0], [U(0), v(0), U(0.03), v(0), U(0.03), v(1), U(0), v(1)]); }
   }
   const g = new THREE.BufferGeometry(); for (const [k, A, n] of [['position', P, 3], ['normal', N, 3], ['uv', T, 2]]) g.setAttribute(k, new THREE.Float32BufferAttribute(A, n)); g.setIndex(I); const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: canvas(2048, 1024, wood) })); m.material.map.anisotropy = 8; m.receiveShadow = true; return m;
-}
-
-/** The bank the rails lie on where the strip has ended: behind the bluff, from where the train comes, and far out on the salt. It was a smooth plate without a stone on it, forty paces from the first crossing. Now it has the round shape a wheel feels there (felt() in track94.js), and mat is the paint of the ground itself (puna.js), with as much scree on it as lies on the bank inside the strip. H(x, z): the land it lies on. Where the strip still lies over it, it goes under that. */
-export function ballast(mat, H) {
-  const { S, D, TS, TD, n, step } = RAILWAY, V = [-FOOT, -3.6, -2.8, -2.1, -1.5, 0, 1.5, 2.1, 2.8, 3.6, FOOT], P = [], N = [], C = [], I = [], y = (s, d, e) => { const h = H(s, -d), t = bank(s, d); return Math.max(h, h + (GRAVEL + 0.012 * noise(s * 1.7, d * 1.7) - h) * t) - (e > FOOT - 0.01 ? 0.06 : 0) - 0.15 * Math.min(smooth(-0.5, 1.5, s), smooth(HALF + 0.5, HALF - 1.5, d)); }; let old = false; for (let i = 0; i < n;) {
-    const out = S[i] < 8 || D[i] > HALF - 2; if (out) { const o = P.length / 3; for (const v of V) { const s = S[i] - TD[i] * v, d = D[i] + TS[i] * v, e = 0.3, gx = (y(s + e, d, 0) - y(s - e, d, 0)) / (2 * e), gd = (y(s, d + e, 0) - y(s, d - e, 0)) / (2 * e), l = 1 / Math.hypot(gx, 1, gd); P.push(s, y(s, d, Math.abs(v)), -d); N.push(-gx * l, l, gd * l); C.push(0, smooth(0.07, 0.55, bank(s, d)), 0, 0.004); } if (old) for (let k = 0; k < V.length - 1; k++) { const a = o + k, b = a - V.length; I.push(b, a, a + 1, b, a + 1, b + 1); } } old = out; i = Math.min(n, i + Math.round((S[i] > 560 ? 1 : S[i] > -90 ? 4 : 24) / step));
-  }
-  const g = new THREE.BufferGeometry(); for (const [k, A, w] of [['position', P, 3], ['normal', N, 3], ['mat', C, 4]]) g.setAttribute(k, new THREE.Float32BufferAttribute(A, w)); g.setIndex(I); const m = new THREE.Mesh(g, mat); m.receiveShadow = true; return m;
 }
 
 /** The crosses. stand: standing.js, before raise(): whoever drives into one bends it over. */
