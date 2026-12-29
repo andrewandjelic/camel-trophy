@@ -250,6 +250,7 @@ Where the work stands, what comes next and how to check it is in [HANDOFF.md](HA
   [ZONOS3-Mini](https://github.com/Zyphra), Apache 2.0. Birmingham, Edinburgh, Australia and South Africa are
   read after speakers of the [CSTR VCTK Corpus](https://doi.org/10.7488/ds/2645) by Junichi Yamagishi,
   Christophe Veaux and Kirsten MacDonald, University of Edinburgh, CC BY 4.0; the recordings were changed by
-  the program and are not part of the game
+  the program and are not part of the game. Whoever stands about in the camps talks with single words of the
+  same recordings, in another order, at another height and with another throat
 
 No licence has been chosen for the game's own code or the engine recording yet.
