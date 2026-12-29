@@ -37,6 +37,7 @@ for (const k of ['110', 'disco', 'wildcat', 'scimitar']) for (const p of ['hill'
 add('node-calls', ['tools/test_calls.mjs'], {}, 400); add('node-aloft', ['tools/test_aloft.mjs'], {}, 60); X('grass', ['up', 'calls', 'eye'], 420); for (const k of ['110', 'disco']) add('grass-up-' + k, B('grass', 'up'), { KIND: k, SECRET: '1' }, 420);      // the tall grass of 1986: up on the roof and down again, whoever only does what is called, and what the eye can see in there
 X('places', ['pump', 'grass', 'hose', 'solid', 'darwin', 'coast', 'cost'], 300);
 for (const k of ['110', 'disco']) add('places-pump-' + k, B('places', 'pump'), { KIND: k, SECRET: '1' }, 300);
+add('node-raft', ['tools/test_raft.mjs'], {}, 400); X('raft', ['view', 'hole'], 420);
 for (const p of ['calls', 'hours', 'order', 'creek', 'boat', 'small', 'menu', 'clicks', 'same']) add('north-' + p, ['tools/test_north.mjs', p], {}, 300);
 X('snow', ['tracks', 'coat', 'fall', 'bank']);
 X('menus', ['plain', 'sabah', 'andes', 'australia', 'say', 'day']);

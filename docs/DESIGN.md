@@ -155,6 +155,7 @@ What the building taught:
 - **Straddling needs a gully one can fall into without rolling.** At 45 centimetres she lay on her side; at 33 she leans, scrapes and gets out.
 - **If going round is always quicker, nobody lays a ladder.** Two of the four cracks have no narrow place.
 - **A guide has to wait for you.** The man in the water first walked at his own pace, and one drove through him. Now he wades faster when one pushes and slower when one falls back.
+- **A danger one can only suffer is none.** Ripple, trunk, ripple on the river: each is seen, called, and has a way round. A hole in the raft does not end the trip, it changes it: a corner sinks, somebody kneels on it, she pulls to one side, and whoever keeps going has a story and a wet boot.
 - **Whoever has to listen must have nothing else to look at.** In the tall grass the map is off; with it on, nobody listened.
 - **One key, one meaning, at one place.** Beside the door [E] took the wheel off the bonnet instead of opening the door. Now whichever is nearer wins.
 - **What one key can win is no trial.** Whoever only held [W] flew over all four cracks in eleven seconds and got a hundred points. No wall was put there: the far edge now cuts a tyre, after a warning, and the points and the wheel change do the rest.

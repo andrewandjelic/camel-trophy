@@ -16,6 +16,7 @@ const FRAG = `
   float bedAt(vec2 p){ vec2 g = clamp(vec2(p.x*${f(1 / DS)}, -p.y*${f(1 / DD)}+${f(MID)}), vec2(0.), vec2(ROWS-1.001, ${ND - 1}.-.001)); ivec2 i = ivec2(floor(g)); vec2 q = g-vec2(i);
     #define HT(a, b) texelFetch(tH, ivec2(i.y+(b), i.x+(a)), 0).r
     return mix(mix(HT(0,0), HT(0,1), q.y), mix(HT(1,0), HT(1,1), q.y), q.x); }
+  uniform vec4 uWash[2];      // the propellers of the raft: x, z, which way they throw the water, how strongly
   const float S1 = ${f(2 * STEEP)}, S2 = ${f(STEEP * STEEP)};
   /** Small waves at p: their slope, and in z how rough they are on the whole that one no longer sees them one by one. */
   vec3 wave(vec2 p, float D){ vec4 a = texture2D(tWav, p*.231), b = texture2D(tWav, mat2(.80,.60,-.60,.80)*p*.0713); vec2 ga = (a.xy-.5)*S1, gb = (b.xy-.5)*S1*mat2(.80,.60,-.60,.80); ga *= 1.-smoothstep(30.,110.,D); gb *= 1.-smoothstep(60.,240.,D); return vec3(ga*.62+gb, max(a.b*S2-dot(ga,ga), 0.)*.38 + max(b.b*S2-dot(gb,gb), 0.)); }
@@ -47,7 +48,8 @@ const FRAG = `
     if (D < 26.) { float q = (.55*amp+.05)*smoothstep(26.,8.,D); vec4 e = textureLod(tWav, mat2(.60,.80,-.80,.60)*(p-run*(a-.5)*4.55)*.83 - vec2(.05,.09)*uT, max(0., log2(D*.5))); vec2 ge = (e.xy-.5)*S1; g += ge*mat2(.60,.80,-.80,.60)*q*wa; var += max(e.b*S2-dot(ge,ge), 0.)*q*q; }
     float foam = 0., stir = 0.;      // how much froth there is, how much mud is stirred up
     // whatever stands in the current: water heaped up before it, a trail of small waves and foam behind
-    for (int i = 0; i < STAKES; i++) { vec4 k = uStake[i]; if (k.w <= 0.) continue; vec2 o = p-k.xy, w = normalize(run+vec2(1e-4)); if (dot(o,o) > 400.) continue; float along = dot(o,w), side = abs(o.x*w.y-o.y*w.x), e = side-k.z-.22*max(along,0.), v = k.w; g += (o/max(length(o),.1))*.9*v*exp(-pow((length(o)-k.z)*2.2/(k.z+.4),2.))*step(along,.3); if (along > -.4) { g += vec2(w.y,-w.x)*sign(o.x*w.y-o.y*w.x)*(-e)*2.2*v*exp(-e*e*9.)*exp(-along*.16); foam = max(foam, v*.72*smoothstep(k.z+.10+.10*along, k.z*.4, side)*exp(-along*.24)); } foam = max(foam, v*smoothstep(k.z+.22, k.z, length(o))*.6); }
+    for (int i = 0; i < STAKES; i++) { vec4 k = uStake[i]; if (k.w <= 0.) continue; vec2 o = p-k.xy, w = normalize(run+vec2(1e-4)); if (dot(o,o) > 400.) continue; float along = dot(o,w), side = abs(o.x*w.y-o.y*w.x), e = side-k.z-.22*max(along,0.), v = k.w; g += (o/max(length(o),.1))*.9*v*exp(-pow((length(o)-k.z)*2.2/(k.z+.4),2.))*smoothstep(.45,-.25,along); if (along > -.7) { float in_ = smoothstep(-.7,.5,along); g += vec2(w.y,-w.x)*sign(o.x*w.y-o.y*w.x)*(-e)*2.2*v*in_*exp(-e*e*9.)*exp(-along*.16); foam = max(foam, in_*v*.72*smoothstep(k.z+.10+.10*along, k.z*.4, side)*exp(-along*.24)); } foam = max(foam, v*smoothstep(k.z+.22, k.z, length(o))*.6); }
+    for (int i = 0; i < 2; i++) { vec4 k = uWash[i]; if (k.w < .02) continue; vec2 o = p-k.xy, w = vec2(sin(k.z), cos(k.z)); float along = dot(o,w), side = abs(o.x*w.y-o.y*w.x), e = side/(.16+.13*max(along,0.)); if (along < -.35 || along > 13. || e > 3.) continue; float v = k.w*smoothstep(-.35,.15,along)*exp(-along*.19); foam = max(foam, v*1.05*exp(-e*e*.9)); g += vec2(w.y,-w.x)*sign(o.x*w.y-o.y*w.x)*v*.55*e*exp(-e*e) + w*v*.35*sin(along*5.-uT*14.)*exp(-e*e*1.5); }      // two jets that spread, whichever way the tillers point
     if (uHull.w > .01) { vec2 o = p-uHull.xy, F = vec2(sin(uHull.z), cos(uHull.z)), S = vec2(F.y,-F.x); float q = 2.4-dot(o,F), y = dot(o,S), s = max(0., abs(y)-uBeam), e = s-.80-.36*q; if (q > -.4 && q < 17. && s < 7.) { float arm = exp(-e*e*7./(1.+.45*q))*smoothstep(-.4,.5,q)*exp(-q*.17), tail = smoothstep(1.35+.10*q,.35,s)*smoothstep(3.4,5.2,q)*exp(-(q-4.)*.24); g += S*sign(y)*(-e)*arm*1.1*uHull.w; foam = max(foam, uHull.w*max(arm*.95, tail*.80)); stir = uHull.w*smoothstep(1.9+.17*q,.1,s)*smoothstep(-.3,1.6,q)*exp(-max(q-3.5,0.)*.15); } }      // her bow wave, and the stirred water behind her
     vec2 sl_ = vec2(0.); { vec4 S_ = stirred(p); if (dot(S_, S_) > 1e-7) { sl_ = S_.xy; g += S_.xy*smoothstep(0., .06, film); vec4 n_ = textureLod(uLand, p*.147, 0.)*.5+textureLod(uLand, p*.41+.3, 0.)*.5; if (S_.z > .01) S_.z = stirred(p+(n_.rg-.5)*1.1).z; foam = max(foam, min(.66, 1.25*stirFoam(S_, n_.b))); stir = max(stir, stirMud(S_, textureLod(uLand, p*.071+.3, 0.).g)); } }      // what she and whoever wades have done to it
     float edge = smoothstep(.10,.0,film); foam = max(foam, edge*(kind < .5 ? .34 : sea_ > .5 ? .62 : .16)); float thread = 0.;
@@ -63,7 +65,7 @@ const FRAG = `
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }`;
-const STAKES = 14;
+const STAKES = 17;      // eleven drowned trees, the crocodile and two of its logs, and what lies in wait for the raft (stirs() in crossing.js)
 export class Brown {
   /** U: the uniforms of the ground (tH, uT, uRain, uSun). */
   constructor(world, U, renderer) {
@@ -71,6 +73,7 @@ export class Brown {
     this.U = { ...STIR, uHere: { value: new THREE.Vector4(1, 0, 0, 0) }, tH: U.tH, tWav: U.tWav, tSky: { value: null }, tTop: { value: this.tops(() => null) }, uLand: { value: null }, uSuns: { value: SUNS }, uDrift: { value: DRIFT }, uAir: { value: new THREE.Vector4(0, 0, 0.3, 0) }, uT: U.uT, uRain: U.uRain, uSun: U.uSun, uSunC: C(), uSkyC: C(), uFogC: C(), uOwn: { value: 1 }, uFogD: { value: 0.0005 }, uUp: { value: 0 }, uPlank: { value: 0 }, uHull: { value: new THREE.Vector4(1e6, 0, 0, 0) }, uFerry: { value: new THREE.Vector4(1e6, 0, 0, 1) }, uBeam: { value: 0 }, uStake: { value: Array.from({ length: STAKES }, () => new THREE.Vector4(1e6, 0, 0, 0)) }, uCarP: SHOVED.uCarP, uCarR: SHOVED.uCarR, uCarB: SHOVED.uCarB, uCarM: SHOVED.uCarM, uMan: SHOVED.uMan, ...HOLD }; this.near = true; this.build();
   }
   build() {
+    this.U.uWash = { value: [0, 1].map(() => new THREE.Vector4(1e6, 0, 0, 0)) };
     const P = [], A = [], R = [], I = [], W = this.w, vert = (s, y, d, depth, kind, vs, vd) => { P.push(s, y, -d); A.push(depth, kind, 0); R.push(vs, -vd); return P.length / 3 - 1; }, spread = (near, st, k, far) => { const L = [0]; let v = 0, e = st; while (v < far) { if (v > near) e *= k; v += e; L.push(Math.min(v, far)); } return [...L.slice(1).map((q) => -q).reverse(), ...L]; };
     /** A river as a ribbon: at(d) its middle, half its width, m beyond its banks. */
     const ribbon = (Q, kind, far, cols, over, run) => { const D = spread(96, 4, 1.09, far); let last = null; for (const d of D) { const c = Q.at(d), sl = (Q.at(d + 1) - Q.at(d - 1)) / 2, row = []; for (let j = 0; j <= cols; j++) { const e = lerp(-Q.half - over, Q.half + over, j / cols), s = c + e, k = Math.max(0, 1 - (e / Q.half) ** 2), l = Math.hypot(sl, 1); row.push(vert(s, Q.level, d, Q.level - land(s, d), kind, -sl / l * run * k, -1 / l * run * k)); } if (last) for (let j = 0; j < cols; j++) { const [a, b, u, v] = [last[j], last[j + 1], row[j], row[j + 1]]; I.push(a, b, u, u, b, v); } last = row; } };
@@ -94,7 +97,7 @@ export class Brown {
   /** Which water she is in, for the fine sheet round her. t: x, z, and the sine and cosine of the way she points. What she does to it is in stir.js; uHull is the wake of the raft. */
   wake(t) { const x = t.x, d = -t.y, k = Math.abs(x - 546) < 160 && this.w.waterY(x, t.y) < -5 ? 0 : Math.abs(x - CREEK.at(d)) < 60 ? 1 : x < -24 ? 3 : 2; this.U.uHere.value.x = k; }
   /** Where the raft is (ferry.js): there is no river inside its boats, and while it runs the wake is its own. */
-  boat(F, dt) { const u = this.U, v = Math.hypot(F.vx, F.vz), on = !F.rope; u.uPlank.value = F.ramp > 0.5 ? 0 : 1; u.uFerry.value.set(F.x, F.z, F.F[0], F.F[1]); if (!on) { if (this.ship) { this.ship = false; u.uHull.value.w = 0; u.uBeam.value = 0; } return; } this.ship = true; u.uBeam.value = 0.95; const q = u.uHull.value; q.x = F.x; q.y = F.z; q.z = F.yaw; q.w += (Math.max(smooth(0.3, 2.2, v), 0.35 * Math.abs(F.throttle)) - q.w) * Math.min(1, dt * 3); }
+  boat(F, dt) { const u = this.U, v = Math.hypot(F.vx, F.vz), on = !F.rope; u.uPlank.value = F.ramp > 0.5 ? 0 : 1; u.uFerry.value.set(F.x, F.z, F.F[0], F.F[1]); if (!on) { if (this.ship) { this.ship = false; u.uHull.value.w = 0; u.uBeam.value = 0; } return; } this.ship = true; u.uBeam.value = 0.95; const q = u.uHull.value; q.x = F.x; q.y = F.z; q.z = F.yaw; q.w += (0.5 * Math.max(smooth(0.3, 2.2, v), 0.35 * Math.abs(F.throttle)) - q.w) * Math.min(1, dt * 3); }
   /** The hour's light and sky in the water: D is the record of the hour, heaven the sky (clouds.js). */
   draw(D, heaven) {
     const u = this.U, g = heaven.u.uGrey.value; u.uUp.value = this.w.flood || 0; if (this.level) this.level.value = RIVER.level + u.uUp.value;      // uUp: how much higher the Mitchell stands since the night (Gulf.floods()). The ground takes its wet edge from the same number

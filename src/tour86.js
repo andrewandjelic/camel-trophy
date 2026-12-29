@@ -52,7 +52,7 @@ export class Tour {
   helm(y, x, dt) { this.crossing.helm(y, x, dt); }
   key(code) { return this.crossing.key(code) || TRIALS.some((q) => q.key?.(this, code)); }
   offer() { return this.crossing.offer() || TRIALS.reduce((a, q) => a || q.offer?.(this) || null, null); }
-  eye(cam, look, dt) { return this.crossing.eye(cam, look, dt); } faces(h, dt) { return this.crossing.faces(h, dt); }
+  eye(cam, look, dt) { return this.crossing.eye(cam, look, dt); } faces(h, dt) { return this.crossing.faces(h, dt); } folk(cam, dt, how) { this.crossing.model.folk(cam, dt, how); }
   /** What there is to do on foot; what [Q] finds where no tree is; and when that comes out of the ground. */
   actions() { return [...this.spare.actions(), ...(this.run?.q.actions?.(this) || [])]; }
   /** What comes next for somebody on foot, where there is nothing to do right here. */
