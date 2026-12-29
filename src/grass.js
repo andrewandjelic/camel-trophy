@@ -69,7 +69,7 @@ const VERTEX = `
   #define PI 3.14159265
   precision highp sampler2DShadow;
   attribute vec4 p, q, a, b;      // blade: root x, z, how much it bends, rank | the way it leans, hue, width (an ear: minus). Tuft: where, how tall | rank, slope x, z, spin
-  uniform float uPx, uReach; uniform vec3 uGo; uniform vec4 uDrift; uniform sampler2D uSuns; varying vec3 vC;      // uPx: metres to a pixel at 1 m; uGo: how far the camera moves in 1/60 s
+  uniform float uPx, uReach, uLens; uniform vec3 uGo; uniform vec4 uDrift; uniform sampler2D uSuns; varying vec3 vC;      // uPx: metres to a pixel at 1 m; uGo: how far the camera moves in 1/60 s
   struct DirectionalLight { vec3 direction; vec3 color; }; struct HemisphereLight { vec3 direction; vec3 skyColor; vec3 groundColor; }; struct SpotLight { vec3 position; vec3 direction; vec3 color; float distance; float decay; float coneCos; float penumbraCos; };
   #if NUM_DIR_LIGHTS > 0
     uniform DirectionalLight directionalLights[NUM_DIR_LIGHTS];
@@ -99,7 +99,7 @@ const VERTEX = `
     // what has gone over it: which way it lies, how flat, and what is torn out (press.js)
     float gone, tall = a.w*(1. + 2.*svTall); vec3 laid = svLaid(a.xz + at.xz, tall, vec2(fract(q.z*7.3 + b.w*3.1), fract(q.z*13.7 + b.w*5.9)), gone); float flat_ = laid.z;
     #ifndef FAN
-      { vec2 o = a.xz + at.xz - cameraPosition.xz; float r = length(o), lens = (1.-smoothstep(0., .45, r - .70 - 1.15*fract(q.z*3.7 + b.w*5.1)))*smoothstep(1.35, 1., (cameraPosition.y-a.y)/max(tall, .1)); if (lens > flat_) { flat_ = lens; laid.xy = o/max(r, .05); } }      // an eye that goes through high grass pushes it aside, as whoever carries it would: a stalk a hand's breadth before the lens is a plank across the picture
+      { vec2 o = a.xz + at.xz - cameraPosition.xz; float r = length(o), lens = (1.-smoothstep(0., .45, r - uLens*(.70 + 1.15*fract(q.z*3.7 + b.w*5.1))))*smoothstep(1.35, 1., (cameraPosition.y-a.y)/max(tall, .1)); if (lens > flat_) { flat_ = lens; laid.xy = o/max(r, .05); } }      // an eye that goes through high grass pushes it aside, as whoever carries it would: a stalk a hand's breadth before the lens is a plank across the picture. uLens: by how much. From the bonnet by less than half: her bumper does it there already, and with all of it one looked through the gap at every trunk
     #endif
     if (gone > 0.) H *= step(gone, fract(q.z*5.3 + b.w*9.7)*.9 + .06);
     float gust = svGust(a.xz)*uAir.z, ph = b.w*17. + q.z*6., sway = gust*(.16 + .10*sin(uAir.w*2.3 + ph + a.x*.7)) + uAir.z*.030*sin(uAir.w*(5.+3.*q.z) + ph*3.), bend = min(p.z, 1.6);
@@ -149,7 +149,7 @@ export class Sward {
   constructor({ height, cover = () => 1, box, seed = 3, most = [1300, 4200, 12000, 4200] }) {
     this.height = height; this.cover = cover; this.group = new THREE.Group(); this.cells = new Map(); this.fans = new Map(); this.seed = seed; this.time = 0; this.eye = new THREE.Vector3(); this.look = new Look();
     const none = new THREE.DataTexture(new Uint8Array(4), 1, 1); none.needsUpdate = true; const V = (...v) => ({ value: new THREE.Vector4(...v) });
-    this.U = { uLand: { value: land() }, uTufts: { value: tufts().map }, uCover: { value: this.coverMap(box) }, uCoverBox: V(box[0], box[1], 1 / (box[2] - box[0]), 1 / (box[3] - box[1])), uShade: { value: none }, uShadeBox: V(0, 0, 1e-6, 0), uAir: V(0, 0, 0.3, 0), uSunW: { value: new THREE.Vector3(0, 1, 0) }, uLush: { value: 0 }, uPx: { value: 0.001 }, uGo: { value: new THREE.Vector3() }, uSuns: { value: SUNS }, uDrift: { value: DRIFT }, uPress: { value: none }, uPressBox: V(1e6, 1e6, 1, 1), uReach: { value: 1 }, uPressN: { value: new THREE.Vector3() }, uBody: { value: Array.from({ length: 2 * MOVERS }, () => new THREE.Vector4(1e6, 0, 0, 1)) } };
+    this.U = { uLand: { value: land() }, uTufts: { value: tufts().map }, uCover: { value: this.coverMap(box) }, uCoverBox: V(box[0], box[1], 1 / (box[2] - box[0]), 1 / (box[3] - box[1])), uShade: { value: none }, uShadeBox: V(0, 0, 1e-6, 0), uAir: V(0, 0, 0.3, 0), uSunW: { value: new THREE.Vector3(0, 1, 0) }, uLush: { value: 0 }, uPx: { value: 0.001 }, uGo: { value: new THREE.Vector3() }, uSuns: { value: SUNS }, uDrift: { value: DRIFT }, uPress: { value: none }, uPressBox: V(1e6, 1e6, 1, 1), uReach: { value: 1 }, uLens: { value: 1 }, uPressN: { value: new THREE.Vector3() }, uBody: { value: Array.from({ length: 2 * MOVERS }, () => new THREE.Vector4(1e6, 0, 0, 1)) } };
     this.levels = KINDS.map((k, i) => {
       const g = tuft(k), n = most[i], A = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4), B = new THREE.InstancedBufferAttribute(new Uint8Array(n * 4), 4, true); A.setUsage(THREE.DynamicDrawUsage); B.setUsage(THREE.DynamicDrawUsage); g.setAttribute('a', A); g.setAttribute('b', B); g.instanceCount = 0;
       const m = new THREE.ShaderMaterial({ lights: true, side: THREE.DoubleSide, defines: k.fan ? { FAN: '' } : {}, uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.lights, THREE.UniformsLib.fog]), vertexShader: VERTEX, fragmentShader: 'varying vec3 vC; void main(){ gl_FragColor = vec4(vC, 1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' }); Object.assign(m.uniforms, this.U); m.fog = true;
@@ -175,7 +175,7 @@ export class Sward {
   blows(x, z) { const D = land().image.data, A = this.U.uAir.value, f = (v) => Math.floor((v - Math.floor(v)) * 256); return D[(f((z - A.y) * 0.0125) * 256 + f((x - A.x) * 0.0125)) * 4 + 3] / 255; }
   update(cam, dt, { gust = 0.35, sun = null, high = 800 } = {}) {
     const U = this.U, E = GO.setFromMatrixPosition(cam.matrixWorld).clone(); GO.sub(this.eye).multiplyScalar(dt > 0 ? Math.min(1, 1 / 60 / dt) : 0); if (GO.length() < 1.5) U.uGo.value.lerp(GO, 0.35); this.eye.copy(E); this.time += dt; U.uAir.value.set(U.uAir.value.x + dt * 6.2 * 0.83, U.uAir.value.y + dt * 6.2 * 0.56, gust, this.time % 6283); if (sun) U.uSunW.value.copy(sun.position).sub(sun.target.position).normalize(); U.uPx.value = 2 * Math.tan(cam.fov * Math.PI / 360) / high;
-    U.uReach.value = 1 / NOW.plants; if (!this.look.moved(cam)) return; const VIEW = this.look.view, near = 1 / NOW.plants; for (const l of this.levels) l.n = 0;      // near: with a lower grade everything counts as further away
+    U.uReach.value = 1 / NOW.plants; U.uLens.value = cam.userData.parts ?? 1; if (!this.look.moved(cam)) return; const VIEW = this.look.view, near = 1 / NOW.plants; for (const l of this.levels) l.n = 0;      // near: with a lower grade everything counts as further away
     for (const [S, map, fan] of [[CELL, this.cells, 0], [FAR, this.fans, 1]]) {
       const to = (fan ? KINDS[3].to : KINDS[2].to) * NOW.plants, r = Math.ceil(to / S), ci = Math.floor(E.x / S), cj = Math.floor(E.z / S);
       for (let j = cj - r; j <= cj + r; j++) for (let i = ci - r; i <= ci + r; i++) {

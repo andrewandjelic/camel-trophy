@@ -20,7 +20,8 @@ export class Dust {
   /** air: the light the other puffs live in (fx.js). sun: where it stands. */
   constructor(scene, world, air, sun) {
     if (world.arid) { SOIL[0].value.set(0.120, 0.078, 0.050); SOIL[1].value.set(0.330, 0.245, 0.170); if (ANDES) { SOIL[0].value.set(0.150, 0.118, 0.090); SOIL[1].value.set(0.370, 0.310, 0.250); } }      // here the mud is grey-brown, and dries pale
-    const H = (x, z) => world.height(x, z); this.w = world; this.air = air; this.halos = new Halos(scene); this.T = 0; this.mem = new Map(); this.wind = [1.5, 0.7]; this.cloud = new Billow(scene, air, sun, H, world.arid || TRIAL ? 0 : 0.45); this.mesh = this.cloud.mesh; this.bits = new Bits(scene, air, sun, H, world.arid || TRIAL ? 0 : 0.8); if (world.arid) this.sand = new Sand(scene, air, sun); if (ANDES) this.sand.m.uniforms.body.value.set(0.410, 0.365, 0.300); if (ANDES) this.powder = new Powder(scene, air, sun, this.sand.m.uniforms.t.value);
+    const H = (x, z) => world.height(x, z); this.w = world; this.air = air; this.halos = new Halos(scene); this.T = 0; this.mem = new Map(); this.wind = [1.5, 0.7]; this.cloud = new Billow(scene, air, sun, (x, z) => Math.max(H(x, z), world.waterY(x, z)), world.arid || TRIAL ? 0 : 0.45);      // a cloud that rolls out over a river ends on the water: with the bed for its ground the river cut it off along a line
+    this.mesh = this.cloud.mesh; this.bits = new Bits(scene, air, sun, H, world.arid || TRIAL ? 0 : 0.8); if (world.arid) this.sand = new Sand(scene, air, sun); if (ANDES) this.sand.m.uniforms.body.value.set(0.410, 0.365, 0.300); if (ANDES) this.powder = new Powder(scene, air, sun, this.sand.m.uniforms.t.value);
   }
   /** One puff by itself, for the hooves of the herds. */
   add(x, y, z, vx, vy, vz, size, col, thick, ground, life, grow) { this.cloud.add(x, y, z, vx, vy, vz, 0.55 * size, 0.55 * grow, life, 0.7 * thick, col); }
