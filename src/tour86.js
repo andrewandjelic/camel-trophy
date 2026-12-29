@@ -4,7 +4,7 @@ import { place, metre, FROM, END } from './gulf.js'; import { sign } from './sta
 const BEST = 'ct-best-86-2', PI = Math.PI, LEAD = 28;      // LEAD: m before the flags at which a card comes up. At 10 km/h that is ten seconds, and none of them has more than thirty words
 /** Between some places lay a whole day's drive. There one sees it go by: from here, to here (metres s), what time it is then, and what your co-driver says. */
 const DAYS = [[642, 698, 17.3, 'West again. All day, straight on.'], [1217, 1256, 11.4, ''], [1408, 1500, 16.3, 'Another day on the road.'], [1570, 1622, 18.75, 'Lamps ahead. That is Darwin!']];
-/** No later than this as long as she is there, [up to metre s, hour]: the clock waits for whoever takes his time or tries again, so that the river and the termites keep their evening, the rock its noon, and Darwin the last light, when the lamps burn already and one still sees who waves. Past it (whoever has set the hour himself) it runs on. */
+/** No later than this as long as she is there, [up to metre s, hour]: the clock waits for whoever takes his time or tries again, so that the river and the termites keep their evening, the rock its noon, and Darwin the last light, when the lamps burn already and one still sees who waves. On the evening at the Mitchell it may get dark round the fire (pass()). Past it (whoever has set the hour himself) it runs on. */
 const DUSK = [[640, 18.6], [902, 18.6], [1262, 99], [1412, 17], [1570, 17.6], [1760, 18.75]];
 /** The hour at which the road brings one to each trial. The beach and the night camp have hours of their own. */
 const HOURS = { hill: 8.6, hat: 9.3, blind: 10, raft: 11, sand: 18.05, city: 17.4, needle: 18.6, lawn: 8.3, split: 11.6, last: 16.4 };
@@ -29,12 +29,14 @@ export class Tour {
     if (this.run) { S.task.t += S.job?.uses === 'cut' ? 0 : dt; const r = this.run, what = r.q.step(this, r, dt); if (what === 'over') { if (S.job || S.own) { this.due = r.q; this.run = null; } else this.over(r.q); } else if (what === 'gone') { this.run = null; S.task = null; } else if (what === 'off') { this.again = r.q; this.run = null; S.task = null; this.say('The clock is stopped. Back to the yellow flags, and it starts again. Or hold [R].', 5); } }
   }
   /** The hours run as fast as she does, so that it is the right time when she gets there: only forwards, not in a trial, and not for somebody who has stopped the clock. */
-  pass(dt, s, T) { const { S } = this, cap = DUSK.find(([a]) => s < a)?.[1] ?? 99, late = S.flow && S.hour >= cap - 0.01 && S.hour < cap + 0.8 && !(s > 1570 && this.shown); if (late !== !!this.late) { this.late = late; if (this.run?.q !== NEEDLE) this.holds = late; } if (s > 641 && s < 698 && T.let > 0 && !this.run && T.v[0] > 0.5) { if (T.let > 0.5) { S.said.add(DAYS[0][3]); if (!S.said.has('hard')) { S.said.add('hard'); this.say('West again, all day, and on hard tyres. Your co-driver has seen to them.', 4.5); } } T.let = Math.max(0, T.let - T.v[0] * dt / 26); } const q = DAYS.find(([a, b]) => s > a && s < b); if (!q || this.run || !S.flow || S.grab || S.mode !== 'drive' || S.hour > q[2] - 0.05 || S.hour < 4) return; const v = T.v[0]; if (v < 0.5) return; if (q[3] && !S.said.has(q[3])) { S.said.add(q[3]); this.say(q[3], 4); } S.hour = Math.min(q[2], S.hour + (q[2] - S.hour) * Math.min(1, v * dt / Math.max(0.5, q[1] - s))); }
+  pass(dt, s, T) { const { S } = this, cap = this.night.eve ? 19.3 : DUSK.find(([a]) => s < a)?.[1] ?? 99, late = S.flow && S.hour >= cap - 0.01 && S.hour < cap + 0.8 && !(s > 1570 && this.shown); if (late !== !!this.late) { this.late = late; if (this.run?.q !== NEEDLE) this.holds = late; } if (s > 641 && s < 698 && T.let > 0 && !this.run && T.v[0] > 0.5) { if (T.let > 0.5) { S.said.add(DAYS[0][3]); if (!S.said.has('hard')) { S.said.add('hard'); this.say('West again, all day, and on hard tyres. Your co-driver has seen to them.', 4.5); } } T.let = Math.max(0, T.let - T.v[0] * dt / 26); } const q = DAYS.find(([a, b]) => s > a && s < b); if (!q || this.run || !S.flow || S.grab || S.mode !== 'drive' || S.hour > q[2] - 0.05 || S.hour < 4) return; const v = T.v[0]; if (v < 0.5) return; if (q[3] && !S.said.has(q[3])) { S.said.add(q[3]); this.say(q[3], 4); } S.hour = Math.min(q[2], S.hour + (q[2] - S.hour) * Math.min(1, v * dt / Math.max(0.5, q[1] - s))); }
   /** Its card comes up while she drives towards the flags or stands before them; clock and calls begin at the flags. */
   card(q, yaw) { const { S, truck: T } = this; if (S.said.has('b' + q.id) || (yaw !== undefined && T.R[2] * Math.cos(yaw) - T.R[8] * Math.sin(yaw) < 0.3)) return; S.said.add('b' + q.id); this.brief(q); }
   begin(q) { const { S } = this; this.run = { q }; this.again = null; S.task = { stage: q, t: 0, pen: 0 }; this.stand.again(q.id); if (!q.later) this.card(q); q.begin?.(this, this.run); if (!q.hush && !q.calls && this.run?.ready !== false) this.call('Go!', 1.6); }
   /** All the time, in the film of the evening as well. */
   moves(dt) { this.night.step(dt); }
+  /** She stands there for the night with nobody in her: then her lamps are out. */
+  get asleep() { return this.night.asleep; }
   /** The eye of that film, as long as it runs. */
   get film() { return this.night.on && this.S.mode !== 'drive' && this.S.mode !== 'foot' ? (cam) => this.night.film(cam) : null; }
   over(p) { const { S } = this, best = S.score[p.id] || 0; this.run = null; const L = TRIALS.filter((k) => !(k.id in S.score) && k !== p), on = L.find((k) => k.n > p.n); this.done({ tale: p.tells?.(S.task), word: on?.later && p === RAFT ? '' : p.word?.(S.task), next: (due) => (on && !due && !on.later ? `Next: ${on.name}, ${Math.max(10, Math.round((on.u - this.u) / 10) * 10)} m on.` : '') }); if (best > S.score[p.id]) S.score[p.id] = best; this.sum(p.id); this.mark(); }      // only what lies ahead: before Darwin nobody wants to hear of a rock he has left out. The page of results says that
@@ -54,9 +56,9 @@ export class Tour {
   offer() { return this.crossing.offer() || TRIALS.reduce((a, q) => a || q.offer?.(this) || null, null); }
   eye(cam, look, dt) { return this.crossing.eye(cam, look, dt); } faces(h, dt) { return this.crossing.faces(h, dt); } folk(cam, dt, how) { this.crossing.model.folk(cam, dt, how); }
   /** What there is to do on foot; what [Q] finds where no tree is; and when that comes out of the ground. */
-  actions() { return [...this.spare.actions(), ...(this.run?.q.actions?.(this) || [])]; }
+  actions() { return [...this.spare.actions(), ...this.night.actions(), ...(this.run?.q.actions?.(this) || [])]; }
   /** What comes next for somebody on foot, where there is nothing to do right here. */
-  tip() { return this.run?.q.tip?.(this) || ''; }
+  tip() { return this.run?.q.tip?.(this) || this.night.tip(); }
   /** [B]: whether the trial does something of its own with the ladders. */
   ladders() { return SPLIT.ladders(this); }
   anchor() { const q = this.spare.target; return (q && this.spare.far(q.x, q.z) < this.line ? q : null) || (this.run ? this.run.q.mate?.(this) : SAND.mate(this)) || null; }      // the buried wheel, as long as the cable reaches it; or whoever else holds it there

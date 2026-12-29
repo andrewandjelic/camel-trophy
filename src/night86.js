@@ -6,8 +6,8 @@
  * All of it is ASSUMED but for the trucks in the river, and that there was no tree. */
 import { clamp, lerp, smooth } from './world.js'; import { LANDS, bank } from './gulf.js'; import { SAND, SPOT } from './spare.js';
 const { abs, hypot, max, min, atan2 } = Math;
-/** The hour while she waits for the raft and is on it: [metre s, hour]. Only forwards, as in DAYS (tour86.js). EVE: from when to when it goes in the film; DAWN: when he wakes up. */
-const ROWS = [[452, 14.2], [474, 15.2], [506, 16.4], [522, 16.9], [560, 17.75], [579, 18.05]], EVE = [18.30, 19.25], DAWN = 6.95;
+/** The hour while she waits for the raft and is on it: [metre s, hour]. Only forwards, as in DAYS (tour86.js). EVE: from when to when it goes in the film; DAWN: when he wakes up. RACE: hours a second at most. He comes to the river before noon, and at the flags three hours went by in two seconds. LATE: whoever has walked about the camp until it was dark does not see the sun go down once more; no later than this it begins. DUSTY: so much dust that day leaves on her, as much as lies on the others: the black creek has washed her, and she came to thirty dusty trucks as if out of the shop. */
+const ROWS = [[452, 14.2], [474, 15.2], [506, 16.4], [522, 16.9], [560, 17.75], [579, 18.05]], EVE = [18.30, 19.25], DAWN = 6.95, RACE = 0.16, LATE = 19.2, DUSTY = 0.62;
 const MEANT = [1.1, 6], LONG = 10.5, SURE = 0.8, DUG = 2.6;      // s she has to stand with nobody on the pedals, in the gap that is left for her and anywhere else on that beach, where he may still be reading what to do; s the film goes on; s in which no key counts, for whoever still holds down the one that has brought her here; s her wheels spin on the spot until they leave her there
 /** What is said round the fire: [from which second, who, what]. */
 const SAID = [[0.7, '', 'The far bank of the Mitchell, March 1986. Everybody is over.'], [3.9, 'Somebody at the fire', 'One more gin? The river isn\u2019t going anywhere.'], [7.4, 'Your co-driver', 'Go on, then. A small one.']];
@@ -15,18 +15,24 @@ const mk = (t, c, to, text) => { const e = document.createElement(t); if (c) e.c
 export class Night {
   /** tour: Tour in tour86.js, with what main.js has given it: black (cut), tidy, put, camp: () => the camp. */
   constructor(tour) { this.tour = tour; this.on = false; this.seen = false; this.page(); this.reset(); }
-  reset() { this.close(); this.stood = this.spun = 0; this.why = ''; this.last = undefined; this.byHand = false; this.tour.camp?.()?.shows('day'); }
+  reset() { this.close(); this.stood = this.spun = 0; this.why = ''; this.last = undefined; this.byHand = this.asleep = false; this.tour.camp?.()?.shows('day'); }
   /** Whether she has landed and the evening has not come yet. */
   get eve() { const { S, truck: T, run, due } = this.tour, s = T.p[0]; return !this.on && !run && !due && !('sand' in S.score) && !S.helm && bank(s, -T.p[2]) === 1 && s < 640; }
+  /** Whether the others have made their camp over there already. One sees it from the near bank on, tents and smoke, and that is where one is going: it used to be there only once the raft trial was over, and three tents stood up out of the sand before his bonnet. */
+  get sees() { const { S, truck: T, run } = this.tour, s = T.p[0]; return !this.on && s > 446 && s < 640 && !('sand' in S.score) && run?.q !== SAND && !this.tour.world.flood; }
   /** Once a picture while one plays: the hour over the river, and whether she has been parked. */
   update(dt) {
-    const { tour } = this, { S, truck: T } = tour, s = T.p[0]; this.sinks(s, dt); if (!this.eve) { this.stood = this.spun = 0; return; } const F = tour.crossing.ferry, off = !(F.wheels > 0) && s > LANDS[1].s + 1.5; tour.camp?.()?.shows('eve');
+    const { tour } = this, { S, truck: T } = tour, s = T.p[0]; this.sinks(s, dt); if (S.mode === 'drive') this.asleep = false; if (this.sees) tour.camp?.()?.shows('eve', true); if (!this.eve) { this.stood = this.spun = 0; return; } const F = tour.crossing.ferry, off = !(F.wheels > 0) && s > LANDS[1].s + 1.5, sits = S.mode === 'drive';      // sits: whoever has got out to look at the camp is not sent to bed while he stands before a tent (actions())
     if (off && !S.said.has('enough')) { S.said.add('enough'); tour.say(T.track ? 'Over! That is enough for today. Park her with the others, close to the water.' : 'That is enough for today. Park her with the others, close to the water.', 6); }
-    this.stood = off && T.up > 0.7 && hypot(T.v[0], T.v[2]) < 0.25 && !(T.input.throttle > 0.05) && !S.job && !S.own && !T.lineSet && abs(T.p[2]) < 45 && s < 626 ? this.stood + dt : 0; if (this.stood > MEANT[this.lane(s, -T.p[2]) ? 0 : 1]) { this.why = ''; tour.begin(SAND); return; }
-    this.spun = off && T.wheelSlip > 1.2 && hypot(T.v[0], T.v[2]) < 0.5 ? this.spun + dt : max(0, this.spun - dt); if (this.spun > DUG) { this.why = 'She has dug herself in. That will do for tonight.'; tour.begin(SAND); }      // on hard tyres nobody gets further than a metre here. After such a day that is no task, it is a place to sleep
+    this.stood = off && sits && T.up > 0.7 && hypot(T.v[0], T.v[2]) < 0.25 && !(T.input.throttle > 0.05) && !S.job && !S.own && !T.lineSet && abs(T.p[2]) < 45 && s < 626 ? this.stood + dt : 0; if (this.stood > MEANT[this.lane(s, -T.p[2]) ? 0 : 1]) { this.why = ''; tour.begin(SAND); return; }
+    this.spun = off && sits && T.wheelSlip > 1.2 && hypot(T.v[0], T.v[2]) < 0.5 ? this.spun + dt : max(0, this.spun - dt); if (this.spun > DUG) { this.why = 'She has dug herself in. That will do for tonight.'; tour.begin(SAND); }      // on hard tyres nobody gets further than a metre here. After such a day that is no task, it is a place to sleep
   }
   /** The day goes by while she is ferried over: thirty trucks, one after the other. Whoever moves the slider meanwhile has his own hour from then on (byHand). */
-  sinks(s, dt) { const { S } = this.tour; if (!(S.task?.stage.id === 'raft' || S.helm)) { this.last = undefined; return; } if (abs(S.hour - (this.last ?? S.hour)) > 0.2) this.byHand = true; this.last = S.hour; if (!S.flow || S.grab || this.byHand || S.hour < 5 || s < ROWS[0][0] || s > ROWS.at(-1)[0] + 6 || 'sand' in S.score) return; let i = 1; while (i < ROWS.length - 1 && s > ROWS[i][0]) i++; const [a, b] = [ROWS[i - 1], ROWS[i]], h = lerp(a[1], b[1], clamp((s - a[0]) / (b[0] - a[0]), 0, 1)); if (h > S.hour) this.last = S.hour = min(h, S.hour + (h - S.hour + 0.15) * (1 - Math.exp(-0.9 * dt))); }      // it follows softly: nobody sees the sun jump
+  sinks(s, dt) { const { S } = this.tour; if (!(S.task?.stage.id === 'raft' || S.helm)) { this.last = undefined; return; } if (abs(S.hour - (this.last ?? S.hour)) > 0.2) this.byHand = true; this.last = S.hour; if (!S.flow || S.grab || this.byHand || S.hour < 5 || s < ROWS[0][0] || s > ROWS.at(-1)[0] + 6 || 'sand' in S.score) return; let i = 1; while (i < ROWS.length - 1 && s > ROWS[i][0]) i++; const [a, b] = [ROWS[i - 1], ROWS[i]], h = lerp(a[1], b[1], clamp((s - a[0]) / (b[0] - a[0]), 0, 1)); if (h > S.hour) { const T = this.tour.truck, was = S.hour; this.last = S.hour = min(h, S.hour + min(RACE * dt, (h - S.hour + 0.15) * (1 - Math.exp(-0.9 * dt)))); T.dust = max(T.dust || 0, min(DUSTY, (T.dust || 0) + 0.10 * (S.hour - was))); } }      // it follows softly, and never faster than RACE: nobody sees the sun jump
+  /** On foot nobody is hurried: he walks round the camp for as long as he likes. Whoever sits down at the fire stays there for the evening, wherever she stands. */
+  get fire() { const { S, foot: f } = this.tour, q = this.tour.camp?.()?.hearth; return q && S.mode === 'foot' && this.eve ? hypot(f.x - q.s, f.z + q.d) : -1; }
+  actions() { const m = this.fire; return m < 0 || m > 3.4 || this.tour.S.carry || this.tour.S.job || this.tour.S.own ? [] : [['E', 'Sit down with them', () => { this.why = ''; this.tour.begin(SAND); }]]; }
+  tip() { const m = this.fire; return m < 0 ? '' : `${this.tour.camp().hearth.out ? 'They are setting the chairs up again' : 'They keep a chair for you at the fire'}, ${Math.round(m)} m`; }
   /** Top right, and where the arrow leads, as long as she is not parked. */
   title() { return this.eve ? 'Park her with the others' : ''; }
   aim() { return this.eve ? { s: SPOT.s + 7, d: SPOT.d } : null; }
@@ -37,19 +43,19 @@ export class Night {
   /** The trial has begun: black, and then the evening, or at once the morning for somebody who knows the evening. */
   open(r) {
     const { tour } = this, { S, truck: T } = tour, p = this.berth(); this.p = p; this.r = r; this.kept = S.flow && !this.byHand ? null : S.hour; if (this.seen) return this.sleep('Some hours later.');
-    tour.black(() => { tour.tidy(); S.trace = []; tour.world.floods(false); tour.dust().clear(); tour.put({ ...p }); T.stalled = true; T.rpm = 0; S.saidStall = 1; tour.grubby?.(); tour.settles?.(); this.show(); }, this.why, 'evening');
+    tour.black(() => { tour.tidy(); S.trace = []; tour.world.floods(false); tour.dust().clear(); tour.put({ ...p }); T.stalled = true; T.rpm = 0; S.saidStall = 1; S.lights = 0; this.asleep = true; tour.grubby?.(); tour.settles?.(); this.show(); }, this.why, 'evening');
   }
   /** The film. */
   show() {
-    const { S, camp } = this.tour; this.on = true; this.t = 0; this.line = -1; S.hour = EVE[0]; S.weather.clear(); S.pour = false; document.exitPointerLock?.(); document.getElementById('hud').hidden = true; this.box.hidden = false; this.text.textContent = this.who.textContent = ''; camp?.()?.shows('night'); }
+    const { S, camp } = this.tour; this.on = true; this.t = 0; this.line = -1; S.hour = this.from = S.flow && !this.byHand ? clamp(S.hour, EVE[0], LATE) : EVE[0]; S.weather.clear(); S.pour = false; document.exitPointerLock?.(); document.getElementById('hud').hidden = true; this.box.hidden = false; this.text.textContent = this.who.textContent = ''; camp?.()?.shows('night'); }
   step(dt) {
-    if (!this.on) return; const { S } = this.tour; if (S.mode !== 'evening') return; this.t += dt; S.hour = lerp(...EVE, smooth(0, LONG, this.t)); const i = SAID.findLastIndex(([t]) => this.t > t); if (i !== this.line) { this.line = i; const [, who, what] = SAID[i]; this.who.textContent = who; this.text.textContent = what; this.box.classList.remove('go'); void this.box.offsetWidth; this.box.classList.add('go'); } if (this.t > LONG) this.leave();
+    if (!this.on) return; const { S } = this.tour; if (S.mode !== 'evening') return; this.t += dt; S.hour = lerp(this.from, max(EVE[1], this.from + 0.4), smooth(0, LONG, this.t)); const i = SAID.findLastIndex(([t]) => this.t > t); if (i !== this.line) { this.line = i; const [, who, what] = SAID[i]; this.who.textContent = who; this.text.textContent = what; this.box.classList.remove('go'); void this.box.offsetWidth; this.box.classList.add('go'); } if (this.t > LONG) this.leave();
   }
   leave() { if (!this.on || this.t < SURE || this.gone) return; this.gone = true; this.seen = true; this.sleep('Some hours later.'); }
   /** Black, and it is morning. */
   sleep(text) {
     const { tour, r, p } = this, { S, truck: T, foot: f, world: W } = tour; tour.black(() => {
-      this.close(); tour.tidy(); S.trace = []; tour.spare.reset(); W.floods(true); tour.dust().clear(); tour.crossing.reset(1); if (!T.track) { T.let = 1; T.low = T.lock = true; } tour.put({ ...p }); T.stalled = false; T.rpm = 760; tour.grubby?.(); S.hour = this.kept ?? DAWN; tour.camp?.()?.shows('morning');
+      this.close(); tour.tidy(); S.trace = []; tour.spare.reset(); W.floods(true); tour.dust().clear(); tour.crossing.reset(1); if (!T.track) { T.let = 1; T.low = T.lock = true; } tour.put({ ...p }); T.stalled = false; T.rpm = 760; S.lights = 0; this.asleep = true; tour.grubby?.(); S.hour = this.kept ?? DAWN; tour.camp?.()?.shows('morning');
       const b = tour.camp?.()?.bed || { s: p.s + 15, d: p.d + 7 }; f.x = b.s; f.z = -b.d; f.y = W.height(f.x, f.z); f.yaw = atan2(T.p[0] - f.x, T.p[2] - f.z); f.pitch = -0.05; SAND.wakes(tour, r, p); tour.look.x = tour.look.y = 0; S.sayT = 0; tour.say('The river has come up in the night. That is what we get for having gin late.', 6.5, true); S.said.delete('b' + SAND.id); tour.card(SAND);
     }, text, T.track ? 'drive' : 'foot');
   }
