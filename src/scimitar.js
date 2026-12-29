@@ -3,7 +3,7 @@
  * Coordinates: x left, y up from the ground, z forward from the middle road wheel. The turret and the gun are drawn as they stand when they point straight ahead. */
 import { wet } from './windows.js';
 import * as THREE from 'three';
-import { clamp, lerp, smooth, rng } from './world.js'; import { KINDS } from './vehicle.js'; import { Kit, round, grow, lin, OWNER } from './kit.js'; import { lamp, disc, ring, cap, blunt } from './body.js'; import { Defender, materials, mudify, plank, canvas, word, BOLD, flags, MUD_GLSL, SOIL } from './defender.js'; import { COAT_GLSL, snowy } from './mud.js'; import { Dents, shadowOf } from './dents.js';
+import { clamp, lerp, smooth, rng } from './world.js'; import { KINDS } from './vehicle.js'; import { Kit, round, grow, lin, OWNER } from './kit.js'; import { lamp, disc, ring, cap, blunt } from './body.js'; import { Defender, materials, mudify, plank, canvas, word, BOLD, flags, MUD_GLSL, TILT, LUMPS, SOIL } from './defender.js'; import { COAT_GLSL, snowy } from './mud.js'; import { Dents, shadowOf } from './dents.js';
 const PI = Math.PI, V = (x, y, z) => new THREE.Vector3(x, y, z), PAINT = '#c5a571', GREEN = '#525950';
 const sub = (a, b) => a.map((v, i) => v - b[i]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l); };
 /** The turret turns about this place, and the gun rises about that one. */
@@ -237,20 +237,20 @@ function camouflage(m, dark) {
 /** Mud on what turns: it wades in it all day. worn: GLSL, how much is rubbed off again at the place mp; bright: how much is bare polished steel there. */
 function grime(m, U, worn = '0.', bright = '0.') {
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uWet: U.wet, uGrain: U.grain, uSoilA: SOIL[0], uSoilB: SOIL[1], uCoat: U.coat, uTyre: U.tyre, uDusty: U.dusty, ...snowy(U) });
+    Object.assign(s.uniforms, { uWet: U.wet, uGrain: U.grain, uSlope: LUMPS, uSoilA: SOIL[0], uSoilB: SOIL[1], uCoat: U.coat, uTyre: U.tyre, uDusty: U.dusty, ...snowy(U) });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMP; varying vec3 vMN; varying vec3 vHP; varying float vNo;').replace('#include <begin_vertex>', `#include <begin_vertex>
       vMP = position; vMN = normal; vHP = position; vNo = 0.;
       #ifdef USE_INSTANCING
       vNo = float(gl_InstanceID); vHP = (instanceMatrix*vec4(position, 1.)).xyz;
       #endif`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMP; varying vec3 vMN; varying vec3 vHP; uniform float uWet; float mudK, mudW, mudH, lump, shiny;' + MUD_GLSL + COAT_GLSL).replace('#include <color_fragment>', `#include <color_fragment>
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMP; varying vec3 vMN; varying vec3 vHP; uniform float uWet; float mudK, mudW, lump, shiny;' + MUD_GLSL + COAT_GLSL).replace('#include <color_fragment>', `#include <color_fragment>
         vec3 mp = vMP, at = mp + vec3(0., vNo*.37, vNo*.61); float px = length(fwidth(mp)); vec4 A = mg(mR*at*1.3, px*1.3), B = mg(at*mR*6.5+A.rga*.5, px*6.5); lump = B.r*.5+B.g*.5;
         vec4 T = uTyre[vHP.x > 0. ? 0 : 1]; damp = T.w; float k = max(T.x, damp*.5*T.x), rub = ${worn}, coat = clamp(k*1.5+.10+(A.r-.5)*1.3-rub, 0., 1.), film = clamp(k*1.3+.30-rub*.7, 0., .82); shiny = clamp(${bright}, 0., 1.)*(1.-.75*damp*T.x);
         mudK = lay(B.b, coat*coat, px*6.5); mudW = smoothstep(-.2, .5, damp*2.-.45+(B.b-.5)*.6)*smoothstep(0., .12, damp);
         vec3 mc = soil(T.yz)*mix(uSoilA/uSoilB, vec3(1.), clamp((A.g*.4+lump*.6-.5)*1.8+.5, 0., 1.))*mix(1., .62, max(.6*uWet, damp)); mc *= mix(vec3(1.), mix(vec3(.36,.335,.30), vec3(.40,.28,.19), clamp(T.z*1.5, 0., 1.)), mudW);
-        diffuseColor.rgb = mix(diffuseColor.rgb, mc, film); diffuseColor.rgb = mix(diffuseColor.rgb, mc*(.6+.8*lump), mudK); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.40,.385,.36), shiny); mudK = (1.-(1.-film)*(1.-mudK))*(1.-shiny); mudH = mudK*lump*.004;`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(mix(roughnessFactor, .34, shiny)*mix(1., .75, uWet), mix(mix(.93, .42, uWet), .24+.2*lump, mudW), mudK);').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, .85, shiny)*(1.-mudK);')
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ vec3 a = dFdx(vViewPosition), b = dFdy(vViewPosition), u = cross(b, normal), v = cross(normal, a); float d = dot(a, u), q; u = (dFdx(mudH)*u + dFdy(mudH)*v)/(abs(d) > 1e-12 ? d : 1e-12); q = dot(u, u); normal = normalize(normal + u/(1.+q*q)); }')
+        diffuseColor.rgb = mix(diffuseColor.rgb, mc, film); diffuseColor.rgb = mix(diffuseColor.rgb, mc*(.6+.8*lump), mudK); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.40,.385,.36), shiny); mudK = (1.-(1.-film)*(1.-mudK))*(1.-shiny); if (px < .02 && mudK > .02) { vec3 g_ = ms(at*mR*6.5+A.rga*.5, px*6.5)*mudK*.030; slant = vec2(dot(g_, dFdx(mp)*mR), dot(g_, dFdy(mp)*mR)); }`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(mix(roughnessFactor, .34, shiny)*mix(1., .75, uWet), mix(mix(.93, .42, uWet), mix(.26+.2*lump, .60, smoothstep(.0015, .012, length(fwidth(vMP)))), mudW), mudK);').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, .85, shiny)*(1.-mudK);')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + TILT)
       .replace('#include <opaque_fragment>', 'outgoingLight *= (1.-.62*smoothstep(.48, .92, vHP.y)*smoothstep(2.12, 1.70, abs(vHP.z))*smoothstep(1.10, 1.02, abs(vHP.x)))*(1.-.60*step(abs(vHP.x), .705));\n#include <opaque_fragment>');      // under the guard
   }; m.customProgramCacheKey = () => 'grime' + worn + bright; return m;
 }
