@@ -20,7 +20,7 @@ export const BLIND = {
   /** What he keeps in mind while he calls. He begins before the flags, for the road bends right behind them. */
   mind: () => ({ past: [[-9, 0]], clock: 0, now: 0, wait: 0, since: 9, still: 0, good: 0, think: 0, touch: 0, side: 0 }),
   begin(tour, r) { r.m = this.m ||= this.mind(); r.hit = r.out = 0; tour.S.task.hits = tour.S.task.lost = 0; hud(true); this.goal = ROADS.at(this.to); },
-  reset(tour) { hud(false); this.m = null; this.asked = this.nags = 0; this.rest = 0; const c = tour?.crew?.(); if (c) c.scout = null; },
+  reset(tour) { hud(false); this.m = null; this.asked = this.nags = this.sat = 0; this.rest = 0; const c = tour?.crew?.(); if (c) c.scout = null; },
   /** Is somebody up there who sees the road? In a tank he sits in the hatch, and that is high enough; where there is no rack he leans out of his window. */
   up(tour) { const c = tour.crew(); return carries(tour.truck) ? c.roof === 1 && c.ready : !!tour.truck.track || c.seat === 1 || c.perch === 1; },
   /** With every picture, trial or not: up before it, down after it. */
