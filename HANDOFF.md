@@ -2346,6 +2346,25 @@ So what saves most is to run fewer of them; then, that fewer people at once stan
 
 **To mind.** The map is made of thirty-two checks of all kinds so far, to show that it works. The whole of it comes with the next full run: `TOUCH=1 node tools/suite.mjs <port> 3`, or with `HALF=1` and `HALF=2` in two windows. Until then the second step says how few checks it knows, and chooses among those. A check that is not in the map runs if its own file has changed, if it is new in the list, or if its script names the file that has changed (`crews.js`): at most three for each file, and no longer than there is time. If two branches bring a map each, take either of them. The second step says that what these checks know of the change is good, and no more, and most of what is only to be seen no check knows: that is what one's own eyes and the owner are for. And a check that fails there may have failed before: whoever made the map wrote down which ones were not good then.
 
+### 3.80 Sand that is no piste, mountains with gullies, lamps by day (branch `pin-dune`, 28 December 2026)
+
+Five of the owner's notes: "looks more like a ski slope than a sand dune" (38), "texture is not very detailed" (35, the mountains behind the dune), "weird looking texture in the distance" (37), "distant textures look muddy" (28, the snow mountains round the salt), "distant headlights too strong for day. too much glow" (40). The land she drives on is the same to the centimetre: `coast.js` is untouched, everything here is only seen.
+
+| File | What it does |
+|---|---|
+| `src/slipface.js` | The relief of the last dune, a picture of 2,048 x 2,048 dots seen from above that the graphics card paints once (1,024 on a weak one): bulges and hollows down the face, tongues of sand in four sizes, a channel above and a thick lobe at the end, most of them old and soft; below them, where it is too flat to slide, waves of sand aslant with dark heavy grains between them; wheel tracks of others, half blown over. Red and green are how much steeper it is there, blue the tone, alpha where the wind has worked, and only there are ripples |
+| `src/ridge.js` | Gullies and ridges of far mountains, worked out for every dot of the screen (`rgCut` in `RIDGES`), and the same for the script (`cut`), for the large ones that have to be land. Used by the mountains behind the dune, the ring of mountains round the salt (`salar.js`) and the hills near the salt (`puna.js`, `uRoom`) |
+| `src/coastland.js` | `SAND` lays the relief on the dune and draws its edge sharp; `ROCK` and `*range()` are the mountains, a mesh of their own (43,000 triangles): rays that go out from the dune, rows along the coast; `far()` has dunes with a steep side behind the great one, and `swing()` lets the edge of it go out and in beside the sand she can reach. The land goes on as far as the sea is drawn |
+| `src/ocean.js` | From some 400 m on the surf is a pale line and no longer waves one can count (`far_`) |
+| `src/many.js` | `glare`, 0 by day, 0.6 when the sun has just gone, 1 at night: how much of a glow a lamp has. By day it is the glass itself, or a dot of the screen where that is smaller |
+
+- **What made a piste of it.** Two things: even stripes from top to bottom, and ripples that were drawn twice as large with every step away, so that a hundred metres off there were lines as wide as a groomer's. Now ripples are a hand wide and end where one cannot tell one from the next, some fifteen metres off, and run aslant, for the wind goes round a dune.
+- **Light from the front shows no shape.** At five past seven the sun stands straight behind whoever looks up at the dune or over to the mountains. So what leans to the right is drawn a little lighter and what leans to the left darker (`SIDE`), as if the sun stood a hand further north. ASSUMED, and nothing real does it, but without it the best relief is a flat brown wall.
+- **What he saw in the distance** (37) was the surf south of the dune: the land ended 3.6 km off, the sea went on to nine, and its waves, narrower than a dot there, made a comb on the horizon.
+- **Nothing flickers**, because every set of gullies fades out before it gets narrower than two dots (`on` in `rgCut`), and the relief of the dune is a picture with its smaller sizes.
+- **Loops in shaders.** Both new shaders have loops whose ends come from outside (`two`, `uFine`). With fixed ends the compiler on Windows wrote all of them out in full, and the relief of the dune alone took it a minute.
+- Photographs looked at (nothing of them is in the game): the coast above Hornitos, Cerro Dragón at Iquique, slip faces in Namibia and Colorado, Llullaillaco from the south and the east.
+
 ## 4. What the owner wants
 
 - As real as possible: the event, the truck, the mud. Fun counts as much. The last climb should stay hard.
