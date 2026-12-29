@@ -11,7 +11,7 @@ const MOST = 48, W = 8, LIT = [], HEAD = 0, TAIL = 1, ROOF = 2, FLARE = 3;      
 export function burn(m, on, brake) { let q = null; for (const l of LIT) if (l.m === m) q = l; if (!q) { if (!on && !brake) return; LIT.push(q = { m, on: 0, brake: 0, of: null, at: null }); } q.on = on || 0; q.brake = Math.min(1, +brake || 0); }
 /** Where her lamps are, in the axes of her body: [kind, x, y, z, her part, or the place where a blow puts it out]. The tail lamps are looked up in her red glass: its middle on either side. */
 function lamps(m) {
-  if (m.flare) return [[FLARE, 0.02, 0, -0.03, null], [FLARE, -0.02, 0, -0.03, null]];
+  if (m.lamps) return m.lamps; if (m.flare) return [[FLARE, 0.02, 0, -0.03, null], [FLARE, -0.02, 0, -0.03, null]];      // lamps: somebody who is no truck brings his own, the engine of the train (depot.js)
   const S = m.S, L = [], H = S.head, r = [[0, 0, 0, 0], [0, 0, 0, 0]]; for (const e of [1, -1]) L.push([HEAD, e * H[0], S.hub + H[1] - S.cg, S.zF - H[2] + 0.02, null]); m.pieces.forEach((p) => { if (p.what === 'roof lamp' || p.what === 'driving lamp' || p.what === 'spot lamp') L.push([ROOF, p.r[0], p.r[1], p.r[2] + 0.04, p]); });
   m.shell.traverse((q) => { if (q.name !== 'red' || !q.isMesh) return; const P = q.geometry.attributes.position.array; for (let i = 0; i < P.length; i += 9) if (P[i + 2] < 0) { const c = r[P[i] > 0 ? 0 : 1]; c[0] += P[i]; c[1] += P[i + 1]; c[2] += P[i + 2]; c[3]++; } }); for (const c of r) if (c[3]) L.push([TAIL, c[0] / c[3], c[1] / c[3] - S.cg, c[2] / c[3] - 0.03, null]); return L;
 }

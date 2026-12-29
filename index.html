@@ -234,6 +234,7 @@ window.afar = { here: false, got: {}, stop() {} }; afar.land = new Promise((ok) 
 <link rel="modulepreload" href="src/send.js">
 <link rel="modulepreload" href="src/grade.js">
 <link rel="modulepreload" href="src/mirrors.js">
+<link rel="modulepreload" href="src/rear.js">
 <link rel="modulepreload" href="src/dents.js">
 <link rel="modulepreload" href="src/mud.js">
 <link rel="modulepreload" href="src/pad.js">
@@ -277,6 +278,7 @@ window.afar = { here: false, got: {}, stop() {} }; afar.land = new Promise((ok) 
 <link rel="modulepreload" href="src/pages.js">
 <link rel="modulepreload" href="src/chart93.js">
 <link rel="modulepreload" href="src/splash.js">
+<link rel="modulepreload" href="src/hers.js">
 <link rel="modulepreload" href="src/litter.js">
 <link rel="modulepreload" href="src/shingle.js">
 <link rel="modulepreload" href="src/thin.js">
@@ -310,13 +312,17 @@ window.afar = { here: false, got: {}, stop() {} }; afar.land = new Promise((ok) 
 <link rel="modulepreload" href="src/stand.js">
 <link rel="modulepreload" href="src/strata.js">
 <link rel="modulepreload" href="src/coast.js">
+<link rel="modulepreload" href="src/track94.js">
+<link rel="modulepreload" href="src/ridge.js">
 <link rel="modulepreload" href="src/cliff.js">
 <link rel="modulepreload" href="src/gorge.js">
 <link rel="modulepreload" href="src/salar.js">
 <link rel="modulepreload" href="src/shade94.js">
+<link rel="modulepreload" href="src/ice94.js">
 <link rel="modulepreload" href="src/prints.js">
 <link rel="modulepreload" href="src/carve.js">
 <link rel="modulepreload" href="src/timber.js">
+<link rel="modulepreload" href="src/puesto.js">
 <link rel="modulepreload" href="src/press.js">
 <link rel="modulepreload" href="src/towers.js">
 <link rel="modulepreload" href="src/places/plan.js">
@@ -328,6 +334,7 @@ window.afar = { here: false, got: {}, stop() {} }; afar.land = new Promise((ok) 
 <link rel="modulepreload" href="src/fauna.js">
 <link rel="modulepreload" href="src/crossing.js">
 <link rel="modulepreload" href="src/spare.js">
+<link rel="modulepreload" href="src/night86.js">
 <link rel="modulepreload" href="src/needle.js">
 <link rel="modulepreload" href="src/blind.js">
 <link rel="modulepreload" href="src/banks.js">
@@ -379,6 +386,7 @@ window.afar = { here: false, got: {}, stop() {} }; afar.land = new Promise((ok) 
 <link rel="modulepreload" href="src/places/town.js">
 <link rel="modulepreload" href="src/places/crowd.js">
 <link rel="modulepreload" href="src/places/air.js">
+<link rel="modulepreload" href="src/places/bivouac.js">
 <link rel="modulepreload" href="src/tracks.js">
 <link rel="modulepreload" href="src/crag.js">
 <link rel="modulepreload" href="src/afloat.js">
@@ -391,9 +399,11 @@ window.afar = { here: false, got: {}, stop() {} }; afar.land = new Promise((ok) 
 <link rel="modulepreload" href="src/ninety.js">
 <link rel="modulepreload" href="src/sway.js">
 <link rel="modulepreload" href="src/tally.js">
+<link rel="modulepreload" href="src/stir.js">
 <link rel="modulepreload" href="src/almanac.js">
 <link rel="modulepreload" href="src/voices/radio.js">
 <link rel="modulepreload" href="src/cries.js">
+<link rel="modulepreload" href="src/aloft.js">
 <link rel="modulepreload" href="vendor/three/jsm/utils/BufferGeometryUtils.js">
 <link rel="modulepreload" href="vendor/three/jsm/geometries/RoundedBoxGeometry.js">
 <link rel="modulepreload" href="src/mini.js">
@@ -402,9 +412,12 @@ window.afar = { here: false, got: {}, stop() {} }; afar.land = new Promise((ok) 
 <link rel="modulepreload" href="src/litter/where.js">
 <link rel="modulepreload" href="src/litter/shapes.js">
 <link rel="modulepreload" href="src/downhill.js">
+<link rel="modulepreload" href="src/floes.js">
 <link rel="modulepreload" href="src/ned94.js">
 <link rel="modulepreload" href="src/chain94.js">
 <link rel="modulepreload" href="src/leap94.js">
+<link rel="modulepreload" href="src/cross94.js">
+<link rel="modulepreload" href="src/train.js">
 <link rel="modulepreload" href="src/road/give.js">
 <link rel="modulepreload" href="src/drift.js">
 <link rel="modulepreload" href="src/legs.js">
@@ -429,6 +442,7 @@ window.afar = { here: false, got: {}, stop() {} }; afar.land = new Promise((ok) 
 <link rel="modulepreload" href="src/outboards.js">
 <link rel="modulepreload" href="src/ink.js">
 <link rel="modulepreload" href="src/ocean.js">
+<link rel="modulepreload" href="src/slipface.js">
 <!-- /ahead -->
 </head>
 <body>
@@ -489,7 +503,7 @@ requestAnimationFrame(() => setTimeout(() => { try { document.getElementById('vi
   '': ['plain', 'Tanzania ’91', 'In 1991 the first car got across the black soil. The second began to sink. From the third on, everybody got stuck.', drive, ['L', 'Low range'], winch, ['U', 'Air out of the tyres'], ['E', 'Get out'], ['P', 'The list of trials']],
   '#trial': ['yard', 'Sabah ’93', 'An old log yard beside the trail. Nothing counts here, except on the circuit: there a clock runs.', drive, ['C', 'Camera'], ['R', 'Hold for rescue'], ['N', 'Small map'], ['P', 'The map']],
   '#learn': ['sabah', 'Learn to drive', 'A muddy track in Borneo, and fourteen short lessons. It takes five minutes, and nothing counts.', drive, ['C', 'Camera'], ['P', 'Pause'], ['N', 'Skip a lesson']],
-  '#sabah': ['sabah', 'Sabah ’93', 'An old logging road, graded last year and rained on ever since. Whoever gets stuck here has done nothing wrong: that is what the winch is for.', drive, ['L K', 'For the mud'], winch, ['B', 'Sand ladders'], ['R', 'Hold for rescue']],
+  '#sabah': ['sabah', 'Sabah ’93', 'An old logging road, graded last year and rained on ever since. Whoever gets stuck here has done nothing wrong: that is what the winch is for.', drive, ['L', 'Low range'], winch, ['B', 'Sand ladders'], ['R', 'Hold for rescue'], ['P', 'The list of trials']],
   '#andes': ['andes', 'Andes ’94', 'The sign at the pass says 4,895 metres. Up there an engine gets little more than half its air, and so does your co-driver.', drive, ['L', 'Low range'], winch, ['E', 'Get out'], ['P', 'The list of trials']],
   '#australia': ['australia', 'Australia ’86', 'The Mitchell has no bridge. It has crocodiles. Two rubber boats and a few planks have to do.', drive, winch, ['U', 'Air out of the tyres'], ['E', 'Get out'], ['P', 'The list of trials']] };
   const [pic, year, text, ...keys] = L[location.hash] || L[''], $ = (id) => document.getElementById(id); $('still').src = `assets/stills/${pic}.jpg`; document.querySelector('#load .year').textContent = year; document.title = `${year}, Trophy Years`; $('intro').textContent = text; if (pic === 'plain') $('plan').style.setProperty('--a', 480 / 190);      // over its map lies the whole stage as a strip

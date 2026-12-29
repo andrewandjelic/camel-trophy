@@ -65,7 +65,7 @@ export function lay(W) {
       if (s > s0 + 10 && av < 40) { const far = s < s0 + 46 || av > 16 ? smooth(s0 + 14, s0 + 40, s + 8 * noise(d / 9, s / 9)) * smooth(34, 22, av + 6 * noise(s / 13, d / 13)) : 1, lawn = min(1, smooth(0.14, 0.30, e) * far + smooth(0.14, 0.30, isle)); if (lawn > 0.02) { grass[k] *= 1 - lawn; if (lawn > 0.45) clay[k] = 255; green[k] = max(green[k], 230 * lawn); road[k] *= 1 - 0.6 * lawn; } }
     } }
   // no stones and no dead wood where somebody sweeps, waters or drives in a line
-  (W.swept ||= []).push([...YARD.at(0, 0), 9.5], [...YARD.at(0, 12), 11], [...YARD.at(12, 9), 9], [...YARD.at(-11, 4), 8], [...YARD.at(-20, -4), 5], [...YARD.at(17, -4), 6], ...KEPT.slice(0, 7), [18, 0, 5]);
+  (W.swept ||= []).push([...YARD.at(0, 0), 9.5], [...YARD.at(0, 12), 11], [...YARD.at(12, 9), 9], [...YARD.at(-11, 4), 8], [...YARD.at(-20, -4), 5], [...YARD.at(17, -4), 6], ...KEPT.slice(0, 7), [18, 0, 5], [598, 11.5, 10], [590, 0, 6]);
 }
 
 // ---------- what holds her, and what gives way ----------

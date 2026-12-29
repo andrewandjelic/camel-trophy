@@ -2,7 +2,7 @@
  * Outlines were traced on photographs whose cameras were solved from published dimensions (wheelbase 2.794, body 1.626, track 1.486, door 0.865 m), so the numbers below are metres on the real truck.
  * Coordinates here: y to the left, h up from the front hub, a back from the front axle. LIFT is the hub's height with the truck standing loaded on its springs. */
 import * as THREE from 'three'; import { Kit, lin, round, grow, spread, HIS, HERS, TAIL, SHUT } from './kit.js'; import { opening, card110, footwell, pedals, hold, cardTail, headrest } from './doors.js'; import { SPEC, KINDS } from './vehicle.js'; import { frame } from './under.js'; import { wipers } from './pane.js'; import { YEAR, ANDES } from './world.js';
-import { nose86, snorkel86, cage86, wires86, rack86, load86, ramps86, mirrors86, glass86, grip, handle86, tools86, signs86, tail86 } from './ninety.js';
+import { nose86, snorkel86, cage86, wires86, rack86, load86, ramps86, mirrors86, glass86, grip, handle86, tools86, signs86, tail86 } from './ninety.js'; import { BULGE } from './rear.js';
 const PI = Math.PI, LIFT = 0.435, OLD = YEAR === 1986;      // OLD: the trucks of 1986. What they had otherwise is drawn in ninety.js, and here it is left out
 /** The same point in the axes of the truck S (origin at the centre of gravity), for the rest of the game. */
 export const spots = (S) => (y, h, a) => [y, S.hub + h - S.cg, S.zF - a];
@@ -56,10 +56,10 @@ export const stuck = (k, m, id) => { const [x, y, w, h] = STUCK[id]; pictures(k)
 /** Which part of the material's picture the last part of k shows; and a looking glass. */
 export const pictures = (k, at) => {
   const print = (m, u, du, v = 0, dv = 1) => { const A = k.g[m].at(-1).attributes.uv; for (let i = 0; i < A.count; i++) A.setXY(i, u + du * A.getX(i), v + dv * A.getY(i)); };                    // print: which part of the material's picture the last part shows
-  /** A looking glass, P its outline: it lies flat on its head, turned by ry, but reflects as if it were set for the driver's eye and the direction t. */
+  /** A looking glass, P its outline: it lies flat on its head, turned by ry, but reflects as if it were set for the driver's eye and the direction t, and bulges a little (BULGE). What it shows is in rear.js, which reads all of this off its corners. */
   const look = (P, p, ry, t, u, du, to = k) => {
     const W = Math.max(...P.map((q) => q[0])) * 2, H = Math.max(...P.map((q) => q[1])) * 2, g = new THREE.ShapeGeometry(new THREE.Shape(P.map((q) => new THREE.Vector2(...q)))), A = g.attributes, E = at(0.40, 1.215, 1.47), M = at(...p), n = new THREE.Vector3(...E.map((v, i) => v - M[i])).normalize().add(new THREE.Vector3(...t).normalize()).normalize();
-    for (let i = 0; i < A.uv.count; i++) A.uv.setXY(i, u + du * (A.position.getX(i) / W + 0.5), A.position.getY(i) / H + 0.5); to.add('mirror', g, ...p, 0, ry + PI); const N = to.g.mirror.at(-1).attributes.normal; for (let i = 0; i < N.count; i++) N.setXYZ(i, n.x, n.y, n.z);
+    for (let i = 0; i < A.uv.count; i++) A.uv.setXY(i, u + du * (A.position.getX(i) / W + 0.5), A.position.getY(i) / H + 0.5); to.add('mirror', g, ...p, 0, ry + PI); const { normal: N, uv: F } = to.g.mirror.at(-1).attributes, R = BULGE[u ? 1 : 0]; for (let i = 0; i < N.count; i++) { const x = ((F.getX(i) - u) / du - 0.5) * W / R, y = (F.getY(i) - 0.5) * H / R; N.setXYZ(i, n.x - x * Math.cos(ry), n.y + y, n.z + x * Math.sin(ry)); }
   };
   return { print, look };
 };

@@ -2,13 +2,15 @@
  *
  * This file is the plan and the ground. Order of the stretches: the lawn by the sea, a red hill torn open by the rains, a black creek between paperbarks, grass higher than the bonnet, the Mitchell and its beach, the plain of the termites, scrub, the roadhouse below the gap, bare rock with cracks, the last creek, the lamps of Darwin. What is known about each: docs/1986.md.
  * Pure arithmetic, no three.js: tools/test_gulf.mjs drives on it in Node. How it looks is in gulfland.js, what grows in scrub.js, the water in brown.js, the raft in ferry.js. The world is that of the savannah (savannah.js) on another plan, so ruts, sand and soils do what they do there. */
-import { noise } from './noise.js'; import { ND, DS, DD, HALF, clamp, lerp, smooth, rng } from './world.js'; import { trace, around, forget } from './yard.js'; import { Savannah } from './savannah.js'; import { curve } from './road/plan.js'; import { WEAVE, towers } from './towers.js'; import { under, strand, dry } from './soil.js'; import { lay, kept as plane } from './places/plan.js'; import { dusty } from './trod.js';
+import { noise } from './noise.js'; import { World, ND, DS, DD, HALF, clamp, lerp, smooth, rng } from './world.js'; import { trace, around, forget } from './yard.js'; import { Savannah } from './savannah.js'; import { curve } from './road/plan.js'; import { WEAVE, towers } from './towers.js'; import { under, strand, silt, dry } from './soil.js'; import { lay, kept as plane } from './places/plan.js'; import { dusty } from './trod.js';
 const hump = (x, c, w) => { const t = Math.abs(x - c) / w; return t >= 1 ? 0 : (1 - t * t) * (1 - t * t); }, PI = Math.PI, { abs, max, min, hypot, sin, cos, round, floor, sign } = Math;
 export const SIZE = { len: 1760, half: 76, cell: 0.4 };
 
 // ---------- the waters ----------
 /** The Mitchell: where its middle is, d metres to the left, half its width, how high it stands. In truth it was 150 m wide; from a raft half of that is wide enough (ASSUMED). It runs to the right, across our way. RUN: how fast in the middle, m/s. */
 export const RIVER = { at: (d) => 546 + 15 * sin(d / 150 + 0.25) + 7 * sin(d / 61 + 1.9) - 10.0, half: 37, level: -6.4, run: 0.75 };
+/** The night on its far beach (spare.js): so much higher the river stands in the morning, m, so deep what it has stood on lets a wheel in, and as far out from the old edge of the water as that goes. ASSUMED: a wet season can do more than that in a night. */
+export const FLOOD = { up: 0.52, deep: 0.46, out: 15 };
 /** How far a place is from its near bank (minus: on land), and from the far one. */
 export const wet = (s, d) => RIVER.half - abs(s - RIVER.at(clamp(d, -1500, 1500)));
 /** The black creek between the paperbarks (deep: how much water stands over its one firm ridge, which bends; beside it twice a man's leg more), and the last creek with its high banks. */
@@ -75,6 +77,13 @@ export const turf = (s, d, clump = 1) => { const z = zone(s), e = wet(s, d), san
 export class Gulf extends Savannah {
   again(kept) { this.waters(); plane(kept.plane); }
   aside() { return { plane: plane() }; }
+  /** The river comes up in the night, or goes back to where it belongs. Where it has stood the beach is silt (soil.js); a hand above its edge one comes on to dry sand. */
+  floods(on) {
+    if (!!this.flood === !!on) return; this.flood = on ? FLOOD.up : 0; const { h0, sand, soft, soft0 } = this, i0 = round(560 / DS), i1 = round(606 / DS); for (let i = i0; i <= i1; i++) for (let j = 0, k = i * ND; j < ND; j++, k++) { if (sand[k] < 128 || wet(i * DS, j * DD - HALF) > FLOOD.out) continue; const w = on ? smooth(FLOOD.up + 0.15, FLOOD.up - 0.04, h0[k] - RIVER.level) : 0; soft[k] = lerp(soft0[k], FLOOD.deep, w); } this.mark(i0, i1);
+  }
+  /** Does the silt of that night lie there? */
+  silted(s, d) { return this.flood > 0 && s > 560 && s < 606 && this.bil(this.h0, s, d) - RIVER.level < this.flood + 0.06 && wet(s, d) < FLOOD.out; }
+  reset() { super.reset(); this.flood = 0; }
   buildPath() { const n = this.ns = round(SIZE.len / DS) + 1; this.len = (n - 1) * DS; this.px = Float64Array.from({ length: n }, (_, i) => i * DS); this.pz = new Float64Array(n); this.tx = new Float64Array(n).fill(1); this.tz = new Float64Array(n); this.py = new Float64Array(n); this.base = new Float64Array(n); this.riverY = -1e9; this.flow = 0; this.riverAt = this.at(-1e6); this.soaked = 0; this.arid = true; }
   demAt(x, z) { return land(x, -z) + hills(x, z); }
   shape(s, d) { return land(s, d); }
@@ -124,13 +133,21 @@ export class Gulf extends Savannah {
   }
   /** The waters: how high each stands at a place, and which way and how fast it runs there, [x, y, z] m/s. */
   waters() {
-    const which = (s, d) => (s > 470 && s < 612 && wet(s, d) > -3 ? RIVER : abs(s - 291) < 34 && abs(s - CREEK.at(clamp(d, -400, 400))) < CREEK.half + 5 ? CREEK : abs(s - 1541) < 30 && abs(s - GULCH.at(clamp(d, -400, 400))) < GULCH.half + 5 ? GULCH : null), none = null;
-    this.water = { y: (x, z) => { const q = which(x, -z); if (q) return q === RIVER && this.ferry?.dry?.(x, z) ? -1e9 : q.level; return x < -30 ? -2.4 : -1e9; }, flow: () => 0, drift: (x, z) => { const q = which(x, -z); if (q !== RIVER) return none; const e = wet(x, -z) / RIVER.half; return e <= 0 ? none : [0.12 * cos(z / 61), 0, RIVER.run * (1 - (1 - clamp(e, 0, 1)) ** 2)]; } };      // it runs to the right, that is towards z: north
+    this.flood = 0; const which = (s, d) => (s > 470 && s < 612 && wet(s, d) > (this.flood && s > 546 ? -24 : -3) ? RIVER : abs(s - 291) < 34 && abs(s - CREEK.at(clamp(d, -400, 400))) < CREEK.half + 5 ? CREEK : abs(s - 1541) < 30 && abs(s - GULCH.at(clamp(d, -400, 400))) < GULCH.half + 5 ? GULCH : null), none = null;
+    this.water = { y: (x, z) => { const q = which(x, -z); if (q) return q !== RIVER ? q.level : this.ferry?.dry?.(x, z) ? -1e9 : q.level + this.flood; return x < -30 ? -2.4 : -1e9; }, flow: () => 0, drift: (x, z) => { const q = which(x, -z); if (q !== RIVER) return none; const e = wet(x, -z) / RIVER.half; return e <= 0 ? none : [0.12 * cos(z / 61), 0, RIVER.run * (1 - (1 - clamp(e, 0, 1)) ** 2)]; } };      // it runs to the right, that is towards z: north
   }
   /** What a wheel finds. Wet sand by the water carries like that of the lake. The raft, where it lies, takes the place of the river bed (ferry.js). */
   /** Right before the end of a ladder over a crack a tyre rests on that end already, and not on the wall of the crack, which is all but upright there. Taken for the ground it would throw her up as high as her axles. */
   sill(x, z, o) { for (const m of this.items) { const dx = x - m.x, dz = z - m.z; if (!m.y || abs(dx * m.fz - dz * m.fx) > 0.25 || abs(dx * m.fx + dz * m.fz) > 1.2) continue; const t = (m.y[1] - m.y[0]) / 1.4, l = 1 / Math.hypot(t, 1); o.nx = -t * m.fx * l; o.ny = l; o.nz = -t * m.fz * l; return; } }
-  ground(x, z, y, o, soil) { super.ground(x, z, y, o, soil); if (o.ny < 0.85 && !o.on && this.items.length) this.sill(x, z, o); if (o.sand > 0.5 && !o.on && o.h < RIVER.level + 0.10) o.earth = strand; o.slick = 0.15; o.mv = o.bed = null; this.ferry?.under(x, z, y, o); return o; }
+  ground(x, z, y, o, soil) { if (this.flood && this.items.some((m) => m.under)) this.bare_(() => super.ground(x, z, y, o, soil)); else super.ground(x, z, y, o, soil); if (o.ny < 0.85 && !o.on && this.items.length) this.sill(x, z, o); if (o.sand > 0.5 && !o.on) { if (this.flood && this.silted(x, -z)) o.earth = silt; else if (o.h < RIVER.level + 0.10) o.earth = strand; } o.slick = 0.15; o.mv = o.bed = null; this.ferry?.under(x, z, y, o); return o; }
+  /** In the silt a wheel digs as deep as it likes: there is nothing firm to be found under it, as there is at the edge of a river that has stood where it stands for years. And a ladder bears one wheel, and has gone under when that is over it: two metres, and then once more. */
+  deform(s, d, press, dig, width) { if (!this.flood || !this.silted(s, d)) return super.deform(s, d, press, dig, width); World.prototype.deform.call(this, s, d, press, dig, width); const c = round(s / DS); this.mark(c - 2, c + 2); }
+  press(m, a, N, dt) {
+    if (!this.flood || !this.silted(m.x, -m.z)) return super.press(m, a, N, dt); super.press(m, a, 2.2 * N, dt); const e = abs(a - (m.last ?? a)); m.last = a; if (e < 0.2) m.way = (m.way || 0) + e; if (m.way > 1.15 && a * (m.k || 1) > 0.5 && !m.under) { m.under = 1; for (const i of [0, 1]) m.y[i] = min(m.y[i], m.top[i] - 0.24); }      // under: one wheel has rolled over all of it, and pressed it in for good
+  }
+  rung(x, z, R, o) { return this.flood && this.items.some((m) => m.under) ? this.bare_(() => super.rung(x, z, R, o)) : super.rung(x, z, R, o); }
+  /** As if those ladders were not there that the silt has swallowed. */
+  bare_(f) { const all = this.items; this.items = all.filter((m) => !m.under); try { return f(); } finally { this.items = all; } }
   /** Where a place lies along the road: { u: metres of the way, v: m to its left }. The second half counts on from where the first one ends. */
   on(s, d, near = 90) { const first = s < 540, T = first ? this.lines.road : this.lines.road2; let e = near, k = -1; const look = (a, b, st) => { for (let i = max(0, a); i <= min(T.n, b); i += st) { const r = hypot(T.S[i] - s, T.D[i] - d); if (r < e) { e = r; k = i; } } }; look(0, T.n, 8); if (k < 0) return null; look(k - 8, k + 8, 1); return { u: k * T.step + (first ? 0 : this.lines.road.len + 62), v: (d - T.D[k]) * T.TS[k] - (s - T.S[k]) * T.TD[k] }; }
   thorns() { return 0; }
@@ -160,5 +177,5 @@ export function home(W, s, d, free = () => true) { const over = bank(s, d); if (
 /** So many metres on along the road from a place, the way she faces. */
 export function further(W, s, d, fs, fd, m) { const q = nearest(W, s, d, 9); if (!q) return null; const { L, k } = q, on = L.TS[k] * fs + L.TD[k] * fd >= 0 ? 1 : -1, i = clamp(k + round(on * m / L.step), 0, L.n); return { s: L.S[i], d: L.D[i] }; }
 /** A place beside the road for the camera that stands there: now on this side, now on that. */
-export function lens(W, s, d, fs, fd, side) { const w = nearest(W, s, d, 10); if (!w) return null; const { L, k } = w, ahead = L.TS[k] * fs + L.TD[k] * fd > 0 ? 1 : -1, q = round((k * L.step + 13 * ahead) / 26), i = clamp(round((q * 26 + 3) / L.step), 0, L.n), o = (side || (q % 2 ? 1 : -1)) * (L.w + 1.4); return { s: L.S[i] - L.TD[i] * o, d: L.D[i] + L.TS[i] * o, up: zone(L.S[i]).tall > 0.3 ? 4.4 : q % 3 ? 0.8 : 2.3 }; }
+export function lens(W, s, d, fs, fd, side) { const w = nearest(W, s, d, 10); if (!w) return null; const { L, k } = w, ahead = L.TS[k] * fs + L.TD[k] * fd > 0 ? 1 : -1, q = round((k * L.step + 13 * ahead) / 26), i = clamp(round((q * 26 + 3) / L.step), 0, L.n), o = (side || (q % 2 ? 1 : -1)) * (L.w + 1.4); return { s: L.S[i] - L.TD[i] * o, d: L.D[i] + L.TS[i] * o, up: zone(L.S[i]).tall > 0.3 ? 2.3 : q % 3 ? 0.8 : 2.3 }; }
 export const SAY = [];

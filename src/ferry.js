@@ -11,16 +11,13 @@ const MASS = 500, HEAVE = 1500, IA = 3400, IB = 1700, IY = 2600, HOLD = 2600, GR
 export class Ferry {
   /** at: { x, z, yaw } where it lies at first, with its bow on the bank. */
   constructor(world, at) { this.w = world; this.home = { ...at }; this.cells = CELLS.map((c) => ({ ...c })); this.reset(); }
-  reset(at = this.home) { Object.assign(this, { x: at.x, z: at.z, yaw: at.yaw, y: 0.50, a: 0, b: 0, vx: 0, vz: 0, vy: 0, wa: 0, wb: 0, wy: 0, throttle: 0, tiller: 0, t: 0, on: 0, aground: 0, knock: 0, touched: 0, swamped: 0, bail: 0 }); this.load = [0, 0, 0, 0, 0, 0]; this.last = [0, 0, 0, 0, 0, 0]; this.wheels = 0; this.count = 0; this.level = this.w.waterY(at.x, at.z); if (this.level < -1e8) this.level = -6.4; this.F = [sin(this.yaw), cos(this.yaw)]; this.rope = null; this.ramp = 0; this.foot = null; for (const c of this.cells) c.g = -99; this.next = 0; this.hits = []; return this; }
+  reset(at = this.home) { Object.assign(this, { x: at.x, z: at.z, yaw: at.yaw, y: 0.50, a: 0, b: 0, vx: 0, vz: 0, vy: 0, wa: 0, wb: 0, wy: 0, throttle: 0, tiller: 0, t: 0, on: 0, aground: 0, touched: 0, swamped: 0, bail: 0 }); this.load = [0, 0, 0, 0, 0, 0]; this.last = [0, 0, 0, 0, 0, 0]; this.wheels = 0; this.count = 0; this.level = this.w.waterY(at.x, at.z); if (this.level < -1e8) this.level = -6.4 + (this.w.flood || 0); this.F = [sin(this.yaw), cos(this.yaw)]; this.rope = null; this.ramp = 0; this.foot = null; for (const c of this.cells) c.g = -99; this.next = 0; this.hits = []; this.met = new Map(); this.push = [0, 0, 0]; this.press = this.rub = 0; this.air = [1, 1, 1, 1]; this.holes = []; this.down = this.bear = 0; return this; }
   /** Which of the four chambers lies there: 0 left bow, 1 right bow, 2 left stern, 3 right stern. */
   static chamber(x, z) { return (x < 0 ? 1 : 0) + (z < 0 ? 2 : 0); }
   /** A hole at x, z in the rubber. Not two from one blow, and none in what is flat already. held: how well somebody keeps it shut, 0 to 1 (crossing.js). */
   pierce(x, z) { const k = Ferry.chamber(x, z), H = this.holes; if (H.some((h) => h.k === k) || (H.length && this.t - H.at(-1).t < 5)) return null; const h = { k, x: sign(x || 1) * clamp(abs(x), 0.35, 1.61), z: clamp(z, -2.5, 2.62), t: this.t, held: 0 }; if (abs(h.z) < 2.2) h.x = sign(h.x) * 1.61; H.push(h); return h; }
   /** The men have put a patch on it and pumped. */
   mend() { this.holes.length = 0; this.air.fill(1); this.down = 0; }
-  /** Four sound chambers and no memory of any tree: with the first step after reset(). */
-  air = [1, 1, 1, 1]; holes = []; down = 0; bear = 0;
-  whole() { this.met = new Map(); this.push = [0, 0, 0]; this.press = this.rub = 0; this.air = [1, 1, 1, 1]; this.holes = []; this.down = this.bear = 0; }
   /** Tied to the bank where it lies, ramps down on it. */
   moor() { this.rope = { x: this.x, z: this.z, yaw: this.yaw }; this.lower(); return this; }
   lower() { const f = [-1, 1].map((e) => { const p = this.point(e * DECK.at, DECK.half + RAMP - 0.05); return this.w.gridH(p[0], -p[2]) + 0.035; }); this.foot = f; this.ramp = 1; }
@@ -54,7 +51,7 @@ export class Ferry {
     this.press = max(this.press, N); this.rub = max(this.rub, abs(u) * clamp(N / 1500, 0, 1)); if (blow === this.t) { this.touched++; const hole = v > (t.sharp ?? HARD) ? this.pierce(x, z) : null; this.hits.push([t, v, x, z, hole]); }
   }
   step(dt) {
-    if (!this.t) this.whole(); this.press = this.rub = 0; for (const h of this.holes) { const to = h.held * (0.15 + 0.15 * smooth(1.9, 2.7, this.bear)), A = this.air; A[h.k] += (to - A[h.k]) * (1 - Math.exp(-dt / 8)); } if (this.holes.length > 1) this.down = min(1, this.down + dt / 14); const W = this.w, L = this.load, q = this.last; for (let i = 0; i < 6; i++) { q[i] = L[i]; L[i] = 0; } this.wheels = this.count; this.count = 0; this.bear += (max(0, -q[1]) / 9810 - this.bear) * min(1, dt * 2); this.t += dt; const s = sin(this.yaw), c = cos(this.yaw); this.F[0] = s; this.F[1] = c;
+    this.press = this.rub = 0; for (const h of this.holes) { const to = h.held * (0.15 + 0.15 * smooth(1.9, 2.7, this.bear)), A = this.air; A[h.k] += (to - A[h.k]) * (1 - Math.exp(-dt / 8)); } if (this.holes.length > 1) this.down = min(1, this.down + dt / 14); const W = this.w, L = this.load, q = this.last; for (let i = 0; i < 6; i++) { q[i] = L[i]; L[i] = 0; } this.wheels = this.count; this.count = 0; this.bear += (max(0, -q[1]) / 9810 - this.bear) * min(1, dt * 2); this.t += dt; const s = sin(this.yaw), c = cos(this.yaw); this.F[0] = s; this.F[1] = c;
     let Fx = q[0], Fy = q[1] - MASS * G, Fz = q[2], Ma = q[3], Mb = q[4], My = q[5], draft = 0, deep = 0, stuck = 0, end = 0; const swell = 0.012 * sin(this.t * 1.7) + 0.007 * sin(this.t * 2.9 + 1);
     { const n = this.cells[this.next = (this.next + 1) % 12], p = this.point(n.x, n.z); n.g = W.gridH(p[0], -p[2]); }      // the bed under one of the cells after the other: that is often enough
     for (const n of this.cells) {

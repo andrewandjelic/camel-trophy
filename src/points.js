@@ -14,7 +14,7 @@ export function goal(task, points) { const q = task.stage; if (q.clock === false
 export function late(task, points) { if (task.late !== undefined) return task.late; const s = goal(task, points); return s && task.sum === undefined ? Math.max(0, Math.round(points({ ...task, t: s })) - Math.round(points(task))) : 0; }
 /** One short line about what was dearest: at most two things, and if the clock is one of them it comes last, with the time that would have been good. told: the trial has said the rest itself, so only the clock is left to speak of. */
 export function why(task, points, told = false) {
-  const c = late(task, points), good = `${clock(goal(task, points))} is good`; if (told) return c > (task.stage.star ? 0 : 4) ? `The clock took ${c}: ${good}.` : ''; if (Math.round(points(task)) >= 100) return 'Clean.';
+  const c = late(task, points), good = `${clock(goal(task, points))} is good`; if (told) return [task.fines?.['the crew'] && `The crew took ${task.fines['the crew'].sum}.`, c > (task.stage.star ? 0 : 4) && `The clock took ${c}: ${good}.`].filter(Boolean).join(' '); if (Math.round(points(task)) >= 100) return 'Clean.';
   const L = Object.values(task.fines || {}).map((f) => [f.n > 1 && f.many ? `${COUNT[f.n] || f.n} ${f.many}` : f.one, Math.round(f.sum)]).concat([['the clock', c]]).filter((f) => f[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 2).sort((a, b) => (a[0] === 'the clock') - (b[0] === 'the clock')); if (!L.length) return '';
   if (L.some((f) => f[1] >= 1e3)) return 'The crew took her across.'; const end = L.at(-1)[0] === 'the clock' ? `: ${good}.` : '.'; return up(L.length > 1 ? L.map((f) => f.join(' ')).join(', ') : `${L[0][0]} took ${L[0][1]}`) + end;
 }

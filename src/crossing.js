@@ -101,7 +101,7 @@ export class Crossing {
 }
 /** The trial. */
 export const RAFT = {
-  id: 'raft', n: 1, name: 'Across the Mitchell', at: 'the Mitchell', par: 130, gate: 474, wide: 6, lift: 456, points: (t) => t.sum ?? 10,
+  id: 'raft', n: 1, name: 'Across the Mitchell', at: 'the Mitchell', par: 130, star: 130, gate: 474, wide: 6, lift: 456, points: (t) => t.sum ?? 10,
   brief: 'Turn her round at the water, and back her gently on to the planks. Stop in the middle, then take the tiller.',
   tank: 'Two rubber boats and a few planks are waiting here, but not for eight tonnes. She can swim. Straight in, and steer against the current until the tracks feel sand.',
   begin(tour, r) { r.c = tour.crossing; r.c.trees = 0; r.c.torn = []; r.c.drowned = false; r.c.best = 0; r.c.dry = true; if (r.c.side() !== 0) r.c.reset(0); },
