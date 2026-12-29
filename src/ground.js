@@ -1,6 +1,6 @@
 /* Everything underfoot: the deformable track, the land around it, the far escarpment, the river, the log bridge, the sky. */
 import * as THREE from 'three';
-import { clamp, lerp, smooth, noise, rng, DS, DD, ND, HALF, CHUNK, ROUTE, mire, RIVER, TRIAL, ROAM, DRY, across } from './world.js'; import { sendRows } from './send.js'; import { ready } from './ahead.js'; import { clay } from './dots.js'; import { bogAt, creek } from './yard.js'; import { lumber } from './logs.js'; import { WALL } from './weather.js'; import { WAY, BAND } from './stars.js'; import { TWI, TWILIGHT } from './dusk.js'; import { BREATH } from './hours.js'; import { STAND, STAND_GLSL, stand } from './stand.js'; import { BEAMS } from './halo.js'; import { clay as bared, worn, still, WIDER } from './jam.js'; import { clods } from './shoulder.js'; import { STIR_PARS } from './stir.js';
+import { clamp, lerp, smooth, noise, rng, DS, DD, ND, HALF, CHUNK, ROUTE, mire, RIVER, TRIAL, ROAM, DRY, across } from './world.js'; import { sendRows } from './send.js'; import { ready } from './ahead.js'; import { clay } from './dots.js'; import { bogAt, creek } from './yard.js'; import { lumber } from './logs.js'; import { WALL } from './weather.js'; import { WAY, BAND } from './stars.js'; import { TWI, TWILIGHT } from './dusk.js'; import { BREATH } from './hours.js'; import { STAND, STAND_GLSL, stand } from './stand.js'; import { BEAMS } from './halo.js'; import { clay as bared, worn, still, WIDER } from './jam.js'; import { clods } from './shoulder.js'; import { STIR_PARS, STIR_VERT, patch, fine, CELL, SIDE } from './stir.js';
 
 /** Sun this weak is behind cloud: an even light, no shadows, no flecks. Above the second figure it casts both in full. */
 export const CLOUD = [0.45, 1.2], SUNLIT = 0.36;      // SUNLIT: how much of the sun's figure in DAY (main.js) falls on things
@@ -346,12 +346,15 @@ export class Ground {
   water() {
     const w = this.w, S0 = -RIVER.reach - 6, S1 = RIVER.reach + 6, a0 = 64, b0 = 110, P = [], D = [], I = [];
     for (let i = 0; i <= a0; i++) for (let j = 0; j <= b0; j++) { const u = j / b0 * 2 - 1, d = Math.sign(u) * (Math.abs(u) ** 1.7) * 118, s = lerp(S0, S1, i / a0) + (TRIAL ? creek(d) : ROUTE.river), p = w.at(s, d); P.push(p.x, w.riverY, p.z); D.push(w.riverY - w.height(p.x, p.z), across(s, d) - (TRIAL ? 0 : 0.0022 * d * Math.abs(d))); if (i < a0 && j < b0) { const v = i * (b0 + 1) + j; I.push(v, v + b0 + 1, v + 1, v + 1, v + b0 + 1, v + b0 + 2); } }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setAttribute('deep', new THREE.Float32BufferAttribute(D, 2)); g.setIndex(I);
+    const v0 = P.length / 3, more = patch(P, I, () => { D.push(1, 0); }), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setAttribute('deep', new THREE.Float32BufferAttribute(D, 2)); g.setIndex(I);
+    // the fine sheet round her (stir.js): how deep, and how far past the middle, looked up at every fourth corner
+    const K = 4, L = Math.ceil((SIDE - 1) / K) + 1, near = [new Float32Array(L * L), new Float32Array(L * L)], q = {}; fine(g, more, undefined, (g, x, z) => { for (let j = 0, k = 0; j < L; j++) for (let i = 0; i < L; i++, k++) { const X = x + i * K * CELL, Z = z + j * K * CELL; w.locate(X, Z, q); near[0][k] = w.riverY - w.height(X, Z); near[1][k] = across(q.s, q.d) - (TRIAL ? 0 : 0.0022 * q.d * Math.abs(q.d)); }
+      const A = g.attributes.deep, D = A.array; for (let j = 0, k = 2 * v0; j < SIDE; j++) { const b = Math.min(L - 2, j / K | 0), v = j / K - b; for (let i = 0; i < SIDE; i++) { const a = Math.min(L - 2, i / K | 0), u = i / K - a, o = b * L + a; for (const n of near) D[k++] = lerp(lerp(n[o], n[o + 1], u), lerp(n[o + L], n[o + L + 1], u), v); } } A.clearUpdateRanges(); A.addUpdateRange(2 * v0, 2 * SIDE * SIDE); A.needsUpdate = true; });
     const t = w.at(ROUTE.river, 0), fl = new THREE.Vector2(-t.tz, t.tx);                          // it runs from the left bank to the right across the track
     const m = new THREE.MeshStandardMaterial({ roughness: 0.05, side: THREE.DoubleSide });
     m.onBeforeCompile = (s) => {
       for (const k of ['uT', 'uTruck', 'uWet', 'uRain']) s.uniforms[k] = this.U[k]; s.uniforms.uFl = { value: fl };
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 deep; varying vec2 vDp; varying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvDp = deep; vW = position;');
+      s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec2 deep; varying vec2 vDp; centroid varying vec3 vW; varying float vFine; ${STIR_VERT}`).replace('#include <begin_vertex>', '#include <begin_vertex>\nvDp = deep; vFine = 0.; if (fineOn(position)) { transformed = fine(position); vFine = 1.; } vW = transformed;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
         #define GROUND
         #define LAMPLIT .018
@@ -360,10 +363,10 @@ export class Ground {
         #define TOPS 1.
         #define BLUR 0.
         #define TRAIL ${(t.x * fl.x + t.z * fl.y).toFixed(2)}
-        varying vec2 vDp; varying vec3 vW; uniform float uT, uWet, uRain; uniform vec2 uFl; float gSun = 1.; ${STIR_PARS}      // vDp: how deep, and how far past the middle of the river`)
+        varying vec2 vDp; centroid varying vec3 vW; varying float vFine; uniform float uT, uWet, uRain; uniform vec2 uFl; float gSun = 1.; ${STIR_PARS}      // vDp: how deep, and how far past the middle of the river`)
         .replace('#include <lights_pars_begin>', `#include <lights_pars_begin>\n${MIRROR}
         vec3 dG(vec2 p){ vec2 i=floor(p), f=fract(p), u=f*f*(3.-2.*f), v=6.*f*(1.-f); float a=dH(i), b=dH(i+vec2(1,0)), c=dH(i+vec2(0,1)), d=dH(i+vec2(1,1)); return vec3(mix(mix(a,b,u.x),mix(c,d,u.x),u.y), v*vec2(mix(b-a,d-c,u.y), mix(c-a,d-b,u.x))); }      // noise with its slope`)
-        .replace('#include <map_fragment>', `vec2 f = uFl, sd = vec2(-f.y,f.x), q = vec2(dot(vW.xz,f) - uT*1.3, dot(vW.xz,sd)); float z = vViewPosition.z, px = length(fwidth(q)), big = 1.-smoothstep(.10, .45, px), small = 1.-smoothstep(.03, .15, px);
+        .replace('#include <map_fragment>', `if (vFine < .5 && inFine(vW.xz)) discard; vec2 f = uFl, sd = vec2(-f.y,f.x), q = vec2(dot(vW.xz,f) - uT*1.3, dot(vW.xz,sd)); float z = vViewPosition.z, px = length(fwidth(q)), big = 1.-smoothstep(.10, .45, px), small = 1.-smoothstep(.03, .15, px);
           vec3 a = dG(q*vec2(.55,1.5) + vec2(uT*.35, 0.)), b = dG(q*vec2(1.9,4.2) + vec2(uT*.8, uT*.3)); vec2 gr = (a.yz*vec2(.55,1.5)*.070*big + b.yz*vec2(1.9,4.2)*.034*small)*(1.+uWet*.3);      // long soft waves and small ones on them; each fades before it is finer than a pixel and only blurs the mirror from there on
           if (uRain > .02 && z < 18.) { vec2 g = rings(vW.xz, uT, uRain)*.42*(1.-smoothstep(6.,18.,z)); gr += vec2(dot(g,f), dot(g,sd)); }
           vec4 S_ = stirred(vW.xz); { float n_ = a.x*.6+b.x*.4; if (S_.z > .01) S_.z = stirred(vW.xz+(vec2(b.x, a.x)-.5)*.9).z; gr += vec2(dot(S_.xy,f), dot(S_.xy,sd)); S_.w = stirMud(S_, a.x); S_.z = stirFoam(S_, n_); }      // what she and whoever wades have done to it (stir.js)
@@ -376,7 +379,7 @@ export class Ground {
         .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
           { vec3 r = inverseTransformDirection(reflect(-geometryViewDir, normal), viewMatrix); r.y = abs(r.y)+.01; radiance = mirror(vW, r, f, 19.-vDp.y, 19.+vDp.y, 1.1, .7-.4*big-.3*small); }`);
     };
-    const o = this.river = new THREE.Mesh(g, m); o.renderOrder = 1; this.group.add(o);      // before the ground: the bed under it need not be shaded
+    const o = this.river = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 1; this.group.add(o);      // before the ground: the bed under it need not be shaded
   }
 
   // ---------- the bridge: four felled trunks, and what the crew lashes across them ----------

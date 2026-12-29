@@ -3,7 +3,7 @@
  * Everything is one mesh and one drawing call, squares of 1.6 m at the water's edge and of half a kilometre out on the lake. It is drawn after the ground, which shines through it, and before the sky, which need not be drawn behind it.
  * Contract: new Water(world, U, renderer), its group goes into the scene; wind(U of the grass); see(eye) and draw(D, sky) once a picture. SHORE is the piece of the ground's own shader that knows the beach (plain.js). */
 import * as THREE from 'three';
-import { HALF, DS, DD, ND, clamp, lerp, smooth, rng } from '../world.js'; import { SUNLIT } from '../ground.js'; import { SUNS, DRIFT } from '../jungle.js'; import { LAKE, river } from './plan.js'; import { SEA, PERIOD, BOATS, waves, pond, inland, toShore } from './shore.js'; import { HOLD, HOLD_PARS, HOLDS, hold, STIR, fine } from '../splash.js'; import { STIR_VERT, STIR_PARS, STIR_LACE, patch } from '../stir.js'; import { ask } from '../early.js';
+import { HALF, DS, DD, ND, clamp, lerp, smooth, rng } from '../world.js'; import { SUNLIT } from '../ground.js'; import { SUNS, DRIFT } from '../jungle.js'; import { LAKE, river } from './plan.js'; import { SEA, PERIOD, BOATS, waves, pond, inland, toShore } from './shore.js'; import { HOLD, HOLD_PARS, HOLDS, hold, STIR } from '../splash.js'; import { STIR_VERT, STIR_PARS, STIR_LACE, patch, fine } from '../stir.js'; import { ask } from '../early.js';
 const f = (v) => v.toFixed(5), TAU = Math.PI * 2;
 
 // ---------- two pictures worked out once ----------
@@ -52,9 +52,9 @@ class River {
   }
   material() {
     const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }); m.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, this.U, STIR); s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vW; varying float vFine; ${STIR_VERT}`).replace('#include <begin_vertex>', '#include <begin_vertex>\nvFine = 0.; if (fineOn(position)) { transformed = fine(position); vFine = 1.; } vW = transformed;');
+      Object.assign(s.uniforms, this.U, STIR); s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\ncentroid varying vec3 vW; varying float vFine; ${STIR_VERT}`).replace('#include <begin_vertex>', '#include <begin_vertex>\nvFine = 0.; if (fineOn(position)) { transformed = fine(position); vFine = 1.; } vW = transformed;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-        varying vec3 vW; varying float vFine; uniform float uT, uRain; uniform vec3 uSun, uLow, uHigh; uniform float uOwn; uniform sampler2D tWav; vec3 waN; float waF = 0.; ${STIR_PARS} ${STIR_LACE}`)
+        centroid varying vec3 vW; varying float vFine; uniform float uT, uRain; uniform vec3 uSun, uLow, uHigh; uniform float uOwn; uniform sampler2D tWav; vec3 waN; float waF = 0.; ${STIR_PARS} ${STIR_LACE}`)
         .replace('#include <lights_pars_begin>', `#include <lights_pars_begin>
         vec3 waG(vec2 p){ vec2 i=floor(p), f=fract(p), u=f*f*(3.-2.*f), v=6.*f*(1.-f); float a=dH(i), b=dH(i+vec2(1,0)), c=dH(i+vec2(0,1)), d=dH(i+vec2(1,1)); return vec3(mix(mix(a,b,u.x),mix(c,d,u.x),u.y), v*vec2(mix(b-a,d-c,u.y), mix(c-a,d-b,u.x))); }      // noise with its slope`)
         .replace('#include <map_fragment>', `if (vFine < .5 && inFine(vW.xz)) discard; float dist = length(vViewPosition), px = dist*.0022/max(.05, abs(cameraPosition.y-vW.y)/dist); vec2 q = vW.xz - vec2(0., 1.1)*uT;
@@ -70,7 +70,7 @@ class River {
 
 // ---------- the lake ----------
 const VERT = `
-  attribute float bed, kind; uniform sampler2D tSea, uLand; uniform float uT; uniform vec4 uAir; varying vec3 vW; varying vec3 vK; varying float vFine; ${WHERE}${CREST}${STIR_VERT}
+  attribute float bed, kind; uniform sampler2D tSea, uLand; uniform float uT; uniform vec4 uAir; centroid varying vec3 vW; varying vec3 vK; varying float vFine; ${WHERE}${CREST}${STIR_VERT}
   void main(){ vec3 P = position; vK = vec3(bed, kind, 0.); vFine = 0.; if (fineOn(position)) { P = fine(position); vFine = 1.; }
     if (kind > .5) { P = vec3(cameraPosition.x + position.x, position.y, cameraPosition.z + position.z); }      // the mountains are so far off that they go along with whoever looks at them
     else { vec2 m = seaAt(P.xz); if (all(lessThan(abs(m-.5), vec2(.497)))) { vec4 S = sea(tSea, m); vK.x = S.r; float dep = -S.r, a = 0.;
@@ -78,7 +78,7 @@ const VERT = `
         P.y += a; float far = distance(cameraPosition, P); P.y = max(P.y, ${f(LAKE)} + min(S.r, .8) + .045 + .0009*far); } }
     vW = P; vK.z = -(viewMatrix*vec4(P, 1.)).z; gl_Position = projectionMatrix*viewMatrix*vec4(P, 1.); }`;
 const FRAG = `
-  uniform sampler2D tSea, tWav, tSky, uLand, uSuns; uniform vec4 uAir, uDrift; uniform vec3 uSun, uSunC, uSkyC, uFogC, uGo2; uniform float uT, uRain, uFogD, uOwn; uniform vec4 uLamps[3]; varying vec3 vW; varying vec3 vK; varying float vFine; ${WHERE}${CREST}
+  uniform sampler2D tSea, tWav, tSky, uLand, uSuns; uniform vec4 uAir, uDrift; uniform vec3 uSun, uSunC, uSkyC, uFogC, uGo2; uniform float uT, uRain, uFogD, uOwn; uniform vec4 uLamps[3]; centroid varying vec3 vW; varying vec3 vK; varying float vFine; ${WHERE}${CREST}
   const float PER = ${f(PERIOD)}; ${HOLD_PARS} ${STIR_PARS} ${STIR_LACE}
   vec3 hazed(vec3 V){ float q = max(-dot(V, uSun), 0.), low = 1.-smoothstep(.06, .45, uSun.y); return uFogC + uSunC*(1.+1.5*low)*(.045*pow(q, 8.) + .10*pow(q, 64.)); }      // the haze of ground.js (K.fog_fragment there)
   vec3 sky(vec3 r, float lod){ return textureLod(tSky, vec2(atan(r.z, r.x)*.15915494, sqrt(asin(clamp(r.y, 0., 1.))*.63661977)), lod).rgb; }
@@ -105,7 +105,7 @@ const FRAG = `
     float still = much < 0. ? 1. : mix(mix(.36, 1., much), .14, mud)*smoothstep(-.02,.5,film), gust = mix(texture2D(uLand, (p-uAir.xy)*.0125).w, texture2D(uLand, mat2(.80,.60,-.60,.80)*(p-uAir.xy)*.00173).w*.6+texture2D(uLand, mat2(.28,-.96,.96,.28)*(p-uAir.xy)*.0047).w*.4, smoothstep(60.,260.,D)), amp = still*(.42+.75*uAir.z)*mix(.45,1.55,smoothstep(.36,.70,gust))*(1.+.8*uRain); vec2 w = vec2(.83,.56);
     vec4 a = texture2D(tWav, p*.196 - w*uT*.155), b = texture2D(tWav, mat2(.80,.60,-.60,.80)*p*.0713 - vec2(.093,.021)*uT), d = texture2D(tWav, mat2(.28,-.96,.96,.28)*p*.0187 + vec2(.017,-.031)*uT); const float S1 = ${f(2 * STEEP)}, S2 = ${f(STEEP * STEEP)};
     vec2 ga = (a.xy-.5)*S1, gb = (b.xy-.5)*S1*mat2(.80,.60,-.60,.80), gd = (d.xy-.5)*S1*mat2(.28,-.96,.96,.28); ga *= 1.-smoothstep(30.,110.,D); gb *= 1.-smoothstep(60.,240.,D); gd *= 1.-smoothstep(150.,520.,D); vec3 all_ = vec3(a.b*S2-dot(ga,ga), b.b*S2-dot(gb,gb), d.b*S2-dot(gd,gd)); vec3 k = vec3(1.0,.80,.42)*amp; g += ga*k.x+gb*k.y+gd*k.z; float var = max(dot(max(all_, vec3(0.)), k*k), 0.) + .0009 + .004*uRain; if (D < 24.) { float q = amp*.62*smoothstep(24.,9.,D); vec4 e = textureLod(tWav, mat2(.60,.80,-.80,.60)*p*.71 - vec2(.17,.29)*uT, max(0., log2(D*.47))); vec2 ge = (e.xy-.5)*S1; g += ge*mat2(.60,.80,-.80,.60)*q; var += max(e.b*S2-dot(ge,ge), 0.)*q*q; } g *= mix(1., .25, (1.-wet));      // the last one: ripples a hand wide, near by. Without them the sun lies in the water beside her as one white sheet
-    { vec4 S_ = stirred(p); if (dot(S_, S_) > 1e-7) { vec4 n_ = textureLod(uLand, p*.147, 0.); if (S_.z > .01) S_.z = stirred(p+(n_.rg-.5)*.85).z; g += S_.xy*wet; foam = max(foam, stirLace(tWav, p, stirFoam(S_, n_.b), D)*smoothstep(0., .05, film)); } }      // what she and whoever wades have done to it (stir.js)
+    { vec4 S_ = stirred(p); if (dot(S_, S_) > 1e-7) { vec4 n_ = textureLod(uLand, p*.147, 0.)*.5+textureLod(uLand, p*.41+.3, 0.)*.5; if (S_.z > .01) S_.z = stirred(p+(n_.rg-.5)*1.1).z; g += S_.xy*wet; foam = max(foam, stirLace(tWav, p, stirFoam(S_, n_.b), D)*smoothstep(0., .05, film)); } }      // what she and whoever wades have done to it (stir.js)
     vec3 N = normalize(vec3(-g.x, 1., -g.y)); float cv = max(dot(V,N), .02), sg = sqrt(var), F = .02 + .98*pow(1.-cv, 5.*exp(-2.69*sg))/(1.+22.7*pow(sg, 1.5)); vec3 r = reflect(-V, N); r.y = abs(r.y) + .5*sg*(1.-cv);
     float cloud = textureLod(uSuns, (p - uSun.xz*(vW.y/max(.2,uSun.y)) - uDrift.xy)/uDrift.z, 0.).r; vec3 sun = uSunC*cloud;
     vec3 back = sky(normalize(r), 1.2+min(sg*14., 3.6));
