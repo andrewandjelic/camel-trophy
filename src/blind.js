@@ -56,7 +56,7 @@ export const BLIND = {
   },
   step(tour, r, dt) {
     const { S, truck: T, world: W } = tour, s = T.p[0], d = -T.p[2], q = W.on(s, d, 30), u = q ? q.u : metre(s, d), v = q ? q.v : 99, speed = max(0, T.speed), c = tour.crew(), up = this.up(tour);
-    if (u > this.goal || s > this.to + 4) { const seen = r.from < this.from + 30; this.reset(tour); if (seen) return 'over'; S.sayT = 0; tour.say('Nobody called, so nobody counts. Back to the yellow flags, and stop there. Or hold [R].', 6); tour.again = this; return 'gone'; } if (s < this.gate - 14 || abs(v) > 13) { this.reset(tour); return 'off'; }
+    if (u > this.goal || s > this.to + 4) { const seen = r.from < this.from + 30; this.reset(tour); if (seen) return 'over'; S.sayT = 0; tour.say(`${r.from ? 'Most of that was driven blind, and does not count.' : 'Nobody called, so nobody counts.'} Back to the yellow flags, and stop there. Or hold [R].`, 6); tour.again = this; return 'gone'; } if (s < this.gate - 14 || abs(v) > 13) { this.reset(tour); return 'off'; }
     if (!up) { S.task.t = 0; this.m = r.m = this.mind(); if (c) c.scout = null; } else r.from ??= u; S.wish ||= LOW; const m = r.m;
     // what is struck: a trunk under a wheel, or one wheel in a hole
     r.still = abs(T.speed) > 0.3 ? 0 : (r.still || 0) + dt; if (T.up < 0.5) { m.wait = 1; return; }      // on her side nobody calls: there [E] and [R] are what counts
