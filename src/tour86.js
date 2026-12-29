@@ -48,7 +48,7 @@ export class Tour {
   helm(y, x, dt) { this.crossing.helm(y, x, dt); }
   key(code) { return this.crossing.key(code) || TRIALS.some((q) => q.key?.(this, code)); }
   offer() { return this.crossing.offer() || TRIALS.reduce((a, q) => a || q.offer?.(this) || null, null); }
-  eye(cam, look, dt) { return this.crossing.eye(cam, look, dt); } berth(q, to, k) { this.crossing.berth(q, to, k); }
+  eye(cam, look, dt) { return this.crossing.eye(cam, look, dt); } faces(h, dt) { return this.crossing.faces(h, dt); }
   /** What there is to do on foot; what [Q] finds where no tree is; and when that comes out of the ground. */
   actions() { return this.spare.actions(); }
   /** [B]: whether the trial does something of its own with the ladders. */
@@ -57,7 +57,7 @@ export class Tour {
   torn(q) { return q.wheel ? this.spare.torn() : false; }
   fetched() { this.crossing.fetched(); this.was = undefined; this.run?.q.fetched?.(this, this.run); }
   /** [R] in a trial that has a place of its own to begin again at: { text, go: where that is }, as in trials.js. Nothing: the crew does what it always does. */
-  rescue() { const r = this.run, q = this.again; return (r && r.q.rescue?.(this, r)) || (!r && q && { text: 'Back to the flags. Try it again.', go: () => this.before(q) }) || null; }
+  rescue() { const r = this.run, q = this.again; return this.crossing.raised() || (r && r.q.rescue?.(this, r)) || (!r && q && { text: 'Back to the flags. Try it again.', go: () => this.before(q) }) || null; }
   /** Where the crew sets her down for a trial. */
   before(q) { return place(Math.max(FROM, metre(q.lift ?? q.gate - 20, 0))); }
   label() {}
