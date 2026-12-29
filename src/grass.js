@@ -107,7 +107,7 @@ const VERTEX = `
     if (flat_ > 0.) { lay = normalize(laid.xy + way*.30 + 1e-4); float up_ = 1. - .985*flat_; blade = vec3(blade.x*(1.-.92*flat_), blade.y*up_ + flat_*(.012 + .035*q.z)*sin(t*3.1)/max(tall, .3), blade.z*(1.-.92*flat_)); blade.xz += lay*t*sqrt(1. - up_*up_)*.94; }      // pressed down it lies along the ground, and no wind moves it. Pressed by a half it stands half as high
     vec3 P = a.xyz + at + blade*H; P.y -= (.03 + .10*length(at.xz))*(1.-.7*flat_); P.y -= dot(up.xz, at.xz + blade.xz*H*flat_)/up.y;
     w = max(w, .58*uPx*d)*step(.02, H);                                       // never thinner than a pixel and a bit, or it sparkles
-    float ear = step(q.w, 0.), taper = mix(1.-t*t*.75, (.55 + 1.1*smoothstep(.55, .8, t))*(1. + 1.5*svTall*smoothstep(.60, .78, t)), ear);      // in elephant grass the ears are plumes, and one sees them against the sky
+    float ear = step(q.w, 0.), taper = mix(1.-t*t*.75, (.55 + 1.1*smoothstep(.55, .8, t))*(1. + .5*svTall*smoothstep(.60, .78, t)), ear);      // in elephant grass the ears are thicker, and one sees them against the sky. No more than this: twice as wide they were the leaves of maize
     vec3 flatSide = vec3(-way.y, 0., way.x), face = normalize(cross(vec3(0.,1.,0.), eye)); if (dot(flatSide, face) < 0.) flatSide = -flatSide;
     P += normalize(mix(flatSide, face, .35 + .55*smoothstep(4., 24., d)))*side*w*taper;      // a blade turned edge-on would come and go: it is turned towards the eye, a little near by and nearly all the way further off
     vec4 mv = viewMatrix*vec4(P, 1.); gl_Position = projectionMatrix*mv;
