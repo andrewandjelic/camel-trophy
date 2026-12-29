@@ -12,7 +12,7 @@ export class Places {
   /** G: { S, world, jungle, cam, truck, trucks, walker, foot, fx, pane, model, ground, chat, say, album: functions that give what they are called }. */
   constructor(G) {
     Object.assign(this, G); const W = this.w = G.world, U = this.U = uniforms(); W.places = this; this.give = W.give = solid(W); this.folk = W.folk = Crowd.at(W, this.give); this.group = new THREE.Group(); this.eye = new Eye(U); this.much = 1; this.on = 0; this.stock = new Stock86(U); this.spin = 0; this.pump = 0; this.wet = 0; this.cut = 0; this.burst = 0; this.drawn = 0; this.blocked = false; this.fill = null; this.stakes = null; this.low = [];
-    this.put(); this.group.add(this.stock.load()); this.crowd(); this.sod(); this.air = new Air86(U, this.bulbs); this.group.add(this.air.mesh); if (G.cam) { this.camp = new Bivouac({ S: G.S, world: W, scene: G.scene, cam: G.cam, renderer: G.renderer, trucks: () => this.trucks(), walker: () => this.walker?.() || null }); this.group.add(this.camp.group); }      // the fourth place, and only for one night: the beach of the Mitchell
+    this.put(); this.group.add(this.stock.load()); this.crowd(); this.sod(); this.air = new Air86(U, this.bulbs); this.group.add(this.air.mesh); if (G.cam) { this.camp = new Bivouac({ S: G.S, world: W, scene: G.scene, cam: G.cam, renderer: G.renderer, trucks: () => this.trucks(), walker: () => this.walker?.() || null, say: (...a) => this.say?.(...a) }); this.group.add(this.camp.group); }      // the fourth place, and only for one night: the beach of the Mitchell
     G.jungle?.grove?.casters.push(...this.casters()); this.town = this.stock.pieces.filter((p) => p.x > TOWN); this.reset();
   }
   /** Everything that is built, piece by piece. */
