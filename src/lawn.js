@@ -12,7 +12,7 @@ const night = (S) => S.hour < 6.4 || S.hour > 19.4;
 export const LAWN = {
   id: 'lawn', n: 6, name: 'The lawn', at: 'the roadhouse', par: 62, gate: 1137, wide: 7, lift: 1118, board: -4.6, lead: ({ S }) => (night(S) ? 0 : 28),
   brief: 'She needs fuel, and her cap is on the right. The lawn is one week old. Every wheel on it costs ten points, and the owner has a hose.',
-  points: (t) => clamp(60 + 40 * clamp((150 - t.t) / (150 - LAWN.par), 0, 1) - t.pen, 10, 100),
+  points: (t) => 60 + 40 * clamp((150 - t.t) / (150 - LAWN.par), 0, 1),
   build(tour) { tour.world.places?.furnish(tour.stand); },
   reset(tour) { this.rest = this.hint = 0; this.said = 0; this.on = false; const P = tour.world.places; if (P) P.fill = null; },
   /** Whoever comes straight from the night camp finds nobody at the pump: there it gets light first. */

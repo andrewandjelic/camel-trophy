@@ -1,7 +1,7 @@
 /* Nothing to hold on to, 1986: the morning after the raft the trucks stood in the Mitchell, and the crews had to run to them over a hundred metres of sand and get them out within half an hour. There was no tree. They took the spare wheel off the bonnet, buried it up the beach with a strap round it, and winched on that. Seven teams of fourteen made it (docs/1986.md).
  * Spare: the wheel, wherever it is: on the bonnet, in one's hands, beside a hole, in it, or pulled out again; or your co-driver has it ('his'): whoever brings the cable in from it digs it out as well and rolls it home, for he stands beside it anyway (fetch()). It can be used on every beach, trial or not. How deep it lies decides what it holds (HOLD), and before it lets go one sees the sand bulge.
  * SAND: the trial. The river has closed the sand round her wheels: that takes more than her own wheels can give, and more than the winch alone can ask of a wheel in the sand. ASSUMED: all forces; measured on her in the game: 14 kN to drag her through dry sand with dead wheels, 8 with her wheels helping, 5 with soft tyres. */
-import * as THREE from 'three'; import { clamp, lerp, smooth, ND, DS, DD } from './world.js'; import { LANDS, RIVER, place, metre } from './gulf.js';
+import * as THREE from 'three'; import { clamp, lerp, smooth, ND, DS, DD } from './world.js'; import { LANDS, RIVER, place, metre } from './gulf.js'; import { fine } from './points.js';
 const { sin, cos, hypot, max, min, round, abs, PI } = Math, R = 0.40, SPADE = 0.05, DEEPEST = 0.75;
 /** What a wheel buried so deep bears before it ploughs through the sand, N. */
 export const HOLD = (deep) => 600 + 30000 * deep ** 1.55;
@@ -66,7 +66,7 @@ export const SAND = {
   id: 'sand', n: 2, name: 'Nothing to hold on to', at: 'the beach', par: 200, gate: 632, wide: 16, lift: 624, lead: 0, soft: 1, board: 5,
   brief: 'The trucks are back in the river. Run down, and bring yours up here again. No tree on this beach. But she carries a spare wheel, and a spade.',
   tank: 'Next morning. The organisers have driven everything back into the river. Bring her up here again.',
-  points: (t) => clamp(100 - 45 * max(0, t.t / SAND.par - 1) - 8 * (t.torn || 0) - 12 * (t.fetched || 0), 20, 100),
+  points: (t) => clamp(100 - 45 * max(0, t.t / SAND.par - 1) - 8 * (t.torn || 0), 20, 100),
   begin(tour, r) {
     const { S, spare, foot: f, truck: T, world: W } = tour; r.ready = false; spare.reset(); const p = place(metre(this.gate + 2, 0), 2); tour.set({ s: SPOT.s, d: SPOT.d, yaw: 0 }, () => { tour.dust().clear(); tour.crossing.reset(1); T.let = T.track ? 0 : 1; f.x = p.s; f.z = -p.d; f.y = W.height(p.s, -p.d); f.yaw = Math.atan2(SPOT.s - p.s, -SPOT.d + p.d); f.pitch = -0.05; S.hour = 6.95; r.x0 = T.p[0]; r.from = T.p[0]; r.slip = 0; r.ready = true; S.task.t = 0; }, 'Night. In the morning the trucks stand in the river again.', T.track ? 'drive' : 'foot');
   },
@@ -82,7 +82,7 @@ export const SAND = {
   line(tour) { const r = tour.run, { spare: q, truck: T } = tour; if (!r?.ready) return null; return q.at === 'hole' ? `${round(100 * q.deep)} cm deep` : q.at !== 'bonnet' && T.p[0] > this.gate - 3 ? 'the wheel is still down there' : r.slip > FREE - 0.2 ? `${max(0, round(this.gate - T.p[0]))} m to go` : q.at === 'buried' ? `holds ${(HOLD(q.deep) / 9810).toFixed(1)} t` : null; },
   aim(tour) { const T = tour.truck, q = tour.spare; if (q.at !== 'bonnet' && q.at !== 'hand' && T.p[0] > this.gate - 3) return { s: q.x, d: -q.z }; return tour.S.mode === 'foot' && q.at === 'bonnet' && tour.run.slip < 0.5 ? { s: T.p[0], d: -T.p[2] } : place(this.u); },
   /** [R] before she is up: back into the river with her, and the wheel stays wherever it is. */
-  rescue(tour, r) { const { S, truck: T } = tour; if (!r.ready || T.track || T.p[0] > this.gate + 1) return null; return { text: 'The support crew puts her back where the river had her.', go: () => { S.task.fetched = (S.task.fetched || 0) + 1; r.slip = 0; r.gone = false; r.wait = 0; return { ...SPOT, yaw: 0 }; } }; },
+  rescue(tour, r) { const { S, truck: T } = tour; if (!r.ready || T.track || T.p[0] > this.gate + 1) return null; return { text: 'The support crew puts her back where the river had her. That costs 30 points.', go: () => { fine(S.task, 30, 'the crew'); S.task.fetched = (S.task.fetched || 0) + 1; r.slip = 0; r.gone = false; r.wait = 0; return { ...SPOT, yaw: 0 }; } }; },
   fetched(tour, r) { r.x0 = tour.truck.p[0]; },
   tells: (t) => (t.torn ? `the wheel came out ${t.torn === 1 ? 'once' : `${t.torn} times`}` : t.fetched ? 'the crew had to come down to the river for her' : 'in 1986 only seven of fourteen teams made it'),
 };
