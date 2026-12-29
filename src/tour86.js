@@ -52,7 +52,7 @@ export class Tour {
   torn(q) { return q.wheel ? this.spare.torn() : false; }
   fetched() { this.crossing.fetched(); this.was = undefined; this.run?.q.fetched?.(this, this.run); }
   /** [R] in a trial that has a place of its own to begin again at: { text, go: where that is }, as in trials.js. Nothing: the crew does what it always does. */
-  rescue() { const r = this.run, q = this.again; return (r && r.q.rescue?.(this, r)) || (!r && q && { text: 'The support crew takes you back to the yellow flags.', go: () => this.before(q) }) || null; }
+  rescue() { const r = this.run, q = this.again; return this.crossing.raised() || (r && r.q.rescue?.(this, r)) || (!r && q && { text: 'The support crew takes you back to the yellow flags.', go: () => this.before(q) }) || null; }
   /** Where the crew sets her down for a trial. */
   before(q) { return place(Math.max(FROM, metre(q.lift ?? q.gate - 20, 0))); }
   label() {}
