@@ -1172,7 +1172,7 @@ None of them fines anybody (rule 3 in the guide). A run is broken off only by go
 | `src/downhill.js` | The five trials (`begin`, `step`, `points`, `tells`), the ice that breaks (`Ice`), the train and what it does to somebody in its way (`Train`) |
 | `src/steady.js` | A hand that steadies a truck which leans too far. For snow and ice up here, and at a walk in the waterhole of Tanzania, where whoever did what the card says went over in one run of two (counted on the version that was online as well) |
 | `src/shade94.js` | The shade of the mountain in the cleft and round it, as a picture seen from above: how much of the sky a place sees, and whether the sun gets there. Every lit thing reads it (`OPEN`), and the eye gets used to the dark (`gloom`) |
-| `src/depot.js` | What people have built: rails, sleepers, telegraph poles, viaduct with its two gates of stone (`gate()`), train, the house with its oven and pens, fifty cones of salt that burst |
+| `src/depot.js` | What people have built: rails, sleepers, telegraph poles, viaduct with its two gates of stone (`gate()`), train, the house with its oven and pens, fifty cones of salt that burst. What train and viaduct look like, and the paint of all of it: `src/train.js` (3.82) |
 | `src/salar.js` | The paint of the salt and the ring of mountains round it: Llullaillaco, Socompa, Aracar and Macón in their true directions, twice as near |
 | `src/chart94.js` | The small map ([N]) and the three maps of the pause page, drawn from the ground itself |
 | `src/voices/railway.js` | Train, horn, ice, gates (each a step higher than the last), landings |
@@ -2346,6 +2346,30 @@ So what saves most is to run fewer of them; then, that fewer people at once stan
 
 **To mind.** The map is made of thirty-two checks of all kinds so far, to show that it works. The whole of it comes with the next full run: `TOUCH=1 node tools/suite.mjs <port> 3`, or with `HALF=1` and `HALF=2` in two windows. Until then the second step says how few checks it knows, and chooses among those. A check that is not in the map runs if its own file has changed, if it is new in the list, or if its script names the file that has changed (`crews.js`): at most three for each file, and no longer than there is time. If two branches bring a map each, take either of them. The second step says that what these checks know of the change is good, and no more, and most of what is only to be seen no check knows: that is what one's own eyes and the owner are for. And a check that fails there may have failed before: whoever made the map wrote down which ones were not good then.
 
+### 3.82 The train to the clouds, as it was (branch `pin-train`, his pin 18, 28 December 2026)
+
+The owner: "more detail on train, should check reference pics from the era". What ran over the viaduct were eight pale boxes of eleven metres with smears on their sides, on a plate that lay on thin towers, with the ends of the sleepers in the air.
+
+**The pictures come first.** Three films were taken from this very train, in 1988, 1990 and 1997, and all of them show the same engine and the same coaches in the same colours. What one sees in them, what is ASSUMED, and all the addresses: `docs/1994.md`, section 5b. One thing was not as we had thought: La Polvorilla has no lattice girders. Its rails lie on plates two metres deep with a rib every four feet; the lattice is in the towers.
+
+| What | Where | How it works |
+|---|---|---|
+| Engine 9740, a GT22CU | `engine()`, `truck3()` in `src/train.js` | Nose with the yellow bib, chevrons, cab with number boxes and two lamps, somebody at the open window, long hood with seven doors a side, intake, radiators, fans, tank, rails and steps. 6,300 triangles near by, 1,000 from beyond 100 m |
+| Coaches P. 4063, 4078, 4094 (dining car) | `coach()`, `bogie()` | White, red, blue; doors in a red field with a leaning edge; the board with the name, as in 1990; bellows, ventilators, boxes under the floor; 6,300 triangles near by, 1,700 from beyond 58 m |
+| What is behind a pane | `PANE` in `paint()` | A room, not a picture. For every point of a window it is worked out what the eye sees through it: curtain, two rows of seats with people in them, the wall and the windows of the other side, the sky in those. So it moves past itself as it should while the train goes by, and costs only the pixels that are windows. After dusk there is light in it. Whoever leans out is a real figure, and an open window is a hole forty centimetres deep |
+| The viaduct | `tower()`, `deck()` | Four towers, every strut laced, plates with ribs, planks and a railing on brackets. 25,000 triangles as far as 105 m, beyond that 5,000 with strips instead of laces |
+| Where all of it stands | `src/depot.js` | `make()` builds it in small pieces while the chapter loads (75 ms together, none longer than 10) |
+
+- **Real lengths, same race.** One engine of 14.9 m and four coaches of 19.3 with 0.7 between them are 95.6 m, exactly what `LONG` in `downhill.js` reckons with. So nothing about how the train runs, blows its horn or pushes somebody aside has changed. On the viaduct two more coaches come behind. Whoever changes `CARS` there must look at `CONSIST` in `depot.js`.
+- **One geometry, three heaps** (`Kit`): what is only drawn near by, what always is, and what stands for the first from afar. They lie behind each other, and `nearby()` only moves the piece that is drawn (`setDrawRange` in `onBeforeRender`). The shadow always takes the plain piece. No second mesh, no drawing call more: engine, coaches as many as there are, and one call each for all bogies of the coaches and for those of the engine. Those are instanced, for on the bend before the crossing (radius 54 m) they have to turn under the car.
+- **It runs smoothly now.** `Train.at()` gives a place every 25 cm, which is good enough for whoever is hit by it, but one saw it jerk from beside. The picture goes between those places.
+- **Tubes had been inside out** since the first day (`tube()`): one looked through them at their far side. The poles along the line gain by it too.
+- **Its own number must be rounded** before anything is thrown with it (`own`, `dpW` in the shader). What comes out of a corner of a triangle is 12.0001 in one pixel and 11.9999 in the next, and a dice that hangs on it makes the windows glitter.
+- The glow round its two lamps by night comes from `halo.js`, which takes lamps now from somebody who is no truck (`m.lamps`).
+- **Look at it:** `node tools/browser/train.mjs <port> [views]` takes the pictures from the cleft, from below, from the crossing, from her own camera beside the train and from close by, at noon, `-dusk` and `-night`, and says what each costs.
+
+**Open.** The wheels do not turn: they are plain discs, and one would hardly see it. Nobody waves. The ends of the coaches are those of 1997 (docs), and no picture says how dusty the train was that April.
+
 ## 4. What the owner wants
 
 - As real as possible: the event, the truck, the mud. Fun counts as much. The last climb should stay hard.
@@ -2447,6 +2471,7 @@ Each stops after 110 s (300 s on Windows) unless `LIMIT` says otherwise. Run one
 | `node tools/test_up94.mjs`, with vehicles | The whole way up of 1994 without a browser, driven by somebody careful: the eye is behind her whenever she rolls, leaves that place once, for the rescue, never goes through the banner; the Dutch lie on ground that holds a truck (3.72) | "all good", 45 s for each vehicle |
 | `node tools/test_edge.mjs`, with vehicles and how many drives, for example `110,disco 10` | The broken edge: how wide it is, and four kinds of hands, twenty times each: whoever keeps right gets past, whoever does something gets out again, whoever sleeps goes down | "all good", some three minutes for each vehicle |
 | `node tools/test_stars.mjs` | The night sky (3.33): 58 known stars, planets on known dates, how high things stand over each country, and whether what your co-driver says about it is true |
+| `node B/train.mjs 8093`, or some of its views: `mouth`, `under`, `deck`, `cross`, `beside`, `nose`, `tail`, `side`, `door`, `diner`, `bogie`, `afar`, each also with `-dusk` or `-night` | Pictures of the train and the viaduct of 1994 (3.82) as large as the owner's screen, what each of them costs, and how long making them takes | somebody has looked at them |
 | `node B/down.mjs 8093` (`KIND=110`, `90`, `wildcat`, `scimitar`), or one part of it: `way`, `bowl`, `zigzag`, `brook`, `train`, `salt`, `stop`, `look`, `map`; `node tools/test_descent.mjs` without a browser | The way down (3.35): the whole road, each trial driven well and badly, cards and help, the camera beside the road, both maps | all good |
 | `node B/snow.mjs 8093`, or one part: `tracks`, `coat`, `fall`, `bank`, `cap`, `shed` | Snow (3.37): fresh snow is untouched, a tyre presses its track into it and it is still there when she comes back; the bowl packs the treads and cakes on her, the dry road clears them; the button says snow, a minute of it turns land and roof white; into the first hairpin at 22 to 40 km/h; the thick snow on her, how it grows, what it costs, how it slides, falls and thaws | all good |
 | `node B/menus.mjs 8093`, or one part: `plain`, `sabah`, `andes`, `say`, `day` | What is to be heard in the menus, where the subtitles stand, the time of day in the pause page | all good |
