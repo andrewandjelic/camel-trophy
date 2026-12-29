@@ -103,15 +103,16 @@ The snow keeps your tracks, packs into the treads and builds up on the truck.
   <img src="docs/snow.jpg" width="49%" alt="The Discovery driving through deep snow, two sharp tyre tracks and a veil of powder behind it">
   <img src="docs/storm.jpg" width="49%" alt="A Defender 110 in falling snow below a high steel viaduct, headlamps on, the land all white">
   <img src="docs/gorge.jpg" width="49%" alt="The Discovery on a frozen brook between dark red walls of layered rock, a steel viaduct in the gap ahead">
-  <img src="docs/viaduct.jpg" width="49%" alt="A red and yellow train on a high steel viaduct in front of banded hills, the Discovery driving out below it">
-  <img src="docs/train.jpg" width="49%" alt="A Defender 90 racing a white train along the railway, dust behind it, banded cliffs in the background">
+  <img src="docs/viaduct.jpg" width="49%" alt="A white, red and blue train on a high steel viaduct across the mouth of a red gorge, the Discovery driving out below it">
+  <img src="docs/train.jpg" width="49%" alt="The Discovery racing a yellow and red diesel engine and its coaches along the railway, dust behind it, the driver waving, banded cliffs in the background">
 </p>
 
 ## Australia '86: over the river on a raft
 
 From the sea at Cooktown west to Darwin, at the end of the rains, with ten trials that each ask for something new. Keep a gully between your
 wheels. Follow your co-driver's hat through black water, and then a pointing arm on the roof through grass higher than the truck. Back on to
-a raft of two rubber boats and steer it over the Mitchell with a tiller. Winch yourself up a beach without a tree, on your own spare wheel.
+a raft of two rubber boats and steer it over the Mitchell with a tiller, round drowned trees that tear holes. Camp on the far bank, have one more gin,
+and find the river round your axles in the morning: there is no tree, so you winch yourself out on your own spare wheel.
 Race through a city of termites, find four posts at night with a compass, and leave the new lawn at the roadhouse alone. Look up before dawn:
 Halley's comet is where it was in March 1986.
 
@@ -120,6 +121,7 @@ Halley's comet is where it was in March 1986.
   <img src="docs/torn-hill.jpg" width="49%" alt="The Ninety leaning over a deep gully in a red road, one wheel hanging, palm trees and the sea behind it">
   <img src="docs/hat.jpg" width="49%" alt="The co-driver in a hat, up to the belt in black water, wading ahead of the Ninety, both of them mirrored in it">
   <img src="docs/roof.jpg" width="49%" alt="The Ninety up to its lamps in yellow grass, the co-driver kneeling on the roof rack and pointing the way">
+  <img src="docs/camp.jpg" width="49%" alt="A camp on a wide river beach at sunset: people in folding chairs round a fire, tents, a lamp on a pole, the trucks parked behind">
   <img src="docs/wheel.jpg" width="49%" alt="A spare wheel buried in a beach at sunrise, a red strap and the winch cable leading from it to the Ninety in the river">
   <img src="docs/termites.jpg" width="49%" alt="The Ninety driving into the last sun among termite mounds as high as itself, wallabies leaping away">
   <img src="docs/comet.jpg" width="49%" alt="Halley’s comet and the Milky Way over a dark plain, a compass and a slip of paper with four directions in the corner">
