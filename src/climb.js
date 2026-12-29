@@ -50,7 +50,7 @@ export class Climb {
   summit(q, eye) { const r = 5200; return V.set(eye.x + r * Math.cos(q.a), eye.y + r * Math.tan((q.h - 4957 - q.far * q.far / 12742000 * 0.87) / q.far), eye.z + r * Math.sin(q.a)); }
 
   /** Every step of the physics. */
-  tick(h) { this.train.tick(); if (this.leap.on) return this.leap.tick(h); for (const q of this.parts) q.tick(h); if (this.S.mode === 'drive') hand(this.truck); }
+  tick(h) { this.train.tick(); this.world.give?.bear(this.truck); if (this.leap.on) return this.leap.tick(h); for (const q of this.parts) q.tick(h); if (this.S.mode === 'drive') hand(this.truck); }
   /** Once a picture, also while the screen is black and after the last banner: whatever has a part to play besides her (ned94.js, chain94.js, leap94.js). */
   moves(dt) { this.floes.update(dt, this.truck, this.cam.position.x); if (this.leap.on) this.leap.step(dt); else for (const q of this.parts) q.step(dt); const g = this.many?.()?.lamps?.material.uniforms.uGround?.value, k = Math.min(1, this.storm?.lie?.x || 0); if (g) g.set(0.20 - 0.115 * k, 0.13 - 0.04 * k, 0.08 + 0.03 * k); }      // uGround: what the headlamps of those behind her shine on: red clay in many.js, but up here it is snow, and it lay beside her at the start like an orange carpet. At the coast there is nothing left for the others to do
   /** The day begins, behind a black screen: the storm, and the Dutch with their engine dead before her bumper. */

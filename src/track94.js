@@ -1,7 +1,7 @@
 /* The railway of the Andes where a truck meets it: the bank it lies on, its rails and sleepers as a tyre feels them, and the two places where our road goes over it. Pure arithmetic, no three.js: andes.js lays the ground by it, cross94.js the planks (timbers()), depot.js the rails. Where the line runs is RAILS in descent.js.
  * The owner's pin 23, 28 December 2026: "level crossing isn't a jump nor is it level, you phase right through the tracks". The road was the land evened out over twenty-six metres, so it went through under a line that lies on a bank a metre high, with its rails half a metre over her tyres, and no wheel knew of a rail anywhere.
  * Now the road climbs the bank as it does at every such crossing of the puna: a ramp of gravel on either side (RUN), and between them a level piece (FLAT) as high as the heads of the rails, with planks beside and between them. Slowly one rolls over it, with a rattle; from fifty km/h on she leaves the ground for a moment where the ramp begins to fall. Whoever goes over the rails anywhere else climbs the bank and feels each rail and each sleeper. The checks: tools/test_crossing.mjs. */
-import { clamp, lerp, smooth, rng } from './world.js'; import { trace } from './yard.js'; import { RAILS, SALT } from './descent.js';
+import { HALF, clamp, lerp, smooth, rng } from './world.js'; import { trace } from './yard.js'; import { RAILS, SALT } from './descent.js';
 const { abs, cos, sin, round, min, max, sign, PI } = Math;
 /** The line, from behind the bluff on to the salt and away over it. */
 export const RAILWAY = trace({ p: RAILS });
@@ -25,6 +25,9 @@ export const rails = (s, d) => { if (s >= S[0]) return Math.hypot(s - S[0], d - 
 /** The bank: how much of the ground there is its own, 0 to 1. The line used to be taken for straight on the salt, but it swings out by seventy centimetres there, and its rails hung over the side of it. */
 export const bank = (s, d) => { if (d < 50) return 0; const e = rails(s, d); return e < FOOT ? slope((e - TOP) / (FOOT - TOP), 0.25) : 0; };
 
+/** Whether a stone may lie there, so long and so high, m. On a rail none: the next train would have ground it to dust, and there lay one across them every seven metres. Between the rails it is lower than they are, and beside them the cowcatcher goes over it. */
+export const clear = (s, d, long, high) => { if (s > 590 || d < 50) return true; const e = rails(s, d); return e > 1.5 || (abs(e - GAUGE) > 0.07 + 0.45 * long && high < (e < GAUGE ? 0.09 : 0.16)); };
+
 // ---------- the two crossings ----------
 /** { u: metre of the road, road: which point of it, i: point of the line, at: metre of it, s, d, sin, cos: of the angle between the two, and what is said above }, in the order in which one comes to them. */
 export const CROSSINGS = [];
@@ -47,7 +50,7 @@ function boards(q) { if (abs(q.v) > EDGE + 0.3) return -9; for (const c of CROSS
 const REACH = 0.42, SLEEP = 0.36;      // a round wheel is on a rail before its hub is over it: from so many metres on it begins to rise, and so it finds no edge but a bump. Half a sleeper and as much gravel make one of the bumps between them
 /** The ground there as ground() of andes.js has found it, and on top of it what lies on it: planks that rattle, the heads of the rails, and every seventy-two centimetres a sleeper. o: h, nx, ny, nz, soft and so on. */
 export function felt(s, d, o) {
-  const q = beside(s, d, Q); if (!q || abs(q.v) > FOOT) return o; const v = q.v, e = abs(v); if (s < 1) o.h = max(o.h, lerp(o.h, GRAVEL, bank(s, d)));      // beyond the strip the bank is only drawn (depot.js)
+  const q = beside(s, d, Q); if (!q || abs(q.v) > FOOT) return o; const v = q.v, e = abs(v); if (s < 1 || d > HALF - 2) o.h = max(o.h, lerp(o.h, GRAVEL, bank(s, d)));      // beyond the strip the bank is only drawn (depot.js)
   const p = boards(q); if (p > 0) { const y = HEAD - 0.012 + 0.012 * smooth(0, 0.12, p) + 0.007 * sin(v * 29.2 + 1.3 * sin(q.u * 2.1)); if (y > o.h) { o.h = y; o.nx = o.nz = 0; o.ny = 1; o.soft = 0; o.slick = 0.1; o.deck = 2; o.fixed = true; o.earth = null; } return o; }      // eight rows of planks, none quite as high as the next: over them it rattles
   const high = HEAD - o.h, x = e - GAUGE; if (e > 1.3 || high < 0.02) return o; if (e < 1.05) { const w = q.u - TIES * round(q.u / TIES), k = max(0, HEAD - RAIL + 0.012 - o.h) * smooth(1.05, 0.9, e); o.h += k * cos(PI / 2 * w / SLEEP) ** 2; }
   if (abs(x) < REACH) { const c = PI / 2 * x / REACH, top = HEAD - o.h, g = -top * PI / (2 * REACH) * sin(2 * c) * sign(v), l = 1 / Math.hypot(g, 1); o.h += top * cos(c) ** 2; o.soft *= smooth(0.7, 1, abs(x) / REACH); o.nx = g * TD[q.i] * l; o.ny = l; o.nz = g * TS[q.i] * l; } return o;
