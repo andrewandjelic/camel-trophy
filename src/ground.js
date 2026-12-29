@@ -1,6 +1,6 @@
 /* Everything underfoot: the deformable track, the land around it, the far escarpment, the river, the log bridge, the sky. */
 import * as THREE from 'three';
-import { clamp, lerp, smooth, noise, rng, DS, DD, ND, HALF, CHUNK, ROUTE, mire, RIVER, TRIAL, ROAM, DRY, across } from './world.js'; import { sendRows } from './send.js'; import { ready } from './ahead.js'; import { clay } from './dots.js'; import { bogAt, creek } from './yard.js'; import { lumber } from './logs.js'; import { WALL } from './weather.js'; import { WAY, BAND } from './stars.js'; import { TWI, TWILIGHT } from './dusk.js'; import { BREATH } from './hours.js'; import { STAND, STAND_GLSL, stand } from './stand.js'; import { BEAMS } from './halo.js'; import { clay as bared, worn, still, WIDER } from './jam.js'; import { clods } from './shoulder.js';
+import { clamp, lerp, smooth, noise, rng, DS, DD, ND, HALF, CHUNK, ROUTE, mire, RIVER, TRIAL, ROAM, DRY, across } from './world.js'; import { sendRows } from './send.js'; import { backOf } from './rear.js'; import { ready } from './ahead.js'; import { clay } from './dots.js'; import { bogAt, creek } from './yard.js'; import { lumber } from './logs.js'; import { WALL } from './weather.js'; import { WAY, BAND } from './stars.js'; import { TWI, TWILIGHT } from './dusk.js'; import { BREATH } from './hours.js'; import { STAND, STAND_GLSL, stand } from './stand.js'; import { BEAMS } from './halo.js'; import { clay as bared, worn, still, WIDER } from './jam.js'; import { clods } from './shoulder.js';
 
 /** Sun this weak is behind cloud: an even light, no shadows, no flecks. Above the second figure it casts both in full. */
 export const CLOUD = [0.45, 1.2], SUNLIT = 0.36;      // SUNLIT: how much of the sun's figure in DAY (main.js) falls on things
@@ -241,7 +241,7 @@ export class Ground {
     const feel = w.deform; w.deform = (s, d, press, dig, width) => { feel.call(w, s, d, press, dig, width); if (width <= 0.3) this.mark(s, d); };      // a tyre has been here: that is all the drawing needs to know
     const g = new THREE.InstancedBufferGeometry(), v = [], id = []; for (let a = 0; a <= 16; a++) for (let b = 0; b <= 16; b++) { v.push(a, b, 0); if (a < 16 && b < 16) { const q = a * 17 + b; id.push(q, q + 17, q + 1, q + 1, q + 17, q + 18); } }
     g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('at', this.at = new THREE.InstancedBufferAttribute(new Float32Array(4 * MOST), 4)); this.at.setUsage(THREE.DynamicDrawUsage); g.setIndex(id);
-    const m = new THREE.Mesh(g, this.soil = this.material('TRACK')); m.frustumCulled = false; m.receiveShadow = true; m.matrixAutoUpdate = false; m.renderOrder = LAST; m.onBeforeRender = (r, sc, c) => { this.cam = c; this.whole = false; }; this.group.add(m); this.chunks = new Map([[0, m]]); this.refresh();
+    const m = new THREE.Mesh(g, this.soil = this.material('TRACK')); m.frustumCulled = false; m.receiveShadow = true; m.matrixAutoUpdate = false; m.renderOrder = LAST; m.onBeforeRender = (r, sc, c) => { this.cam = c; this.whole = false; }; this.group.add(m); this.back = backOf(m); this.group.add(this.back); this.chunks = new Map([[0, m]]); this.refresh();
   }
   /** Where water stands: along the bottom of the ruts, in pools with dry places between, less of it where the road is steep, next to none on the side slope; and all over the bog. */
   pools() {
@@ -285,15 +285,21 @@ export class Ground {
     const fresh = []; for (const c of w.dirty) this.felt?.add(c); for (const c of w.dirty) for (let r = Math.max(0, c * CHUNK - 1); r <= Math.min(w.ns - 1, (c + 1) * CHUNK); r++) { let j = 0; const i = r + EXT; while (j < ND && H[2 * (i * ND + j)] === w.h[r * ND + j]) j++; if (j === ND) continue; this.row(i); fresh.push(i); } w.dirty.clear();
     if (!this.whole) sendRows([[tH.value, new Set(fresh)], [tS.value, new Set(fresh)], [tP.value, this.marks]]); this.marks.clear();
     // which squares to draw, and how fine: by their distance from the camera, whichever way it looks
-    w.locate(eye.x, eye.z, Q); const d = Q.far ? 0 : Q.d, up = Math.max(0.3, eye.y - w.height(eye.x, eye.z)), c = this.cam, F = c && c.position === eye, A = this.at.array, P = this.P; this.U.uEye.value.set(s, d, up); if (F) VIEW.setFromProjectionMatrix(MAT.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); let n = 0; far = Math.min(TRIAL ? 300 : 170, far + 12);
+    w.locate(eye.x, eye.z, Q); const d = Q.far ? 0 : Q.d, up = Math.max(0.3, eye.y - w.height(eye.x, eye.z)), c = this.cam, F = c && c.position === eye; this.U.uEye.value.set(s, d, up); if (F) VIEW.setFromProjectionMatrix(MAT.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); this.from = [s, d, up, Math.min(TRIAL ? 300 : 170, far + 12)]; this.chunks.get(0).geometry.instanceCount = this.lay(this.at, F ? VIEW : null);
+  }
+  /** Into the list `to`, only those that view sees, if there is one. */
+  lay(to, view) {
+    const { P, H } = this, A = to.array, F = !!view, [s, d, up, far] = this.from; let n = 0;
     const put = (l, i, j) => {
       const q = 2 ** (l - 2), z = 16 * q, a = z / 2 * DS, b = z / 2 * DD; if (j >= ND - 1 || j + z <= 0 || i >= this.rows - 1 || i + z <= 0) return; const ms = (i + z / 2 - EXT) * DS, md = (j + z / 2 - MID) * DD, e = Math.hypot(Math.max(0, Math.abs(ms - s) - a), Math.max(0, Math.abs(md - d) - b), up); if (e > far) return;
-      if (F) { const r = clamp(Math.round(i + z / 2), 0, this.rows - 1); BALL.center.set(P[r * 8] + P[r * 8 + 3] * md, H[2 * (r * ND + clamp(Math.round(j + z / 2), 0, ND - 1))], P[r * 8 + 1] - P[r * 8 + 2] * md); BALL.radius = Math.hypot(a, b) + 0.3 + z * 0.06; if (!VIEW.intersectsSphere(BALL)) return; }
+      if (F) { const r = clamp(Math.round(i + z / 2), 0, this.rows - 1); BALL.center.set(P[r * 8] + P[r * 8 + 3] * md, H[2 * (r * ND + clamp(Math.round(j + z / 2), 0, ND - 1))], P[r * 8 + 1] - P[r * 8 + 2] * md); BALL.radius = Math.hypot(a, b) + 0.3 + z * 0.06; if (!view.intersectsSphere(BALL)) return; }
       if (l && e < LOD[l - 1]) { const k = z / 2; put(l - 1, i, j); put(l - 1, i + k, j); put(l - 1, i, j + k); put(l - 1, i + k, j + k); } else if (n < MOST) { A[4 * n] = i; A[4 * n + 1] = j; A[4 * n + 2] = q; A[4 * n++ + 3] = LOD[l]; }
     };
     for (let i = Math.floor(((s - far) / DS + EXT) / 64) * 64; i < (s + far) / DS + EXT; i += 64) for (let j = MID % 64 - 32; j < ND - 1; j += 64) put(4, i, j);
-    this.chunks.get(0).geometry.instanceCount = n; this.at.clearUpdateRanges(); this.at.addUpdateRange(0, n * 4); this.at.needsUpdate = true;
+    to.clearUpdateRanges(); to.addUpdateRange(0, n * 4); to.needsUpdate = true; return n;
   }
+  /** For her mirrors (rear.js): the same ground as far as R sees it. */
+  aft(R) { if (!this.from) return; const g = this.back.geometry; R.hide(this.chunks.get(0)); g.instanceCount = this.lay(g.attributes.at, R.view); R.show(this.back); }
 
   // ---------- clods the wheels have thrown up: on the lips of the ruts and between them ----------
   loose() {

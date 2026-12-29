@@ -6,7 +6,7 @@
  *   grove.shade.texture and grove.shadeBox go into uShade and uShadeBox of the grass and the rocks; grove.casters may be given other things that throw a shadow far off
  *   kinds: another list of trees instead of those here, for another country (gums.js). It brings along how they grow, their leaves, their bark and what a crown does with the light. With `forms` in it, it is drawn by the book: a few calls for all kinds together */
 import * as THREE from 'three';
-import { rng, Look } from './grass.js'; import { NOW } from './grade.js'; import { BOW, SHOVED } from './brush.js'; import { ready, job } from './ahead.js'; import { sprays } from './dots.js';
+import { rng, Look } from './grass.js'; import { NOW } from './grade.js'; import { BOW, SHOVED } from './brush.js'; import { ready, job } from './ahead.js'; import { sprays } from './dots.js'; import { backOf, laid } from './rear.js';
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, V = (x, y, z) => new THREE.Vector3(x, y, z);
 // H: height, R: half the width of the crown, T: half its thickness, fork: where the trunk divides, stems: how many limbs, ends: tufts of leaves, dome: how much lower its edge is, lop: how far it leans to one side
 const KINDS = [
@@ -181,7 +181,13 @@ export class Grove {
           vec2 dx = dFdx(vUv2.xy)*vec2(${w * sides}., ${high}.), dy = dFdy(vUv2.xy)*vec2(${w * sides}., ${high}.); float small = max(0., .5*log2(max(dot(dx,dx), dot(dy,dy)))); diffuseColor = vec4(k*k, A.a*(1. + small*.16)*mix(1., ${K.forms ? 'step(.25, acP.w)' : 'smoothstep(.35, .65, acP.w)'}, smoothstep(.0, .5, vLimb)));`)
         .replace('#include <alphatest_fragment>', 'diffuseColor.a = mix(smoothstep(.28, .72, diffuseColor.a), min(1., diffuseColor.a), min(1., small))*' + (K.forms ? 'smoothstep(-.12, .12, vI.z*1.24 - .12 - acN(vP.xy*2.3 + vI.y*17.))' : 'vI.z') + '; if (diffuseColor.a < .03) discard;')
         .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize((viewMatrix*vec4(acNo, 0.)).xyz), nonPerturbedNormal = normal;').replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= acSun;')).replace('#include <lights_fragment_end>', K.glow ? LEAFLIGHT.replace(GLOW, K.glow) : LEAFLIGHT); };
-    m.customProgramCacheKey = () => `${K.key}picture`; const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.matrixAutoUpdate = false; this.group.add(o); this.far = { g, o, n: 0 };
+    m.customProgramCacheKey = () => `${K.key}picture`; const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.matrixAutoUpdate = false; this.group.add(o); this.far = { g, o, n: 0 }; this.back = backOf(o, ['i0', 'i1'], 700); this.group.add(this.back);
+  }
+  /** For her mirrors (rear.js): every tree that R sees, as a picture. */
+  aft(R) {
+    const { back: o } = this; if (!o) return; const E = this.U.uEye.value.copy(R.eye), { i0, i1 } = o.geometry.attributes, A = i0.array, B = i1.array, m = i0.count; let n = 0; for (const s of this.sets) R.hide(s.o); R.hide(this.far.o);
+    for (const c of this.plots()) { if (n >= m || !R.view.intersectsSphere(c.ball)) continue; for (const t of c.list) { if (t.h < 0.010 * Math.hypot(t.x - E.x, t.z - E.z) || t.lies || n >= m) continue; this.ball.center.set(t.x, t.y + t.h * 0.55, t.z); this.ball.radius = Math.max(t.out * 1.1, t.h * 0.6); if (!R.view.intersectsSphere(this.ball)) continue; const k = 4 * n++; A[k] = t.x; A[k + 1] = t.y; A[k + 2] = t.z; A[k + 3] = t.yaw; B[k] = t.s; B[k + 1] = t.tone; B[k + 2] = 1; B[k + 3] = t.form; } }
+    if (laid(o, n)) R.show(o);
   }
 
   // ---------- the shadows further off ----------
