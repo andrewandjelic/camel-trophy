@@ -92,8 +92,10 @@ export function snowed(s, d, n3, n4) {
 /** The brook in the cleft: 1 where there is ice, and how thick it is: under THIN of it lies water. */
 export const THIN = { s0: 742, s1: 772 };
 export function frozen(s, d, n3) { if (s < 688 || s > 846) return 0; const e = wall(s, d); return smooth(0.16, -0.22, e + 0.12 * n3) * Math.max(smooth(844, 838, s) * smooth(804, 811, s), smooth(781, 775, s) * smooth(728, 735, s)); }
-/** Where the ice is thin, 0 to 1: all over the lower stretch but for a path of white ice, four and a half metres wide, that goes from one wall to the other and back. */
-export function thin(s, d) { const e = smooth(THIN.s0 - 3, THIN.s0 + 2, s) * smooth(THIN.s1 + 3, THIN.s1 - 2, s); if (e <= 0) return 0; const g = gap(s), way = cleft(s) + (g - 2.5) * 0.9 * Math.sin((s - THIN.s0) / (THIN.s1 - THIN.s0) * 4.6 + 0.4); return e * smooth(2.9, 3.35, Math.abs(d - way) + 0.25 * noise(s * 0.9, d * 0.9)); }      // 2.9: with 2.55 somebody who crept along the white came out of the first bend half a metre wide, and broke in three times
+/** The middle of the path of white ice on the lower stretch, four and a half metres wide, that goes from one wall to the other and back. */
+export const path = (s) => cleft(s) + (gap(s) - 2.5) * 0.9 * Math.sin((s - THIN.s0) / (THIN.s1 - THIN.s0) * 4.6 + 0.4);
+/** Where the ice is thin, 0 to 1: all over that stretch but for that path. */
+export function thin(s, d) { const e = smooth(THIN.s0 - 3, THIN.s0 + 2, s) * smooth(THIN.s1 + 3, THIN.s1 - 2, s); if (e <= 0) return 0; return e * smooth(2.9, 3.35, Math.abs(d - path(s)) + 0.25 * noise(s * 0.9, d * 0.9)); }      // 2.9: with 2.55 somebody who crept along the white came out of the first bend half a metre wide, and broke in three times
 /** Salt, from its shore on. */
 export const salty = (s, d, n3, n4) => smooth(556, 541, s + 5 * n4 + 1.5 * n3) * smooth(51, 45, d + 1.6 * n4 + 0.5 * n3);
 /** Dark patches: wet salt that carries less. They lie in the way of whoever takes the short line through the bends. */

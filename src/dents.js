@@ -7,6 +7,8 @@ import * as THREE from 'three';
 const CELL = 0.06, N = [40, 36, 88], LO = [-1.20, 0.25, -2.75], DEEP = 0.20, SHAKE = 0.13;      // cells; where the picture begins; the furthest the metal can be pushed, and how much its folds stand out, m
 const v3 = (a) => `vec3(${a.map((x) => x.toFixed(4)).join(',')})`; export const NONE = new THREE.Data3DTexture(new Uint8Array([128, 128, 128, 0]), 1, 1, 1); NONE.needsUpdate = true;
 
+/** For whoever else has to know how her metal lies now (the water, splash.js): which way it has been pushed at the place p of the bodywork, 1 for as far as it goes, and how far that is, m. */
+export const BENT = `const float PUSHED = ${DEEP.toFixed(2)}; vec3 pushed(highp sampler3D t, vec3 p){ return (textureLod(t, (p-${v3(LO)})/${v3(N.map((n) => n * CELL))}, 0.).rgb-${(128 / 255).toFixed(8)})*${(255 / 127).toFixed(6)}; }`;
 const LOOK = `uniform highp sampler3D uDent; uniform float uHurt; vec4 dentAt(vec3 p){ vec4 t = textureLod(uDent, (p-${v3(LO)})/${v3(N.map((n) => n * CELL))}, 0.); return vec4((t.rgb-${(128 / 255).toFixed(8)})*${(255 / 127).toFixed(6)}, t.a); }`;
 /** Everything at one place moves the same way: metal, trim and glass stay together. back: what lines the inside gives way a little further, so that it never comes through the paint. stiff: a corner's share of the way that it does not go, for what is full or solid (cans, boxes); nothing on the body has it. */
 const PUSH = (back) => `if (uHurt > 0.) { vec3 dq = dentAt(position).xyz; float dk = length(dq); if (dk > .008) transformed += (1.-stiff)*(dq*${DEEP} + (textureLod(uGrain, position*1.3, 0.).rga-.5)*min(dk*1.5, 1.)*${SHAKE})${back ? ' + objectNormal*min(dk, .5)*.07' : ''}; }`;
@@ -19,7 +21,7 @@ export const DENT = { vertex, stick: (s) => s.replace('#include <project_vertex>
       vec2 o = vec2(${CELL}, 0.); vec3 nn = normalize(vMN), g = vec3(dot(dentAt(mp+o.xyy).xyz-dentAt(mp-o.xyy).xyz, nn), dot(dentAt(mp+o.yxy).xyz-dentAt(mp-o.yxy).xyz, nn), dot(dentAt(mp+o.yyx).xyz-dentAt(mp-o.yyx).xyz, nn))*(1.-vStiff)*${(DEEP / 2 / CELL).toFixed(4)};
       dentN = -(normalMatrix*(g - nn*dot(g, nn)));
       vec4 F = mg(mR*mp*1.7+uSeed*.21, px*1.7), T = mg(vec3(mp.x*7., mp.y*7., mp.z*.9)+F.rgr*.22, px*7.), P = mg(mp*mR*9., px*9.);
-      float fold = abs(F.r-.5), deep = smoothstep(.10, .60, dentK); foldH = deep*(.034*min(fold, .3)+.012*abs(F.g-.5))+dentK*.006*abs(P.r-.5);
+      float fold = abs(F.r-.5), deep = smoothstep(.10, .60, dentK); foldH = deep*(.034*min(fold, .3)*smoothstep(.030, .012, px)+.012*abs(F.g-.5)*smoothstep(.012, .005, px))+dentK*.006*abs(P.r-.5)*smoothstep(.006, .0025, px);
       float gone = clamp(dn.w*.80 + smoothstep(.4, 1., dentK)*.20, 0., .88), worn = lay(T.b, clamp(gone*1.25, 0., .95), px*7.), chip = lay(P.b, .50*deep*smoothstep(.034, .004, fold)*smoothstep(.50, .74, F.g+.25*T.r), px*9.); bareK = max(max(lay(T.b, gone*.66, px*7.), lay(P.b, gone*gone*.45, px*9.))*step(.01, gone), chip);
       vec3 under = diffuseColor.r > .12 ? vec3(.42,.42,.40) : vec3(.10,.10,.105);      // aluminium under the paint, paler plastic and grey steel under black
       diffuseColor.rgb *= 1.-.34*smoothstep(.04, .7, dentK); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*.62+.06, worn*step(.01, gone)); diffuseColor.rgb = mix(diffuseColor.rgb, under, bareK);
