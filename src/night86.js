@@ -47,7 +47,7 @@ export class Night {
   sleep(text) {
     const { tour, r, p } = this, { S, truck: T, foot: f, world: W } = tour; tour.black(() => {
       this.close(); tour.tidy(); S.trace = []; tour.spare.reset(); W.floods(true); tour.dust().clear(); tour.crossing.reset(1); if (!T.track) { T.let = 1; T.low = T.lock = true; } tour.put({ ...p }); T.stalled = false; T.rpm = 760; tour.grubby?.(); S.hour = this.kept ?? DAWN; tour.camp?.()?.shows('morning');
-      const b = tour.camp?.()?.bed || { s: p.s + 15, d: p.d + 7 }; f.x = b.s; f.z = -b.d; f.y = W.height(f.x, f.z); f.yaw = atan2(T.p[0] - f.x, T.p[2] - f.z); f.pitch = -0.05; SAND.wakes(tour, r, p); tour.look.x = tour.look.y = 0; S.sayT = 0; tour.say('The river has come up in the night. That is what we get for having gin late.', 6.5, true); tour.card(SAND);
+      const b = tour.camp?.()?.bed || { s: p.s + 15, d: p.d + 7 }; f.x = b.s; f.z = -b.d; f.y = W.height(f.x, f.z); f.yaw = atan2(T.p[0] - f.x, T.p[2] - f.z); f.pitch = -0.05; SAND.wakes(tour, r, p); tour.look.x = tour.look.y = 0; S.sayT = 0; tour.say('The river has come up in the night. That is what we get for having gin late.', 6.5, true); S.said.delete('b' + SAND.id); tour.card(SAND);
     }, text, T.track ? 'drive' : 'foot');
   }
   close() { if (!this.box) return; this.on = this.gone = false; this.box.hidden = true; if (this.tour.S.mode !== 'menu' && this.tour.S.mode !== 'load') document.getElementById('hud').hidden = false; }

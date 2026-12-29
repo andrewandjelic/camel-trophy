@@ -263,7 +263,7 @@ function letting(dt) {
 function unhook() { truck.unhook(); fx.clearGear(); fx.lines.forEach((l) => { l.visible = false; }); S.tree = null; noise('clank', 0.6, truck.fairlead()); }
 function hookTree(t, double) {
   const from = truck.fairlead(), e = fx.strop(t, from, double); if (Math.hypot(e.x - from[0], e.z - from[2]) * (double ? 2 : 1) > LINE - 0.6) { fx.clearGear(); say(double ? 'Not enough cable to double it back. Take it single.' : 'The cable does not reach that far.', 4); return false; }
-  if (t.anchor) Object.assign(e, { hold: t.hold, was: [e.x, e.z], wheel: t.wheel }); truck.hook(e, double ? 2 : 1); truck.winch.haste = 1; if (S.task?.stage.id === 'climb') { const n = S.task.cables = (S.task.cables || 0) + 1; if (n > 2) truck.winch.haste = 1.5; if (n === 3) chat('Third cable. We are getting good at this.', 4); } S.tree = t; if (S.carry === 'hook') S.carry = null; noise('clank', 3.6, [t.x, truck.p[1] + 0.8, t.z]); return true;
+  if (t.anchor) Object.assign(e, { hold: t.hold, was: [e.x, e.z], wheel: t.wheel, mate: t.mate }); truck.hook(e, double ? 2 : 1); truck.winch.haste = 1; if (S.task?.stage.id === 'climb') { const n = S.task.cables = (S.task.cables || 0) + 1; if (n > 2) truck.winch.haste = 1.5; if (n === 3) chat('Third cable. We are getting good at this.', 4); } S.tree = t; if (S.carry === 'hook') S.carry = null; noise('clank', 3.6, [t.x, truck.p[1] + 0.8, t.z]); return true;
 }
 function actions() {
   if (right?.live) return right.actions({ in: getIn, nose: (t) => hookTree({ x: t.x, z: t.z, r: t.r, grip: t.y - world.height(t.x, t.z) }, false) });
