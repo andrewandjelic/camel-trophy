@@ -589,7 +589,7 @@ function beside(h) {
 }
 function camera(dt) {
   const T = truck, p = V(...T.p), y = world.height.bind(world), h = heading(), E = view, mode = S.mode === 'pause' ? S.back : S.mode; look.t += dt; let fov = 50; if (S.intro) opening(dt);
-  const kind = S.mode === 'pause' && mode === 'drive' ? 'orbit' : seenFrom(mode); if (kind === 'orbit' && !S.orbit) return;
+  const kind = S.mode === 'pause' && mode === 'drive' ? 'orbit' : seenFrom(mode); if (kind === 'orbit' && !S.orbit) return; cam.userData.parts = kind === 'bonnet' || kind === 'cab' ? 0.45 : 1;      // how far high grass gives way before the eye (grass.js)
   const was = E.kind, fresh = kind !== was, softly = fresh && (S.intro ? was === 'menu' : !S.snap && !E.black && !STILL && SOFTLY.has(kind) && SOFTLY.has(was)); if (fresh || S.snap) { if (!softly) E.glide.stop(); S.snap = 1; } E.kind = kind; E.black = S.mode === 'cut';
   if (kind === 'orbit') {                                                     // paused: the picture stays as it was until you turn it, then the camera goes round her
     const o = S.orbit, tgt = p.clone().add(V(0, 0.45, 0)), q = V(); for (let D = o.D; ; D -= 0.3) { q.set(Math.sin(o.a) * Math.cos(o.up), Math.sin(o.up), Math.cos(o.a) * Math.cos(o.up)).multiplyScalar(D).add(tgt); if (D < 3.4 || !world.near2.some((t) => !t.low && Math.hypot(t.x - q.x, t.z - q.z) < t.r + 0.3)) break; }
