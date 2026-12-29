@@ -28,7 +28,7 @@ const taken = ({ s0, d0, ns, nd, cell }, from) => (s, d) => {
   const a = (s - s0) / cell, b = (d - d0) / cell; if (!WORN || !(a >= 1 && b >= 1 && a < ns - 2 && b < nd - 2)) return 0; const i = Math.floor(a), j = Math.floor(b), f = a - i, g = b - j, w0 = ((2 - f) * f - 1) * f, w1 = (3 * f - 5) * f * f + 2, w2 = ((4 - 3 * f) * f + 1) * f, w3 = (f - 1) * f * f, v0 = ((2 - g) * g - 1) * g, v1 = (3 * g - 5) * g * g + 2, v2 = ((4 - 3 * g) * g + 1) * g, v3 = (g - 1) * g * g, k = from + (i - 1) * nd + j - 1, row = (q) => v0 * WORN[q] + v1 * WORN[q + 1] + v2 * WORN[q + 2] + v3 * WORN[q + 3];
   return (w0 * row(k) + w1 * row(k + nd) + w2 * row(k + 2 * nd) + w3 * row(k + 3 * nd)) * 0.005;
 };
-export const worn = taken(NEARBY, 0), behind = taken(BEHIND, NEARBY.ns * NEARBY.nd);
+const rained = taken(NEARBY, 0); export const worn = (s, d) => { const w = rained(s, d); return w < 0 && s > 849 && s < 861 ? w * lerp(1, 0.15, smooth(849, 851.5, s) * smooth(861, 858, s) * smooth(58, 42, Math.abs(d))) : w; }, behind = taken(BEHIND, NEARBY.ns * NEARBY.nd);      // on the lowest step of its face hardly any of it is left: there the rain had dug a trench of nine metres that led nowhere, a crater behind the rim on either side of the mouth
 /** The valley: level at the bottom, banks to either side, on the left as far as the crest and down behind it. */
 export function valley(s, d) {
   const y = axis(s), c = mid(s), w = wide(s), x = d - c; if (x <= 0) return smin(y + 0.0011 * Math.min(60, -x) ** 2 * smooth(1120, 1080, s) + bank(-x - w, 20, right(s)), 63 + 7 * noise(s / 90, d / 70), 9);
