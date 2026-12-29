@@ -71,9 +71,11 @@ export class Rear {
   /** One small picture of the scene, for one glass. Whatever is changed for it is as it was afterwards. */
   take(g, cam, how) {
     if (!this.aim(g, cam)) return; const { r, scene } = this, t = this.pics[g.k], S = r.shadowMap, was = [r.getRenderTarget(), S.autoUpdate, r.autoClear, scene.matrixWorldAutoUpdate], tall = g.k ? TALL : Math.round(LONG * g.H / g.W), wide = g.k ? Math.round(TALL * g.W / g.H) : LONG; if (t.width !== wide || t.height !== tall) t.setSize(wide, tall);
-    this.sight = how.sight; this.inn = !g.k; const glass = this.of.m.mirror; glass.visible = false; for (const o of how.away()) this.hide(o); this.dress(this.of, true); for (const m of how.others()) this.dress(m, false); for (const l of how.lands()) l.aft(this);
-    S.autoUpdate = false; r.autoClear = true; scene.matrixWorldAutoUpdate = false; r.setRenderTarget(t); r.render(scene, this.cam); this.tris = r.info.render.triangles; this.calls = r.info.render.calls;
-    r.setRenderTarget(was[0]); [, S.autoUpdate, r.autoClear, scene.matrixWorldAutoUpdate] = was; glass.visible = true; for (const o of this.hid) o.visible = true; for (const o of this.shown) o.visible = false; for (const [u, v] of this.lent) u.value = v; this.hid.length = this.shown.length = this.lent.length = 0; g.age = 0; this.n++;
+    this.sight = how.sight; this.inn = !g.k; const glass = this.of.m.mirror; glass.visible = false;
+    try {
+      for (const o of how.away()) this.hide(o); this.dress(this.of, true); for (const m of how.others()) this.dress(m, false); for (const l of how.lands()) l.aft(this);
+      S.autoUpdate = false; r.autoClear = true; scene.matrixWorldAutoUpdate = false; r.setRenderTarget(t); r.render(scene, this.cam); this.tris = r.info.render.triangles; this.calls = r.info.render.calls; g.age = 0; this.n++;
+    } finally { r.setRenderTarget(was[0]); [, S.autoUpdate, r.autoClear, scene.matrixWorldAutoUpdate] = was; glass.visible = true; for (const o of this.hid) o.visible = true; for (const o of this.shown) o.visible = false; for (const [u, v] of this.lent) u.value = v; this.hid.length = this.shown.length = this.lent.length = 0; }      // finally: a mistake in one of those lists must not leave the land hidden
   }
   /** A truck in a mirror: poured into one (lean.js), her own with real panes in it. From the cab nobody sees her wheels (inn). */
   dress(m, own) {
