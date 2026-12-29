@@ -26,17 +26,18 @@ export const BLIND = {
   /** With every picture, trial or not: up before it, down after it. */
   live(tour, dt) {
     const { S, truck: T } = tour, c = tour.crew(), s = T.p[0]; this.brief = carries(T) ? ROOF : SEAT; const run = tour.run?.q === this ? tour.run : null, u = tour.u ?? 0, before = this.from ??= ROADS.at(this.gate); if (S.mode !== 'drive' || !c || (s < this.gate - 60 && !c.roof) || (s > 700 && !c.roof)) return;
+    if (this.sat && c.seat === 1) { this.sat = 0; tour.chat('Ah. A seat, with a back to it.', 3, 5); }
     const u1 = this.goal ??= ROADS.at(this.to), on = carries(T), v = abs(T.speed), up = c.roof === 1 && c.ready, busy = c.climbs, way = T.R[2] > 0.3, near = u > before - ASK && u < before + 0.5 && way && abs(-T.p[2] - place(u).d) < 6; this.rest = (this.rest || 0) - dt; this.stood = v < 0.3 ? (this.stood || 0) + dt : 0; if (!on || S.job || S.own || T.up < 0.8 || T.raft?.on > 0.3) return;
     const wants = near || (run && u < u1 - 4);
     if (wants && !up) {
-      if (busy) { S.wish = CLIMB; if (v > 0.9 && this.rest < 0) { this.rest = 3; tour.call(c.roof > 0 ? 'Hold still! I am not up yet.' : 'Wait for me!', 2.4); } return; } if (run) S.wish = LOW;
-      if (this.stood > 0.35) { this.stood = 0; this.nags = 0; this.rest = 2; tour.call(quick(S) ? 'Up I go. Wait for the knock.' : 'Stay like that. I am going up on the roof.', 3.2); c.goUp({ quick: quick(S) }); S.said.add('aloft'); this.talked = 0; return; }
+      if (busy) { S.wish = CLIMB; if (c.roof === 1 && !this.seen) { this.seen = 1; tour.call('I see it. First left, then a long right, then left again.', 3.4); } if (v > 0.9 && this.rest < 0) { this.rest = 3; tour.call(c.roof > 0 ? 'Hold still! I am not up yet.' : 'Wait for me!', 2.4); } return; } if (run) S.wish = LOW;
+      if (this.stood > 0.35) { this.stood = 0; this.nags = 0; this.rest = 2; tour.call(quick(S) ? 'Up I go. Wait for the knock.' : 'Stay like that. I am going up on the roof.', 3.2); c.goUp({ quick: quick(S) }); this.seen = quick(S); S.said.add('aloft'); this.talked = 0; return; }
       if (this.rest < 0) { if (run) { this.rest = 4.2; tour.call(NAGS[(this.nags = (this.nags || 0) + 1) % 3], 3.6); } else if (!this.asked) { this.asked = 1; this.rest = 5; tour.call(u > before - 9 ? 'Stop here! I am going up on the roof.' : 'Stop at the yellow flags. I am going up on the roof.', 4); } } return;
     }
     if (up && !run && near) { S.wish = { ...LOW, level: 0.05 }; if (!this.talked) { this.talked = 1; tour.call('Knock, knock. Off we go, and gently!', 3); } if (u > before - 9 && v > 0.3) { const q = tour.world.on(s, -T.p[2], 30); if (q) this.speaks(tour, this.m ||= this.mind(), dt, q.u, q.v); } }      // he has knocked, and she still stands before the flags
     if (run || !c.roof || (u < u1 + 1 && u > before - ASK - 6) || tour.crossing?.aboard) return;
     // after the grass, or somewhere else altogether: she stops, and he comes down the same way. Not on the raft: there is water all round it
-    if (busy) { if (v < 3) S.wish = CLIMB; if (v > 0.9 && this.rest < 0) { this.rest = 3; tour.call('Hold still! I am not down yet.', 2.4); } return; } if (this.stood > 0.35) { this.stood = 0; this.nags = 0; c.getDown(S.said.has('down86')); tour.say(quick(S) && S.said.has('down86') ? 'One moment.' : 'One moment. Down is harder than up.', 3); S.said.add('down86'); return; }
+    if (busy) { if (v < 3) S.wish = CLIMB; if (v > 0.9 && this.rest < 0) { this.rest = 3; tour.call('Hold still! I am not down yet.', 2.4); } return; } if (this.stood > 0.35) { this.stood = 0; this.nags = 0; c.getDown(S.said.has('down86')); tour.say(quick(S) && S.said.has('down86') ? 'One moment.' : 'One moment. Down is harder than up.', 3); S.said.add('down86'); this.sat = 1; return; }
     if (this.rest < 0) { const n = this.nags = (this.nags || 0) + 1; this.rest = n > 2 ? 9 : 5; tour.call(v > 9 ? 'Slower! Somebody is on your roof!' : DOWN[min(n - 1, 2)], 3.2); }
   },
   /** [J], your co-driver's key: what was that? */
