@@ -178,7 +178,7 @@ touch on the screen.
   [digital-boost-compensator](https://github.com/andrewandjelic/digital-boost-compensator).
 - **The sound.** Rain, mud, water, gears, metal and animals are worked out as they happen, from how such
   sounds are made. The engine is a recording of my own truck, cut into short pieces that follow the
-  engine speed. The people shout with calculated throats. The voices on the radio were made by speech programs from
+  engine speed. The people cheer and groan with calculated throats. The voices on the radio were made by speech programs from
   lines written for this game. Most of them were only described in words; the two Britons, the Australian
   and the South African are read after real speakers, who recorded their voices for exactly this kind of
   use (see the credits).
@@ -250,7 +250,8 @@ Where the work stands, what comes next and how to check it is in [HANDOFF.md](HA
   [ZONOS3-Mini](https://github.com/Zyphra), Apache 2.0. Birmingham, Edinburgh, Australia and South Africa are
   read after speakers of the [CSTR VCTK Corpus](https://doi.org/10.7488/ds/2645) by Junichi Yamagishi,
   Christophe Veaux and Kirsten MacDonald, University of Edinburgh, CC BY 4.0; the recordings were changed by
-  the program and are not part of the game. Whoever stands about in the camps talks with single words of the
-  same recordings, in another order, at another height and with another throat
+  the program and are not part of the game. Whoever stands about in the camps talks with words of the
+  same recordings, in another order, at another height and with another throat, and whoever guides a truck
+  shouts with them
 
 No licence has been chosen for the game's own code or the engine recording yet.
