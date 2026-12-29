@@ -1,13 +1,13 @@
 /* The co-driver: his body, how he moves, and the work he does outside the truck.
  * Axes of a body: x to its left, y up, z the way it faces; metres. */
 import * as THREE from 'three';
-import { clamp, lerp, smooth, noise, rng, ROUTE, GULLY, TRIAL } from './world.js'; import { SPEC } from './vehicle.js'; import { lin } from './kit.js'; import { arm } from './nerves.js';
+import { clamp, lerp, smooth, noise, rng, ROUTE, GULLY, TRIAL } from './world.js'; import { SPEC } from './vehicle.js'; import { lin } from './kit.js'; import { arm } from './nerves.js'; import { crest, STEPS } from './aloft.js';
 import { COLD, Figure, strap, trunk, FOOT, ARM, N_BODY, JOINT, J, LEN, BONE, PI, V, TAU, add, sub, mul, dot, cross, len, unit, mix, off, go, by, turn, half, euler, prof } from './figure.js';
 
 // ---------- how he gets about ----------
 const PACE = 1.2;                            // how hurried the work is: the plan is made at a natural pace and played this much quicker
 const DT = 1 / 60, ease = (t) => t * t * (3 - 2 * t), wrap = (a) => (((a % TAU) + 3 * PI) % TAU) - PI, UP = [0, 1, 0];
-export const PLANK = N_BODY, HOOK = N_BODY + 20, STROP = N_BODY + 24, SEAT = N_BODY + 25, NEAR = N_BODY + 26, HELD = N_BODY + 27, PERCH = N_BODY + 28, FLANK = N_BODY + 29, ROW = N_BODY + 30;      // two ladders (held edge, along, across, 1 in his hands 2 on its own) | hook x y z, lines | strop: -1 over his shoulder, 0..6.3 how far round the tree it is laid with its end in his right hand, 7 tied, 10.. the same with nobody holding it | in his seat 0..1 | how far he belongs to the truck | the hand that has the hook, 1 left 2 right | how far he has climbed out on to her wing 0..1 | on which side of her, 1 left -1 right
+export const PLANK = N_BODY, HOOK = N_BODY + 20, STROP = N_BODY + 24, SEAT = N_BODY + 25, NEAR = N_BODY + 26, HELD = N_BODY + 27, PERCH = N_BODY + 28, FLANK = N_BODY + 29, ROOF = N_BODY + 30, ROW = N_BODY + 31;      // two ladders (held edge, along, across, 1 in his hands 2 on its own) | hook x y z, lines | strop: -1 over his shoulder, 0..6.3 how far round the tree it is laid with its end in his right hand, 7 tied, 10.. the same with nobody holding it | in his seat 0..1 | how far he belongs to the truck | the hand that has the hook, 1 left 2 right | how far he has climbed out on to her wing 0..1 | on which side of her, 1 left -1 right | on his way up to the roof rack 0..1, and from there down on one knee 1..2
 /** A spring that never overshoots: one tick of it. */
 const settle = (o, k, to, w) => { const v = o.v[k] || 0, x = o[k] - to, e = Math.exp(-w * DT), c = v + w * x; o[k] = to + (x + c * DT) * e; o.v[k] = (v - w * c * DT) * e; };
 /** Something that can be sent elsewhere at any moment: the old movement fades out under the new one, so nothing jerks. */
@@ -77,7 +77,7 @@ export class Crew {
   }
   /** In his seat, nothing in hand. */
   reset() {
-    if (!this.S.clock) this.marks = null; this.t = this.acc = 0; this.jobs = []; this.rows = this.plan = this.job = this.walk = this.kick = this.hook = this.last = null; this.events = []; this.load = []; this.strop = this.h = this.pull = this.lean = 0; this.least = 0.345; this.one = false; this.bias = this.nod = this.tilt = 0; this.aim = null; this.seat = 1; this.perch = 0; this.flank = -1; this.truck.man = null; this.g = { a: 0, c: 0, s: 0, run: 0, v: 0, acc: 0 }; this.view = { a: 0, up: 0, x: 0, z: 0, s: 1 };
+    if (!this.S.clock) this.marks = null; this.t = this.acc = 0; this.jobs = []; this.rows = this.plan = this.job = this.walk = this.kick = this.hook = this.last = null; this.events = []; this.load = []; this.strop = this.h = this.pull = this.lean = 0; this.least = 0.345; this.one = false; this.bias = this.nod = this.tilt = 0; this.aim = null; this.seat = 1; this.perch = this.roof = this.knee = this.grips = this.sways = this.side = this.points = this.shade = this.looks = 0; this.haste = 1; this.way = 0; this.ready = false; this.knock = this.scout = null; this.flank = -1; this.truck.man = null; this.g = { a: 0, c: 0, s: 0, run: 0, v: 0, acc: 0 }; this.view = { a: 0, up: 0, x: 0, z: 0, s: 1 };
     this.m = { x: 0, y: 0, z: 0, yaw: 0, hill: 0, v: {}, foot: [] }; this.b = { side: 0, up: 0.966, fwd: 0, hp: 0.02, cy: 0, cp: 0.05, cr: 0, ny: 0, np: 0.1, nr: 0, pull: 0, tip: 0, low: 0, v: {} }; this.dip = 0.13; this.stand(this.spot(...this.step)); this.stride();
     this.sh = [0, 1].map((s) => this.me(s ? -0.18 : 0.18, 1.44, 0)); this.hands = [0, 1].map((s) => new Track(this.swing(s), (a, b, t) => mixHand(a, b, t, this.sh[s]))); this.fill(); this.was.set(this.row); this.out.set(this.row); this.draw();
   }
@@ -226,7 +226,7 @@ export class Crew {
     return r;
   }
   tread(q) { const p = [q.x, q.y, q.z], d = this.world.waterY(q.x, q.z) - q.y; if (d > 0.12) this.noise('wadestep', clamp(d, 0.2, 0.8), p); else this.noise('step', 0.55, p, { mud: clamp((q.sink || 0) * 9, 0, 1) * (this.world.arid && !(this.world.soaked > 0.1) ? 0 : 1), wet: this.world.wet }); this.dip = Math.max(this.dip, Math.min(0.42, (q.sink || 0) + 0.05)); if (q.sink > 0.05) this.spray(p, 3, 0.8); }
-  spray(p, n, v) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, k = Math.random(); this.fx.clod.add({ x: p[0] + Math.cos(a) * 0.1, y: p[1] + 0.12, z: p[2] + Math.sin(a) * 0.1, vx: Math.cos(a) * v * k, vy: 0.6 + Math.random() * v, vz: Math.sin(a) * v * k, sz: 0.008 + Math.random() ** 2 * 0.026, life: 1.2, r: 0.20, g: 0.085, b: 0.04 }); } }
+  spray(p, n, v) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, k = Math.random(); this.fx.clod.add(p[0] + Math.cos(a) * 0.1, p[1] + 0.12, p[2] + Math.sin(a) * 0.1, this.fx.T, Math.cos(a) * v * k, 0.6 + Math.random() * v, Math.sin(a) * v * k, 0.008 + Math.random() ** 2 * 0.026, 0, 1, 0.9, Math.random()); } }
 
   // ---------- hands and back ----------
   /** An arm with nothing to do: it hangs, and swings against the legs. */
@@ -276,7 +276,7 @@ export class Crew {
     if (!this.load.some((l) => l.held === 1)) short = none;
     this.hands.forEach((h, s) => { const v = h.v; P.set([...(v.k > 0.5 ? sub(v.p, short) : v.p), ...v.b, v.f, v.w, v.e], ARM + s * 9); });
     for (let i = 0; i < 2; i++) { const l = this.load.find((q) => q.i === i), a = PLANK + i * 10; if (l) P.set([...(l.held === 1 ? sub(l.v.E, short) : l.v.E), ...l.v.f, ...l.v.w, l.held], a); else P[a + 9] = 0; }
-    P.set(this.hook ? [...this.hook.v.p, this.hook.n] : [0, 0, 0, 0], HOOK); P[HELD] = this.hook ? this.hook.by : 0; P[STROP] = this.strop; P[SEAT] = this.seat; P[PERCH] = this.perch; P[FLANK] = this.flank; const q = this.truck.toBody([m.x - this.truck.p[0], 0, m.z - this.truck.p[2]]); P[NEAR] = smooth(2.6, 0.9, Math.hypot(Math.max(0, Math.abs(q[0]) - (this.truck.track ? 1.12 : 0.9)), Math.max(0, Math.abs(q[2] + 0.23) - 2.43))); if (this.seat > 0) this.ride(P, this.seat); if (this.perch > 0) this.cling(P, this.perch, this.flank);
+    P.set(this.hook ? [...this.hook.v.p, this.hook.n] : [0, 0, 0, 0], HOOK); P[HELD] = this.hook ? this.hook.by : 0; P[STROP] = this.strop; P[SEAT] = this.seat; P[PERCH] = this.perch; P[FLANK] = this.flank; P[ROOF] = this.roof < 1 ? this.roof : 1 + this.knee; const q = this.truck.toBody([m.x - this.truck.p[0], 0, m.z - this.truck.p[2]]); P[NEAR] = smooth(2.6, 0.9, Math.hypot(Math.max(0, Math.abs(q[0]) - (this.truck.track ? 1.12 : 0.9)), Math.max(0, Math.abs(q[2] + 0.23) - 2.43))); if (this.seat > 0) this.ride(P, this.seat); if (this.perch > 0) this.cling(P, this.perch, this.flank); if (this.roof > 0) crest(this, P, P[ROOF]);
   }
   tick() {
     this.t += DT; for (const j of [...this.jobs]) if (j.next().done) this.jobs.splice(this.jobs.indexOf(j), 1);
@@ -302,11 +302,11 @@ export class Crew {
     const from = this.seat, tank = this.truck.track, side = () => (tank ? this.on(0.36, 2.0, -0.8) : this.on(-0.85, 1.1, 0.1)), boots = [0.30, 0.46, 0.60, 0.74]; if (!to) this.stand(this.spot(...this.step)); this.hands[0].set(() => this.handle()); if (!tank) this.fire(() => this.noise('latch', 0.7, side()));
     for (let t = 0, shut = 0; t < T - 1e-6;) { t += DT; const x = Math.min(1, t / T); const was = this.seat; this.seat = lerp(from, to, lerp(x, smooth(0, 1, x), 0.35)); if (tank) { for (const b of boots) if ((was - b) * (this.seat - b) < 0) this.fire(() => this.noise('boot', 0.6, this.on(1.0, 1.0 + b, -0.75))); } else if (!shut && (to ? this.seat > 0.965 : this.seat < 0.03)) { shut = 1; this.fire(() => this.noise('door', 0.8, side())); } yield; } this.seat = to; if (to) for (const s of [0, 1]) this.hands[s].set(this.swing(s));
   }
-  *leave() { if (this.perch) yield* this.scale(0); if (!this.seat) return; if (this.truck.up < 0.6) { this.stand(this.spot(-1.6, 2.2, 0)); this.seat = 0; return; } yield* this.climb(0, (this.truck.track ? 1.9 : 1.0) * this.seat + 0.05); this.rest(0, 0.3); }
+  *leave() { if (this.perch) yield* this.scale(0); if (this.roof) yield* this.descend(); if (!this.seat) return; if (this.truck.up < 0.6) { this.stand(this.spot(-1.6, 2.2, 0)); this.seat = 0; return; } yield* this.climb(0, (this.truck.track ? 1.9 : 1.0) * this.seat + 0.05); this.rest(0, 0.3); }
   *enter() { this.hold(0, () => this.handle(), 0.25); yield* this.wait(0.2); yield* this.climb(1, this.truck.track ? 2.3 : 1.25); this.strop = 0; }
   /** After the work: back to his door and in. If the truck has gone, he waits for it, or runs after it. */
   *home() {
-    const T = this.truck; this.hook = this.aim = this.mine = null; this.pull = this.lean = 0; if (this.strop > 0) this.strop = 0; if (this.perch) yield* this.scale(0); if (this.seat > 0) { yield* this.climb(1, (T.track ? 2.3 : 1.25) * (1 - this.seat) + 0.1); return; } for (const s of [0, 1]) if (this.hands[s].v.k) this.free(s); let next = 0, was = this.walk && this.walk.G;
+    const T = this.truck; this.hook = this.aim = this.mine = null; this.pull = this.lean = 0; if (this.strop > 0) this.strop = 0; if (this.perch) yield* this.scale(0); if (this.roof) yield* this.descend(); if (this.seat > 0) { yield* this.climb(1, (T.track ? 2.3 : 1.25) * (1 - this.seat) + 0.1); return; } for (const s of [0, 1]) if (this.hands[s].v.k) this.free(s); let next = 0, was = this.walk && this.walk.G;
     while (this.seat < 1) {
       const v = Math.hypot(T.v[0], T.v[2]), G = this.spot(...this.step), d = Math.hypot(G.x - this.m.x, G.z - this.m.z), creep = v > 0.2 && v < 1.2;
       if (T.up < 0.6) {                                                       // she has gone over on her side: he keeps clear of her, and waits there
@@ -353,9 +353,35 @@ export class Crew {
   /** While he hangs there he goes where she goes. */
   *stay() { while (this.perch) { this.stand(this.below()); yield; } yield* this.home(); }
   comeIn() { this.jobs = [this.home()]; }
+
+  // ---------- up on the roof rack (aloft.js) ----------
+  /** Sends him up, or has him come down and in. climbs: he is on his way there just now; coming: down. */
+  goUp(o) { this.way = 1; this.jobs = [this.lookout(o)]; }
+  getDown(quick) { this.way = -1; this.haste = quick ? 1.8 : 1.2; this.jobs = [this.home()]; }
+  get climbs() { return !!this.way && !this.rows; } get coming() { return this.way < 0; }
+  /** From beside her wing up on to the rack (1), or down again (0). */
+  *rise(to) {
+    const from = this.roof, T = 4.0 * Math.abs(to - from); for (let t = 0; t < T - 1e-6;) { t += DT; const x = Math.min(1, t / T), was = this.roof; this.stand(this.below()); this.roof = lerp(from, to, lerp(x, smooth(0, 1, x), 0.35)); for (const [u, n, a] of STEPS) if ((was - u) * (this.roof - u) < 0) this.fire(() => this.noise(n, a, this.on(this.flank * 0.5, u > 0.5 ? 2.0 : 1.1, u > 0.5 ? 0.3 : 1))); yield; } this.roof = to;
+  }
+  *descend() { this.ready = false; this.knock = null; while (this.knee > 0) { this.knee = Math.max(0, this.knee - DT / 0.4); this.stand(this.below()); yield; } yield* this.rise(0); }
+  /** Out, along to her wing, and up. There he stands and looks, goes down on one knee, and knocks twice on the roof: off we go (ready). While he is on the ground she has to stand still, or he comes after her. quick: whoever has seen it once gets it quicker. */
+  *lookout({ quick = false } = {}) {
+    this.haste = quick ? 1.35 : 1.2; if (!this.roof) { yield* this.leave(); this.flank = -1; if (quick) this.haste = 1.7; for (;;) { this.go(this.below(), { v: quick ? 3.2 : 2.4 }); yield* this.till(0.04); const G = this.below(); if (Math.hypot(G.x - this.m.x, G.z - this.m.z) < 0.22) break; yield* this.wait(0.3); } } if (quick) this.haste = 1.7; yield* this.rise(1);
+    const up = function* (T, f) { for (let t = 0; t < T; t += DT) { f(t / T); this.stand(this.below()); yield; } f(1); }.bind(this); if (!quick) yield* up(1.7, (t) => { this.shade = smooth(0, 0.24, t); this.looks = 0.75 * Math.sin(TAU * smooth(0.1, 1, t)); }); yield* up(0.45, (t) => { this.knee = t; }); this.shade = 0;
+    this.knock = { s: 1, k: 0, h: 0.6 }; yield* up(0.20, (t) => { this.knock.k = t; }); for (let i = 0; i < 2; i++) { yield* up(0.10, (t) => { this.knock.h = lerp(i ? 0.55 : 0.6, 0, t * t); }); this.raps(0, 1); yield* up(0.12, (t) => { this.knock.h = 0.55 * t * (1 - 0.3 * i); }); } this.ready = true; this.way = 0; yield* up(0.25, (t) => { this.knock.k = 1 - t; }); this.knock = null; yield* this.stays();
+  }
+  /** Up there he goes where she goes. */
+  *stays() { while (this.roof) { this.stand(this.below()); yield; } yield* this.home(); }
+  /** A fist on the roof, n times, on her left (1), on her right (-1) or in the middle (0). One hears from which side it comes, wherever the eye is. */
+  raps(side, a = 1, n = 1) { this.rap = n > 1 ? { side, a, n: n - 1, t: 0.13 } : null; this.noise('wing', 3.0 * a, null, { g: 1, pan: -0.7 * side }); this.noise('door', 0.9 * a, null, { g: 1, pan: -0.7 * side }); }
+  /** One picture further up there: which way the arm shows (scout.a, radians to her left), how low he ducks, and how she throws him about. */
+  above(dt) {
+    { const r = this.rap; if (r && (r.t -= dt) < 0) this.raps(r.side, r.a, r.n); }
+    const T = this.truck, q = this.scout, k = (w) => 1 - Math.exp(-w * dt), v = Math.abs(T.speed), a = q ? q.a : 0; this.points = lerp(this.points || 0, a, k(8)); if (Math.abs(a) > 0.06) this.side = lerp(this.side || 0, Math.sign(a), k(14)); this.grips = lerp(this.grips || 0, Math.max(smooth(4.6, 7, v), smooth(9, 17, Math.abs(T.rollDeg)), smooth(5, 10, Math.abs(T.accUp || 0))), k(5)); this.sways = lerp(this.sways || 0, clamp(T.rollDeg / 14 + 0.16 * v * T.om[1], -1.4, 1.4), k(4));
+  }
   /** She is going over: he lets go, jumps clear of her and keeps away until she is still. If she comes down on his side, he has to run for it. */
   leap() {
-    const e = this.out[FLANK], R = this.truck.R, a = Math.atan2(e * R[0], e * R[6]), after = e * R[3] < 0; if (this.S.job?.uses === 'side') this.S.job = null; this.rows = null; this.events = []; this.acc = 0; this.perch = 0; this.adopt(this.out); const m = this.m; let G, best = 1e9;
+    const e = this.out[FLANK], R = this.truck.R, a = Math.atan2(e * R[0], e * R[6]), after = e * R[3] < 0; if (this.S.job?.uses === 'side') this.S.job = null; this.rows = null; this.events = []; this.acc = 0; this.perch = this.roof = this.knee = this.way = 0; this.ready = false; this.knock = null; this.haste = 1; this.adopt(this.out); const m = this.m; let G, best = 1e9;
     for (const q of [0.25, 0.6, -0.1, 0.95, -0.45, 1.3]) {                       // straight away from her and a little to the front, and between the trees
       const b = a - e * q, L = after ? 7.5 : 3.2, u = Math.sin(b), w = Math.cos(b), hit = this.world.near2.filter((t) => { const s = clamp((t.x - m.x) * u + (t.z - m.z) * w, 0, L); return Math.hypot(t.x - m.x - u * s, t.z - m.z - w * s) < t.r + 0.4; }).length; if (hit < best) { best = hit; G = { x: m.x + u * L, z: m.z + w * L, yaw: m.yaw + wrap(b + PI - m.yaw) }; }
     }
@@ -365,7 +391,7 @@ export class Crew {
   }
   /** What the truck feels of him: how much of him she carries yet, how far out he leans, and whether he rocks her. More tilt, and he leans further out; close to a tree he stands up against her. */
   weigh(dt) {
-    if (this.guest) return; const T = this.truck, u = this.out[PERCH], e = this.out[FLANK]; if (!(u > 0)) { T.man = null; return; } if (T.up < (e * T.R[3] < 0 ? 0.80 : 0.72)) { T.man = null; return this.leap(); }
+    if (this.guest) return; const T = this.truck, u = this.out[PERCH], e = this.out[FLANK]; if (this.out[ROOF] > 0.2 && T.up < 0.74) { T.man = null; return this.leap(); } if (!(u > 0)) { T.man = null; return; } if (T.up < (e * T.R[3] < 0 ? 0.80 : 0.72)) { T.man = null; return this.leap(); }
     const m = (T.man ||= { out: 0.3, rock: 0, push: 0 }), tilt = Math.asin(e * T.R[3]) * 57.3, v = Math.abs(T.speed), tree = this.world.near2.some((t) => { const b = T.toBody([t.x - T.p[0], 0, t.z - T.p[2]]), gap = e * b[0] - t.r; return gap > 0.4 && gap < 1.8 && b[2] > 0.2 && b[2] < 1.7 + v; });
     m.e = e; m.on = smooth(0.35, 0.85, u); m.push = u === 1 && Math.max(T.input.throttle, T.input.lever || 0) > 0.2 && v < (m.rock ? 0.9 : 0.3) ? m.push + dt : 0; m.rock = +(m.push > 1); m.stood = clamp((m.stood || 0) + (m.rock && v < 0.15 ? dt : -0.3 * dt), 0, 14); m.out = tree ? -0.6 : u < 1 ? 0.3 : m.rock && tilt > -12 ? Math.max(0.6, smooth(4, 14, tilt)) : tilt < -3 ? 0 : lerp(0.35, 1, smooth(4, 14, tilt));
   }
@@ -545,8 +571,8 @@ export class Crew {
   /** Works the whole job through at once and keeps the pictures. Returns the seconds it takes. */
   start(kind, o = {}) {
     const { S, world, model, truck } = this, items = [...world.items], racked = model.ladders.map((l) => l.visible), n = S.ladders, g = this[kind](o);
-    this.fill(); this.rows = [this.row.slice()]; this.plan = []; this.job = null; this.jobs = []; this.from = { p: [...truck.p], h: this.head, n: this.ned.point(CAGE) };
-    try { while (!g.next().done && this.rows.length < 7200) { this.tick(); this.rows.push(this.row.slice()); } } finally { world.items.splice(0, 9, ...items); model.ladders.forEach((l, i) => { l.visible = racked[i]; }); S.ladders = n; this.fx.ladders(); this.events = this.plan; this.plan = null; this.jobs = [this.perch ? this.stay() : kind === 'lead' ? this.beckon() : this.home()]; this.loose = false; }
+    this.fill(); this.way = 0; this.haste = 1; this.rows = [this.row.slice()]; this.plan = []; this.job = null; this.jobs = []; this.from = { p: [...truck.p], h: this.head, n: this.ned.point(CAGE) };
+    try { while (!g.next().done && this.rows.length < 7200) { this.tick(); this.rows.push(this.row.slice()); } } finally { world.items.splice(0, 9, ...items); model.ladders.forEach((l, i) => { l.visible = racked[i]; }); S.ladders = n; this.fx.ladders(); this.events = this.plan; this.plan = null; this.jobs = [this.perch ? this.stay() : this.roof ? this.stays() : kind === 'lead' ? this.beckon() : this.home()]; this.loose = false; }
     return (this.rows.length - 1) * DT / PACE;
   }
   /** The time is up: whatever the picture has not got to yet happens now, and he goes on by himself. */
@@ -555,7 +581,7 @@ export class Crew {
   cancel() {
     const P = this.out, at = (i) => [P[i], P[i + 1], P[i + 2]]; this.drift(P); this.rows = null; this.events = []; this.acc = 0; this.adopt(P);
     for (let i = 0; i < 2; i++) { const a = PLANK + i * 10; if (P[a + 9] < 0.5) continue; const c = add(at(a), at(a + 6), 0.2), l = Math.hypot(P[a + 3], P[a + 5]) || 1; this.world.items.push({ x: c[0], z: c[2], fx: P[a + 3] / l, fz: P[a + 5] / l }); this.noise('ladder', 0.8, c); } this.fx.ladders();
-    if (!this.truck.lineSet) this.fx.clearGear(); this.strop = P[STROP] < 0 ? -1 : 0; this.seat = P[SEAT]; this.perch = P[PERCH]; this.flank = P[FLANK]; this.stride(); this.fill(); this.was.set(this.row); this.jobs = [this.home()];
+    if (!this.truck.lineSet) this.fx.clearGear(); this.strop = P[STROP] < 0 ? -1 : 0; this.seat = P[SEAT]; this.perch = P[PERCH]; this.roof = Math.min(1, P[ROOF]); this.knee = Math.max(0, P[ROOF] - 1); this.way = 0; this.ready = false; this.knock = null; this.flank = P[FLANK]; this.stride(); this.fill(); this.was.set(this.row); this.jobs = [this.home()];
   }
   /** Goes on by himself from the posture in P. */
   adopt(P) {
@@ -563,11 +589,11 @@ export class Crew {
     Object.assign(m, { x: P[0], y: P[1], z: P[2], yaw: P[3], hill: 0, v: {}, foot: [0, 1].map((s) => { const i = FOOT + s * 8; return { x: P[i], y: P[i + 1], z: P[i + 2], yaw: P[i + 3], pitch: P[i + 4], roll: P[i + 5], sink: 0 }; }) }); Object.assign(b, { side: P[4] / this.k, up: P[5] / this.k, fwd: P[6] / this.k, hp: P[8], cy: P[10], cp: P[11], cr: P[12], ny: P[13], np: P[14], nr: P[15], pull: 0, tip: 0, low: 0, v: {} });
     [0, 1].forEach((s) => { const i = ARM + s * 9, v = { p: at(i), b: at(i + 3), f: P[i + 6], w: P[i + 7], e: P[i + 8], k: 0 }; this.hands[s].set(() => v); this.rest(s, 0.5); });
   }
-  /** Where others see him or her on foot out there: [x, z], or null for somebody who sits in the truck or hangs on its side. m is no good for that: a job is planned as a whole, and m is where it ends. */
-  get abroad() { const P = this.out; return P[SEAT] < 0.5 && !(P[PERCH] > 0.1) ? [P[0], P[2]] : null; }
+  /** Where others see him or her on foot out there: [x, z], or null for somebody who sits in the truck, hangs on its side or kneels on its roof. m is no good for that: a job is planned as a whole, and m is where it ends. */
+  get abroad() { const P = this.out; return P[SEAT] < 0.5 && !(P[PERCH] > 0.1) && !(P[ROOF] > 0.1) ? [P[0], P[2]] : null; }
   /** Work leaves its marks: every job on soft ground some more, on boots and shins, knees and gloves, in the soil the truck wears. It is wet at first and dries pale; wading washes it off from below, rain slowly, and a new day begins clean (reset). */
   soil(dt) {
-    const s = (this.marks ||= { work: 0, wash: -1, wet: 0 }), P = this.out, out = P[SEAT] < 0.5 && !(P[PERCH] > 0.5); if (out && dt > 0) {
+    const s = (this.marks ||= { work: 0, wash: -1, wet: 0 }), P = this.out, out = P[SEAT] < 0.5 && !(P[PERCH] > 0.5) && !(P[ROOF] > 0.5); if (out && dt > 0) {
       const W = this.world, x = P[0], z = P[2], o = W.ground(x, z, P[1] + 0.7, this.o), deep = W.waterY(x, z) - P[1], low = Math.min(P[ARM + 1], P[ARM + 10]) - P[1] < 0.50, soft = o.soft > 0.05 || (o.sand || 0) > 0.5; if (deep > 0.10) { s.wash = Math.max(s.wash, Math.min(deep + 0.04, s.wash + 1.0 * dt, 1.6)); s.wash = Math.max(s.wash, 0); }
       else if (this.rows) { const more = dt * (low ? (soft ? 0.075 : 0.035) : soft ? 0.012 : 0.003); s.work = Math.min(1, s.work + more); s.wet = Math.min(1, s.wet + dt * (W.arid && !(W.soaked > 0.1) ? 0 : 0.2)); s.wash = Math.max(-1, s.wash - 9 * more); } const rain = this.S.day?.rain || 0; if (rain > 0.2) { s.wash = Math.min(0.75, Math.max(s.wash, -0.05) + 0.006 * rain * dt); s.wet = 1; }
     } s.wet = Math.max(0, s.wet - dt / 90); this.fig.U.uWork.value.set(s.work, s.wash, s.wet, this.fig.U.uWork.value.w);
@@ -578,11 +604,11 @@ export class Crew {
     for (let i = 0; i < 6; i++) { const v = 0.20 + 0.45 * R(); this.fx.puff.add({ x: o.x + h[0] + x * 0.13, y: o.y + h[1] - 0.045 * this.k, z: o.z + h[2] + z * 0.13, vx: x * v + 0.10 * (R() - 0.5), vy: 0.02 + 0.10 * R(), vz: z * v + 0.10 * (R() - 0.5), sz: 0.030 + 0.025 * R(), gr: 0.16, life: 0.8 + 0.7 * R(), r: 0.80, g: 0.82, b: 0.86, al: 0.13 }); }
   }
   update(dt) {
-    this.soil(dt); this.breathe(dt); this.swish(dt); this.weigh(dt); if (this.S.cam === 2 && !this.guest) { this.rock(dt); if (this.pal) this.pal.jolt = this.jolt; } else this.jolt = null; { const T = this.truck, q = this.scout, up = q && this.seat === 1 && !this.rows && !this.S.job && T.up > 0.75 && /^(90|110|disco)$/.test(T.S.kind); this.top = clamp((this.top || 0) + dt * (up ? 1.1 : T.up > 0.75 ? -1.5 : -8), 0, 1); if (q) this.points = lerp(this.points || 0, q.a, 1 - Math.exp(-7 * dt)); } const { S, truck, last } = this, [x, , z] = truck.p; this.last = [x, z]; if (last && Math.hypot(x - last[0], z - last[1]) > 2.5 || !this.guest && !this.rows && this.seat < 1 && truck.speed > 2 && Math.hypot(x - this.m.x, z - this.m.z) > 25) return this.reset(); if (!this.guest && this.seat < 1 && truck.raft?.on > 0.5 && !truck.raft.sunk) return this.reset();                    // she floats, and he does not walk on the bed of a lake; or set down somewhere else by the support crew, or gone without him: he jumped on behind
+    this.soil(dt); this.breathe(dt); this.swish(dt); this.weigh(dt); if (this.S.cam === 2 && !this.guest) { this.rock(dt); if (this.pal) this.pal.jolt = this.jolt; } else this.jolt = null; if (this.roof > 0) this.above(dt); else if (this.seat === 1 && this.way <= 0) { this.haste = 1; this.way = 0; } const { S, truck, last } = this, [x, , z] = truck.p; this.last = [x, z]; if (last && Math.hypot(x - last[0], z - last[1]) > 2.5 || !this.guest && !this.rows && this.seat < 1 && truck.speed > 2 && Math.hypot(x - this.m.x, z - this.m.z) > 25) return this.reset(); if (!this.guest && this.seat < 1 && !(this.roof > 0.5) && truck.raft?.on > 0.5 && !truck.raft.sunk) return this.reset();                    // she floats, and he does not walk on the bed of a lake; or set down somewhere else by the support crew, or gone without him: he jumped on behind
     if (this.rows) {
       this.job ||= S.job; if (!this.job || S.job !== this.job) this.cancel(); else { const t = Math.min((this.job.all - this.job.t) / DT * PACE, this.rows.length - 1); while (this.events.length && this.events[0][0] <= t) this.events.shift()[1](); this.between(this.rows[Math.floor(t)], this.rows[Math.min(this.rows.length - 1, Math.floor(t) + 1)], t % 1); return this.watch(dt, t); }
     }
-    if (this.seat < 1 || this.jobs.length) { this.acc += dt; while (this.acc >= DT) { this.acc -= DT; this.was.set(this.row); this.tick(); } this.between(this.was, this.row, this.acc / DT); }
+    if (this.seat < 1 || this.jobs.length) { this.acc += dt * this.haste; while (this.acc >= DT) { this.acc -= DT; this.was.set(this.row); this.tick(); } this.between(this.was, this.row, this.acc / DT); }
     this.watch(dt);
   }
   /** Loose hair hangs on a spring: it trails when she runs, bounces with every step and swings on when she stops. */
@@ -623,13 +649,6 @@ export class Crew {
     const [w, h] = arm(this.fury), out = this.perch === 1, s = tank ? 0 : out ? (this.flank > 0 ? 1 : 0) : 1, a = ARM + s * 9, p = this.fist(h), b = this.truck.toWorld(unit([tank ? 0.1 : out ? -this.flank * 0.5 : -0.2, 0.15, 1])); for (let i = 0; i < 3; i++) P[a + i] = lerp(P[a + i], p[i], w); [...b, 1, 0, 0].forEach((v, i) => { P[a + 3 + i] = lerp(P[a + 3 + i], v, w); });
     if (!tank && !out) { P[4] -= 0.14 * w; P[5] += 0.05 * w; P[12] += 0.30 * w; P[13] += 0.9 * w; P[14] -= 0.10 * w; } else P[13] += (tank ? 0.5 : -this.flank * 0.8) * w;      // side: out of the window, and the head round to the driver
   }
-  /** On the roof rack in the tall grass of 1986 (blind.js), on one knee behind the spotlights: one arm shows which way it goes, the other hand rests on his leg. u: 0 in his seat, 1 up there; on the way he swings out of his window and round the edge of the roof. this.points: the way, radians to her left. */
-  lookout(P, u) {
-    const T = this.truck, { S } = T, z = S.fore || 0, y = S.rack[0] + 0.02, a = this.points || 0, w = ease(u), out = T.toWorld([-0.62 * Math.sin(PI * w), 0.10 * Math.sin(PI * w), 0]), put = (i, p, down = 0) => { const q = this.on(...p); q[1] -= down; for (let k = 0; k < 3; k++) P[i + k] = lerp(P[i + k], q[k], w) + out[k]; }, set = (i, L) => L.forEach((v, k) => { P[i + k] = lerp(P[i + k], v, w); });
-    put(0, [-0.34, y + 0.55, z + 0.02], 0.55); P[3] += wrap(this.head - P[3]) * w; set(4, [0, 0.55, 0, 0, 0.06, 0, 0.30 * a, 0.14, 0, 0.45 * a, 0.16, 0]);
-    for (const [s, p, L] of [[0, [-0.20, y, z + 0.36], [0, 0, 0, 0]], [1, [-0.46, y + 0.03, z - 0.40], [0, 0, -1.15, 0.45]]]) { const i = FOOT + s * 8; put(i, p); P[i + 3] += wrap(this.head - P[i + 3]) * w; set(i + 4, L); }
-    const left = smooth(0.12, 0.42, a); for (const s of [0, 1]) { const k = s ? 1 - left : left, i = ARM + s * 9, o = [-0.34 + (s ? -0.20 : 0.20), y + 1.05, z + 0.12], d = [Math.sin(a), 0.03, Math.cos(a)], rest = s ? [-0.52, y + 0.62, z + 0.20] : [-0.20, y + 0.54, z + 0.32]; put(i, o.map((v, j) => lerp(rest[j], v + 0.57 * d[j], k))); set(i + 3, [...T.toWorld(unit([s ? 0.7 * (1 - k) : -0.7 * (1 - k), k + 0.1, 0.5 * (1 - k)])), 0.15 * (1 - k), 0, 0]); }
-  }
   /** What the ride does to whoever sits beside you: the upper body hangs on a spring, a moment behind her, leans out of a bend, nods when she brakes. hold: how firmly a hand is at the handle on the dash; turn: how far the head has come round to you, for a second whenever a line appears on the screen; away: where the eyes are otherwise, on the way ahead or out of the window. */
   rock(dt) {
     const T = this.truck, { R, v } = T, S = this.S, q = (this.jolt ||= { v: [...v], a: 0, b: 0, c: 0, va: 0, vb: 0, vc: 0, hold: 0, turn: 0, till: 0, t: 0, was: 0, away: 0, to: 0, next: 3 }); if (!(dt > 0)) return; dt = Math.min(dt, 0.05); q.t += dt; const a = sub(v, q.v), ax = clamp((a[0] * R[0] + a[1] * R[3] + a[2] * R[6]) / dt, -9, 9), az = clamp((a[0] * R[2] + a[1] * R[5] + a[2] * R[8]) / dt, -9, 9), ay = clamp(T.accUp || 0, -14, 14); for (let k = 0; k < 3; k++) q.v[k] = v[k];
@@ -659,12 +678,12 @@ export class Crew {
   }
   /** Puts him, his door and what he carries where the numbers say. */
   draw() {
-    const P = this.show, { fig, truck, fx, S } = this, tank = !!truck.track, sits = this.out[SEAT] >= 1, gone = !this.guest && !!truck.raft?.sunk, up = sits && !gone && !this.guest ? this.top || 0 : 0, cab = !up && !gone && !this.guest && !tank && S.cam === 2 && (S.mode === 'drive' || S.mode === 'cut') ? smooth(0.82, 1, this.out[SEAT]) : 0, mad = sits && !up && !gone && !this.guest && this.fury && truck.up > 0.5 && !(S.cam === 2 && S.mode === 'drive') ? this.fury : null, on = !sits || cab > 0 || !!mad || up > 0 || (tank && !this.guest && truck.up > 0.5 && !(S.cam === 2 && (S.mode === 'drive' || (S.mode === 'pause' && !S.orbit)))), e = V(); P.set(this.out); if (sits && on) this.ride(P, 1); if (cab === 1) this.passenger(P); if (up) this.lookout(P, up); fig.mesh.visible = on; if (!this.guest) fig.mesh.castShadow = cab !== 1;      // in the cab he sits in her shade as it is
-    if (!this.guest) { this.model.seat(sits && !cab && !mad && !up && !gone, !gone && S.mode !== 'foot' && S.back !== 'foot' && !(this.pair && S.mode === 'menu') && !(S.cam === 2 && !tank && !S.helm && (S.mode === 'drive' || S.mode === 'cut'))); this.gate.rotation.y = 1.19 * ajar(P[SEAT]); this.gate.down = (!!mad && !tank) || (up > 0 && up < 1); } this.sash.visible = on && P[STROP] < 0; this.iron.visible = on && P[HOOK + 3] > 0;
+    const P = this.show, { fig, truck, fx, S } = this, tank = !!truck.track, sits = this.out[SEAT] >= 1, gone = !this.guest && !!truck.raft?.sunk, cab = !gone && !this.guest && !tank && S.cam === 2 && (S.mode === 'drive' || S.mode === 'cut') ? smooth(0.82, 1, this.out[SEAT]) : 0, mad = sits && !gone && !this.guest && this.fury && truck.up > 0.5 && !(S.cam === 2 && S.mode === 'drive') ? this.fury : null, on = !sits || cab > 0 || !!mad || (tank && !this.guest && truck.up > 0.5 && !(S.cam === 2 && (S.mode === 'drive' || (S.mode === 'pause' && !S.orbit)))), e = V(); P.set(this.out); if (sits && on) this.ride(P, 1); if (cab === 1) this.passenger(P); fig.mesh.visible = on; if (!this.guest) fig.mesh.castShadow = cab !== 1;      // in the cab he sits in her shade as it is
+    if (!this.guest) { this.model.seat(sits && !cab && !mad && !gone, !gone && S.mode !== 'foot' && S.back !== 'foot' && !(this.pair && S.mode === 'menu') && !(S.cam === 2 && !tank && !S.helm && (S.mode === 'drive' || S.mode === 'cut'))); this.gate.rotation.y = 1.19 * ajar(P[SEAT]); this.gate.down = !!mad && !tank; } this.sash.visible = on && P[STROP] < 0; this.iron.visible = on && P[HOOK + 3] > 0;
     if (truck.lineSet?.target.truck) this.rope(truck.anchor(), Math.max(0, truck.winch.out - truck.lineLen()), truck.winch.tension);
     if (!this.guest) this.pal?.drives(!gone && !tank && S.cam === 2 && !S.helm && (S.mode === 'drive' || S.mode === 'cut')); this.strand.visible = false; this.planks.forEach((m, i) => { m.visible = on && P[PLANK + i * 10 + 9] > 0.5; }); if (!on) return;
     if (this.rows && !sits) this.drift(P); if (cab > 0 && cab < 1) { const Q = (this.also ||= new Float32Array(ROW)); Q.set(P); this.passenger(Q); for (let i = 0; i < N_BODY; i++) P[i] += ((i === 3 || i === FOOT + 3 || i === FOOT + 11) ? wrap(Q[i] - P[i]) : Q[i] - P[i]) * cab; }      // on his way out of the seat, or into it: from one posture into the other
-    if (tank && P[SEAT] > 0.5) this.turned(P); if (P[PERCH] > 0) this.cling(P, P[PERCH], P[FLANK]); if (this.fury && !this.guest && (mad || P[PERCH] === 1)) this.thump(P, tank);
+    if (tank && P[SEAT] > 0.5) this.turned(P); if (P[PERCH] > 0) this.cling(P, P[PERCH], P[FLANK]); if (P[ROOF] > 0) crest(this, P, P[ROOF]); if (this.fury && !this.guest && (mad || P[PERCH] === 1)) this.thump(P, tank);
     fig.pose(P); const p = fig.mesh.position, U = fig.U; U.uFresh.value = this.dip; U.uWet.value = this.world.wet;
     this.planks.forEach((m, i) => { if (!m.visible) return; const a = PLANK + i * 10, E = [P[a], P[a + 1], P[a + 2]], f = unit([P[a + 3], P[a + 4], P[a + 5]]), w = unit(off([P[a + 6], P[a + 7], P[a + 8]], f)), X = mul(w, -1), Y = cross(f, X), c = add(E, w, 0.2); m.matrix.set(X[0], Y[0], f[0], c[0], X[1], Y[1], f[1], c[1], X[2], Y[2], f[2], c[2], 0, 0, 0, 1); });
     if (this.sash.visible) { this.sash.matrix.fromArray(fig.skel.boneMatrices, BONE.chest * 16); const k = this.sash.matrix.elements; k[12] += p.x; k[13] += p.y; k[14] += p.z; }
@@ -672,7 +691,7 @@ export class Crew {
     const w = P[STROP], k = this.tie; if (w > 0 && !truck.lineSet && fx.gear.children.length) { const f = w % 10, all = f >= 7, a = all ? 0 : Math.floor(64 * k.first), b = all ? 64 : Math.floor(64 * k.part(f)); fx.gear.children.forEach((c, i) => { if (i) c.visible = all; else c.geometry.setDrawRange(a * 30, Math.max(0, b - a) * 30); }); if ((this.strand.visible = w < 7)) fx.cable(this.strand, k.at(Math.max(0.62, w - 0.1)), [P[ARM + 9], P[ARM + 10], P[ARM + 11]], 0, 1e5); }
   }
   /** Where he is while that view shows him, chest high, or null: leaves in between give way (jungle.js, see()). */
-  get shown() { const P = this.out; return this.view.up > 0.012 && P[SEAT] < 0.5 && !(P[PERCH] > 0.1) ? [P[0], P[1] + 0.95, P[2]] : null; }
+  get shown() { const P = this.out; return this.view.up > 0.012 && P[SEAT] < 0.5 && !(P[PERCH] > 0.1) && !(P[ROOF] > 0.1) ? [P[0], P[1] + 0.95, P[2]] : null; }
   /** How the chase view should turn so that the work can be seen: beside him while he is at the truck, else so far that the truck does not hide him. */
   watch(dt, t) {
     const { S, truck, view: v } = this, busy = t !== undefined && S.cam === 0 && S.mode === 'drive' && this.look.t > 1.5, k = 1 - Math.exp(-dt * (this.fury ? 4 : 2)); let a = 0, up = 0, x = 0, z = 0;

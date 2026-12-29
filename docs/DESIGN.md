@@ -140,9 +140,9 @@ Built with the rules above on 26 and 27 December 2026 (HANDOFF 3.39, the facts i
 | Cooktown | Off we go | Drive through a banner | | Rest | 15 |
 | 1 The torn hill | Leaning over, but holding | Keep a gully between her wheels | Straddle it, or creep along its edge | Placing the wheels, taught | 57 |
 | 2 Follow the hat | Blind trust | Follow a hat through black water | Close behind him, or the straight way, which is deep | Trust, taught | 32 |
-| 3 Listen to my calls | Blind trust, faster | Steer by words, in grass higher than she is | How fast can one listen? | Trust, built on: now without seeing him | 38 |
+| 3 Listen to my calls | Blind trust, faster | Stop, let him climb on the roof, steer by words in grass higher than she is | How fast can one listen? | Trust, built on: now without seeing anything | 30, and 8 for the climb |
 | 4 Across the Mitchell | Two tonnes on rubber boats | Back up two ramps by hand signs, then steer with a tiller | Against the current, or with it into the drowned trees | Trust, turned round: now she floats | 65 |
-| 5 Nothing to hold on to | Alone on a beach | Run, roll a wheel, dig, winch | How deep: every spadeful costs time and holds more | Winching without a tree | 120 |
+| 5 Winch her out | The rest round the fire, and the bill for it in the morning | Park, look on, then roll a wheel, dig, winch | How deep: every spadeful costs time and holds more. Or the truck up there holds the cable, for thirty points | Winching without a tree | 20 for the evening, 120 |
 | 6 The city of termites | Letting go | Race; burst the small ones | Round, or through the gaps a hand wider than she is | Speed, the rest after the digging | 20 to 29 |
 | 7 By the needle | Lost, then sure of oneself | Read a compass on foot, remember a star, count metres | Trust the needle, or the track | Quiet | 109 |
 | 8 The roadhouse | A grin | Park without touching the lawn | Around it, or over it and be hosed down | Placing the wheels, as a joke | |
@@ -155,10 +155,13 @@ What the building taught:
 - **Straddling needs a gully one can fall into without rolling.** At 45 centimetres she lay on her side; at 33 she leans, scrapes and gets out.
 - **If going round is always quicker, nobody lays a ladder.** Two of the four cracks have no narrow place.
 - **A guide has to wait for you.** The man in the water first walked at his own pace, and one drove through him. Now he wades faster when one pushes and slower when one falls back.
+- **A danger one can only suffer is none.** Ripple, trunk, ripple on the river: each is seen, called, and has a way round. A hole in the raft does not end the trip, it changes it: a corner sinks, somebody kneels on it, she pulls to one side, and whoever keeps going has a story and a wet boot.
 - **Whoever has to listen must have nothing else to look at.** In the tall grass the map is off; with it on, nobody listened.
 - **One key, one meaning, at one place.** Beside the door [E] took the wheel off the bonnet instead of opening the door. Now whichever is nearer wins.
 - **What one key can win is no trial.** Whoever only held [W] flew over all four cracks in eleven seconds and got a hundred points. No wall was put there: the far edge now cuts a tyre, after a warning, and the points and the wheel change do the rest.
 - **What a card promises must be there to be seen.** "Your co-driver is on the roof", said the card, and nobody was. Now somebody kneels up there and points, and whoever plays without sound can follow as well.
+- **Whoever is to be blind must not see.** From four metres up the way through the grass lay there like a map, and the calls were decoration; and because everybody saw the road, nobody noticed that by the calls alone one did not get through. Now the eye is down in the grass, and the calls were measured with drivers who have nothing else.
+- **Nobody appears.** Your co-driver was on the roof from one moment to the next, and that was the first thing the owner saw. The eight seconds in which somebody climbs up there are no waiting: they are the best promise of what comes.
 - **In the dark, whoever does it right must have a free way.** Scrub that stops one ten times in two hundred metres is not hard, only unfair. On the lines of the slip nothing stands any more, and what is ahead beside them is called out before the bumper finds it.
 - **The end needs an end.** Under the banner there was a flash, two nice sentences, and then nothing. A page that adds up what one has done is worth more than another trial.
 - **Say what the points were taken for.** "60 of 100, never off the ridge" makes nobody better. "The clock took 32: 0:46 is good" does.

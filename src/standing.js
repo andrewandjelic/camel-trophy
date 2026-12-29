@@ -9,7 +9,7 @@
  * of: the trial it belongs to: when that one is begun anew, it stands again. pen: the points it costs in that trial. */
 import * as THREE from 'three';
 import { clamp, lerp, smooth, rng, PLAIN, OPEN, TRIAL } from './world.js'; import { canvas, badge } from './defender.js'; import { inside } from './vehicle.js'; import { Loose } from './loose.js'; import { thicket } from './road/plan.js'; import { sendRows } from './send.js';
-const V = (x, y, z) => new THREE.Vector3(x, y, z), G = 9.81, PI = Math.PI, ONE = V(1, 1, 1), UP = V(0, 1, 0), P = V(0, 0, 0), A = V(0, 0, 0), Q = new THREE.Quaternion(), M = new THREE.Matrix4(), YELLOW = '#e9ab18', BLUE = '#17224a';
+const V = (x, y, z) => new THREE.Vector3(x, y, z), G = 9.81, PI = Math.PI, ONE = V(1, 1, 1), NONE = V(0, 0, 0), UP = V(0, 1, 0), P = V(0, 0, 0), A = V(0, 0, 0), Q = new THREE.Quaternion(), M = new THREE.Matrix4(), YELLOW = '#e9ab18', BLUE = '#17224a';
 const GRID = 8, LOW = 0.55, AWAY = 60, LONG = 20, NOSE = 14, FAR = OPEN ? 560 : TRIAL ? 420 : 170;      // GRID: m, the squares in which one looks for what a truck could touch. LOW: how high the lower edge of a bumper is, m. AWAY, LONG: what lies stands again once she has been so many metres away for so many seconds. NOSE: nothing gets up so close in front of her. FAR: from there on nobody sees any of it
 const EDGE = 5;      // px that each picture is painted beyond what one sees of it, or from afar it would take on the colour of its neighbour
 
@@ -40,7 +40,15 @@ const PICTURES = {
 /** What is painted on a banner. */
 const words = (text) => (g, w, h) => { g.fillStyle = '#e3a51a'; g.fillRect(0, 0, w, h); g.save(); g.translate(40, 18); badge(g, 380, 220); g.restore(); g.fillStyle = BLUE; g.font = `800 ${h * 0.46}px "Rockwell","Superclarendon",Georgia,serif`; g.textBaseline = 'middle'; g.fillText(text, 480, h * 0.54, w - 540); };
 /** Two rows on a yellow board with a blue frame. */
+/** The number of a gate, as large as the board. */
+export const digit = (n) => (g, w, h) => { g.fillStyle = YELLOW; g.fillRect(0, 0, w, h); g.strokeStyle = BLUE; g.lineWidth = 14; g.strokeRect(13, 13, w - 26, h - 26); g.fillStyle = BLUE; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 212px "Rockwell","Superclarendon",Georgia,serif'; g.fillText(n, w / 2, h * 0.54); };
 export const sign = (big, small) => (g, w, h) => { g.fillStyle = YELLOW; g.fillRect(0, 0, w, h); g.strokeStyle = BLUE; g.lineWidth = 12; g.strokeRect(14, 14, w - 28, h - 28); g.fillStyle = BLUE; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 128px "Rockwell","Superclarendon",Georgia,serif'; g.fillText(big, w / 2, h * 0.383, w - 52); g.font = '700 46px "Rockwell","Superclarendon",Georgia,serif'; g.fillText(small, w / 2, h * 0.75, w - 52); };
+
+/** The sign at the creeks of the north: who lives there. */
+export const warning = (g, w, h) => {
+  g.fillStyle = '#e8b417'; g.fillRect(0, 0, w, h); g.strokeStyle = g.fillStyle = '#14110d'; g.lineWidth = 9; g.strokeRect(12, 12, w - 24, h - 24); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 40px "Arial Narrow","Helvetica Neue",Arial,sans-serif'; g.fillText('WARNING', w / 2, h * 0.165, w - 90); g.font = '800 54px "Arial Narrow","Helvetica Neue",Arial,sans-serif'; g.fillText('CROCODILES', w / 2, h * 0.845, w - 60);
+  const B = []; for (let i = 0; i < 9; i++) B.push([0.33 + i * 0.045, 0.27 + 0.0025 * i * i], [0.352 + i * 0.045, 0.21 + 0.0025 * i * i]); g.beginPath(); [[0.03, 0.44], [0.02, 0.36], [0.09, 0.31], [0.19, 0.29], [0.225, 0.20], [0.27, 0.20], [0.29, 0.27], ...B, [0.80, 0.50], [0.99, 0.62], [0.74, 0.66], [0.70, 0.70], [0.735, 0.90], [0.64, 0.90], [0.61, 0.72], [0.42, 0.74], [0.40, 0.90], [0.305, 0.90], [0.31, 0.70], [0.24, 0.72], [0.13, 0.76], [0.03, 0.72], [0.12, 0.64], [0.235, 0.52], [0.13, 0.44]].forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](w * (0.14 + 0.72 * x), h * (0.24 + 0.50 * y))); g.closePath(); g.fill(); g.fillStyle = '#e8b417'; g.beginPath(); g.arc(w * (0.14 + 0.72 * 0.245), h * (0.24 + 0.50 * 0.275), 3.2, 0, 7); g.fill();
+};
 
 // ---------- trucks ----------
 /** The outline of a truck at the height of her bumpers: half its width, rear, front. */
@@ -138,7 +146,7 @@ export class Standing {
   range(p) { this.eye = p.clone(); this.wide = this.stretch(p.x - FAR, Math.min(p.x + FAR, this.until ?? 1e9)); this.close = this.stretch(p.x - 75, Math.min(p.x + 75, this.until ?? 1e9)); this.mesh.visible = this.wide[1] > 0; this.mesh.castShadow = this.close[1] > 0; }
   /** Its row in the table: place and turn, then how much the cloth waves, how far it is turned about its pole, and how far the top is bent. */
   write(t) {
-    if (t.i === undefined) return; const e = M.compose(P.set(...t.p), t.q, ONE).elements, D = this.table.image.data, i = 16 * t.i, k = t.down && !t.sheet ? smooth(0.2, 1.25, t.th) : 0, c = Math.cos(t.yaw), s = Math.sin(t.yaw), b = t.b / (t.h * t.h); this.news.add(t.i); for (let r = 0; r < 3; r++) for (let j = 0; j < 4; j++) D[i + 4 * r + j] = e[4 * j + r];
+    if (t.i === undefined) return; const e = M.compose(P.set(...t.p), t.q, t.out ? NONE : ONE).elements, D = this.table.image.data, i = 16 * t.i, k = t.down && !t.sheet ? smooth(0.2, 1.25, t.th) : 0, c = Math.cos(t.yaw), s = Math.sin(t.yaw), b = t.b / (t.h * t.h); this.news.add(t.i); for (let r = 0; r < 3; r++) for (let j = 0; j < 4; j++) D[i + 4 * r + j] = e[4 * j + r];
     D[i + 12] = t.sheet ? (t.sheet.broken ? 0.08 : 0.5) : lerp(1 + 0.9 * t.gust, 0.08, k); D[i + 13] = t.turn * k + t.swing * (1 - k); D[i + 14] = b * (t.dir[0] * c - t.dir[1] * s); D[i + 15] = b * (t.dir[0] * s + t.dir[1] * c); this.fresh = true;
   }
   /** Whether anything is on its way just now, for whoever keeps shadows from one picture to the next. The wind in the cloth does not count. */
@@ -189,7 +197,7 @@ export class Standing {
   /** Every step of the game. trucks: the one that is driven first, then all the others. */
   step(dt, trucks) {
     const E = this.w.give; if (E) { E.step(dt, trucks, this.cam); for (const [k, a, at] of E.hits) this.sound(k, a, at); for (const q of E.puffs) this.puff(...q); E.hits.length = E.puffs.length = 0; }      // what stands in the villages of 1991 (road/give.js)
-    if (!this.mesh || !(dt > 0)) return; this.trucks = trucks; this.now += dt; this.quiet -= dt; for (const T of trucks) if (Math.abs(T.v[0]) + Math.abs(T.v[2]) + Math.abs(T.om[1]) > 0.08) for (const t of this.near(T)) if (!t.down) { const m = this.meets(t, T); if (m) this.knock(t, T, m); else if (t.fly) this.brush(t, T); }
+    if (!this.mesh || !(dt > 0)) return; this.trucks = trucks; this.now += dt; this.quiet -= dt; for (const T of trucks) if (Math.abs(T.v[0]) + Math.abs(T.v[2]) + Math.abs(T.om[1]) > 0.08) for (const t of this.near(T)) if (!t.down && !t.out) { const m = this.meets(t, T); if (m) this.knock(t, T, m); else if (t.fly) this.brush(t, T); }
     for (const t of this.swaying) { if (t.wiped !== this.now) { t.sv -= (70 * t.swing + 5 * t.sv) * dt; t.swing += t.sv * dt; } t.gust = Math.max(0, t.gust - dt / 1.4); if (!t.gust && t.wiped !== this.now && Math.abs(t.swing) + Math.abs(t.sv) * 0.1 < 0.01) { t.swing = t.sv = 0; this.swaying.delete(t); } this.write(t); }
     this.roll(dt, trucks); for (const t of this.moving) this.fall(t, dt, trucks); for (const B of this.banners) if (B.broken) this.pull(B, dt, trucks);
     for (const t of this.due) if (this.free(t, trucks)) this.get(t); if ((this.tick -= dt) < 0) { this.tick = 1; this.renew(trucks); }
@@ -252,13 +260,15 @@ export class Standing {
   free(t, trucks) { const L = [[t.x, t.z], [t.p[0], t.p[2]], ...(t.body ? [] : [[t.p[0] + t.dir[0] * 0.8 * t.h, t.p[2] + t.dir[1] * 0.8 * t.h]])]; return trucks.every((T, i) => L.every(([x, z]) => Math.hypot(T.p[0] - x, T.p[2] - z) > 4.2) && (i > 0 || (() => { const m = T.toBody([t.x - T.p[0], 0, t.z - T.p[2]]); return m[2] < 0 || m[2] > NOSE || Math.abs(m[0]) > 2.4; })())); }
   /** A trial is begun anew: what belongs to it stands again, or gets up as soon as she is out of its way; but not what she has only just run over, such as the flag at its start. dark: the screen is black, so nobody sees it happen. */
   again(of, dark = false) { for (const t of this.list) if (t.of === of && t.down && (dark || this.now - t.when > 4)) { if (dark && this.free(t, this.trucks)) this.plant(t); else this.due.add(t); } }
+  /** What belongs to something (of) is not there yet (out), or it gets up from the ground, where it has lain unseen. For flags, canes and boards. */
+  stow(of, out) { for (const t of this.list) { if (t.of !== of || !!t.out === out) continue; t.out = out; this.plant(t); if (out || !this.mesh) continue; t.dir = t.flat ? [Math.sin(t.yaw), Math.cos(t.yaw)] : [Math.cos(t.yaw), -Math.sin(t.yaw)]; t.base = t.q0.clone(); t.th = 1.5; t.q.copy(this.turned(t, 1.5)); this.get(t); } }
   /** Once a second: what she has left far behind her stands again, and nobody has seen how. */
   renew(trucks) { if (this.cam) for (const t of this.lying) { const k = away([[t.x, t.z], [t.p[0], t.p[2]]], trucks[0], this.cam); t.gone = k ? t.gone + 1 : 0; if (k > 1 && t.gone >= LONG && this.free(t, trucks)) this.plant(t); } }
   /** Where something stands or lies that would take the view, for the photographer: [{ x, z, r }]. */
-  about() { return this.list.filter((t) => t.r && (!t.down || t.kind === 'drum')).map((t) => ({ x: t.p[0], z: t.p[2], r: t.r })); }
+  about() { return this.list.filter((t) => t.r && !t.out && (!t.down || t.kind === 'drum')).map((t) => ({ x: t.p[0], z: t.p[2], r: t.r })); }
   /** A round of the gun has landed there. */
   burst(x, z, far = 3.5) {
     this.w.give?.shot(x, z, far);
-    for (const t of this.list) { const a = t.p[0] - x, b = t.p[2] - z, e = Math.hypot(a, b); if (e > far || t.sheet) continue; const v = 3 + 10 * (1 - e / far); if (!t.body) { if (!t.down) this.topple(t, a || 1, b, v); continue; } const q = t.body, l = e || 1; q.v[0] += a / l * v; q.v[1] += 0.35 * v; q.v[2] += b / l * v; q.om[0] += b / l * v; q.om[2] -= a / l * v; q.still = false; q.rest = 0; t.down = true; t.when = this.now; this.stirred.add(q); this.lying.delete(t); }
+    for (const t of this.list) { const a = t.p[0] - x, b = t.p[2] - z, e = Math.hypot(a, b); if (e > far || t.sheet || t.out) continue; const v = 3 + 10 * (1 - e / far); if (!t.body) { if (!t.down) this.topple(t, a || 1, b, v); continue; } const q = t.body, l = e || 1; q.v[0] += a / l * v; q.v[1] += 0.35 * v; q.v[2] += b / l * v; q.om[0] += b / l * v; q.om[2] -= a / l * v; q.still = false; q.rest = 0; t.down = true; t.when = this.now; this.stirred.add(q); this.lying.delete(t); }
   }
 }

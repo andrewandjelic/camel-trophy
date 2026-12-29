@@ -4,7 +4,7 @@
  * One mesh for all four, one drawing call: every spot knows whose it is (how.w), and the graphics card puts each where uAt says. Measured on photographs of basking animals, with a head as one seventh of the length (books). ASSUMED: how shy it is, how long it stays under, what the logs do.
  *
  *   const croc = new Croc({ world, height, seed, lamp: the uniforms of the headlamps (hyena.js), water: brown.js }); scene.add(croc.make()); croc.update(dt, { hour, rain, folk: [{ x, z, fx }], eye, view, say });      // folk: trucks and people; whoever has no fx is on foot */
-import * as THREE from 'three'; import { rng } from './grass.js'; import { RIVER, bed } from './gulf.js'; import { BAR } from './wings.js'; import { SNAGS } from './wood86.js'; import { Flesh } from './roo.js';
+import * as THREE from 'three'; import { rng } from './grass.js'; import { RIVER, CREEK, bed } from './gulf.js'; import { BAR } from './wings.js'; import { SNAGS } from './wood86.js'; import { Flesh } from './roo.js';
 const { sin, cos, abs, min, max, hypot, atan2, sign, PI } = Math, TAU = 2 * PI, clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, turn = (a) => a - TAU * Math.round(a / TAU), V = (x, y, z) => new THREE.Vector3(x, y, z);
 const FLOAT = 0, SINK = 1, UNDER = 2, RISE = 3, BASK = 4, SLIDE = 5, HAUL = 6, KEEP = 13, SHY = 31, LOUD = 17, MID = 1.45, MEET = 4.5;      // what it does. KEEP: so near it lets the raft or a walker come, m from its middle; SHY: the same while it lies on the bank; LOUD: and so much earlier it goes when it is a truck or the raft with its engines. ASSUMED. MID: metres from the tip of its nose to its middle. MEET: as KEEP, when it has been waiting for them, ASSUMED as well: near enough to be seen, and no nearer
 
@@ -34,9 +34,10 @@ function grow() {
   const ball = (s, y, z, rx, ry, rz) => { F.group++; const first = F.n; for (let i = 0; i <= 4; i++) for (let j = 0; j <= 7; j++) { const a = i / 4 * PI * 0.5, e = j / 7 * TAU; put(s + rx * sin(a) * cos(e), y + ry * cos(a), z + rz * sin(a) * sin(e), 5, mix3(BACK, DARK, 0.4)); } F.net(first, 5, 8, () => V(MID - s, y - 0.02, z)); }; ball(0.412, 0.202, 0.082, 0.050, 0.048, 0.038); ball(0.412, 0.202, -0.082, 0.050, 0.048, 0.038); ball(0.038, 0.168, 0, 0.036, 0.028, 0.044);
   for (const side of [1, -1]) { F.group++; const o = F.n; for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) F.put(MID - 0.395, 0.230, side * 0.108, { how: [0.395, top(0.395), 6, 0], col: [a, b, 0], u: [0, 0] }); F.I.push(o, o + 1, o + 2, o, o + 2, o + 3); }
   // the logs: trunks the river has peeled, each with the stump of a branch or two
-  for (let who = 1; who < 4; who++) { const R = rng(77 + who), l = [4.4, 3.5, 5.0][who - 1], r = [0.17, 0.14, 0.19][who - 1], bark = (up) => mix3(BARK, SIDE, 0.35 + 0.35 * up), P = Array.from({ length: 7 }, (_, i) => { const t = i / 6; return [MID + (t - 0.5) * l, 0.05 * sin(t * 4 + who), 0.10 * sin(t * 3 + who * 2), r * (1.05 - 0.4 * t) * (0.9 + 0.2 * R()), 1]; }); tube([[P[0][0], P[0][1], P[0][2], 0, 1], ...P, [P[6][0], P[6][1], P[6][2], 0, 1]], 1, 7, bark, who, 8); for (let k = 0; k < 2; k++) { const q = P[2 + 2 * k], a = 0.5 + 1.2 * R(), m = 0.22 + 0.22 * R(), e = k ? -1 : 1; tube([[q[0], q[1], q[2], q[3] * 0.4, 1], [q[0] + 0.4 * m, q[1] + m * cos(a), q[2] + e * m * sin(a), q[3] * 0.28, 1], [q[0] + 0.42 * m, q[1] + 1.02 * m * cos(a), q[2] + 1.02 * e * m * sin(a), 0, 1]], 1, 7, bark, who, 5); } }
-  return F.done(F.normals(), false);
+  const alone = F.I.length; for (let who = 1; who < 4; who++) { const R = rng(77 + who), l = [4.4, 3.5, 5.0][who - 1], r = [0.17, 0.14, 0.19][who - 1], bark = (up) => mix3(BARK, SIDE, 0.35 + 0.35 * up), P = Array.from({ length: 7 }, (_, i) => { const t = i / 6; return [MID + (t - 0.5) * l, 0.05 * sin(t * 4 + who), 0.10 * sin(t * 3 + who * 2), r * (1.05 - 0.4 * t) * (0.9 + 0.2 * R()), 1]; }); tube([[P[0][0], P[0][1], P[0][2], 0, 1], ...P, [P[6][0], P[6][1], P[6][2], 0, 1]], 1, 7, bark, who, 8); for (let k = 0; k < 2; k++) { const q = P[2 + 2 * k], a = 0.5 + 1.2 * R(), m = 0.22 + 0.22 * R(), e = k ? -1 : 1; tube([[q[0], q[1], q[2], q[3] * 0.4, 1], [q[0] + 0.4 * m, q[1] + m * cos(a), q[2] + e * m * sin(a), q[3] * 0.28, 1], [q[0] + 0.42 * m, q[1] + 1.02 * m * cos(a), q[2] + 1.02 * e * m * sin(a), 0, 1]], 1, 7, bark, who, 5); } }
+  const g = F.done(F.normals(), false); g.userData.alone = alone; return g;
 }
+let skin = null; const flesh = () => (skin ||= grow());      // all of them are one shape
 /** uAt: where each is, and which way it points. uDo: how far it is afloat (then the ridge of its back follows the water: WATER), how wide the jaws are open, how its tail lies, how wet it is. uGo: how far on in the strokes of its tail, how strong they are, the slope of the sand under it, how strongly its legs work. */
 const PLACE = `
   attribute vec4 how; attribute vec3 col; attribute vec2 u; uniform vec4 uAt[4], uDo, uGo;
@@ -70,7 +71,7 @@ export class Croc {
           diffuseColor.rgb = c*damp; if (vShine > 0.) diffuseColor.rgb = vec3(0.);`)
         .replace('#include <aomap_fragment>', `{ vec3 own = max(diffuseColor.rgb*.3183, vec3(.002)), N = geometryNormal, H = normalize(directionalLights[0].direction + geometryViewDir); float gloss = vPart > 5.5 && vPart < 6.5 ? 0. : vWho > .5 ? .35 : mix(.04, 1., uDo.w), up = 1. - saturate(dot(N, geometryViewDir)); reflectedLight.directDiffuse += min(reflectedLight.directDiffuse/own, vec3(20.))*gloss*(.10*pow(saturate(dot(N, H)), 60.) + .02*pow(saturate(dot(N, H)), 14.)); reflectedLight.indirectDiffuse += reflectedLight.indirectDiffuse/own*gloss*(.012 + .14*up*up*up*up); }`)      // wet: the sun glitters on it, and at a flat angle it mirrors the sky
         .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vShine*vec3(1.1,.02,0.)*(1.25 - dot(vC.xy, vC.xy));'); };      // no brighter: the film turns a very bright red into white
-    m.customProgramCacheKey = () => 'croc'; const g = grow(), o = new THREE.Mesh(g, m); o.customDepthMaterial = depth(this.U); o.frustumCulled = false; o.matrixAutoUpdate = false; o.castShadow = o.receiveShadow = true; return (this.mesh = o);
+    m.customProgramCacheKey = () => 'croc'; const o = new THREE.Mesh(flesh(), m); o.customDepthMaterial = depth(this.U); o.frustumCulled = false; o.matrixAutoUpdate = false; o.castShadow = o.receiveShadow = true; return (this.mesh = o);
   }
   // ---------- where it is ----------
   /** The raft casts off, from the near bank (0) or the far one (1). For so many seconds it waits for them; two of its logs lie beside it. The eye at the tiller looks back to the bank then, so nobody sees it come. */
@@ -82,7 +83,8 @@ export class Croc {
   /** A place in the river: e m from the near bank, d m to the left of our way. */
   river(e, d) { return [RIVER.at(d) - RIVER.half + e, -d]; }
   /** How deep the river is there, m; minus: how high the land is above it. */
-  depth(x, z) { return RIVER.level - this.height(x, z); }
+  depth(x, z) { return this.level - this.height(x, z); }
+  get level() { return RIVER.level; }
   go(x, z) { this.at.x = x; this.at.z = z; }
   /** How near somebody is to that place: people, trucks, and the raft, which is 5.6 m long. */
   close(x, z, folk, loud = 0) { let m = 1e9; for (const t of folk) m = min(m, hypot(t.x - x, t.z - z) - (t.fx === undefined ? 0 : 2 + loud)); const F = this.w?.ferry; if (F) m = min(m, hypot(F.x - x, F.z - z) - 2.9 - loud); return m; }
@@ -106,13 +108,15 @@ export class Croc {
       const b = this.bank(), x = b.x - A.x, z = b.z - A.z, m = hypot(x, z), dry = this.depth(A.x, A.z) < 0.02; this.deep = max(0, this.deep - 0.2 * dt); if (near < SHY - 2) { this.state = SLIDE; this.t = 9; } else if (m > 0.5 && !this.up) { to = atan2(-z, x); want = dry ? 0.38 : 0.7; swim = 0.45; legs = dry ? 1 : 0; } else { this.up = true; to = b.yaw; const e = turn(b.yaw - A.yaw); legs = abs(e) > 0.1 ? 0.8 : 0; swim = 0.2; if (abs(e) < 0.06 || this.t < 0) { this.state = BASK; this.t = 1e9; this.up = false; } }
     } else if (this.state === BASK) { gape = smooth(0, 1, 0.5 + 1.4 * sin(this.phase * 0.05 + 1)); if (near < SHY || !warm) { this.state = SLIDE; this.t = 9; if (near < SHY && far < 120) say?.('splash', A.x, L, A.z, 0.5); } }
     else if (this.state === SLIDE) { const c = near < SHY + 8, d = this.depth(A.x, A.z), x = RIVER.at(-A.z) + 4 - A.x; to = atan2(-2.4 * sign(A.z), x); want = c ? 4.2 : 0.8; swim = (c ? 1 : 0.5) * lerp(0.22, 0.85, smooth(0.15, 0.6, d)); legs = d < 0.1 ? 1.4 : 0; if (d > 0.05 && !this.wade) { this.wade = 1; if (far < 140) say?.('splash', A.x, L, A.z, c ? 1 : 0.3); } if (d > 0.75) { this.wade = 0; this.state = SINK; this.deep = 0; this.spot = 1 - this.spot; } }
-    // the way it goes
-    const e = turn(to - A.yaw), rate = this.state === SLIDE ? 2.6 : this.state === HAUL ? 0.5 : 0.35; A.yaw = turn(A.yaw + clamp(e, -rate * dt, rate * dt)); A.v += clamp(want - A.v, -2.2 * dt, (this.state === SLIDE ? 6 : 0.6) * dt); A.x += cos(A.yaw) * A.v * dt; A.z -= sin(A.yaw) * A.v * dt;
+    const { hid } = this.lie(dt, { to, want, swim, legs, gape, float, slope, far, seen }); this.drift(dt, eye); let on = this.mesh?.visible; for (const l of this.logs) { this.ball.center.set(l.x, L, l.z); if (hypot(l.x - eye.x, l.z - eye.z) < 260 && view.intersectsSphere(this.ball)) on = true; } this.ball.center.set(A.x, A.y + 0.2, A.z); if (this.mesh) this.mesh.visible = on;      // and the water parts round it (brown.js has room for three more besides the drowned trees)
+    const S = this.water?.U.uStake.value; if (S?.length > 13) { S[11].set(A.x, A.z, 0.20, max(0.4 * this.ring, hid || this.U.uDo.value.x < 0.2 ? 0 : 0.10 + 0.22 * smooth(0.2, 0.8, A.v))); this.logs.slice(0, 2).forEach((l, i) => S[12 + i].set(l.x, l.z, 0.16, 0.16)); }
+  }
+  /** The way it goes, and what the graphics card gets of it. to: where its nose shall point, want: how fast; swim, legs, gape: tail, legs, jaws; float: 1 afloat; slope of the sand under it. */
+  lie(dt, { to, want, swim, legs, gape, float, slope, far, seen }) {
+    const A = this.at, L = this.level, e = turn(to - A.yaw), rate = this.state === SLIDE ? 2.6 : this.state === HAUL ? 0.5 : 0.35; A.yaw = turn(A.yaw + clamp(e, -rate * dt, rate * dt)); A.v += clamp(want - A.v, -2.2 * dt, (this.state === SLIDE ? 6 : 0.6) * dt); A.x += cos(A.yaw) * A.v * dt; A.z -= sin(A.yaw) * A.v * dt;
     const land = this.state === BASK || this.state === HAUL || this.state === SLIDE; if (land) { const d = this.depth(A.x, A.z); float = smooth(0.16, 0.36, d); const h = (m) => this.height(A.x + cos(A.yaw) * m, A.z - sin(A.yaw) * m); slope = (h(1.1) - h(-1.4)) / 2.5; A.y = lerp(this.height(A.x, A.z) - 0.01, L - this.deep, float); this.wet += clamp((d > 0.04 ? 1 : 0) - this.wet, -dt / 45, dt * 2); } else { A.y = L - this.deep; this.wet = 1; }      // half a minute in the sun, and it is dry
-    this.swim += (swim - this.swim) * min(1, 2 * dt); this.gape += clamp(gape - this.gape, -2.5 * dt, 0.22 * dt); this.phase += dt * lerp(0.9, 6.5, this.swim); this.ring = max(0, this.ring - dt / 2.2); this.drift(dt, eye);
-    // what the graphics card gets; and the water parts round it (brown.js has room for three more besides the drowned trees)
-    const U = this.U, hid = this.state === UNDER; U.uAt.value[0].set(A.x, hid ? -99 : A.y, A.z, A.yaw); this.bend += ((this.state === BASK ? 0.45 : this.state === SLIDE ? 0.10 : 0.25) - this.bend) * min(1, 1.6 * dt); U.uDo.value.set(float, this.gape, this.bend, this.wet); U.uGo.value.set(this.phase, this.swim, slope, legs); this.ball.center.set(A.x, A.y + 0.2, A.z); let on = seen && !hid; for (const l of this.logs) { this.ball.center.set(l.x, L, l.z); if (hypot(l.x - eye.x, l.z - eye.z) < 260 && view.intersectsSphere(this.ball)) on = true; } this.ball.center.set(A.x, A.y + 0.2, A.z); if (this.mesh) { this.mesh.visible = on; this.mesh.castShadow = land || far < 60; }
-    const S = this.water?.U.uStake.value; if (S?.length > 13) { S[11].set(A.x, A.z, 0.20, max(0.4 * this.ring, hid || float < 0.2 ? 0 : 0.10 + 0.22 * smooth(0.2, 0.8, A.v))); this.logs.slice(0, 2).forEach((l, i) => S[12 + i].set(l.x, l.z, 0.16, 0.16)); }
+    this.swim += (swim - this.swim) * min(1, 2 * dt); this.gape += clamp(gape - this.gape, -2.5 * dt, 0.22 * dt); this.phase += dt * lerp(0.9, 6.5, this.swim); this.ring = max(0, this.ring - dt / 2.2);
+    const U = this.U, hid = this.state === UNDER; U.uAt.value[0].set(A.x, hid ? -99 : A.y, A.z, A.yaw); this.bend += ((this.state === BASK ? 0.45 : this.state === SLIDE ? 0.10 : 0.25) - this.bend) * min(1, 1.6 * dt); U.uDo.value.set(float, this.gape, this.bend, this.wet); U.uGo.value.set(this.phase, this.swim, slope, legs); this.ball.center.set(A.x, A.y + 0.2, A.z); if (this.mesh) { this.mesh.visible = seen && !hid; this.mesh.castShadow = land || far < 60; } return { hid };
   }
   sink(say, far) { this.state = SINK; this.goal = null; this.ring = 1; if (say && far < 90) say('splash', this.at.x, RIVER.level, this.at.z, 0.25); }
   /** Whether the sand is free; then it is already in the shallows before it when it comes up. */
@@ -123,4 +127,33 @@ export class Croc {
     const F = this.w?.ferry; for (const l of this.logs) { let [x, z] = this.river(l.e, l.d); const c = this.flow(x, z), [sx, sz] = [c[0], c[1]].map((v) => v * 0.30); l.d -= sz * dt; l.yaw += 0.006 * sin(l.d * 0.09 + l.i) * dt; if (l.d < -115 && hypot(eye.x - x, eye.z - z) > 90) { l.d = 112 + 10 * l.i; l.e = [18, 47, 59][l.i] + 6 * (this.R() - 0.5); } void sx;
       for (const q of SNAGS) { const a = l.d - q.d, s = x - q.s; if (a > -1.5 && a < 7 && abs(s) < 2.6) l.e += (s < 0 ? -1 : 1) * 0.22 * dt; } if (F) { const u = x - F.x, w = z - F.z, m = hypot(u, w); if (m < 5.2) { l.e += u / m * 1.6 * dt; l.d -= w / m * 1.6 * dt; } } l.e = clamp(l.e, 9, 63); [x, z] = this.river(l.e, l.d); l.x = x; l.z = z; this.U.uAt.value[1 + l.i].set(x, RIVER.level - 0.055 + 0.012 * sin(this.phase * 0.7 + l.i * 2), z, l.yaw); }
   }
+}
+
+/** Two of its kin in the black creek (CREEK in gulf.js), where one wades: they lie in the sun on the far bank, one on either side of the ford and thirty and forty metres from where she stops, slide in when somebody comes, and lie off to the side then, where one still sees them past her, eyes and back on the water and their noses towards whoever is there. Whoever comes nearer than SPACE sees them go under, and they come up further off. When nobody has been there for a while they lie on the bank again. [where along the creek, m to the left of the way; how near one may come before they go; where they wait at first, and where they come up later]. ASSUMED, all of it, but for their shyness. */
+export const KIN = [[-16, 40, -20, -34], [36, 42, 30, 41]], SPACE = 20;
+export class Lurker extends Croc {
+  constructor(o) { super(o); [this.d, this.shy, this.first, this.off] = KIN[o.nr]; this.nr = o.nr; for (const l of this.U.uAt.value) l.y = -99; this.bask(); }
+  get level() { return CREEK.level; }
+  make() { const o = super.make(), g = new THREE.BufferGeometry(); for (const k in o.geometry.attributes) g.setAttribute(k, o.geometry.attributes[k]); g.setIndex(o.geometry.index); g.setDrawRange(0, o.geometry.userData.alone); o.geometry = g; return o; }      // without the logs
+  /** Up on the bank, where it is level, its nose towards the water. */
+  bask() { const x = CREEK.at(this.d) + CREEK.half, z = -this.d; let e = 0; while (e < 8 && this.height(x + e, z) < CREEK.level) e += 0.2; Object.assign(this.at, { x: x + e + 2.9, z, yaw: PI + (this.d < 0 ? 0.75 : -0.75), v: 0 }); this.state = BASK; this.deep = 0; this.wet = 0; this.t = 1e9; }
+  close(x, z, folk) { let m = 1e9; for (const t of folk) { if (abs(t.x - CREEK.at(0)) > 90) continue; m = min(m, hypot(t.x - x, t.z - z) - (t.fx === undefined ? 0 : 2)); } return m; }
+  /** Somewhere in the creek on its own side of the ford, a good way from everybody. */
+  place(folk) { for (let k = 0; k < 30; k++) { const d = this.off + 8 * (this.R() - 0.5), x = CREEK.at(d) + (this.R() - 0.5) * 9; if (this.close(x, -d, folk) > SPACE + 4) return [x, -d]; } return null; }
+  update(dt, { hour = 12, folk = [], eye, view, say }) {
+    const A = this.at, L = this.level, R = this.R, far = hypot(eye.x - A.x, eye.z - A.z), who = folk.filter((t) => !t.idle), near = this.close(A.x, A.z, who), seen = far < 170 && view.intersectsSphere(this.ball); this.t -= dt; let to = A.yaw, want = 0, swim = 0.08, legs = 0, gape = 0;
+    if (far > 140) { if (this.state !== BASK) this.bask(); if (this.mesh) this.mesh.visible = false; return; }
+    if (this.state === BASK) { gape = smooth(0, 1, 0.5 + 1.4 * sin(this.phase * 0.05 + 1 + 2 * this.nr)); if (near < this.shy || hour > 18 || hour < 6.5) { this.state = SLIDE; this.t = 12; this.went = true; if (far < 120) say?.('splash', A.x, L, A.z, 0.35); } }
+    else if (this.state === SLIDE) { const d = this.depth(A.x, A.z), x = CREEK.at(-A.z) - A.x; to = atan2(3 * sign(this.d), x); want = 2.6; swim = lerp(0.20, 0.8, smooth(0.15, 0.6, d)); legs = d < 0.1 ? 1.3 : 0; if (d > 0.05 && !this.wade) { this.wade = 1; if (far < 140) say?.('splash', A.x, L, A.z, 0.8); } if (d > 0.9 || this.t < 0) { this.wade = 0; this.state = FLOAT; this.t = 9; this.ring = 1; } }
+    else if (this.state === FLOAT) {
+      // it lies there and looks: its nose follows whoever is nearest, and it lets itself be carried a little further off
+      let b = null, m = 60; for (const t of who) { const e = hypot(t.x - A.x, t.z - A.z); if (e < m) { m = e; b = t; } } if (this.went) { const x = CREEK.at(this.first) + 4 - A.x, z = -this.first - A.z; to = atan2(-z, x); want = 0.8; swim = 0.5; if (this.t < 0 || hypot(x, z) < 1.2) this.went = false; } else { if (b) to = atan2(-(b.z - A.z), b.x - A.x); if (near < SPACE) this.sink(say, far); }
+    } else if (this.state === SINK) { this.deep += dt * lerp(0.25, 0.8, smooth(0, 0.6, this.deep)); want = 0.5; swim = 0.5; to = atan2(-(-sign(this.d) * 9), CREEK.at(-A.z) - A.x); if (this.deep > 0.75) { this.state = UNDER; this.t = 7 + 9 * R(); A.v = 0; } }
+    else if (this.state === UNDER) { if (this.t < 0) { const p = this.place(who); if (p) { this.go(...p); let b = null, m = 1e9; for (const t of who) { const e = hypot(t.x - A.x, t.z - A.z); if (e < m) { m = e; b = t; } } A.yaw = (b ? atan2(-(b.z - A.z), b.x - A.x) : 0) + 1.2 * (R() - 0.5); this.state = RISE; } else this.t = 3; } }
+    else if (this.state === RISE) { this.deep = max(0, this.deep - 0.3 * dt); if (near < SPACE - 3) this.state = SINK; else if (!this.deep) this.state = FLOAT; }
+    const { hid } = this.lie(dt, { to, want, swim, legs, gape, float: 1, slope: 0, far, seen }), S = this.water?.U.uStake.value; if (S?.length > 13 && eye.x < 430) S[11 + this.nr].set(A.x, A.z, 0.20, max(0.4 * this.ring, hid || this.U.uDo.value.x < 0.2 ? 0 : 0.10 + 0.22 * smooth(0.2, 0.8, A.v)));      // the ripples round them: as long as one is here nobody sees those of the Mitchell
+  }
+  /** Whether one can see it now, on land or afloat; and whether it lies in the water and looks. */
+  get out() { return this.state !== UNDER && this.deep < 0.2; }
+  get watches() { return this.state === FLOAT && !this.went; }
 }

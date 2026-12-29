@@ -42,7 +42,7 @@ function fleece(U, lump = false) {
        
       #endif`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      uniform highp sampler3D uGrain; uniform mat3 normalMatrix; uniform vec3 uSoilB; varying vec3 vMP, vLay; varying vec2 vG; const mat3 mR = mat3(.623,-.439,-.647, .391,.891,-.228, .677,-.111,.727); vec4 mg(vec3 p, float px){ return textureLod(uGrain, p, log2(max(px*45., .01))); }`)
+      uniform highp sampler3D uGrain; uniform mat3 normalMatrix; uniform vec3 uSoilB; varying vec3 vMP, vLay; varying vec2 vG; const mat3 mR = mat3(.623,-.439,-.647, .391,.891,-.228, .677,-.111,.727); vec4 mg(vec3 p, float px){ return textureLod(uGrain, p, log2(max(px*64., .01))); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
       float px = length(fwidth(vMP)); vec4 A = mg(mR*vMP*.9, px*.9), B = mg(vMP*mR*4.1+A.rga*.3, px*4.1), G = mg(mR*vMP*17., px*17.); if (vG.y < .005+.014*(B.r-.40)+.012*(G.r-.40)) discard;      // where it ends it crumbles
       float cake = smoothstep(.02, .5, vLay.y), lump_ = B.r*.6+A.a*.4; diffuseColor.rgb *= vec3(.455,.480,.522)*(.80+.24*B.g+.16*(A.g-.5)+.10*(G.r-.5)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*mix(vec3(.80,.76,.72), uSoilB*2.2, .25), cake*smoothstep(.30, .75, lump_)); diffuseColor.rgb *= 1.-.55*vLay.x; if (!gl_FrontFacing) diffuseColor.rgb *= .62;      // from inside the cab one sees it from behind, on the windscreen`)

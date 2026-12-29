@@ -60,7 +60,7 @@ along Lake Tanganyika. Stay out after dark, and there are eyes in the headlamps.
 ## Sabah '93: mud
 
 The harder one. The route is 1.3 km long and climbs through rainforest to the foot of the Maliau escarpment. Every
-section can be practised on its own from the menu.
+trial can be driven once more from the list on the pause page.
 
 | | |
 |---|---|
@@ -149,7 +149,7 @@ The keys also stay on screen while you drive; `Tab` hides them.
 | Hold `R` | The support crew puts you back on the track, for points. Whoever fails the bog, the bridge or the river tries it again from the front |
 | `C`, mouse | Camera, look around |
 | `H` / `M` / `P` | Lights / sound / pause. On the pause page radio, music, engine and ambience have a slider each |
-| `N` | Small map on or off. On the big one, behind `P`, a click on a number leads the arrow there; in the Andes and in Australia the crew takes you there |
+| `N` | Small map on or off. On the big one, behind `P`, a click on a number leads the arrow there in Tanzania. In the other years, and in every list of trials, a click has the crew take you there |
 | `Tab` | Show or hide the keys on screen |
 
 **Gamepad.** Press any button on it, and the game shows its controls instead of the keys. The triggers drive and
@@ -250,6 +250,7 @@ Where the work stands, what comes next and how to check it is in [HANDOFF.md](HA
   [ZONOS3-Mini](https://github.com/Zyphra), Apache 2.0. Birmingham, Edinburgh, Australia and South Africa are
   read after speakers of the [CSTR VCTK Corpus](https://doi.org/10.7488/ds/2645) by Junichi Yamagishi,
   Christophe Veaux and Kirsten MacDonald, University of Edinburgh, CC BY 4.0; the recordings were changed by
-  the program and are not part of the game
+  the program and are not part of the game. Whoever stands about in the camps talks with single words of the
+  same recordings, in another order, at another height and with another throat
 
 No licence has been chosen for the game's own code or the engine recording yet.

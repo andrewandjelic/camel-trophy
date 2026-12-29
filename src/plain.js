@@ -2,7 +2,7 @@
  * It takes the place of Ground (ground.js) and answers to the same names, but shares no code with it except the sky: dry earth needs no mirrors and no mud, and the forest needs no horizon. */
 import * as THREE from 'three';
 import { painter } from './early.js';
-import { ND, DS, DD, HALF, clamp, smooth, noise, rng } from './world.js'; import { sendRows } from './send.js'; import { NOW } from './grade.js'; import { country, hills, rim, SIZE, PART } from './savannah.js'; import { beyond } from './korongo.js'; import { LAKE, clay, turf } from './road/plan.js'; import { Water, SHORE, SHORE_PARS } from './road/water.js'; import { Strand } from './road/strand.js'; import { Heaven, heights } from './clouds.js'; import { PAINT as BANDS } from './stars.js'; import { weather, weathers, ROCK, STONE } from './granite.js'; import { lumber } from './logs.js'; import { STAND, STAND_GLSL, stand } from './stand.js';
+import { ND, DS, DD, HALF, clamp, smooth, noise, rng } from './world.js'; import { sendRows } from './send.js'; import { NOW } from './grade.js'; import { backOf } from './rear.js'; import { country, hills, rim, SIZE, PART } from './savannah.js'; import { beyond } from './korongo.js'; import { LAKE, clay, turf } from './road/plan.js'; import { Water, SHORE, SHORE_PARS } from './road/water.js'; import { Strand } from './road/strand.js'; import { Heaven, heights } from './clouds.js'; import { PAINT as BANDS } from './stars.js'; import { weather, weathers, ROCK, STONE } from './granite.js'; import { lumber } from './logs.js'; import { STAND, STAND_GLSL, stand } from './stand.js';
 const LAST = 5, MOST = 2400, TOP = 6, ROOT = 16 * 2 ** (TOP - 2), MID = (ND - 1) / 2;      // a ladder of squares as in ground.js, two steps longer: 5, 10, 20, 40, 80, 160, 320 cm, up to the distances in LADDERS
 const Q = {}, VIEW = new THREE.Frustum(), MAT = new THREE.Matrix4(), BALL = new THREE.Sphere(), TILE = 2.4;
 
@@ -53,7 +53,7 @@ export const paints = (coarse) => [...[0, 1, 2, 3, 4, 5].map(soil), NORMALS, ...
 const col = (h) => { const c = new THREE.Color(h); return `vec3(${c.r.toFixed(4)},${c.g.toFixed(4)},${c.b.toFixed(4)})`; };
 /** Up to how many metres each size of square reaches, for faster and for slower graphics chips (squares in grade.js). As coarse as can be without a gap: up to its limit plus the diagonal of a square of the next size, that one must not begin to melt into the one after it, which it does at 0.8 of its own limit. The numbers of the ground are 20 cm apart, so what is finer than that only serves the bulge round a tyre; and further off, squares finer than these are less than a pixel high, and each pixel is then painted three or four times over. */
 const LADDERS = [[0, 4.4, 11, 24.5, 51.5, 106, 1e9], [0, 0, 6.5, 18.5, 44, 97, 1e9]];
-export { LAST, NORMALS };
+export { LAST, NORMALS, LADDERS };
 export const GOLD = ['#a4864c', '#c7a865', '#8d6f3f'];      // dry grass: as a whole, its tips in the light, its shaded foot
 const SHARED = `
   varying vec3 vW, vWN; varying vec4 vM, vA; varying float vRoad, vLine, vFar; varying vec2 vWide;      // vM: sand, black, rock, grass. vA: how near a truck is (above 0: stand.js; beside the strip: how light it is), hollow (+) or ridge (-), a tyre's print, a tyre standing here. vWide: the slope of the ground as a whole, over 2.4 m
@@ -173,7 +173,7 @@ export class Plain {
     this.S = new Uint8Array(n * ND * 4); this.U.tH = T(w.h, THREE.RedFormat, THREE.FloatType); this.U.tS = T(this.S, THREE.RGBAFormat, THREE.UnsignedByteType); this.U.tM = T(null, THREE.RGBAFormat, THREE.UnsignedByteType, true); this.U.tO = T(null, THREE.RGBAFormat, THREE.UnsignedByteType, true); this.kinds();
     const g = new THREE.InstancedBufferGeometry(), v = [], id = []; for (let a = 0; a <= 16; a++) for (let b = 0; b <= 16; b++) { v.push(a, b, 0); if (a < 16 && b < 16) { const q = a * 17 + b; id.push(q, q + 17, q + 1, q + 1, q + 17, q + 18); } }
     g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('at', this.at = new THREE.InstancedBufferAttribute(new Float32Array(4 * MOST), 4)); this.at.setUsage(THREE.DynamicDrawUsage); g.setIndex(id);
-    const m = this.fine = new THREE.Mesh(g, this.soil = this.material(true)); m.frustumCulled = false; m.receiveShadow = true; m.matrixAutoUpdate = false; m.renderOrder = LAST; m.onBeforeRender = (r, sc, c) => { this.cam = c; this.whole = false; }; this.group.add(m); this.mat = this.material(false); this.refresh();
+    const m = this.fine = new THREE.Mesh(g, this.soil = this.material(true)); m.frustumCulled = false; m.receiveShadow = true; m.matrixAutoUpdate = false; m.renderOrder = LAST; m.onBeforeRender = (r, sc, c) => { this.cam = c; this.whole = false; }; this.group.add(m); this.back = backOf(m); this.group.add(this.back); this.mat = this.material(false); this.refresh();
   }
   /** The two pictures that say what the ground is made of: M for all of it, O for what lies on the plain only. The graphics card keeps them; here they are let go of again, and made anew when it has lost them. */
   kinds() {
@@ -189,14 +189,20 @@ export class Plain {
   update(s, dt, eye, far) {
     this.U.uT.value += dt; const w = this.w, { tH, tS } = this.U; this.U.uSoak.value = w.soaked || 0;
     for (const r of w.rows) this.row(r); if (!this.whole) sendRows([[tH.value, w.rows], [tS.value, w.rows]]); w.rows.clear(); w.dirty.clear();      // rows: those that wheels, spades and shells have touched (Savannah.mark)
-    w.locate(eye.x, eye.z, Q); this.water?.see(eye); this.water?.wake(this.U.uTruck.value[0], dt); s = clamp(eye.x, -200, w.len + 200); const d = clamp(-eye.z, -300, 300), up = Math.max(0.3, eye.y - w.height(eye.x, eye.z)), c = this.cam, F = c && c.position === eye, A = this.at.array; if (F && this.D && this.strand) { this.strand.much = NOW.much; this.strand.update(c, this.D, this.U.uTruck.value[0]); } this.U.uEye.value.set(s, d, up); if (F) VIEW.setFromProjectionMatrix(MAT.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); let n = 0;
-    this.U.uEven.value = [0.14, 0.17][NOW.squares]; const LOD = LADDERS[NOW.squares], put = (l, i, j) => {
+    w.locate(eye.x, eye.z, Q); this.water?.see(eye); this.water?.wake(this.U.uTruck.value[0], dt); s = clamp(eye.x, -200, w.len + 200); const d = clamp(-eye.z, -300, 300), up = Math.max(0.3, eye.y - w.height(eye.x, eye.z)), c = this.cam, F = c && c.position === eye; if (F && this.D && this.strand) { this.strand.much = NOW.much; this.strand.update(c, this.D, this.U.uTruck.value[0]); } this.U.uEye.value.set(s, d, up); if (F) VIEW.setFromProjectionMatrix(MAT.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); this.U.uEven.value = [0.14, 0.17][NOW.squares]; this.from = [s, d, up]; this.fine.geometry.instanceCount = this.lay(this.at, F ? VIEW : null);
+  }
+  /** Which squares to draw, and how fine: into the list `to`, only those that view sees, if there is one. */
+  lay(to, view) {
+    const w = this.w, A = to.array, F = !!view, [s, d, up] = this.from; let n = 0;
+    const LOD = (this.ladders || LADDERS)[NOW.squares], put = (l, i, j) => {
       const q = 2 ** (l - 2), z = 16 * q, a = z / 2 * DS, b = z / 2 * DD; if (j >= ND - 1 || j + z <= 0 || i >= w.ns - 1 || i + z <= 0 || (this.span && (i >= this.span[1] || i + z <= this.span[0]))) return; const ms = (i + z / 2) * DS, md = (j + z / 2 - MID) * DD, e = Math.hypot(Math.max(0, Math.abs(ms - s) - a), Math.max(0, Math.abs(md - d) - b), up);
-      if (F) { const r = clamp(Math.round(i + z / 2), 0, w.ns - 1); if (this.tall) { const [lo, hi] = this.tall(l, i, j); BALL.center.set(ms, (lo + hi) / 2, -md); BALL.radius = Math.hypot(a, b, (hi - lo) / 2) + 0.6; } else { BALL.center.set(ms, w.h[r * ND + clamp(Math.round(j + z / 2), 0, ND - 1)], -md); BALL.radius = Math.hypot(a, b) + 0.6 + z * 0.10; } if (!VIEW.intersectsSphere(BALL)) return; }
+      if (F) { const r = clamp(Math.round(i + z / 2), 0, w.ns - 1); if (this.tall) { const [lo, hi] = this.tall(l, i, j); BALL.center.set(ms, (lo + hi) / 2, -md); BALL.radius = Math.hypot(a, b, (hi - lo) / 2) + 0.6; } else { BALL.center.set(ms, w.h[r * ND + clamp(Math.round(j + z / 2), 0, ND - 1)], -md); BALL.radius = Math.hypot(a, b) + 0.6 + z * 0.10; } if (!view.intersectsSphere(BALL)) return; }
       if (l && e < LOD[l - 1]) { const k = z / 2; put(l - 1, i, j); put(l - 1, i + k, j); put(l - 1, i, j + k); put(l - 1, i + k, j + k); } else if (n < MOST) { A[4 * n] = i; A[4 * n + 1] = j; A[4 * n + 2] = q; A[4 * n++ + 3] = LOD[l]; }
     };
-    for (let i = 0; i < w.ns; i += ROOT) for (let j = MID % ROOT - ROOT; j < ND - 1; j += ROOT) put(TOP, i, j); this.fine.geometry.instanceCount = n; this.at.clearUpdateRanges(); this.at.addUpdateRange(0, n * 4); this.at.needsUpdate = true;
+    for (let i = 0; i < w.ns; i += ROOT) for (let j = MID % ROOT - ROOT; j < ND - 1; j += ROOT) put(TOP, i, j); to.clearUpdateRanges(); to.addUpdateRange(0, n * 4); to.needsUpdate = true; return n;
   }
+  /** For her mirrors (rear.js): the same ground as far as R sees it, as fine as it is for the eye itself. */
+  aft(R) { if (this.gone || !this.from) return; const g = this.back.geometry; R.hide(this.fine); g.instanceCount = this.lay(g.attributes.at, R.view); R.show(this.back); }
   /** Where the wheels stand. */
   strew(cam, s, truck) { const w = this.w; stand(w, truck, 1 - smooth(0.15, 0.85, this.D?.shade ?? 1)); truck.wheel.forEach((W, i) => { w.locate(W.c[0], W.c[2], Q); const on = Q.far ? 0 : smooth(0.12, 0, W.c[1] - 0.4 - (W.g.h ?? -1e9)); this.U.uWheel.value[i].set(Q.s, Q.d, on, on * Math.min(0.05, W.sink * 0.7)); }); }
 

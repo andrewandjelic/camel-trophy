@@ -6,7 +6,7 @@ export const CITY = {
   brief: 'The track winds round their walls. The gaps between two flags are shorter, and a hand wider than she is. The small ones burst. The big ones do not.',
   points: (t) => clamp(24 + 56 * clamp((64 - t.t) / (64 - CITY.par), 0, 1) + 4 * t.doors + min(4, t.burst / 4), 10, 100),
   build(tour) { for (const [w, , g] of WALLS) for (const k of [1, -1]) tour.stand.flag(w - 0.9, g + k * (CLEAR / 2 + 0.25), { h: 3.3, yaw: k > 0 ? PI / 2 : -PI / 2, size: 1.25, tone: 0, of: 'city' }); },
-  begin(tour, r) { Object.assign(tour.S.task, { doors: 0, burst: 0, hits: 0 }); r.x = tour.truck.p[0]; tour.call('Go!', 1.4); },
+  begin(tour, r) { Object.assign(tour.S.task, { doors: 0, burst: 0, hits: 0 }); r.x = tour.truck.p[0]; },
   /** Always, trial or not: what is small and under her goes to pieces. */
   live(tour, dt) {
     const T = tour.truck, M = tour.mounds; if (!M || !(dt > 0)) return; this.hush = (this.hush || 0) - dt; if (!this.small) { this.small = new Map(); for (const m of M.list) if (m.soft) { const k = this.cell(m.x, m.z); if (!this.small.has(k)) this.small.set(k, []); this.small.get(k).push(m); } }

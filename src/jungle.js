@@ -350,7 +350,7 @@ export class Jungle {
     const M = [mk('bark_willow_02', '#8d8a7c'), mk('japanese_camphor_bark', '#9d8f80')], sets = [[plain, M[0], (q) => !q.but && q.r < 0.15], [plain, M[1], (q) => !q.but && q.r >= 0.15], [but[0], M[0], (q) => q.but, but[1]]];
     const o = this.o = new THREE.Object3D(); o.rotation.order = 'YXZ'; for (const q of this.trees) { const y0 = q.y; if (q.r > 0.2) for (let k = 0, e = q.r * (q.but ? 3 : 1.1); k < 10; k++) q.y = Math.min(q.y, Math.max(y0 - 2.5, this.w.height(q.x + Math.cos(k) * e, q.z + Math.sin(k) * e))); q.h += y0 - q.y;      // on a slope the roots go down to the low side; the top stays up in its crown
       o.position.set(q.x, q.y - 0.5, q.z); o.rotation.set(q.lean || 0, q.yaw || 0, 0); o.scale.set(q.r, q.h + 0.5, q.r); o.updateMatrix(); q.m = o.matrix.clone(); }
-    this.stands = sets.map(([g, mat, f, far]) => { const list = this.trees.filter(f), C = (geo) => new Crowd(this.group, [{ geo, mat }], list.length); return { list, near: C(g), far: far && C(far) }; });
+    this.stands = sets.map(([g, mat, f, far]) => { const list = this.trees.filter(f), C = (geo) => new Crowd(this.group, [{ geo, mat }], list.length); return { list, near: C(g), far: far && C(far) }; }); this.backs = sets.map(([g, mat, , far]) => { const o = new THREE.InstancedMesh(far || g, mat, 500); o.name = 'behind'; o.visible = o.frustumCulled = false; o.count = 0; o.receiveShadow = true; this.group.add(o); return o; });      // backs: the trunks behind her, for the mirrors
     // ----- lianas: slack, never straight, on the side away from the road. Thinner than a pixel they fade instead of flickering -----
     { const R = rng(4), sets = []; for (const q of this.trees) if (!q.tf && q.h > 20 && Math.abs(q.d) < 22 && R() < 0.6) for (let v = 0; v < 2; v++) {
       const g = this.w.at(clamp(q.s, 0, this.w.len)), sd = Math.sign(q.d), a = Math.atan2(-sd * g.tx, sd * g.tz) + (R() - 0.5) * 3, b = R() * 6.28, r = q.r + 0.3 + R() * 2.2, top = q.y + q.h * 0.74, low = q.y + (R() < 0.35 ? 3 + R() * 5 : -0.4), bow = 0.5 + R() * 1.3, rad = 0.008 + R() * 0.013, k = Math.floor(clamp(q.s, 0, this.w.len) / 60), S = sets[k] ||= { p: [], n: [], r: [], i: [] };
@@ -371,6 +371,11 @@ export class Jungle {
   }
   /** Before update(), in every picture: her: where she is, or null when the eye is not behind her; mate: where your co-driver works while the eye shows him, or null. They come and go within half a second. */
   see(dt, her, mate) { const k = 1 - Math.exp(-dt * 5), M = this.melts ||= [0, 0]; for (let i = 0; i < 2; i++) { const p = i ? mate : her, s = SEEN.value[i]; M[i] += ((p ? 1 : 0) - M[i]) * k; if (p) s.set(p[0], p[1] + (i ? 0 : 0.35), p[2], 0); s.w = M[i] < 0.004 ? 0 : M[i]; } }      // melts: how far they are on their way. The uniform itself is put to nought for the reflections, around()
+  /** For her mirrors (rear.js): plants are pictures there from a metre and a half on, for they were laid out for the eye itself; the trunks round about stand in a list of their own that holds for some metres of the way. Nothing is smeared, whatever the eye does. */
+  aft(R) {
+    const E = R.eye, far = 95; R.lend(EYE, E); R.lend(CLOSE, 1.5); R.lend(WAS, NOW.value); R.lend(SEEN, NOBODY); for (const c of [this.clumps, ...this.kinds.map((k) => k.crowd), ...this.stands.flatMap((t) => (t.far ? [t.near, t.far] : [t.near]))]) for (const im of c.m) R.hide(im);
+    if (R.stale(this, 0)) this.stands.forEach((t, i) => { const o = this.backs[i], A = o.instanceMatrix, m = A.count; let n = 0; for (const q of t.list) { const x = q.x - E.x, z = q.z - E.z; if (x * x + z * z < far * far && n < m) q.m.toArray(A.array, 16 * n++); } o.count = n; A.clearUpdateRanges(); A.addUpdateRange(0, 16 * n); A.needsUpdate = true; }); for (const o of this.backs) if (o.count) R.show(o);
+  }
   /** Pictures only, and in every direction: for the reflections, which look all round. */
   around(eye, s, far) { for (const q of SEEN.value) q.w = 0; this.fill(eye, s, far, CLOSE.value = 1.5, null, null, null); }
 
@@ -390,4 +395,4 @@ export class Jungle {
     for (const c of crowds) c.done(); for (const b of this.batches) { const { center: c, radius } = b.geometry.boundingSphere; b.visible = Math.hypot(c.x - eye.x, c.z - eye.z) < Math.min(far, b.userData.far) + radius; }
   }
 }
-const EYES = new THREE.Vector3(), VIEW = new THREE.Frustum(), MAT = new THREE.Matrix4(), BALL = new THREE.Sphere(), UP = new THREE.Vector3(0, 1, 0), LEAN = new THREE.Vector3(), TURN = new THREE.Quaternion();
+const NOBODY = [0, 1].map(() => new THREE.Vector4()), EYES = new THREE.Vector3(), VIEW = new THREE.Frustum(), MAT = new THREE.Matrix4(), BALL = new THREE.Sphere(), UP = new THREE.Vector3(0, 1, 0), LEAN = new THREE.Vector3(), TURN = new THREE.Quaternion();
