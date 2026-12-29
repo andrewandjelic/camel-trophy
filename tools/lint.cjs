@@ -18,7 +18,7 @@ function names(ast, file, say) {
 }
 for (const f of files(path.join(__dirname, '../src'))) {
   const text = fs.readFileSync(f, 'utf8'), decl = new Set(), used = new Map(), say = (line, what) => { bad++; console.log(`${path.basename(f)}:${line}: ${what}`); }, look = (line, c) => { if (CODE.test(c.replace(/\([^()]*\)/g, (q) => (/[=;]/.test(q) ? q : '()')))) say(line, `code after a comment? //${c.slice(0, 160)}`); };
-  const ast = acorn.parse(text, { ecmaVersion: 'latest', sourceType: 'module', locations: true, onComment: (block, c, a, b, p) => { if (!block) look(p.line, c); } });
+  let ast; try { ast = acorn.parse(text, { ecmaVersion: 'latest', sourceType: 'module', locations: true, onComment: (block, c, a, b, p) => { if (!block) look(p.line, c); } }); } catch (e) { say(e.loc?.line, `cannot be read: ${e.message}`); continue; }
   const pat = (p) => { if (!p) return; if (p.type === 'Identifier') decl.add(p.name); else if (p.type === 'ObjectPattern') p.properties.forEach((q) => pat(q.type === 'RestElement' ? q.argument : q.value)); else if (p.type === 'ArrayPattern') p.elements.forEach(pat); else if (p.type === 'AssignmentPattern') pat(p.left); else if (p.type === 'RestElement') pat(p.argument); };
   const walk = (n, up, key) => {
     if (!n || typeof n !== 'object') return; if (Array.isArray(n)) return n.forEach((c) => walk(c, up, key)); if (typeof n.type !== 'string') return;
