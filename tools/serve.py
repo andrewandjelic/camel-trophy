@@ -7,7 +7,7 @@ served one after the other on the same port would otherwise get mixed up.
 It also takes down the owner's notes from the game, into the folder pinbox.py looks after (../pins, or PINS=<folder>):
 
     GET  /pins                  { pins: [each pin.json without last, convoy and people], build }, the oldest first. build: the version
-                                the page was made of when it was last loaded from here: { commit, branch, changed: [files] }
+                                the page was made of when this kind of browser last loaded it from here: { commit, branch, changed: [files] }
     GET  /pins/0017/shot.jpg    also marked, seen, strip, pair, again-<commit>.jpg and pin.json
     POST /pins                  { pin, pictures: { shot, marked, seen, strip } }, each data:image/jpeg;base64,...
                                 gives { id, pictures: [those that could be read] }. A pin that comes twice, because the first
@@ -45,7 +45,7 @@ class Server(http.server.ThreadingHTTPServer):
 
 class Files(http.server.SimpleHTTPRequestHandler):
     protocol_version = "HTTP/1.1"  # connections stay open between files
-    version = None  # what the page was made of when it was last loaded: until he drops a pin, somebody may have gone on building here
+    versions = {}  # what the page was made of when it was last loaded, for each kind of browser: until he drops a pin, somebody may have gone on building here, and looked at that with a hidden one, from the same server
 
     def end_headers(self):
         self.send_header("Cache-Control", "no-store")
@@ -56,14 +56,14 @@ class Files(http.server.SimpleHTTPRequestHandler):
 
     def send_head(self):
         path = self.path.split("?", 1)[0]
-        if path in ("/", "/index.html"):
+        if path in ("/", "/index.html") and self.headers.get("Sec-Fetch-Dest", "document") == "document":  # as a page. As a picture any site can ask for it a thousand times, and a thousand Gits at once would stop the PC
             threading.Thread(target=self.look, daemon=True).start()
         if path != "/pins" and not path.startswith("/pins/"):
             return super().send_head()
         if not self.ours():
             return self.say(403, {"error": "only for the game itself"})
         if path == "/pins":
-            return self.say(200, {"pins": pinbox.pins(), "build": Files.version})
+            return self.say(200, {"pins": pinbox.pins(), "build": Files.versions.get(self.headers.get("User-Agent"))})
         m = re.fullmatch(r"/pins/([0-9]{1,6})/((?:shot|marked|seen|strip|pair|again-[0-9a-f]{7,40})\.jpg|pin\.json)", path)  # these and no others: nothing else can be reached from here
         try:
             return self.say(200, pinbox.raw(int(m[1]), m[2]), "image/jpeg" if m[2].endswith(".jpg") else "application/json") if m else self.say(404, {"error": "no such picture"})
@@ -105,7 +105,7 @@ class Files(http.server.SimpleHTTPRequestHandler):
             if m[1]:
                 answer = pinbox.change(int(m[1]), what, "owner")
             else:
-                p = pinbox.keep(what, d.get("pictures"), Files.version or pinbox.build())
+                p = pinbox.keep(what, d.get("pictures"), Files.versions.get(self.headers.get("User-Agent")) or pinbox.build())
                 answer = {"id": p["id"], "pictures": p.get("pictures")}
         except FileNotFoundError:
             return self.send(404, {"error": "no such pin"})
@@ -115,7 +115,7 @@ class Files(http.server.SimpleHTTPRequestHandler):
         self.send(200, answer)
 
     def look(self):
-        Files.version = pinbox.build()
+        Files.versions[self.headers.get("User-Agent")] = pinbox.build()
 
     def ours(self, origin=None):
         """Whether our own page asks. origin: a page always says where it is from when it sends something, so then it has to be there. The name in Host has to be ours as well: a stranger's name can be made to lead to this computer."""
@@ -144,4 +144,5 @@ if __name__ == "__main__":
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8093
     root = pathlib.Path(__file__).resolve().parent.parent
     print(f"Camel Trophy: http://localhost:{port}", flush=True)
+    threading.Thread(target=pinbox.pins, daemon=True).start()  # all of them are read once while the game is still loading: the virus scanner takes some 20 ms for each, and his first pin would wait for that
     Server(("127.0.0.1", port), functools.partial(Files, directory=root)).serve_forever()
