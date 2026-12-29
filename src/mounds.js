@@ -8,7 +8,7 @@
  *
  * Every shape is there three times, from close by to far off, all of them in one book (acacia.js): four drawing calls for any number, and as many for their shadows. */
 import * as THREE from 'three';
-import { rng, clouds, STAND, Look } from './grass.js'; import { NOW } from './grade.js'; import { COMPASS } from './hours.js'; import { book, LOOK, LAMPS } from './acacia.js'; import { Quads } from './gums.js';
+import { rng, clouds, STAND, Look } from './grass.js'; import { NOW } from './grade.js'; import { COMPASS } from './hours.js'; import { book, LOOK, LAMPS } from './acacia.js'; import { Quads } from './gums.js'; import { backOf, laid } from './rear.js';
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, V = (x, y, z) => new THREE.Vector3(x, y, z), { sin, cos, abs, hypot, floor, max, min } = Math;
 /** H: height as drawn, r: half its width at the bumper of a truck, m; both for size 1. px: how many pixels high one has to be to be drawn with every lump, and with the larger ones. */
 export const HILLS = [{ name: 'cathedral', H: 2.8, r: 1.0, px: [150, 45] }, { name: 'columns', H: 1.9, r: 0.8, px: [150, 45] }, { name: 'spike', H: 1.1, r: 0.10, px: [75, 0] }, { name: 'magnetic', H: 2.0, r: 1.0, px: [150, 45] }];
@@ -112,6 +112,11 @@ export class Mounds {
       if (VIEW.intersectsSphere(this.ball)) { if (q > a) add(fine.seen, fine, m, smooth(a, 1.1 * a, q), k); if (q < 1.2 * a && q > b) add(next.seen, next, m, (1 - smooth(1.1 * a, 1.2 * a, q)) * (b ? smooth(b, 1.1 * b, q) : 1), k); if (b && q < 1.2 * b) add(this.far.seen, this.far, m, 1 - smooth(1.1 * b, 1.2 * b, q), k); }
       if (d < 70) { const s = q > 1.1 * a ? fine : q > b ? next : this.far; add(s.cast, s, m, 1, k); } }
     for (const s of this.sets) { s.o.visible = s.seen.n + s.cast.n > 0; s.o.castShadow = s.cast.n > 0; for (const L of [s.seen, s.cast]) if (L.n) for (const a of L.A) { a.clearUpdateRanges(); a.addUpdateRange(0, L.n * 4); a.needsUpdate = true; } }
+  }
+  /** For her mirrors (rear.js): those that R sees, from as high as a knee on. */
+  aft(R) {
+    const E = R.eye, S = [this.mid, this.far]; for (const s of this.sets) { R.hide(s.o); s.k = 0; } for (const m of this.list) { const d = hypot(m.x - E.x, m.z - E.z); if (m.h < 0.5 || m.cut < 90 || d > 40 + 60 * m.h || !R.sees(m.x, m.y + 0.45 * m.h, m.z, 0.6 * m.h + m.r)) continue; const s = S[d > 40 || m.kind === 2 ? 1 : 0], i = s.k; if (i > 63) continue; if (!s.back) this.group.add(s.back = backOf(s.o, ['i0', 'i1', 'i2'], 64)); const { i0, i1, i2 } = s.back.geometry.attributes; s.k++; i0.setXYZW(i, m.x, m.y, m.z, m.yaw); i1.setXYZW(i, m.size, m.tone, 1, m.cut); i2.setXYZW(i, m.slope[0], m.slope[1], s.page(m.kind) + m.no, 0); }
+    for (const s of this.sets) if (s.k) { laid(s.back, s.k); R.show(s.back); }
   }
 
   // ---------- one goes to pieces ----------
