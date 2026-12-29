@@ -103,5 +103,6 @@ export class Train {
     if (this.hit < 0) { T.bump?.('body', 1, spot); T.mark?.(spot, 0.7, 0.8, 1, [n[0] * side, 0.1, -n[1] * side]); T.hurt(6); T.knock = 1; this.noise('ram', 1, T.point(spot), {}); this.hit = 0.6; this.struck = true; } T.still = false;
   }
 }
-/** Where there is snow and ice to play in, from the bowl down to the mouth of the cleft, a hand steadies her when she leans too far, or every third slide into a drift would end on her side. */
-export const hand = (T) => { if (T.p[0] > 690 && T.p[0] < 1290) { steady(T); level(T); } };
+import { rails } from './track94.js';
+/** Where there is snow and ice to play in, from the bowl down to the mouth of the cleft, a hand steadies her when she leans too far, or every third slide into a drift would end on her side. And at the railway: the owner came to the second crossing at 73 km/h with his foot down, for that is what a race is, flew off it a metre high, and two such flights in fifteen ended on her side, one wheel on the bank. */
+export const hand = (T) => { const s = T.p[0]; if (s > 690 && s < 1290) { steady(T); level(T); } else if (s < 600 && rails(s, -T.p[2]) < 7) steady(T); };
