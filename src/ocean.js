@@ -17,9 +17,9 @@ const SHARED = `
   float most(float dep){ return (.40+.38*smoothstep(.80,1.35,dep))*max(dep,0.)+.015; }`;
 const VERT = `
   attribute vec3 how; uniform float uT; varying vec3 vW; varying vec4 vK; ${SHARED}
-  void main(){ vec3 P = position; vK = vec4(how, 0.); float dep = -how.x, a = 0.;
-    if (dep < 5. && how.z > .02) { float ph = (uT+how.y)/PER, n = floor(ph), x = ph-n, H = min(mix(crest(n+1.,P.xz), crest(n,P.xz), smoothstep(.62,.38,x))*how.z, most(dep))*smoothstep(.0,.30,dep), w = min(x, 1.-x)*PER, on = x > .5 ? mix(1.1, 4.6, smoothstep(2.4,.9,dep)) : mix(.7, 1.7, smoothstep(2.4,.6,dep)); a = H*exp(-w*w*on)*smoothstep(5., 2.2, dep); }
-    P.y += a; float far = distance(cameraPosition, P); P.y = max(P.y, ${f(SEA)} + min(how.x, .9) + .035 + .0007*far); vW = P; vec4 q = viewMatrix*vec4(P, 1.); vK.w = -q.z; gl_Position = projectionMatrix*q; }`;
+  void main(){ vec3 P = position; vK = vec4(how, 0.); float dep = -how.x, a = 0., far = distance(cameraPosition, P);
+    if (dep < 5. && how.z > .02 && far < 1100.) { float ph = (uT+how.y)/PER, n = floor(ph), x = ph-n, H = min(mix(crest(n+1.,P.xz), crest(n,P.xz), smoothstep(.62,.38,x))*how.z, most(dep))*smoothstep(.0,.30,dep), w = min(x, 1.-x)*PER, on = x > .5 ? mix(1.1, 4.6, smoothstep(2.4,.9,dep)) : mix(.7, 1.7, smoothstep(2.4,.6,dep)); a = H*exp(-w*w*on)*smoothstep(5., 2.2, dep)*smoothstep(1100., 380., far); }
+    P.y += a; P.y = max(P.y, ${f(SEA)} + min(how.x, .9) + .035 + .0007*far); vW = P; vec4 q = viewMatrix*vec4(P, 1.); vK.w = -q.z; gl_Position = projectionMatrix*q; }`;
 const FRAG = `
   uniform sampler2D tWav, tSky, uSuns; uniform vec4 uAir, uDrift, uHull; uniform vec3 uSun, uSunC, uSkyC, uFogC; uniform float uT, uRain, uFogD, uOwn; varying vec3 vW; varying vec4 vK; ${SHARED}${HOLD_PARS}
   vec3 hazed(vec3 V){ float q = max(-dot(V, uSun), 0.), low = 1.-smoothstep(.06, .45, uSun.y); return uFogC + uSunC*(1.+1.5*low)*(.045*pow(q, 8.) + .10*pow(q, 64.)); }      // the haze of ground.js (K.fog_fragment there)
@@ -37,6 +37,7 @@ const FRAG = `
       if (bed > -.30) { float q = x/.78, R = min(Ha*.42,.42)*.80+.03, L = q < 1. ? R*4.*q*(1.-q) : 0., k = smoothstep(-.28,-.03,bed), film; lev = mix(lev, L, k); film = lev-bed; float go = smoothstep(.75,.30,q)*smoothstep(.0,.06,q), late = max(q-.5, 0.);
         foam = max(foam*mix(1., .75, k), k*step(0.,film)*go*smoothstep(.060,.004,film)*smoothstep(.05,.35,lace+.22)); foam = max(foam, k*step(.44,q)*exp(-late*2.6)*smoothstep(.040,.004,abs(bed-R*.95+.05*(lace-.4)))*smoothstep(.25+.5*late,.55+.5*late,lace));      // the white edge that runs up the sand, and the line it leaves at the highest place
         if (bed > 0.) { float R1 = min(crest(n-1.,p)*much*.42,.42)*.80+.03; vec2 gone = .39+.39*sqrt(max(vec2(0.), 1.-bed/vec2(R,R1))), since = (vec2(x,x+1.)-gone)*PER, wet2 = exp(-max(since,0.)*.34)*smoothstep(vec2(R,R1)*1.08, vec2(R,R1)*.80, vec2(bed)); sheen = film > 0. ? 1. : max(x > gone.x ? wet2.x : 0., wet2.y); } }
+      float far_ = smoothstep(380., 1100., D); if (far_ > 0.) { foam = mix(foam, .40*smoothstep(2.0, .7, dep)*smoothstep(-.10, .06, dep), far_); lev = mix(lev, .05, far_); sheen = mix(sheen, .5*smoothstep(.40, .0, bed), far_); glow *= 1.-far_; g *= 1.-far_; }      // far along the beach a wave is narrower than a dot of the screen, and one saw a comb of them on the horizon: there the surf is a pale line, as bright as it is on the whole
     } else lev = .004;
     float film = lev-bed, wet = smoothstep(0.,.018,film); if (film <= 0. && sheen < .01) discard;
     // the swell further out, seen as long bands of light, and the small waves of the wind: near by one sees each, further off only how rough they make the water
@@ -78,7 +79,7 @@ export class Ocean {
   /** The squares: 1.2 m from wave to wave where they break, wider along them, and wider and wider out to the horizon. */
   *build(ground) {
     const A = [], B = [0]; for (let s = -15, st = 1.2; s < 9000; s += st) { A.push(s); if (s > 84) st *= 1.26; } A.push(9000); { let b = 0, st = 2.4; while (b < 9000) { b += st; if (b > 84) st *= 1.30; B.push(Math.min(b, 9000)); } } const L = [...B.slice(1).map((v) => -v).reverse(), ...B].map((v) => v + 8), n = L.length, r = A.length, P = new Float32Array(3 * r * n), K = new Float32Array(3 * r * n), I = new Uint32Array(6 * (r - 1) * (n - 1)); let q = 0, k = 0;
-    for (let i = 0; i < r; i++) { const s = A[i], t = ARRIVE(s), in_ = smooth(-6, 14, s); for (let j = 0; j < n; j++, k += 3) { const b = L[j], a = SHORE + s + wander(b); P[k] = W0[0] + a * OUT[0] + b * SIDE[0]; P[k + 1] = SEA; P[k + 2] = W0[1] + a * OUT[1] + b * SIDE[1]; K[k] = s < 300 ? clamp(ground(a, b) - SEA, -14, 6) : -14; K[k + 1] = t + (1.5 * noise(b / 74, s / 160 + 3) + 0.5 * noise(b / 23, s / 60 + 9)) * in_; K[k + 2] = 1 + 0.25 * noise(b / 90, 5.5); if (i && j) { const v = i * n + j; I[q++] = v - n - 1; I[q++] = v - n; I[q++] = v - 1; I[q++] = v - 1; I[q++] = v - n; I[q++] = v; } } if (i % 5 === 4) yield; }
+    for (let i = 0; i < r; i++) { const s = A[i], t = ARRIVE(s), in_ = smooth(-6, 14, s); for (let j = 0; j < n; j++, k += 3) { const b = L[j], a = SHORE + s + wander(b); P[k] = W0[0] + a * OUT[0] + b * SIDE[0]; P[k + 1] = SEA; P[k + 2] = W0[1] + a * OUT[1] + b * SIDE[1]; K[k] = s < 300 ? clamp(ground(a, b) - SEA, -14, 6) : -14; K[k + 1] = t + (1.5 * noise(b / 74, s / 160 + 3) + 0.5 * noise(b / 23, s / 60 + 9)) * in_ * smooth(620, 200, abs(b - 8)); K[k + 2] = 1 + 0.25 * noise(b / 90, 5.5); if (i && j) { const v = i * n + j; I[q++] = v - n - 1; I[q++] = v - n; I[q++] = v - 1; I[q++] = v - 1; I[q++] = v - n; I[q++] = v; } } if (i % 5 === 4) yield; }
     const g = this.mesh.geometry; g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('how', new THREE.BufferAttribute(K, 3)); g.setIndex(new THREE.BufferAttribute(I, 1)); this.count = I.length / 3; yield;
   }
   /** Where a truck drives through it: her bow wave and the stirred water behind her. */
